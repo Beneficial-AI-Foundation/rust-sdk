@@ -14,9 +14,10 @@ public import Proofs.Transport.AuthMetadata
 
 These are guarantees about private associated functions of `AuthorizationManager` in
 `crates/rmcp/src/transport/auth.rs` and the private helpers that translation patch 06 adds
-(human decisions AD1–AD8, `formal/README.md`), kept out of `formal/specs/`, which holds only the
-public API (human decision 2026-11-24; precedent `Proofs.Internal.Transport.Auth.MetadataResolver`).
-Index of all guarantees: `formal/specs/README.md`.
+(human decisions AD1–AD8, `formal/docs/DECISIONS.md`), kept out of `formal/specs/`, which holds only
+the public API (human decision 2026-11-24; precedent
+`Proofs.Internal.Transport.Auth.MetadataResolver`). Index of all guarantees:
+`formal/specs/README.md`.
 
 One row per theorem below; the theorem is `Theorems.auth.AuthorizationManager.<Theorem>` for the
 rows with an ID and `Theorems.auth.<Theorem>` for the `law` rows (statements about the

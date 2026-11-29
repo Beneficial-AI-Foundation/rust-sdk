@@ -93,7 +93,8 @@ opaque constants `ExtModel.sha256`, `ExtModel.nfkc` and `ExtModel.generalCategor
 unopened, inside `sha256Digest`, `isSkillName`, `nameMatchesSegment`, `NfkcFits` and directly in
 `verify_from_bytes`, as the values the Rust code computes. No statement assumes a law about them,
 except `NfkcFits.of_utf8ByteSize_le` (in the internal file), which takes the NFKC expansion bound as
-an explicit premise in law (implication) form (review rule of `formal/README.md`, "Trusted base").
+an explicit premise in law (implication) form (review rule of `formal/docs/TRUSTED_BASE.md`,
+"Review rules").
 
 Translated functions are written in full (`rmcp.model.skill.…`), as a bare name would resolve to
 a restated theorem. The keys of "Premises" and "Not covered" below also serve the statements in

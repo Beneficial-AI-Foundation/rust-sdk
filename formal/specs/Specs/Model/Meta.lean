@@ -135,9 +135,10 @@ Allocation failure; the `serde_json` feature `preserve_order` (off in the transl
 `map.rs` lines 38–41; with it a map is an `IndexMap` in insertion order, the `KeysSorted` clauses do
 not apply and `extend`/`insert` keep insertion order); a stack overflow of the recursive
 (de)serializers or of dropping a deeply nested `Value` (stated exceptions of `serde_json`,
-`formal/README.md`); the `Map::get` model is a first-match lookup, equal to the `BTreeMap` search
-for sorted maps only (stated exception); the `serde_json` feature `arbitrary_precision` (not in the
-translated configuration, decision YD6); caller `Into` side effects.
+`formal/docs/TRUSTED_BASE.md`); the `Map::get` model is a first-match lookup, equal to the
+`BTreeMap` search for sorted maps only (stated exception); the `serde_json` feature
+`arbitrary_precision` (not in the translated configuration, decision YD6); caller `Into` side
+effects.
 
 ## Recorded behaviours S1–S5 (not bugs; decision YS2)
 

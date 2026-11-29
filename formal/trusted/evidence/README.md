@@ -259,9 +259,9 @@ Tests: every keyring test of `codec` goes through `Zeroizing::deref` (`two_key_r
   `open_authenticated_body`, is not covered); statements about
   opening use `open_at`, and about sealing `seal_at` (or its `Defs` model `sealAt`), with an
   explicit `now` (also in `STATUS.md` at 9047c72). Exceptions (human decisions 2026-11-24,
-  extended by the spec owner 2026-11-25), as worded in `formal/README.md`, "Trusted base": the
-  spec theorems of the public `open`, `open_with`, `open_json`, `open_json_with`, `seal` and
-  `seal_with`, their restatements and the corollaries `open_with_spec_of_length_le`,
+  extended by the spec owner 2026-11-25), as worded in `formal/docs/TRUSTED_BASE.md`, "Review
+  rules": the spec theorems of the public `open`, `open_with`, `open_json`, `open_json_with`, `seal`
+  and `seal_with`, their restatements and the corollaries `open_with_spec_of_length_le`,
   `seal_with_spec_of_length_le` and `seal_spec_of_length_le`, with the postconditions
   `resultBytes result = openAt … ExtModel.nowMs.val` (`open`/`open_with`); the error of
   `openAt … ExtModel.nowMs.val` unchanged, otherwise the `ExtModel.serdeJsonFromSlice` outcome
@@ -581,9 +581,9 @@ first version of the patch broke). The limiter tests build every start state fie
 covers. `scripts/apply-patches.sh` applies it after patch 01 to the copy in `.llbc/work/` only
 (file-name order, `patch -p1 -F 0`), so `patched-tests.yml` runs these tests; the SDK sources
 stay byte-identical to upstream. Every hunk is at the end of its file, so no translated item
-moves. As a test-only patch it is a process exception to CONTRIBUTING.md "Translation patches" (plan
-Section 21, H3), to be recorded in `STATUS.md` at 9047c72, "Documents". No expected value
-disagreed with the code.
+moves. As a test-only patch it is a process exception to the rules of
+`formal/trusted/patches/README.md` ("Rules") (plan Section 21, H3), to be recorded in `STATUS.md` at
+9047c72, "Documents". No expected value disagreed with the code.
 
 Runs of patch 02 (2026-11-24; same toolchain and host as above; scratch directories, a separate
 target directory; `F` as above):
@@ -998,7 +998,7 @@ unreachable in practice. A statement of K13 (`Skill::validate`) may take, as an 
 premise for the strings `t` passed to `prim::nfkc`, the bound `4 * (ExtModel.nfkc t.toList).length
 ≤ maxStringBytes` of `nfkc_spec` (or a premise about that `t` that implies it); the original
 function would not need it, and the statement's docstring says so (review rule of the `nfkc`
-constant, `formal/README.md`, "Trusted base").
+constant, `formal/docs/TRUSTED_BASE.md`, "Review rules").
 
 2. Split vector length (the `prim` wrappers `split_slash` and `split_percent`, hunks H5 and H6;
 K13 through `manifest_resource_key` and `normalize_percent_encoding`, K16 through
@@ -1142,7 +1142,7 @@ decision 2026-11-25):
 `ExtModel.nowMs` extended to the environment). `proxyEnvValues` is one constant, so a model of
 `MetadataAddressResolver::new` (N03), the only caller of `prim::proxy_env_values`, is pure,
 whereas in Rust two calls may read different environments. Review rule (also at
-`ExtModel.proxyEnvValues` and in `formal/README.md` and `formal/README.md`, "Trusted base"):
+`ExtModel.proxyEnvValues` and in `formal/docs/TRUSTED_BASE.md`, "Review rules"):
 no statement has a premise or conclusion about the value of `proxyEnvValues` or relates two
 readings; a statement may name `proxyEnvValues`, `…prim.proxy_env_values` or
 `…MetadataAddressResolver.new` only to say that `new` passes the values read to
@@ -1210,7 +1210,7 @@ UTF-8 premise.
 
 **UTF-8 premise** (review rule, translation patch 05, human decisions 2026-11-25/2026-11-26: rule
 (ii) 2026-11-26, nested `&str` 2026-11-26; the same statement is in the docstring of
-`ExtModel.IsUtf8`, in `formal/README.md` and in `formal/README.md`, "Trusted base").
+`ExtModel.IsUtf8`, in `formal/docs/TRUSTED_BASE.md`, "Review rules").
 `Url::host` returns a `Host<&str>` and `Url::host_str` an `Option<&str>`, and every Rust `&str` is
 valid UTF-8, but the Aeneas `Str` is not constrained: a statement may assume that a `Str` is valid
 UTF-8 (the Rust `&str` invariant) (i) only as the premise `ExtModel.IsUtf8 s.val`
@@ -1908,7 +1908,7 @@ functions refer to the patch-01..08 copy):
 | `prim::titles_mismatch_message` (lines 1814–1819): the literal text with both counts in decimal (`toString` of the `Nat` values) | `format!`, `alloc/src/macros.rs` lines 113–119, `alloc/src/fmt.rs` lines 651–662; `Display for usize`, `core/src/fmt/num.rs` |
 | `prim::sorted_keys` (lines 1821–1825): `ExtModel.collectVec 24` of the keys of the entries, in order | `BTreeMap::keys` and `Keys` (`alloc/src/collections/btree/map.rs` lines 2767–2769 and 2005–2050, `TrustedLen` at 2050), `Cloned` (`core/src/iter/adapters/cloned.rs` line 138), `Vec::from_iter` of a `TrustedLen` iterator (exact capacity; `24 * len > isize::MAX` is the capacity-overflow panic) |
 
-Stated exceptions (listed in `formal/README.md`, "Stated exceptions of the external
+Stated exceptions (listed in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
 models"): `BTreeMap::insert` assumes the entries are sorted with distinct keys and that `Ord::cmp`
 is a total, consistent, non-failing order (true of `Ord for String`, the only instance used;
 `Proofs.External.ElicitationSchema` proves that every map built from `BTreeMap::default` by
@@ -2211,8 +2211,8 @@ Models, with their Rust source (`serde_json 1.0.154`, `serde_core 1.0.229`, `rus
 | `prim::encode_logging_level`: `Value::String` of the variant name | derived `Serialize`; `value/ser.rs` lines 188–195 (`serialize_unit_variant` = `serialize_str`) |
 | `prim::encode_implementation`, `prim::encode_client_capabilities`: `ok` of the opaque outcome (never `Err`, so the `expect` never panics: all map keys are `String`s) | the derived `Serialize` impls; `value/ser.rs` (only non-string map keys make it fail) |
 
-Stated exceptions (listed in `formal/README.md`, "Stated exceptions of the external models",
-entry **serde_json**): (1) a stack overflow of a recursive traversal of a deeply nested
+Stated exceptions (listed in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
+models", entry **serde_json**): (1) a stack overflow of a recursive traversal of a deeply nested
 array or object is not modelled (it aborts the process): in the `Value` deserialization that
 `NumberOrString::deserialize` performs first (the exact models of
 `prim::decode_progress_token`/`decode_request_id`), and in the derived (de)serializers of
@@ -2237,8 +2237,9 @@ configuration builds it (`cargo tree -e normal,features -i serde_json` on the tr
 links a `Number` that stores the decimal text (see "Tests").
 
 What a statement may say about the five opaque constants is bounded by the review rule "serde
-outcomes" of `formal/README.md` ("Review rules"; human decision YD1): their facts, such as the round
-trips the YD tests back, enter a statement only as explicit premises (laws or domain facts).
+outcomes" of `formal/docs/TRUSTED_BASE.md` ("Review rules"; human decision YD1): their facts, such
+as the round trips the YD tests back, enter a statement only as explicit premises (laws or domain
+facts).
 
 New trusted helpers (namespace `ExtModel`): `numberOfI64`, `decodeNumberOrString`,
 `encodeNumberOrString`, `loggingLevelOfName`, `loggingLevelName`. Laws and specs, proved in
@@ -2415,8 +2416,8 @@ The `?` of Q09 translates to `Try::branch` and `FromResidual::from_residual` of 
 `From<String> for String` (`core.convert.FromSame`), all in the Aeneas library; the closures to
 `FnOnce` instances in `Rmcp.Funs`. `str::to_owned` of a literal never hits the capacity panic.
 
-Stated exceptions (to be listed in `formal/README.md`, "Stated exceptions of the external models"):
-Rust drop glue is not modelled. (1) Dropping a deeply nested `serde_json::Value` recurses
+Stated exceptions (to be listed in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
+models"): Rust drop glue is not modelled. (1) Dropping a deeply nested `serde_json::Value` recurses
 (`serde_json` 1.0.154 has no iterative `Drop`), so a stack overflow is possible: in Q09 when the
 `InputRequests` map, `result` or `error` object that does not match the status, or the whole wire on
 the `Err` path, is dropped, and in Q11 when the previous `_meta` (a `MetaObject` map) is replaced.

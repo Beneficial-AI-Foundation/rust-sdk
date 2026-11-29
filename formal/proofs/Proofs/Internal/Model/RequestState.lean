@@ -654,12 +654,12 @@ the spec theorems are in `Proofs/Model/RequestState/{Public,Seal,OpenJson}.lean`
 above (patch-01 copy), the translated configuration, line citations ("patched" is the copy with
 patches 01–03, "upstream" is `7caec76`, "patch-01 copy" the copy with patch 01 only) of this section
 are those of `formal/specs/Specs/Model/RequestState.lean`, "Provenance"; its linkage is R05, R08
-`patch-01` and R10, R14 `patch-03` (`formal/README.md`, "Results"). The statements are in ID order
-and use the abbreviations of `Defs.CodecState` and readable binder names (renaming map: "Proofs" in
-that file), under the two spec-owner exceptions of `formal/CONTRIBUTING.md`, "Spec files", widened
-to this section by human decision 2026-11-28. `TranscriptV1Fits` and `TranscriptV2Fits` (premise
-(T)) are used only here but stay in `formal/specs/Defs/CodecState.lean` (recorded exception, same
-decision).
+`patch-01` and R10, R14 `patch-03` (`formal/README.md`, "The contract"). The statements are in ID
+order and use the abbreviations of `Defs.CodecState` and readable binder names (renaming map:
+"Proofs" in that file), under the two spec-owner exceptions of `formal/CONTRIBUTING.md`, "Spec
+files", widened to this section by human decision 2026-11-28. `TranscriptV1Fits` and
+`TranscriptV2Fits` (premise (T)) are used only here but stay in `formal/specs/Defs/CodecState.lean`
+(recorded exception, same decision).
 -/
 
 open Aeneas Aeneas.Std Result

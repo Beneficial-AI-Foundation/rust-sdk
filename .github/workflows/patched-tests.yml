@@ -1,5 +1,5 @@
 # Patched copy passes the crate's tests (master plan (git history at 9047c72), Section 5,
-# "CI"; formal/CONTRIBUTING.md, "CI").
+# "CI"; formal/docs/TOOLCHAIN.md, "CI").
 #
 # Installs the pinned nightly, then runs `scripts/aeneas-translate.sh --check-deps`: it copies the
 # workspace into .llbc/work/, applies formal/trusted/patches/*.patch with scripts/apply-patches.sh

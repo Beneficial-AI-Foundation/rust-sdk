@@ -88,7 +88,7 @@ REQUIRED_DEFAULTS = {"Defs", "Proofs", "Specs"}
 
 # formal/lake-manifest.json: the commit of every package Lake fetches. The Aeneas entry must
 # match the lakefile (url = git, inputRev = rev) and the commit of the pinned tag
-# (nightly-2026.11.28-b434e6e, formal/CONTRIBUTING.md "Pinned toolchain"); the other
+# (nightly-2026.11.28-b434e6e, formal/docs/TOOLCHAIN.md "Pinned toolchain"); the other
 # packages (Mathlib and its dependencies, inherited from the Aeneas package) must have the
 # commits recorded at S03. Changing the Aeneas rev means updating this table in the same PR.
 AENEAS_COMMIT = "b434e6e83413c88a359dd15a2068885ccc4744c2"
@@ -349,7 +349,7 @@ RULE_SETOPT_COMMENT = ("comment between set_option and its value",
 # elaboration time (during `lake build`) or changes the environment or options from a
 # metaprogram. Such code could add declarations without a kernel check (caught by the replay
 # in `axioms`), but also rewrite sources or build outputs while the build runs, which no later
-# check of the build output can detect (formal/README.md, "What CI checks"). None of it is
+# check of the build output can detect (formal/docs/TOOLCHAIN.md, "What CI checks"). None of it is
 # needed in specs, definitions, proofs or externals.
 #
 # META_WORDS was derived from the pinned toolchain and packages (the S03 evidence (git history at 223ff12),

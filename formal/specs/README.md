@@ -30,9 +30,10 @@
 > (including the one clock reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC
 > and General_Category functions); no native-code assumption remains (35 were locked until the
 > Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
-> Eighteen bugs found (H7–H20, H22–H25; `../README.md`, "Bugs found"), four of them (H19, H20, H22,
-> H23) in the elicitation builders, two (H24, H25) in the task model; none in the request-state
-> codec, `skill.rs` or `meta.rs`. H21 is a recorded behaviour, not a bug (decision XS7).
+> Eighteen bugs found (H7–H20, H22–H25; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
+> H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model; none in the
+> request-state codec, `skill.rs` or `meta.rs`. H21 is a recorded behaviour, not a bug (decision
+> XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -63,7 +64,7 @@ compositions are named after their statement (e.g. `Theorems.model.into_result_e
 the lemma of the same name. Under each theorem, `#guard_msgs in #print axioms` pins the logical
 assumptions it uses: Lean's standard `propext`, `Classical.choice`, `Quot.sound` and nothing
 else (until the Aeneas upgrade of 2026-11-24 some statements also listed native-code assumptions,
-see "What you must trust"). Status and results: [`../README.md`](../README.md), "Results".
+see "What you must trust"). Status and results: [`../README.md`](../README.md), "The contract".
 
 This directory holds only the **top-level public API** (functions `pub` in upstream rmcp that no
 other verified function calls; human decisions 2026-11-24, 2026-11-28); guarantees about the
@@ -269,9 +270,10 @@ global state; **allocation** — allocation failure, in any model; **unsorted ma
 that is not sorted by key (no Rust map) is handled by the model's linear insertion; **capacity** —
 the `one_of`/`any_of` vectors may get another capacity than upstream (patch 08); **panic message** —
 the message of `build_unchecked`'s `expect` is not modelled. Bugs H19, H20, H22, H23 are marked in
-the rows (formal/README.md "Bugs found"); H21 in the rows (the single setters accept inconsistent
-bounds and defaults) is a recorded behaviour, not a bug (decision XS7); `with_required` and the
-enum-schema helpers storing unchecked values are recorded behaviours, not bugs (decision XS4).
+the rows (formal/docs/FINDINGS.md "Bugs found"); H21 in the rows (the single setters accept
+inconsistent bounds and defaults) is a recorded behaviour, not a bug (decision XS7); `with_required`
+and the enum-schema helpers storing unchecked values are recorded behaviours, not bugs (decision
+XS4).
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
@@ -707,7 +709,8 @@ failure companions (showing where each premise is needed), the laws of the model
 A06, and never an `https` downgrade). Assumption keys as in the file: **(U)** string arguments are
 UTF-8, **(B)/(T)/(C)** URL hosts are UTF-8, **(S)/(D)** strings fit in memory, **(R)** a received issuer is UTF-8 when one was recorded, **(H)** an
 `http`/`https` base URL (decision AD8, no-failure statements only), **(AD7)** a discovery URL of
-at most `u32::MAX` bytes (no-failure statements only). Bugs H9–H16: formal/README.md "Bugs found".
+at most `u32::MAX` bytes (no-failure statements only). Bugs H9–H16: formal/docs/FINDINGS.md "Bugs
+found".
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 | --- | --- | --- | --- | --- |
@@ -728,7 +731,7 @@ the 77 `tchar`s, exactly which header values decode). Assumption keys as in the 
 wrapped value fits in `isize::MAX` bytes (corollary (E'): length at most `isize::MAX / 2`),
 **(U)** a value that is not a Base64 sentinel is UTF-8 (approved conditional form; corollary
 (U*): UTF-8), **(D)** the decode buffer fits (corollary (D'): length at most `isize::MAX`). Bugs
-H17–H18: formal/README.md "Bugs found".
+H17–H18: formal/docs/FINDINGS.md "Bugs found".
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 | --- | --- | --- | --- | --- |
@@ -807,131 +810,32 @@ Rust documentation. Used by: the proofs of all statements above.
 
 ## What you must trust
 
-> - **Tools:** Charon `0.1.329`, Aeneas `nightly-2026.11.28-b434e6e` and the Lean `v4.36.0`
->   kernel (since the Aeneas upgrade of 2026-11-29, human decisions AU1–AU3; the upgrade of
->   2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by the spec owner
->   2026-11-24);
->   the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not
->   digest-checked).
-> - **The translated configuration:** target `x86_64-unknown-linux-gnu`,
->   `--no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth`,
->   `overflow-checks=true` and `debug-assertions=true` (overflow panics), Rust
->   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
->   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
->   are not covered.
-> - **Translation patch 01** (Phase 1 and R01–R08): the `request_state_wire` refactor on
->   `7caec76`, reviewed and signed off; its equivalence with the unpatched code is tested
->   (regression tests, about 2.9M differential `open` calls), not proved. Phase 2 uses no patch;
->   this rests on `scripts/check-original-linkage.sh` (the committed translation, generated from
->   the patched copy, equals block for block the translation of unmodified `7caec76` for the
->   Phase 2 targets): passes locally, CI pending (S22).
-> - **Translation patch 03** (R09–R15): +6/−2 lines on the patch-01 copy (`let ttl = options.ttl;`
->   in `seal_at`, an explicit `match` in place of `.map_err(RequestStateError::Deserialization)`
->   in `open_json_with`), reviewed and signed off 2026-11-24; same computation, covered by the
->   existing tests and the boundary tests of the test-only patch 02, not proved.
-> - **Translation patch 04** (K05–K07, K13–K16 of `skill.rs`): a private module `prim` of twelve
->   one-line wrappers, each the original expression (SHA-256, the `str` pattern APIs,
->   percent-encoding, NFKC), and hunks H1–H9 that call them or use loops without early return,
->   keeping the computed values; reviewed in 3 rounds and signed off 2026-11-25; not proved
->   equivalent to the unpatched code. It adds one behavioural difference that the statements take
->   as a premise (NFKC fits, above). K01–K04, K08–K12 and K17–K20 do not depend on it (linkage
->   `ORIGINAL`, checked by `scripts/check-original-linkage.sh` locally, CI pending).
-> - **Translation patch 05** (N03–N07, N09–N11 of `metadata_resolver.rs`): a private opaque module
->   `prim` and the opaque newtype `Lookup`; the pure parts of `with_lookup`, `with_proxy_hosts` and
->   `resolve` split into helpers (`with_base_url`, `proxy_host`, `allowed_addresses`), which are
->   what is verified; the async shells are not. Not proved equivalent to the unpatched code
->   (differential tests). N01 and N08 do not depend on it (linkage `ORIGINAL`).
-> - **Translation patch 06** (A04–A10 of `auth.rs`): a private opaque module `prim` (string helpers,
->   `str::trim`, the issuer-URL rewrite, the four tracing events with their original target) and
->   rewrites that keep the computed values. `AuthError` cannot be translated (a `Box<dyn Error>`
->   field), so the targets of A08/A09 are `check_*` helpers returning a private `IssuerError` with
->   the same three variants and payloads, and that of A10 a `check_*` helper taking the base URL;
->   the one-line `validate_*` wrappers (the map to `AuthError`, the `&self` reads) are unverified
->   glue. The tracing events' callsite metadata (module path, line) differs. Not proved equivalent
->   to the unpatched code: backed by the patch-02 boundary tests (decision AD5) and the review
->   differentials. Every A04–A10 target is `patch-06` (none `ORIGINAL`).
-> - **Translation patch 07** (G01–G04 of `transport/common/mcp_headers.rs`): a private opaque
->   module `prim` (string helpers, the `format!` of the Base64 sentinel, `BASE64_STANDARD`
->   encode/decode, each the original expression) and rewrites that keep the computed values; the
->   quote check of `is_tchar` is written `c == char::from(b'\'')` because Aeneas prints `'\''`
->   as invalid Lean. Not proved equivalent to the unpatched code: backed by the patch-02 boundary
->   tests (decision GD3). Every G target is `patch-07`.
-> - **Translation patch 08** (the elicitation schema builders X01–X75 of
->   `model/elicitation_schema.rs`; no statement yet): a private opaque module `prim` (the `format!`
->   of the titles-mismatch message, the map's sorted key list), `.to_owned()` error literals,
->   `iter().all` rewrites of two loops with an early return, and a translated helper for the enum
->   titles; it keeps every returned value.
->   Backed by the patch-02 boundary tests (decision XD8). X29, X32, X33, X35–X38, X40, X74, X75 are
->   `patch-08`, the other 65 targets `ORIGINAL`.
-> - **Translation patch 09** (the `_meta` helpers Y01–Y27 of `model/meta.rs`): a private opaque
->   module `prim` (13 wrappers: `Value::String` of a string, the map `extend`, the serde decoding of
->   the progress token, protocol version, `Implementation`, `ClientCapabilities`, logging level and
->   request id, and the encoding of all but the protocol version, each the original expression) and
->   rewrites M1–M6 that keep the evaluation order, the returned values and the `expect` message. Not
->   proved equivalent to the unpatched code: backed by the patch-02 boundary tests and the
->   translated-configuration probe `trusted/evidence/meta-probe/` (decisions YD2, YD6). Y01, Y09 and
->   Y24 are `ORIGINAL`, the other 24 targets `patch-09`.
-> - **Translation patch 10** (the task model Q01–Q16 of `model/task.rs`): the
->   three error literals of `TryFrom<DetailedTaskWire> for DetailedTask` from a private opaque
->   module `prim` (each the original literal `.to_owned()`), with a clippy `allow`; behaviour
->   unchanged. Backed by the patch-02 boundary tests (decision QD2). Q09 is `patch-10`, the other 15
->   targets `ORIGINAL`. The SDK type `rmcp::model::mrtr::InputRequest` is opaque (decision QD1).
-> - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
->   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
->   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
->   for `skill.rs` the `prim` wrappers, `HashSet` and `serde_json::Map`, the latter as the
->   `BTreeMap` it is; for `elicitation_schema.rs` the `prim` wrappers, `BTreeMap` with an
->   `Ord`-driven `insert`, the byte order of `String` and a total `<str as Debug>::fmt`; the float
->   types `F64`, `F32` as opaque carriers that no statement inspects; for `meta.rs` the `prim`
->   wrappers, `serde_json::Value` and `Number` as mirrors of their Rust enums, and exact serde
->   models of `NumberOrString`, `LoggingLevel` and `ProtocolVersion`, with the `Implementation` and
->   `ClientCapabilities` (de)serializers as opaque outcomes whose round trips enter statements only
->   as premises; for `task.rs` the three `prim` messages, `Option::ok_or_else`, `Cow<str> == &str`
->   and the abstract `InputRequest`): definitions, structures and 31 `opaque` constants (patch 04
->   adds SHA-256, NFKC and the Unicode General_Category, whose laws enter statements only as
->   premises; patches 05 and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy
->   settings and the issuer-URL rewrite; patch 10 the carrier `InputRequestCarrier`; list in
->   [`../README.md`](../README.md), "Trusted base"), no trusted axiom (`axioms.lock` is empty). They
->   do not appear in `#print axioms`; their fidelity rests on review and their cited sources. Stated
->   exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size
->   convention"): the models make no claim about inputs of `2^61` bytes or more, which cannot exist
->   on `x86_64` (address space at most `2^57` bytes); in particular HMAC's bit-length counter
->   overflow (a message of at least `2^61 − 64` bytes or a key of at least `2^61` bytes, equally
->   impossible) and a `Vec` above `isize::MAX` bytes are not modelled; allocation failure is not
->   modelled. For such inputs a statement may promise a result where Rust panics. The models also
->   state representation choices that change no result of the targets (`Arc` equality checks pointer
->   equality first; `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8
->   `Str` bytes; `HashMap::get` assumes `Hash`/`Eq` agree; the clock is opaque; for `serde_json`
->   (patch 09): stack overflow on deeply nested values, `to_value` of
->   `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup): complete
->   list in [`../README.md`](../README.md), "Stated exceptions of the external models".
-> - **The clock** (human decisions 2026-11-24, extended 2026-11-25; [`../README.md`](../README.md),
->   "Trusted base"): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,
->   `open_with`, `open_json`, `open_json_with`, `seal` and `seal_with` pure in the model. Only
->   their spec theorems (R07–R10, R13, R14), restatements and the corollaries of R08, R09 and R10
->   may name these functions and `ExtModel.nowMs`, and only with the postconditions
->   `resultBytes result = openAt … nowMs` (`open*`), the `openAt … nowMs` error unchanged or else
->   the `from_slice` outcome mapped `Err` → `Deserialization` (`open_json*`), and
->   `sealAt … nowMs = some (utf8 result)` (`seal*`; `sealAt` is the model of `seal_at`); no
->   statement constrains the value of the reading or relates two readings (R10a and R10b use
->   explicit times). The model of
->   `now_ms` always returns, while Rust's `Utc::now` panics for a clock before 1970 or outside
->   chrono's range (exception (K)).
-> - **No native-code assumption** since the Aeneas upgrade of 2026-11-24:
->   [`formal/trusted/native-axioms.lock`](../trusted/native-axioms.lock) is empty, because the
->   `toStr` of `nightly-2026.11.24-fb44cb4` (and of the pinned `nightly-2026.11.28-b434e6e`)
->   checks the length of a string literal in the kernel.
->   Until then 35 were locked: the side conditions of the Aeneas `toStr` of string literals,
->   decided by compiled code (5 for Phase 1, one of which R07, R08 and the R08 corollary also
->   reached; 30 for the method names and `"http"`/`"https"` of T05–T08 and C05).
-> - **The translation pin** [`formal/trusted/translation-pins.txt`](../trusted/translation-pins.txt)
->   (S21): the sha256 of the generated `Funs.lean` and the one line where `lean-guard.sh sources`
->   excuses a metaprogramming word (the T06 literal `"initialize"`); a trusted file.
-> - **The statements themselves** (this directory, `../proofs/Proofs/Internal/`) and the
->   definitions they use (`Defs/`, `../proofs/Proofs/Defs/`). `Specs` imports `Proofs`, so a
->   reviewer also checks `proofs/` for instances or notation that change a statement's meaning.
+> Summary; the full list is in
+> [`../docs/TRUSTED_BASE.md`, "Trust items by area"](../docs/TRUSTED_BASE.md#trust-items-by-area)
+> and the trusted base itself in [`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md).
 >
-> Details: [`../README.md`](../README.md), "Trusted base".
+> - **Tools:** Charon `0.1.329`, Aeneas `nightly-2026.11.28-b434e6e` and the Lean `v4.36.0`
+>   kernel; the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not
+>   digest-checked).
+> - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
+>   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
+>   settings in `crates/rmcp/Cargo.toml`.
+> - **Translation patches** 01 and 03–10 (registry:
+>   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved,
+>   to preserve behaviour. Phase 2 and every other `ORIGINAL` target use none (checked by
+>   `scripts/check-original-linkage.sh`: passes locally, CI pending).
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 31 `opaque`
+>   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
+>   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
+>   exceptions.
+> - **The clock:** one opaque reading `ExtModel.nowMs`; no statement constrains its value or
+>   relates two readings.
+> - **No native-code assumption** since the Aeneas upgrade of 2026-11-24
+>   (`native-axioms.lock` is empty).
+> - **The translation pin** `trusted/translation-pins.txt`.
+> - **The statements themselves** (this directory, `../proofs/Proofs/Internal/`) and the
+>   definitions they use; `Specs` imports `Proofs`, so a reviewer also checks `proofs/` for
+>   instances or notation that change a statement's meaning.
 
 ## Not covered
 
@@ -941,7 +845,7 @@ Rust documentation. Used by: the proofs of all statements above.
   `MetadataAddressResolver::is_allowed`.
 - URL and HTTP parsing (`Origin` and `Host` headers, `url::Url`), `async` code, DNS resolution.
 - 2 of the 17 public functions of `request_state.rs` (status in
-  [`../README.md`](../README.md), "Results"):
+  [`../README.md`](../README.md), "Not covered"):
   `seal_json`, `seal_json_with` (R16–R17, excluded, blocked upstream: Aeneas does not support the
   mutually recursive `serde_core::ser` traits; once that is fixed they would additionally need the
   variant-constructor workaround of patch 03 hunk 2, since
@@ -972,7 +876,7 @@ Rust documentation. Used by: the proofs of all statements above.
   and the other functions of the touched files, including those measured and not taken (plan
   Section 16.5).
 
-**Bugs found** (recorded in [`../README.md`, "Bugs found"](../README.md#bugs-found);
+**Bugs found** (recorded in [`../docs/FINDINGS.md`, "Bugs found"](../docs/FINDINGS.md#bugs-found);
 the statements describe the code as it is):
 
 - **H7:** `is_standard_method` / `is_standard_notification` (`async_rw.rs`) miss six core MCP
@@ -984,7 +888,8 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H25:** recorded in [`../README.md`, "Bugs found"](../README.md#bugs-found): H9–H16
+- **H9–H20, H22–H25:** recorded in [`../docs/FINDINGS.md`, "Bugs
+  found"](../docs/FINDINGS.md#bugs-found): H9–H16
   in the OAuth metadata checks (`auth.rs`, `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243
   header-value encoding (`mcp_headers.rs`), H19, H20, H22, H23 in the elicitation schema builders
   (`elicitation_schema.rs`: `build` accepts an empty schema; duplicate and not-yet-existing required

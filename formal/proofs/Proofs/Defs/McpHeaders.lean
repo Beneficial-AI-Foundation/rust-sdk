@@ -17,7 +17,7 @@ public import Defs.Bytes
 definitions (proved in `Proofs.Transport.McpHeaders`, restated in
 `Proofs.Internal.Transport.Common.McpHeaders`). The vocabulary of the statements about the private
 functions of `crates/rmcp/src/transport/common/mcp_headers.rs` that translation patch 07 makes
-translatable (human decisions GD1–GD3, `formal/README.md`):
+translatable (human decisions GD1–GD3, `formal/docs/DECISIONS.md`):
 
 - G02 `is_tchar`: `isTchar` (the RFC 9110 §5.6.2 `tchar` grammar), with `isVchar`,
   `isDelimiter` (the RFC's prose reading "any VCHAR, except delimiters") and the list `tchars`;

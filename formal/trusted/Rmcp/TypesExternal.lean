@@ -650,7 +650,8 @@ payload `TaskPayload::InputRequired`, the field `input_requests` of `DetailedTas
 compares or clones an `InputRequest`. Q09 takes the wire by value and drops the fields that do not
 match the status (the `InputRequests` map unless the status is `input_required`, the
 `result`/`error` objects, and the whole wire on the `Err` path), and Q11 drops the previous `_meta`.
-Drop glue is not modelled (stated exception, `formal/README.md`): dropping an `InputRequest` runs
+Drop glue is not modelled (stated exception, `formal/docs/TRUSTED_BASE.md`): dropping an
+`InputRequest` runs
 the destructors of its `Extensions` values, and dropping a deeply nested `serde_json::Value`
 recurses. -/ def model.mrtr.InputRequest : Type := ExtModel.InputRequestCarrier.type
 

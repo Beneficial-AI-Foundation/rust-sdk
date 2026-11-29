@@ -20,7 +20,7 @@ Index of all guarantees: `formal/specs/README.md`. Drafted by AI (Claude Code, m
 signed off by the human spec owner (Hoang Le Truong) on 2026-11-28.
 
 The targets are private functions of `crates/rmcp/src/transport/common/mcp_headers.rs`, made
-translatable by translation patch 07 (human decisions GD1–GD3, `formal/README.md`): G01
+translatable by translation patch 07 (human decisions GD1–GD3, `formal/docs/DECISIONS.md`): G01
 `requires_base64`, G02 `is_tchar`, G03 `encode_header_value`, G04 `decode_header_value` (Rust
 source order). One row per theorem below; the theorem is `Theorems.mcp_headers.<Theorem>`, both
 for the spec theorems with their companions and for the laws of `Defs.McpHeaders` (statements

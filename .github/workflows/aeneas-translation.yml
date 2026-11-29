@@ -1,5 +1,5 @@
 # Translation is not stale (master plan (git history at 9047c72), Section 5, "CI";
-# formal/CONTRIBUTING.md, "CI").
+# formal/docs/TOOLCHAIN.md, "CI").
 #
 # Installs the pinned Aeneas bundle with scripts/aeneas-install.sh, regenerates the translation
 # with scripts/aeneas-translate.sh, and fails if the working tree then differs from the commit

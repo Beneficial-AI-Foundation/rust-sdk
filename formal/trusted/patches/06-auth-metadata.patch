@@ -3,7 +3,7 @@ crates/rmcp/src/transport/auth.rs, so that targets A04-A10 translate (A04 is_htt
 is_disallowed_metadata_host, A06 is_allowed_metadata_url, A07 resolve_resource_metadata_url, A08
 validate_authorization_response_issuer, A09 validate_authorization_metadata_issuer, A10
 validate_resource_metadata_resource; human decisions 2026-11-26 and 2026-11-27, recorded as
-AD1-AD8 in formal/README.md: AD1 patch 06 with the mirror enum IssuerError, the check_* helpers as the
+AD1-AD8 in formal/docs/DECISIONS.md: AD1 patch 06 with the mirror enum IssuerError, the check_* helpers as the
 verified targets of A08-A10 and the validate_* wrappers as unverified glue, A04 linkage
 patch-06; AD2 the tracing events keep the target rmcp::transport::auth; AD3
 #[allow(clippy::nonminimal_bool)] on the three functions that use `!(a == b)`; AD4 the opaque

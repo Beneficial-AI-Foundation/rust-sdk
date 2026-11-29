@@ -37,8 +37,9 @@ in insertion order and does not meet it. The `Number` mirror models `serde_json`
 `arbitrary_precision`, which rmcp's dev-dependencies enable (`crates/rmcp/Cargo.toml` line 517) but
 the translated configuration does not (the translated-configuration probe, decision YD6).
 `Defs.Skill.mapLookup` is the first entry with the key, which for sorted entries is the `BTreeMap`
-search (`formal/README.md`, stated exceptions of `serde_json`). The newtypes `RequestMetaObject` and
-`NotificationMetaObject` (lines 393, 612) are the same map in the translation.
+search (`formal/docs/TRUSTED_BASE.md`, stated exceptions of `serde_json`). The newtypes
+`RequestMetaObject` and `NotificationMetaObject` (lines 393, 612) are the same map in the
+translation.
 
 **Strings.** A Rust `String` is a Lean `String`; a `&str` or `Str` is compared through its UTF-8
 bytes (`Defs.utf8Bytes`, the `val` of a `Str`).
@@ -55,7 +56,7 @@ outcomes", decision YD1).
 
 **Floats.** A JSON float decodes to a `NumberOrString` only through the opaque
 `ExtModel.f64IntegralToI64` (`NumberOrStringDecodes`); nothing here inspects an `F64` (the float
-rule of `formal/README.md`).
+rule of `formal/docs/TRUSTED_BASE.md`).
 
 **Line citations.** "upstream" is `crates/rmcp/src/model/meta.rs` at origin/main `7caec76` (the
 working tree, unmodified, blob `6a63784`); `model.rs` lines are upstream `7caec76` as well.
