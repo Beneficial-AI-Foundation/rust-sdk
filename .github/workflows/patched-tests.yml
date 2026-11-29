@@ -49,6 +49,7 @@ on:
       - '**/.cargo/config.toml'   # must still run the check that refuses it
       - 'formal/trusted/patches/**'
       - 'formal/trusted/Rmcp/**'
+      - 'formal/trusted/evidence/meta-probe/**'   # the meta probe (human decision YD6)
       - 'formal/trusted/aeneas-bundle.sha256'
       - 'formal/translation/**'
       - 'formal/lakefile.toml'
@@ -70,6 +71,7 @@ on:
       - '**/.cargo/config.toml'   # must still run the check that refuses it
       - 'formal/trusted/patches/**'
       - 'formal/trusted/Rmcp/**'
+      - 'formal/trusted/evidence/meta-probe/**'   # the meta probe (human decision YD6)
       - 'formal/trusted/aeneas-bundle.sha256'
       - 'formal/translation/**'
       - 'formal/lakefile.toml'
@@ -197,3 +199,78 @@ jobs:
         run: >-
           cargo test --locked --no-default-features --features "$FEATURES,macros" --lib
           --config profile.dev.overflow-checks=true --config profile.dev.debug-assertions=true
+
+      # Evidence probe of the patch-09 external models in the translated configuration (human
+      # decision YD6): serde_json 1.0.154 without arbitrary_precision (which rmcp's dev-dependencies
+      # turn on for the step above), against the patched copy .llbc/work/crates/rmcp with exactly
+      # the translated features (FEATURES, as rmcp/<feature>, without macros). Review finding MR3:
+      # the probe's Cargo.lock (git-ignored, never committed) is seeded from .llbc/work/Cargo.lock,
+      # which the steps above resolved and checked; one `cargo metadata` lets cargo drop the
+      # entries the probe does not use and add the probe itself (it keeps the locked version of
+      # every crate still in the graph); the step then checks that every package of the probe's
+      # lock except meta-probe is in the seed with the same version and source, and runs `cargo
+      # tree` and `cargo test` with --locked. Every dependency must come from crates.io except the
+      # path crate rmcp of the patched copy, and each PINNED_DEPS crate of
+      # scripts/aeneas-translate.sh in the graph must be present at its pinned version. A .cargo/config or
+      # .cargo/config.toml in the probe directory or any ancestor up to / is refused (cargo would
+      # read it), as in scripts/aeneas-translate.sh.
+      - name: Run the meta probe (patch-09 models, no arbitrary_precision)
+        working-directory: formal/trusted/evidence/meta-probe
+        env:
+          CARGO_HOME: ${{ github.workspace }}/.llbc/cargo-home
+          CARGO_TARGET_DIR: ${{ github.workspace }}/.llbc/target-meta-probe
+        run: |
+          set -euo pipefail
+          ws="$(cd ../../../.. && pwd -P)"
+          d="$(pwd -P)"
+          while :; do
+            for c in "$d/.cargo/config" "$d/.cargo/config.toml"; do
+              if [[ -e "$c" || -L "$c" ]]; then echo "::error::cargo configuration file $c is refused"; exit 1; fi
+            done
+            [[ "$d" == "/" ]] && break
+            d="$(dirname "$d")"
+          done
+          seed="$ws/.llbc/work/Cargo.lock"
+          [[ -f "$seed" ]] || { echo "::error::no $seed (run the patched-copy steps first)"; exit 1; }
+          cp "$seed" Cargo.lock
+          feats="$(sed 's/\([^,][^,]*\)/rmcp\/\1/g' <<<"$FEATURES")"
+          cargo metadata --format-version 1 --no-default-features --features "$feats" > /dev/null
+          python3 -I - "$seed" Cargo.lock <<'PY'
+          import sys, tomllib
+          def pkgs(p):
+              return {(x["name"], x["version"], x.get("source")) for x in tomllib.load(open(p, "rb"))["package"]}
+          seed, probe = pkgs(sys.argv[1]), pkgs(sys.argv[2])
+          bad = sorted(p for p in probe if p[0] != "meta-probe" and p not in seed)
+          if bad:
+              sys.exit(f"::error::meta-probe lock entries not in .llbc/work/Cargo.lock: {bad}")
+          PY
+          tree="$(cargo tree --locked --color never --no-default-features --features "$feats" \
+            -e normal,build --prefix none --format '{p}' | sed -e 's/ (\*)$//' -e 's/ (proc-macro)//' | sort -u)"
+          rmcp_dir="$(cd "$ws/.llbc/work/crates/rmcp" && pwd -P)"
+          foreign="$(awk -v r="$rmcp_dir" '/ \(/ {
+              name = $1; src = $0; sub(/^[^ ]+ v[^ ]+ \(/, "", src); sub(/\)$/, "", src)
+              if (!(name == "meta-probe" || (name == "rmcp" && src == r))) print
+            }' <<<"$tree")"
+          if [[ -n "$foreign" ]]; then
+            printf '%s\n' "$foreign"
+            echo "::error::meta-probe dependencies not from crates.io (only rmcp of the patched copy may be a path crate)"
+            exit 1
+          fi
+          # PINNED_DEPS of scripts/aeneas-translate.sh: each pinned crate in the graph is present at
+          # its pinned version (serde_json and serde_core must be present). Other versions used only
+          # by other crates are allowed, as in aeneas-translate.sh (e.g. sha2 0.10.9 through
+          # oauth2); the versions on rmcp's own edges are those of the seed, which the
+          # --check-deps step checked against PINNED_DEPS, and the lock check above keeps them.
+          pins="$(sed -n '/^PINNED_DEPS=(/,/^)/s/^ *"\([a-z0-9_-]*\) \([0-9][0-9.]*\)".*/\1 \2/p' "$ws/scripts/aeneas-translate.sh")"
+          [[ -n "$pins" ]] || { echo "::error::no PINNED_DEPS read from scripts/aeneas-translate.sh"; exit 1; }
+          while read -r name ver; do
+            got="$(awk -v n="$name" '$1 == n { print $2 }' <<<"$tree" | sort -u)"
+            if [[ -n "$got" ]] && ! grep -qx "v$ver" <<<"$got"; then
+              echo "::error::meta-probe: $name is ${got//$'\n'/, }, pinned $ver"; exit 1
+            fi
+            if [[ -z "$got" && ( "$name" == serde_json || "$name" == serde_core ) ]]; then
+              echo "::error::meta-probe: $name is not in the graph"; exit 1
+            fi
+          done <<<"$pins"
+          cargo test --locked --no-default-features --features "$feats" \
+            --config profile.dev.overflow-checks=true --config profile.dev.debug-assertions=true

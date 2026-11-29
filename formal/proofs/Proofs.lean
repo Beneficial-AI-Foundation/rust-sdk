@@ -36,6 +36,7 @@ public import Proofs.External.Std
 public import Proofs.External.Iter
 public import Proofs.External.Byte
 public import Proofs.External.WP
+public import Proofs.External.Meta
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength
@@ -68,6 +69,10 @@ public import Proofs.Model.ElicitationSchema.Common
 public import Proofs.Model.ElicitationSchema.Primitive
 public import Proofs.Model.ElicitationSchema.Enum
 public import Proofs.Model.ElicitationSchema.Schema
+public import Proofs.Model.Meta.Common
+public import Proofs.Model.Meta.MetaObject
+public import Proofs.Model.Meta.RequestMetaObject
+public import Proofs.Model.Meta.NotificationMetaObject
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -86,12 +91,14 @@ public import Proofs.Defs.McpHeaders
 public import Proofs.Defs.Methods
 public import Proofs.Defs.Tower
 public import Proofs.Defs.ElicitationSchema
+public import Proofs.Defs.Meta
 public import Proofs.Internal.External
 public import Proofs.Internal.Model
 public import Proofs.Internal.Model.RequestState
 public import Proofs.Internal.Model.RequestStateWire
 public import Proofs.Internal.Model.Skill
 public import Proofs.Internal.Model.ElicitationSchema
+public import Proofs.Internal.Model.Meta
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -149,6 +156,15 @@ consistency of built schemas and the laws of `Defs.ElicitationSchema`; statement
 top-level statements are restated in `Specs.Model.ElicitationSchema`, the 23 others in
 `Proofs.Internal.Model.ElicitationSchema`, with their internal-only definitions in
 `Proofs.Defs.ElicitationSchema`.
+
+`_meta` helpers (2026-11-29): `Proofs.External.Meta` proves the laws of the patch-09 models of
+`model/meta.rs` (the `serde_json::Value` and `Number` mirrors, `Map::get`, `Value::as_str`, the
+`str` order, the `NumberOrString` and `LoggingLevel` codecs); none is about an opaque constant,
+and they are not restated. `Proofs.Model.Meta.{Common, MetaObject, RequestMetaObject,
+NotificationMetaObject}` prove Y01–Y27 of `model/meta.rs` (Y01, Y09, Y24 `ORIGINAL`, the others
+through patch 09) and their compositions (statements signed off 2026-11-29, decision YS1). The 28
+top-level statements are restated in `Specs.Model.Meta`, the 16 others in
+`Proofs.Internal.Model.Meta`, with their internal-only definitions in `Proofs.Defs.Meta`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

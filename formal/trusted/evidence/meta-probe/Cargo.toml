@@ -1,0 +1,17 @@
+# Evidence probe of the patch-09 external models in the translated configuration (human decision
+# YD6, 2026-11-29; formal/trusted/evidence/README.md, "`_meta` helper externals"). Not part of the
+# rmcp workspace and not translated. It depends on the patched copy that scripts/apply-patches.sh
+# writes to .llbc/work/ (run that first) and on serde_json without arbitrary_precision (no rmcp
+# dev-dependency is involved, unlike `cargo test -p rmcp`). The rmcp features are passed on the
+# command line (README.md), so they are the translated FEATURES of scripts/aeneas-translate.sh.
+[package]
+name = "meta-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+rmcp = { path = "../../../../.llbc/work/crates/rmcp", default-features = false }
+serde_json = "=1.0.154"
+
+[workspace]

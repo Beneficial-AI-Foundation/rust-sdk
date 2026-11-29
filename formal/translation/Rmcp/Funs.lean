@@ -118,6 +118,16 @@ def Str.Insts.CoreCmpPartialEqStr : core.cmp.PartialEq Str Str := {
   eq := Str.Insts.CoreCmpPartialEqStr.eq
 }
 
+/-- Trait implementation: [core::str::traits::{impl core::cmp::PartialOrd<str> for str}]
+    Source: '/rustc/library/core/src/str/traits.rs', lines 46:0-46:23
+    Name pattern: [core::cmp::PartialOrd<str, str>] -/
+@[reducible, rust_trait_impl "core::cmp::PartialOrd<str, str>"]
+impl_def Str.Insts.CoreCmpPartialOrdStr : core.cmp.PartialOrd Str Str := {
+  partialEqInst := Str.Insts.CoreCmpPartialEqStr
+  partial_cmp := Str.Insts.CoreCmpPartialOrdStr.partial_cmp
+  lt := core.cmp.PartialOrd.lt.trait_default Str.Insts.CoreCmpPartialOrdStr
+}
+
 /-- Trait implementation: [core::str::traits::{impl core::cmp::Eq for str}]
     Source: '/rustc/library/core/src/str/traits.rs', lines 36:0-36:21
     Name pattern: [core::cmp::Eq<str>] -/
@@ -126,6 +136,17 @@ impl_def Str.Insts.CoreCmpEq : core.cmp.Eq Str := {
   partialEqInst := Str.Insts.CoreCmpPartialEqStr
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
     Str.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [core::str::traits::{impl core::cmp::Ord for str}]
+    Source: '/rustc/library/core/src/str/traits.rs', lines 18:0-18:16
+    Name pattern: [core::cmp::Ord<str>] -/
+@[reducible, rust_trait_impl "core::cmp::Ord<str>"]
+impl_def Str.Insts.CoreCmpOrd : core.cmp.Ord Str := {
+  eqInst := Str.Insts.CoreCmpEq
+  partialOrdInst := Str.Insts.CoreCmpPartialOrdStr
+  cmp := Str.Insts.CoreCmpOrd.cmp
+  min := core.cmp.Ord.min.trait_default Str.Insts.CoreCmpOrd
 }
 
 /-- Trait implementation: [std::hash::random::{impl core::clone::Clone for std::hash::random::RandomState}]
@@ -207,10 +228,12 @@ def alloc.string.String.Insts.CoreCmpPartialEqString : core.cmp.PartialEq
     Name pattern: [core::cmp::PartialOrd<alloc::string::String, alloc::string::String>] -/
 @[reducible, rust_trait_impl
   "core::cmp::PartialOrd<alloc::string::String, alloc::string::String>"]
-def alloc.string.String.Insts.CoreCmpPartialOrdString : core.cmp.PartialOrd
-  String String := {
+impl_def alloc.string.String.Insts.CoreCmpPartialOrdString :
+  core.cmp.PartialOrd String String := {
   partialEqInst := alloc.string.String.Insts.CoreCmpPartialEqString
   partial_cmp := alloc.string.String.Insts.CoreCmpPartialOrdString.partial_cmp
+  lt := core.cmp.PartialOrd.lt.trait_default
+    alloc.string.String.Insts.CoreCmpPartialOrdString
 }
 
 /-- Trait implementation: [alloc::string::{impl core::cmp::Eq for alloc::string::String}]
@@ -1864,6 +1887,597 @@ def model.elicitation_schema.ElicitationSchemaBuilder.build_unchecked
   let r ← model.elicitation_schema.ElicitationSchemaBuilder.build self
   core.result.Result.expect (core.fmt.DebugShared Str.Insts.CoreFmtDebug) r
     (toStr "Invalid elicitation schema")
+
+/-- [rmcp::model::meta::{impl core::default::Default for rmcp::model::meta::MetaObject}::default]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 244:47-244:54
+    Visibility: public -/
+def model.meta.MetaObject.Insts.CoreDefaultDefault.default
+  : Result model.meta.MetaObject := do
+  let m ← serde_json.map.MapStringValue.Insts.CoreDefaultDefault.default
+  ok m
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::TRACEPARENT_FIELD]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 251:4-251:50 -/
+@[global_simps, irreducible]
+def model.meta.MetaObject.TRACEPARENT_FIELD : Str := toStr "traceparent"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::TRACESTATE_FIELD]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 253:4-253:48 -/
+@[global_simps, irreducible]
+def model.meta.MetaObject.TRACESTATE_FIELD : Str := toStr "tracestate"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::BAGGAGE_FIELD]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 255:4-255:42 -/
+@[global_simps, irreducible]
+def model.meta.MetaObject.BAGGAGE_FIELD : Str := toStr "baggage"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::new]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 258:4-260:5
+    Visibility: public -/
+def model.meta.MetaObject.new : Result model.meta.MetaObject := do
+  let m ← serde_json.map.MapStringValue.new
+  ok m
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::get_str]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 263:4-268:5 -/
+def model.meta.MetaObject.get_str
+  (self : model.meta.MetaObject) (field : Str) : Result (Option Str) := do
+  let o ←
+    serde_json.map.MapStringValue.get
+      alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpOrd
+      Str.Insts.CoreCmpEq Str.Insts.CoreHashHash self field
+  match o with
+  | none => ok none
+  | some value => serde_json.value.Value.as_str value
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::set_str]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 271:4-274:5 -/
+def model.meta.MetaObject.set_str
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.meta.MetaObject) (field : Str) (value : T0) :
+  Result model.meta.MetaObject
+  := do
+  let s ← Str.Insts.AllocBorrowToOwnedString.to_owned field
+  let s1 ← coreconvertIntoT0StringInst.into value
+  let v ← model.meta.prim.string_value s1
+  let (_, m) ← serde_json.map.MapStringValue.insert self s v
+  ok m
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::get_traceparent]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 277:4-279:5
+    Visibility: public -/
+def model.meta.MetaObject.get_traceparent
+  (self : model.meta.MetaObject) : Result (Option Str) := do
+  model.meta.MetaObject.get_str self model.meta.MetaObject.TRACEPARENT_FIELD
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::set_traceparent]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 293:4-295:5
+    Visibility: public -/
+def model.meta.MetaObject.set_traceparent
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.meta.MetaObject) (value : T0) :
+  Result model.meta.MetaObject
+  := do
+  model.meta.MetaObject.set_str coreconvertIntoT0StringInst self
+    model.meta.MetaObject.TRACEPARENT_FIELD value
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::get_tracestate]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 298:4-300:5
+    Visibility: public -/
+def model.meta.MetaObject.get_tracestate
+  (self : model.meta.MetaObject) : Result (Option Str) := do
+  model.meta.MetaObject.get_str self model.meta.MetaObject.TRACESTATE_FIELD
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::set_tracestate]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 303:4-305:5
+    Visibility: public -/
+def model.meta.MetaObject.set_tracestate
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.meta.MetaObject) (value : T0) :
+  Result model.meta.MetaObject
+  := do
+  model.meta.MetaObject.set_str coreconvertIntoT0StringInst self
+    model.meta.MetaObject.TRACESTATE_FIELD value
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::get_baggage]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 308:4-310:5
+    Visibility: public -/
+def model.meta.MetaObject.get_baggage
+  (self : model.meta.MetaObject) : Result (Option Str) := do
+  model.meta.MetaObject.get_str self model.meta.MetaObject.BAGGAGE_FIELD
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::set_baggage]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 313:4-315:5
+    Visibility: public -/
+def model.meta.MetaObject.set_baggage
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.meta.MetaObject) (value : T0) :
+  Result model.meta.MetaObject
+  := do
+  model.meta.MetaObject.set_str coreconvertIntoT0StringInst self
+    model.meta.MetaObject.BAGGAGE_FIELD value
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::extend]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 318:4-320:5
+    Visibility: public -/
+def model.meta.MetaObject.extend
+  (self : model.meta.MetaObject) (other : model.meta.MetaObject) :
+  Result model.meta.MetaObject
+  := do
+  let m ← model.meta.prim.extend_map self other
+  ok m
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::decode_value]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 322:4-324:5 -/
+def model.meta.MetaObject.decode_value
+  {T : Type _} {T1 : Type _}
+  (coreopsfunctionFnOnceT1TupleShared0ValueOptionInst :
+  core.ops.function.FnOnce T1 serde_json.value.Value (Option T))
+  (self : model.meta.MetaObject) (key : Str) (decode : T1) :
+  Result (Option T)
+  := do
+  let o ←
+    serde_json.map.MapStringValue.get
+      alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpOrd
+      Str.Insts.CoreCmpEq Str.Insts.CoreHashHash self key
+  core.option.Option.and_then
+    coreopsfunctionFnOnceT1TupleShared0ValueOptionInst o decode
+
+/-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::insert_serialized]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 326:4-328:5 -/
+def model.meta.MetaObject.insert_serialized
+  (self : model.meta.MetaObject) (key : Str) (value : serde_json.value.Value) :
+  Result model.meta.MetaObject
+  := do
+  let s ← Str.Insts.AllocBorrowToOwnedString.to_owned key
+  let (_, m) ← serde_json.map.MapStringValue.insert self s value
+  ok m
+
+/-- [rmcp::model::meta::{impl core::default::Default for rmcp::model::meta::RequestMetaObject}::default]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 385:47-385:54
+    Visibility: public -/
+def model.meta.RequestMetaObject.Insts.CoreDefaultDefault.default
+  : Result model.meta.RequestMetaObject := do
+  let mo ← model.meta.MetaObject.Insts.CoreDefaultDefault.default
+  ok mo
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::PROGRESS_TOKEN_FIELD]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 391:4-391:55 -/
+@[global_simps, irreducible]
+def model.meta.RequestMetaObject.PROGRESS_TOKEN_FIELD : Str :=
+  toStr "progressToken"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::META_KEY_PROTOCOL_VERSION]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 392:4-392:86 -/
+@[global_simps, irreducible]
+def model.meta.RequestMetaObject.META_KEY_PROTOCOL_VERSION : Str :=
+  toStr "io.modelcontextprotocol/protocolVersion"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::META_KEY_CLIENT_INFO]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 393:4-393:76 -/
+@[global_simps, irreducible]
+def model.meta.RequestMetaObject.META_KEY_CLIENT_INFO : Str :=
+  toStr "io.modelcontextprotocol/clientInfo"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::META_KEY_CLIENT_CAPABILITIES]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 394:4-394:92 -/
+@[global_simps, irreducible]
+def model.meta.RequestMetaObject.META_KEY_CLIENT_CAPABILITIES : Str :=
+  toStr "io.modelcontextprotocol/clientCapabilities"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::META_KEY_LOG_LEVEL]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 395:4-395:72 -/
+@[global_simps, irreducible]
+def model.meta.RequestMetaObject.META_KEY_LOG_LEVEL : Str :=
+  toStr "io.modelcontextprotocol/logLevel"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::new]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 404:4-406:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.new
+  : Result model.meta.RequestMetaObject := do
+  model.meta.RequestMetaObject.Insts.CoreDefaultDefault.default
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::set_progress_token]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 441:4-446:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.set_progress_token
+  (self : model.meta.RequestMetaObject) (token : model.ProgressToken) :
+  Result model.meta.RequestMetaObject
+  := do
+  let v ← model.meta.prim.encode_progress_token token
+  let mo ←
+    model.meta.MetaObject.insert_serialized self
+      model.meta.RequestMetaObject.PROGRESS_TOKEN_FIELD v
+  ok mo
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::with_progress_token]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 409:4-413:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.with_progress_token
+  (token : model.ProgressToken) : Result model.meta.RequestMetaObject := do
+  let «meta» ← model.meta.RequestMetaObject.new
+  model.meta.RequestMetaObject.set_progress_token «meta» token
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::set_client_capabilities]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 488:4-493:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.set_client_capabilities
+  (self : model.meta.RequestMetaObject)
+  (client_capabilities : model.capabilities.ClientCapabilities) :
+  Result model.meta.RequestMetaObject
+  := do
+  let v ← model.meta.prim.encode_client_capabilities client_capabilities
+  let mo ←
+    model.meta.MetaObject.insert_serialized self
+      model.meta.RequestMetaObject.META_KEY_CLIENT_CAPABILITIES v
+  ok mo
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::set_client_info]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 472:4-477:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.set_client_info
+  (self : model.meta.RequestMetaObject) (client_info : model.Implementation) :
+  Result model.meta.RequestMetaObject
+  := do
+  let v ← model.meta.prim.encode_implementation client_info
+  let mo ←
+    model.meta.MetaObject.insert_serialized self
+      model.meta.RequestMetaObject.META_KEY_CLIENT_INFO v
+  ok mo
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::as_str]:
+    Source: 'crates/rmcp/src/model.rs', lines 215:4-217:5
+    Visibility: public -/
+def model.ProtocolVersion.as_str
+  (self : model.ProtocolVersion) : Result Str := do
+  alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
+    Str.Insts.AllocBorrowToOwnedString self
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::set_protocol_version]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 457:4-462:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.set_protocol_version
+  (self : model.meta.RequestMetaObject)
+  (protocol_version : model.ProtocolVersion) :
+  Result model.meta.RequestMetaObject
+  := do
+  let s ←
+    Str.Insts.AllocBorrowToOwnedString.to_owned
+      model.meta.RequestMetaObject.META_KEY_PROTOCOL_VERSION
+  let s1 ← model.ProtocolVersion.as_str protocol_version
+  let s2 ← Str.Insts.AllocBorrowToOwnedString.to_owned s1
+  let v ← model.meta.prim.string_value s2
+  let (_, m) ← serde_json.map.MapStringValue.insert self s v
+  ok m
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::with_client_context]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 416:4-426:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.with_client_context
+  (protocol_version : model.ProtocolVersion)
+  (client_info : model.Implementation)
+  (client_capabilities : model.capabilities.ClientCapabilities) :
+  Result model.meta.RequestMetaObject
+  := do
+  let «meta» ← model.meta.RequestMetaObject.new
+  let meta1 ←
+    model.meta.RequestMetaObject.set_protocol_version «meta» protocol_version
+  let meta2 ← model.meta.RequestMetaObject.set_client_info meta1 client_info
+  model.meta.RequestMetaObject.set_client_capabilities meta2
+    client_capabilities
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::ProgressToken>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 435:56-437:9 -/
+def
+  model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProgressToken.call_once
+  (c : model.meta.RequestMetaObject.get_progress_token.closure)
+  (tupled_args : serde_json.value.Value) :
+  Result (Option model.ProgressToken)
+  := do
+  model.meta.prim.decode_progress_token tupled_args
+
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::ProgressToken>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{closure}}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 435:56-437:9 -/
+@[reducible]
+def
+  model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProgressToken
+  : core.ops.function.FnOnce
+  model.meta.RequestMetaObject.get_progress_token.closure
+  serde_json.value.Value (Option model.ProgressToken) := {
+  call_once :=
+    model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProgressToken.call_once
+}
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 434:4-438:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.get_progress_token
+  (self : model.meta.RequestMetaObject) :
+  Result (Option model.ProgressToken)
+  := do
+  model.meta.MetaObject.decode_value
+    model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProgressToken
+    self model.meta.RequestMetaObject.PROGRESS_TOKEN_FIELD ()
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 451:59-453:13 -/
+def
+  model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProtocolVersion.call_once
+  (c : model.meta.RequestMetaObject.protocol_version.closure)
+  (tupled_args : serde_json.value.Value) :
+  Result (Option model.ProtocolVersion)
+  := do
+  model.meta.prim.decode_protocol_version tupled_args
+
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{closure}}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 451:59-453:13 -/
+@[reducible]
+def
+  model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProtocolVersion
+  : core.ops.function.FnOnce
+  model.meta.RequestMetaObject.protocol_version.closure serde_json.value.Value
+  (Option model.ProtocolVersion) := {
+  call_once :=
+    model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProtocolVersion.call_once
+}
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 449:4-454:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.protocol_version
+  (self : model.meta.RequestMetaObject) :
+  Result (Option model.ProtocolVersion)
+  := do
+  model.meta.MetaObject.decode_value
+    model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProtocolVersion
+    self model.meta.RequestMetaObject.META_KEY_PROTOCOL_VERSION ()
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 466:56-468:9 -/
+def
+  model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionImplementation.call_once
+  (c : model.meta.RequestMetaObject.client_info.closure)
+  (tupled_args : serde_json.value.Value) :
+  Result (Option model.Implementation)
+  := do
+  model.meta.prim.decode_implementation tupled_args
+
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{closure}}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 466:56-468:9 -/
+@[reducible]
+def
+  model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionImplementation
+  : core.ops.function.FnOnce model.meta.RequestMetaObject.client_info.closure
+  serde_json.value.Value (Option model.Implementation) := {
+  call_once :=
+    model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionImplementation.call_once
+}
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 465:4-469:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.client_info
+  (self : model.meta.RequestMetaObject) :
+  Result (Option model.Implementation)
+  := do
+  model.meta.MetaObject.decode_value
+    model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionImplementation
+    self model.meta.RequestMetaObject.META_KEY_CLIENT_INFO ()
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::capabilities::ClientCapabilities>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 482:62-484:13 -/
+def
+  model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionClientCapabilities.call_once
+  (c : model.meta.RequestMetaObject.client_capabilities.closure)
+  (tupled_args : serde_json.value.Value) :
+  Result (Option model.capabilities.ClientCapabilities)
+  := do
+  model.meta.prim.decode_client_capabilities tupled_args
+
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::capabilities::ClientCapabilities>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{closure}}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 482:62-484:13 -/
+@[reducible]
+def
+  model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionClientCapabilities
+  : core.ops.function.FnOnce
+  model.meta.RequestMetaObject.client_capabilities.closure
+  serde_json.value.Value (Option model.capabilities.ClientCapabilities) := {
+  call_once :=
+    model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionClientCapabilities.call_once
+}
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 480:4-485:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.client_capabilities
+  (self : model.meta.RequestMetaObject) :
+  Result (Option model.capabilities.ClientCapabilities)
+  := do
+  model.meta.MetaObject.decode_value
+    model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionClientCapabilities
+    self model.meta.RequestMetaObject.META_KEY_CLIENT_CAPABILITIES ()
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::LoggingLevel>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 497:54-499:9 -/
+def
+  model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionLoggingLevel.call_once
+  (c : model.meta.RequestMetaObject.log_level.closure)
+  (tupled_args : serde_json.value.Value) :
+  Result (Option model.LoggingLevel)
+  := do
+  model.meta.prim.decode_logging_level tupled_args
+
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::LoggingLevel>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{closure}}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 497:54-499:9 -/
+@[reducible]
+def
+  model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionLoggingLevel
+  : core.ops.function.FnOnce model.meta.RequestMetaObject.log_level.closure
+  serde_json.value.Value (Option model.LoggingLevel) := {
+  call_once :=
+    model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionLoggingLevel.call_once
+}
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 496:4-500:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.log_level
+  (self : model.meta.RequestMetaObject) :
+  Result (Option model.LoggingLevel)
+  := do
+  model.meta.MetaObject.decode_value
+    model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionLoggingLevel
+    self model.meta.RequestMetaObject.META_KEY_LOG_LEVEL ()
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::set_log_level]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 503:4-508:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.set_log_level
+  (self : model.meta.RequestMetaObject) (log_level : model.LoggingLevel) :
+  Result model.meta.RequestMetaObject
+  := do
+  let v ← model.meta.prim.encode_logging_level log_level
+  let mo ←
+    model.meta.MetaObject.insert_serialized self
+      model.meta.RequestMetaObject.META_KEY_LOG_LEVEL v
+  ok mo
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::V_2026_07_28]
+    Source: 'crates/rmcp/src/model.rs', lines 171:4-171:69
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.V_2026_07_28 : model.ProtocolVersion :=
+  alloc.borrow.Cow.Borrowed (toStr "2026-07-28")
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::missing_required_keys]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 537:4-551:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.missing_required_keys
+  (self : model.meta.RequestMetaObject)
+  (protocol_version : model.ProtocolVersion) :
+  Result (alloc.vec.Vec Str)
+  := do
+  let s ← model.ProtocolVersion.as_str protocol_version
+  let c := model.ProtocolVersion.V_2026_07_28
+  let s1 ← model.ProtocolVersion.as_str c
+  let b ←
+    core.cmp.impls.PartialOrdShared.lt Str.Insts.CoreCmpPartialOrdStr s s1
+  if b
+  then ok (alloc.vec.Vec.new Str)
+  else
+    let o ← model.meta.RequestMetaObject.protocol_version self
+    let b1 := core.option.Option.is_none o
+    if b1
+    then
+      let missing ←
+        alloc.vec.Vec.push (alloc.vec.Vec.new Str)
+          model.meta.RequestMetaObject.META_KEY_PROTOCOL_VERSION
+      let o1 ← model.meta.RequestMetaObject.client_capabilities self
+      let b2 := core.option.Option.is_none o1
+      if b2
+      then
+        alloc.vec.Vec.push missing
+          model.meta.RequestMetaObject.META_KEY_CLIENT_CAPABILITIES
+      else ok missing
+    else
+      let o1 ← model.meta.RequestMetaObject.client_capabilities self
+      let b2 := core.option.Option.is_none o1
+      if b2
+      then
+        alloc.vec.Vec.push (alloc.vec.Vec.new Str)
+          model.meta.RequestMetaObject.META_KEY_CLIENT_CAPABILITIES
+      else ok (alloc.vec.Vec.new Str)
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::extend]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 554:4-556:5
+    Visibility: public -/
+def model.meta.RequestMetaObject.extend
+  (self : model.meta.RequestMetaObject) (other : model.meta.RequestMetaObject)
+  :
+  Result model.meta.RequestMetaObject
+  := do
+  let mo ← model.meta.MetaObject.extend self other
+  ok mo
+
+/-- [rmcp::model::meta::{impl core::default::Default for rmcp::model::meta::NotificationMetaObject}::default]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 627:47-627:54
+    Visibility: public -/
+def model.meta.NotificationMetaObject.Insts.CoreDefaultDefault.default
+  : Result model.meta.NotificationMetaObject := do
+  let mo ← model.meta.MetaObject.Insts.CoreDefaultDefault.default
+  ok mo
+
+/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::META_KEY_SUBSCRIPTION_ID]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 633:4-633:84 -/
+@[global_simps, irreducible]
+def model.meta.NotificationMetaObject.META_KEY_SUBSCRIPTION_ID : Str :=
+  toStr "io.modelcontextprotocol/subscriptionId"
+
+/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::new]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 636:4-638:5
+    Visibility: public -/
+def model.meta.NotificationMetaObject.new
+  : Result model.meta.NotificationMetaObject := do
+  model.meta.NotificationMetaObject.Insts.CoreDefaultDefault.default
+
+/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::NumberOrString>> for rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 659:58-661:13 -/
+def
+  model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionNumberOrString.call_once
+  (c : model.meta.NotificationMetaObject.subscription_id.closure)
+  (tupled_args : serde_json.value.Value) :
+  Result (Option model.NumberOrString)
+  := do
+  model.meta.prim.decode_request_id tupled_args
+
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::NumberOrString>> for rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{closure}}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 659:58-661:13 -/
+@[reducible]
+def
+  model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionNumberOrString
+  : core.ops.function.FnOnce
+  model.meta.NotificationMetaObject.subscription_id.closure
+  serde_json.value.Value (Option model.NumberOrString) := {
+  call_once :=
+    model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionNumberOrString.call_once
+}
+
+/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 657:4-662:5
+    Visibility: public -/
+def model.meta.NotificationMetaObject.subscription_id
+  (self : model.meta.NotificationMetaObject) :
+  Result (Option model.NumberOrString)
+  := do
+  model.meta.MetaObject.decode_value
+    model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionNumberOrString
+    self model.meta.NotificationMetaObject.META_KEY_SUBSCRIPTION_ID ()
+
+/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::set_subscription_id]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 665:4-670:5
+    Visibility: public -/
+def model.meta.NotificationMetaObject.set_subscription_id
+  (self : model.meta.NotificationMetaObject)
+  (subscription_id : model.NumberOrString) :
+  Result model.meta.NotificationMetaObject
+  := do
+  let v ← model.meta.prim.encode_request_id subscription_id
+  let mo ←
+    model.meta.MetaObject.insert_serialized self
+      model.meta.NotificationMetaObject.META_KEY_SUBSCRIPTION_ID v
+  ok mo
+
+/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::extend]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 673:4-675:5
+    Visibility: public -/
+def model.meta.NotificationMetaObject.extend
+  (self : model.meta.NotificationMetaObject)
+  (other : model.meta.NotificationMetaObject) :
+  Result model.meta.NotificationMetaObject
+  := do
+  let mo ← model.meta.MetaObject.extend self other
+  ok mo
 
 /-- [rmcp::model::request_state::VERSION_V1]
     Source: 'crates/rmcp/src/model/request_state.rs', lines 78:0-78:31 -/

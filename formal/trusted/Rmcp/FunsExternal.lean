@@ -59,6 +59,18 @@ Translation patch 08 (human decision XD1, 2026-11-28, targets X01–X75 of
 `elicitation_schema.rs`) added the models of the section "Elicitation schema builders": the two
 `elicitation_schema::prim` functions and seven functions of `core` and `alloc`, with no `opaque`
 constant and no axiom.
+Translation patch 09 (human decision YD1, 2026-11-29, targets Y01–Y27 of `meta.rs`) added the
+models of the section "`_meta` helpers": the 13 `meta::prim` wrappers (`string_value`,
+`extend_map`, which is how `Map::extend` is reached, and the (de)serializers of the reserved
+`_meta` values: exact `NumberOrString` codecs for `ProgressToken`/`RequestId`, the
+`ProtocolVersion` decoder, the `LoggingLevel` codecs, and the `Implementation` and
+`ClientCapabilities` codecs over the opaque outcomes) and six functions of `core` and
+`serde_json`: the `str` order (`Ord::cmp`, `PartialOrd::partial_cmp`), `Option::and_then`,
+`Map::get` and `Map::default`, and `Value::as_str`. It added five `opaque` constants (no axiom):
+`ExtModel.f64IntegralToI64`, `ExtModel.decodeImplementation`, `ExtModel.encodeImplementation`,
+`ExtModel.decodeClientCapabilities` and `ExtModel.encodeClientCapabilities`; and it removed the
+opaque carrier `ExtModel.SerdeJsonValue` from `Rmcp.TypesExternal`, where `serde_json::Value` and
+`serde_json::Number` are now inductive mirrors of the Rust enums.
 The conventions below apply to all models.
 
 Ordering note (S21): the generated external `core.result.Result.ok` shadows Aeneas' `ok` for
@@ -3792,3 +3804,338 @@ def model.elicitation_schema.prim.sorted_keys
       model.elicitation_schema.PrimitiveSchemaDefinition alloc.alloc.Global) :
     Result (alloc.vec.Vec String) :=
   ExtModel.collectVec 24 (properties.entries.map Prod.fst)
+
+/-! ## `_meta` helpers (Y01–Y27 of `meta.rs`, translation patch 09, human decision YD1)
+
+External functions reached by the `MetaObject`, `RequestMetaObject` and `NotificationMetaObject`
+helpers of `crates/rmcp/src/model/meta.rs` (patched copy). `serde_json::Value` and
+`serde_json::Number` are the enum mirrors of `Rmcp.TypesExternal`; `serde_json::Map` is the
+sorted-entries model of patch 04. `Map::extend` is reached only through the wrapper
+`prim::extend_map` (the generated `Iterator` instance of `serde_json::map::IntoIter` has fields
+`all`/`any` that the Aeneas structure lacks). The serde (de)serializers of the six reserved
+`_meta` values are one-line wrappers in the opaque module `meta::prim` (patch 09): exact models for
+`ProgressToken`/`RequestId` (both `NumberOrString`), `ProtocolVersion` (decoding; encoding is
+`as_str` in the patched code) and `LoggingLevel`; `ok` of an `opaque` outcome for the derived
+(de)serializers of `Implementation` and `ClientCapabilities` (four constants), and one more
+`opaque` constant for the integer of an integral float (`F64` is opaque, decision XD3).
+
+Exceptions (also in README "Stated exceptions"): a stack overflow of a recursive traversal of a
+deeply nested array or object is not modelled (it aborts the process): in
+`NumberOrString::deserialize`, which first deserializes the whole `Value` it is given, and in the
+derived (de)serializers of `ClientCapabilities`, whose `experimental` and `extensions` maps and
+sampling `tools`/`context` objects hold arbitrary `JsonObject`s (`model/capabilities.rs` at
+`7caec76`), i.e. in the opaque outcomes `decodeClientCapabilities` and
+`encodeClientCapabilities` (`Implementation` holds strings and icons only); nor is a stack
+overflow modelled when a deeply nested `Value` is dropped (`serde_json 1.0.154` has no iterative
+`Drop` for `Value`): a value replaced by `Map::insert` or `prim::extend_map` in the setters and
+the `extend` targets, or the copy that `NumberOrString::deserialize` consumes; likewise dropping
+any value one of the listed traversals has just visited, e.g. the decoded `ClientCapabilities` in
+`missing_required_keys` or the argument consumed by its encoder; the encoders of
+`Implementation` and `ClientCapabilities` return `ok`, i.e. `serde_json::to_value` never fails on
+these types (every map key is a `String`) and the `expect` never panics. What the four opaque
+outcomes satisfy (e.g. the round trip `decode (encode x) = some x`) enters a statement only as an
+explicit premise (review rule "serde outcomes"). Crates cited: `serde_json 1.0.154`,
+`serde_core 1.0.229` (pinned); `rmcp` sources at `7caec76`. -/
+
+namespace ExtModel
+
+/-- **The integer of an integral float** (opaque, float rule XD3): `f64IntegralToI64 f` is
+`integral_f64_to_i64(f)` of `crates/rmcp/src/model.rs` (lines 394–397): `Some(f as i64)` if
+`f.fract() == 0.0 && f.abs() < 2^53`, else `None`. Opaque because `F64` is an opaque carrier; no
+statement may say what it returns (the float rule). -/
+opaque f64IntegralToI64 : F64 → Option Std.I64
+
+/-- **Decoded `Implementation`** (opaque): `Implementation::deserialize(v).ok()` for the
+`&Value` deserializer (`crates/rmcp/src/model.rs`, the derived `Deserialize` of `Implementation`,
+`#[serde(rename_all = "camelCase")]`, with `Icon` and `IconTheme`; `serde_json` `value/de.rs`).
+Opaque: the derived visitor code is neither translated (Aeneas errors, patch 09 header) nor
+modelled. -/
+opaque decodeImplementation : serde_json.value.Value → Option model.Implementation
+
+/-- **Decoded `ClientCapabilities`** (opaque): `ClientCapabilities::deserialize(v).ok()` for the
+`&Value` deserializer (`crates/rmcp/src/model/capabilities.rs`, the derived `Deserialize` of
+`ClientCapabilities` and its capability structs). Opaque as `decodeImplementation`. Stated
+exception: it recurses through the arbitrary `JsonObject`s of `experimental`, `extensions` and
+sampling `tools`/`context`; a stack overflow on a deeply nested value is not modelled. -/
+opaque decodeClientCapabilities :
+    serde_json.value.Value → Option model.capabilities.ClientCapabilities
+
+/-- **Encoded `Implementation`** (opaque): the `Ok` value of `serde_json::to_value(value)`
+(`value/mod.rs` lines 995–1000, the derived `Serialize` into the value `Serializer`). It always is
+`Ok` for this type (string keys only, no fallible `Serialize`). The function after `:=` only
+shows that the type is inhabited; `opaque` hides it from proofs, and compiled evaluation returns
+`Value::Null`, so evaluating anything that reaches this constant is meaningless. -/
+opaque encodeImplementation : model.Implementation → serde_json.value.Value :=
+  fun _ => serde_json.value.Value.Null
+
+/-- **Encoded `ClientCapabilities`** (opaque), as `encodeImplementation` (`ExperimentalCapabilities`
+and `ExtensionCapabilities` are `BTreeMap<String, JsonObject>`: string keys only). Stated
+exception: the serializer recurses through those `JsonObject`s and the sampling `tools`/`context`
+objects; a stack overflow on a deeply nested value is not modelled. -/
+opaque encodeClientCapabilities :
+    model.capabilities.ClientCapabilities → serde_json.value.Value :=
+  fun _ => serde_json.value.Value.Null
+
+/-- `serde_json::Number::from(i: i64)` (`number.rs` lines 762–791, `impl_from_signed!`, without
+`arbitrary_precision`): `N::NegInt(i)` for `i < 0`, otherwise `N::PosInt(i as u64)` (the same
+bits). -/
+def numberOfI64 (i : Std.I64) : serde_json.number.Number :=
+  if i.val < 0 then .negInt i else .posInt ⟨i.bv⟩
+
+/-- `NumberOrString::deserialize` on the `&Value` deserializer (`crates/rmcp/src/model.rs` lines
+361–390). It first deserializes a `Value`, which for a `&Value` is a copy of it (`deserialize_any`,
+`value/de.rs` lines 820–832, and the `ValueVisitor`, lines 36–90: `PosInt` by `visit_u64`,
+`NegInt` by `visit_i64`, a float by `visit_f64`, a string by `visit_str`), then: for a number,
+`as_i64` (`number.rs` lines 132–147: `PosInt(u)` with `u ≤ i64::MAX`, or `NegInt(i)`), else
+`as_u64` (a `PosInt` above `i64::MAX`: error "Number too large for i64"), else
+`as_f64().and_then(integral_f64_to_i64)` (only `Float` reaches it); for `String(s)`,
+`NumberOrString::String(s.into())`; for any other value, an error. `.ok()` maps the errors to
+`None`. -/
+def decodeNumberOrString (v : serde_json.value.Value) : Result (Option model.NumberOrString) :=
+  match v with
+  | .Number (.posInt u) =>
+    if u.val ≤ 9223372036854775807 then ok (some (.Number ⟨u.bv⟩)) else ok none
+  | .Number (.negInt i) => ok (some (.Number i))
+  | .Number (.float f) => ok ((f64IntegralToI64 f).map model.NumberOrString.Number)
+  | .String s => do
+    let t ← alloc.string.String.as_str s
+    ok (some (.String { data := t }))
+  | _ => ok none
+
+/-- `serde_json::to_value` of a `NumberOrString` (`crates/rmcp/src/model.rs` lines 349–359;
+`value/ser.rs`): `Number(n)` serializes with `serialize_i64` (line 92: `Value::Number(n.into())`,
+`numberOfI64`), `String(s)` (an `Arc<str>`) with `serialize_str` (line 168:
+`Value::String(s.to_owned())`). Never an error. -/
+def encodeNumberOrString (n : model.NumberOrString) : Result serde_json.value.Value :=
+  match n with
+  | .Number i => ok (.Number (numberOfI64 i))
+  | .String s => do
+    let t ← Str.Insts.AllocBorrowToOwnedString.to_owned s.data
+    ok (.String t)
+
+/-- The `LoggingLevel` variant named `s`, with the derived names of
+`#[serde(rename_all = "lowercase")]` (`crates/rmcp/src/model.rs` lines 2730–2748), or `None`
+(the derived variant identifier's `visit_str` rejects any other name, exact and case-sensitive). -/
+def loggingLevelOfName (s : String) : Option model.LoggingLevel :=
+  if s = "debug" then some .Debug else if s = "info" then some .Info
+  else if s = "notice" then some .Notice else if s = "warning" then some .Warning
+  else if s = "error" then some .Error else if s = "critical" then some .Critical
+  else if s = "alert" then some .Alert else if s = "emergency" then some .Emergency
+  else none
+
+/-- The derived name of a `LoggingLevel` variant (`#[serde(rename_all = "lowercase")]`). -/
+def loggingLevelName : model.LoggingLevel → String
+  | .Debug => "debug" | .Info => "info" | .Notice => "notice" | .Warning => "warning"
+  | .Error => "error" | .Critical => "critical" | .Alert => "alert" | .Emergency => "emergency"
+
+end ExtModel
+
+/-- [core::str::traits::{impl core::cmp::Ord for str}::cmp]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 20:4-20:42
+
+**Model:** the byte order (`self.as_bytes().cmp(other.as_bytes())`, lines 18–23;
+`ExtModel.bytesCmp`, the order of the reviewed `Ord for String` model of patch 08). Never
+fails. -/
+@[rust_fun "core::str::traits::{core::cmp::Ord<str>}::cmp"]
+def Str.Insts.CoreCmpOrd.cmp (self : Str) (other : Str) : Result Ordering :=
+  ok (ExtModel.bytesCmp self.val other.val)
+
+/-- [core::str::traits::{impl core::cmp::PartialOrd<str> for str}::partial_cmp]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 48:4-48:58
+
+**Model:** `Some` of the `Ord` result (`Some(self.cmp(other))`, lines 46–51). Never fails. -/
+@[rust_fun "core::str::traits::{core::cmp::PartialOrd<str, str>}::partial_cmp"]
+def Str.Insts.CoreCmpPartialOrdStr.partial_cmp (self : Str) (other : Str) :
+    Result (Option Ordering) :=
+  ok (some (ExtModel.bytesCmp self.val other.val))
+
+/-- [core::option::{core::option::Option<T>}::and_then]:
+    Source: '/rustc/library/core/src/option.rs', lines 1539:4-1541:61
+
+**Model:** the body (lines 1539–1547): `None` for `None`, `f(x)` for `Some(x)`; it fails exactly
+when `f` fails. -/
+@[rust_fun "core::option::{core::option::Option<@T>}::and_then"]
+def core.option.Option.and_then {T : Type} {U : Type} {F : Type}
+    (opsfunctionFnOnceFTupleTOptionInst : core.ops.function.FnOnce F T (Option U))
+    (self : Option T) (f : F) : Result (Option U) :=
+  match self with
+  | none => ok none
+  | some x => opsfunctionFnOnceFTupleTOptionInst.call_once f x
+
+/-- [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::get]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/map.rs', lines 83:4-86:36
+
+**Model:** the value of the first entry whose key `k` satisfies `key == k.borrow()`
+(`ExtModel.HashMap.find`, the reviewed lookup of patch 03). The Rust function is
+`self.map.get(key)` (lines 83–89), a `BTreeMap` search by `Ord::cmp`; for sorted entries with
+distinct keys and an `Ord` that agrees with `Eq` (`Q = str`, the only instance: byte order and
+byte equality) it returns the same entry. Never fails for `Q = str`. -/
+@[rust_fun
+  "serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::get"]
+def serde_json.map.MapStringValue.get {Q : Type}
+    (coreborrowBorrowStringQInst : core.borrow.Borrow String Q)
+    (_corecmpOrdInst : core.cmp.Ord Q) (corecmpEqInst : core.cmp.Eq Q)
+    (_corehashHashInst : core.hash.Hash Q)
+    (self : serde_json.map.Map String serde_json.value.Value) (key : Q) :
+    Result (Option serde_json.value.Value) :=
+  ExtModel.HashMap.find coreborrowBorrowStringQInst corecmpEqInst key self.entries
+
+/-- [serde_json::map::{impl core::default::Default for serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::default]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/map.rs', lines 398:4-398:24
+
+**Model:** the empty map (`Map::new()`, lines 396–401; `Map { map: MapImpl::default() }`,
+lines 51–55). -/
+@[rust_fun
+  "serde_json::map::{core::default::Default<serde_json::map::Map<alloc::string::String, serde_json::value::Value>>}::default"]
+def serde_json.map.MapStringValue.Insts.CoreDefaultDefault.default :
+    Result (serde_json.map.Map String serde_json.value.Value) :=
+  ok { entries := [] }
+
+/-- [serde_json::value::{serde_json::value::Value}::as_str]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/value/mod.rs', lines 492:4-492:40
+
+**Model:** the body (lines 492–497): the string of `Value::String`, `None` for every other
+variant. -/
+@[rust_fun "serde_json::value::{serde_json::value::Value}::as_str"]
+def serde_json.value.Value.as_str (self : serde_json.value.Value) : Result (Option Str) :=
+  match self with
+  | .String s => do
+    let t ← alloc.string.String.as_str s
+    ok (some t)
+  | _ => ok none
+
+/-- [rmcp::model::meta::prim::string_value] (patch 09: `Value::String(value)`).
+
+**Model:** the constructor. -/
+def model.meta.prim.string_value (value : String) : Result serde_json.value.Value :=
+  ok (.String value)
+
+/-- [rmcp::model::meta::prim::extend_map] (patch 09: `map.extend(other)`).
+
+**Model:** every entry of `other`, in its (ascending) order, inserted with the reviewed `insert`
+model `ExtModel.mapInsert` of patch 04. `Map::extend` is `self.map.extend(iter)` (`serde_json`
+`map.rs` lines 568–575), and `BTreeMap::extend` (`rust-src`
+`alloc/src/collections/btree/map.rs` lines 2568–2574) inserts each pair of `other.into_iter()`
+(ascending by key) in turn with `BTreeMap::insert`, so a key of `other` replaces the value
+stored under it in `map`. Never fails. -/
+def model.meta.prim.extend_map (map : serde_json.map.Map String serde_json.value.Value)
+    (other : serde_json.map.Map String serde_json.value.Value) :
+    Result (serde_json.map.Map String serde_json.value.Value) :=
+  ok { entries :=
+    other.entries.foldl (fun acc e => (ExtModel.mapInsert e.1 e.2 acc).2) map.entries }
+
+/-- [rmcp::model::meta::prim::decode_progress_token] (patch 09:
+`ProgressToken::deserialize(value).ok()`).
+
+**Model:** `ExtModel.decodeNumberOrString` (`ProgressToken` is `#[serde(transparent)]` over
+`NumberOrString`, `crates/rmcp/src/model.rs` lines 428–432; the Lean type is the same). -/
+def model.meta.prim.decode_progress_token (value : serde_json.value.Value) :
+    Result (Option model.ProgressToken) :=
+  ExtModel.decodeNumberOrString value
+
+/-- [rmcp::model::meta::prim::decode_request_id] (patch 09: `RequestId::deserialize(value).ok()`).
+
+**Model:** `ExtModel.decodeNumberOrString` (`RequestId` is a type alias of `NumberOrString`). -/
+def model.meta.prim.decode_request_id (value : serde_json.value.Value) :
+    Result (Option model.NumberOrString) :=
+  ExtModel.decodeNumberOrString value
+
+/-- [rmcp::model::meta::prim::decode_protocol_version] (patch 09:
+`ProtocolVersion::deserialize(value).ok()`).
+
+**Model:** `ProtocolVersion::deserialize` (`crates/rmcp/src/model.rs` lines 281–298) first
+deserializes a `String`, which for a `&Value` accepts only `Value::String` (`deserialize_string`
+and `deserialize_str`, `value/de.rs` lines 918–933; the `String` visitor copies the text); one of
+the five known versions becomes its constant (`Cow::Borrowed` of the literal), any other string
+`ProtocolVersion(Cow::Owned(s))`. Every other variant is an error, i.e. `None`. -/
+def model.meta.prim.decode_protocol_version (value : serde_json.value.Value) :
+    Result (Option model.ProtocolVersion) :=
+  match value with
+  | .String s =>
+    if s = "2024-11-05" then ok (some (.Borrowed (toStr "2024-11-05")))
+    else if s = "2025-03-26" then ok (some (.Borrowed (toStr "2025-03-26")))
+    else if s = "2025-06-18" then ok (some (.Borrowed (toStr "2025-06-18")))
+    else if s = "2025-11-25" then ok (some (.Borrowed (toStr "2025-11-25")))
+    else if s = "2026-07-28" then ok (some (.Borrowed (toStr "2026-07-28")))
+    else ok (some (.Owned s))
+  | _ => ok none
+
+/-- [rmcp::model::meta::prim::decode_implementation] (patch 09:
+`Implementation::deserialize(value).ok()`).
+
+**Model:** `ok (ExtModel.decodeImplementation value)` (an opaque outcome; never fails). -/
+def model.meta.prim.decode_implementation (value : serde_json.value.Value) :
+    Result (Option model.Implementation) :=
+  ok (ExtModel.decodeImplementation value)
+
+/-- [rmcp::model::meta::prim::decode_client_capabilities] (patch 09:
+`ClientCapabilities::deserialize(value).ok()`).
+
+**Model:** `ok (ExtModel.decodeClientCapabilities value)` (an opaque outcome; never fails). -/
+def model.meta.prim.decode_client_capabilities (value : serde_json.value.Value) :
+    Result (Option model.capabilities.ClientCapabilities) :=
+  ok (ExtModel.decodeClientCapabilities value)
+
+/-- [rmcp::model::meta::prim::decode_logging_level] (patch 09:
+`LoggingLevel::deserialize(value).ok()`).
+
+**Model:** the derived enum `Deserialize` on the `&Value` deserializer: `deserialize_enum`
+(`value/de.rs` lines 857–877) takes the variant name from `Value::String(name)` with no payload,
+or from an object with exactly one entry `(name, payload)` (`&Map` `deserialize_enum`, lines
+770–800; zero or two or more entries are an error); the name must be one of
+`ExtModel.loggingLevelOfName`; a unit variant then accepts no payload or the payload `null` only
+(`unit_variant`, lines 1066–1071, deserializes `()`, which `deserialize_unit`, lines 953–960,
+accepts from `Value::Null` only). Any other value is an error, i.e. `None`. -/
+def model.meta.prim.decode_logging_level (value : serde_json.value.Value) :
+    Result (Option model.LoggingLevel) :=
+  match value with
+  | .String s => ok (ExtModel.loggingLevelOfName s)
+  | .Object m =>
+    match m.entries with
+    | [(k, .Null)] => ok (ExtModel.loggingLevelOfName k)
+    | _ => ok none
+  | _ => ok none
+
+/-- [rmcp::model::meta::prim::encode_progress_token] (patch 09:
+`serde_json::to_value(value).expect(..)`).
+
+**Model:** `ExtModel.encodeNumberOrString` (transparent); `to_value` returns `Ok`, so `expect`
+never panics. -/
+def model.meta.prim.encode_progress_token (value : model.ProgressToken) :
+    Result serde_json.value.Value :=
+  ExtModel.encodeNumberOrString value
+
+/-- [rmcp::model::meta::prim::encode_request_id] (patch 09:
+`serde_json::to_value(value).expect(..)`).
+
+**Model:** `ExtModel.encodeNumberOrString`; `expect` never panics. -/
+def model.meta.prim.encode_request_id (value : model.NumberOrString) :
+    Result serde_json.value.Value :=
+  ExtModel.encodeNumberOrString value
+
+/-- [rmcp::model::meta::prim::encode_logging_level] (patch 09:
+`serde_json::to_value(value).expect(..)`).
+
+**Model:** `Value::String` of the derived variant name: the derived `Serialize` of a unit variant
+calls `serialize_unit_variant` (`value/ser.rs` lines 188–195), which is `serialize_str(variant)`.
+`expect` never panics. -/
+def model.meta.prim.encode_logging_level (value : model.LoggingLevel) :
+    Result serde_json.value.Value :=
+  ok (.String (ExtModel.loggingLevelName value))
+
+/-- [rmcp::model::meta::prim::encode_implementation] (patch 09:
+`serde_json::to_value(value).expect(..)`).
+
+**Model:** `ok (ExtModel.encodeImplementation value)` (an opaque outcome; `to_value` returns `Ok`
+for this type, so `expect` never panics). -/
+def model.meta.prim.encode_implementation (value : model.Implementation) :
+    Result serde_json.value.Value :=
+  ok (ExtModel.encodeImplementation value)
+
+/-- [rmcp::model::meta::prim::encode_client_capabilities] (patch 09:
+`serde_json::to_value(value).expect(..)`).
+
+**Model:** `ok (ExtModel.encodeClientCapabilities value)` (an opaque outcome; never panics). -/
+def model.meta.prim.encode_client_capabilities
+    (value : model.capabilities.ClientCapabilities) : Result serde_json.value.Value :=
+  ok (ExtModel.encodeClientCapabilities value)

@@ -54,7 +54,9 @@ Statements about the Lean models of the externals in `trusted/Rmcp/{Types,Funs}E
 (`ExtModel.hmacSha256`, `ExtModel.sipHash13`, `ExtModel.nowMs` and the types
 `ExtModel.SerdeJsonErrorImpl`, `ExtModel.SerdeJsonValue`), and add no assumption (`#print axioms`
 does not list `opaque` constants, so changes to the models are caught only by review of
-`trusted/`). Approved by the spec owner on 2026-11-23 (S08/S09 evidence, git history at 223ff12);
+`trusted/`; since patch 09, 2026-11-29, `ExtModel.SerdeJsonValue` is replaced by a mirror of the
+`serde_json::Value` enum, see "Trusted base" in `formal/README.md`). Approved by the spec owner on
+2026-11-23 (S08/S09 evidence, git history at 223ff12);
 the statements entered git already incorporated, in af41799.
 
 Phase 2 (plan steps S26/S27, plan Section 18): the laws of the models of the Phase 2 externals

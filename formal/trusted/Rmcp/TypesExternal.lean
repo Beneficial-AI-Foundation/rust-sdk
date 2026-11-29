@@ -25,8 +25,9 @@ temporary placeholders over `opaque` carrier types; plan steps S26/S27 replaced 
 section, plan Section 18): `MaybeUninit` is an inductive type of its two union fields,
 `Ipv4Addr` a structure of its four octets, `Ipv6Addr` a structure of its eight segments (a
 stated change of representation), `ParseIntError` a structure of its error kind, and `Arc` a
-structure holding its value; `serde_json::Value`, whose values the translated code only moves,
-is a definition over the `opaque` carrier `ExtModel.SerdeJsonValue`. Translation patch 04
+structure holding its value; `serde_json::Value`, whose values the translated code then only
+moved, was a definition over an `opaque` carrier until translation patch 09 (below). Translation
+patch 04
 (targets K01–K20 of `skill.rs`) added four structures: `array::IntoIter`,
 `str::Bytes`, `HashSet` and `serde_json::Map`. Translation patch 05 (targets N01, N03–N11 of
 `metadata_resolver.rs`) added two structures, `SocketAddrV4` and `SocketAddrV6`, and two
@@ -34,8 +35,10 @@ abstract types over `opaque` carriers, `url::Url` (`ExtModel.UrlCarrier`) and th
 newtype `Lookup` (`ExtModel.LookupCarrier`). Translation patch 08 (targets X01–X75 of
 `elicitation_schema.rs`, human decision XD1) added the structure `BTreeMap` (its entries in key
 order), and human decision XD3 the root types `F64` and `F32`, abstract over the `opaque`
-carriers `ExtModel.F64Carrier` and `ExtModel.F32Carrier` (last sections). This module declares
-no axiom.
+carriers `ExtModel.F64Carrier` and `ExtModel.F32Carrier`. Translation patch 09 (targets
+Y01–Y27 of `meta.rs`, human decision YD1) replaced the abstract `serde_json::Value` by an
+inductive mirror of the Rust enum and added the inductive `serde_json::Number` (last sections).
+This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-09-17`
@@ -275,22 +278,6 @@ structure alloc.sync.Arc (T : Type) : Type where
   /-- The shared value (the field `data` of `ArcInner`). -/
   data : T
 
-/-- The carrier of `serde_json.value.Value`: a JSON value (`serde_json-1.0.154/src/value/mod.rs`,
-`pub enum Value`, lines 116–176). **Opaque**: no translated function and no external model
-creates, inspects or compares one; the targets only move values of this type (the field `data :
-Option Value` of `ErrorData`). -/
-opaque ExtModel.SerdeJsonValue : Type
-
-/-- [serde_json::value::Value]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/value/mod.rs', lines 116:0-116:14
-
-**Model: an abstract type** (plan Section 18, "Opaque values"), the `opaque` carrier
-`ExtModel.SerdeJsonValue`. Faithful for the translated code, which only moves values of this
-type; a statement can say that a value is passed through unchanged and nothing more. The
-`@[rust_type]` attribute needs a definition, not an `opaque` constant (Aeneas
-`Aeneas/Extract/Extract.lean`, `processType`), hence the `def` over the carrier. -/
-@[rust_type "serde_json::value::Value"]
-def serde_json.value.Value : Type := ExtModel.SerdeJsonValue
 
 /-! ## Types of the public `request_state.rs` API (R15 `new_with_keyring`)
 
@@ -572,3 +559,61 @@ def F32 : Type := ExtModel.F32Carrier.type
 /-- An `F32` exists (the carrier's property). -/
 instance instNonemptyF32 : Nonempty F32 :=
   ExtModel.F32Carrier.property
+
+/-! ## Types of the `meta.rs` `_meta` helpers (Y01–Y27, translation patch 09, human decision YD1)
+
+`serde_json` stays opaque in the Charon settings (signatures only). `serde_json::Value`, until
+patch 09 an abstract type over an `opaque` carrier whose values the translated code only moved,
+is a mirror of the Rust enum, so that `Value::as_str`, `Value::String` (wrapped in
+`meta::prim::string_value`) and the serde wrappers of `meta::prim` have exact models
+(`Rmcp.FunsExternal`, section "`_meta` helpers"). Every earlier use of `Value` only moves values
+(`ErrorData.data`, the values of `serde_json::Map`); no earlier model or proof inspects one. -/
+
+/-- [serde_json::number::Number]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/number.rs', lines 22:0-22:17
+
+**Model: the private enum `N`** of `pub struct Number { n: N }` (`number.rs` lines 22–34)
+without the feature `arbitrary_precision`, which the translated configuration does not enable
+(there `serde_json` 1.0.154 has the features `default`, `std` and `alloc` only, by `cargo tree
+-e normal,features -i serde_json`; see the note below):
+`posInt u` is `N::PosInt(u)`, a non-negative integer; `negInt i` is `N::NegInt(i)`, "Always
+less than zero" (line 30); `float f` is `N::Float(f)`, "Always finite" (line 32). These two
+invariants are not part of the type (as for `HashMap`); the models that build numbers keep them
+(`ExtModel.numberOfI64` builds `negInt` only for a negative value; no model builds a float).
+`F64` is the opaque carrier of decision XD3 (the float rule): no float value is modelled.
+Note on evidence: the crate's dev-dependencies enable `serde_json/arbitrary_precision`
+(`crates/rmcp/Cargo.toml`), so `cargo test` of rmcp runs with a decimal-string `Number`; the
+Rust evidence of the models that inspect numbers is chosen to hold in both representations and
+was also run without the feature (`trusted/evidence/README.md`). -/
+@[rust_type "serde_json::number::Number"]
+inductive serde_json.number.Number : Type where
+  /-- A non-negative integer (`N::PosInt`). -/
+  | posInt (u : Std.U64)
+  /-- A negative integer (`N::NegInt`). -/
+  | negInt (i : Std.I64)
+  /-- A finite float (`N::Float`). -/
+  | float (f : F64)
+
+/-- [serde_json::value::Value]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/value/mod.rs', lines 116:0-116:14
+
+**Model: the Rust enum, constructor for constructor, with the Rust variant names**
+(`pub enum Value { Null, Bool(bool), Number(Number), String(String), Array(Vec<Value>),
+Object(Map<String, Value>) }`, lines 116–176), with `serde_json::Map` the sorted-entries model
+above and `Number` the model of `N` above. A nested inductive type (through `alloc.vec.Vec` and
+`serde_json.map.Map`). Exact: every Rust value has one model value and conversely, up to the
+invariants of `Number` and `Map` (sorted distinct keys), which the type does not carry. -/
+@[rust_type "serde_json::value::Value"]
+inductive serde_json.value.Value : Type where
+  /-- `Value::Null`. -/
+  | Null
+  /-- `Value::Bool(b)`. -/
+  | Bool (b : Bool)
+  /-- `Value::Number(n)`. -/
+  | Number (n : serde_json.number.Number)
+  /-- `Value::String(s)`. -/
+  | String (s : String)
+  /-- `Value::Array(v)`. -/
+  | Array (v : alloc.vec.Vec serde_json.value.Value)
+  /-- `Value::Object(m)`. -/
+  | Object (m : serde_json.map.Map String serde_json.value.Value)

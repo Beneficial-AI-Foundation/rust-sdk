@@ -211,6 +211,37 @@ start_from = [
   "rmcp::model::elicitation_schema::ElicitationSchemaBuilder::description",  # X73
   "rmcp::model::elicitation_schema::ElicitationSchemaBuilder::build",  # X74 (patch 08)
   "rmcp::model::elicitation_schema::ElicitationSchemaBuilder::build_unchecked",  # X75 (patch 08)
+  # The `_meta` helpers of meta.rs (Y01-Y27 in Rust source order; human decisions YD1-YD3,
+  # 2026-11-29). Y01, Y09 and Y24 (the three `new`) are ORIGINAL; the entries marked (patch 09)
+  # need formal/trusted/patches/09-meta.patch. insert_extension and the pub(crate) static_empty
+  # functions are not targets (YD3).
+  "rmcp::model::meta::MetaObject::new",  # Y01
+  "rmcp::model::meta::MetaObject::get_traceparent",  # Y02 (patch 09)
+  "rmcp::model::meta::MetaObject::set_traceparent",  # Y03 (patch 09)
+  "rmcp::model::meta::MetaObject::get_tracestate",  # Y04 (patch 09)
+  "rmcp::model::meta::MetaObject::set_tracestate",  # Y05 (patch 09)
+  "rmcp::model::meta::MetaObject::get_baggage",  # Y06 (patch 09)
+  "rmcp::model::meta::MetaObject::set_baggage",  # Y07 (patch 09)
+  "rmcp::model::meta::MetaObject::extend",  # Y08 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::new",  # Y09
+  "rmcp::model::meta::RequestMetaObject::with_progress_token",  # Y10 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::with_client_context",  # Y11 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::get_progress_token",  # Y12 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::set_progress_token",  # Y13 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::protocol_version",  # Y14 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::set_protocol_version",  # Y15 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::client_info",  # Y16 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::set_client_info",  # Y17 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::client_capabilities",  # Y18 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::set_client_capabilities",  # Y19 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::log_level",  # Y20 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::set_log_level",  # Y21 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::missing_required_keys",  # Y22 (patch 09)
+  "rmcp::model::meta::RequestMetaObject::extend",  # Y23 (patch 09)
+  "rmcp::model::meta::NotificationMetaObject::new",  # Y24
+  "rmcp::model::meta::NotificationMetaObject::subscription_id",  # Y25 (patch 09)
+  "rmcp::model::meta::NotificationMetaObject::set_subscription_id",  # Y26 (patch 09)
+  "rmcp::model::meta::NotificationMetaObject::extend",  # Y27 (patch 09)
 ]
 hide_marker_traits = true
 exclude = [
@@ -275,6 +306,12 @@ opaque = [
   # in the Aeneas library) and of BTreeMap::keys().cloned().collect() (Aeneas internal error);
   # Lean models: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::model::elicitation_schema::prim",
+  # Created by translation patch 09: one-line wrappers of the serde (de)serializers of the
+  # reserved `_meta` values (T::deserialize(&Value).ok(), serde_json::to_value(..).expect(..):
+  # Charon region error and Aeneas failures on the derived serde impls), of Value::String
+  # (constructing an external enum) and of Map::extend (Iterator instance of map::IntoIter);
+  # Lean models: formal/trusted/Rmcp/FunsExternal.lean (decision YD1).
+  "rmcp::model::meta::prim",
   # Phase 2, human decision H4: the type only. A01-A03 are associated functions of
   # AuthorizationManager that never use `self`; translating the type makes Charon fail (a hax
   # panic on the fields `Arc<dyn CredentialStore>` and `Arc<dyn StateStore>`, auth.rs:1252-1253;

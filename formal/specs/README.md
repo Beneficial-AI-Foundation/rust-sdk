@@ -3,32 +3,34 @@
 > **At a glance.** Lean proves, for 25 Phase 1 and 25 Phase 2 Rust functions of `rmcp`, 15 public
 > functions of `request_state.rs` (R01–R15), the 20 public functions of `skill.rs` (K01–K20), the
 > OAuth metadata-address resolver (N01, N03–N11), the OAuth metadata-URL and issuer checks
-> (A04–A10), the SEP-2243 header-value encoding (G01–G04) and the 75 public elicitation schema
-> builders of `elicitation_schema.rs` (X01–X75), that the translated call does not panic and returns
-> what the statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08 and 65 of the
-> elicitation builders are upstream `7caec76` unmodified; the others are about a copy with
-> translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05
-> for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75).
-> 138 guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it,
-> 86 for the elicitation builders; public functions that no other verified function calls), 59
-> about the intermediate public functions that a top-level one calls (with their corollaries and
-> compositions) and the skills and elicitation models, 234 about private, crate-internal or
-> patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 548 restated theorems (the lemmas about the patch-04 to patch-08
+> (A04–A10), the SEP-2243 header-value encoding (G01–G04), the 75 public elicitation schema builders
+> of `elicitation_schema.rs` (X01–X75) and the 27 `_meta` helpers of `meta.rs` (Y01–Y27), that the
+> translated call does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs`
+> functions, N01, N08, 65 of the elicitation builders and Y01, Y09, Y24 are upstream `7caec76`
+> unmodified; the others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03
+> for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08
+> for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers). 166 guarantees
+> are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the
+> elicitation builders, 28 for the `_meta` helpers; public functions that no other verified function
+> calls), 75 about the intermediate public functions that a top-level one calls (with their
+> corollaries and compositions) and the skills and elicitation models, 234 about private,
+> crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
+> `../proofs/Proofs/Internal/`): 592 restated theorems (the lemmas about the patch-04 to patch-09
 > models in `../proofs/Proofs/External/` are proved but not all restated). The public
 > `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
 > excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
-> `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation targets
-> X01–X75 completely, signed off and proved on 2026-11-28 (not translated: the float `NumberSchema`
-> methods, the small enum constructors and setters, `from_json_schema`, `from_type`; see "Not
-> covered"). Main
-> trust items: Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–08, the
-> hand-written models (including the one clock reading of `open`, `open_json` and `seal`, and the
-> opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains (35 were
-> locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner
-> 2026-11-24). Sixteen bugs found (H7–H20, H22, H23; `../README.md`, "Bugs found"), four of them
-> (H19, H20, H22, H23) in the elicitation builders; none in the request-state codec or `skill.rs`.
-> H21 is a recorded behaviour, not a bug (decision XS7).
+> `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation targets X01–X75
+> completely, signed off and proved on 2026-11-28 (not translated: the float `NumberSchema` methods,
+> the small enum constructors and setters, `from_json_schema`, `from_type`; see "Not covered"); the
+> `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29 (not translated:
+> `insert_extension`, the `pub(crate)` `static_empty`). Main trust items: Charon/Aeneas/Lean, the
+> translated configuration, patches 01 and 03–09, the hand-written models (including the one clock
+> reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category
+> functions); no native-code assumption remains (35 were locked until the Aeneas upgrade of
+> 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Sixteen bugs found
+> (H7–H20, H22, H23; `../README.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the
+> elicitation builders; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a recorded
+> behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -357,6 +359,66 @@ enum-schema helpers storing unchecked values are recorded behaviours, not bugs (
 | X75 | `ElicitationSchemaBuilder::build_unchecked` (composition) | The schema is consistent (`ConsistentElicitationSchema`: required names, if any, are properties; property order the property names) (H19, H20). | properties fit, required names exist; not covered: allocation | [`…ElicitationSchemaBuilder.build_unchecked_consistent`](Specs/Model/ElicitationSchema.lean) |
 | X45+X75 | `ElicitationSchema::builder`, then `build_unchecked` | No panic; no property and no required list (H19). | none | [`…ElicitationSchema.builder_build_unchecked_empty`](Specs/Model/ElicitationSchema.lean) |
 
+**`_meta` helpers, top-level public API** — [`Specs/Model/Meta.lean`](Specs/Model/Meta.lean)
+(`crates/rmcp/src/model/meta.rs`; of the 27 public targets Y01–Y27, the 19 top-level ones and the 9
+compositions of top-level functions: 28 theorems; the 8 intermediate targets Y08, Y09, Y13–Y15,
+Y17–Y19 and the 8 compositions that involve them are under "Internal guarantees"). Y01, Y09 and Y24
+are about the **unmodified** source (linkage `ORIGINAL`); the other 24 about the copy with
+translation patch 09 ([`../trusted/patches/09-meta.patch`](../trusted/patches/09-meta.patch): a
+private opaque module `prim` with the original serde calls and `Value::String`, and rewrites that
+keep the evaluation order and values), signed off by the spec owner on 2026-11-29 (decision YS1).
+Rust functions are `rmcp::model::meta::…`. Expected results are definitions of
+[`Defs/Meta.lean`](Defs/Meta.lean), written from the Rust and `serde_json` 1.0.154 sources:
+`stringAt` the JSON string under a key; `Inserted` "key set to the value, every other lookup
+unchanged, sorted if the map was"; `Extended` "every key of `other` takes its value, the others keep
+theirs" (for `other` with distinct keys); `NumberOrStringEncodes`/`NumberOrStringDecodes` the
+progress-token and request-id codec; `logLevelName`/`logLevelOfValue` the log-level codec;
+`missingRequiredKeys` the required-key check. The `Implementation` and `ClientCapabilities` serde
+outcomes are opaque and appear unopened (the "Serde outcomes" rule, decision YD1); floats only
+through the opaque `f64IntegralToI64` (the float rule).
+
+**Premises**: **caller code** — the caller's `Into<String>` returns the string named; **(K)** every
+key has at most `usize::MAX` bytes (sufficient, met by every Rust map); **(V)** the JSON string read
+has at most `usize::MAX` bytes; **string fits** — the same for the string just stored; **(U)** the
+`&str` of a string token, request id or borrowed protocol version is UTF-8; **(P)** an owned
+protocol version has at most `usize::MAX` bytes. No sortedness premise (decision XS1 precedent).
+**Not covered**: caller side effects; allocation failure; stack overflow on deeply nested values
+(stated exception); the `preserve_order` and `arbitrary_precision` features. S1–S5 (the byte-order
+version comparison, a stored `""` version counting as present, the opaque capabilities check, the
+`{"debug": null}` log-level form, floats through `f64IntegralToI64`) are recorded behaviours, not
+bugs (decision YS2).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| Y01 | `MetaObject::new` | The empty map. | none | [`Theorems.meta.MetaObject.new`](Specs/Model/Meta.lean) |
+| Y02 | `MetaObject::get_traceparent` | The string stored under `"traceparent"`, `None` if absent or not a JSON string. | (K), (V) | [`…MetaObject.get_traceparent`](Specs/Model/Meta.lean) |
+| Y03 | `MetaObject::set_traceparent` | `"traceparent"` set to `String(value.into())`, every other key unchanged (`Inserted`). | caller code; not covered: caller side effects | [`…MetaObject.set_traceparent`](Specs/Model/Meta.lean) |
+| Y04 | `MetaObject::get_tracestate` | As Y02 for `"tracestate"`. | (K), (V) | [`…MetaObject.get_tracestate`](Specs/Model/Meta.lean) |
+| Y05 | `MetaObject::set_tracestate` | As Y03 for `"tracestate"`. | caller code; not covered: caller side effects | [`…MetaObject.set_tracestate`](Specs/Model/Meta.lean) |
+| Y06 | `MetaObject::get_baggage` | As Y02 for `"baggage"`. | (K), (V) | [`…MetaObject.get_baggage`](Specs/Model/Meta.lean) |
+| Y07 | `MetaObject::set_baggage` | As Y03 for `"baggage"`. | caller code; not covered: caller side effects | [`…MetaObject.set_baggage`](Specs/Model/Meta.lean) |
+| Y10 | `RequestMetaObject::with_progress_token` | Exactly one entry: `"progressToken"` with the encoding of the token (`NumberOrStringEncodes`). | (U) | [`…RequestMetaObject.with_progress_token`](Specs/Model/Meta.lean) |
+| Y11 | `RequestMetaObject::with_client_context` | Exactly the three entries, in key order: client capabilities and client info (opaque encodings, unopened) and the protocol version as a JSON string of its `as_str()`. | (U), (P) | [`…RequestMetaObject.with_client_context`](Specs/Model/Meta.lean) |
+| Y12 | `RequestMetaObject::get_progress_token` | `None` if absent; else the decoding of the stored value (`NumberOrStringDecodes`: integers in `i64` range, strings; floats only through the opaque `f64IntegralToI64`, S5). | (K), (V) | [`…RequestMetaObject.get_progress_token`](Specs/Model/Meta.lean) |
+| Y16 | `RequestMetaObject::client_info` | The opaque decoding (`decodeImplementation`) of the stored value, `None` if absent. | (K) | [`…RequestMetaObject.client_info`](Specs/Model/Meta.lean) |
+| Y20 | `RequestMetaObject::log_level` | The decoding of the stored value (`logLevelOfValue`: a lowercase name, or a one-entry object whose payload is `null`, S4), `None` otherwise. | (K) | [`…RequestMetaObject.log_level`](Specs/Model/Meta.lean) |
+| Y21 | `RequestMetaObject::set_log_level` | The log-level key set to the lowercase name, every other key unchanged. | none | [`…RequestMetaObject.set_log_level`](Specs/Model/Meta.lean) |
+| Y22 | `RequestMetaObject::missing_required_keys` | `[]` if the version's bytes are `<` `"2026-07-28"` (byte order, S1); else the version key if no JSON string is stored under it (a stored `""` counts, never compared with the argument, S2), then the capabilities key if its opaque decoding is `None` (S3). | (K), (P) | [`…RequestMetaObject.missing_required_keys`](Specs/Model/Meta.lean) |
+| Y23 | `RequestMetaObject::extend` | Every entry of `other` inserted, `other` winning on a conflict (`Extended`, for `other` with distinct keys). | none | [`…RequestMetaObject.extend`](Specs/Model/Meta.lean) |
+| Y24 | `NotificationMetaObject::new` | The empty map. | none | [`…NotificationMetaObject.new`](Specs/Model/Meta.lean) |
+| Y25 | `NotificationMetaObject::subscription_id` | As Y12 for the subscription-id key. | (K), (V) | [`…NotificationMetaObject.subscription_id`](Specs/Model/Meta.lean) |
+| Y26 | `NotificationMetaObject::set_subscription_id` | The subscription-id key set to the encoding of the id, every other key unchanged. | (U) | [`…NotificationMetaObject.set_subscription_id`](Specs/Model/Meta.lean) |
+| Y27 | `NotificationMetaObject::extend` | As Y23. | none | [`…NotificationMetaObject.extend`](Specs/Model/Meta.lean) |
+| Y03+Y02 | `set_traceparent`, then `get_traceparent` | `Some` of the stored string. | caller code, (K), string fits; not covered: caller side effects | [`…MetaObject.get_traceparent_set_traceparent`](Specs/Model/Meta.lean) |
+| Y05+Y04 | `set_tracestate`, then `get_tracestate` | `Some` of the stored string. | caller code, (K), string fits; not covered: caller side effects | [`…MetaObject.get_tracestate_set_tracestate`](Specs/Model/Meta.lean) |
+| Y07+Y06 | `set_baggage`, then `get_baggage` | `Some` of the stored string. | caller code, (K), string fits; not covered: caller side effects | [`…MetaObject.get_baggage_set_baggage`](Specs/Model/Meta.lean) |
+| Y10+Y12 | `with_progress_token`, then `get_progress_token` | `Some(token)`. | (U) | [`…RequestMetaObject.get_progress_token_with_progress_token`](Specs/Model/Meta.lean) |
+| Y11+Y16 | `with_client_context`, then `client_info` | `decodeImplementation (encodeImplementation client_info)`, unopened. | (U), (P) | [`…RequestMetaObject.client_info_with_client_context`](Specs/Model/Meta.lean) |
+| Y11+Y22 | `with_client_context`, then `missing_required_keys` | Never the version key; the capabilities key exactly when the version is not below the bound and the opaque round trip of the capabilities is `None`. | (U), (P) | [`…RequestMetaObject.missing_required_keys_with_client_context`](Specs/Model/Meta.lean) |
+| Y21+Y20 | `set_log_level`, then `log_level` | `Some(log_level)`. | (K) | [`…RequestMetaObject.log_level_set_log_level`](Specs/Model/Meta.lean) |
+| Y26+Y25 | `set_subscription_id`, then `subscription_id` | `Some(id)` (doc test). | (K), (U) | [`…NotificationMetaObject.subscription_id_set_subscription_id`](Specs/Model/Meta.lean) |
+| Y24+Y25 | `NotificationMetaObject::new`, then `subscription_id` | `None` (doc test). | none | [`…NotificationMetaObject.subscription_id_new`](Specs/Model/Meta.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -478,6 +540,34 @@ builders, top-level public API" above.
 
 "Model" rows are statements about the definitions of `Defs/ElicitationSchema.lean` only (no
 Rust call).
+
+*`_meta` helpers* — [`Internal/Model/Meta.lean`](../proofs/Proofs/Internal/Model/Meta.lean)
+(`meta.rs`). Called by: Y08 `MetaObject::extend` by Y23 and Y27; Y09 `RequestMetaObject::new` by
+Y10, Y11; Y13 `set_progress_token` by Y10; Y14 `protocol_version` and Y18 `client_capabilities` by
+Y22; Y15 `set_protocol_version`, Y17 `set_client_info`, Y19 `set_client_capabilities` by Y11. With
+the 8 compositions that involve them: 16 theorems; the definitions used only here
+(`knownVersions`, `ProtocolVersionDecodes`) are in
+[`../proofs/Proofs/Defs/Meta.lean`](../proofs/Proofs/Defs/Meta.lean) (decision XS3). Keys as in
+"`_meta` helpers, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| Y08 | `MetaObject::extend` | Every entry of `other` inserted, `other` winning on a conflict (`Extended`, for `other` with distinct keys). | none | [`Theorems.meta.MetaObject.extend`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y09 | `RequestMetaObject::new` | The empty map. | none | [`…RequestMetaObject.new`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y13 | `RequestMetaObject::set_progress_token` | `"progressToken"` set to the encoding of the token, every other key unchanged. | (U) | [`…RequestMetaObject.set_progress_token`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y14 | `RequestMetaObject::protocol_version` | The decoding of the stored value (`ProtocolVersionDecodes`: any JSON string, `""` included, S2; the five known versions as the borrowed constants), `None` if absent or not a string. | (K) | [`…RequestMetaObject.protocol_version`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y15 | `RequestMetaObject::set_protocol_version` | The version key set to a JSON string of `as_str()`, every other key unchanged. | (U), (P) | [`…RequestMetaObject.set_protocol_version`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y17 | `RequestMetaObject::set_client_info` | The client-info key set to the opaque encoding, every other key unchanged. | none | [`…RequestMetaObject.set_client_info`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y18 | `RequestMetaObject::client_capabilities` | The opaque decoding of the stored value (S3), `None` if absent. | (K) | [`…RequestMetaObject.client_capabilities`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y19 | `RequestMetaObject::set_client_capabilities` | The capabilities key set to the opaque encoding, every other key unchanged. | none | [`…RequestMetaObject.set_client_capabilities`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y13+Y12 | `set_progress_token`, then `get_progress_token` | `Some(token)`. | (K), (U) | [`…RequestMetaObject.get_progress_token_set_progress_token`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y15+Y14 | `set_protocol_version`, then `protocol_version` | The decoding of a string with the version's text (same text; borrowed/owned as `ProtocolVersionDecodes`). | (K), (U), (P) | [`…RequestMetaObject.protocol_version_set_protocol_version`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y17+Y16 | `set_client_info`, then `client_info` | `decodeImplementation (encodeImplementation client_info)`, unopened. | (K) | [`…RequestMetaObject.client_info_set_client_info`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y19+Y18 | `set_client_capabilities`, then `client_capabilities` | `decodeClientCapabilities (encodeClientCapabilities c)`, unopened. | (K) | [`…RequestMetaObject.client_capabilities_set_client_capabilities`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y11+Y14 | `with_client_context`, then `protocol_version` | As Y15+Y14. | (U), (P) | [`…RequestMetaObject.protocol_version_with_client_context`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y11+Y18 | `with_client_context`, then `client_capabilities` | The opaque round trip of the capabilities, unopened. | (U), (P) | [`…RequestMetaObject.client_capabilities_with_client_context`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y09+Y22 | `RequestMetaObject::new`, then `missing_required_keys(V_2025_11_25)` | `[]` (doc test). | none | [`…RequestMetaObject.missing_required_keys_new_v2025_11_25`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y09+Y22 | `RequestMetaObject::new`, then `missing_required_keys(V_2026_07_28)` | Both required keys, version key first (`DRAFT_REQUIRED_KEYS`; doc test). | none | [`…RequestMetaObject.missing_required_keys_new_v2026_07_28`](../proofs/Proofs/Internal/Model/Meta.lean) |
 
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
@@ -709,14 +799,25 @@ Rust documentation. Used by: the proofs of all statements above.
 >   titles; it keeps every returned value.
 >   Backed by the patch-02 boundary tests (decision XD8). X29, X32, X33, X35–X38, X40, X74, X75 are
 >   `patch-08`, the other 65 targets `ORIGINAL`.
+> - **Translation patch 09** (the `_meta` helpers Y01–Y27 of `model/meta.rs`): a private opaque
+>   module `prim` (13 wrappers: `Value::String` of a string, the map `extend`, the serde decoding of
+>   the progress token, protocol version, `Implementation`, `ClientCapabilities`, logging level and
+>   request id, and the encoding of all but the protocol version, each the original expression) and
+>   rewrites M1–M6 that keep the evaluation order, the returned values and the `expect` message. Not
+>   proved equivalent to the unpatched code: backed by the patch-02 boundary tests and the
+>   translated-configuration probe `trusted/evidence/meta-probe/` (decisions YD2, YD6). Y01, Y09 and
+>   Y24 are `ORIGINAL`, the other 24 targets `patch-09`.
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
 >   for `skill.rs` the `prim` wrappers, `HashSet` and `serde_json::Map`, the latter as the
 >   `BTreeMap` it is; for `elicitation_schema.rs` the `prim` wrappers, `BTreeMap` with an
 >   `Ord`-driven `insert`, the byte order of `String` and a total `<str as Debug>::fmt`; the float
->   types `F64`, `F32` as opaque carriers that no statement inspects): definitions, structures and
->   26 `opaque` constants (patch 04 adds SHA-256,
+>   types `F64`, `F32` as opaque carriers that no statement inspects; for `meta.rs` the `prim`
+>   wrappers, `serde_json::Value` and `Number` as mirrors of their Rust enums, and exact serde
+>   models of `NumberOrString`, `LoggingLevel` and `ProtocolVersion`, with the `Implementation` and
+>   `ClientCapabilities` (de)serializers as opaque outcomes whose round trips enter statements only
+>   as premises): definitions, structures and 30 `opaque` constants (patch 04 adds SHA-256,
 >   NFKC and the Unicode General_Category, whose laws enter statements only as premises; patches 05
 >   and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings and the
 >   issuer-URL rewrite; list in [`../README.md`](../README.md), "Trusted base"), no trusted axiom
@@ -730,7 +831,9 @@ Rust documentation. Used by: the proofs of all statements above.
 >   where Rust panics. The models also state representation choices that change no result of the
 >   targets (`Arc` equality checks pointer equality first; `Ipv6Addr` as eight segments;
 >   `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes; `HashMap::get` assumes `Hash`/`Eq`
->   agree; the clock is opaque): complete list in [`../README.md`](../README.md), "Stated exceptions
+>   agree; the clock is opaque; for `serde_json` (patch 09): stack overflow on deeply nested values,
+>   `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match
+>   lookup): complete list in [`../README.md`](../README.md), "Stated exceptions
 >   of the external models".
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; [`../README.md`](../README.md),
 >   "Trusted base"): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,

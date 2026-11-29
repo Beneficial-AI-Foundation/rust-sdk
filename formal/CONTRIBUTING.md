@@ -526,12 +526,12 @@ integer parsing; IP addresses), plus later sections for later targets.
 - **No `axiom` in `trusted/`** (human decision). Each external function is a `def` with the
   generated name and signature, and each external type a `structure` (or an `inductive` where Rust
   has a union or enum, e.g. `MaybeUninit`, `IntErrorKind`), keeping the template's `@[rust_fun]` or
-  `@[rust_type]` attribute where it has one (the template gives none to the opaque `rmcp`
-  functions, `prim` and `now_ms`). What a model cannot compute is an `opaque` constant in the
-  namespace `ExtModel` (for example `hmacSha256`, `sipHash13`, `nowMs`, `randomState`,
-  `serdeJsonFromSlice`), which adds no axiom; a function external returns `ok` of it, and an
-  external type may be defined as one (`SerdeJsonValue`). `trusted/axioms.lock` stays empty. Adding
-  an axiom again is a human decision.
+  `@[rust_type]` attribute where it has one (the template gives none to the opaque `rmcp` functions,
+  `prim` and `now_ms`). What a model cannot compute is an `opaque` constant in the namespace
+  `ExtModel` (for example `hmacSha256`, `sipHash13`, `nowMs`, `randomState`, `serdeJsonFromSlice`),
+  which adds no axiom; a function external returns `ok` of it, and an external type may be defined
+  over one (`url::Url` over `UrlCarrier`). `trusted/axioms.lock` stays empty. Adding an axiom again
+  is a human decision.
 - **Never a bare `Result` axiom.** Do not write `axiom f : … → Result T`; it asserts nothing
   returns, so proofs through it get stuck. Give an exact model as a definition, or `ok` of an
   opaque value: `def hmac_sha256 k m := ok (hmacSha256 k m)` with `opaque hmacSha256`.

@@ -58,15 +58,19 @@
 # `/rustc/` Source) are accepted (XD2): extra fields that only the committed block sets (Aeneas
 # emits a field only for a method the translated code reaches; the others take the defaults of
 # the Aeneas structure), with `def` becoming `impl_def` when one of them refers to the instance
-# itself; and a token `P.m` read as field access on such a committed-only instance block `P`
+# itself (the head, i.e. the docstring, attribute and declaration lines up to `:= {`, then compared
+# as `lex` token streams with comments, the docstring included, dropped and string literals kept
+# exact, so that only white space between tokens may differ: `impl_def` is five characters longer
+# than `def`, so Aeneas may break the head line elsewhere; human decision YD2, 2026-11-29, patch 09;
+# review finding MR1); and a token `P.m` read as field access on such a committed-only instance block `P`
 # whose field is `m := P.m` (both readings name the same function). Step 5 then checks that the
 # elaborated values differ exactly at those extra fields, that each extra field is definitionally
 # equal (with the hand-written externals) to the default the unmodified side gets or is projected
 # by no definition reachable from the unmodified-source translation or the external models (review
 # finding TR4), and that every unmodified-source constant elaborates identically. Positive and
 # negative controls of these XD2 rules (the binder branches `let`, `let mut`, `have`, `(x :=` and
-# structure-instance fields; the instance rule; the TR4 rule, on the run's results and end to end
-# on a synthetic translation): `python3 -I scripts/linkage/controls.py <scratch-dir>
+# structure-instance fields; the instance rule, with the head compared token-wise (YD2);
+# the TR4 rule, on the run's results and end to end on a synthetic translation): `python3 -I scripts/linkage/controls.py <scratch-dir>
 # <controls-dir>` after a passing run (reviews TR4, TR10). Not read by this pre-check, and
 # covered by step 5 (formal/trusted/evidence/linkage-elab/, git history at 9047c72): names
 # resolved through the type of a term (generalized field notation `t.a`, `(e).a`, `e |>.a`, and
@@ -90,7 +94,9 @@
 # ...::auth::prim; drop the four patch-07 start points of mcp_headers.rs (G01-G04, none ORIGINAL)
 # and the opaque entry ...::mcp_headers::prim; drop the eight patch-08 start points of
 # elicitation_schema.rs (X29, X32/X35, X33/X38, X36, X37, X40, X74, X75; the other targets
-# X01-X75 stay, ORIGINAL) and the opaque entry ...::elicitation_schema::prim;
+# X01-X75 stay, ORIGINAL) and the opaque entry ...::elicitation_schema::prim; drop the 24 patch-09
+# start points of meta.rs (Y02-Y08, Y10-Y23, Y25-Y27; Y01, Y09 and Y24 stay, ORIGINAL) and the
+# opaque entry ...::meta::prim;
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -237,16 +243,35 @@ patch08 = {es + n for n in (
     "ElicitationSchemaBuilder::build", "ElicitationSchemaBuilder::build_unchecked")}
 if not patch08 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-08 start points {sorted(patch08 - set(meta['start_from']))}")
+# meta.rs start points of translation patch 09 (Y02-Y08, Y10-Y23, Y25-Y27; Y01, Y09 and Y24, the
+# three `new`, are ORIGINAL). Y10, Y11, Y22, Y23 and Y27 are in no hunk but call rewritten
+# helpers.
+mt = "rmcp::model::meta::"
+patch09 = {mt + n for n in (
+    "MetaObject::get_traceparent", "MetaObject::set_traceparent", "MetaObject::get_tracestate",
+    "MetaObject::set_tracestate", "MetaObject::get_baggage", "MetaObject::set_baggage",
+    "MetaObject::extend", "RequestMetaObject::with_progress_token",
+    "RequestMetaObject::with_client_context", "RequestMetaObject::get_progress_token",
+    "RequestMetaObject::set_progress_token", "RequestMetaObject::protocol_version",
+    "RequestMetaObject::set_protocol_version", "RequestMetaObject::client_info",
+    "RequestMetaObject::set_client_info", "RequestMetaObject::client_capabilities",
+    "RequestMetaObject::set_client_capabilities", "RequestMetaObject::log_level",
+    "RequestMetaObject::set_log_level", "RequestMetaObject::missing_required_keys",
+    "RequestMetaObject::extend", "NotificationMetaObject::subscription_id",
+    "NotificationMetaObject::set_subscription_id", "NotificationMetaObject::extend")}
+if not patch09 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-09 start points {sorted(patch09 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
-         and s not in patch07 and s not in patch08]
+         and s not in patch07 and s not in patch08 and s not in patch09]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
     "rmcp::model::request_state_wire::prim", "rmcp::model::request_state::_::now_ms",
     "rmcp::model::skill::prim", "rmcp::transport::auth::metadata_resolver::Lookup",
     "rmcp::transport::auth::metadata_resolver::prim", "rmcp::transport::auth::prim",
-    "rmcp::transport::common::mcp_headers::prim", "rmcp::model::elicitation_schema::prim")]
+    "rmcp::transport::common::mcp_headers::prim", "rmcp::model::elicitation_schema::prim",
+    "rmcp::model::meta::prim")]
 exclude = [e for e in meta["exclude"] if not e.startswith("rmcp::model::request_state")]
 hide = meta.get("hide_marker_traits", False)
 def arr(xs):
@@ -357,8 +382,10 @@ head = re.compile(rf"^(?:@\[.*?\]\s*)*(?:(?:noncomputable|private|partial|unsafe
                   rf"\s*({NAME})?", re.M | re.S)
 def heads(b):
     return [canon(h[1]) if h[1] else "?" for h in head.findall(b)]
-def lex(s, ends=None):
+def lex(s, ends=None, keep_str=False):
     """Tokens of a block: identifiers (canonical, with their dotted segments) and punctuation.
+    With KEEP_STR, a string literal's token holds its exact source text (YD2 head comparison;
+    review finding MR1), else the empty string.
     If ENDS is a list, the offset in S reached when each token was read is appended to it (the
     end of an identifier, string or char literal; the start of a punctuation token), so that a
     newline in s[ends[j-1]:ends[j]] means that the identifier j is the first token of its line.
@@ -390,14 +417,15 @@ def lex(s, ends=None):
             if m:
                 close = '"' + m.group(1)
                 j = s.find(close, i + len(m.group(0)))
-                i = n if j < 0 else j + len(close); out.append(("str", "")); continue
+                a, i = i, n if j < 0 else j + len(close)
+                out.append(("str", s[a:i] if keep_str else "")); continue
         if c == '"':
             if re.search(r"!\s*(?:r#*)?$", s[max(0, i - 64):i]):   # s!"…", s! "…", s!r"…" (a5-4)
                 raise Unscannable("interpolated string")
-            i += 1
+            a, i = i, i + 1
             while i < n and s[i] != '"':
                 i += 2 if s[i] == "\\" else 1
-            i += 1; out.append(("str", "")); continue
+            i += 1; out.append(("str", s[a:i] if keep_str else "")); continue
         if c == "'" and not prev_is_id(i):
             if i + 1 < n and s[i + 1] == "\\":
                 j = s.find("'", i + 3)
@@ -642,7 +670,10 @@ def std_instances(path):
 def instance_extra(name, mine, theirs):
     """The fields only the committed std trait-instance block THEIRS sets, if MINE (the
     unmodified-source block of the same name) equals THEIRS up to them: the same head (`def`
-    may become `impl_def` only if an extra field names the instance itself), every field of MINE
+    may become `impl_def` only if an extra field names the instance itself; the heads are then
+    compared as token streams, human decision YD2 and review finding MR1: comments, docstring
+    included, dropped, string literals exact, so only white space between tokens may differ),
+    every field of MINE
     with the same text and in the same order in THEIRS, at least one extra field. Else None."""
     (kw0, h0, f0), (kw1, h1, f1) = mine, theirs
     extra = [f for f, _ in f1 if f not in {g for g, _ in f0}]
@@ -650,8 +681,14 @@ def instance_extra(name, mine, theirs):
         return None
     if (kw0, h0) != (kw1, h1):
         selfref = any(re.search(rf"(?<![\w.]){re.escape(name)}(?![\w.])", t) for f, t in f1 if f in extra)
-        if not (kw0 == "def" and kw1 == "impl_def" and selfref
-                and re.sub(r"^impl_def ", "def ", h1, count=1, flags=re.M) == h0):
+        if not (kw0 == "def" and kw1 == "impl_def" and selfref):
+            return None
+        try:
+            t0, t1 = lex(h0, keep_str=True), lex(h1, keep_str=True)
+        except Unscannable:
+            return None
+        k = next((j for j, t in enumerate(t1) if t == ("id", "impl_def")), None)
+        if k is None or t1[:k] + [("id", "def")] + t1[k + 1:] != t0:
             return None
     return extra
 FILES = ("Funs.lean", "Types.lean", "FunsExternal_Template.lean", "TypesExternal_Template.lean")

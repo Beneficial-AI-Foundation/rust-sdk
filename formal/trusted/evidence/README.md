@@ -15,10 +15,11 @@ cannot compute is an `opaque` constant, which adds no axiom (`#print axioms` doe
 | `ExtModel.sipHash13 : U64 → U64 → List U8 → U64` | SipHash-1-3 of `DefaultHasher` | no statement depends on hash values (`HashMap::get` is modelled without hashing) |
 | `ExtModel.nowMs : I64` | the clock reading of `now_ms` | not a function of anything the model has |
 | `ExtModel.SerdeJsonErrorImpl : Type` | the boxed content of `serde_json::Error` | never inspected. Until translation patch 03 an `opaque` type, never created; since then (reviewed and signed off by the spec owner 2026-11-24) a `def` over the opaque carrier `ExtModel.SerdeJsonErrorImplCarrier` (below), known to be inhabited, which may occur only inside the opaque outcome `ExtModel.serdeJsonFromSlice` |
-| `ExtModel.SerdeJsonValue : Type` | `serde_json::Value` (Phase 2, S26/S27) | the translated code only moves values of this type |
+| ~~`ExtModel.SerdeJsonValue : Type`~~ (removed by translation patch 09, human decision YD1) | `serde_json::Value` (Phase 2, S26/S27) | until patch 09 the translated code only moved values of this type; since then `Value` is an inductive mirror of the Rust enum (section "`_meta` helper externals") |
 | `ExtModel.randomState : RandomState` (translation patch 03, signed off 2026-11-24) | the keys `HashMap::new` stores (`RandomState::new`) | random per thread and incremented per map in Rust; no model hashes for a lookup |
 | `ExtModel.serdeJsonFromSlice` (translation patch 03, signed off 2026-11-24) | the outcome of `serde_json::from_slice::<T>` | depends on the caller's `Deserialize` impl and the `serde_json` parser, not translated |
 | `ExtModel.SerdeJsonErrorImplCarrier : NonemptyType` (translation patch 03, signed off 2026-11-24) | the carrier of `ExtModel.SerdeJsonErrorImpl` | not inspected; nonempty so that `serdeJsonFromSlice` can return `Err` |
+| `ExtModel.f64IntegralToI64`, `ExtModel.decodeImplementation`, `ExtModel.decodeClientCapabilities`, `ExtModel.encodeImplementation`, `ExtModel.encodeClientCapabilities` (translation patch 09, human decision YD1) | the integer of an integral float; the derived serde (de)serializers of `Implementation` and `ClientCapabilities` on a `Value` | `F64` is opaque (float rule); the derived serde code is not translated; their facts are explicit premises only (section "`_meta` helper externals") |
 
 This follows the human decision of 2026-11-23 to convert every placeholder axiom into a
 definition (plan Section 4). Because there is no axiom, the consistency models of the earlier
@@ -299,7 +300,8 @@ trust base like the models that use them): `IntErrorKind` (the six variants of
 digit loop of `from_ascii_radix`, radix 10), `i64FromAscii` (sign handling and the loop),
 `sliceEq` and `sliceEqSameLength` (element-wise slice equality through `PartialEq`), `beNat`
 (big-endian value of a digit list in a base), `ipv4Nats` and `ipv6Nats` (the octets or segments
-of an address as natural numbers). The opaque carrier `SerdeJsonValue` is listed above.
+of an address as natural numbers). The opaque carrier `SerdeJsonValue` is listed above (removed
+by translation patch 09).
 
 ### Strings and `Arc`
 
@@ -430,10 +432,13 @@ of an address as natural numbers). The opaque carrier `SerdeJsonValue` is listed
 
 ### Opaque value (`serde_json::Value`)
 
-- **Model.** `def serde_json.value.Value := ExtModel.SerdeJsonValue`, an `opaque` type
-  (`serde_json-1.0.154/src/value/mod.rs` 116–176, `pub enum Value`). The targets only move values
-  (`ErrorData.data : Option Value`); no model creates, inspects or compares one. No evidence is
-  needed beyond that observation (plan Section 18).
+- **Model (Phase 2 to patch 08).** `def serde_json.value.Value := ExtModel.SerdeJsonValue`, an
+  `opaque` type (`serde_json-1.0.154/src/value/mod.rs` 116–176, `pub enum Value`). The targets
+  only move values (`ErrorData.data : Option Value`); no model creates, inspects or compares one.
+  No evidence is needed beyond that observation (plan Section 18).
+- **Since translation patch 09** (human decision YD1, 2026-11-29) `Value` is an inductive mirror
+  of the Rust enum, and `Number` one of its private enum `N`; see "`_meta` helper externals"
+  below. Moving a value is unaffected: no proof file changed.
 
 ## Public `request_state.rs` API externals (translation patch 03, R09–R15)
 
@@ -2090,7 +2095,9 @@ an axiom), or no definition reachable from env0's four modules and none reachabl
 hand-written external models projects the field (projection function, `Expr.proj` at its index,
 or an eliminator of the structure such as `casesOn`, `noConfusion` or a `match`; the structure's
 own generated declarations are not counted; theorems are not followed); otherwise the check
-fails. Run (scratch clone, 2026-11-28): both fields are definitionally equal,
+fails. Run (scratch clone, 2026-11-28; historical: since patch 09, `CoreCmpOrd.min` is accepted
+by the "projected by nothing" branch instead, see "`_meta` helper externals", decision YD5): both
+fields are definitionally equal,
 `CoreCmpEq.assert_fields_are_eq` (`Aeneas.Std.core.cmp.Eq`, index 1; committed: the external
 `ok ()`, unmodified: the default `fun _ => ok ()`) and `CoreCmpOrd.min` (`core.cmp.Ord`, index 4;
 committed `Ord.min.trait_default CoreCmpOrd`, unmodified `Ord.min_body (PartialOrd.lt
@@ -2143,3 +2150,211 @@ patterns removed from `start_from` (65 of 65), pass; a function named exactly
 "also matches a translated item by its own path" and "72 … expected 73" (the round-2 check passed
 all three, counting 72); a pattern `rmcp::model::lowmod::lowty::f` reaching a method through a
 lower-case type fails (round 2: pass); a `Type::method` pattern matching nothing fails (as before).
+
+## `_meta` helper externals (translation patch 09, targets Y01–Y27)
+
+Translation patch 09 (`formal/trusted/patches/09-meta.patch`; human decisions YD1 and YD2,
+2026-11-29) lets the `_meta` helpers of `crates/rmcp/src/model/meta.rs` translate. Three of the 27
+targets translate from the unmodified source (linkage `ORIGINAL`, certified by
+`scripts/check-original-linkage.sh` with the YD2 extension below): Y01 `MetaObject::new`, Y09
+`RequestMetaObject::new`, Y24 `NotificationMetaObject::new`. The other 24 need the patch (linkage
+`patch-09`): the getters and setters of the three types, their `extend`, `with_progress_token`,
+`with_client_context` and `missing_required_keys` (Y10, Y11, Y22, Y23 and Y27 are in no hunk but
+call rewritten helpers). The patch adds the private module `meta::prim` (13 one-line wrappers,
+opaque in the translation, each the original expression) and makes the remaining code call only
+the external functions below. Not targets (decision YD3): `JsonRpcMessage::insert_extension` and
+the `pub(crate)` `static_empty` functions.
+
+Every model is a definition in `formal/trusted/Rmcp/FunsExternal.lean` (section "`_meta`
+helpers"), with its source cited in its docstring. `TypesExternal.lean` replaces the abstract
+`serde_json::Value` (over the opaque carrier `ExtModel.SerdeJsonValue`, removed) by the inductive
+mirror of the Rust enum (`Null`, `Bool`, `Number`, `String`, `Array`, `Object`; nested through
+`alloc.vec.Vec` and the sorted-entries `serde_json.map.Map`) and adds the inductive
+`serde_json::Number` (`posInt : U64`, `negInt : I64`, `float : F64`, the private enum `N` of
+`number.rs` lines 26–34 without `arbitrary_precision`). No new axiom; `axioms.lock` stays empty.
+New `opaque` constants (5; one removed, so 30 in all): `ExtModel.f64IntegralToI64 : F64 → Option
+I64` (float rule XD3), `ExtModel.decodeImplementation`, `ExtModel.decodeClientCapabilities` (`Value
+→ Option T`), `ExtModel.encodeImplementation`, `ExtModel.encodeClientCapabilities` (`T → Value`;
+their `:= fun _ => Value.Null` only shows the type inhabited: compiled evaluation returns `Null`, so
+evaluating anything that reaches them is meaningless, as for `sha256`). No existing proof or
+statement inspects a `Value`; changing its definition required no change to any proof file (`lake
+build --wfail Defs Proofs Specs Rmcp RmcpExternal` passes with only `Proofs.External.Meta` added).
+
+Models, with their Rust source (`serde_json 1.0.154`, `serde_core 1.0.229`, `rust-src` of
+`nightly-2026-09-17`; `rmcp` lines refer to `7caec76`, where `model.rs` and `meta.rs` before
+`mod tests` are upstream):
+
+| Model | Source |
+|---|---|
+| type `serde_json::Value`: the six constructors | `value/mod.rs` lines 116–176 |
+| type `serde_json::Number`: `N::PosInt(u64)`, `N::NegInt(i64)` ("always less than zero"), `N::Float(f64)` ("always finite"); invariants not in the type | `number.rs` lines 22–24 (`struct Number`), 26–34 (`enum N`, `not(feature = "arbitrary_precision")`) |
+| `<str as Ord>::cmp`: `ExtModel.bytesCmp` of the bytes | `core/src/str/traits.rs` lines 18–23 |
+| `<str as PartialOrd>::partial_cmp`: `some` of `cmp` | `core/src/str/traits.rs` lines 46–51 |
+| `Option::and_then`: the body | `core/src/option.rs` lines 1539–1547 |
+| `Map<String, Value>::get` (`Q = str`): `ExtModel.HashMap.find` (first entry with an equal key), equal to the `BTreeMap` search for sorted distinct keys and `Ord` agreeing with `Eq` | `map.rs` lines 83–89 |
+| `Map<String, Value>::default`: no entries | `map.rs` lines 396–401, 51–55 |
+| `Value::as_str`: the string of `Value::String`, else `None` | `value/mod.rs` lines 492–497 |
+| `prim::string_value`: `Value::String(value)` | patch 09 |
+| `prim::extend_map`: each entry of `other`, ascending, inserted with the reviewed `ExtModel.mapInsert` (a key of `other` replaces the value) | `map.rs` lines 568–575; `alloc/src/collections/btree/map.rs` lines 2568–2574 (`BTreeMap::extend` = `insert` per pair) |
+| `prim::decode_progress_token`, `prim::decode_request_id`: `ExtModel.decodeNumberOrString` (`PosInt(u)`: `Number(u)` if `u ≤ i64::MAX`, else error; `NegInt(i)`: `Number(i)`; `Float(f)`: `f64IntegralToI64 f`; `String(s)`: `String(s.into())`; other: error, i.e. `None`) | `rmcp` `model.rs` lines 361–397 (`NumberOrString::deserialize`, `integral_f64_to_i64`), 428–432 (`ProgressToken`, transparent); `value/de.rs` lines 36–90 (the copy of the `&Value`), 820–832; `number.rs` lines 132–173 (`as_i64`, `as_u64`, `as_f64`) |
+| `prim::decode_protocol_version`: `Value::String(s)` only; a known version gives its `Cow::Borrowed` constant, any other string `Cow::Owned(s)` | `rmcp` `model.rs` lines 281–298; `value/de.rs` lines 918–933 |
+| `prim::decode_logging_level`: a variant name, as `Value::String(name)` or as the only entry `(name, null)` of an object; anything else `None` | `rmcp` `model.rs` lines 2730–2748 (derived, `rename_all = "lowercase"`); `value/de.rs` lines 857–877, 770–800 (`&Map` `deserialize_enum`), 1066–1071 (`unit_variant`), 953–960 (`deserialize_unit`) |
+| `prim::decode_implementation`, `prim::decode_client_capabilities`: `ok` of the opaque outcome | the derived `Deserialize` impls (not modelled) |
+| `prim::encode_progress_token`, `prim::encode_request_id`: `ExtModel.encodeNumberOrString` (`Number(i)`: `Value::Number(numberOfI64 i)`, `numberOfI64` = `NegInt` for `i < 0`, else `PosInt(i as u64)`; `String(s)`: `Value::String(s.to_owned())`) | `rmcp` `model.rs` lines 349–359; `value/ser.rs` lines 92–94, 168–170; `number.rs` lines 762–791; `value/mod.rs` lines 995–1000 (`to_value`) |
+| `prim::encode_logging_level`: `Value::String` of the variant name | derived `Serialize`; `value/ser.rs` lines 188–195 (`serialize_unit_variant` = `serialize_str`) |
+| `prim::encode_implementation`, `prim::encode_client_capabilities`: `ok` of the opaque outcome (never `Err`, so the `expect` never panics: all map keys are `String`s) | the derived `Serialize` impls; `value/ser.rs` (only non-string map keys make it fail) |
+
+Stated exceptions (listed in `formal/README.md`, "Stated exceptions of the external models",
+entry **serde_json**): (1) a stack overflow of a recursive traversal of a deeply nested
+array or object is not modelled (it aborts the process): in the `Value` deserialization that
+`NumberOrString::deserialize` performs first (the exact models of
+`prim::decode_progress_token`/`decode_request_id`), and in the derived (de)serializers of
+`ClientCapabilities`, which recurse through the arbitrary `JsonObject`s of `experimental`,
+`extensions` and sampling `tools`/`context` (`model/capabilities.rs` at `7caec76`; the opaque
+outcomes `decodeClientCapabilities`, `encodeClientCapabilities`; review finding MR2);
+`Implementation` holds strings and icons only and needs no such exception; nor is a stack
+overflow modelled when a deeply nested `Value` is dropped (`serde_json` 1.0.154 has no iterative
+`Drop` for `Value`): a value replaced by `Map::insert` or `prim::extend_map` in the setters and
+the `extend` targets, or the copy that `NumberOrString::deserialize` consumes; likewise dropping
+any value one of the listed traversals has just visited, e.g. the decoded `ClientCapabilities` in
+`missing_required_keys` or the argument consumed by its encoder; (2)
+`serde_json::to_value` of `Implementation` and `ClientCapabilities` is assumed to return `Ok`
+(the four opaque outcomes say nothing else); (3) `Map::get` assumes sorted entries with
+distinct keys (the `serde_json::Map` model's invariant;
+`Proofs.External.Meta.sortedByKey_extend_map` and
+`Proofs.External.Skill.sortedByKey_mapInsert` show that `insert` and `extend` keep it);
+(4) the float rule covers `Number.float` and `f64IntegralToI64` (no statement inspects a float);
+(5) `arbitrary_precision`: the models describe `serde_json` without that feature, as the translated
+configuration builds it (`cargo tree -e normal,features -i serde_json` on the translated features:
+`default`, `std`, `alloc`); the crate's dev-dependencies enable it, so `cargo test` of `rmcp`
+links a `Number` that stores the decimal text (see "Tests").
+
+What a statement may say about the five opaque constants is bounded by the review rule "serde
+outcomes" of `formal/README.md` ("Review rules"; human decision YD1): their facts, such as the round
+trips the YD tests back, enter a statement only as explicit premises (laws or domain facts).
+
+New trusted helpers (namespace `ExtModel`): `numberOfI64`, `decodeNumberOrString`,
+`encodeNumberOrString`, `loggingLevelOfName`, `loggingLevelName`. Laws and specs, proved in
+`formal/proofs/Proofs/External/Meta.lean` (no `sorry`; imported by `formal/proofs/Proofs.lean`):
+most externals have a theorem named after them with `_spec` (or `_eq` for an equation that holds
+for every input); the others have equations for the cases the targets need: `Option::and_then`
+(`and_then_none`, `and_then_some`), `Value::as_str` (`as_str_string_spec`, `as_str_eq_none`),
+`Map::get` at the translation's instances (`get_str_spec`), `prim::decode_logging_level` (the
+string form only, `decode_logging_level_string_eq`) and `prim::decode_protocol_version`
+(non-strings and unknown version strings, `decode_protocol_version_eq_none`,
+`decode_protocol_version_string_eq`: an unknown version string decodes to `Owned` of it; no lemma
+for the five known versions). Further: `lt_str_eq` (`a < b` on `&str` at the generated instance
+is `bytesLt`); `find_str` and `MapStringValue.get_str_spec` (the lookup at the translation's
+instances is `List.find?` on the UTF-8 bytes of the keys); `loggingLevelOfName_loggingLevelName`,
+`decode_logging_level_encode_logging_level` (a log level round-trips);
+`numberOfI64_eq_negInt_iff` (the `NegInt` invariant);
+`decodeNumberOrString_encodeNumberOrString_number` and `…_string` (a `NumberOrString`
+round-trips; for a string, its bytes are those of a `String`, as
+for every Rust `Arc<str>`); `sortedByKey_extend_map`. None is about an opaque constant.
+
+Blob ids of `crates/rmcp/src/model/meta.rs` (`git hash-object`, abbreviated): upstream `6a63784`;
+after patches 01–08 `99a1733` (patch 02 appends the ten YD tests; no other patch touches the
+file); after patches 01–09 `0dad0be` (the `index` line of patch 09).
+
+Tests. The twelve upstream tests of `meta.rs` (`mod tests`: `trace_context_round_trip`,
+`absent_field_is_none`, `non_string_value_is_none`, `trait_setter_inserts_meta_when_absent`,
+`request_meta_derefs_to_general_helpers`, `subscription_id::{returns_none_when_absent,
+round_trips_number_id, round_trips_string_id}`, `missing_required_keys::{is_empty_for_pre_draft_protocols,
+lists_all_draft_keys_for_empty_meta, treats_malformed_values_as_missing,
+is_empty_when_draft_keys_are_present}`) and ten YD tests `y09_*` that patch 02 appends at the end of
+`mod tests` (decision YD2; expected values computed from the upstream source, not from the Lean
+models; each holds with and without `arbitrary_precision`). Recorded run (2026-11-29, toolchain
+`nightly-2026-09-17` as in `patched-tests.yml`, the workspace `Cargo.lock` in each copy, overflow
+checks and debug assertions on): `cargo test --locked --no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
+882 passed, 0 failed with patches 01–08 and 882 passed, 0 failed with patches 01–09 (872 before plus
+the ten YD tests).
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| `Map::get`, `Option::and_then`/`match`, `Value::as_str` (Y02, Y04, Y06) | `trace_context_round_trip`, `absent_field_is_none`, `non_string_value_is_none`; `y09_get_str_reads_only_string_values` (each of the three keys; empty and non-ASCII strings read back; null, bool, integer, float, array, object give `None`; only the own key; keys case-sensitive) |
+| `prim::string_value`, `Map::insert` (Y03, Y05, Y07, Y15) | `trace_context_round_trip`, `trait_setter_inserts_meta_when_absent`; `y09_set_str_writes_a_string_value` (overwrite of a number, other entries kept, white space kept); `y09_set_protocol_version_writes_its_string` |
+| `prim::extend_map` (Y08, Y23, Y27) | `y09_extend_inserts_every_entry_and_overwrites` (overwrite also by `null` and by a number under `traceparent`; empty argument or receiver; the three types); no upstream test |
+| `prim::decode_progress_token`, `prim::decode_request_id` (Y12, Y25) | `request_meta_derefs_to_general_helpers`, `subscription_id::*`; `y09_number_or_string_decoding` (0, `i64::MAX`, `i64::MAX + 1`, `u64::MAX`, −1, `i64::MIN`; 7.0, 1e2, −0.0, −3.0, ±(2^53 − 1) accepted; ±2^53, 1.5, −0.5, 1e300, `f64::MIN_POSITIVE` rejected; `""`, `"7"`; null, bool, array, object) |
+| `prim::encode_progress_token`, `prim::encode_request_id` (Y10, Y13, Y26) | `subscription_id::round_trips_*`; `y09_number_or_string_encoding` (`i64::MIN`, −1, 0, 1, `i64::MAX` stored as `Value::from(n)`, `is_u64` exactly for `n ≥ 0`, never `is_f64`; strings stored as `Value::String`) |
+| `prim::decode_protocol_version`, `<str as PartialOrd>`, `<str as Ord>` (Y14, Y22) | `missing_required_keys::*`; `y09_protocol_version_decoding` (the five constants, borrowed; other strings owned; non-strings `None`); `y09_missing_required_keys_cases` (seven key combinations; versions at or after `2026-07-28` in byte order, among them `"2026-07-28-rc"`, `"2026-7-28"`, `"draft"`, and before it, among them `""`, `"2026-07-2"`) |
+| `prim::decode_logging_level`, `prim::encode_logging_level` (Y20, Y21) | `y09_logging_level_decoding_and_encoding` (eight names, string and `{name: null}` forms; other case, white space, unknown, non-null payload, two entries, `{}`, number, null, array give `None`; each level stored as its name); no upstream test |
+| opaque outcomes of `Implementation`/`ClientCapabilities` (Y11, Y16–Y19): backing the intended laws `decode (encode x) = some x` and "`encode x` is an object" | `missing_required_keys::is_empty_when_draft_keys_are_present`; `y09_client_info_and_capabilities_round_trip` (three `Implementation`s, every optional field and icon field set, empty strings and icons; two `ClientCapabilities`, every field set, with a float, a negative integer and `u64::MAX` in an experimental object: stored value = `to_value`, an object, decoded back to the argument; null, number, string and an `Implementation` without `version` decode to `None`; `with_client_context` stores exactly three entries) |
+
+Translated configuration (no `arbitrary_precision`; human decision YD6). The crate
+`formal/trusted/evidence/meta-probe/` (not in the rmcp workspace, not translated; `README.md` there)
+runs the same vectors, and the representation facts the models rely on (`Value::from(i64)` is
+`NegInt` exactly for negative values, `from_f64` gives a float, `set_progress_token` stores
+`Number::from(i64)`, the opaque round trips), against the patched copy `.llbc/work/crates/rmcp`
+with exactly the translated features (passed as `rmcp/<feature>`) and `serde_json = "=1.0.154"`
+without `arbitrary_precision` (no rmcp dev-dependency is involved; the test
+`no_arbitrary_precision` checks it: `"1.50"` parses to a `Number` that prints `1.5`). CI:
+`patched-tests.yml`, step "Run the meta probe", after the library tests (review finding MR3): it
+refuses a `.cargo/config(.toml)` in the probe directory and in every ancestor up to `/` (as
+`scripts/aeneas-translate.sh`), so one above the workspace root is refused too; seeds the
+probe's `Cargo.lock` from the checked `.llbc/work/Cargo.lock` and requires every entry of the
+probe's lock (except `meta-probe`) to be in the seed with the same version and source;
+runs `cargo tree` and `cargo test` with `--locked`; and checks that the probe's dependencies come
+from crates.io except the path crate rmcp and that each `PINNED_DEPS` crate in the graph is
+present at its pinned version (`serde_json` 1.0.154 and `serde_core` 1.0.229 required). Recorded
+run (2026-11-29, the CI step's script run locally on the patch-01..09 copy after
+`scripts/aeneas-translate.sh --check-deps`, `nightly-2026-09-17`): exit 0, 6 passed; controls: a
+`.cargo/config.toml` in `formal/trusted/evidence/` and a lock entry changed after seeding (itoa
+9.9.9) each make the step fail. Control: with `serde_json/arbitrary_precision` added,
+`no_arbitrary_precision` fails (5 passed, 1 failed); the other five vectors hold in both
+representations.
+
+Mutation check (2026-11-29, scratch copy with patches 01–09, the same `cargo test` filtered to
+`model::meta::`, 22 tests; each mutant alone): all 14 mutants killed (list in the header of
+`02-phase2-tests.patch`): M1 `Some(_) => None`; `set_str`'s key uppercased; `prim::extend_map`
+keeping existing entries (killed only by `y09_extend_inserts_every_entry_and_overwrites`);
+`decode_value` returning `None`; `insert_serialized`'s key lowercased; `set_protocol_version`
+uppercasing (only `y09_set_protocol_version_writes_its_string`); M6 pushing the same key twice;
+`prim::decode_protocol_version` always `Owned`, `prim::decode_logging_level` strings only,
+`prim::decode_progress_token` `as_i64` only, `prim::decode_request_id` rejecting floats,
+`prim::encode_logging_level` writing the `Debug` name (each killed by one YD test alone);
+`prim::string_value` trimming; `prim::encode_request_id` writing the `Display` string.
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile, on the patch-01..08 and patch-01..09 copies (2026-11-29,
+`nightly-2026-09-17`): exit 0, the same warning locations on both copies (30 lines starting with
+`warning` with `dev`, 22 with `test`), none in `meta.rs`. With `-W clippy::redundant_closure -W
+clippy::redundant_closure_for_method_calls` the only `meta.rs` warning is the upstream line 54
+(`|m| m.get_progress_token()`); the decoder closures `|value| prim::decode_X(value)` of hunk M4 do
+not trigger `redundant_closure`, so the patch needs no `#[allow]`.
+
+**Linkage of the meta targets** (plan Section 19; human decision YD2). The 24 patch-09 start
+points and the opaque entry `rmcp::model::meta::prim` are dropped from the copy's Charon settings;
+Y01, Y09 and Y24 stay start points and are translated from the unmodified source. YD2 extends rule
+XD2(b): when a std trait-instance block becomes `impl_def` (a committed-only field names the
+instance itself), its head (docstring, attribute and declaration lines up to `:= {`) is compared
+token by token. Without it, the committed `alloc.string.String.Insts.CoreCmpPartialOrdString`
+(patch 09's code reaches `PartialOrd::lt` of `String`, so the committed block sets `lt` and becomes
+`impl_def`, and Aeneas breaks the head line before the type instead of after
+`core.cmp.PartialOrd`) failed as `DIFFERS`. The head is compared as the `lex` token streams of
+`scripts/check-original-linkage.sh`, with comments (the docstring included) dropped and string
+literals compared exactly (since review finding MR1; before, tokens split at white space), so a
+changed, split or joined token still differs, and the rule applies only to the `def` to
+`impl_def` case. Run (2026-11-29, scratch clone with this change and
+the lead-owned changes committed): `scripts/check-original-linkage.sh` exit 0 (Funs.lean 146
+blocks: 143 identical, 3 std trait instances equal up to committed-only fields, `CoreCmpEq`
+(`assert_fields_are_eq`), `CoreCmpOrd` (`min`, `impl_def`), `CoreCmpPartialOrdString` (`lt`,
+`impl_def`); Types.lean 74, the templates 46 and 11, identical; 934 constants and 51 externals
+elaborated). Step 5 (review finding TR4): `CoreCmpEq.assert_fields_are_eq` and
+`CoreCmpPartialOrdString.lt` are definitionally equal to the unmodified side's default;
+`CoreCmpOrd.min` is now accepted because no definition of env0 or of the external models projects
+`Ord.min` (its env0 value reaches the listed instance `CoreCmpPartialOrdString`, so Widen.lean no
+longer decides it definitionally equal, as it did at patch 08; human decision YD5 accepts this, and
+the patch-08 run above that found both fields definitionally equal is historical). Controls (`python3 -I
+scripts/linkage/controls.py <run> <controls-dir>`, 2026-11-29): 40 of 40 cases have their expected
+outcome, among them six new YD2 cases (a rewrapped `impl_def` head of `CoreCmpOrd` passes; a
+rewrapped head with a changed token, a split token or joined tokens, a rewrapped `impl_def` head
+without a self-reference, and a rewrapped head that stays `def` each fail with `DIFFERS`). Review
+finding MR1 replaced the comparison "up to white space" by a comparison of the `lex` token streams
+with comments (the docstring included) dropped and string literals exact; three more cases (43
+in all, all passing on 2026-11-29): a `--` comment boundary moved so that a type argument falls
+into the comment fails, the same comment kept at its token boundary passes, white space changed
+inside the `rust_trait_impl` string fails; with the earlier rule the two failing cases passed
+(41 of 43); the
+case "TR4 defeq, projected (accepted)" now sets its `defeq` verdict explicitly instead of taking
+the run's.

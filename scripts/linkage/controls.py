@@ -1,5 +1,7 @@
 """Positive and negative controls of the XD2 rules of scripts/check-original-linkage.sh (human
-decision XD2, 2026-11-28; review findings TR4 and TR10 of the patch-08 translation round 1).
+decision XD2, 2026-11-28; review findings TR4 and TR10 of the patch-08 translation round 1), and
+of the token-wise comparison (lexer tokens, comments dropped, string literals exact) of the
+head of a std trait instance that becomes `impl_def` (human decision YD2, 2026-11-29, patch 09).
 
 Usage: python3 -I scripts/linkage/controls.py <linkage-dir> <controls-dir>
   <linkage-dir>   the scratch directory of a passing run of scripts/check-original-linkage.sh on
@@ -13,7 +15,10 @@ Three groups, each case with its expected outcome (exit status and a message):
     the controls test the code that runs), on copies of the unmodified-source and committed
     translations with one edit: the binder rule XD2(a) (`let`, `let mut`, `have`, named argument
     `(x :=`, structure-instance fields; a value, a type or an application before `:=` stays a
-    lookup) and the instance rule XD2(b);
+    lookup) and the instance rule XD2(b), with its head compared as a token stream (YD2, review
+    finding MR1: a rewrapped head passes; a changed, split or joined token, a token moved into or
+    out of a `--` comment, white space changed inside a string literal, a rewrapped head without
+    a self-reference, or a rewrapped head that stays `def`, fails);
  B. compare_env.py on the dumps and Widen.lean results of the run, edited: the instance exception
     of step 5 and the TR4 rule (definitionally equal, or projected by nothing);
  C. Widen.lean end to end on a synthetic translation built with make_env.py (three environments
@@ -76,13 +81,15 @@ def text_case(name, sides, old, new, expect):
         os.makedirs(os.path.join(d, side))
         for f in FILES:
             shutil.copy(os.path.join(src, f), os.path.join(d, side, f))
-    for side in sides:
+    # SIDES: the sides edited with OLD -> NEW, or a dict {side: (old, new)} of per-side edits.
+    edits = sides if isinstance(sides, dict) else {side: (old, new) for side in sides}
+    for side, (o, w) in edits.items():
         p = os.path.join(d, side, "Funs.lean")
         s = open(p, encoding="utf-8").read()
-        if s.count(old) != 1:
-            report("A", name, False, f"the edited text occurs {s.count(old)} times in the {side} Funs.lean")
+        if s.count(o) != 1:
+            report("A", name, False, f"the edited text occurs {s.count(o)} times in the {side} Funs.lean")
             return
-        open(p, "w", encoding="utf-8").write(s.replace(old, new))
+        open(p, "w", encoding="utf-8").write(s.replace(o, w))
     r = subprocess.run([sys.executable, "-I", step4, os.path.join(d, "unmod"), os.path.join(d, "comm"),
                         os.path.join(d, "w.json")], capture_output=True, text=True)
     report("A", name, *outcome(r, expect))
@@ -146,6 +153,47 @@ text_case("b instance type changed", ("comm",),
           "impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {",
           "impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord Str := {",
           "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpOrd")
+# YD2: the head of an instance that becomes `impl_def` is compared token-wise (lex; the committed
+# translation has one: `impl_def alloc.string.String.Insts.CoreCmpPartialOrdString :` breaks its
+# line before the type, the unmodified `def` after `core.cmp.PartialOrd`).
+PORD = "  core.cmp.PartialOrd String String := {\n  partialEqInst := alloc.string.String.Insts.CoreCmpPartialEqString\n  partial_cmp := alloc.string.String.Insts.CoreCmpPartialOrdString.partial_cmp\n  lt :="
+text_case("b impl_def head rewrapped", ("comm",),
+          "impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {",
+          "impl_def alloc.string.String.Insts.CoreCmpOrd :\n  core.cmp.Ord String\n  := {", None)
+text_case("b rewrapped head with a changed token", ("comm",), PORD,
+          PORD.replace("PartialOrd String String", "PartialOrd String Str", 1),
+          "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
+text_case("b rewrapped head with a split token", ("comm",), PORD,
+          PORD.replace("core.cmp.PartialOrd String", "core.cmp.Partial Ord String", 1),
+          "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
+text_case("b rewrapped head with joined tokens", ("comm",), PORD,
+          PORD.replace("PartialOrd String String", "PartialOrd StringString", 1),
+          "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
+text_case("b rewrapped impl_def head without a self-reference", ("comm",),
+          "def alloc.string.String.Insts.CoreCmpEq : core.cmp.Eq String := {",
+          "impl_def alloc.string.String.Insts.CoreCmpEq :\n  core.cmp.Eq String := {",
+          "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpEq")
+text_case("b rewrapped head that stays def", ("comm",),
+          "def alloc.string.String.Insts.CoreCmpEq : core.cmp.Eq String := {",
+          "def alloc.string.String.Insts.CoreCmpEq :\n  core.cmp.Eq String := {",
+          "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpEq")
+# MR1: comments are dropped and string literals compared exactly. The same head text up to white
+# space, but the comment boundary moved so that a type argument falls into the comment, fails; so
+# does white space changed inside the `rust_trait_impl` string.
+UHEAD = "def alloc.string.String.Insts.CoreCmpPartialOrdString : core.cmp.PartialOrd\n  String String := {"
+CHEAD = "impl_def alloc.string.String.Insts.CoreCmpPartialOrdString :\n  core.cmp.PartialOrd String String := {"
+text_case("b comment moved across a token boundary", {
+              "unmod": (UHEAD, UHEAD.replace("PartialOrd\n  String", "PartialOrd -- c\n  String")),
+              "comm": (CHEAD, CHEAD.replace("PartialOrd String String", "PartialOrd -- c String\n  String"))},
+          None, None, "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
+text_case("b comment kept at its token boundary", {
+              "unmod": (UHEAD, UHEAD.replace("PartialOrd\n  String", "PartialOrd -- c\n  String")),
+              "comm": (CHEAD, CHEAD.replace("PartialOrd String String", "PartialOrd -- c\n  String String"))},
+          None, None, None)
+ILIT = '"core::cmp::PartialOrd<alloc::string::String, alloc::string::String>"]\nimpl_def'
+text_case("b white space changed inside a string literal", ("comm",), ILIT,
+          ILIT.replace("String, alloc", "String,  alloc"),
+          "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
 text_case("b committed-only instance field naming another function", ("comm",),
           "  clone := alloc.string.String.Insts.CoreCloneClone.clone\n",
           "  clone := alloc.string.String.Insts.CoreCmpOrd.cmp\n",
@@ -191,7 +239,7 @@ def with_c(f, **kv):
     c = json.loads(json.dumps(C)); c[ORD][f].update(kv); return c
 def with_e(f, **kv):
     e = json.loads(json.dumps(E)); e[ORD][f].update(kv); return e
-cmp_case("positive (the run)", lines1, W, E, C, None, "2 std trait instance(s) equal up to committed-only fields")
+cmp_case("positive (the run)", lines1, W, E, C, None, "3 std trait instance(s) equal up to committed-only fields")
 cmp_case("no instance list", lines1, {}, None, None, f"{ORD}: body differs")
 cmp_case("shared field cmp changed", dump_edit("cmp"), W, E, C, f"{ORD}: body differs")
 cmp_case("listed field min changed", dump_edit("min"), W, E, C, None)
@@ -208,9 +256,12 @@ cmp_case("TR4 not defeq, projected in env0", lines1, W,
 cmp_case("TR4 not defeq, projected by an external model", lines1, W, E,
          with_c("min", defeq=False, reason="control", ext_projectors={"count": 2, "first": ["ExtModel.control"]}),
          "is not definitionally equal")
+# The verdict is set explicitly, so that the case tests the rule and not the run: since patch 09
+# (a third listed instance, CoreCmpPartialOrdString), min's env0 value reaches a listed instance
+# in the run, and Widen.lean reports it not definitionally equal (and projected by nothing).
 cmp_case("TR4 defeq, projected (accepted)", lines1, W,
-         with_e("min", env0_projectors={"count": 1, "first": ["rmcp.control"]}), C, None,
-         "definitionally equal to the default")
+         with_e("min", env0_projectors={"count": 1, "first": ["rmcp.control"]}),
+         with_c("min", defeq=True, reason=""), None, "definitionally equal to the default")
 cmp_case("TR4 index differs", lines1, W, with_e("min", index=3), C, "structure or field index differs")
 
 # ---------------------------------------------------------------------------------------------

@@ -41,7 +41,7 @@
 #     that matches no opaque pattern, a start_from pattern that matches no translated item, or
 #     a `Type::method` start_from pattern naming other than exactly one local function (or the
 #     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged
-#     count, 73 or 65 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     count, 100 or 68 in the phase2 set, is a consistency check; these per-pattern checks are what
 #     enforce it) (widening options cannot be set: the metadata keys are restricted as above, the
 #     command line is fixed here and CHARON_* variables are refused),
 #   - a nonzero Aeneas exit,
@@ -315,6 +315,35 @@ TARGETS=(
   model.elicitation_schema.ElicitationSchemaBuilder.impl.description  # X73
   model.elicitation_schema.ElicitationSchemaBuilder.build  # X74 (patch 08)
   model.elicitation_schema.ElicitationSchemaBuilder.build_unchecked  # X75 (patch 08)
+  # The `_meta` helpers of meta.rs (Y01-Y27; human decisions YD1-YD3; the (patch 09) entries
+  # need formal/trusted/patches/09-meta.patch, Y01/Y09/Y24 are ORIGINAL)
+  model.meta.MetaObject.new  # Y01
+  model.meta.MetaObject.get_traceparent  # Y02 (patch 09)
+  model.meta.MetaObject.set_traceparent  # Y03 (patch 09)
+  model.meta.MetaObject.get_tracestate  # Y04 (patch 09)
+  model.meta.MetaObject.set_tracestate  # Y05 (patch 09)
+  model.meta.MetaObject.get_baggage  # Y06 (patch 09)
+  model.meta.MetaObject.set_baggage  # Y07 (patch 09)
+  model.meta.MetaObject.extend  # Y08 (patch 09)
+  model.meta.RequestMetaObject.new  # Y09
+  model.meta.RequestMetaObject.with_progress_token  # Y10 (patch 09)
+  model.meta.RequestMetaObject.with_client_context  # Y11 (patch 09)
+  model.meta.RequestMetaObject.get_progress_token  # Y12 (patch 09)
+  model.meta.RequestMetaObject.set_progress_token  # Y13 (patch 09)
+  model.meta.RequestMetaObject.protocol_version  # Y14 (patch 09)
+  model.meta.RequestMetaObject.set_protocol_version  # Y15 (patch 09)
+  model.meta.RequestMetaObject.client_info  # Y16 (patch 09)
+  model.meta.RequestMetaObject.set_client_info  # Y17 (patch 09)
+  model.meta.RequestMetaObject.client_capabilities  # Y18 (patch 09)
+  model.meta.RequestMetaObject.set_client_capabilities  # Y19 (patch 09)
+  model.meta.RequestMetaObject.log_level  # Y20 (patch 09)
+  model.meta.RequestMetaObject.set_log_level  # Y21 (patch 09)
+  model.meta.RequestMetaObject.missing_required_keys  # Y22 (patch 09)
+  model.meta.RequestMetaObject.extend  # Y23 (patch 09)
+  model.meta.NotificationMetaObject.new  # Y24
+  model.meta.NotificationMetaObject.subscription_id  # Y25 (patch 09)
+  model.meta.NotificationMetaObject.set_subscription_id  # Y26 (patch 09)
+  model.meta.NotificationMetaObject.extend  # Y27 (patch 09)
 )
 
 
@@ -369,12 +398,26 @@ PATCH08_TARGETS=" model.elicitation_schema.EnumSchemaBuilder.impl.enum_titles
   model.elicitation_schema.ElicitationSchema.new
   model.elicitation_schema.ElicitationSchemaBuilder.build
   model.elicitation_schema.ElicitationSchemaBuilder.build_unchecked "
+# Likewise the meta.rs targets of translation patch 09 (Y02-Y08, Y10-Y23, Y25-Y27; Y01, Y09 and
+# Y24 are ORIGINAL).
+PATCH09_TARGETS=" model.meta.MetaObject.get_traceparent model.meta.MetaObject.set_traceparent
+  model.meta.MetaObject.get_tracestate model.meta.MetaObject.set_tracestate
+  model.meta.MetaObject.get_baggage model.meta.MetaObject.set_baggage model.meta.MetaObject.extend
+  model.meta.RequestMetaObject.with_progress_token model.meta.RequestMetaObject.with_client_context
+  model.meta.RequestMetaObject.get_progress_token model.meta.RequestMetaObject.set_progress_token
+  model.meta.RequestMetaObject.protocol_version model.meta.RequestMetaObject.set_protocol_version
+  model.meta.RequestMetaObject.client_info model.meta.RequestMetaObject.set_client_info
+  model.meta.RequestMetaObject.client_capabilities
+  model.meta.RequestMetaObject.set_client_capabilities model.meta.RequestMetaObject.log_level
+  model.meta.RequestMetaObject.set_log_level model.meta.RequestMetaObject.missing_required_keys
+  model.meta.RequestMetaObject.extend model.meta.NotificationMetaObject.subscription_id
+  model.meta.NotificationMetaObject.set_subscription_id model.meta.NotificationMetaObject.extend "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -406,9 +449,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -930,7 +973,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (73 for the full set, 65 for the phase2 set).
+# this form. The count is logged (100 for the full set, 68 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()

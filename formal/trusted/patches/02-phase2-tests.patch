@@ -5,12 +5,14 @@ findings sR2-a-2, sR2-b-4 and sR3-a-3), and boundary cases of the auth.rs paths 
 06-auth-metadata.patch rewrites (human decision AD5, 2026-11-26, extended 2026-11-27), and
 boundary cases of the mcp_headers.rs header-value encoding that 07-mcp-headers.patch rewrites
 (human decision GD3, 2026-11-27), and boundary cases of the elicitation_schema.rs builders that
-08-elicitation-schema.patch rewrites (human decision XD1, 2026-11-28)
+08-elicitation-schema.patch rewrites (human decision XD1, 2026-11-28), and boundary cases of
+the meta.rs `_meta` helpers that 09-meta.patch rewrites (human decision YD2, 2026-11-29)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
 patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/elicitation_schema.rs,
+crates/rmcp/src/model/meta.rs,
 crates/rmcp/src/model/request_state.rs,
 crates/rmcp/src/model/task.rs, crates/rmcp/src/transport/async_rw.rs,
 crates/rmcp/src/transport/auth.rs, crates/rmcp/src/transport/common/client_side_sse.rs,
@@ -27,10 +29,14 @@ at its recorded lines. mcp_headers.rs is blob 4ee60aa after this patch (patches 
 a8f6185 after patch 07 (patches 01-07). Every hunk of 08-elicitation-schema.patch lies before
 the elicitation_schema.rs hunk of this patch (which starts at line 2535 of the upstream blob
 929b446), so patch 08 applies at its recorded lines; elicitation_schema.rs is blob ca78a8d after
-this patch (patches 01-07) and 3c55487 after patch 08.
+this patch (patches 01-07) and 3c55487 after patch 08. Every hunk of 09-meta.patch lies before
+the meta.rs hunk of this patch (which starts at line 859 of the upstream blob 6a63784), so patch
+09 applies at its recorded lines; meta.rs is blob 99a1733 after this patch (patches 01-08) and
+0dad0be after patch 09.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
-of the existing test module of model.rs, model/elicitation_schema.rs (mod tests),
+of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
+(mod tests),
 model/request_state.rs (mod tests, after patch 01's tests), model/task.rs, async_rw.rs (mod test), auth.rs, client_side_sse.rs and mcp_headers.rs
 (mod tests), and in a new
 #[cfg(test)] mod phase2_boundary_tests at the end of tower.rs (its added lines are one blank
@@ -248,6 +254,75 @@ equivalent: dropping `!self.required.is_empty() &&` in build (`all` of no elemen
 `None => continue` for `None => break` in const_titles (once the values are exhausted every
 later next is None).
 
+YD tests (10, meta.rs, at the end of mod tests, which is not feature-gated): named y09_<subject>;
+they back 09-meta.patch (human decision YD2, 2026-11-29, following the AD5, GD3 and XD1
+precedent) by pinning the paths it rewrites that no upstream test pins, and they are the Rust
+evidence of the patch-09 external models (decision YD1; formal/trusted/evidence/README.md).
+Their expected values are computed from the upstream source at 7caec76 (meta.rs; the serde impls
+of NumberOrString, ProgressToken (transparent), ProtocolVersion and LoggingLevel (derived,
+rename_all lowercase) and integral_f64_to_i64 in model.rs; serde_json 1.0.154: the Deserializer
+for &Value (deserialize_any, deserialize_str, deserialize_enum, deserialize_unit), the value
+Serializer, Map::extend), not from the Lean models. Each holds with and without serde_json's
+arbitrary_precision feature: the crate's dev-dependencies enable it, so cargo test runs with
+another Number representation than the translated configuration (the same vectors were run
+without it; formal/trusted/evidence/README.md). They call only functions whose name and
+signature patch 09 keeps (the public getters, setters, extend, with_progress_token,
+with_client_context and missing_required_keys, and the map fields):
+y09_get_str_reads_only_string_values (Y02/Y04/Y06, M1: the three keys exactly; a string value,
+empty or non-ASCII, is read back; a null, bool, integer, float, array or object value gives None;
+each getter reads only its own key; keys are case-sensitive), y09_set_str_writes_a_string_value
+(Y03/Y05/Y07, M2 and prim::string_value: String and &str arguments, an existing non-string value
+overwritten, other entries kept, the value stored as given, white space included),
+y09_extend_inserts_every_entry_and_overwrites (Y08/Y23/Y27, M3 and prim::extend_map: every entry
+of the argument inserted, a key of the argument overwriting the receiver's value, also with null
+or with a number under a reserved key, other entries kept; an empty argument or receiver),
+y09_number_or_string_decoding (Y12/Y25, M4, prim::decode_progress_token and decode_request_id:
+the integers 0, i64::MAX, i64::MAX + 1, u64::MAX, -1 and i64::MIN; the floats 7.0, 1e2, -0.0,
+-3.0, 2^53 - 1 and its negation (integral, accepted), 2^53, -2^53, 1.5, -0.5, 1e300 and
+f64::MIN_POSITIVE (rejected); the strings "" and "7"; null, bool, array and object; an absent or
+differently cased key), y09_number_or_string_encoding (Y13/Y26 and Y10, M4,
+prim::encode_progress_token and encode_request_id: i64::MIN, -1, 0, 1 and i64::MAX stored as the
+JSON integer (as_i64, is_u64 exactly for n >= 0, never is_f64); strings, empty or non-ASCII,
+stored as JSON strings; overwriting), y09_protocol_version_decoding (Y14,
+prim::decode_protocol_version: the five known versions decode to the constants, with a borrowed
+Cow; other strings (empty, a trailing space, unknown, other case) to an owned Cow of the same
+text; null, bool, number, array and object to None), y09_set_protocol_version_writes_its_string
+(Y15, M5: two known versions, LATEST and a custom version with surrounding spaces stored as the
+string of as_str, overwriting a number, and read back), y09_logging_level_decoding_and_encoding
+(Y20/Y21, prim::decode_logging_level and encode_logging_level: the eight lowercase names and the
+one-entry object {name: null} decode; another case, white space, an unknown name, a non-null
+payload ({}, false, ""), two entries, an empty object, a number, null and an array give None;
+each level is stored as its lowercase name), y09_client_info_and_capabilities_round_trip
+(Y16-Y19 and Y11, prim decode/encode of Implementation and ClientCapabilities: the value stored is
+serde_json::to_value of the argument, an object, and decodes back to the argument, for three
+Implementations (from_build_env; every optional field set, with an icon with every field and an
+empty icon; empty strings and empty icons) and two ClientCapabilities (default; every field set,
+with a float, a negative integer and u64::MAX inside an experimental object); null, a number or a
+string decode to None, and an Implementation object without version too; with_client_context
+stores exactly its three entries) and y09_missing_required_keys_cases (Y22, M6: seven
+combinations of absent, valid and undecodable values of the two keys, each with five versions at
+or after 2026-07-28 in byte order ("2026-07-28", "2026-07-28-rc", "2026-7-28", "9999-01-01",
+"draft": the missing keys, protocolVersion before clientCapabilities) and five before it ("",
+"1.0", "2025-11-25", "2026-07-27", "2026-07-2": none)). They pass on the copy with patches 01-08
+(upstream meta.rs) and with patches 01-09; recorded run (2026-11-29), the cargo test command of
+the GD3 paragraph: 882 passed, 0 failed on both copies. Mutation check (2026-11-29, scratch copy
+with patches 01-09, the same command filtered to model::meta::, 22 tests; each mutant alone):
+14 mutants, each killed. M1 `Some(_) => None` fails y09_get_str_reads_only_string_values,
+y09_set_str_writes_a_string_value and three upstream tests; set_str's key uppercased (M2) fails
+y09_set_str_writes_a_string_value and three upstream tests; prim::extend_map keeping existing
+entries (`entry(k).or_insert(v)`) fails y09_extend_inserts_every_entry_and_overwrites alone;
+decode_value returning None fails six y09 tests and four upstream tests; insert_serialized's key
+lowercased fails three y09 tests and four upstream tests; set_protocol_version uppercasing (M5)
+fails y09_set_protocol_version_writes_its_string alone; the two pushes of M6 pushing the same key
+fails y09_missing_required_keys_cases and two upstream tests; prim::decode_protocol_version always
+owned fails y09_protocol_version_decoding alone; prim::decode_logging_level accepting strings only
+fails y09_logging_level_decoding_and_encoding alone; prim::decode_progress_token as `as_i64` only,
+and prim::decode_request_id rejecting every float, fail y09_number_or_string_decoding alone;
+prim::encode_logging_level writing the Debug name fails y09_logging_level_decoding_and_encoding
+alone; prim::string_value trimming fails y09_set_str_writes_a_string_value and
+y09_set_protocol_version_writes_its_string; prim::encode_request_id writing the Display string
+fails y09_number_or_string_encoding and one upstream test.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -272,6 +347,10 @@ Patch 08 likewise replaces elicitation_schema.rs expressions by equivalent ones 
 decision XD1 adopts it with the same kind of Rust tests for its paths (the format! text, the
 key order of property_order, the required-name and default-membership checks, the title-value
 pairing).
+Patch 09 likewise replaces meta.rs expressions by equivalent ones (prim, M1-M6); decision YD2
+adopts it with the same kind of Rust tests for its paths (the serde decoders and encoders of the
+reserved keys, the string getters and setters, extend, the key order of missing_required_keys),
+which also back the external models of patch 09 (decision YD1).
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -292,7 +371,12 @@ tests are added at the end of elicitation_schema.rs, inside mod tests (after pat
 module prim and function const_titles, which patch 08 inserts before mod tests); with all seven
 of them the check was re-run on 2026-11-28 (scripts/aeneas-translate.sh, twice, on a scratch
 copy of the working tree with patches 01-08, exit 0): Funs.lean, Types.lean, the two External
-templates and translation.json are byte-identical to the translation without them.
+templates and translation.json are byte-identical to the translation without them. The YD
+tests are added at the end of meta.rs, inside mod tests (after patch 09's new module prim, which
+patch 09 inserts before mod tests); with all ten of them the check was run on 2026-11-29
+(scripts/aeneas-translate.sh, twice, on a scratch copy of the working tree with patches 01-09,
+exit 0): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical to the translation without them.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
@@ -757,6 +841,501 @@ index 929b446..ca78a8d 100644
 +                .required_string("a")
 +        };
 +        assert_eq!(builder().build_unchecked(), builder().build().unwrap());
++    }
+ }
+diff --git a/crates/rmcp/src/model/meta.rs b/crates/rmcp/src/model/meta.rs
+index 6a63784..99a1733 100644
+--- a/crates/rmcp/src/model/meta.rs
++++ b/crates/rmcp/src/model/meta.rs
+@@ -859,4 +859,490 @@ mod tests {
+             );
+         }
+     }
++
++    // Boundary tests of the `_meta` helpers that 09-meta.patch rewrites (02-phase2-tests.patch,
++    // human decision YD1/YD2). Expected values are computed from the upstream source at 7caec76
++    // (meta.rs, the serde impls of NumberOrString, ProgressToken, ProtocolVersion and
++    // LoggingLevel in model.rs, serde_json 1.0.154 `Deserializer for &Value`), not from the Lean
++    // models. Each holds with and without serde_json's `arbitrary_precision`.
++
++    fn y09_request(key: &str, value: Value) -> RequestMetaObject {
++        let mut meta = RequestMetaObject::new();
++        meta.0.0.insert(key.to_owned(), value);
++        meta
++    }
++
++    fn y09_float(f: f64) -> Value {
++        Value::Number(serde_json::Number::from_f64(f).unwrap())
++    }
++
++    #[test]
++    fn y09_get_str_reads_only_string_values() {
++        let fields = [
++            (
++                MetaObject::TRACEPARENT_FIELD,
++                MetaObject::get_traceparent as fn(&MetaObject) -> Option<&str>,
++            ),
++            (MetaObject::TRACESTATE_FIELD, MetaObject::get_tracestate),
++            (MetaObject::BAGGAGE_FIELD, MetaObject::get_baggage),
++        ];
++        assert_eq!(
++            fields.map(|(key, _)| key),
++            ["traceparent", "tracestate", "baggage"]
++        );
++        for (key, get) in fields {
++            for (value, expected) in [
++                (Value::String(String::new()), Some("")),
++                (Value::String("é x".to_owned()), Some("é x")),
++                (Value::Null, None),
++                (Value::Bool(true), None),
++                (Value::from(7), None),
++                (y09_float(1.5), None),
++                (serde_json::json!(["a"]), None),
++                (serde_json::json!({ "a": "b" }), None),
++            ] {
++                let mut meta = MetaObject::new();
++                meta.0.insert(key.to_owned(), value);
++                assert_eq!(get(&meta), expected, "{key}");
++                // Only the own key is read.
++                for (other, get_other) in fields {
++                    if other != key {
++                        assert_eq!(get_other(&meta), None);
++                    }
++                }
++            }
++            let mut meta = MetaObject::new();
++            meta.0
++                .insert(key.to_uppercase(), Value::String("x".to_owned()));
++            assert_eq!(get(&meta), None, "keys are case-sensitive");
++        }
++    }
++
++    #[test]
++    fn y09_set_str_writes_a_string_value() {
++        let mut meta = MetaObject::new();
++        meta.0.insert("traceparent".to_owned(), Value::from(1));
++        meta.0.insert("other".to_owned(), Value::Null);
++        meta.set_traceparent(String::from("tp"));
++        meta.set_tracestate("");
++        meta.set_baggage("é");
++        let mut expected = JsonObject::new();
++        expected.insert("traceparent".to_owned(), Value::String("tp".to_owned()));
++        expected.insert("tracestate".to_owned(), Value::String(String::new()));
++        expected.insert("baggage".to_owned(), Value::String("é".to_owned()));
++        expected.insert("other".to_owned(), Value::Null);
++        assert_eq!(meta.0, expected);
++        meta.set_traceparent("tp2");
++        assert_eq!(
++            meta.0.get("traceparent"),
++            Some(&Value::String("tp2".to_owned()))
++        );
++        // The value is stored as given: no trimming or normalisation.
++        meta.set_baggage(" a\tb \n");
++        assert_eq!(meta.get_baggage(), Some(" a\tb \n"));
++        assert_eq!(meta.0.len(), 4);
++    }
++
++    #[test]
++    fn y09_extend_inserts_every_entry_and_overwrites() {
++        let object = |value: Value| match value {
++            Value::Object(map) => map,
++            _ => unreachable!(),
++        };
++        let left = object(serde_json::json!({ "a": 1, "b": "x", "traceparent": "t" }));
++        let right =
++            object(serde_json::json!({ "b": null, "c": [1, { "d": 2 }], "traceparent": 5 }));
++        let merged = object(serde_json::json!({
++            "a": 1, "b": null, "c": [1, { "d": 2 }], "traceparent": 5,
++        }));
++        let mut meta = MetaObject(left.clone());
++        meta.extend(MetaObject(right.clone()));
++        assert_eq!(meta.0, merged);
++        assert_eq!(meta.get_traceparent(), None);
++        let mut meta = MetaObject(left.clone());
++        meta.extend(MetaObject::new());
++        assert_eq!(meta.0, left);
++        let mut meta = MetaObject::new();
++        meta.extend(MetaObject(right.clone()));
++        assert_eq!(meta.0, right);
++        let mut request = RequestMetaObject::from(left.clone());
++        request.extend(RequestMetaObject::from(right.clone()));
++        assert_eq!(request.0.0, merged);
++        let mut notification = NotificationMetaObject::from(left.clone());
++        notification.extend(NotificationMetaObject::from(right.clone()));
++        assert_eq!(notification.0.0, merged);
++    }
++
++    #[test]
++    fn y09_number_or_string_decoding() {
++        const MAX_EXACT: i64 = 9_007_199_254_740_992; // 2^53
++        let cases = [
++            (Value::from(0u64), Some(NumberOrString::Number(0))),
++            (
++                Value::from(i64::MAX as u64),
++                Some(NumberOrString::Number(i64::MAX)),
++            ),
++            (Value::from(i64::MAX as u64 + 1), None),
++            (Value::from(u64::MAX), None),
++            (Value::from(-1i64), Some(NumberOrString::Number(-1))),
++            (
++                Value::from(i64::MIN),
++                Some(NumberOrString::Number(i64::MIN)),
++            ),
++            (y09_float(7.0), Some(NumberOrString::Number(7))),
++            (y09_float(1e2), Some(NumberOrString::Number(100))),
++            (y09_float(-0.0), Some(NumberOrString::Number(0))),
++            (y09_float(-3.0), Some(NumberOrString::Number(-3))),
++            (
++                y09_float((MAX_EXACT - 1) as f64),
++                Some(NumberOrString::Number(MAX_EXACT - 1)),
++            ),
++            (
++                y09_float((1 - MAX_EXACT) as f64),
++                Some(NumberOrString::Number(1 - MAX_EXACT)),
++            ),
++            (y09_float(MAX_EXACT as f64), None),
++            (y09_float(-MAX_EXACT as f64), None),
++            (y09_float(1.5), None),
++            (y09_float(-0.5), None),
++            (y09_float(1e300), None),
++            (y09_float(f64::MIN_POSITIVE), None),
++            (
++                Value::String(String::new()),
++                Some(NumberOrString::String("".into())),
++            ),
++            (
++                Value::String("7".to_owned()),
++                Some(NumberOrString::String("7".into())),
++            ),
++            (Value::Null, None),
++            (Value::Bool(false), None),
++            (serde_json::json!([7]), None),
++            (serde_json::json!({ "n": 7 }), None),
++        ];
++        for (value, expected) in cases {
++            let meta = y09_request(RequestMetaObject::PROGRESS_TOKEN_FIELD, value.clone());
++            assert_eq!(
++                meta.get_progress_token(),
++                expected.clone().map(ProgressToken),
++                "{value}"
++            );
++            let mut notification = NotificationMetaObject::new();
++            notification.0.0.insert(
++                "io.modelcontextprotocol/subscriptionId".to_owned(),
++                value.clone(),
++            );
++            assert_eq!(notification.subscription_id(), expected, "{value}");
++        }
++        assert_eq!(RequestMetaObject::new().get_progress_token(), None);
++        assert_eq!(
++            y09_request("progresstoken", Value::from(1)).get_progress_token(),
++            None
++        );
++    }
++
++    #[test]
++    fn y09_number_or_string_encoding() {
++        for n in [i64::MIN, -1, 0, 1, i64::MAX] {
++            let mut meta = RequestMetaObject::new();
++            meta.set_progress_token(ProgressToken(NumberOrString::Number(n)));
++            let stored = meta.0.0.get("progressToken").unwrap();
++            assert_eq!(stored, &Value::from(n));
++            assert_eq!(stored.as_i64(), Some(n));
++            assert_eq!(stored.is_u64(), n >= 0);
++            assert!(!stored.is_f64());
++            let mut notification = NotificationMetaObject::new();
++            notification.set_subscription_id(NumberOrString::Number(n));
++            assert_eq!(
++                notification
++                    .0
++                    .0
++                    .get("io.modelcontextprotocol/subscriptionId"),
++                Some(&Value::from(n))
++            );
++            assert_eq!(notification.0.0.len(), 1);
++        }
++        for s in ["", "7", "é", "sub-1"] {
++            let mut meta = RequestMetaObject::with_progress_token(ProgressToken(
++                NumberOrString::String(s.into()),
++            ));
++            assert_eq!(
++                meta.0.0.get("progressToken"),
++                Some(&Value::String(s.to_owned()))
++            );
++            assert_eq!(meta.0.0.len(), 1);
++            meta.set_progress_token(ProgressToken(NumberOrString::Number(2)));
++            assert_eq!(meta.0.0.get("progressToken"), Some(&Value::from(2)));
++            let mut notification = NotificationMetaObject::new();
++            notification.set_subscription_id(NumberOrString::String(s.into()));
++            assert_eq!(
++                notification
++                    .0
++                    .0
++                    .get("io.modelcontextprotocol/subscriptionId"),
++                Some(&Value::String(s.to_owned()))
++            );
++        }
++    }
++
++    #[test]
++    fn y09_protocol_version_decoding() {
++        let key = "io.modelcontextprotocol/protocolVersion";
++        for known in ProtocolVersion::KNOWN_VERSIONS {
++            let decoded = y09_request(key, Value::String(known.as_str().to_owned()))
++                .protocol_version()
++                .unwrap();
++            assert_eq!(&decoded, known);
++            assert!(matches!(decoded.0, std::borrow::Cow::Borrowed(_)));
++        }
++        for other in ["", "2026-07-28 ", "2026-07-29", "draft", "DRAFT"] {
++            let decoded = y09_request(key, Value::String(other.to_owned()))
++                .protocol_version()
++                .unwrap();
++            assert_eq!(decoded.as_str(), other);
++            assert!(matches!(decoded.0, std::borrow::Cow::Owned(_)));
++        }
++        for value in [
++            Value::Null,
++            Value::Bool(true),
++            Value::from(20260728),
++            serde_json::json!(["2026-07-28"]),
++            serde_json::json!({ "2026-07-28": null }),
++        ] {
++            assert_eq!(y09_request(key, value).protocol_version(), None);
++        }
++    }
++
++    #[test]
++    fn y09_set_protocol_version_writes_its_string() {
++        let custom: ProtocolVersion =
++            serde_json::from_value(serde_json::json!(" custom é ")).unwrap();
++        for version in [
++            ProtocolVersion::V_2024_11_05,
++            ProtocolVersion::V_2026_07_28,
++            ProtocolVersion::LATEST,
++            custom,
++        ] {
++            let mut meta = y09_request("io.modelcontextprotocol/protocolVersion", Value::from(1));
++            meta.set_protocol_version(version.clone());
++            assert_eq!(
++                meta.0.0.get("io.modelcontextprotocol/protocolVersion"),
++                Some(&Value::String(version.as_str().to_owned()))
++            );
++            assert_eq!(meta.0.0.len(), 1);
++            assert_eq!(meta.protocol_version(), Some(version));
++        }
++    }
++
++    #[test]
++    fn y09_logging_level_decoding_and_encoding() {
++        let key = "io.modelcontextprotocol/logLevel";
++        let levels = [
++            ("debug", LoggingLevel::Debug),
++            ("info", LoggingLevel::Info),
++            ("notice", LoggingLevel::Notice),
++            ("warning", LoggingLevel::Warning),
++            ("error", LoggingLevel::Error),
++            ("critical", LoggingLevel::Critical),
++            ("alert", LoggingLevel::Alert),
++            ("emergency", LoggingLevel::Emergency),
++        ];
++        for (name, level) in levels {
++            assert_eq!(
++                y09_request(key, Value::String(name.to_owned())).log_level(),
++                Some(level)
++            );
++            assert_eq!(
++                y09_request(key, serde_json::json!({ name: null })).log_level(),
++                Some(level)
++            );
++            let mut meta = RequestMetaObject::new();
++            meta.set_log_level(level);
++            assert_eq!(meta.0.0.get(key), Some(&Value::String(name.to_owned())));
++            assert_eq!(meta.0.0.len(), 1);
++        }
++        for value in [
++            serde_json::json!("DEBUG"),
++            serde_json::json!("Debug"),
++            serde_json::json!(" debug"),
++            serde_json::json!(""),
++            serde_json::json!("warn"),
++            serde_json::json!({ "debug": {} }),
++            serde_json::json!({ "debug": false }),
++            serde_json::json!({ "debug": "" }),
++            serde_json::json!({ "debug": null, "info": null }),
++            serde_json::json!({ "DEBUG": null }),
++            serde_json::json!({}),
++            serde_json::json!(0),
++            serde_json::json!(null),
++            serde_json::json!(["debug"]),
++        ] {
++            assert_eq!(y09_request(key, value.clone()).log_level(), None, "{value}");
++        }
++    }
++
++    #[test]
++    fn y09_client_info_and_capabilities_round_trip() {
++        let mut full = Implementation::new("n", "1.0");
++        full.title = Some("t".to_owned());
++        full.description = Some(String::new());
++        full.icons = Some(vec![
++            crate::model::Icon::new("data:,x")
++                .with_mime_type("image/png")
++                .with_sizes(vec!["48x48".to_owned(), "any".to_owned()])
++                .with_theme(crate::model::IconTheme::Dark),
++            crate::model::Icon::new(""),
++        ]);
++        full.website_url = Some("https://example.com".to_owned());
++        let mut empty_icons = Implementation::new("", "");
++        empty_icons.icons = Some(vec![]);
++        let object = |value: Value| match value {
++            Value::Object(map) => map,
++            _ => unreachable!(),
++        };
++        let infos = [Implementation::from_build_env(), full, empty_icons];
++        let capabilities = [
++            ClientCapabilities::default(),
++            ClientCapabilities {
++                experimental: Some(
++                    [(
++                        "x".to_owned(),
++                        object(serde_json::json!({ "f": 1.5, "n": -1, "u": u64::MAX })),
++                    )]
++                    .into(),
++                ),
++                extensions: Some(
++                    [("io.modelcontextprotocol/ui".to_owned(), JsonObject::new())].into(),
++                ),
++                roots: Some(crate::model::RootsCapabilities {
++                    list_changed: Some(true),
++                }),
++                sampling: Some(crate::model::SamplingCapability {
++                    tools: Some(JsonObject::new()),
++                    context: None,
++                }),
++                elicitation: Some(
++                    crate::model::ElicitationCapability::new()
++                        .with_form(
++                            crate::model::FormElicitationCapability::new()
++                                .with_schema_validation(false),
++                        )
++                        .with_url(crate::model::UrlElicitationCapability::new()),
++                ),
++            },
++        ];
++        for info in infos {
++            let mut meta = RequestMetaObject::new();
++            meta.set_client_info(info.clone());
++            let stored = meta.0.0.get("io.modelcontextprotocol/clientInfo").unwrap();
++            assert_eq!(stored, &serde_json::to_value(&info).unwrap());
++            assert!(stored.is_object());
++            assert_eq!(meta.client_info(), Some(info));
++        }
++        for caps in capabilities {
++            let mut meta = RequestMetaObject::new();
++            meta.set_client_capabilities(caps.clone());
++            let stored = meta
++                .0
++                .0
++                .get("io.modelcontextprotocol/clientCapabilities")
++                .unwrap();
++            assert_eq!(stored, &serde_json::to_value(&caps).unwrap());
++            assert!(stored.is_object());
++            assert_eq!(meta.client_capabilities(), Some(caps));
++        }
++        for value in [Value::Null, Value::from(1), Value::String("x".to_owned())] {
++            assert_eq!(
++                y09_request("io.modelcontextprotocol/clientInfo", value.clone()).client_info(),
++                None
++            );
++            assert_eq!(
++                y09_request("io.modelcontextprotocol/clientCapabilities", value)
++                    .client_capabilities(),
++                None
++            );
++        }
++        assert_eq!(
++            y09_request(
++                "io.modelcontextprotocol/clientInfo",
++                serde_json::json!({ "name": "n" })
++            )
++            .client_info(),
++            None
++        );
++        let meta = RequestMetaObject::with_client_context(
++            ProtocolVersion::V_2025_06_18,
++            Implementation::new("n", "v"),
++            ClientCapabilities::default(),
++        );
++        let mut expected = JsonObject::new();
++        expected.insert(
++            "io.modelcontextprotocol/protocolVersion".to_owned(),
++            Value::String("2025-06-18".to_owned()),
++        );
++        expected.insert(
++            "io.modelcontextprotocol/clientInfo".to_owned(),
++            serde_json::json!({ "name": "n", "version": "v" }),
++        );
++        expected.insert(
++            "io.modelcontextprotocol/clientCapabilities".to_owned(),
++            serde_json::json!({}),
++        );
++        assert_eq!(meta.0.0, expected);
++    }
++
++    #[test]
++    fn y09_missing_required_keys_cases() {
++        let pv =
++            |s: &str| -> ProtocolVersion { serde_json::from_value(serde_json::json!(s)).unwrap() };
++        let p = "io.modelcontextprotocol/protocolVersion";
++        let c = "io.modelcontextprotocol/clientCapabilities";
++        let both = RequestMetaObject::DRAFT_REQUIRED_KEYS.to_vec();
++        assert_eq!(both, vec![p, c]);
++        let metas = |pv_value: Option<Value>, caps_value: Option<Value>| {
++            let mut meta = RequestMetaObject::new();
++            if let Some(v) = pv_value {
++                meta.0.0.insert(p.to_owned(), v);
++            }
++            if let Some(v) = caps_value {
++                meta.0.0.insert(c.to_owned(), v);
++            }
++            meta
++        };
++        let good_pv = || Some(serde_json::json!("x"));
++        let good_caps = || Some(serde_json::json!({}));
++        let cases: [(RequestMetaObject, Vec<&str>); 7] = [
++            (metas(None, None), both.clone()),
++            (metas(good_pv(), None), vec![c]),
++            (metas(None, good_caps()), vec![p]),
++            (metas(good_pv(), good_caps()), vec![]),
++            (metas(Some(Value::from(1)), good_caps()), vec![p]),
++            (
++                metas(good_pv(), Some(Value::String("x".to_owned()))),
++                vec![c],
++            ),
++            (metas(Some(Value::Null), Some(Value::Null)), both.clone()),
++        ];
++        for (meta, expected) in cases {
++            for version in [
++                "2026-07-28",
++                "2026-07-28-rc",
++                "2026-7-28",
++                "9999-01-01",
++                "draft",
++            ] {
++                assert_eq!(
++                    meta.missing_required_keys(&pv(version)),
++                    expected,
++                    "{version}"
++                );
++            }
++            for version in ["", "1.0", "2025-11-25", "2026-07-27", "2026-07-2"] {
++                assert!(
++                    meta.missing_required_keys(&pv(version)).is_empty(),
++                    "{version}"
++                );
++            }
++        }
 +    }
  }
 diff --git a/crates/rmcp/src/model/request_state.rs b/crates/rmcp/src/model/request_state.rs
