@@ -10,6 +10,7 @@ public import Specs.Model.Task
 public import Specs.Model.RequestState
 public import Specs.Model.Skill
 public import Specs.Model.ElicitationSchema
+public import Specs.Model.Meta
 
 @[expose] public section
 
@@ -27,10 +28,12 @@ functions R01–R04, R06, R07, R09, R11–R13, R15), and `Specs.Model.Skill` (th
 `skill.rs` functions K01–K03, K05, K06, K08–K11, K16–K20, with their corollaries and compositions;
 signed off 2026-11-25), and `Specs.Model.ElicitationSchema` (the 64 top-level elicitation schema
 builders of `elicitation_schema.rs` among X01–X75, with their failing cases and the compositions
-of top-level functions: 86 statements; signed off and proved 2026-11-28). Statements about
-intermediate public functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15,
-X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74), the consequences of the `Defs.Skill` and
-`Defs.ElicitationSchema` models, private, crate-internal and patch-only functions and the laws of
-the external models are in
-`formal/proofs/Proofs/Internal/`, imported from `Proofs`.
+of top-level functions: 86 statements; signed off and proved 2026-11-28), and `Specs.Model.Meta`
+(the 19 top-level `_meta` helpers of `meta.rs` among Y01–Y27 and the 9 compositions of top-level
+functions: 28 statements; signed off and proved 2026-11-29). Statements about intermediate public
+functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16,
+X22, X25, X30, X46, X47, X48, X74, Y08, Y09, Y13–Y15, Y17–Y19), the consequences of the
+`Defs.Skill` and `Defs.ElicitationSchema` models, private, crate-internal and patch-only
+functions and the laws of the external models are in `formal/proofs/Proofs/Internal/`, imported
+from `Proofs`.
 -/

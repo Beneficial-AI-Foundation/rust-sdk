@@ -37,14 +37,16 @@ in a spec file with a `#guard_msgs` axiom check.
 | OAuth metadata-URL and issuer checks | A04–A10 (79 statements) | `AuthorizationManager::{is_http_url, is_disallowed_metadata_host, is_allowed_metadata_url, resolve_resource_metadata_url}`, the checks of `validate_authorization_response_issuer`, `validate_authorization_metadata_issuer`, `validate_resource_metadata_resource` (as the patch-06 helpers `check_*`; the one-line `validate_*` wrappers are not verified), with their callees | `patch-06` |
 | SEP-2243 header-value encoding | G01–G04 (39 statements) | `transport::common::mcp_headers::{requires_base64, is_tchar, encode_header_value, decode_header_value}`, with the round trip (decode after encode gives the value back) and header safety of every encoded value | `patch-07` |
 | Elicitation schema builders | X01–X75 (109 statements) | the builders of `model/elicitation_schema.rs`: `StringSchema::{new, email, uri, date, date_time, title, description, with_length, length, min_length, max_length, format, with_default}`, `IntegerSchema::{new, with_range, range, minimum, maximum, title, description, with_default}`, `BooleanSchema::{new, title, description, with_default}`, `EnumSchemaBuilder::{title, description, untitled, enum_titles}` and the single/multi-select `new`, `multiselect`, `single_select`, `with_default`, `min_items`, `max_items`, `build`, `EnumSchema::builder`, `ElicitationSchema::{new, with_required, with_title, with_description, with_schema, builder}`, and `ElicitationSchemaBuilder::{new, property, required_property, mark_required, title, description, build, build_unchecked}` with the 22 typed property helpers X49–X70 (all but the float ones); with the builder invariants and the consistency of every built schema | X29, X32, X33, X35–X38, X40, X74, X75 `patch-08`; others `ORIGINAL` |
+| `_meta` helpers | Y01–Y27 (44 statements) | `MetaObject::{new, get_traceparent, set_traceparent, get_tracestate, set_tracestate, get_baggage, set_baggage, extend}`, `RequestMetaObject::{new, with_progress_token, with_client_context, get_progress_token, set_progress_token, protocol_version, set_protocol_version, client_info, set_client_info, client_capabilities, set_client_capabilities, log_level, set_log_level, missing_required_keys, extend}`, `NotificationMetaObject::{new, subscription_id, set_subscription_id, extend}` of `model/meta.rs`, with the get-after-set round trips (the `Implementation`/`ClientCapabilities` serde outcomes opaque, unopened) | Y01, Y09, Y24 `ORIGINAL`; others `patch-09` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
-X22, X25, X30, X46, X47, X48, X74, called by a top-level one), private, crate-internal and
-patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of
-the external models are in `proofs/Proofs/Internal/` (see "Layout"). E05 and E06 are unassigned IDs
-(they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
+X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
+Y17–Y19, called by a top-level one), private, crate-internal and patch-only functions (including
+M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of the external models are in
+`proofs/Proofs/Internal/` (see "Layout"). E05 and E06 are unassigned IDs (they belonged to
+`mac_v1`/`mac_v2`, which patch 01 deletes).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -52,7 +54,7 @@ did not land in the SDK source, so it is a translation patch applied only to the
 The link between the patched and the unpatched code is tested, not proved: the patch's byte-identity
 regression tests run on the patched copy (`patched-tests.yml`), and a differential run of upstream
 against the patched copy found no difference. If the refactor lands upstream, patch 01 can be
-deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07 and 08 are small
+deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08 and 09 are small
 behaviour-preserving rewrites (each hunk is explained in the patch header).
 
 **Axioms.** Every `#print axioms` list is within `[propext, Classical.choice, Quot.sound]` (Lean's
@@ -161,18 +163,26 @@ off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
   says "(required)", but it does not add the name to the required list (lines 1436–1446;
   `ElicitationSchemaBuilder.string_property`).
 
-No bug was found in the request-state codec or `skill.rs`. Recorded behaviours, not bugs: a
-single-key codec built with `new_unchecked` or the deprecated `new` accepts a key of any length
+No bug was found in the request-state codec, `skill.rs` or `meta.rs`. Recorded behaviours, not bugs:
+a single-key codec built with `new_unchecked` or the deprecated `new` accepts a key of any length
 (only `try_new` checks it); `rs1_fallbacks_verify` panics (`expect`) if an rs1 fallback id is not a
 key, which the keyring constructors prevent; `ElicitationSchema::with_required` stores any names,
 also ones that are not properties, and turns an empty list into `Some([])`, and
 `required_enum_schema`/`optional_enum_schema` store an `EnumSchema` without checking it (decision
 XS4); and (H21, not a bug, decision XS7: it does not contradict the "Set …" documentation of these
 setters) `StringSchema::{min_length, max_length, with_default}` and `IntegerSchema::{minimum,
-maximum, with_default}` (lines 209–230, 427–454) set the field without checking it against the
-other bound or the default, so they accept `min > max` and a default outside the range, while
+maximum, with_default}` (lines 209–230, 427–454) set the field without checking it against the other
+bound or the default, so they accept `min > max` and a default outside the range, while
 `with_length`/`with_range` reject `min > max` (`StringSchema.min_length`, …,
-`IntegerSchema.with_default`; also `required_integer_with`, whose closure may do the same).
+`IntegerSchema.with_default`; also `required_integer_with`, whose closure may do the same). In
+`meta.rs` (decision YS2, 2026-11-29: they do not contradict the documentation "absent or … does not
+decode into the expected type" of `missing_required_keys`): the version test is a byte-string `<`
+against `"2026-07-28"`, so a non-date version string such as `"draft"` requires the keys (S1); any
+stored JSON string, `""` included, counts as a present protocol version and is never compared with
+the argument (S2); the client-capabilities check is whatever the derived serde decoder accepts (S3);
+`logLevel` `{"debug": null}` decodes to `Some(Debug)` (S4); float progress tokens and request ids go
+through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_keys`,
+`.protocol_version`, `.log_level`, `.get_progress_token`).
 
 ### Not covered
 
@@ -206,10 +216,8 @@ other bound or the default, so they accept `min > max` and a default outside the
 ### Open items
 
 - **`_meta` helpers of `meta.rs` (Y01–Y27)**: translated (patch 09; Y01, Y09, Y24 `ORIGINAL`, the
-  other 24 `patch-09`); specification and proofs pending. Suspected behaviours S1–S4 (decision YD4:
-  version comparison by string, the stored protocol version not checked against the argument,
-  serde array forms counted as present, `logLevel` object form) are to be stated as the code
-  behaves and classified after the proofs. Draft upstream Aeneas issues in
+  other 24 `patch-09`), specified (44 statements, signed off 2026-11-29, decision YS1) and proved;
+  S1–S5 are recorded behaviours (YS2). Still open: the draft upstream Aeneas issues in
   `trusted/issues/aeneas-meta.md`, not filed.
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
@@ -1004,7 +1012,8 @@ trusted root imports passes both layers (`RmcpExternal` should import only `Aene
 | GD1–GD3 | Translation patch 07 (`mcp_headers.rs` G01–G04, 2026-11-27): adopted as drafted with an opaque `prim` module and the quote workaround (GD1); exact models: byte-level control test, Base64 by alphabet renaming, buffer guard kept (GD2); boundary tests in patch 02 (GD3); lead decision: the identity model of `Option::copied` is allowed although its Lean type merges `Option<&T>` and `Option<T>` (its value does not depend on which). |
 | XD1–XD8 | Translation patch 08 (`elicitation_schema.rs` X01–X75, 2026-11-28): adopted as drafted with an opaque `prim` module, the `BTreeMap`, `String` order, `Vec` default and `Iter::all` models, and `<str as Debug>::fmt` as a total model (XD1); the linkage check extended so that targets no hunk touches are `ORIGINAL` (XD2, XD5–XD7; see "The linkage check"); `F64`/`F32` as opaque carriers and `autoImplicit = false` for `Rmcp` (XD3); the suspected Rust bugs recorded as H19–H23 (XD4); 7 boundary tests in patch 02 (XD8). |
 | XD9 | `autoImplicit = false` also for `RmcpExternal`, the hand-written trusted models (2026-11-28), raised by the final translation review. |
-| YD1–YD6 | Translation patch 09 (`meta.rs` Y01–Y27, 2026-11-29): serde models as drafted — `Value`/`Number` mirrors, exact models for `NumberOrString`, `LoggingLevel`, `ProtocolVersion`, 5 opaque outcomes with round trips only as premises under the "Serde outcomes" rule (YD1); patch 09 adopted with a token-wise instance-head comparison in the linkage check (lexer tokens, comments dropped, string literals exact; YD2); `insert_extension` and `static_empty` not targets (YD3); suspected behaviours S1–S4 classified after the proofs (YD4); String Ord's `min` accepted through the "projected by nothing" linkage branch (YD5); the translated-configuration probe committed and run in CI (YD6). |
+| YD1–YD6 | Translation patch 09 (`meta.rs` Y01–Y27, 2026-11-29): serde models as drafted — `Value`/`Number` mirrors, exact models for `NumberOrString`, `LoggingLevel`, `ProtocolVersion`, 5 opaque outcomes with round trips only as premises under the "Serde outcomes" rule (YD1); patch 09 adopted with a token-wise instance-head comparison in the linkage check (lexer tokens, comments dropped, string literals exact; YD2); `insert_extension` and `static_empty` not targets (YD3); suspected behaviours S1–S4 classified after the proofs (YD4; S5 added at the specification stage, all five classified by YS2); String Ord's `min` accepted through the "projected by nothing" linkage branch (YD5); the translated-configuration probe committed and run in CI (YD6). |
+| YS1–YS2 | Specification of the `_meta` helpers (2026-11-29): the 44 statements and `Defs/Meta.lean` signed off after 4 review rounds (YS1; weakest map form as XS1, `knownVersions`/`ProtocolVersionDecodes` in `proofs/Proofs/Defs/Meta.lean` as XS3); S1–S5 (byte-order version comparison, a stored `""` version present, the opaque capabilities check, the `{"debug": null}` log level, floats through `f64IntegralToI64`) are recorded behaviours, not bugs (YS2). |
 | XS1–XS5 | Specification of the elicitation schema builders (2026-11-28): no sortedness premise on caller-supplied maps, sortedness carried as an implication, exact-entry corollaries for `property`/`required_property` (XS1); a statement may say a value holding floats is moved unchanged (XS2, see "The float rule"); definitions used only by internal statements in `proofs/Proofs/Defs/ElicitationSchema.lean` (XS3); `with_required` and the enum-schema property helpers are recorded behaviours, not bugs (XS4); H20 also covers `mark_required` with a name that is not (yet) a property, which fails only if no property of that name exists when `build` runs (XS5). |
 | XS6 | Sign-off of the elicitation schema builders (2026-11-28): the spec owner (Hoang Le Truong) signed off the 109 statements X01–X75 (86 top-level in `specs/Specs/Model/ElicitationSchema.lean`, 23 in `proofs/Proofs/Internal/Model/ElicitationSchema.lean`) and both definition files (`specs/Defs/ElicitationSchema.lean`, `proofs/Proofs/Defs/ElicitationSchema.lean`); proofs and restatements completed 2026-11-28. |
 | XS7 | Elicitation bugs (2026-11-29): H19, H20, H22 and H23 are confirmed bugs; H21 (the single setters `min_length`, `max_length`, `minimum`, `maximum` and the defaults accept `min > max` and a default outside the range, while `with_length`/`with_range` reject the bounds) is a recorded behaviour, not a bug, as it does not contradict the "Set …" documentation; its number is not reused. The signed-off theorem docstrings keep their H21 wording. |
