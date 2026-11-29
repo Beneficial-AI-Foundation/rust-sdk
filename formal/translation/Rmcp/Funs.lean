@@ -5673,6 +5673,303 @@ def model.task.TaskStatus.is_terminal
   | model.task.TaskStatus.Failed => ok true
   | model.task.TaskStatus.Cancelled => ok true
 
+/-- [rmcp::model::task::{rmcp::model::task::Task}::new]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 74:4-89:5
+    Visibility: public -/
+def model.task.Task.new
+  {T0 : Type _} {T1 : Type _} {T2 : Type _} (coreconvertIntoT0StringInst :
+  core.convert.Into T0 String) (coreconvertIntoT1StringInst : core.convert.Into
+  T1 String) (coreconvertIntoT2StringInst : core.convert.Into T2 String)
+  (task_id : T0) (status : model.task.TaskStatus) (created_at : T1)
+  (last_updated_at : T2) :
+  Result model.task.Task
+  := do
+  let s ← coreconvertIntoT0StringInst.into task_id
+  let s1 ← coreconvertIntoT1StringInst.into created_at
+  let s2 ← coreconvertIntoT2StringInst.into last_updated_at
+  ok
+    {
+      task_id := s,
+      status,
+      status_message := none,
+      created_at := s1,
+      last_updated_at := s2,
+      ttl_ms := none,
+      poll_interval_ms := none
+    }
+
+/-- [rmcp::model::task::{rmcp::model::task::Task}::with_status_message]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 92:4-95:5
+    Visibility: public -/
+def model.task.Task.with_status_message
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.task.Task) (status_message : T0) :
+  Result model.task.Task
+  := do
+  let s ← coreconvertIntoT0StringInst.into status_message
+  ok { self with status_message := (some s) }
+
+/-- [rmcp::model::task::{rmcp::model::task::Task}::with_ttl_ms]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 98:4-101:5
+    Visibility: public -/
+def model.task.Task.with_ttl_ms
+  (self : model.task.Task) (ttl_ms : Std.U64) : Result model.task.Task := do
+  ok { self with ttl_ms := (some ttl_ms) }
+
+/-- [rmcp::model::task::{rmcp::model::task::Task}::with_poll_interval_ms]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 104:4-107:5
+    Visibility: public -/
+def model.task.Task.with_poll_interval_ms
+  (self : model.task.Task) (poll_interval_ms : Std.U64) :
+  Result model.task.Task
+  := do
+  ok { self with poll_interval_ms := (some poll_interval_ms) }
+
+/-- [rmcp::model::task::{rmcp::model::task::TaskPayload}::status]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 145:4-153:5
+    Visibility: public -/
+def model.task.TaskPayload.status
+  (self : model.task.TaskPayload) : Result model.task.TaskStatus := do
+  match self with
+  | model.task.TaskPayload.Working => ok model.task.TaskStatus.Working
+  | model.task.TaskPayload.InputRequired _ =>
+    ok model.task.TaskStatus.InputRequired
+  | model.task.TaskPayload.Completed _ => ok model.task.TaskStatus.Completed
+  | model.task.TaskPayload.Failed _ => ok model.task.TaskStatus.Failed
+  | model.task.TaskPayload.Cancelled => ok model.task.TaskStatus.Cancelled
+
+/-- [rmcp::model::task::{rmcp::model::task::DetailedTask}::new]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 174:4-177:5
+    Visibility: public -/
+def model.task.DetailedTask.new
+  (task : model.task.Task) (payload : model.task.TaskPayload) :
+  Result model.task.DetailedTask
+  := do
+  let ts ← model.task.TaskPayload.status payload
+  ok { task := { task with status := ts }, payload }
+
+/-- [rmcp::model::task::{rmcp::model::task::DetailedTask}::status]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 180:4-182:5
+    Visibility: public -/
+def model.task.DetailedTask.status
+  (self : model.task.DetailedTask) : Result model.task.TaskStatus := do
+  ok self.task.status
+
+/-- [rmcp::model::task::{impl core::convert::From<rmcp::model::task::DetailedTask> for rmcp::model::task::DetailedTaskWire}::from]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 201:4-215:5
+    Visibility: public -/
+def model.task.DetailedTaskWire.Insts.CoreConvertFromDetailedTask.from
+  (value : model.task.DetailedTask) : Result model.task.DetailedTaskWire := do
+  match value.payload with
+  | model.task.TaskPayload.Working =>
+    ok
+      {
+        task := value.task,
+        input_requests := none,
+        result := none,
+        error := none
+      }
+  | model.task.TaskPayload.InputRequired input_requests =>
+    ok
+      {
+        task := value.task,
+        input_requests := (some input_requests),
+        result := none,
+        error := none
+      }
+  | model.task.TaskPayload.Completed result =>
+    ok
+      {
+        task := value.task,
+        input_requests := none,
+        result := (some result),
+        error := none
+      }
+  | model.task.TaskPayload.Failed error =>
+    ok
+      {
+        task := value.task,
+        input_requests := none,
+        result := none,
+        error := (some error)
+      }
+  | model.task.TaskPayload.Cancelled =>
+    ok
+      {
+        task := value.task,
+        input_requests := none,
+        result := none,
+        error := none
+      }
+
+/-- [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure#2}}::call_once]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 236:45-236:69 -/
+def
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_2.Insts.CoreOpsFunctionFnOnceTupleString.call_once
+  (c : model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_2)
+  (_ : Unit) :
+  Result String
+  := do
+  model.task.prim.missing_error
+
+/-- Trait implementation: [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure#2}}]
+    Source: 'crates/rmcp/src/model/task.rs', lines 236:45-236:69 -/
+@[reducible]
+def
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_2.Insts.CoreOpsFunctionFnOnceTupleString
+  : core.ops.function.FnOnce
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_2 Unit
+  String := {
+  call_once :=
+    model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_2.Insts.CoreOpsFunctionFnOnceTupleString.call_once
+}
+
+/-- [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure#1}}::call_once]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 233:47-233:72 -/
+def
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_1.Insts.CoreOpsFunctionFnOnceTupleString.call_once
+  (c : model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_1)
+  (_ : Unit) :
+  Result String
+  := do
+  model.task.prim.missing_result
+
+/-- Trait implementation: [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure#1}}]
+    Source: 'crates/rmcp/src/model/task.rs', lines 233:47-233:72 -/
+@[reducible]
+def
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_1.Insts.CoreOpsFunctionFnOnceTupleString
+  : core.ops.function.FnOnce
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_1 Unit
+  String := {
+  call_once :=
+    model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_1.Insts.CoreOpsFunctionFnOnceTupleString.call_once
+}
+
+/-- [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 230:32-230:65 -/
+def
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleString.call_once
+  (c : model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure)
+  (_ : Unit) :
+  Result String
+  := do
+  model.task.prim.missing_input_requests
+
+/-- Trait implementation: [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure}}]
+    Source: 'crates/rmcp/src/model/task.rs', lines 230:32-230:65 -/
+@[reducible]
+def
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleString
+  : core.ops.function.FnOnce
+  model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure Unit
+  String := {
+  call_once :=
+    model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleString.call_once
+}
+
+/-- [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 223:4-243:5
+    Visibility: public -/
+def
+  model.task.DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from
+  (wire : model.task.DetailedTaskWire) :
+  Result (core.result.Result model.task.DetailedTask String)
+  := do
+  match wire.task.status with
+  | model.task.TaskStatus.Working =>
+    ok (core.result.Result.Ok
+      { task := wire.task, payload := model.task.TaskPayload.Working })
+  | model.task.TaskStatus.InputRequired =>
+    let r ←
+      core.option.Option.ok_or_else
+        model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleString
+        wire.input_requests ()
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      ok (core.result.Result.Ok
+        {
+          task := wire.task,
+          payload := (model.task.TaskPayload.InputRequired val)
+        })
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        model.task.DetailedTask (core.convert.FromSame String) residual
+  | model.task.TaskStatus.Completed =>
+    let r ←
+      core.option.Option.ok_or_else
+        model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_1.Insts.CoreOpsFunctionFnOnceTupleString
+        wire.result ()
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      ok (core.result.Result.Ok
+        { task := wire.task, payload := (model.task.TaskPayload.Completed val)
+        })
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        model.task.DetailedTask (core.convert.FromSame String) residual
+  | model.task.TaskStatus.Failed =>
+    let r ←
+      core.option.Option.ok_or_else
+        model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_2.Insts.CoreOpsFunctionFnOnceTupleString
+        wire.error ()
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      ok (core.result.Result.Ok
+        { task := wire.task, payload := (model.task.TaskPayload.Failed val) })
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        model.task.DetailedTask (core.convert.FromSame String) residual
+  | model.task.TaskStatus.Cancelled =>
+    ok (core.result.Result.Ok
+      { task := wire.task, payload := model.task.TaskPayload.Cancelled })
+
+/-- [rmcp::model::{rmcp::model::ResultType}::TASK]
+    Source: 'crates/rmcp/src/model.rs', lines 1038:4-1038:55
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ResultType.TASK : model.ResultType :=
+  alloc.borrow.Cow.Borrowed (toStr "task")
+
+/-- [rmcp::model::task::{rmcp::model::task::CreateTaskResult}::new]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 326:4-332:5
+    Visibility: public -/
+def model.task.CreateTaskResult.new
+  (task : model.task.Task) : Result model.task.CreateTaskResult := do
+  ok { result_type := model.ResultType.TASK, task, «meta» := none }
+
+/-- [rmcp::model::task::{rmcp::model::task::CreateTaskResult}::with_meta]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 335:4-338:5
+    Visibility: public -/
+def model.task.CreateTaskResult.with_meta
+  (self : model.task.CreateTaskResult) («meta» : model.meta.MetaObject) :
+  Result model.task.CreateTaskResult
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::task::{rmcp::model::task::GetTaskResult}::new]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 362:4-368:5
+    Visibility: public -/
+def model.task.GetTaskResult.new
+  (task : model.task.DetailedTask) : Result model.task.GetTaskResult := do
+  ok { result_type := model.ResultType.COMPLETE, «meta» := none, task }
+
+/-- [rmcp::model::task::{impl core::default::Default for rmcp::model::task::TaskAckResult}::default]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 417:4-422:5
+    Visibility: public -/
+def model.task.TaskAckResult.Insts.CoreDefaultDefault.default
+  : Result model.task.TaskAckResult := do
+  ok { result_type := model.ResultType.COMPLETE, «meta» := none }
+
+/-- [rmcp::model::task::{rmcp::model::task::TaskAckResult}::new]:
+    Source: 'crates/rmcp/src/model/task.rs', lines 426:4-428:5
+    Visibility: public -/
+def model.task.TaskAckResult.new : Result model.task.TaskAckResult := do
+  model.task.TaskAckResult.Insts.CoreDefaultDefault.default
+
 /-- [rmcp::model::{impl core::cmp::PartialEq<rmcp::model::NumberOrString> for rmcp::model::NumberOrString}::eq]:
     Source: 'crates/rmcp/src/model.rs', lines 306:27-306:36
     Visibility: public -/
@@ -5813,6 +6110,20 @@ def model.JsonRpcMessage.into_result
   | model.JsonRpcMessage.Notification _ => ok none
   | model.JsonRpcMessage.Error jre =>
     ok (some (core.result.Result.Err jre.error, jre.id))
+
+/-- [rmcp::model::{rmcp::model::ResultType}::is_complete]:
+    Source: 'crates/rmcp/src/model.rs', lines 1050:4-1052:5
+    Visibility: public -/
+def model.ResultType.is_complete (self : model.ResultType) : Result Bool := do
+  alloc.borrow.Cow1StrString.Insts.CoreCmpPartialEqShared0Str.eq self (toStr
+    "complete")
+
+/-- [rmcp::model::{rmcp::model::ResultType}::is_task]:
+    Source: 'crates/rmcp/src/model.rs', lines 1055:4-1057:5
+    Visibility: public -/
+def model.ResultType.is_task (self : model.ResultType) : Result Bool := do
+  alloc.borrow.Cow1StrString.Insts.CoreCmpPartialEqShared0Str.eq self (toStr
+    "task")
 
 /-- [rmcp::model::{rmcp::model::SamplingContent<T>}::into_vec]:
     Source: 'crates/rmcp/src/model.rs', lines 2928:4-2933:5

@@ -6,7 +6,9 @@ findings sR2-a-2, sR2-b-4 and sR3-a-3), and boundary cases of the auth.rs paths 
 boundary cases of the mcp_headers.rs header-value encoding that 07-mcp-headers.patch rewrites
 (human decision GD3, 2026-11-27), and boundary cases of the elicitation_schema.rs builders that
 08-elicitation-schema.patch rewrites (human decision XD1, 2026-11-28), and boundary cases of
-the meta.rs `_meta` helpers that 09-meta.patch rewrites (human decision YD2, 2026-11-29)
+the meta.rs `_meta` helpers that 09-meta.patch rewrites (human decision YD2, 2026-11-29), and
+boundary cases of the task.rs targets Q01-Q16 and of the path that 10-task.patch rewrites (human
+decision QD2, 2026-11-29)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -32,7 +34,9 @@ the elicitation_schema.rs hunk of this patch (which starts at line 2535 of the u
 this patch (patches 01-07) and 3c55487 after patch 08. Every hunk of 09-meta.patch lies before
 the meta.rs hunk of this patch (which starts at line 859 of the upstream blob 6a63784), so patch
 09 applies at its recorded lines; meta.rs is blob 99a1733 after this patch (patches 01-08) and
-0dad0be after patch 09.
+0dad0be after patch 09. Every hunk of 10-task.patch lies before the task.rs hunk of this patch
+(which starts at line 541 of the upstream blob bbdd1c9), so patch 10 applies at its recorded
+lines; task.rs is blob f62d169 after this patch (patches 01-09) and e9b2d8a after patch 10.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -323,6 +327,54 @@ alone; prim::string_value trimming fails y09_set_str_writes_a_string_value and
 y09_set_protocol_version_writes_its_string; prim::encode_request_id writing the Display string
 fails y09_number_or_string_encoding and one upstream test.
 
+QD tests (7, task.rs, at the end of mod tests, which is not feature-gated, after the S34 test,
+with the constants Q10_MISSING_* and four helpers q10_*): named q10_<subject>; they back
+10-task.patch (human decision QD2, 2026-11-29, following the AD5, GD3, XD1 and YD2 precedent) and
+the targets Q01-Q16 (15 ORIGINAL, Q09 through patch 10), and they are the Rust evidence of the
+patch-10 external models (formal/trusted/evidence/README.md). Their expected values are computed
+from the upstream source at 7caec76 (task.rs; ResultType, its constants and is_task/is_complete in
+model.rs lines 1030-1056; Option::ok_or_else; `PartialEq<&str> for Cow<str>`), not from the Lean
+models. They call the targets directly (the private DetailedTaskWire and its From/TryFrom are
+reachable only from in-module tests): q10_task_builders (Q01-Q04: Task::new with `&str` and
+String arguments equal to the whole expected Task, every optional field None, the empty task equal
+to the default; each builder applied to a task with every field set (status message "", "first"
+and a String "second", ttl and poll interval 0 and u64::MAX) equals that task with only its own
+field changed, so a builder that also changes another field fails; the chain from new, the last
+status message winning, equals the whole expected Task),
+q10_payload_status_and_new (Q05-Q07: the status of each of the five payloads; DetailedTask::new
+forces it into the task from each of the five seed statuses and keeps the other fields),
+q10_from_puts_the_payload_in_its_field (Q08: each payload in exactly its own wire field, the task
+copied unchanged, also with a status that disagrees with the payload),
+q10_try_from_missing_payload_messages (Q09, T1 and the three prim functions: for input_required,
+completed and failed, the missing field gives Err of the exact message, with and without the two
+other fields present, and through serde_json::from_value the error text is exactly the message;
+the three lengths 60, 48 and 44 bytes), q10_try_from_reads_only_the_status_field (Q09: with all
+three fields present only the field of the status is read, the others are dropped without an
+error; working and cancelled without fields), q10_wire_round_trip (Q06, Q08, Q09: the five
+payloads survive From then TryFrom and the JSON round trip; a status set to working after new
+loses a completed payload, one set to failed gives the missing-error message) and
+q10_result_type_checks (Q10-Q16 and the constants TASK, COMPLETE, INPUT_REQUIRED: the result types
+of CreateTaskResult::new, GetTaskResult::new and TaskAckResult::new (equal to default),
+with_meta; is_task and is_complete on borrowed and owned values, exact text only: other case,
+leading or trailing space, a longer word, the other constant and the empty string give false).
+They pass on the copy with patches 01-09 (upstream task.rs) and with patches 01-10; recorded run
+(2026-11-29), the cargo test command of the GD3 paragraph: 889 passed, 0 failed on both copies.
+Mutation check (2026-11-29, scratch copy with patches 01-10, the same command filtered to
+model::task, 14 tests; each mutant alone): 15 mutants, each killed. prim::missing_input_requests
+without the backticks, prim::missing_result returning the failed message, prim::missing_error
+without the quotes, and T1's completed closure calling prim::missing_error each fail
+q10_try_from_missing_payload_messages (the third also q10_wire_round_trip); Q08 putting a
+completed result into the error field fails q10_from_puts_the_payload_in_its_field,
+q10_wire_round_trip and one upstream test; Q09 decoding cancelled as working fails
+q10_try_from_reads_only_the_status_field and q10_wire_round_trip; Q06 not forcing the status,
+Q05 mapping failed to completed and Q03 setting the poll interval each fail
+q10_payload_status_and_new and one or two other tests; is_task ignoring ASCII case, is_complete
+as a prefix test and GetTaskResult::new with TASK each fail q10_result_type_checks alone. Three
+mutants added in review round 3 (2026-11-29), each failing q10_task_builders alone:
+with_status_message also clearing created_at (`self.created_at = String::new();`; it survived the
+earlier version of the test), with_ttl_ms also clearing the poll interval, with_poll_interval_ms
+also clearing the status message.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -351,6 +403,9 @@ Patch 09 likewise replaces meta.rs expressions by equivalent ones (prim, M1-M6);
 adopts it with the same kind of Rust tests for its paths (the serde decoders and encoders of the
 reserved keys, the string getters and setters, extend, the key order of missing_required_keys),
 which also back the external models of patch 09 (decision YD1).
+Patch 10 likewise replaces the three task.rs error literals by equivalent prim calls (T1);
+decision QD2 adopts it with the same kind of Rust tests (the exact messages, the field selection
+and the wire round trip of TryFrom and From), which also back the external models of patch 10.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -376,7 +431,11 @@ tests are added at the end of meta.rs, inside mod tests (after patch 09's new mo
 patch 09 inserts before mod tests); with all ten of them the check was run on 2026-11-29
 (scripts/aeneas-translate.sh, twice, on a scratch copy of the working tree with patches 01-09,
 exit 0): Funs.lean, Types.lean, the two External templates and translation.json are
-byte-identical to the translation without them.
+byte-identical to the translation without them. The QD tests are added at the end of task.rs,
+inside mod tests (after patch 10's new module prim, which patch 10 inserts before mod tests);
+with all seven of them the check was run on 2026-11-29 (scripts/aeneas-translate.sh on a scratch
+copy of the working tree with patches 01-10, exit 0): Funs.lean, Types.lean, the two External
+templates and translation.json are byte-identical to the translation without them.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
@@ -1660,10 +1719,10 @@ index 6ccb755..8644042 100644
 +    }
  }
 diff --git a/crates/rmcp/src/model/task.rs b/crates/rmcp/src/model/task.rs
-index bbdd1c9..0da2300 100644
+index bbdd1c9..f62d169 100644
 --- a/crates/rmcp/src/model/task.rs
 +++ b/crates/rmcp/src/model/task.rs
-@@ -541,4 +541,18 @@ mod tests {
+@@ -541,4 +541,340 @@ mod tests {
          let roundtrip: GetTaskResult = serde_json::from_value(value).unwrap();
          assert_eq!(roundtrip, result);
      }
@@ -1680,6 +1739,328 @@ index bbdd1c9..0da2300 100644
 +        assert!(TaskStatus::Completed.is_terminal());
 +        assert!(TaskStatus::Failed.is_terminal());
 +        assert!(TaskStatus::Cancelled.is_terminal());
++    }
++
++    // ---- Patch 02 (human decision QD2, 2026-11-29): boundary cases of the task.rs targets
++    // Q01-Q16 and of the path that 10-task.patch rewrites (hunk T1: the three error messages
++    // of `TryFrom<DetailedTaskWire> for DetailedTask`). Expected values from the upstream source
++    // at 7caec76 (task.rs, `ResultType` in model.rs), not from the Lean models. ----
++
++    const Q10_MISSING_INPUT_REQUESTS: &str =
++        "task with status \"input_required\" is missing `inputRequests`";
++    const Q10_MISSING_RESULT: &str = "task with status \"completed\" is missing `result`";
++    const Q10_MISSING_ERROR: &str = "task with status \"failed\" is missing `error`";
++
++    fn q10_input_requests() -> InputRequests {
++        let mut requests = InputRequests::new();
++        requests.insert(
++            "roots".to_owned(),
++            serde_json::from_value(json!({ "method": "roots/list" })).unwrap(),
++        );
++        requests
++    }
++
++    fn q10_object(key: &str, value: serde_json::Value) -> JsonObject {
++        let mut object = JsonObject::new();
++        object.insert(key.to_owned(), value);
++        object
++    }
++
++    fn q10_wire(status: TaskStatus, all_fields: bool) -> DetailedTaskWire {
++        DetailedTaskWire {
++            task: base_task(status),
++            input_requests: all_fields.then(q10_input_requests),
++            result: all_fields.then(|| q10_object("isError", json!(false))),
++            error: all_fields.then(|| q10_object("code", json!(-32603))),
++        }
++    }
++
++    fn q10_payloads() -> Vec<TaskPayload> {
++        vec![
++            TaskPayload::Working,
++            TaskPayload::InputRequired {
++                input_requests: q10_input_requests(),
++            },
++            TaskPayload::Completed {
++                result: q10_object("isError", json!(false)),
++            },
++            TaskPayload::Failed {
++                error: q10_object("code", json!(-32603)),
++            },
++            TaskPayload::Cancelled,
++        ]
++    }
++
++    // Q01-Q04: the builders set exactly their fields; Q01 accepts `&str` and `String`.
++    #[test]
++    fn q10_task_builders() {
++        let task = Task::new("t", TaskStatus::Failed, String::from("c"), "u");
++        let expected = Task {
++            task_id: "t".to_owned(),
++            status: TaskStatus::Failed,
++            status_message: None,
++            created_at: "c".to_owned(),
++            last_updated_at: "u".to_owned(),
++            ttl_ms: None,
++            poll_interval_ms: None,
++        };
++        assert_eq!(task, expected);
++        assert_eq!(Task::new("", TaskStatus::Working, "", ""), Task::default());
++        // Each builder on a task with every field set changes only its own field.
++        let full = Task {
++            status_message: Some("m".to_owned()),
++            ttl_ms: Some(1),
++            poll_interval_ms: Some(2),
++            ..expected.clone()
++        };
++        for message in ["", "first"] {
++            assert_eq!(
++                full.clone().with_status_message(message),
++                Task {
++                    status_message: Some(message.to_owned()),
++                    ..full.clone()
++                }
++            );
++        }
++        assert_eq!(
++            full.clone().with_status_message(String::from("second")),
++            Task {
++                status_message: Some("second".to_owned()),
++                ..full.clone()
++            }
++        );
++        for ttl_ms in [0, u64::MAX] {
++            assert_eq!(
++                full.clone().with_ttl_ms(ttl_ms),
++                Task {
++                    ttl_ms: Some(ttl_ms),
++                    ..full.clone()
++                }
++            );
++        }
++        for poll_interval_ms in [0, u64::MAX] {
++            assert_eq!(
++                full.clone().with_poll_interval_ms(poll_interval_ms),
++                Task {
++                    poll_interval_ms: Some(poll_interval_ms),
++                    ..full.clone()
++                }
++            );
++        }
++        // The chain from `new`: the last status message wins, every other field is kept.
++        let task = task
++            .with_status_message("first")
++            .with_status_message(String::from("second"))
++            .with_ttl_ms(0)
++            .with_poll_interval_ms(u64::MAX);
++        assert_eq!(
++            task,
++            Task {
++                status_message: Some("second".to_owned()),
++                ttl_ms: Some(0),
++                poll_interval_ms: Some(u64::MAX),
++                ..expected
++            }
++        );
++    }
++
++    // Q05-Q07: the status of each payload; `new` forces it into the task, `status` reads it.
++    #[test]
++    fn q10_payload_status_and_new() {
++        let expected = [
++            TaskStatus::Working,
++            TaskStatus::InputRequired,
++            TaskStatus::Completed,
++            TaskStatus::Failed,
++            TaskStatus::Cancelled,
++        ];
++        for (payload, status) in q10_payloads().into_iter().zip(expected) {
++            assert_eq!(payload.status(), status);
++            for seed in expected {
++                let detailed = DetailedTask::new(base_task(seed), payload.clone());
++                assert_eq!(detailed.status(), status);
++                assert_eq!(detailed.task.status, status);
++                assert_eq!(detailed.payload, payload);
++                assert_eq!(detailed.task.task_id, "task-1");
++                assert_eq!(detailed.task.ttl_ms, Some(60000));
++            }
++        }
++    }
++
++    // Q08: each payload goes into its own wire field, the task is copied unchanged (also when
++    // its status disagrees with the payload: the fields of DetailedTask are public).
++    #[test]
++    fn q10_from_puts_the_payload_in_its_field() {
++        for payload in q10_payloads() {
++            let mut detailed = DetailedTask::new(base_task(TaskStatus::Working), payload.clone());
++            detailed.task.status = TaskStatus::Cancelled;
++            let wire = DetailedTaskWire::from(detailed.clone());
++            assert_eq!(wire.task, detailed.task);
++            let fields = (
++                wire.input_requests.is_some(),
++                wire.result.is_some(),
++                wire.error.is_some(),
++            );
++            match payload {
++                TaskPayload::Working | TaskPayload::Cancelled => {
++                    assert_eq!(fields, (false, false, false))
++                }
++                TaskPayload::InputRequired { input_requests } => {
++                    assert_eq!(wire.input_requests, Some(input_requests));
++                    assert_eq!(fields, (true, false, false));
++                }
++                TaskPayload::Completed { result } => {
++                    assert_eq!(wire.result, Some(result));
++                    assert_eq!(fields, (false, true, false));
++                }
++                TaskPayload::Failed { error } => {
++                    assert_eq!(wire.error, Some(error));
++                    assert_eq!(fields, (false, false, true));
++                }
++            }
++        }
++    }
++
++    // Q09, patch 10 T1: a missing payload field gives the exact message of its status, also
++    // when the other two fields are present; through serde the message is the error text.
++    #[test]
++    fn q10_try_from_missing_payload_messages() {
++        let cases = [
++            (TaskStatus::InputRequired, Q10_MISSING_INPUT_REQUESTS),
++            (TaskStatus::Completed, Q10_MISSING_RESULT),
++            (TaskStatus::Failed, Q10_MISSING_ERROR),
++        ];
++        for (status, message) in cases {
++            let wire = q10_wire(status, false);
++            assert_eq!(DetailedTask::try_from(wire), Err(message.to_owned()));
++            let mut wire = q10_wire(status, true);
++            match status {
++                TaskStatus::InputRequired => wire.input_requests = None,
++                TaskStatus::Completed => wire.result = None,
++                _ => wire.error = None,
++            }
++            assert_eq!(DetailedTask::try_from(wire), Err(message.to_owned()));
++            let mut value = serde_json::to_value(base_task(status)).unwrap();
++            for key in ["inputRequests", "result", "error"] {
++                value[key] = json!({});
++            }
++            let own = match status {
++                TaskStatus::InputRequired => "inputRequests",
++                TaskStatus::Completed => "result",
++                _ => "error",
++            };
++            value.as_object_mut().unwrap().remove(own);
++            let err = serde_json::from_value::<DetailedTask>(value).unwrap_err();
++            assert_eq!(err.to_string(), message);
++        }
++        assert_eq!(Q10_MISSING_INPUT_REQUESTS.len(), 60);
++        assert_eq!(Q10_MISSING_RESULT.len(), 48);
++        assert_eq!(Q10_MISSING_ERROR.len(), 44);
++    }
++
++    // Q09: only the field of the status is read; the others are dropped without an error.
++    #[test]
++    fn q10_try_from_reads_only_the_status_field() {
++        for status in [
++            TaskStatus::Working,
++            TaskStatus::InputRequired,
++            TaskStatus::Completed,
++            TaskStatus::Failed,
++            TaskStatus::Cancelled,
++        ] {
++            let detailed = DetailedTask::try_from(q10_wire(status, true)).unwrap();
++            assert_eq!(detailed.task, base_task(status));
++            let expected = match status {
++                TaskStatus::Working => TaskPayload::Working,
++                TaskStatus::InputRequired => TaskPayload::InputRequired {
++                    input_requests: q10_input_requests(),
++                },
++                TaskStatus::Completed => TaskPayload::Completed {
++                    result: q10_object("isError", json!(false)),
++                },
++                TaskStatus::Failed => TaskPayload::Failed {
++                    error: q10_object("code", json!(-32603)),
++                },
++                TaskStatus::Cancelled => TaskPayload::Cancelled,
++            };
++            assert_eq!(detailed.payload, expected);
++        }
++        for status in [TaskStatus::Working, TaskStatus::Cancelled] {
++            let detailed = DetailedTask::try_from(q10_wire(status, false)).unwrap();
++            assert_eq!(detailed.payload.status(), status);
++        }
++    }
++
++    // Q06, Q08, Q09: a DetailedTask built with `new` survives the wire conversion and the JSON
++    // round trip; a status that disagrees with the payload loses the payload.
++    #[test]
++    fn q10_wire_round_trip() {
++        for payload in q10_payloads() {
++            let detailed = DetailedTask::new(base_task(TaskStatus::Working), payload);
++            let back = DetailedTask::try_from(DetailedTaskWire::from(detailed.clone()));
++            assert_eq!(back, Ok(detailed.clone()));
++            let value = serde_json::to_value(&detailed).unwrap();
++            let back: DetailedTask = serde_json::from_value(value).unwrap();
++            assert_eq!(back, detailed);
++        }
++        let mut detailed = DetailedTask::new(
++            base_task(TaskStatus::Working),
++            TaskPayload::Completed {
++                result: q10_object("isError", json!(false)),
++            },
++        );
++        detailed.task.status = TaskStatus::Working;
++        let back = DetailedTask::try_from(DetailedTaskWire::from(detailed.clone())).unwrap();
++        assert_eq!(back.payload, TaskPayload::Working);
++        assert_eq!(back.task, detailed.task);
++        detailed.task.status = TaskStatus::Failed;
++        let back = DetailedTask::try_from(DetailedTaskWire::from(detailed));
++        assert_eq!(back, Err(Q10_MISSING_ERROR.to_owned()));
++    }
++
++    // Q10-Q16: the result types of the constructors and the two checks, on borrowed and owned
++    // values; `is_task` and `is_complete` compare the exact text.
++    #[test]
++    fn q10_result_type_checks() {
++        let created = CreateTaskResult::new(base_task(TaskStatus::Working));
++        assert_eq!(created.result_type, ResultType::TASK);
++        assert!(created.result_type.is_task());
++        assert_eq!(created.meta, None);
++        let meta = MetaObject::new();
++        assert_eq!(created.with_meta(meta.clone()).meta, Some(meta));
++        let detailed = DetailedTask::new(base_task(TaskStatus::Working), TaskPayload::Working);
++        let got = GetTaskResult::new(detailed.clone());
++        assert_eq!(got.result_type, ResultType::COMPLETE);
++        assert_eq!((got.meta, got.task), (None, detailed));
++        let ack = TaskAckResult::new();
++        assert_eq!(ack, TaskAckResult::default());
++        assert_eq!((ack.result_type, ack.meta), (ResultType::COMPLETE, None));
++        let owned = |s: &str| ResultType(std::borrow::Cow::Owned(s.to_owned()));
++        assert!(ResultType::TASK.is_task() && owned("task").is_task());
++        assert!(ResultType::COMPLETE.is_complete() && owned("complete").is_complete());
++        for other in [
++            "",
++            "Task",
++            "task ",
++            " task",
++            "tasks",
++            "complete",
++            "input_required",
++        ] {
++            assert!(!owned(other).is_task(), "{other:?}");
++        }
++        for other in [
++            "",
++            "Complete",
++            "complete ",
++            "completed",
++            "task",
++            "input_required",
++        ] {
++            assert!(!owned(other).is_complete(), "{other:?}");
++        }
++        assert!(!ResultType::TASK.is_complete() && !ResultType::COMPLETE.is_task());
++        assert!(!ResultType::INPUT_REQUIRED.is_task() && !ResultType::INPUT_REQUIRED.is_complete());
 +    }
  }
 diff --git a/crates/rmcp/src/transport/async_rw.rs b/crates/rmcp/src/transport/async_rw.rs

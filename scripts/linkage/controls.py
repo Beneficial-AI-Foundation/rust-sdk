@@ -25,6 +25,18 @@ Three groups, each case with its expected outcome (exit status and a message):
     as in step 5): a committed-only field that is definitionally equal (passes), one that differs
     but is projected by nothing (passes), and ones projected by a definition of env0, by a `match`
     of env0, and by a hand-written external model only (each fails).
+ D. the text step again, on copies with an edited External template: the allowance of the one
+    SDK block of the opaque type InputRequest (human decision QD1, 2026-11-29; SDK_EXTERNAL of
+    check-original-linkage.sh) accepts exactly that block and refuses another SDK type, a second
+    SDK block, the block with another type or other source lines, and the block in the functions
+    template;
+ E. the Charon settings check of scripts/aeneas-translate.sh (extracted from the script), on
+    synthetic translation.json files: the impl start points `{impl Trait for Type}::method`
+    (human decision QD2, 2026-11-29: implpath, the trait arguments dropped, nested ones included;
+    exactly one local function) pass for one impl (a closure below its method is no second hit,
+    a fn-type trait argument with `->` is normalised) and fail for two impls of the trait for the
+    type (also when one has a fn-type argument), for a non-local function only, for another type,
+    for a type with arguments and for another method.
 Exit 0 iff every case has its expected outcome."""
 import json, os, re, shutil, subprocess, sys
 
@@ -340,6 +352,84 @@ synthetic("positive", {1, 2}, None,
           ["rmcp.inst1.f1: the committed value is definitionally equal",
            "rmcp.inst2.f2: the committed value differs from the default",
            "2 std trait instance(s) equal up to committed-only fields"])
+
+# ---------------------------------------------------------------------------------------------
+# D. The InputRequest template allowance (QD1), on the text step of group A.
+def tmpl_case(name, edits, expect):
+    """EDITS: (file, old, new) applied to both sides (the blocks stay equal, so only the SDK
+    template check can fail)."""
+    d = fresh("tmpl-" + name)
+    for side, src in (("unmod", UNMOD), ("comm", COMM)):
+        os.makedirs(os.path.join(d, side))
+        for f in FILES:
+            shutil.copy(os.path.join(src, f), os.path.join(d, side, f))
+        for f, o, w in edits:
+            p = os.path.join(d, side, f)
+            t = open(p, encoding="utf-8").read()
+            if t.count(o) != 1:
+                report("D", name, False, f"the edited text occurs {t.count(o)} times in the {side} {f}")
+                return
+            open(p, "w", encoding="utf-8").write(t.replace(o, w))
+    r = subprocess.run([sys.executable, "-I", step4, os.path.join(d, "unmod"), os.path.join(d, "comm"),
+                        os.path.join(d, "w.json")], capture_output=True, text=True)
+    report("D", name, *outcome(r, expect))
+
+TX, FX = "TypesExternal_Template.lean", "FunsExternal_Template.lean"
+IRB = ("/-- [rmcp::model::mrtr::InputRequest]\n    Source: 'crates/rmcp/src/model/mrtr.rs', lines "
+       "66:0-73:1\n    Visibility: public -/\naxiom model.mrtr.InputRequest : Type\n")
+SDKX = "declares an SDK item as external"
+tmpl_case("InputRequest block accepted", [], None)
+tmpl_case("another SDK type refused", [(TX, IRB, IRB.replace("InputRequest", "InputResponse"))], SDKX)
+tmpl_case("a second SDK block refused", [(TX, IRB, IRB + "\n" + IRB.replace("mrtr::InputRequest",
+          "task::Task").replace("mrtr.InputRequest", "task.Task").replace("mrtr.rs", "task.rs"))], SDKX)
+tmpl_case("the block with another type refused", [(TX, IRB, IRB.replace(": Type\n", ": Type → Type\n"))],
+          SDKX)
+tmpl_case("the block with other source lines refused", [(TX, IRB, IRB.replace("73:1", "74:1"))], SDKX)
+tmpl_case("the block in the functions template refused",
+          [(TX, IRB + "\n", ""), (FX, "open rmcp\n", "open rmcp\n\n" + IRB)], FX + " of the unmodified source " + SDKX)
+
+# ---------------------------------------------------------------------------------------------
+# E. The impl start points of the Charon settings check (QD2), on synthetic translations.
+tr_script = open(os.path.join(ROOT, "scripts", "aeneas-translate.sh"), encoding="utf-8").read()
+m = re.search(r'^python3 -I - "\$OUT/translation.json" "\$meta" <<\'PY\' .*?\n(.*?)^PY$', tr_script,
+              re.S | re.M)
+if not m:
+    sys.exit("[controls] error: the settings-check Python of aeneas-translate.sh was not found")
+settings = os.path.join(CTL, "settings.py")
+open(settings, "w", encoding="utf-8").write(m.group(1))
+
+def impl_case(name, functions, start, expect):
+    """FUNCTIONS: (rust_name, is_local) of bodied functions; START: the start_from list."""
+    d = fresh("impl-" + name)
+    tj = os.path.join(d, "translation.json")
+    json.dump({"functions": [{"rust_name": n, "is_local": loc, "is_opaque": False}
+                             for n, loc in functions]}, open(tj, "w"))
+    meta = json.dumps({"start_from": start, "exclude": ["serde"], "opaque": ["zeroize"],
+                       "hide_marker_traits": True})
+    r = subprocess.run([sys.executable, "-I", settings, tj, meta], capture_output=True, text=True)
+    report("E", name, *outcome(r, expect))
+
+FROM = "rmcp::m::{impl core::convert::From<rmcp::m::A> for rmcp::m::B}::from"
+PFROM = "{impl core::convert::From for rmcp::m::B}::from"
+TRY = ("rmcp::m::{impl core::convert::TryFrom<alloc::vec::Vec<rmcp::m::A<u8, u16>>, "
+       "alloc::string::String> for rmcp::m::B}::try_from")
+PTRY = "{impl core::convert::TryFrom for rmcp::m::B}::try_from"
+impl_case("one impl", [(FROM, True)], [PFROM], None)
+impl_case("nested trait arguments", [(TRY, True)], [PTRY], None)
+impl_case("a closure below the method", [(TRY, True), (TRY + "::{closure}", True)], [PTRY], None)
+impl_case("two impls for the type", [(FROM, True), (FROM.replace("m::A>", "m::C>"), True)], [PFROM],
+          "matches 2 local functions")
+impl_case("a non-local function only", [(FROM, False)], [PFROM], "matches 0 local functions")
+impl_case("another type", [(FROM, True)], [PFROM.replace("m::B}", "m::C}")], "matches no translated item")
+impl_case("a type with arguments", [(FROM.replace("m::B}", "m::B<u8>}"), True)], [PFROM],
+          "matches no translated item")
+impl_case("another method", [(FROM, True)], [PFROM.replace("::from", "::into")],
+          "matches no translated item")
+# QR1: the `>` of a fn type's `->` in a trait argument closes no bracket.
+FNARG = "rmcp::m::{impl core::convert::From<fn(u8) -> u8> for rmcp::m::B}::from"
+impl_case("a fn-type trait argument", [(FNARG, True)], [PFROM], None)
+impl_case("a fn-type trait argument beside another impl", [(FROM, True), (FNARG, True)], [PFROM],
+          "matches 2 local functions")
 
 n_ok = sum(results)
 print(f"[controls] {n_ok} of {len(results)} cases have their expected outcome")

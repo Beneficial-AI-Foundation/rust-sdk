@@ -1024,6 +1024,93 @@ inductive model.task.TaskStatus where
 | Failed : model.task.TaskStatus
 | Cancelled : model.task.TaskStatus
 
+/-- [rmcp::model::task::Task]
+    Source: 'crates/rmcp/src/model/task.rs', lines 48:0-70:1
+    Visibility: public -/
+structure model.task.Task where
+  task_id : String
+  status : model.task.TaskStatus
+  status_message : Option String
+  created_at : String
+  last_updated_at : String
+  ttl_ms : Option Std.U64
+  poll_interval_ms : Option Std.U64
+
+/-- [rmcp::model::task::TaskPayload]
+    Source: 'crates/rmcp/src/model/task.rs', lines 118:0-141:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.task.TaskPayload where
+| Working : model.task.TaskPayload
+| InputRequired :
+  alloc.collections.btree.map.BTreeMap String model.mrtr.InputRequest
+    alloc.alloc.Global →
+  model.task.TaskPayload
+| Completed :
+  serde_json.map.Map String serde_json.value.Value →
+  model.task.TaskPayload
+| Failed :
+  serde_json.map.Map String serde_json.value.Value →
+  model.task.TaskPayload
+| Cancelled : model.task.TaskPayload
+
+/-- [rmcp::model::task::DetailedTask]
+    Source: 'crates/rmcp/src/model/task.rs', lines 165:0-170:1
+    Visibility: public -/
+structure model.task.DetailedTask where
+  task : model.task.Task
+  payload : model.task.TaskPayload
+
+/-- [rmcp::model::task::DetailedTaskWire]
+    Source: 'crates/rmcp/src/model/task.rs', lines 189:0-198:1 -/
+structure model.task.DetailedTaskWire where
+  task : model.task.Task
+  input_requests : Option (alloc.collections.btree.map.BTreeMap String
+    model.mrtr.InputRequest alloc.alloc.Global)
+  result : Option (serde_json.map.Map String serde_json.value.Value)
+  error : Option (serde_json.map.Map String serde_json.value.Value)
+
+/-- [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure#2}]
+    Source: 'crates/rmcp/src/model/task.rs', lines 236:45-236:69 -/
+@[reducible]
+def model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_2 :=
+Unit
+
+/-- [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure#1}]
+    Source: 'crates/rmcp/src/model/task.rs', lines 233:47-233:72 -/
+@[reducible]
+def model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_1 :=
+Unit
+
+/-- [rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure}]
+    Source: 'crates/rmcp/src/model/task.rs', lines 230:32-230:65 -/
+@[reducible]
+def model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure :=
+Unit
+
+/-- [rmcp::model::task::CreateTaskResult]
+    Source: 'crates/rmcp/src/model/task.rs', lines 281:0-289:1
+    Visibility: public -/
+structure model.task.CreateTaskResult where
+  result_type : model.ResultType
+  task : model.task.Task
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::task::GetTaskResult]
+    Source: 'crates/rmcp/src/model/task.rs', lines 349:0-359:1
+    Visibility: public -/
+structure model.task.GetTaskResult where
+  result_type : model.ResultType
+  «meta» : Option model.meta.MetaObject
+  task : model.task.DetailedTask
+
+/-- [rmcp::model::task::TaskAckResult]
+    Source: 'crates/rmcp/src/model/task.rs', lines 380:0-385:1
+    Visibility: public -/
+structure model.task.TaskAckResult where
+  result_type : model.ResultType
+  «meta» : Option model.meta.MetaObject
+
 /-- [rmcp::model::JsonRpcVersion2_0]
     Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 144:0-144:40
     Visibility: public -/

@@ -2358,3 +2358,155 @@ inside the `rust_trait_impl` string fails; with the earlier rule the two failing
 (41 of 43); the
 case "TR4 defeq, projected (accepted)" now sets its `defeq` verdict explicitly instead of taking
 the run's.
+
+## Tasks API externals (translation patch 10, targets Q01–Q16)
+
+Translation patch 10 (`formal/trusted/patches/10-task.patch`; human decisions QD1–QD3,
+2026-11-29) lets the Tasks API of `crates/rmcp/src/model/task.rs` translate. Fifteen of the 16
+targets translate from the unmodified source (linkage `ORIGINAL`, certified by
+`scripts/check-original-linkage.sh` with the QD1 extension below): Q01–Q04 `Task::{new,
+with_status_message, with_ttl_ms, with_poll_interval_ms}`, Q05 `TaskPayload::status`, Q06/Q07
+`DetailedTask::{new, status}`, Q08 `From<DetailedTask> for DetailedTaskWire`, Q10/Q11
+`CreateTaskResult::{new, with_meta}`, Q12 `GetTaskResult::new`, Q13 `Default for
+TaskAckResult`, Q14 `TaskAckResult::new`, and Q15/Q16 `ResultType::{is_complete, is_task}` of
+`model.rs` (with the constants `ResultType::{COMPLETE, TASK}`, translated as globals). Q09
+`TryFrom<DetailedTaskWire> for DetailedTask` needs the patch (linkage `patch-10`, hunk T1): its
+three error literals contain `"`, which Aeneas prints unescaped into Lean
+(`formal/trusted/issues/aeneas-task.md`); the patch moves each literal into a function of the
+private module `task::prim` (opaque in the translation, each the original closure body). Not
+covered (decision QD3): the `resultType` checks inside the custom `Deserialize` impls of
+`CreateTaskResult` and `TaskAckResult` (generic serde code; their logic is Q16 and Q15),
+`Default for ResultType`, `ResultType::{as_str, is_input_required}`, and the hand-written
+`Serialize`, `Deserialize` and `JsonSchema` impls of `DetailedTask` (`task.rs` lines 247–270,
+generic serde and schemars code; the conversions they call are Q08 and Q09).
+
+The enum `InputRequest` of `model/mrtr.rs` (the values of `TaskPayload::InputRequired` and of
+`DetailedTaskWire::input_requests`) is opaque in the Charon settings, the type only (decision QD1):
+its request envelopes carry `Extensions`, a map of `Box<dyn ..>` trait objects (`model/extension.rs`
+lines 14 and 43–47; Aeneas "Dynamic trait types are not supported yet"). Its model in
+`formal/trusted/Rmcp/TypesExternal.lean` is an abstract type over the new `opaque` carrier
+`ExtModel.InputRequestCarrier : NonemptyType` (31 `opaque` constants in all), as `Lookup` (patch
+05). Q06, Q08, Q09 and Q12 move `InputRequests` maps; Q05 and Q07 only read the variant or the
+status; none inspects, compares or clones an `InputRequest`. Q09 takes the wire by value and drops
+the maps and objects that do not match the status (the `InputRequests` map unless the status is
+`input_required`, the `result`/`error` objects, and the whole wire on the `Err` path), Q11 the
+previous `_meta`. Every function model is a definition in `formal/trusted/Rmcp/FunsExternal.lean`
+(section "`task.rs` Tasks API"), with its source cited in its docstring; all are exact. No new
+axiom; `axioms.lock` stays empty.
+
+Models, with their Rust source (`rust-src` of `nightly-2026-09-17`; `rmcp` lines refer to
+`7caec76`):
+
+| Model | Source |
+|---|---|
+| type `InputRequest`: abstract (`NonemptyType` carrier) | `rmcp` `model/mrtr.rs` lines 66–73, 91 (`InputRequests`); `model/extension.rs` lines 14 and 43–47 |
+| `Option::ok_or_else`: `Some v ↦ Ok v`; `None ↦ Err` of the closure's `call_once` (its failure propagates) | `core/src/option.rs` lines 1361–1369 |
+| `<Cow<str> as PartialEq<&str>>::eq`: byte equality of the dereferenced `str` (borrowed bytes, or the UTF-8 bytes of the owned `String`) and `other` | `alloc/src/string.rs` lines 2735–2742 (`impl_eq!`), 2768 (`Cow<'_, str>, &'_ str`); `alloc/src/borrow.rs` lines 343–355 (`Deref for Cow`); `string.rs` lines 1073–1077 (`as_str`); `core/src/str/traits.rs` lines 27–32 (`str` equality) |
+| `prim::missing_input_requests`, `prim::missing_result`, `prim::missing_error`: `ok` of the literal (60, 48, 44 bytes) | patch 10 (the closure bodies of `task.rs` lines 225–237 upstream) |
+
+The `?` of Q09 translates to `Try::branch` and `FromResidual::from_residual` of `Result` with
+`From<String> for String` (`core.convert.FromSame`), all in the Aeneas library; the closures to
+`FnOnce` instances in `Rmcp.Funs`. `str::to_owned` of a literal never hits the capacity panic.
+
+Stated exceptions (to be listed in `formal/README.md`, "Stated exceptions of the external models"):
+Rust drop glue is not modelled. (1) Dropping a deeply nested `serde_json::Value` recurses
+(`serde_json` 1.0.154 has no iterative `Drop`), so a stack overflow is possible: in Q09 when the
+`InputRequests` map, `result` or `error` object that does not match the status, or the whole wire on
+the `Err` path, is dropped, and in Q11 when the previous `_meta` (a `MetaObject` map) is replaced.
+(2) Dropping an `InputRequest` runs the destructors of its `Extensions` values (`Box<dyn ..>` trait
+objects, `model/extension.rs` lines 14 and 43–47), which the abstract type does not model: in Q09
+when the `InputRequests` map is dropped because the status is not `input_required`, or with the wire
+on the `Err` path.
+
+Laws and specs, proved in `formal/proofs/Proofs/External/Task.lean` (no `sorry`; imported by
+`formal/proofs/Proofs.lean`): `ok_or_else_some`, `ok_or_else_none`, `ok_or_else_spec`;
+`eq_borrowed`, `eq_owned`, `eq_spec` of the `Cow` equality; `missing_*_eq` and `missing_*_spec`
+(the exact messages) and `length_utf8_missing_*` (their byte lengths). None is about an opaque
+constant; the abstract type `InputRequest` has no operation and no law.
+
+Translation runs (2026-11-29, Aeneas `nightly-2026.11.24-fb44cb4`, Charon `0.1.324`, Rust
+`nightly-2026-09-17`, scratch clone of the repository with this change and the lead-owned changes
+committed, after the clippy allow of hunk T1 and fix round 1): `scripts/aeneas-translate.sh` exit
+0 twice (Charon settings applied: 812 translated items, none excluded, opaque items bodiless, 180
+`start_from` patterns matched, 113 of 113 `Type::method` patterns naming their expected methods,
+47 `_` globs matching their expected items; "all 222 targets defined in Funs.lean; no sorry";
+`Funs.lean` sha256 `e81011cf7ef29dd84fa32fec3bafcadea5df4093bf8c36e09d0c1c6f13f5fbfd` matching
+its new pin; the second run, and the run after fix round 1, byte-identical (`Funs.lean`,
+`Types.lean`, the two `External` templates, `translation.json`), the generated files unchanged by
+the QD tests of patch 02); every target Q01–Q16 has a `def` with a body in `Funs.lean`.
+
+Blob ids of `crates/rmcp/src/model/task.rs` (`git hash-object`, abbreviated): upstream `bbdd1c9`;
+after patches 01–09 `f62d169` (patch 02 appends the M08 test and the seven QD tests; no other
+patch touches the file); after patches 01–10 `e9b2d8a` (the `index` line of patch 10 records these
+two).
+
+Tests. The six upstream tests of `task.rs` (`create_task_result_wire_shape`,
+`ttl_ms_null_means_unlimited`, `detailed_task_completed_roundtrip`,
+`detailed_task_input_required_requires_input_requests`, `detailed_task_failed_roundtrip`,
+`get_task_result_flattens_detailed_task`), the S34 test `s34_m08_is_terminal_each_status`, and
+seven QD tests `q10_*` that patch 02 appends at the end of `mod tests` (decision QD2; expected
+values computed from the upstream source, not from the Lean models). Recorded run (2026-11-29,
+toolchain `nightly-2026-09-17` as in `patched-tests.yml`, overflow checks and debug assertions
+on, the resolution checked by `scripts/aeneas-translate.sh --check-deps`): `cargo test --locked
+--no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
+889 passed, 0 failed with patches 01–09 and 889 passed, 0 failed with patches 01–10 (882 before
+plus the seven QD tests), plus the 20 tests of `rmcp-macros`.
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| `prim::missing_*`, `Option::ok_or_else`, `?` (Q09) | `detailed_task_input_required_requires_input_requests`; `q10_try_from_missing_payload_messages` (the three exact messages, with and without the other two fields, and as the `serde_json` error text; their byte lengths); `q10_wire_round_trip` (a status set to failed after `new` gives the failed message) |
+| `Option::ok_or_else` on `Some` (Q09) | `detailed_task_*_roundtrip`; `q10_try_from_reads_only_the_status_field` (only the field of the status read, the others dropped); `q10_wire_round_trip` |
+| `InputRequests` maps moved (Q06, Q08, Q09, Q12; Q05, Q07 read the variant or status) | `q10_payload_status_and_new`, `q10_from_puts_the_payload_in_its_field`, `q10_try_from_reads_only_the_status_field`, `q10_wire_round_trip` (an `InputRequests` map with a `roots/list` request; equality is the wire equality of `InputRequest`) |
+| `<Cow<str> as PartialEq<&str>>::eq` (Q15, Q16) | `create_task_result_wire_shape` (deserialization requires `is_task`); `q10_result_type_checks` (borrowed constants and owned values; other case, leading or trailing space, longer words, the other constants and the empty string give `false`) |
+
+Mutation check (2026-11-29, scratch copy with patches 01–10, the same `cargo test` filtered to
+`model::task`, 14 tests; each mutant alone): all 15 mutants killed (list in the header of
+`02-phase2-tests.patch`), among them the three `prim` messages changed (backticks dropped, the
+failed text for the completed one, quotes dropped) and T1's completed closure calling
+`prim::missing_error`, each killed by `q10_try_from_missing_payload_messages`; `is_task` ignoring
+ASCII case and `is_complete` as a prefix test, each killed by `q10_result_type_checks` alone;
+since review round 3 a builder that also changes another field (`with_status_message` clearing
+`created_at`, which the earlier test missed, `with_ttl_ms` clearing the poll interval,
+`with_poll_interval_ms` clearing the status message), each killed by `q10_task_builders` alone:
+the test now compares the whole `Task` after each builder. Re-run with the new test
+(2026-11-29): 889 passed, 0 failed on the patch-01..09 and patch-01..10 copies.
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile, on the patch-01..09 and patch-01..10 copies (2026-11-29,
+`nightly-2026-09-17`): exit 0 on all four, the same warning locations on both copies (30 lines
+starting with `warning` with `dev`, 22 with `test`), none in `task.rs`. Without the allow, the
+closures of hunk T1 (`|| prim::missing_input_requests()` and the two others) add three
+`clippy::redundant_closure` warnings (default lint; 33 and 25); passing the function items instead
+makes Aeneas fail with a name clash (`formal/trusted/issues/aeneas-task.md`). So T1 puts
+`#[allow(clippy::redundant_closure)]` on `try_from` (decision QD2: the lead's decision on the
+clippy allow, 2026-11-29, recorded under QD2; precedent AD3/AD6: clippy allows inside translation
+patches).
+
+**Linkage of the task targets** (plan Section 19; human decisions QD1, QD2). The patch-10 start
+point of Q09 and the opaque entry `rmcp::model::task::prim` are dropped from the copy's Charon
+settings; the other 15 stay start points and are translated from the unmodified source. Q08, Q09
+and Q13 are trait-impl methods, which Charon resolves only from an impl pattern as the first path
+element without the trait's generic arguments (`{impl core::convert::From for
+rmcp::model::task::DetailedTaskWire}::from`); the settings check of
+`scripts/aeneas-translate.sh` compares such a pattern with the elements of a translated name from
+its `{impl ..}` element on, trait arguments dropped (`implpath`), and requires exactly one local
+function per pattern (QD2). `rmcp::model::mrtr::InputRequest` joins `SDK_OPAQUE` (a type with no
+body), and its one abstract-type block, `axiom model.mrtr.InputRequest : Type` with its docstring
+and source lines, is the only SDK block an unmodified-source template may hold (`SDK_EXTERNAL`,
+QD1); any other block citing `crates/rmcp/src/` in a template still fails. Run (2026-11-29,
+scratch clone with these changes and the lead-owned changes committed):
+`scripts/check-original-linkage.sh` exit 0 (Funs.lean 162 blocks: 159 identical, 3 std trait
+instances equal up to committed-only fields, as at patch 09; Types.lean 81, the templates 47 and
+12, identical; 1049 constants and 53 externals elaborated). Controls (`python3 -I
+scripts/linkage/controls.py <run> <controls-dir>`, 2026-11-29): 59 of 59 cases have their expected
+outcome, the 43 earlier ones and 16 new: group D (the template allowance: the InputRequest block
+accepted; another SDK type, a second SDK block, the block with another type, with other source
+lines, and in the functions template each refused) and group E (the impl start points on
+synthetic translations: one impl, nested trait arguments and a closure below the method pass; two
+impls of the trait for the type, a non-local function only, another type, a type with arguments
+and another method fail; since review QR1 also a fn-type trait argument with `->`, alone (passes)
+and beside another impl (fails)). With the allowance disabled the D positive case and seven A cases
+fail, and with `implpath` the identity the E positive cases and the two-impl case fail (45 of 57,
+before QR1; with the pre-QR1 script the two `->` cases fail, 57 of 59), so the cases depend on the
+new rules.

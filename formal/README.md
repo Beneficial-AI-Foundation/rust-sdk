@@ -38,15 +38,16 @@ in a spec file with a `#guard_msgs` axiom check.
 | SEP-2243 header-value encoding | G01–G04 (39 statements) | `transport::common::mcp_headers::{requires_base64, is_tchar, encode_header_value, decode_header_value}`, with the round trip (decode after encode gives the value back) and header safety of every encoded value | `patch-07` |
 | Elicitation schema builders | X01–X75 (109 statements) | the builders of `model/elicitation_schema.rs`: `StringSchema::{new, email, uri, date, date_time, title, description, with_length, length, min_length, max_length, format, with_default}`, `IntegerSchema::{new, with_range, range, minimum, maximum, title, description, with_default}`, `BooleanSchema::{new, title, description, with_default}`, `EnumSchemaBuilder::{title, description, untitled, enum_titles}` and the single/multi-select `new`, `multiselect`, `single_select`, `with_default`, `min_items`, `max_items`, `build`, `EnumSchema::builder`, `ElicitationSchema::{new, with_required, with_title, with_description, with_schema, builder}`, and `ElicitationSchemaBuilder::{new, property, required_property, mark_required, title, description, build, build_unchecked}` with the 22 typed property helpers X49–X70 (all but the float ones); with the builder invariants and the consistency of every built schema | X29, X32, X33, X35–X38, X40, X74, X75 `patch-08`; others `ORIGINAL` |
 | `_meta` helpers | Y01–Y27 (44 statements) | `MetaObject::{new, get_traceparent, set_traceparent, get_tracestate, set_tracestate, get_baggage, set_baggage, extend}`, `RequestMetaObject::{new, with_progress_token, with_client_context, get_progress_token, set_progress_token, protocol_version, set_protocol_version, client_info, set_client_info, client_capabilities, set_client_capabilities, log_level, set_log_level, missing_required_keys, extend}`, `NotificationMetaObject::{new, subscription_id, set_subscription_id, extend}` of `model/meta.rs`, with the get-after-set round trips (the `Implementation`/`ClientCapabilities` serde outcomes opaque, unopened) | Y01, Y09, Y24 `ORIGINAL`; others `patch-09` |
+| Task model | Q01–Q16 (28 statements) | `Task::{new, with_status_message, with_ttl_ms, with_poll_interval_ms}`, `TaskPayload::status`, `DetailedTask::{new, status}`, the wire conversions `From<DetailedTask> for DetailedTaskWire` and `TryFrom<DetailedTaskWire> for DetailedTask` (private wire type), `CreateTaskResult::{new, with_meta}`, `GetTaskResult::new`, `TaskAckResult` (`Default`, `new`), `ResultType::{is_complete, is_task}`, with the wire round trip and the `Task::new` conversion order | Q09 `patch-10`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
-Y17–Y19, called by a top-level one), private, crate-internal and patch-only functions (including
-M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of the external models are in
-`proofs/Proofs/Internal/` (see "Layout"). E05 and E06 are unassigned IDs (they belonged to
-`mac_v1`/`mac_v2`, which patch 01 deletes).
+Y17–Y19, and Q05, Q13 of `task.rs`, called by a top-level one), private, crate-internal and
+patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of
+the external models are in `proofs/Proofs/Internal/` (see "Layout"). E05 and E06 are unassigned IDs
+(they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -64,7 +65,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 
 ### Bugs found
 
-Sixteen bugs (H7–H20, H22, H23), all in upstream `7caec76`, none **reported upstream yet**
+Eighteen bugs (H7–H20, H22–H25), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -77,7 +78,9 @@ translation and specification cycle of the elicitation schema builders of
 2026-11-29, which recast the suspected H21 as a recorded behaviour, not a bug; the number H21 is not
 reused, and its text is under "Recorded behaviours, not bugs" below); their statements were signed
 off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
-`proofs/Proofs/Internal/Model/ElicitationSchema.lean`).
+`proofs/Proofs/Internal/Model/ElicitationSchema.lean`). H24 and H25 (low severity) were found in the
+`model/task.rs` cycle (decision QS2, 2026-11-29); their statements were signed off and proved on
+2026-11-29 (`specs/Specs/Model/Task.lean`, `proofs/Proofs/Internal/Model/Task.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -162,6 +165,19 @@ off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
 - **H23: `string_property` is documented as required but is not.** Its doc comment (line 1435)
   says "(required)", but it does not add the name to the required list (lines 1436–1446;
   `ElicitationSchemaBuilder.string_property`).
+- **H24: a `DetailedTask`'s status can disagree with its payload.** The doc comment of
+  `DetailedTask.task` (`task.rs` line 166) says "Its `status` always agrees with the payload", but
+  both fields are `pub`, so a caller can set one without the other; only `DetailedTask::new` and
+  decoding through `TryFrom` produce agreeing values. `From<DetailedTask> for DetailedTaskWire` then
+  carries the disagreeing status to the wire (used by the uncovered `Serialize`, line 249), and
+  converting back gives another value or an error (`DetailedTask.status`, `try_from_from`,
+  `try_from_from_eq_ok_iff`).
+- **H25: the result types can serialize a `resultType` their own decoders reject.**
+  `CreateTaskResult.result_type` and `TaskAckResult.result_type` are documented "Always `"task"`" /
+  "Always `"complete"`" (lines 283, 382) but are `pub`; a value with another `ResultType` serializes
+  (derived `Serialize`) while their custom `Deserialize` (lines 312, 405) rejects it. Only the
+  constructors are verified (`CreateTaskResult.new`, `with_meta`, `TaskAckResult.new`); the serde
+  impls are not covered.
 
 No bug was found in the request-state codec, `skill.rs` or `meta.rs`. Recorded behaviours, not bugs:
 a single-key codec built with `new_unchecked` or the deprecated `new` accepts a key of any length
@@ -182,7 +198,12 @@ stored JSON string, `""` included, counts as a present protocol version and is n
 the argument (S2); the client-capabilities check is whatever the derived serde decoder accepts (S3);
 `logLevel` `{"debug": null}` decodes to `Some(Debug)` (S4); float progress tokens and request ids go
 through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_keys`,
-`.protocol_version`, `.log_level`, `.get_progress_token`).
+`.protocol_version`, `.log_level`, `.get_progress_token`). In `task.rs` (decision QS2):
+`TryFrom<DetailedTaskWire>` drops wire fields that do not match the status
+(`DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from`, `from_try_from`);
+`DetailedTask::new` replaces the task's status, as its doc says (`DetailedTask.new`); and the doc of
+`Task::with_ttl_ms` says "`None` means unlimited retention" although it always sets `Some`
+(`Task.with_ttl_ms`).
 
 ### Not covered
 
@@ -192,6 +213,14 @@ through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_
   `RequestMetaObject::static_empty`, `NotificationMetaObject::static_empty` (`pub(crate)`, lines
   433–436 and 622–625: a `&'static` empty map through a `static OnceLock`, global synchronised
   state; called only by the `GetMeta::get_meta` impls, which are not targets). Human decision YD3.
+- In `model/task.rs` (decision QD3): the hand-written `Serialize`, `Deserialize` and `JsonSchema`
+  impls of `DetailedTask` (lines 247–270; `Deserialize` runs Q09 and maps its error with
+  `serde::de::Error::custom`), the `resultType` checks inside the custom `Deserialize` impls of
+  `CreateTaskResult` and `TaskAckResult` (generic serde code; their logic is Q16 `is_task` and Q15
+  `is_complete`), `Default for ResultType`, `ResultType::{as_str, is_input_required}`, the other
+  `ResultType` trait impls (`Serialize`, `Deserialize`, `Display`, `model.rs` lines 1064–1091), the
+  derived `Default for Task`, and the contents of an `InputRequest` (opaque type, decision QD1); the
+  full list is in the module docstring of the `task.rs` spec file.
 - `seal_json`, `seal_json_with` (R16–R17): excluded, blocked upstream (Aeneas does not support the
   mutually recursive `serde_core::ser` traits; they would also need the variant-constructor
   workaround of patch 03 hunk 2). Also excluded: `Error` for `RequestStateError`, the
@@ -219,6 +248,10 @@ through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_
   other 24 `patch-09`), specified (44 statements, signed off 2026-11-29, decision YS1) and proved;
   S1–S5 are recorded behaviours (YS2). Still open: the draft upstream Aeneas issues in
   `trusted/issues/aeneas-meta.md`, not filed.
+- **Task model of `task.rs` (Q01–Q16)**: translated (patch 10; Q09 `patch-10`, the other 15
+  `ORIGINAL`), specified (28 statements, signed off 2026-11-29, decision QS1) and proved; bugs H24,
+  H25 and recorded behaviours (QS2). Still open: the draft upstream Aeneas issues in
+  `trusted/issues/aeneas-task.md`, not filed.
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
@@ -228,11 +261,11 @@ through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_
 - **CI has not run on GitHub** (nothing pushed yet). The three workflows (`lean-build.yml`,
   `aeneas-translation.yml`, `patched-tests.yml`) were checked locally only. Every `ORIGINAL`
   linkage (Phase 2, the 13 ORIGINAL `skill.rs` targets, N01, N08, the 65 ORIGINAL elicitation
-  targets, Y01, Y09, Y24) rests on local runs of
+  targets, Y01, Y09, Y24, the 15 ORIGINAL `task.rs` targets) rests on local runs of
   `scripts/check-original-linkage.sh` until its first CI run. Still to do after the push: show
   each CI check failing once on a throwaway branch, and reproduce the results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22, H23**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H25**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human
@@ -305,7 +338,10 @@ decision **N1**), so the script requires the preset `Aeneas` and
 lists: no item matches an `exclude` pattern; every function matching an `opaque` pattern has no
 body and every local function without a body matches one; every type or global matching an
 `opaque` pattern is emitted into an `*External_Template.lean` file and every local one emitted
-there matches one; every `start_from` pattern matches an item.
+there matches one; every `start_from` pattern matches an item. Since patch 10 (decision QD2), a
+trait-impl method is a start point of the form `{impl Trait for Type}::method` (Charon accepts an
+impl only as the first path element, without the trait's generic arguments); the script checks that
+each such pattern names exactly one local function.
 
 ## Toolchain
 
@@ -361,22 +397,24 @@ scripts/check-original-linkage.sh <scratch-dir>   # ORIGINAL linkage check
 drops from the copy's Charon settings the start points that need a translation patch
 (`rmcp::model::request_state{,_wire}`; K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers
 `with_base_url`, `proxy_host`, `allowed_addresses`; X29, X32, X33, X35–X38, X40, X74, X75; the 24
-patch-09 `meta.rs` targets) and the opaque entries that exist only in the patched copy
+patch-09 `meta.rs` targets; Q09) and the opaque entries that exist only in the patched copy
 (`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
-`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`,
+`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
 `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`), and translates it with
 `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no patch; only
 ORIGINAL targets checked; the translate script then also fails if a target in `PATCH04_TARGETS`,
-`PATCH05_TARGETS`, `PATCH08_TARGETS` or `PATCH09_TARGETS` translates from the unmodified source,
-which would mean the patch list disagrees with the call graph). These switches are refused unless
-the output goes to a scratch directory outside the repository. Then:
+`PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS` or `PATCH10_TARGETS` translates from the
+unmodified source, which would mean the patch list disagrees with the call graph). These switches
+are refused unless the output goes to a scratch directory outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
-  table equal those of upstream `7caec76`, and `crates/`, `Cargo.toml` and `formal/translation/`
-  are clean. A patch to the body of an `opaque` SDK item would be invisible, so the SDK-side opaque
-  list must be exactly `AuthorizationManager` (a type, **H4**) and the SDK-side `exclude` list
-  (without the `rmcp::model::request_state` entries) exactly `["serde"]`.
+  table equal those of upstream `7caec76`, and `crates/`, `Cargo.toml` and `formal/translation/` are
+  clean. A patch to the body of an `opaque` SDK item would be invisible, so the SDK-side opaque list
+  must be exactly the types `AuthorizationManager` (**H4**) and `rmcp::model::mrtr::InputRequest`
+  (decision QD1; the unmodified-source types template may declare exactly its one abstract-type
+  block) and the SDK-side `exclude` list (without the `rmcp::model::request_state` entries) exactly
+  `["serde"]`.
 - **Step 4, text pre-check** (fail-closed, not the guarantee): every block of the unpatched
   translation equals the committed one up to the `Source:` field, and no committed-only declaration,
   nor a name Lean generates for a committed-only structure, inductive or class (`mk`, `rec`,
@@ -391,8 +429,8 @@ the output goes to a scratch directory outside the repository. Then:
   committed block sets, because other committed code uses more of that trait; and `P.m` is accepted
   when `P` is such a committed-only instance whose field is literally `m := P.m` (both readings name
   the same function). Since patch 09 (decision YD2): when such an instance becomes an `impl_def`
-  because of the committed-only fields, its head is compared token by token (lexer tokens), ignoring layout and comments; string
-  literals are compared exactly.
+  because of the committed-only fields, its head is compared token by token (lexer tokens), ignoring
+  layout and comments; string literals are compared exactly.
 - **Step 5, the elaborated comparison** (decides `ORIGINAL`). `scripts/linkage/make_env.py` builds
   two Lean environments the same way, `<scratch-dir>/env0` (unmodified-source translation) and
   `env1` (committed), each with its own generated External templates as externals
@@ -642,7 +680,7 @@ spec statement means (see "What CI checks").
 
 Summary: Charon, Aeneas and Lean (see "Tools"); the translated configuration; the translation
 patches; the external models; the codec-state premises; the statements in `specs/` and
-`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 30 `opaque`
+`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 31 `opaque`
 constants.**
 
 **Patches** (`trusted/patches/`, applied by `scripts/apply-patches.sh` with `patch -p1 -F 0` in
@@ -652,10 +690,10 @@ upstream):
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor of
   `RequestStateCodec` and its byte-identity regression tests (non-test lines equal those of the
   original refactor commit `f8fb6a7`).
-- `02-phase2-tests.patch` (test only, **H3**): 81 `#[cfg(test)]` boundary tests (34 for Phase 2
+- `02-phase2-tests.patch` (test only, **H3**): 88 `#[cfg(test)]` boundary tests (34 for Phase 2
   boundary cases no upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5
-  for patch 07, 7 for patch 08 and 10 for patch 09). It changes no translated item (the
-  re-translation is byte-identical); 882 library tests pass on the patched copy.
+  for patch 07, 7 for patch 08, 10 for patch 09 and 7 for patch 10). It changes no translated item
+  (the re-translation is byte-identical); 889 library tests pass on the patched copy.
 - `03-request-state-public.patch` (+6/−2 lines of `request_state.rs`): `let ttl = options.ttl;`
   before the `match` in `seal_at` (matching on a field read through a shared reference stops
   Aeneas with "Unreachable"; the value is `Copy`), and an explicit `match` in place of
@@ -713,24 +751,30 @@ upstream):
   unchanged); `get_str` written as a `match`; `to_string` written `to_owned`; `decode_value` and
   `insert_serialized` taking the decoder closure and the encoded value; and the key constants of
   `missing_required_keys` bound to locals. It changes all targets but Y01, Y09 and Y24.
+- `10-task.patch` (hunk T1 on `model/task.rs`, decision QD2): the three error literals of
+  `TryFrom<DetailedTaskWire> for DetailedTask` (Q09) come from an opaque module `task::prim`, each
+  the original literal `.to_owned()` built only on `None` as before (Aeneas prints a `"` inside a
+  string literal unescaped into Lean; draft issue in `trusted/issues/aeneas-task.md`), with
+  `#[allow(clippy::redundant_closure)]` (function items in place of the closures hit an Aeneas
+  name clash). It changes only Q09.
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–09 add and change no test; patch 02 holds the boundary tests of patches 06,
-07, 08 and 09.
+unchanged. Patches 03–10 add and change no test; patch 02 holds the boundary tests of patches 06,
+07, 08, 09 and 10.
 
 **Charon settings** (`[package.metadata.charon]` of `crates/rmcp/Cargo.toml`). Opaque (signature
 kept, contract given by a model): `rmcp::model::request_state_wire::prim` (HMAC and base64 `Engine`
 types), `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
-`rmcp::model::meta::prim`,
-`rmcp::transport::auth::metadata_resolver::{prim, Lookup}`,
-`rmcp::model::request_state::_::now_ms` (system clock), the type
-`rmcp::transport::auth::AuthorizationManager` (H4; it appears in no generated file), and the
-external crates `zeroize`, `base64`, `hmac`, `sha2`, `thiserror`, `chrono`, `serde_json`,
-`serde_core` (signatures and trait declarations), `http`, `tokio`, `tokio_util`, `tracing`,
-`tracing_core`, `futures`, `futures_util`, `futures_core`, `bytes`, `sse_stream`, `hyper`,
-`tower_service`, `uuid`, `schemars`, `pin_project_lite`, `tokio_stream`, `http_body`,
-`http_body_util`, `rand`, `async_trait`, `pastey`, `oauth2`, `reqwest` and the type `url::Url`.
-Excluded: crate `serde` and the functions under "Not covered".
+`rmcp::model::meta::prim`, `rmcp::model::task::prim`,
+`rmcp::transport::auth::metadata_resolver::{prim, Lookup}`, `rmcp::model::request_state::_::now_ms`
+(system clock), the type `rmcp::transport::auth::AuthorizationManager` (H4; it appears in no
+generated file), the type `rmcp::model::mrtr::InputRequest` (decision QD1; it carries `Extensions`,
+boxed trait objects), and the external crates `zeroize`, `base64`, `hmac`, `sha2`, `thiserror`,
+`chrono`, `serde_json`, `serde_core` (signatures and trait declarations), `http`, `tokio`,
+`tokio_util`, `tracing`, `tracing_core`, `futures`, `futures_util`, `futures_core`, `bytes`,
+`sse_stream`, `hyper`, `tower_service`, `uuid`, `schemars`, `pin_project_lite`, `tokio_stream`,
+`http_body`, `http_body_util`, `rand`, `async_trait`, `pastey`, `oauth2`, `reqwest` and the type
+`url::Url`. Excluded: crate `serde` and the functions under "Not covered".
 
 **Translation pin.** `trusted/translation-pins.txt` records the sha256 of
 `translation/Rmcp/Funs.lean` and the one line where `lean-guard.sh sources` excuses a
@@ -748,7 +792,7 @@ per model in [`trusted/evidence/README.md`](trusted/evidence/README.md)). Each e
 `structure` (or an abstract type over an `opaque` carrier), each external function a definition
 with the generated name and signature (keeping the template's `@[rust_type]`/`@[rust_fun]`
 attribute where it has one). They declare **no axiom** (human decision 2026-11-23). What a model
-cannot compute is one of 30 `opaque` constants, which add no axiom:
+cannot compute is one of 31 `opaque` constants, which add no axiom:
 
 | Area | Models | `opaque` constants |
 |---|---|---|
@@ -762,6 +806,7 @@ cannot compute is one of 30 `opaque` constants, which add no axiom:
 | Patch 08 | the 2 `elicitation_schema::prim` functions; `BTreeMap` (entries ascending by key, distinct keys), its `Default` and `insert` (linear walk with the caller's `Ord` in Rust's comparison orientation, the stored key kept on `Equal`); `Ord`/`PartialOrd` for `String` (byte order, `ExtModel.bytesCmp`); `Default` for `Vec`; `slice::Iter::all`; `<str as Debug>::fmt` (total, see below) | none |
 | Floats (XD3) | root types `F64`, `F32`, which the translation names but no target creates or inspects | `F64Carrier`, `F32Carrier : NonemptyType` |
 | Patch 09 | `serde_json::Value` as a mirror of its 6-constructor enum and `Number` as a mirror of its private representation (`posInt`, `negInt`, `float` over the `F64` carrier); `Map::get`, `Map` `Default`, `Value::as_str`, `Ord`/`PartialOrd` for `str`, `Option::and_then`; the 13 `meta::prim` functions: exact decode/encode of `NumberOrString` (progress token, request id), `LoggingLevel` and the decoding of `ProtocolVersion`; the `Implementation` and `ClientCapabilities` (de)serializers as opaque outcomes (decision YD1) | `f64IntegralToI64`, `decodeImplementation`, `decodeClientCapabilities`, `encodeImplementation`, `encodeClientCapabilities` |
+| Patch 10 | the 3 `task::prim` messages (exact literals), `Option::ok_or_else` (exact, the closure called only on `None`), `Cow<str> == &str` (byte equality); abstract type `mrtr::InputRequest` (stored and moved only) | `InputRequestCarrier : NonemptyType` |
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
@@ -815,12 +860,17 @@ may promise a result where Rust panics or behaves otherwise.
   nested input, and so may dropping a deeply nested `Value` (a value replaced by `Map::insert` or
   `extend_map` in the setters and `extend`, or the copy consumed by `NumberOrString::deserialize`;
   likewise dropping any value one of the listed traversals has just visited, e.g. the decoded
-  `ClientCapabilities` in `missing_required_keys` or the argument consumed by its encoder), which
-  is not modelled; `Map::get` is a first-match lookup, equal to the `BTreeMap`
-  search for entries sorted by key with distinct keys (the map invariant, as for
-  `BTreeMap::insert`); `to_value` of `Implementation` and `ClientCapabilities` is assumed `Ok` (the
-  derived serializers do not fail on these types); a number written as a float decodes through the
-  opaque `f64IntegralToI64` (float rule).
+  `ClientCapabilities` in `missing_required_keys` or the argument consumed by its encoder; since
+  patch 10 also the wire fields that `TryFrom<DetailedTaskWire>` (Q09) drops when they do not match
+  the status, the whole wire on its error path, and the previous `_meta` that
+  `CreateTaskResult::with_meta` (Q11) replaces), which is not modelled; `Map::get` is a first-match
+  lookup, equal to the `BTreeMap` search for entries sorted by key with distinct keys (the map
+  invariant, as for `BTreeMap::insert`); `to_value` of `Implementation` and `ClientCapabilities` is
+  assumed `Ok` (the derived serializers do not fail on these types); a number written as a float
+  decodes through the opaque `f64IntegralToI64` (float rule).
+- **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
+  `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
+  trait objects, possibly caller code), which the abstract type does not model.
 - **`serde_json::from_slice`**: a `Deserialize` impl that panics, aborts or does not terminate, or
   that is non-deterministic or has side effects (global or thread-local state, a random number
   generator), is not modelled.
@@ -1014,6 +1064,8 @@ trusted root imports passes both layers (`RmcpExternal` should import only `Aene
 | XD9 | `autoImplicit = false` also for `RmcpExternal`, the hand-written trusted models (2026-11-28), raised by the final translation review. |
 | YD1–YD6 | Translation patch 09 (`meta.rs` Y01–Y27, 2026-11-29): serde models as drafted — `Value`/`Number` mirrors, exact models for `NumberOrString`, `LoggingLevel`, `ProtocolVersion`, 5 opaque outcomes with round trips only as premises under the "Serde outcomes" rule (YD1); patch 09 adopted with a token-wise instance-head comparison in the linkage check (lexer tokens, comments dropped, string literals exact; YD2); `insert_extension` and `static_empty` not targets (YD3); suspected behaviours S1–S4 classified after the proofs (YD4; S5 added at the specification stage, all five classified by YS2); String Ord's `min` accepted through the "projected by nothing" linkage branch (YD5); the translated-configuration probe committed and run in CI (YD6). |
 | YS1–YS2 | Specification of the `_meta` helpers (2026-11-29): the 44 statements and `Defs/Meta.lean` signed off after 4 review rounds (YS1; weakest map form as XS1, `knownVersions`/`ProtocolVersionDecodes` in `proofs/Proofs/Defs/Meta.lean` as XS3); S1–S5 (byte-order version comparison, a stored `""` version present, the opaque capabilities check, the `{"debug": null}` log level, floats through `f64IntegralToI64`) are recorded behaviours, not bugs (YS2). |
+| QD1–QD3 | Translation patch 10 (`task.rs` Q01–Q16, 2026-11-29): `rmcp::model::mrtr::InputRequest` as an opaque type over an opaque carrier, with the linkage check allowing exactly that SDK type (QD1); patch 10 for the unescaped-quote Aeneas bug, with `#[allow(clippy::redundant_closure)]`, and trait-impl start points `{impl Trait for Type}::method` checked to name one local function (QD2); scope Q01–Q16, the `Deserialize` `resultType` checks and the small `ResultType` extras not covered (QD3); lead decision QR4: the Q01/Q02 statements quantify over the caller's `Into` instance (caller-code premises, no `From<&str>` model). |
+| QS1–QS2 | Specification of the task model (2026-11-29): the 28 statements and `Defs/Task.lean` signed off after 4 review rounds, the internal-only definitions moved to `proofs/Proofs/Defs/Task.lean`, bodies unchanged and docstrings updated to the post-move wording (QS1; restatement layout variant of formal/CONTRIBUTING.md "Spec files"; Q08/Q09, on the private `DetailedTaskWire`, internal by the private-function rule); S1 is bug H24 and S5 bug H25 (low severity), S2, S3, S6 recorded behaviours, S4, S7 serde, not covered (QS2). |
 | XS1–XS5 | Specification of the elicitation schema builders (2026-11-28): no sortedness premise on caller-supplied maps, sortedness carried as an implication, exact-entry corollaries for `property`/`required_property` (XS1); a statement may say a value holding floats is moved unchanged (XS2, see "The float rule"); definitions used only by internal statements in `proofs/Proofs/Defs/ElicitationSchema.lean` (XS3); `with_required` and the enum-schema property helpers are recorded behaviours, not bugs (XS4); H20 also covers `mark_required` with a name that is not (yet) a property, which fails only if no property of that name exists when `build` runs (XS5). |
 | XS6 | Sign-off of the elicitation schema builders (2026-11-28): the spec owner (Hoang Le Truong) signed off the 109 statements X01–X75 (86 top-level in `specs/Specs/Model/ElicitationSchema.lean`, 23 in `proofs/Proofs/Internal/Model/ElicitationSchema.lean`) and both definition files (`specs/Defs/ElicitationSchema.lean`, `proofs/Proofs/Defs/ElicitationSchema.lean`); proofs and restatements completed 2026-11-28. |
 | XS7 | Elicitation bugs (2026-11-29): H19, H20, H22 and H23 are confirmed bugs; H21 (the single setters `min_length`, `max_length`, `minimum`, `maximum` and the defaults accept `min > max` and a default outside the range, while `with_length`/`with_range` reject the bounds) is a recorded behaviour, not a bug, as it does not contradict the "Set …" documentation; its number is not reused. The signed-off theorem docstrings keep their H21 wording. |

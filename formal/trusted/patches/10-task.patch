@@ -1,0 +1,119 @@
+Translation patch: the three error messages of `impl TryFrom<DetailedTaskWire> for DetailedTask`
+in crates/rmcp/src/model/task.rs, so that Q09 try_from translates and builds with exact external
+models (human decision QD2, 2026-11-29: adopted as drafted, hunk T1 and the private opaque module
+prim of three one-line functions; linkage patch-10 for Q09). The other fifteen targets translate
+unmodified and are not touched (linkage ORIGINAL, certified by scripts/check-original-linkage.sh;
+human decisions QD1-QD3): Q01-Q04 Task::{new, with_status_message, with_ttl_ms,
+with_poll_interval_ms}, Q05 TaskPayload::status, Q06/Q07 DetailedTask::{new, status}, Q08
+`From<DetailedTask> for DetailedTaskWire`, Q10/Q11 CreateTaskResult::{new, with_meta}, Q12
+GetTaskResult::new, Q13 `Default for TaskAckResult`, Q14 TaskAckResult::new, and in model.rs
+Q15/Q16 ResultType::{is_complete, is_task} (with the constants ResultType::{COMPLETE, TASK}).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-09 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model/task.rs only (blob bbdd1c9 upstream;
+f62d169 after patches 01-09, where 02-phase2-tests.patch appends the M08 and QD tests at the end
+of mod tests and no other patch touches the file; e9b2d8a after this patch). Every hunk lies
+before mod tests, so it applies at its recorded lines. The `index` line below records these
+blobs (updated after review round 3 changed the QD test q10_task_builders of patch 02; the hunks
+are unchanged). Generated with
+git diff from the patch-01..09 copy, formatted with rustfmt of nightly-2026-09-17 and the
+repository rustfmt.toml.
+Toolchain measured: Aeneas nightly-2026.11.24-fb44cb4, Charon 0.1.324, Rust nightly-2026-09-17.
+
+Not part of this patch (they stay in the repository): the Charon settings in
+crates/rmcp/Cargo.toml (16 start_from entries for Q01-Q16, three of them impl patterns; the opaque
+entries rmcp::model::task::prim and rmcp::model::mrtr::InputRequest, decision QD1), TARGETS and
+PATCH10_TARGETS of scripts/aeneas-translate.sh, the patch10 set, SDK_OPAQUE and the InputRequest
+template allowance of scripts/check-original-linkage.sh, the translation pin, and the external
+models of formal/trusted/Rmcp/FunsExternal.lean (section "`task.rs` Tasks API") and
+TypesExternal.lean (the abstract type InputRequest).
+
+Change (non-test lines only; no test is added or changed):
+ prim  New private module `prim` before `mod tests`, opaque in the translation and modelled in
+       Lean, each function the original closure body: missing_input_requests, missing_result,
+       missing_error (the literal `.to_owned()`, the same bytes).
+ T1  Q09 try_from: the three `ok_or_else` closures call `prim::missing_input_requests()`,
+     `prim::missing_result()`, `prim::missing_error()` instead of `"..".to_owned()`; the
+     function gets `#[allow(clippy::redundant_closure)]` with a two-line comment (decision QD2:
+     the lead's decision on the clippy allow, 2026-11-29, recorded under QD2; precedent AD3/AD6:
+     clippy allows inside translation patches).
+
+Why the hunk is needed (measured 2026-11-29 in a scratch copy): the three literals contain `"`
+(written `\"` in Rust); Aeneas prints a string literal into Lean without escaping `"` (a `\` is
+escaped), e.g. `toStr "task with status "failed" is missing `error`"`, and lake build Rmcp fails
+with "unexpected identifier; expected ')', ',' or ':'" at the three closure bodies of Funs.lean.
+Without the literals the closures, `ok_or_else` and `?` translate with no other change. No
+upstream Aeneas issue has been filed; the reproducer and the draft issue text are recorded in
+formal/trusted/issues/aeneas-task.md. The closures are kept rather than passing the function
+items (`.ok_or_else(prim::missing_error)`, which clippy's redundant_closure suggests): with the
+items, Aeneas fails with a name clash of the three generated `FnOnce` instances (measured
+2026-11-29, recorded there too); the allow keeps the patched copy free of the three
+redundant_closure warnings the closures would otherwise add.
+
+Why the behaviour is unchanged: each closure returns the same String (the prim function is the
+original closure body, `str::to_owned` of the same literal), evaluated at the same point (only on
+`None`, inside `ok_or_else`, before `?` returns it). The closures now capture nothing, as before.
+The lint attribute and the comment change no code.
+
+diff --git a/crates/rmcp/src/model/task.rs b/crates/rmcp/src/model/task.rs
+index f62d169..e9b2d8a 100644
+--- a/crates/rmcp/src/model/task.rs
++++ b/crates/rmcp/src/model/task.rs
+@@ -217,24 +217,23 @@ impl From<DetailedTask> for DetailedTaskWire {
+ 
+ impl TryFrom<DetailedTaskWire> for DetailedTask {
+     type Error = String;
++    // Translation patch 10: function items instead of the closures make Aeneas fail (FnOnce
++    // name clash, formal/trusted/issues/aeneas-task.md).
++    #[allow(clippy::redundant_closure)]
+     fn try_from(wire: DetailedTaskWire) -> Result<Self, String> {
+         let payload = match wire.task.status {
+             TaskStatus::Working => TaskPayload::Working,
+             TaskStatus::Cancelled => TaskPayload::Cancelled,
+             TaskStatus::InputRequired => TaskPayload::InputRequired {
+-                input_requests: wire.input_requests.ok_or_else(|| {
+-                    "task with status \"input_required\" is missing `inputRequests`".to_owned()
+-                })?,
++                input_requests: wire
++                    .input_requests
++                    .ok_or_else(|| prim::missing_input_requests())?,
+             },
+             TaskStatus::Completed => TaskPayload::Completed {
+-                result: wire.result.ok_or_else(|| {
+-                    "task with status \"completed\" is missing `result`".to_owned()
+-                })?,
++                result: wire.result.ok_or_else(|| prim::missing_result())?,
+             },
+             TaskStatus::Failed => TaskPayload::Failed {
+-                error: wire
+-                    .error
+-                    .ok_or_else(|| "task with status \"failed\" is missing `error`".to_owned())?,
++                error: wire.error.ok_or_else(|| prim::missing_error())?,
+             },
+         };
+         Ok(DetailedTask {
+@@ -429,6 +428,23 @@ impl TaskAckResult {
+     }
+ }
+ 
++/// The three error messages of `TryFrom<DetailedTaskWire> for DetailedTask`, opaque in the
++/// translation (formal/trusted/patches/10-task.patch: Aeneas prints the `"` of a string literal
++/// unescaped into Lean); Lean models in formal/trusted/Rmcp/FunsExternal.lean.
++mod prim {
++    pub(super) fn missing_input_requests() -> String {
++        "task with status \"input_required\" is missing `inputRequests`".to_owned()
++    }
++
++    pub(super) fn missing_result() -> String {
++        "task with status \"completed\" is missing `result`".to_owned()
++    }
++
++    pub(super) fn missing_error() -> String {
++        "task with status \"failed\" is missing `error`".to_owned()
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use serde_json::json;

@@ -37,7 +37,9 @@ newtype `Lookup` (`ExtModel.LookupCarrier`). Translation patch 08 (targets X01�
 order), and human decision XD3 the root types `F64` and `F32`, abstract over the `opaque`
 carriers `ExtModel.F64Carrier` and `ExtModel.F32Carrier`. Translation patch 09 (targets
 Y01–Y27 of `meta.rs`, human decision YD1) replaced the abstract `serde_json::Value` by an
-inductive mirror of the Rust enum and added the inductive `serde_json::Number` (last sections).
+inductive mirror of the Rust enum and added the inductive `serde_json::Number`. Translation
+patch 10 (targets Q01–Q16 of `task.rs`, human decision QD1) added the `rmcp` enum `InputRequest`
+as an abstract type over the `opaque` carrier `ExtModel.InputRequestCarrier` (last section).
 This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
@@ -617,3 +619,36 @@ inductive serde_json.value.Value : Type where
   | Array (v : alloc.vec.Vec serde_json.value.Value)
   /-- `Value::Object(m)`. -/
   | Object (m : serde_json.map.Map String serde_json.value.Value)
+
+/-! ## Types of the `task.rs` Tasks API (Q01–Q16, translation patch 10, human decision QD1)
+
+The enum `InputRequest` of `model/mrtr.rs` is opaque in the Charon settings (the type only,
+decision QD1): an abstract type over an `opaque` carrier, as `Lookup` above. -/
+
+/-- The carrier of `model.mrtr.InputRequest`: an opaque type together with the fact that it has
+an element (`NonemptyType`; e.g. `InputRequest::ListRoots` of the request `roots/list`, which the
+QD tests build). Opaque, adds no axiom. -/
+opaque ExtModel.InputRequestCarrier : NonemptyType
+
+/-- [rmcp::model::mrtr::InputRequest]
+    Source: 'crates/rmcp/src/model/mrtr.rs', lines 66:0-73:1
+    Visibility: public
+
+**Model: an abstract type.** The Rust type is the untagged enum `InputRequest {
+CreateMessage(CreateMessageRequest), Elicitation(ElicitRequest), ListRoots(ListRootsRequest) }`
+(`mrtr.rs` lines 66–73), whose request envelopes carry `Extensions`, a map of `Box<dyn ..>` trait
+objects (`model/extension.rs` lines 14 and 43–47), which Aeneas cannot translate ("Dynamic trait
+types are not supported yet"); it is opaque in the Charon settings (decision QD1). The targets Q06,
+Q08, Q09 and Q12 move `InputRequests = BTreeMap<String, InputRequest>` maps (`mrtr.rs` line 91; the
+payload `TaskPayload::InputRequired`, the field `input_requests` of `DetailedTaskWire`, and the
+`DetailedTask` of `GetTaskResult`); Q05 and Q07 only read the variant or the status; none inspects,
+compares or clones an `InputRequest`. Q09 takes the wire by value and drops the fields that do not
+match the status (the `InputRequests` map unless the status is `input_required`, the
+`result`/`error` objects, and the whole wire on the `Err` path), and Q11 drops the previous `_meta`.
+Drop glue is not modelled (stated exception, `formal/README.md`): dropping an `InputRequest` runs
+the destructors of its `Extensions` values, and dropping a deeply nested `serde_json::Value`
+recurses. -/ def model.mrtr.InputRequest : Type := ExtModel.InputRequestCarrier.type
+
+/-- An `InputRequest` exists (the carrier's property). -/
+instance model.mrtr.instNonemptyInputRequest : Nonempty model.mrtr.InputRequest :=
+  ExtModel.InputRequestCarrier.property

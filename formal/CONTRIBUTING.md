@@ -299,7 +299,8 @@ changing environment variables, an unpinned `rustc`, `.cargo/config` files and `
 `[patch]`/`[replace]`/`cargo-features` in the manifests, and it fails on any deviation in the
 output (non-crates.io dependency, unpinned `build.rs`, Charon or Aeneas errors, an item that
 breaks the `exclude`/`opaque`/`start_from` lists, a `_` glob of `start_from` not matching exactly
-one item except the `MULTI` entries, a missing target, `sorry`, a version mismatch). The exact
+one item except the `MULTI` entries, an impl pattern `{impl Trait for Type}::method` not naming
+exactly one local function, a missing target, `sorry`, a version mismatch). The exact
 lists are in [README "Translated configuration"](README.md#translated-configuration) and the header
 of `scripts/aeneas-translate.sh`. Do not work around a refusal; fix its cause.
 
@@ -655,6 +656,13 @@ is everything a reader needs to trust the result: what is claimed and what each 
   spec theorems in `proofs/Proofs/Model/RequestState/` (the binder renaming map is in the "Proofs"
   paragraph of `Specs/Model/RequestState.lean`); Lean still checks each restated type against the
   proved one, and each was checked definitionally equal (`rfl`) to its signed-off text.
+- Layout variant (task model, 2026-11-29, recorded with decision QS1 in README): when a signed-off
+  statement names the function unqualified inside its namespace (e.g. `new`, `status`), the
+  restatement may sit in that namespace and be declared `theorem
+  _root_.Theorems.<segment>.<Type>.<function>`, so that the signed-off text elaborates unchanged;
+  the proof term is the fully qualified spec theorem. The reviewer checks that the restated type is
+  the spec theorem's type (e.g. `Expr.eqv` up to the names of auxiliary `match` constants), so no
+  other `new`/`status` in scope is captured.
 - Add a statement here only when its proof has no `sorry` and its specification is `REVIEWED`.
 
 ```lean
