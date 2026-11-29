@@ -656,6 +656,13 @@ is everything a reader needs to trust the result: what is claimed and what each 
   spec theorems in `proofs/Proofs/Model/RequestState/` (the binder renaming map is in the "Proofs"
   paragraph of `Specs/Model/RequestState.lean`); Lean still checks each restated type against the
   proved one, and each was checked definitionally equal (`rfl`) to its signed-off text.
+- Layout variant (task model, 2026-11-29, recorded with decision QS1 in README): when a signed-off
+  statement names the function unqualified inside its namespace (e.g. `new`, `status`), the
+  restatement may sit in that namespace and be declared `theorem
+  _root_.Theorems.<segment>.<Type>.<function>`, so that the signed-off text elaborates unchanged;
+  the proof term is the fully qualified spec theorem. The reviewer checks that the restated type is
+  the spec theorem's type (e.g. `Expr.eqv` up to the names of auxiliary `match` constants), so no
+  other `new`/`status` in scope is captured.
 - Add a statement here only when its proof has no `sorry` and its specification is `REVIEWED`.
 
 ```lean

@@ -38,15 +38,16 @@ in a spec file with a `#guard_msgs` axiom check.
 | SEP-2243 header-value encoding | G01–G04 (39 statements) | `transport::common::mcp_headers::{requires_base64, is_tchar, encode_header_value, decode_header_value}`, with the round trip (decode after encode gives the value back) and header safety of every encoded value | `patch-07` |
 | Elicitation schema builders | X01–X75 (109 statements) | the builders of `model/elicitation_schema.rs`: `StringSchema::{new, email, uri, date, date_time, title, description, with_length, length, min_length, max_length, format, with_default}`, `IntegerSchema::{new, with_range, range, minimum, maximum, title, description, with_default}`, `BooleanSchema::{new, title, description, with_default}`, `EnumSchemaBuilder::{title, description, untitled, enum_titles}` and the single/multi-select `new`, `multiselect`, `single_select`, `with_default`, `min_items`, `max_items`, `build`, `EnumSchema::builder`, `ElicitationSchema::{new, with_required, with_title, with_description, with_schema, builder}`, and `ElicitationSchemaBuilder::{new, property, required_property, mark_required, title, description, build, build_unchecked}` with the 22 typed property helpers X49–X70 (all but the float ones); with the builder invariants and the consistency of every built schema | X29, X32, X33, X35–X38, X40, X74, X75 `patch-08`; others `ORIGINAL` |
 | `_meta` helpers | Y01–Y27 (44 statements) | `MetaObject::{new, get_traceparent, set_traceparent, get_tracestate, set_tracestate, get_baggage, set_baggage, extend}`, `RequestMetaObject::{new, with_progress_token, with_client_context, get_progress_token, set_progress_token, protocol_version, set_protocol_version, client_info, set_client_info, client_capabilities, set_client_capabilities, log_level, set_log_level, missing_required_keys, extend}`, `NotificationMetaObject::{new, subscription_id, set_subscription_id, extend}` of `model/meta.rs`, with the get-after-set round trips (the `Implementation`/`ClientCapabilities` serde outcomes opaque, unopened) | Y01, Y09, Y24 `ORIGINAL`; others `patch-09` |
+| Task model | Q01–Q16 (28 statements) | `Task::{new, with_status_message, with_ttl_ms, with_poll_interval_ms}`, `TaskPayload::status`, `DetailedTask::{new, status}`, the wire conversions `From<DetailedTask> for DetailedTaskWire` and `TryFrom<DetailedTaskWire> for DetailedTask` (private wire type), `CreateTaskResult::{new, with_meta}`, `GetTaskResult::new`, `TaskAckResult` (`Default`, `new`), `ResultType::{is_complete, is_task}`, with the wire round trip and the `Task::new` conversion order | Q09 `patch-10`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
-Y17–Y19, called by a top-level one), private, crate-internal and patch-only functions (including
-M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of the external models are in
-`proofs/Proofs/Internal/` (see "Layout"). E05 and E06 are unassigned IDs (they belonged to
-`mac_v1`/`mac_v2`, which patch 01 deletes).
+Y17–Y19, and Q05, Q13 of `task.rs`, called by a top-level one), private, crate-internal and
+patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of
+the external models are in `proofs/Proofs/Internal/` (see "Layout"). E05 and E06 are unassigned IDs
+(they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -64,7 +65,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 
 ### Bugs found
 
-Sixteen bugs (H7–H20, H22, H23), all in upstream `7caec76`, none **reported upstream yet**
+Eighteen bugs (H7–H20, H22–H25), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -77,7 +78,9 @@ translation and specification cycle of the elicitation schema builders of
 2026-11-29, which recast the suspected H21 as a recorded behaviour, not a bug; the number H21 is not
 reused, and its text is under "Recorded behaviours, not bugs" below); their statements were signed
 off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
-`proofs/Proofs/Internal/Model/ElicitationSchema.lean`).
+`proofs/Proofs/Internal/Model/ElicitationSchema.lean`). H24 and H25 (low severity) were found in the
+`model/task.rs` cycle (decision QS2, 2026-11-29); their statements were signed off and proved on
+2026-11-29 (`specs/Specs/Model/Task.lean`, `proofs/Proofs/Internal/Model/Task.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -162,6 +165,19 @@ off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
 - **H23: `string_property` is documented as required but is not.** Its doc comment (line 1435)
   says "(required)", but it does not add the name to the required list (lines 1436–1446;
   `ElicitationSchemaBuilder.string_property`).
+- **H24: a `DetailedTask`'s status can disagree with its payload.** The doc comment of
+  `DetailedTask.task` (`task.rs` line 166) says "Its `status` always agrees with the payload", but
+  both fields are `pub`, so a caller can set one without the other; only `DetailedTask::new` and
+  decoding through `TryFrom` produce agreeing values. `From<DetailedTask> for DetailedTaskWire` then
+  carries the disagreeing status to the wire (used by the uncovered `Serialize`, line 249), and
+  converting back gives another value or an error (`DetailedTask.status`, `try_from_from`,
+  `try_from_from_eq_ok_iff`).
+- **H25: the result types can serialize a `resultType` their own decoders reject.**
+  `CreateTaskResult.result_type` and `TaskAckResult.result_type` are documented "Always `"task"`" /
+  "Always `"complete"`" (lines 283, 382) but are `pub`; a value with another `ResultType` serializes
+  (derived `Serialize`) while their custom `Deserialize` (lines 312, 405) rejects it. Only the
+  constructors are verified (`CreateTaskResult.new`, `with_meta`, `TaskAckResult.new`); the serde
+  impls are not covered.
 
 No bug was found in the request-state codec, `skill.rs` or `meta.rs`. Recorded behaviours, not bugs:
 a single-key codec built with `new_unchecked` or the deprecated `new` accepts a key of any length
@@ -182,7 +198,12 @@ stored JSON string, `""` included, counts as a present protocol version and is n
 the argument (S2); the client-capabilities check is whatever the derived serde decoder accepts (S3);
 `logLevel` `{"debug": null}` decodes to `Some(Debug)` (S4); float progress tokens and request ids go
 through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_keys`,
-`.protocol_version`, `.log_level`, `.get_progress_token`).
+`.protocol_version`, `.log_level`, `.get_progress_token`). In `task.rs` (decision QS2):
+`TryFrom<DetailedTaskWire>` drops wire fields that do not match the status
+(`DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from`, `from_try_from`);
+`DetailedTask::new` replaces the task's status, as its doc says (`DetailedTask.new`); and the doc of
+`Task::with_ttl_ms` says "`None` means unlimited retention" although it always sets `Some`
+(`Task.with_ttl_ms`).
 
 ### Not covered
 
@@ -194,10 +215,12 @@ through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_
   state; called only by the `GetMeta::get_meta` impls, which are not targets). Human decision YD3.
 - In `model/task.rs` (decision QD3): the hand-written `Serialize`, `Deserialize` and `JsonSchema`
   impls of `DetailedTask` (lines 247–270; `Deserialize` runs Q09 and maps its error with
-  `serde::de::Error::custom`), the `resultType` checks inside the custom `Deserialize` impls
-  of `CreateTaskResult` and `TaskAckResult` (generic serde code; their logic is Q16 `is_task` and
-  Q15 `is_complete`), `Default for ResultType`, `ResultType::{as_str, is_input_required}`, and the
-  contents of an `InputRequest` (opaque type, decision QD1).
+  `serde::de::Error::custom`), the `resultType` checks inside the custom `Deserialize` impls of
+  `CreateTaskResult` and `TaskAckResult` (generic serde code; their logic is Q16 `is_task` and Q15
+  `is_complete`), `Default for ResultType`, `ResultType::{as_str, is_input_required}`, the other
+  `ResultType` trait impls (`Serialize`, `Deserialize`, `Display`, `model.rs` lines 1064–1091), the
+  derived `Default for Task`, and the contents of an `InputRequest` (opaque type, decision QD1); the
+  full list is in the module docstring of the `task.rs` spec file.
 - `seal_json`, `seal_json_with` (R16–R17): excluded, blocked upstream (Aeneas does not support the
   mutually recursive `serde_core::ser` traits; they would also need the variant-constructor
   workaround of patch 03 hunk 2). Also excluded: `Error` for `RequestStateError`, the
@@ -226,12 +249,8 @@ through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_
   S1–S5 are recorded behaviours (YS2). Still open: the draft upstream Aeneas issues in
   `trusted/issues/aeneas-meta.md`, not filed.
 - **Task model of `task.rs` (Q01–Q16)**: translated (patch 10; Q09 `patch-10`, the other 15
-  `ORIGINAL`); specification and proofs pending. Suspected behaviours (to be stated as the code
-  behaves and classified after the proofs): `DetailedTask`'s public fields let status and payload
-  disagree; `TryFrom` drops payload fields that do not match the status; `DetailedTask::new`
-  replaces the status; `GetTaskResult.result_type` is not checked on input; the ack types serialize
-  values their own `Deserialize` rejects; the doc of `with_ttl_ms` mentions `None`; `ttlMs: null` is
-  serialized while `pollIntervalMs` is skipped. Draft upstream Aeneas issue in
+  `ORIGINAL`), specified (28 statements, signed off 2026-11-29, decision QS1) and proved; bugs H24,
+  H25 and recorded behaviours (QS2). Still open: the draft upstream Aeneas issues in
   `trusted/issues/aeneas-task.md`, not filed.
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
@@ -246,7 +265,7 @@ through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_
   `scripts/check-original-linkage.sh` until its first CI run. Still to do after the push: show
   each CI check failing once on a throwaway branch, and reproduce the results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22, H23**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H25**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human
@@ -1045,7 +1064,8 @@ trusted root imports passes both layers (`RmcpExternal` should import only `Aene
 | XD9 | `autoImplicit = false` also for `RmcpExternal`, the hand-written trusted models (2026-11-28), raised by the final translation review. |
 | YD1–YD6 | Translation patch 09 (`meta.rs` Y01–Y27, 2026-11-29): serde models as drafted — `Value`/`Number` mirrors, exact models for `NumberOrString`, `LoggingLevel`, `ProtocolVersion`, 5 opaque outcomes with round trips only as premises under the "Serde outcomes" rule (YD1); patch 09 adopted with a token-wise instance-head comparison in the linkage check (lexer tokens, comments dropped, string literals exact; YD2); `insert_extension` and `static_empty` not targets (YD3); suspected behaviours S1–S4 classified after the proofs (YD4; S5 added at the specification stage, all five classified by YS2); String Ord's `min` accepted through the "projected by nothing" linkage branch (YD5); the translated-configuration probe committed and run in CI (YD6). |
 | YS1–YS2 | Specification of the `_meta` helpers (2026-11-29): the 44 statements and `Defs/Meta.lean` signed off after 4 review rounds (YS1; weakest map form as XS1, `knownVersions`/`ProtocolVersionDecodes` in `proofs/Proofs/Defs/Meta.lean` as XS3); S1–S5 (byte-order version comparison, a stored `""` version present, the opaque capabilities check, the `{"debug": null}` log level, floats through `f64IntegralToI64`) are recorded behaviours, not bugs (YS2). |
-| QD1–QD3 | Translation patch 10 (`task.rs` Q01–Q16, 2026-11-29): `rmcp::model::mrtr::InputRequest` as an opaque type over an opaque carrier, with the linkage check allowing exactly that SDK type (QD1); patch 10 for the unescaped-quote Aeneas bug, with `#[allow(clippy::redundant_closure)]`, and trait-impl start points `{impl Trait for Type}::method` checked to name one local function (QD2); scope Q01–Q16, the `Deserialize` `resultType` checks and the small `ResultType` extras not covered (QD3). |
+| QD1–QD3 | Translation patch 10 (`task.rs` Q01–Q16, 2026-11-29): `rmcp::model::mrtr::InputRequest` as an opaque type over an opaque carrier, with the linkage check allowing exactly that SDK type (QD1); patch 10 for the unescaped-quote Aeneas bug, with `#[allow(clippy::redundant_closure)]`, and trait-impl start points `{impl Trait for Type}::method` checked to name one local function (QD2); scope Q01–Q16, the `Deserialize` `resultType` checks and the small `ResultType` extras not covered (QD3); lead decision QR4: the Q01/Q02 statements quantify over the caller's `Into` instance (caller-code premises, no `From<&str>` model). |
+| QS1–QS2 | Specification of the task model (2026-11-29): the 28 statements and `Defs/Task.lean` signed off after 4 review rounds, the internal-only definitions moved to `proofs/Proofs/Defs/Task.lean`, bodies unchanged and docstrings updated to the post-move wording (QS1; restatement layout variant of formal/CONTRIBUTING.md "Spec files"; Q08/Q09, on the private `DetailedTaskWire`, internal by the private-function rule); S1 is bug H24 and S5 bug H25 (low severity), S2, S3, S6 recorded behaviours, S4, S7 serde, not covered (QS2). |
 | XS1–XS5 | Specification of the elicitation schema builders (2026-11-28): no sortedness premise on caller-supplied maps, sortedness carried as an implication, exact-entry corollaries for `property`/`required_property` (XS1); a statement may say a value holding floats is moved unchanged (XS2, see "The float rule"); definitions used only by internal statements in `proofs/Proofs/Defs/ElicitationSchema.lean` (XS3); `with_required` and the enum-schema property helpers are recorded behaviours, not bugs (XS4); H20 also covers `mark_required` with a name that is not (yet) a property, which fails only if no property of that name exists when `build` runs (XS5). |
 | XS6 | Sign-off of the elicitation schema builders (2026-11-28): the spec owner (Hoang Le Truong) signed off the 109 statements X01–X75 (86 top-level in `specs/Specs/Model/ElicitationSchema.lean`, 23 in `proofs/Proofs/Internal/Model/ElicitationSchema.lean`) and both definition files (`specs/Defs/ElicitationSchema.lean`, `proofs/Proofs/Defs/ElicitationSchema.lean`); proofs and restatements completed 2026-11-28. |
 | XS7 | Elicitation bugs (2026-11-29): H19, H20, H22 and H23 are confirmed bugs; H21 (the single setters `min_length`, `max_length`, `minimum`, `maximum` and the defaults accept `min > max` and a default outside the range, while `with_length`/`with_range` reject the bounds) is a recorded behaviour, not a bug, as it does not contradict the "Set …" documentation; its number is not reused. The signed-off theorem docstrings keep their H21 wording. |

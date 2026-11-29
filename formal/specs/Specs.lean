@@ -30,10 +30,13 @@ signed off 2026-11-25), and `Specs.Model.ElicitationSchema` (the 64 top-level el
 builders of `elicitation_schema.rs` among X01–X75, with their failing cases and the compositions
 of top-level functions: 86 statements; signed off and proved 2026-11-28), and `Specs.Model.Meta`
 (the 19 top-level `_meta` helpers of `meta.rs` among Y01–Y27 and the 9 compositions of top-level
-functions: 28 statements; signed off and proved 2026-11-29). Statements about intermediate public
-functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16,
-X22, X25, X30, X46, X47, X48, X74, Y08, Y09, Y13–Y15, Y17–Y19), the consequences of the
-`Defs.Skill` and `Defs.ElicitationSchema` models, private, crate-internal and patch-only
-functions and the laws of the external models are in `formal/proofs/Proofs/Internal/`, imported
-from `Proofs`.
+functions: 28 statements; signed off and proved 2026-11-29), and, in `Specs.Model.Task` after M08,
+the Tasks API of `task.rs` (the 12 top-level functions among Q01–Q16, the 3 failure companions of
+Q01 and the 4 compositions of top-level functions: 19 statements; signed off and proved
+2026-11-29, decision QS1). Statements about intermediate public functions (called by a top-level
+one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74,
+Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13), the trait impls of the private `DetailedTaskWire` (Q08,
+Q09), the consequences of the `Defs.Skill` and `Defs.ElicitationSchema` models, private,
+crate-internal and patch-only functions and the laws of the external models are in
+`formal/proofs/Proofs/Internal/`, imported from `Proofs`.
 -/

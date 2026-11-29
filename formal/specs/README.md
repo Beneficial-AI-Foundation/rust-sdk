@@ -4,18 +4,19 @@
 > functions of `request_state.rs` (R01–R15), the 20 public functions of `skill.rs` (K01–K20), the
 > OAuth metadata-address resolver (N01, N03–N11), the OAuth metadata-URL and issuer checks
 > (A04–A10), the SEP-2243 header-value encoding (G01–G04), the 75 public elicitation schema builders
-> of `elicitation_schema.rs` (X01–X75) and the 27 `_meta` helpers of `meta.rs` (Y01–Y27), that the
-> translated call does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs`
-> functions, N01, N08, 65 of the elicitation builders and Y01, Y09, Y24 are upstream `7caec76`
-> unmodified; the others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03
-> for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08
-> for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers). 166 guarantees
-> are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the
-> elicitation builders, 28 for the `_meta` helpers; public functions that no other verified function
-> calls), 75 about the intermediate public functions that a top-level one calls (with their
-> corollaries and compositions) and the skills and elicitation models, 234 about private,
+> of `elicitation_schema.rs` (X01–X75), the 27 `_meta` helpers of `meta.rs` (Y01–Y27) and the task
+> model of `task.rs` (Q01–Q16), that the translated call does not panic and returns what the
+> statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders,
+> Y01, Y09, Y24 and 15 task-model targets are upstream `7caec76` unmodified; the others are about a
+> copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and
+> K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40,
+> X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09). 185 guarantees are about the top-level
+> public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation builders, 28 for
+> the `_meta` helpers, 19 for the task model; public functions that no other verified function
+> calls), 77 about the intermediate public functions that a top-level one calls (with their
+> corollaries and compositions) and the skills and elicitation models, 241 about private,
 > crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 592 restated theorems (the lemmas about the patch-04 to patch-10
+> `../proofs/Proofs/Internal/`): 620 restated theorems (the lemmas about the patch-04 to patch-10
 > models in `../proofs/Proofs/External/` are proved but not all restated). The public
 > `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
 > excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
@@ -23,14 +24,15 @@
 > completely, signed off and proved on 2026-11-28 (not translated: the float `NumberSchema` methods,
 > the small enum constructors and setters, `from_json_schema`, `from_type`; see "Not covered"); the
 > `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29 (not translated:
-> `insert_extension`, the `pub(crate)` `static_empty`). Main trust items: Charon/Aeneas/Lean, the
-> translated configuration, patches 01 and 03–10, the hand-written models (including the one clock
-> reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category
-> functions); no native-code assumption remains (35 were locked until the Aeneas upgrade of
-> 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Sixteen bugs found
-> (H7–H20, H22, H23; `../README.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the
-> elicitation builders; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a recorded
-> behaviour, not a bug (decision XS7).
+> `insert_extension`, the `pub(crate)` `static_empty`); the task model Q01–Q16, signed off and
+> proved on 2026-11-29 (not covered: the serde and derived impls). Main trust items:
+> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–10, the hand-written models
+> (including the one clock reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC
+> and General_Category functions); no native-code assumption remains (35 were locked until the
+> Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
+> Eighteen bugs found (H7–H20, H22–H25; `../README.md`, "Bugs found"), four of them (H19, H20, H22,
+> H23) in the elicitation builders, two (H24, H25) in the task model; none in the request-state
+> codec, `skill.rs` or `meta.rs`. H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -419,6 +421,46 @@ bugs (decision YS2).
 | Y26+Y25 | `set_subscription_id`, then `subscription_id` | `Some(id)` (doc test). | (K), (U) | [`…NotificationMetaObject.subscription_id_set_subscription_id`](Specs/Model/Meta.lean) |
 | Y24+Y25 | `NotificationMetaObject::new`, then `subscription_id` | `None` (doc test). | none | [`…NotificationMetaObject.subscription_id_new`](Specs/Model/Meta.lean) |
 
+**Task model, top-level public API** — [`Specs/Model/Task.lean`](Specs/Model/Task.lean)
+(`crates/rmcp/src/model/task.rs` and `ResultType` of `model.rs`; next to M08: of the 16 targets
+Q01–Q16, the 12 top-level ones, the 3 failing cases of Q01 and the 4 compositions of top-level
+functions: 19 theorems; Q05 and Q13, called by Q06 and Q14, and the wire conversions Q08/Q09 on the
+private `DetailedTaskWire` with their compositions are under "Internal guarantees"). Q09 is about
+the copy with translation patch 10
+([`../trusted/patches/10-task.patch`](../trusted/patches/10-task.patch): its three error messages
+from a private opaque module `prim`), the other 15 targets about the **unmodified** source; signed
+off by the spec owner on 2026-11-29 (decision QS1). Expected results are definitions of
+[`Defs/Task.lean`](Defs/Task.lean) (`payloadStatus`, `resultTypeBytes`, `resultTypeComplete`,
+`resultTypeTask`) and of [`../proofs/Proofs/Defs/Task.lean`](../proofs/Proofs/Defs/Task.lean) for
+the internal rows (decision XS3). **Premises**: **caller code** — the caller's `Into<String>`
+conversions return the strings named (decision QR4; for the failing cases of Q01, the earlier
+conversions succeed). An `InputRequest` and the `JsonObject` payloads are only moved unchanged
+(opaque, decision QD1; the float rule). Not covered: the serde impls, the derived impls, drops
+(stated exceptions). Bugs H24, H25 are marked in the rows; S2, S3, S6 are recorded behaviours
+(decision QS2).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| Q01 | `Task::new` | Exactly the task with the three `into` results, the given status and no message, TTL or poll interval. | caller code | [`Theorems.task.Task.new`](Specs/Model/Task.lean) |
+| Q01 | `Task::new` (failing cases) | The first failing `into` conversion, in the order task id, created, last updated, is the result. | caller code (the earlier conversions succeed) | [`…Task.new_fail_task_id`](Specs/Model/Task.lean) |
+| Q01 |  | (the second conversion) |  | [`…Task.new_fail_created_at`](Specs/Model/Task.lean) |
+| Q01 |  | (the third conversion) |  | [`…Task.new_fail_last_updated_at`](Specs/Model/Task.lean) |
+| Q02 | `Task::with_status_message` | Status message set to `Some(into)`, every other field unchanged. | caller code | [`…Task.with_status_message`](Specs/Model/Task.lean) |
+| Q03 | `Task::with_ttl_ms` | TTL set to `Some(ttl_ms)`, every other field unchanged (its doc mentions `None`). | none | [`…Task.with_ttl_ms`](Specs/Model/Task.lean) |
+| Q04 | `Task::with_poll_interval_ms` | Poll interval set to `Some(..)`, every other field unchanged. | none | [`…Task.with_poll_interval_ms`](Specs/Model/Task.lean) |
+| Q06 | `DetailedTask::new` | The task with its status replaced by the payload's status, payload unchanged. | none | [`…DetailedTask.new`](Specs/Model/Task.lean) |
+| Q07 | `DetailedTask::status` | The task's status field (may disagree with the payload, H24). | none | [`…DetailedTask.status`](Specs/Model/Task.lean) |
+| Q10 | `CreateTaskResult::new` | `resultType` `TASK` (text `"task"`), the task, no `_meta`. | none | [`…CreateTaskResult.new`](Specs/Model/Task.lean) |
+| Q11 | `CreateTaskResult::with_meta` | `_meta` set, other fields unchanged (H25). | none | [`…CreateTaskResult.with_meta`](Specs/Model/Task.lean) |
+| Q12 | `GetTaskResult::new` | `resultType` `COMPLETE` (text `"complete"`), no `_meta`, the task. | none | [`…GetTaskResult.new`](Specs/Model/Task.lean) |
+| Q14 | `TaskAckResult::new` | `resultType` `COMPLETE`, no `_meta` (H25). | none | [`…TaskAckResult.new`](Specs/Model/Task.lean) |
+| Q15 | `ResultType::is_complete` | `true` exactly when the text is `"complete"` (borrowed or owned). | none | [`…ResultType.is_complete`](Specs/Model/Task.lean) |
+| Q16 | `ResultType::is_task` | `true` exactly when the text is `"task"` (borrowed or owned). | none | [`…ResultType.is_task`](Specs/Model/Task.lean) |
+| Q06+Q07 | `new`, then `status` | The payload's status. | none | [`…DetailedTask.status_new`](Specs/Model/Task.lean) |
+| Q10+Q16 | `CreateTaskResult::new`, then `is_task` | `true`. | none | [`…CreateTaskResult.is_task_result_type_new`](Specs/Model/Task.lean) |
+| Q12+Q15 | `GetTaskResult::new`, then `is_complete` | `true`. | none | [`…GetTaskResult.is_complete_result_type_new`](Specs/Model/Task.lean) |
+| Q14+Q15 | `TaskAckResult::new`, then `is_complete` | `true`. | none | [`…TaskAckResult.is_complete_result_type_new`](Specs/Model/Task.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -568,6 +610,24 @@ the 8 compositions that involve them: 16 theorems; the definitions used only her
 | Y11+Y18 | `with_client_context`, then `client_capabilities` | The opaque round trip of the capabilities, unopened. | (U), (P) | [`…RequestMetaObject.client_capabilities_with_client_context`](../proofs/Proofs/Internal/Model/Meta.lean) |
 | Y09+Y22 | `RequestMetaObject::new`, then `missing_required_keys(V_2025_11_25)` | `[]` (doc test). | none | [`…RequestMetaObject.missing_required_keys_new_v2025_11_25`](../proofs/Proofs/Internal/Model/Meta.lean) |
 | Y09+Y22 | `RequestMetaObject::new`, then `missing_required_keys(V_2026_07_28)` | Both required keys, version key first (`DRAFT_REQUIRED_KEYS`; doc test). | none | [`…RequestMetaObject.missing_required_keys_new_v2026_07_28`](../proofs/Proofs/Internal/Model/Meta.lean) |
+
+*Task model* — [`Internal/Model/Task.lean`](../proofs/Proofs/Internal/Model/Task.lean) (`task.rs`).
+Called by: Q05 `TaskPayload::status` by Q06 `DetailedTask::new`; Q13 `Default for TaskAckResult` by
+Q14 `TaskAckResult::new`. The wire conversions Q08/Q09 are on the private `DetailedTaskWire`
+(private-function rule), used by the untranslated serde impls of `DetailedTask`. With their 3
+compositions and 2 corollaries: 9 theorems. Keys as in "Task model, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| Q05 | `TaskPayload::status` | The status of the payload's variant. | none | [`Theorems.task.TaskPayload.status`](../proofs/Proofs/Internal/Model/Task.lean) |
+| Q08 | `From<DetailedTask> for DetailedTaskWire` | The task copied; the payload in its own wire field, the other fields `None`. | none | [`…DetailedTaskWire.Insts.CoreConvertFromDetailedTask.from`](../proofs/Proofs/Internal/Model/Task.lean) |
+| Q09 | `TryFrom<DetailedTaskWire> for DetailedTask` | By status: `Ok` with the payload read from the status's own field (none for working/cancelled), the task unchanged; else `Err` with the exact missing-field message; other fields dropped. | none | [`…DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from`](../proofs/Proofs/Internal/Model/Task.lean) |
+| Q13 | `Default for TaskAckResult` | `resultType` `COMPLETE`, no `_meta`. | none | [`…TaskAckResult.Insts.CoreDefaultDefault.default`](../proofs/Proofs/Internal/Model/Task.lean) |
+| Q08+Q09 | `from`, then `try_from` | `Ok value` when status and payload agree; otherwise the status decides (`Ok` with an empty payload, or the missing-field error) (H24). | none | [`…DetailedTask.try_from_from`](../proofs/Proofs/Internal/Model/Task.lean) |
+| Q08+Q09 | `from`, then `try_from` (corollary) | `Ok value` exactly when status and payload agree. | none | [`…DetailedTask.try_from_from_eq_ok_iff`](../proofs/Proofs/Internal/Model/Task.lean) |
+| Q09 | `try_from` (corollary) | Every `Ok` value's status agrees with its payload. | none | [`…DetailedTask.try_from_task_status_eq_payloadStatus`](../proofs/Proofs/Internal/Model/Task.lean) |
+| Q06+Q08+Q09 | `new`, `from`, then `try_from` | `Ok (new task payload)`. | none | [`…DetailedTask.try_from_from_new`](../proofs/Proofs/Internal/Model/Task.lean) |
+| Q09+Q08 | `try_from`, then `from` | On `Ok`: the wire with only the status's own field kept; equal to the wire exactly when it carried no other field. | none | [`…DetailedTask.from_try_from`](../proofs/Proofs/Internal/Model/Task.lean) |
 
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
@@ -807,7 +867,7 @@ Rust documentation. Used by: the proofs of all statements above.
 >   proved equivalent to the unpatched code: backed by the patch-02 boundary tests and the
 >   translated-configuration probe `trusted/evidence/meta-probe/` (decisions YD2, YD6). Y01, Y09 and
 >   Y24 are `ORIGINAL`, the other 24 targets `patch-09`.
-> - **Translation patch 10** (the task model Q01–Q16 of `model/task.rs`; no statement yet): the
+> - **Translation patch 10** (the task model Q01–Q16 of `model/task.rs`): the
 >   three error literals of `TryFrom<DetailedTaskWire> for DetailedTask` from a private opaque
 >   module `prim` (each the original literal `.to_owned()`), with a clippy `allow`; behaviour
 >   unchanged. Backed by the patch-02 boundary tests (decision QD2). Q09 is `patch-10`, the other 15
@@ -919,10 +979,12 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22, H23:** recorded in [`../README.md`, "Bugs found"](../README.md#bugs-found): H9–H16
+- **H9–H20, H22–H25:** recorded in [`../README.md`, "Bugs found"](../README.md#bugs-found): H9–H16
   in the OAuth metadata checks (`auth.rs`, `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243
   header-value encoding (`mcp_headers.rs`), H19, H20, H22, H23 in the elicitation schema builders
   (`elicitation_schema.rs`: `build` accepts an empty schema; duplicate and not-yet-existing required
   names; multi-select `min_items` above the number of values and duplicate defaults;
-  `string_property` not required). H21 (unchecked single bounds and defaults) is a recorded
-  behaviour, not a bug (decision XS7).
+  `string_property` not required), H24, H25 in the task model (`task.rs`: a `DetailedTask`'s public
+  fields let status and payload disagree; the result types serialize a `resultType` their decoders
+  reject). H21 (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision
+  XS7).
