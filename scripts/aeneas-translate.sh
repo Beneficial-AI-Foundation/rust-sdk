@@ -41,9 +41,10 @@
 #     that matches no opaque pattern, a start_from pattern that matches no translated item, or
 #     a `Type::method` start_from pattern naming other than exactly one local function (or the
 #     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged
-#     count, 100 or 68 in the phase2 set, is a consistency check; these per-pattern checks are what
-#     enforce it) (widening options cannot be set: the metadata keys are restricted as above, the
-#     command line is fixed here and CHARON_* variables are refused),
+#     count, 113 or 81 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
+#     local function (decision QD2) (widening options cannot be set: the metadata keys are
+#     restricted as above, the command line is fixed here and CHARON_* variables are refused),
 #   - a nonzero Aeneas exit,
 #   - a target missing from Funs.lean, a Phase 2 `_` glob matching other than exactly one
 #     definition, or any `sorry` in the generated files.
@@ -344,6 +345,24 @@ TARGETS=(
   model.meta.NotificationMetaObject.subscription_id  # Y25 (patch 09)
   model.meta.NotificationMetaObject.set_subscription_id  # Y26 (patch 09)
   model.meta.NotificationMetaObject.extend  # Y27 (patch 09)
+  # task.rs Tasks API (Q01-Q16, Q15/Q16 in model.rs; human decisions QD1-QD3): Q09 needs
+  # formal/trusted/patches/10-task.patch, the others are ORIGINAL
+  model.task.Task.new  # Q01
+  model.task.Task.with_status_message  # Q02
+  model.task.Task.with_ttl_ms  # Q03
+  model.task.Task.with_poll_interval_ms  # Q04
+  model.task.TaskPayload.status  # Q05
+  model.task.DetailedTask.new  # Q06
+  model.task.DetailedTask.status  # Q07
+  model.task.DetailedTaskWire.Insts.CoreConvertFromDetailedTask.from  # Q08
+  model.task.DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from  # Q09 (patch 10)
+  model.task.CreateTaskResult.new  # Q10
+  model.task.CreateTaskResult.with_meta  # Q11
+  model.task.GetTaskResult.new  # Q12
+  model.task.TaskAckResult.Insts.CoreDefaultDefault.default  # Q13
+  model.task.TaskAckResult.new  # Q14
+  model.ResultType.is_complete  # Q15
+  model.ResultType.is_task  # Q16
 )
 
 
@@ -412,12 +431,14 @@ PATCH09_TARGETS=" model.meta.MetaObject.get_traceparent model.meta.MetaObject.se
   model.meta.RequestMetaObject.set_log_level model.meta.RequestMetaObject.missing_required_keys
   model.meta.RequestMetaObject.extend model.meta.NotificationMetaObject.subscription_id
   model.meta.NotificationMetaObject.set_subscription_id model.meta.NotificationMetaObject.extend "
+# Likewise the task.rs target of translation patch 10 (Q09; the other Q targets are ORIGINAL).
+PATCH10_TARGETS=" model.task.DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -449,9 +470,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -895,18 +916,24 @@ set -e
 #  - start_from: every pattern matches at least one translated item; a `Type::method` pattern
 #    (one that reaches items only through the type path of an inherent impl) names exactly one
 #    local function, or exactly the functions listed in TYPE_MULTI (review finding TR9); every
-#    `module::Type::method` pattern of start_from is such a pattern and no other is (TR16).
+#    `module::Type::method` pattern of start_from is such a pattern and no other is (TR16); an
+#    impl pattern `{impl Trait for Type}::method` (Charon's form for a trait-impl method: first
+#    element, no trait arguments) names exactly one local function, compared with the name's
+#    elements from its `{impl ..}` element on, trait arguments dropped (implpath; QD2).
 python3 -I - "$OUT/translation.json" "$meta" <<'PY' || die "Charon settings check on the translation failed"
 import json, sys
 meta = json.loads(sys.argv[2])
 tr = json.load(open(sys.argv[1], encoding="utf-8"))
+def closes(name, i):
+    # A closing bracket at name[i]; the `>` of a fn type's `->` closes nothing (review QR1).
+    return name[i] in "}>])" and not (name[i] == ">" and i > 0 and name[i - 1] == "-")
 def elems(name):
     out, depth, cur, i = [], 0, "", 0
     while i < len(name):
         if name.startswith("::", i) and depth == 0:
             out.append(cur); cur = ""; i += 2; continue
         c = name[i]
-        depth += (c in "{<[(") - (c in "}>])")
+        depth += (c in "{<[(") - closes(name, i)
         cur += c; i += 1
     out.append(cur)
     return out
@@ -950,10 +977,51 @@ def typepath(name):
         if x.startswith("{rmcp::"):
             return "::".join(elems(x[1:-1].split("<", 1)[0]) + e[i + 1:])
     return name
+def implpath(name):
+    # `{impl Trait for Type}::method` form of a trait-impl method `module::{impl Trait<..> for
+    # Type}::method` (Charon accepts an impl pattern only as the first path element and without the
+    # trait's generic arguments; Q08, Q09, Q13; human decision QD2): the elements from the first
+    # `{impl ..}` element on, with the generic arguments of the trait (before the first ` for `
+    # outside brackets) dropped. Brackets are counted as in elems, so the `>` of a fn type's `->`
+    # inside a trait argument (`From<fn(u8) -> u8>`) closes nothing (review QR1). The module of
+    # the impl is not compared: an impl pattern is module-agnostic, as Charon resolves it, and the
+    # exactly-one-local-function check below bounds it (a second impl of the trait for the type
+    # anywhere in rmcp fails). Identity when the name has no `{impl ..}` element.
+    e = elems(name)
+    for i, x in enumerate(e):
+        if x.startswith("{impl ") and x.endswith("}"):
+            body, out, depth, k = x[6:-1], "", 0, -1
+            for j in range(len(body)):
+                if depth == 0 and body.startswith(" for ", j):
+                    k = j   # the first ` for ` outside brackets
+                    break
+                if body[j] in "{<[(":
+                    depth += 1
+                elif closes(body, j):
+                    depth -= 1
+                elif depth == 0:
+                    out += body[j]
+            if k < 0:
+                return name
+            return "::".join(["{impl " + out + body[k:] + "}"] + e[i + 1:])
+    return name
+def is_impl_first(pat):
+    return elems(pat)[0].startswith("{impl ")
 for pat in meta["start_from"]:
     if not any(matches(pat, d["rust_name"]) or matches(pat, canon(d["rust_name"]))
-               or matches(pat, typepath(d["rust_name"])) for _, d in items):
+               or matches(pat, typepath(d["rust_name"])) or matches(pat, implpath(d["rust_name"]))
+               for _, d in items):
         errs.append(f"start_from {pat!r} matches no translated item")
+# An impl pattern (`{impl Trait for Type}::method`, QD2) must name exactly one local function: two
+# impls of the same trait for the same type with different trait arguments, or a function of
+# another crate only, fail.
+for pat in meta["start_from"]:
+    if is_impl_first(pat):
+        hits = sorted({d["rust_name"] for d in tr.get("functions", [])
+                       if d.get("is_local") and elems(implpath(d["rust_name"])) == elems(pat)})
+        if len(hits) != 1:
+            errs.append(f"start_from {pat!r} (impl pattern) matches {len(hits)} local "
+                        f"functions, expected exactly one: {hits}")
 # `Type::method` start points (review finding TR9): a pattern that reaches items only through
 # typepath must name exactly the expected inherent methods: as many local functions whose typepath
 # is the pattern itself as listed in TYPE_MULTI (the methods of the same name of several
@@ -973,7 +1041,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (100 for the full set, 68 for the phase2 set).
+# this form. The count is logged (113 for the full set, 81 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()
@@ -982,6 +1050,8 @@ local_fns = sorted({d["rust_name"] for d in tr.get("functions", []) if d.get("is
 n_type = 0
 for pat in meta["start_from"]:
     direct = any(matches(pat, d["rust_name"]) or matches(pat, canon(d["rust_name"])) for _, d in items)
+    if is_impl_first(pat):
+        continue   # an impl pattern: checked above, never a Type::method pattern
     if direct and is_type_method(pat):
         errs.append(f"start_from {pat!r} (Type::method) also matches a translated item by its own path")
         continue

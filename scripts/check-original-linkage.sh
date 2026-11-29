@@ -26,8 +26,10 @@
 # (stated in plan Section 19): a patch that changes the BODY of an `opaque` SDK item reached by a
 # Phase 2 target is invisible to any comparison of translations (only its signature is
 # translated); the script therefore requires the SDK-side opaque list to be exactly
-# rmcp::transport::auth::AuthorizationManager (a type with no body; SDK_OPAQUE below), no SDK item
-# excluded, and no unmodified-source External template citing crates/rmcp/src (the SDK_OPAQUE
+# rmcp::transport::auth::AuthorizationManager and rmcp::model::mrtr::InputRequest (types with no
+# body; SDK_OPAQUE below; InputRequest since human decision QD1, 2026-11-29), no SDK item
+# excluded, and no unmodified-source External template citing crates/rmcp/src except the one
+# abstract-type block of InputRequest, exactly (SDK_EXTERNAL; the SDK_OPAQUE
 # test only sees entries starting with `rmcp::`; an impl-first pattern such as `{impl … for
 # rmcp::…}` is caught by the template check instead, S23 review 2026-11-24); a committed-only
 # (patched) declaration, or a name Lean generates for a committed-only structure or inductive
@@ -261,9 +263,13 @@ patch09 = {mt + n for n in (
     "NotificationMetaObject::set_subscription_id", "NotificationMetaObject::extend")}
 if not patch09 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-09 start points {sorted(patch09 - set(meta['start_from']))}")
+# task.rs start point of translation patch 10 (Q09 try_from; the other Q targets are ORIGINAL).
+patch10 = {"{impl core::convert::TryFrom for rmcp::model::task::DetailedTask}::try_from"}
+if not patch10 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-10 start points {sorted(patch10 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
-         and s not in patch07 and s not in patch08 and s not in patch09]
+         and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -271,7 +277,7 @@ opaque = [o for o in meta["opaque"] if o not in (
     "rmcp::model::skill::prim", "rmcp::transport::auth::metadata_resolver::Lookup",
     "rmcp::transport::auth::metadata_resolver::prim", "rmcp::transport::auth::prim",
     "rmcp::transport::common::mcp_headers::prim", "rmcp::model::elicitation_schema::prim",
-    "rmcp::model::meta::prim")]
+    "rmcp::model::meta::prim", "rmcp::model::task::prim")]
 exclude = [e for e in meta["exclude"] if not e.startswith("rmcp::model::request_state")]
 hide = meta.get("hide_marker_traits", False)
 def arr(xs):
@@ -285,12 +291,16 @@ if not m:
     sys.exit("no [package.metadata.charon] table followed by another table")
 new = text[:m.start()] + block + "\n" + text[m.end():]
 # The SDK-side settings the Phase 2 translation was reviewed with (plan Section 19): the only
-# opaque SDK item is the type AuthorizationManager (no body), nothing of the SDK is excluded,
+# opaque SDK items are the types AuthorizationManager and (decision QD1) InputRequest (no body),
+# nothing of the SDK is excluded,
 # marker traits hidden. Any change needs the affected records reassessed (a new opaque or
 # excluded SDK item hides its body from this check) and an edit of this list in a reviewed PR.
 # exclude is ["serde"] since serde_core became opaque for open_json/open_json_with (translation
 # patch 03; lead decision 2026-11-24 on the human decision of targets R09-R15).
-SDK_OPAQUE = ["rmcp::transport::auth::AuthorizationManager"]
+# The type InputRequest (task.rs: Q06, Q08, Q09, Q12 move InputRequests maps, Q05, Q07 only read
+# the variant or status) is opaque since human decision QD1
+# (2026-11-29): a type with no body; its template block is the one allowed in SDK_EXTERNAL below.
+SDK_OPAQUE = ["rmcp::transport::auth::AuthorizationManager", "rmcp::model::mrtr::InputRequest"]
 # The external crates that are opaque (signatures only), exactly and in this order. serde_core is
 # opaque instead of excluded since translation patch 03 (lead decision 2026-11-24 on the human
 # decision of targets R09-R15): it must stay in this list, and no other crate may be added to or
@@ -733,6 +743,16 @@ for fname in FILES:
     for n, i in std_instances(os.path.join(committed, fname)).items():
         if n in EXTRA:
             STD_INST_EXTRA[n] = i
+# Human decision QD1 (2026-11-29): the opaque SDK type InputRequest (SDK_OPAQUE of step 2) is
+# emitted into the types template as an abstract type, `axiom .. : Type`, with no body to hide (its
+# Lean model: the abstract type of formal/trusted/Rmcp/TypesExternal.lean). This exact block,
+# source lines included (the source tree is pinned above), is the only SDK block a template may
+# hold; any other block citing crates/rmcp/src/ in a template fails as before.
+SDK_EXTERNAL = {"TypesExternal_Template.lean": [
+    "/-- [rmcp::model::mrtr::InputRequest]\n"
+    "    Source: 'crates/rmcp/src/model/mrtr.rs', lines 66:0-73:1\n"
+    "    Visibility: public -/\n"
+    "axiom model.mrtr.InputRequest : Type"]}
 widened = {}
 bad = 0
 for fname in FILES:
@@ -741,8 +761,15 @@ for fname in FILES:
         if not os.path.exists(p):
             sys.exit(f"[linkage] error: {p} missing (the templates: run scripts/aeneas-translate.sh first)")
     raw, mine = blocks(mine_path)
+    # The blocks of a template that cite the SDK source must be exactly those of SDK_EXTERNAL
+    # (an opaque SDK type of SDK_OPAQUE that has no body; none may be a function).
+    sdk_blocks = [b.strip("\n") for b in raw.split("\n\n") if "crates/rmcp/src/" in b]
+    sdk_allowed = "Template" in fname and sdk_blocks == SDK_EXTERNAL.get(fname, [])
+    if sdk_allowed and sdk_blocks:
+        print(f"[linkage] {fname}: {len(sdk_blocks)} allowed SDK block(s) of SDK_EXTERNAL "
+              "(abstract opaque types, decision QD1)")
     for path in src.findall(raw) + macro_src.findall(raw):   # both cited paths (N13)
-        if "Template" in fname and path.startswith("crates/rmcp/src/"):
+        if "Template" in fname and path.startswith("crates/rmcp/src/") and not sdk_allowed:
             sys.exit(f"[linkage] error: {fname} of the unmodified source declares an SDK item as "
                      f"external ({path!r}): its body is hidden from this check; reassess the Phase 2 "
                      "records (plan Section 19)")

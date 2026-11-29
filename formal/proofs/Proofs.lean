@@ -37,6 +37,7 @@ public import Proofs.External.Iter
 public import Proofs.External.Byte
 public import Proofs.External.WP
 public import Proofs.External.Meta
+public import Proofs.External.Task
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength
@@ -165,6 +166,11 @@ NotificationMetaObject}` prove Y01–Y27 of `model/meta.rs` (Y01, Y09, Y24 `ORIG
 through patch 09) and their compositions (statements signed off 2026-11-29, decision YS1). The 28
 top-level statements are restated in `Specs.Model.Meta`, the 16 others in
 `Proofs.Internal.Model.Meta`, with their internal-only definitions in `Proofs.Defs.Meta`.
+
+Tasks API (2026-11-29): `Proofs.External.Task` proves the laws of the patch-10 models reached by
+Q01–Q16 of `model/task.rs` (`Option::ok_or_else`, `PartialEq<&str>` of `Cow<str>`, the three
+`task::prim` messages; human decision QD2); all exact, none about an opaque constant, and they
+are not restated. The Q01–Q16 statements and proofs follow in the spec cycle.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

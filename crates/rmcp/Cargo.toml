@@ -242,6 +242,27 @@ start_from = [
   "rmcp::model::meta::NotificationMetaObject::subscription_id",  # Y25 (patch 09)
   "rmcp::model::meta::NotificationMetaObject::set_subscription_id",  # Y26 (patch 09)
   "rmcp::model::meta::NotificationMetaObject::extend",  # Y27 (patch 09)
+  # The Tasks API of task.rs (Q01-Q16 in Rust source order, Q15/Q16 in model.rs; human decisions
+  # QD1-QD3, 2026-11-29). All ORIGINAL except Q09, which needs formal/trusted/patches/10-task.patch.
+  # Trait-impl methods (Q08, Q09, Q13) are impl patterns: Charon accepts an impl only as the first
+  # path element and without the trait's generic arguments; scripts/aeneas-translate.sh checks that
+  # each names exactly one local function.
+  "rmcp::model::task::Task::new",  # Q01
+  "rmcp::model::task::Task::with_status_message",  # Q02
+  "rmcp::model::task::Task::with_ttl_ms",  # Q03
+  "rmcp::model::task::Task::with_poll_interval_ms",  # Q04
+  "rmcp::model::task::TaskPayload::status",  # Q05
+  "rmcp::model::task::DetailedTask::new",  # Q06
+  "rmcp::model::task::DetailedTask::status",  # Q07
+  "{impl core::convert::From for rmcp::model::task::DetailedTaskWire}::from",  # Q08
+  "{impl core::convert::TryFrom for rmcp::model::task::DetailedTask}::try_from",  # Q09 (patch 10)
+  "rmcp::model::task::CreateTaskResult::new",  # Q10
+  "rmcp::model::task::CreateTaskResult::with_meta",  # Q11
+  "rmcp::model::task::GetTaskResult::new",  # Q12
+  "{impl core::default::Default for rmcp::model::task::TaskAckResult}::default",  # Q13
+  "rmcp::model::task::TaskAckResult::new",  # Q14
+  "rmcp::model::ResultType::is_complete",  # Q15
+  "rmcp::model::ResultType::is_task",  # Q16
 ]
 hide_marker_traits = true
 exclude = [
@@ -318,6 +339,16 @@ opaque = [
   # S23 review, 2026-11-24). Opaque, no type declaration is generated; the three function bodies
   # are translated.
   "rmcp::transport::auth::AuthorizationManager",
+  # Created by translation patch 10: one-line wrappers of the three error literals of
+  # `TryFrom<DetailedTaskWire> for DetailedTask` (Aeneas prints a `"` of a string literal
+  # unescaped into Lean); Lean models: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::model::task::prim",
+  # Human decision QD1 (2026-11-29): the type only. The request envelopes of the enum InputRequest
+  # carry `Extensions` (`Box<dyn ..>` trait objects, extension.rs 43-47: Aeneas "Dynamic trait types
+  # are not supported yet"). Q06, Q08, Q09 and Q12 move InputRequests maps, Q05 and Q07 only
+  # read the variant or status; none inspects an InputRequest. Lean model: an abstract type in
+  # formal/trusted/Rmcp/TypesExternal.lean.
+  "rmcp::model::mrtr::InputRequest",
 ]
 
 [dependencies]

@@ -299,7 +299,8 @@ changing environment variables, an unpinned `rustc`, `.cargo/config` files and `
 `[patch]`/`[replace]`/`cargo-features` in the manifests, and it fails on any deviation in the
 output (non-crates.io dependency, unpinned `build.rs`, Charon or Aeneas errors, an item that
 breaks the `exclude`/`opaque`/`start_from` lists, a `_` glob of `start_from` not matching exactly
-one item except the `MULTI` entries, a missing target, `sorry`, a version mismatch). The exact
+one item except the `MULTI` entries, an impl pattern `{impl Trait for Type}::method` not naming
+exactly one local function, a missing target, `sorry`, a version mismatch). The exact
 lists are in [README "Translated configuration"](README.md#translated-configuration) and the header
 of `scripts/aeneas-translate.sh`. Do not work around a refusal; fix its cause.
 

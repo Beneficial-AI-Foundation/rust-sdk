@@ -15,7 +15,7 @@
 > calls), 75 about the intermediate public functions that a top-level one calls (with their
 > corollaries and compositions) and the skills and elicitation models, 234 about private,
 > crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 592 restated theorems (the lemmas about the patch-04 to patch-09
+> `../proofs/Proofs/Internal/`): 592 restated theorems (the lemmas about the patch-04 to patch-10
 > models in `../proofs/Proofs/External/` are proved but not all restated). The public
 > `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
 > excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
@@ -24,7 +24,7 @@
 > the small enum constructors and setters, `from_json_schema`, `from_type`; see "Not covered"); the
 > `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29 (not translated:
 > `insert_extension`, the `pub(crate)` `static_empty`). Main trust items: Charon/Aeneas/Lean, the
-> translated configuration, patches 01 and 03–09, the hand-written models (including the one clock
+> translated configuration, patches 01 and 03–10, the hand-written models (including the one clock
 > reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category
 > functions); no native-code assumption remains (35 were locked until the Aeneas upgrade of
 > 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Sixteen bugs found
@@ -807,6 +807,11 @@ Rust documentation. Used by: the proofs of all statements above.
 >   proved equivalent to the unpatched code: backed by the patch-02 boundary tests and the
 >   translated-configuration probe `trusted/evidence/meta-probe/` (decisions YD2, YD6). Y01, Y09 and
 >   Y24 are `ORIGINAL`, the other 24 targets `patch-09`.
+> - **Translation patch 10** (the task model Q01–Q16 of `model/task.rs`; no statement yet): the
+>   three error literals of `TryFrom<DetailedTaskWire> for DetailedTask` from a private opaque
+>   module `prim` (each the original literal `.to_owned()`), with a clippy `allow`; behaviour
+>   unchanged. Backed by the patch-02 boundary tests (decision QD2). Q09 is `patch-10`, the other 15
+>   targets `ORIGINAL`. The SDK type `rmcp::model::mrtr::InputRequest` is opaque (decision QD1).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
@@ -817,24 +822,25 @@ Rust documentation. Used by: the proofs of all statements above.
 >   wrappers, `serde_json::Value` and `Number` as mirrors of their Rust enums, and exact serde
 >   models of `NumberOrString`, `LoggingLevel` and `ProtocolVersion`, with the `Implementation` and
 >   `ClientCapabilities` (de)serializers as opaque outcomes whose round trips enter statements only
->   as premises): definitions, structures and 30 `opaque` constants (patch 04 adds SHA-256,
->   NFKC and the Unicode General_Category, whose laws enter statements only as premises; patches 05
->   and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings and the
->   issuer-URL rewrite; list in [`../README.md`](../README.md), "Trusted base"), no trusted axiom
->   (`axioms.lock` is empty). They do not appear in `#print axioms`; their fidelity rests on review
->   and their cited sources. Stated exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module
->   docstring, "Memory" and "Size convention"): the models make no claim about inputs of `2^61`
->   bytes or more, which cannot exist on `x86_64` (address space at most `2^57` bytes); in
->   particular HMAC's bit-length counter overflow (a message of at least `2^61 − 64` bytes or a key
->   of at least `2^61` bytes, equally impossible) and a `Vec` above `isize::MAX` bytes are not
->   modelled; allocation failure is not modelled. For such inputs a statement may promise a result
->   where Rust panics. The models also state representation choices that change no result of the
->   targets (`Arc` equality checks pointer equality first; `Ipv6Addr` as eight segments;
->   `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes; `HashMap::get` assumes `Hash`/`Eq`
->   agree; the clock is opaque; for `serde_json` (patch 09): stack overflow on deeply nested values,
->   `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match
->   lookup): complete list in [`../README.md`](../README.md), "Stated exceptions
->   of the external models".
+>   as premises; for `task.rs` the three `prim` messages, `Option::ok_or_else`, `Cow<str> == &str`
+>   and the abstract `InputRequest`): definitions, structures and 31 `opaque` constants (patch 04
+>   adds SHA-256, NFKC and the Unicode General_Category, whose laws enter statements only as
+>   premises; patches 05 and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy
+>   settings and the issuer-URL rewrite; patch 10 the carrier `InputRequestCarrier`; list in
+>   [`../README.md`](../README.md), "Trusted base"), no trusted axiom (`axioms.lock` is empty). They
+>   do not appear in `#print axioms`; their fidelity rests on review and their cited sources. Stated
+>   exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size
+>   convention"): the models make no claim about inputs of `2^61` bytes or more, which cannot exist
+>   on `x86_64` (address space at most `2^57` bytes); in particular HMAC's bit-length counter
+>   overflow (a message of at least `2^61 − 64` bytes or a key of at least `2^61` bytes, equally
+>   impossible) and a `Vec` above `isize::MAX` bytes are not modelled; allocation failure is not
+>   modelled. For such inputs a statement may promise a result where Rust panics. The models also
+>   state representation choices that change no result of the targets (`Arc` equality checks pointer
+>   equality first; `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8
+>   `Str` bytes; `HashMap::get` assumes `Hash`/`Eq` agree; the clock is opaque; for `serde_json`
+>   (patch 09): stack overflow on deeply nested values, `to_value` of
+>   `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup): complete
+>   list in [`../README.md`](../README.md), "Stated exceptions of the external models".
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; [`../README.md`](../README.md),
 >   "Trusted base"): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,
 >   `open_with`, `open_json`, `open_json_with`, `seal` and `seal_with` pure in the model. Only
