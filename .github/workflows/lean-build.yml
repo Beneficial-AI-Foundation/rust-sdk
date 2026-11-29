@@ -4,7 +4,8 @@
 # project's modules, including `sorry`, and runs every `#guard_msgs` axiom check in the
 # spec files. `--wfail` also fails on a warning that Lake replays from a dependency; until
 # nightly-2026.08.20-5d08da4 the Aeneas library had four `sorry` warnings, so a plain
-# `lake build` was used; nightly-2026.11.24-fb44cb4 has none (lead decision N10).
+# `lake build` was used; nightly-2026.11.24-fb44cb4 and the pinned nightly-2026.11.28-b434e6e have
+# none (lead decision N10).
 #
 # Two jobs, because `lake build` runs code of the project (elaboration) that could rewrite
 # files of the runner, including scripts/lean-guard.sh, before a later step of the same job:

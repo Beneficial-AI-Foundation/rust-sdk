@@ -43,10 +43,15 @@ as an abstract type over the `opaque` carrier `ExtModel.InputRequestCarrier` (la
 This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
-Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-09-17`
-(Aeneas upgrade, 2026-11-24: every cited `rust-src` range was compared with `nightly-2026-06-01`
-and renumbered; no change of behaviour, only comments of `ArcInner` and the renaming of
-`i64::from_ascii_radix` to `from_ascii_bytes_radix_impl`);
+Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
+(Aeneas upgrade to `nightly-2026.11.28-b434e6e`, 2026-11-29, human decision AU2: every cited
+`rust-src` range was compared with `nightly-2026-09-17` and renumbered; no change of behaviour:
+`Arc` moved to `alloc/src/rcs/arc.rs` and got a variance attribute, the allocator parameters of
+`Arc`, `HashMap`, its entries, `HashSet` and `BTreeMap` changed their `unstable` attribute, and a
+comment of `IntErrorKind` was removed; record in `formal/trusted/evidence/README.md`. Until then
+`nightly-2026-09-17`; Aeneas upgrade, 2026-11-24: every cited range was compared with
+`nightly-2026-06-01` and renumbered; no change of behaviour, only comments of `ArcInner` and the
+renaming of `i64::from_ascii_radix` to `from_ascii_bytes_radix_impl`);
 `/cargo/registry/…` is the crate at the version in the path. The justification of each model is
 also recorded in `formal/trusted/evidence/README.md`.
 -/
@@ -54,10 +59,10 @@ also recorded in `formal/trusted/evidence/README.md`.
 open Aeneas Aeneas.Std Result ControlFlow Error
 
 /-- [core::time::Duration]
-    Source: '/rustc/library/core/src/time.rs', lines 81:0-81:19
+    Source: '/rustc/library/core/src/time.rs', lines 83:0-83:19
 
 **Model: the two fields of the Rust struct** `pub struct Duration { secs: u64, nanos:
-Nanoseconds }` (`time.rs` lines 81–84), with its documented invariant `nanos < 10^9` ("Always
+Nanoseconds }` (`time.rs` lines 83–86), with its documented invariant `nanos < 10^9` ("Always
 0 <= nanos < NANOS_PER_SEC"; `Nanoseconds` is a `u32` restricted to that range). Used by
 `SealOptions::ttl : Option<Duration>`; since translation patch 03 the private `seal_at` reads one
 through the model of `Duration::as_millis` (`Rmcp.FunsExternal`), the only external model that
@@ -130,10 +135,10 @@ structure std.hash.random.DefaultHasher : Type where
   written : List Std.U8
 
 /-- [alloc::string::FromUtf8Error]
-    Source: '/rustc/library/alloc/src/string.rs', lines 391:0-391:24
+    Source: '/rustc/library/alloc/src/string.rs', lines 395:0-395:24
 
 **Model: the `bytes` field.** The Rust struct is `FromUtf8Error { bytes: Vec<u8>, error:
-Utf8Error }` (`string.rs` lines 391–394). The `error` field (the position of the first invalid
+Utf8Error }` (`string.rs` lines 395–398). The `error` field (the position of the first invalid
 sequence) is not modelled: no translated code reads it (its only use, in `open_rs2_at`, maps
 the error to `RequestStateError::InvalidKeyId` without inspecting it). -/
 @[rust_type "alloc::string::FromUtf8Error"]
@@ -224,7 +229,7 @@ structure core.net.ip_addr.Ipv4Addr : Type where
 
 **Model: the eight 16-bit segments.** The Rust struct is `pub struct Ipv6Addr { octets: [u8;
 16] }` (`ip_addr.rs` lines 168–170). Stated deviation of representation (plan Section 18): the
-model stores the segments that `Ipv6Addr::segments` computes from the octets (lines 1525–1540:
+model stores the segments that `Ipv6Addr::segments` computes from the octets (lines 1529–1544:
 segment `i` is the big-endian `u16` of octets `2i` and `2i + 1`). That map is a bijection
 between `[u8; 16]` and `[u16; 8]`, and the translated code reads an address only through
 `segments`, `is_loopback`, `is_unspecified` and `is_multicast`, whose models
@@ -237,10 +242,10 @@ structure core.net.ip_addr.Ipv6Addr : Type where
   addrSegments : Std.Array Std.U16 8#usize
 
 /-- The kinds of integer parsing error: Rust's `pub enum IntErrorKind` (`core/src/num/error.rs`
-lines 88–124, `#[non_exhaustive]`), all six variants in source order. `i64::from_str` produces
+lines 88–123, `#[non_exhaustive]`), all six variants in source order. `i64::from_str` produces
 only `Empty`, `InvalidDigit`, `PosOverflow` and `NegOverflow` (`core/src/num/mod.rs`, lines
-1775–1863, `from_ascii_bytes_radix_impl`). A helper type of the model of `ParseIntError`: Aeneas did not need the Rust type, so
-it has no generated name. -/
+1784–1875, `from_ascii_bytes_radix_impl`). A helper type of the model of `ParseIntError`: Aeneas did
+not need the Rust type, so it has no generated name. -/
 inductive ExtModel.IntErrorKind : Type where
   /-- The input is empty. -/
   | Empty
@@ -262,21 +267,21 @@ inductive ExtModel.IntErrorKind : Type where
 IntErrorKind }` (`error.rs` lines 69–71), with `IntErrorKind` as `ExtModel.IntErrorKind`. -/
 @[rust_type "core::num::error::ParseIntError"]
 structure core.num.error.ParseIntError : Type where
-  /-- The kind of the error (`ParseIntError::kind`, lines 131–133). -/
+  /-- The kind of the error (`ParseIntError::kind`, lines 130–132). -/
   kind : ExtModel.IntErrorKind
 
-/-- [alloc::sync::Arc]
-    Source: '/rustc/library/alloc/src/sync.rs', lines 274:0-277:1
+/-- [alloc::rcs::arc::Arc]
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 265:0-271:1
 
-**Model: a structure holding the shared value.** The Rust struct (`sync.rs` lines 274–281)
-holds a pointer to an `ArcInner<T> { strong, weak, data: T }` (lines 400–413) and the
+**Model: a structure holding the shared value.** The Rust struct (`rcs/arc.rs` lines 265–275)
+holds a pointer to an `ArcInner<T> { strong, weak, data: T }` (lines 394–407) and the
 allocator. The value model keeps `data` only: the reference counts, the pointer identity and the
 allocator (only `Global`, a unit struct, occurs) are not modelled. The translated code never
 mutates the shared value, so sharing is not observable in it. One stated consequence, in the
 model of `PartialEq` (`Rmcp.FunsExternal`): the pointer-equality shortcut of Rust's `Arc`
 equality for `T: Eq` is not represented. -/
-@[rust_type "alloc::sync::Arc"]
-structure alloc.sync.Arc (T : Type) : Type where
+@[rust_type "alloc::rcs::arc::Arc"]
+structure alloc.rcs.arc.Arc (T : Type) : Type where
   /-- The shared value (the field `data` of `ArcInner`). -/
   data : T
 
@@ -358,7 +363,7 @@ structure core.array.iter.IntoIter (T : Type) (N : Std.Usize) : Type where
 
 **Model: the byte-slice iterator inside.** The Rust struct is the tuple struct `pub struct
 Bytes<'a>(pub(super) Copied<slice::Iter<'a, u8>>)` (`str/iter.rs` line 284), created by
-`str::bytes` as `Bytes(self.as_bytes().iter().copied())` (`str/mod.rs` lines 1159–1161).
+`str::bytes` as `Bytes(self.as_bytes().iter().copied())` (`str/mod.rs` lines 1179–1181).
 `Copied` is a transparent adapter (it holds the inner iterator only and copies each item), so
 the model keeps the inner `slice::Iter<u8>` as the Aeneas library models it (the slice and the
 index of the next element, `Aeneas/Std/SliceIter.lean`). -/

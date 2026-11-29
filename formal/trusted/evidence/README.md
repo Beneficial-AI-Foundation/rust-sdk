@@ -34,8 +34,10 @@ and run with
 (the Phase 2 map below records its own commands).
 
 Source paths: `rust-src` is
-`library/` of the pinned toolchain `nightly-2026-09-17` (since the Aeneas upgrade of 2026-11-24;
-the runs recorded below used `nightly-2026-06-01`); crate paths are in
+`library/` of the pinned toolchain `nightly-2026-11-25` (since the Aeneas upgrade of 2026-11-29;
+`nightly-2026-09-17` from the Aeneas upgrade of 2026-11-24, `nightly-2026-06-01` before; each run
+recorded below states its toolchain, the Phase 1 runs used `nightly-2026-06-01`); crate paths are
+in
 `~/.cargo/registry/src/index.crates.io-*/`, at the versions pinned by
 `scripts/aeneas-translate.sh` (`hmac 0.13.0`, `sha2 0.11.2`, `base64 0.23.1`, `digest 0.11.3`,
 `zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.154`; plan Section 4), and std's
@@ -161,7 +163,11 @@ tested as compiled code (their laws are the theorems of `Proofs/External/Base64.
 Line numbers in this table and the Phase 2 table below are those cited when the models were
 written (`rust-src` of `nightly-2026-06-01`); the current citations, re-checked against
 `nightly-2026-09-17` in the Aeneas upgrade of 2026-11-24 (lead decision N9), are those in the
-docstrings of `formal/trusted/Rmcp/FunsExternal.lean`, which are authoritative. Rows marked
+docstrings of `formal/trusted/Rmcp/FunsExternal.lean`, which are authoritative; since the Aeneas
+upgrade of 2026-11-29 they are those of `nightly-2026-11-25` (human decision AU2; see "Citation
+re-check of the Aeneas upgrade of 2026-11-29" at the end). The tables of the later sections
+(translation patches 03–10) give the line numbers of `nightly-2026-09-17`, at which they were
+written; they are kept as history, and the docstrings are authoritative there too. Rows marked
 "moved" are no longer project models: since that upgrade the Aeneas library defines them (lead
 decision N8; the upgrade review found the semantics identical); the row is kept as history.
 
@@ -276,9 +282,10 @@ The Phase 2 translation (plan step S21) added 26 external functions and 6 extern
 first as `opaque` placeholders that asserted nothing. S26/S27 (stage 1) replaced each by the
 model below (plan Section 18); all are definitions, `structure`s or inductive types, and the only
 new `opaque` constant is the carrier `ExtModel.SerdeJsonValue`. Sources are `rust-src` of the
-pinned toolchain `nightly-2026-09-17` (read in
-`~/.rustup/toolchains/nightly-2026-09-17-aarch64-apple-darwin/lib/rustlib/src/rust/library/`;
-until the Aeneas upgrade of 2026-11-24, `nightly-2026-06-01`). The line numbers in the table
+pinned toolchain `nightly-2026-11-25` (read in
+`~/.rustup/toolchains/nightly-2026-11-25-aarch64-apple-darwin/lib/rustlib/src/rust/library/`;
+`nightly-2026-09-17` from the Aeneas upgrade of 2026-11-24 to that of 2026-11-29, and
+`nightly-2026-06-01` before). The line numbers in the table
 below are those of `nightly-2026-06-01`, except the `RangeInclusive::contains` row; the current
 citations are in the docstrings of `formal/trusted/Rmcp/FunsExternal.lean` (see the note above
 the Standard library table).
@@ -2510,3 +2517,125 @@ and beside another impl (fails)). With the allowance disabled the D positive cas
 fail, and with `implpath` the identity the E positive cases and the two-impl case fail (45 of 57,
 before QR1; with the pre-QR1 script the two `->` cases fail, 57 of 59), so the cases depend on the
 new rules.
+
+## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
+
+The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes
+the pinned Rust toolchain from `nightly-2026-09-17` to `nightly-2026-11-25` (`rustc
+1.102.0-nightly (739adecd4 2026-11-24)`). Human decision AU2 asks for a full re-check of every
+`rust-src` citation of the external models and of the modelled behaviour behind it. Done on
+2026-11-29, in a scratch clone of the repository, against the `rust-src` components of both
+toolchains (`~/.rustup/toolchains/nightly-2026-{09-17,11-25}-aarch64-apple-darwin/lib/rustlib/
+src/rust/library/`); std's `hashbrown` is `0.17.1` in both `library/Cargo.lock`.
+
+**Method.** Every line citation in the docstrings and comments of
+`formal/trusted/Rmcp/{Types,Funs}External.lean` was extracted (652 numeric references: the 127
+`Source:` fields of `rust-src` items and every "line N" / "lines N–M" / "`file` N–M" in the
+prose) and attributed to its file: the nearest file named before it in the same docstring, or
+the file named right after it (`lines … of `file``). The 391 references to `rust-src` (50 files)
+were each listed with the text of their first cited line and read by hand; 261 references to
+crates (`/cargo/registry/…`, pinned by `PINNED_DEPS`, unchanged) and to `crates/rmcp` (the
+patched copy, unchanged) were left as they are. Seven attributions of the automatic rule were
+wrong in docstrings that name several files and were corrected by hand (`array/equality.rs`
+48–53, 10–12, 143–145, 152–158 after a mention of `slice/mod.rs`; `slice/ascii.rs` 145–152,
+162–168, 158 after a mention of `num/mod.rs`; the `HashMap` documentation, lines 37–47 and
+1018–1020, after a mention of hashbrown's `src/map.rs`; `ParseIntError::kind` in a field
+docstring). Each cited range of `nightly-2026-09-17` was then located in `nightly-2026-11-25`
+with a line diff of the two files (`difflib`; `alloc/src/sync.rs` against its successor
+`alloc/src/rcs/arc.rs`, `alloc/src/rc.rs` against `alloc/src/rcs/rc.rs`): a range whose lines all
+lie in an unchanged block of the diff was renumbered mechanically, and a range touched by the
+diff was compared by hand.
+
+**Result.** Of the 391 references, 360 cite text that is identical in `nightly-2026-11-25` (146
+keep their numbers, 214 were renumbered); 31 cite text that changed, in 14 places, each read in
+both versions:
+
+- `alloc/src/raw_vec/mod.rs` `RawVec::try_allocate_in`: `ptr: Unique::from(ptr.cast())` is now
+  `ptr: ptr.cast()` (the field is no longer a `Unique`); same allocation and errors.
+- `core/src/slice/cmp.rs` `SlicePartialEq::equal_same_length`: the `for idx in 0..len` loop is a
+  `while idx < len` loop again (as before 2026-11-24); same comparisons in the same order.
+- `core/src/num/mod.rs` `from_ascii_bytes_radix_impl` (`i64` and `u8` models, `IntErrorKind`
+  model): the loop for short inputs (`can_not_overflow`) computes with `wrapping_mul` and
+  `wrapping_add` or `wrapping_sub` instead of plain `*`, `+`, `-`; `can_not_overflow` gained a
+  comment with its proof. In that loop no value leaves the range of the type (the reason for
+  `can_not_overflow`), so the results are the same; the checked loop is unchanged. The model
+  docstrings now say "a loop without overflow checks" instead of "an unchecked loop".
+- `alloc/src/str.rs` `ToOwned for str`: a comment only.
+- `core/src/unicode/unicode_data.rs`: `UNICODE_VERSION` is `(18, 0, 0)` (was 17.0.0); the
+  `white_space` table cited for `char::is_whitespace` (`ExtModel.whitespaceCodePoints`) is
+  identical, so the 25 code points are unchanged. `char::is_whitespace` itself is unchanged
+  (moved by two lines).
+- `core/src/str/pattern.rs` `Pattern for F` (char predicates) and `alloc/src/string.rs` `Pattern
+  for &String`: `impl` is now `unsafe impl` (`Pattern` became an unsafe trait); same methods.
+- `core/src/str/traits.rs` `Ord` and `PartialOrd` for `str`: `const impl` (and an attribute);
+  same bodies.
+- `alloc/src/rcs/arc.rs` `struct Arc` (moved from `alloc/src/sync.rs`): a variance attribute, a
+  comment and the `unstable` attribute of the allocator parameter; same fields.
+- `std/src/collections/hash/map.rs` `HashMap`, `OccupiedEntry`, `VacantEntry`,
+  `std/src/collections/hash/set.rs` `HashSet`, `alloc/src/collections/btree/map.rs` `BTreeMap`:
+  only the `unstable` attribute of the allocator parameter; same lines.
+- `core/src/num/error.rs` `IntErrorKind`: a comment removed; same variants.
+
+Signature changes visible in the translation, not in behaviour: `From<Vec<T>> for Arc<[T]>`
+bounds its allocator by the new trait `core::alloc::AllocatorNightly` instead of
+`AllocatorClone` (model `alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from`, which ignores the
+instance), and the `Arc` items are named `alloc::rcs::arc::…` (models renamed, human decision
+AU3). **No modelled behaviour changed**; no model body changed.
+
+Every `Source:` field of a `rust-src` item (127) now equals the one in the generated
+`*External_Template.lean`, `Types.lean` or `Funs.lean` of the new translation (compared by
+item name). One citation was already wrong before this upgrade and is corrected:
+`String`'s `Deref::deref` cited "`self.as_str()`, lines 2835–2837" (a doc comment in
+`nightly-2026-09-17`; the body was at 2896–2898), now 2946–2948.
+
+**Outside `trusted/`.** The docstrings of `formal/proofs/` and `formal/specs/` that cite
+`rust-src` were re-checked the same way (34 references, 30 renumbered):
+`Proofs/External/Std.lean` and `Proofs/Internal/External.lean` (`ops/range.rs`),
+`Proofs/Defs/AuthMetadata.lean` (`char/methods.rs`, `str/mod.rs`, Unicode 18.0.0),
+`specs/Defs/CodecState.lean` (`time.rs`, docstring of `durationMillis`; no statement text
+changed). Seventeen `ip_addr.rs` references of
+`Proofs/External/Net.lean` and one of `Proofs/Internal/External.lean` still had the numbers of
+`nightly-2026-06-01` (not renumbered on 2026-11-24); they were mapped from `nightly-2026-06-01`
+(all identical text) and now agree with the model docstrings. `specs/Defs/IntParse.lean` states
+that its citations are those of `nightly-2026-06-01` (written from the documentation, as
+history) and is left unchanged.
+
+**Runs of the upgrade** (2026-11-29, scratch clone of the repository at `b939e14` with the upgrade
+committed; Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust `nightly-2026-11-25`):
+`scripts/aeneas-install.sh` exit 0; `scripts/aeneas-translate.sh` exit 0 twice, byte-identical
+output, all 222 targets defined, no `sorry`, `Funs.lean` matching its pin; `lake build --wfail
+Defs Proofs Specs Rmcp RmcpExternal` exit 0; `lean-guard.sh` `sources`, `build-log`, `axioms` (0
+trusted and 0 native-code axioms, kernel replay accepted) and `aeneas-archive` exit 0;
+`scripts/check-original-linkage.sh` exit 0 (Funs.lean 162 blocks: 159 identical and 3 std trait
+instances equal up to committed-only fields; Types.lean 81, the templates 47 and 12, identical;
+1049 constants and 53 externals elaborated) and `scripts/linkage/controls.py` 59 of 59;
+`scripts/aeneas-translate.sh --check-deps` exit 0; `cargo test --locked --no-default-features
+--features <translated>,macros --lib` with overflow checks and debug assertions, 889 passed on the
+patch-01..10 and on the patch-01..09 copy; the meta probe of `patched-tests.yml`, 6 passed.
+Clippy: `nightly-2026-11-25` as installed by `scripts/aeneas-install.sh` has no `clippy`
+component (the bundle's `rust-toolchain` does not list it), so clippy was run with
+`nightly-2026-09-17` on the same two copies: exit 0, 30 lines starting with `warning` with `dev`
+and 22 with `test` on both, the same locations, as recorded for patches 09 and 10.
+
+**Clippy on `nightly-2026-11-25` and human decision AU4** (2026-11-29, the `clippy` component added
+to `nightly-2026-11-25` by the lead). `cargo clippy --locked --no-default-features --features
+<translated>,macros --lib`, `dev` and `test` profile, on the patch-01..10 copy and on the
+unpatched upstream copy (`7caec76`, same `Cargo.lock`). Before AU4 the only lint of the patched
+copy outside the upstream set was a `clippy::redundant_closure` from patch 05:
+`.map(|host| normalize_host(host))` in `proxy_host`. The closure stays (with the fn item
+`.map(normalize_host)` Aeneas `nightly-2026.11.28-b434e6e` reports "[Error] Unimplemented" on the
+higher-ranked `FnOnce` impl of `normalize_host` and exits 1, re-measured 2026-11-29), so patch 05
+puts `#[allow(clippy::redundant_closure)]` with a trailing comment on `proxy_host` (AU4; precedent
+AD3, QD2), on the line of the former blank line before it: no line of the patched
+`metadata_resolver.rs` moves (blob `13e415c`, was `9ddab19`), and `scripts/aeneas-translate.sh`
+reproduces the committed translation byte for byte. After AU4, exit 0 on all four runs: `dev`
+30 lines starting with `warning` patched, 29 unpatched, the one extra being patch 05's dead_code
+on `with_lookup` (stated in its header); `test` 52 on both, the same set (lint, file, message).
+Lints: `dead_code` (`with_lookup` (patch 05 only); upstream: `SseEventSizeLimiter::new`,
+`bounded_sse_stream`, `JSON_RPC_BODY_PREVIEW_LEN`, `json_rpc_body_preview`,
+`json_rpc_parse_error_message`, `legacy_discover_response`, `extract_scope_from_header`,
+`validate_custom_header`), `clippy::result_large_err` (18: `service/client.rs` 9,
+`service/server.rs` 4, `streamable_http_client.rs` 3, `auth.rs` 1, `server_side_http.rs` 1),
+`clippy::question_mark` and `clippy::unnecessary_to_owned` (one each in `auth.rs`); none in a
+file or line that patch 05 adds. `cargo test --lib` on the patch-01..10 copy with the new patch
+05: 889 passed.

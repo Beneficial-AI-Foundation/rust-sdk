@@ -2,7 +2,7 @@
 
 Status: **worked around** by translation patch 09 (`formal/trusted/patches/09-meta.patch`, human
 decisions YD1 and YD2, 2026-11-29). **No upstream issue filed** as of 2026-11-29; the drafts below
-are not filed. Measured 2026-11-29 with Aeneas `nightly-2026.11.24-fb44cb4` (`formal/lakefile.toml`),
+are not filed. Measured 2026-11-29 with Aeneas `nightly-2026.11.24-fb44cb4` (the pin then),
 Charon 0.1.324, Rust `nightly-2026-09-17`, Lean `v4.36.0`. The crate measurements translate the
 copy of upstream `7caec76` with patches 01–08 (`scripts/apply-patches.sh`) with the options of
 `scripts/aeneas-translate.sh`. The standalone reproducers are one-file crates (`[package] name =
@@ -12,6 +12,13 @@ copy of upstream `7caec76` with patches 01–08 (`scripts/apply-patches.sh`) wit
 and `aeneas -backend lean -dest out mini.llbc` (`RUSTUP_TOOLCHAIN=nightly-2026-09-17`; on macOS
 `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); their sources are below (the scratch directories that held
 them are not kept). Every reproducer was re-run on 2026-11-29 with the result stated.
+
+**Still present with `nightly-2026.11.28-b434e6e`** (re-run 2026-11-29 for the Aeneas upgrade,
+human decision AU1; Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`): the standalone
+reproducers of Issues 1–5 give the same result (four "could not find region" warnings;
+"Unimplemented"; "Can't end abstraction"; the fatal "Can't get the list of fields", exit 2;
+"Nested borrows"). Issue 6 has no standalone reproducer and was not re-run. Patch 09 is still
+needed.
 
 ## Issue 1 (Charon): `T::deserialize(&Value)` with `T: for<'de> Deserialize<'de>` loses a region
 

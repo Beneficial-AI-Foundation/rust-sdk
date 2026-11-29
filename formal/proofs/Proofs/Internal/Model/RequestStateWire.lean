@@ -78,10 +78,11 @@ Phase 2, plan Section 15; the translation of this file's targets is unchanged), 
 `overflow-checks=true` and `debug-assertions=true` (every cargo call gets
 `--config profile.dev.overflow-checks=true` and `--config profile.dev.debug-assertions=true`,
 plan Section 1), so arithmetic overflow panics, which Aeneas models as failure. Aeneas
-`nightly-2026.11.24-fb44cb4` (until 2026-11-24 `nightly-2026.08.20-5d08da4`); the translation base is the patched copy (patch 01 on origin/main
-7caec76, `formal/trusted/patches/01-request-state-wire.patch`, D2 fallback 2026-11-23;
-translation committed at `9bd8144`). Line numbers refer to `request_state_wire.rs` in the
-patched copy, the only place the file exists.
+`nightly-2026.11.28-b434e6e` (until 2026-11-29 `nightly-2026.11.24-fb44cb4`, until 2026-11-24
+`nightly-2026.08.20-5d08da4`); the translation base is the patched copy (patch 01 on origin/main
+7caec76, `formal/trusted/patches/01-request-state-wire.patch`, D2 fallback 2026-11-23; translation
+committed at `9bd8144`). Line numbers refer to `request_state_wire.rs` in the patched copy, the only
+place the file exists.
 
 Definitions used: `Defs.Wire` (`formal/specs/Defs/Wire.lean`, used by public statements too): `b64Len`, `minKeyLength`, `maxKidLen`, `dot`, `components`,
 `versionV1`, `versionV2`, `transcriptV1`, `transcriptV2`, `beNat`, `toInt64`, `Expired`,

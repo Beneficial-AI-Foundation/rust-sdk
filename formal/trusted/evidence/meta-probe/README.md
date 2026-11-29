@@ -12,7 +12,7 @@ evidence in `formal/trusted/evidence/README.md`, "`_meta` helper externals". CI:
 scripts/aeneas-translate.sh --check-deps   # patched copy in .llbc/work/, its Cargo.lock checked
 cd formal/trusted/evidence/meta-probe
 cp ../../../../.llbc/work/Cargo.lock .        # seed the lock (git-ignored), as CI does
-RUSTUP_TOOLCHAIN=nightly-2026-09-17 CARGO_TARGET_DIR=../../../../.llbc/target-meta-probe \
+RUSTUP_TOOLCHAIN=nightly-2026-11-25 CARGO_TARGET_DIR=../../../../.llbc/target-meta-probe \
   cargo test --no-default-features --features rmcp/request-state,rmcp/server,rmcp/client,rmcp/client-side-sse,rmcp/transport-streamable-http-server,rmcp/transport-streamable-http-client,rmcp/auth \
   --config profile.dev.overflow-checks=true --config profile.dev.debug-assertions=true
 ```

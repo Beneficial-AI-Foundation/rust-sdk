@@ -2,7 +2,8 @@
 # Guards around `lake build` for the Lean project in formal/ (plan Section 5, "CI").
 #
 # The build gate is `warningAsError` in every library plus `lake build --wfail` (usable
-# again since Aeneas nightly-2026.11.24-fb44cb4, whose library replays no warning). A file could switch the option off, hide messages, add declarations
+# again since Aeneas nightly-2026.11.24-fb44cb4, whose library replays no warning; nor does that of
+# the pinned nightly-2026.11.28-b434e6e). A file could switch the option off, hide messages, add declarations
 # without a kernel check, or run code during the build, so CI also runs the subcommands
 # below. The checks are in scripts/lean_guard.py (run with `python3 -I`, Python >= 3.11) and
 # scripts/lean-axiom-audit.lean. In CI (.github/workflows/lean-build.yml) both jobs run
@@ -39,7 +40,7 @@
 #          formal/lakefile.lean (Lake would prefer it).
 #       2. formal/lake-manifest.json lists exactly the ten packages recorded in
 #          lean_guard.py (MANIFEST_PACKAGES) with their git url and commit: aeneas at
-#          fb44cb400eb6bfe7dce97422ebe8fa748b7e4f9b with url, inputRev and subDir equal to the
+#          b434e6e83413c88a359dd15a2068885ccc4744c2 with url, inputRev and subDir equal to the
 #          lakefile's git, rev and subDir; mathlib at fc4f59e577feb1a4956671bc04ac18aaaf8cd842;
 #          and the eight packages Mathlib brings in.
 #       3. Every .lean file under formal/ except formal/.lake/ and formal/specs/Drafts/ fails
@@ -74,7 +75,8 @@
 #       FILE is the output of `lake build` (`set -o pipefail; lake build 2>&1 | tee FILE`).
 #       Fails unless it has a "Build completed successfully" line and no line containing
 #       `warning:` or `error:` (up to nightly-2026.08.20-5d08da4 the Aeneas library replayed
-#       four `sorry` warnings, which were allowed; nightly-2026.11.24-fb44cb4 has none).
+#       four `sorry` warnings, which were allowed; nightly-2026.11.24-fb44cb4 and the pinned
+#       nightly-2026.11.28-b434e6e have none).
 #
 #   scripts/lean-guard.sh axioms
 #       Only after a successful `lake build`. Fails if formal/.lake/build/lib/lean holds

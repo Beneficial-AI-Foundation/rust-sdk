@@ -209,7 +209,7 @@ theorem is_allowed_metadata_url_fail_base (base_url target : url.Url) (allow_pri
   · rw [hg, bind_ok]
     simp only [↓reduceIte]
     have hbase : core.option.Option.is_some_and
-        CoreOpsFunctionFnOnceTupleHostShared0StrBool
+        CoreOpsFunctionFnOnceTupleHostShared2StrBool
         (ExtModel.urlHost base_url) () = fail .undef := by
       rw [h_base_host]
       exact is_loopback_metadata_host_domain_eq_fail d hd
@@ -221,12 +221,12 @@ theorem is_allowed_metadata_url_fail_base (base_url target : url.Url) (allow_pri
               else do
                 let o ← url.Url.host base_url
                 let b1 ← core.option.Option.is_some_and
-                  CoreOpsFunctionFnOnceTupleHostShared0StrBool o ()
+                  CoreOpsFunctionFnOnceTupleHostShared2StrBool o ()
                 if b1 = true then is_loopback_metadata_host h else ok false
           else do
             let o ← url.Url.host base_url
             let b ← core.option.Option.is_some_and
-              CoreOpsFunctionFnOnceTupleHostShared0StrBool o ()
+              CoreOpsFunctionFnOnceTupleHostShared2StrBool o ()
             if b = true then is_loopback_metadata_host h else ok false) = fail .undef := by
       intro c hc
       simp only [url.Url.host, bind_ok, hbase, bind_fail]

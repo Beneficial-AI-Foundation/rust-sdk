@@ -276,7 +276,7 @@ theorem decodeNumberOrString_encodeNumberOrString_number (i : I64) :
 
 /-- Decoding the encoding of a string `NumberOrString` (the bytes of a string, as every Rust
 `Arc<str>`) gives it back. -/
-theorem decodeNumberOrString_encodeNumberOrString_string (s : alloc.sync.Arc Str) (t : String)
+theorem decodeNumberOrString_encodeNumberOrString_string (s : alloc.rcs.arc.Arc Str) (t : String)
     (ht : s.data.val = utf8 t) :
     (do let v ← encodeNumberOrString (.String s); decodeNumberOrString v) =
       ok (some (.String s)) := by

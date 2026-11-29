@@ -76,11 +76,15 @@ Aeneas upgrade (2026-11-24, `nightly-2026.11.24-fb44cb4`; reviewed and re-signed
 (`core::borrow::Borrow`, `Option::ok_or`, `Result::map_err`, `Vec::is_empty`; lead decision N8);
 forced restatements, name-only: the `Borrow` rename (`Aeneas.Std.core.borrow.Borrow`), the arity
 of `alloc.vec.Vec.is_empty_spec` and the `Slice.from` form in `hash_eq`. The model of
-`RangeInclusive::contains` follows `nightly-2026-09-17` (an exhausted range contains nothing), and
-`contains_u8_spec` and `contains_eq_match_le` are restated exactly for it (exhausted branch
-`item < start`; human decision 2026-11-24); `new_contains_u8_spec` is unchanged. 46
-`#print axioms` lists below changed in that upgrade (standard axioms added); every list is within
-`propext`, `Classical.choice`, `Quot.sound`.
+`RangeInclusive::contains` follows `nightly-2026-09-17` (an exhausted range contains nothing;
+unchanged in `nightly-2026-11-25`), and `contains_u8_spec` and `contains_eq_match_le` are restated
+exactly for it (exhausted branch `item < start`; human decision 2026-11-24); `new_contains_u8_spec`
+is unchanged. 46 `#print axioms` lists below changed in that upgrade (standard axioms added); every
+list is within `propext`, `Classical.choice`, `Quot.sound`.
+
+Aeneas upgrade (2026-11-29, `nightly-2026.11.28-b434e6e`; human decision AU3): forced
+restatements, name-only: the three restated `Arc` theorems are renamed from `alloc.sync.Arc` to
+`alloc.rcs.arc.Arc` (the std module of `Arc` moved); statements otherwise unchanged.
 
 A04–A10 (2026-11-27): the law `trimWhitespace_utf8Bytes` of the model of `str::trim` (section
 "`auth.rs` OAuth metadata URL and issuer checks" of `trusted/Rmcp/FunsExternal.lean`), signed
@@ -1168,51 +1172,51 @@ info: 'Theorems.External.alloc.string.String.Insts.CoreOpsDerefDerefStr.deref_fa
 
 /-- **Spec theorem for `<Arc<T> as Deref>::deref`**: the shared value, for every `T` and every
 allocator type `A`. -/
-theorem Theorems.External.alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref_spec {T : Type} (A : Type)
-    (self : alloc.sync.Arc T) :
-    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref A self ⦃ (result : T) =>
+theorem Theorems.External.alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref_spec {T : Type} (A : Type)
+    (self : alloc.rcs.arc.Arc T) :
+    alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref A self ⦃ (result : T) =>
       result = self.data ⦄ :=
-  _root_.alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref_spec A self
+  _root_.alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref_spec A self
 
 /--
-info: 'Theorems.External.alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref_spec' depends on axioms: [propext,
+info: 'Theorems.External.alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref_spec' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms Theorems.External.alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref_spec
+#print axioms Theorems.External.alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref_spec
 
 /-- `<Arc<T> as PartialEq>::eq` is the equality of the instance of `T` on the shared values,
 for every instance, including its failure. -/
-theorem Theorems.External.alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_eq {T : Type} (A : Type)
-    (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : alloc.sync.Arc T)
-    (other : alloc.sync.Arc T) :
-    alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst self other =
+theorem Theorems.External.alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_eq {T : Type} (A : Type)
+    (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : alloc.rcs.arc.Arc T)
+    (other : alloc.rcs.arc.Arc T) :
+    alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst self other =
       corecmpPartialEqInst.eq self.data other.data :=
-  _root_.alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_eq A corecmpPartialEqInst self other
+  _root_.alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_eq A corecmpPartialEqInst self other
 
 /--
-info: 'Theorems.External.alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_eq' depends on axioms: [propext, Quot.sound]
+info: 'Theorems.External.alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_eq' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
-#print axioms Theorems.External.alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_eq
+#print axioms Theorems.External.alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_eq
 
 /-- **Spec theorem for `<Arc<str> as PartialEq>::eq`** at the instance of the translation:
 equality of the bytes of the shared strings (plan Section 17, M07: "compares `Arc<str>` by
 contents"). -/
-theorem Theorems.External.alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec (A : Type)
-    (self : alloc.sync.Arc Str) (other : alloc.sync.Arc Str) :
-    alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq A Str.Insts.CoreCmpPartialEqStr self other
+theorem Theorems.External.alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec (A : Type)
+    (self : alloc.rcs.arc.Arc Str) (other : alloc.rcs.arc.Arc Str) :
+    alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq A Str.Insts.CoreCmpPartialEqStr self other
       ⦃ (result : Bool) => (result = true ↔ self.data.val = other.data.val) ⦄ :=
-  _root_.alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec A self other
+  _root_.alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec A self other
 
 /--
-info: 'Theorems.External.alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec' depends on axioms: [propext,
+info: 'Theorems.External.alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms Theorems.External.alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec
+#print axioms Theorems.External.alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec
 
 /-! ## `Proofs/External/Option.lean`: `Option` and `Result` (Phase 2) -/
 
@@ -1449,7 +1453,7 @@ info: 'Theorems.External.core.slice.Slice.strip_suffix_u8_single_spec' depends o
 /-- **Spec theorem for `RangeInclusive<u8>::contains`** at the instances of the translation
 (`core.cmp.PartialOrdU8`): `start ≤ item ≤ end` for a range that is not exhausted,
 `start ≤ item < start` (so never) for an exhausted one; never fails. Rust:
-`core/src/ops/range.rs` lines 539–545, 886–900 and 1142–1157 (exhausted end bound
+`core/src/ops/range.rs` lines 538–544, 885–899 and 1071–1086 (exhausted end bound
 `Excluded(start)`). -/
 theorem Theorems.External.core.ops.range.RangeInclusive.contains_u8_spec
     (self : core.ops.range.RangeInclusive U8) (item : U8) :
@@ -1492,7 +1496,7 @@ fails or diverges that propagates, if it is `false` the result is `false` withou
 call, and if it is `true` the result is `item < start` (exhausted) or `item <= end` (not
 exhausted), including its failure. The four cases cover every result of the first call (same
 model and Rust lines as `contains_u8_spec`; `&&` short-circuits; the exhausted end bound is
-`Excluded(start)`, `core/src/ops/range.rs` lines 1142–1157). -/
+`Excluded(start)`, `core/src/ops/range.rs` lines 1071–1086). -/
 theorem Theorems.External.core.ops.range.RangeInclusive.contains_eq_match_le {Idx : Type} {U : Type}
     (cmpPartialOrdInst : core.cmp.PartialOrd Idx Idx)
     (cmpPartialOrdInst1 : core.cmp.PartialOrd Idx U)
@@ -1824,7 +1828,7 @@ info: 'Theorems.External.core.net.ip_addr.Ipv4Addr.Insts.CoreConvertFromU32.from
 
 /-- Every `Ipv6Addr` has eight segments (the model's `Array U16 8#usize`; Rust stores 16
 octets, `core/src/net/ip_addr.rs` lines 168–170, and `segments` reads them as eight
-big-endian `u16`, lines 1495–1510: the stated change of representation of
+big-endian `u16`, lines 1529–1544: the stated change of representation of
 `core.net.ip_addr.Ipv6Addr`). -/
 theorem Theorems.External.core.net.ip_addr.Ipv6Addr.exists_segments
     (a : core.net.ip_addr.Ipv6Addr) :

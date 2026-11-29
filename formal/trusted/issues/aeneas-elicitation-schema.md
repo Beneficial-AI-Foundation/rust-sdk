@@ -3,7 +3,7 @@
 Status: **worked around** by translation patch 08 (`formal/trusted/patches/08-elicitation-schema.patch`,
 human decision XD1) and by the `F64`/`F32` carriers with `autoImplicit = false` (human decision
 XD3, 2026-11-28). **No upstream issue filed** as of 2026-11-28; the drafts below are not filed.
-Measured 2026-11-28 with Aeneas `nightly-2026.11.24-fb44cb4` (`formal/lakefile.toml`), Charon
+Measured 2026-11-28 with Aeneas `nightly-2026.11.24-fb44cb4` (the pin then), Charon
 0.1.324, Rust `nightly-2026-09-17`, Lean `v4.36.0`. The crate measurements translate the copy of
 upstream `7caec76` with patches 01–07 (`scripts/apply-patches.sh`), one target at a time
 (`start_from` = that target), with the options of `scripts/aeneas-translate.sh`. The standalone
@@ -11,6 +11,14 @@ reproducers are one-file crates (`[package] name = "repro"`, `edition = "2024"`,
 `[workspace]`), translated with `charon cargo --preset=aeneas --start-from "repro::<fn>"` and
 `aeneas -backend lean -split-files`; their sources are below (the scratch directories that held
 them are not kept).
+
+**Still present with `nightly-2026.11.28-b434e6e`** (re-run 2026-11-29 for the Aeneas upgrade,
+human decision AU1; Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`): the standalone
+reproducers of Issues 1–5 (one crate per issue, whole-crate translation) give the same result:
+`F64`/`F32` printed (Issue 1), `CFailure` (Issue 2), "Not implemented" and "Internal error"
+(Issue 3), the missing `zip`/`map`/`collect` fields (Issue 4), "Early returns inside of loops"
+(Issue 5). Issue 6 (not reduced) was not re-run. Patch 08 and the `F64`/`F32` carriers are still
+needed.
 
 ## Issue 1: `f32`/`f64` are printed as `F32`/`F64`, which the Aeneas library does not define
 
@@ -228,7 +236,8 @@ the options of `scripts/aeneas-translate.sh`.
 > backend library has no such definitions. With Lean's default `autoImplicit`, the field
 > silently becomes `{F64 : Type} → Option F64` and the structure moves to `Type 1`; with
 > `autoImplicit false` the build fails with "Unknown identifier `F64`". Versions: Aeneas
-> nightly-2026.11.24-fb44cb4, Charon 0.1.324, rustc nightly-2026-09-17. Reproducer: the
+> nightly-2026.11.24-fb44cb4, Charon 0.1.324, rustc nightly-2026-09-17; still present with
+> nightly-2026.11.28-b434e6e, Charon 0.1.329, rustc nightly-2026-11-25. Reproducer: the
 > `float` crate above. Expected: `F32`/`F64` defined in the library (even as opaque types), or
 > listed in the generated `TypesExternal_Template.lean` so that users must provide them.
 > Suggestion: emit `set_option autoImplicit false` in the generated files so such gaps fail.

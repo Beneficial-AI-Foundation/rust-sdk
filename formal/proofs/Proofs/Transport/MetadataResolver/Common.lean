@@ -312,10 +312,10 @@ theorem with_proxy_hosts_of_eq_ok_and_premises (self r : MetadataAddressResolver
       r.base_ip = self.base_ip ∧ r.base_classes = self.base_classes ∧
       r.lookup = self.lookup) ∧ ∀ p ∈ proxies.val, ProxyFits p ∧ ProxyHostUtf8 p := by
   unfold MetadataAddressResolver.with_proxy_hosts at h
-  simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, to_vec_string] at h
+  simp only [alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, to_vec_string] at h
   rw [into_iter_eq_mkIntoIter, bind_ok] at h
   obtain ⟨v, hl, h⟩ := bind_eq_ok_iff.1 h
-  simp only [core.convert.IntoFrom.into, alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from,
+  simp only [core.convert.IntoFrom.into, alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from,
     bind_ok, ok.injEq] at h
   subst h
   obtain ⟨h1, h2⟩ := with_proxy_hosts_loop_of_eq_ok _ _ _ _ hl
@@ -730,7 +730,7 @@ theorem exists_with_base_url_eq_ok (base_url : url.Url) (lookup : Lookup)
   simp only [url.Url.host, bind_ok]
   cases hh : ExtModel.urlHost base_url with
   | none =>
-    simp [core.convert.IntoFrom.into, alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from,
+    simp [core.convert.IntoFrom.into, alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from,
       baseClasses, alloc.vec.Vec.deref, alloc.vec.Vec.new]
   | some host =>
     cases host with
@@ -740,17 +740,17 @@ theorem exists_with_base_url_eq_ok (base_url : url.Url) (lookup : Lookup)
       simp only [isLoopbackHost]
       by_cases hl : isLocalhostName d.val = true
       · simp only [hl, ↓reduceIte, lift, alloc.slice.Slice.into_vec, bind_ok,
-          core.convert.IntoFrom.into, alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from,
+          core.convert.IntoFrom.into, alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from,
           alloc.vec.Vec.deref, alloc.vec.Vec.new, alloc.vec.Vec.from_val, ok.injEq, baseClasses,
           exists_eq_left', Slice.from_val, and_true, true_and]
         rfl
       · simp only [hl, Bool.false_eq_true, ↓reduceIte, alloc.vec.Vec.new,
-          core.convert.IntoFrom.into, alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from,
+          core.convert.IntoFrom.into, alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from,
           alloc.vec.Vec.deref, alloc.vec.Vec.from_val, bind_ok, ok.injEq, baseClasses,
           exists_eq_left', Slice.from_val, and_self]
     | Ipv4 a | Ipv6 a =>
       simp only [of_eq, lift, alloc.slice.Slice.into_vec, bind_ok, core.convert.IntoFrom.into,
-        alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from, alloc.vec.Vec.deref,
+        alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from, alloc.vec.Vec.deref,
         alloc.vec.Vec.new, alloc.vec.Vec.from_val, ok.injEq, baseClasses, exists_eq_left',
         Slice.from_val, and_true, true_and]
       rfl
@@ -795,7 +795,8 @@ theorem ip_eq_socketIp (x : core.net.socket_addr.SocketAddr) :
 theorem exists_allowed_addresses_loop_eq_ok : ∀ (rs : List core.net.socket_addr.SocketAddr)
     (it : alloc.vec.into_iter.IntoIter core.net.socket_addr.SocketAddr)
     (_ : (show alloc.vec.Vec core.net.socket_addr.SocketAddr from it).val = rs)
-    (a : alloc.sync.Arc (Slice AddressClass)) (acc : alloc.vec.Vec core.net.socket_addr.SocketAddr)
+    (a : alloc.rcs.arc.Arc (Slice AddressClass))
+    (acc : alloc.vec.Vec core.net.socket_addr.SocketAddr)
     (_ : acc.val.length + rs.length ≤ Usize.max),
     ∃ v, MetadataAddressResolver.allowed_addresses_loop it a acc = ok v ∧
       v.val = acc.val ++ rs.filter (fun x => isAllowed (addressClass (socketIp x)) a.data.val)
@@ -824,7 +825,7 @@ theorem exists_allowed_addresses_loop_eq_ok : ∀ (rs : List core.net.socket_add
       subst h1 h2
       have hl' : acc.val.length + rs.length + 1 ≤ Usize.max := by omega
       simp only [bind_ok, uncurry, ip_eq_socketIp, of_eq,
-          alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, is_allowed_eq]
+          alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, is_allowed_eq]
       by_cases hal : isAllowed (addressClass (socketIp x)) a.data.val = true
       · rw [ite_eq_left hal, push_eq_ok acc x (by omega), bind_ok, bind_ok]
         dsimp only
@@ -856,14 +857,14 @@ theorem exists_allowing_private_addresses_eq_ok (self : MetadataAddressResolver)
       r.base_ip = self.base_ip ∧ r.unfiltered_hosts = self.unfiltered_hosts ∧
       r.lookup = self.lookup := by
   unfold MetadataAddressResolver.allowing_private_addresses
-  simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_addressClass,
+  simp only [alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_addressClass,
       to_vec_addressClass]
   by_cases hp : AddressClass.Private ∈ self.base_classes.data.val
   · simp [hp, withPrivate]
   · have hl := h_room.resolve_left hp
     simp only [hp, decide_false, Bool.false_eq_true, ↓reduceIte]
     rw [push_eq_ok ⟨self.base_classes.data⟩ _ hl, bind_ok]
-    simp only [core.convert.IntoFrom.into, alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from,
+    simp only [core.convert.IntoFrom.into, alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from,
       alloc.vec.Vec.deref, alloc.vec.Vec.from_val, bind_ok, ok.injEq, withPrivate, hp, ↓reduceIte,
       exists_eq_left', Slice.from_val, List.append_cancel_right_eq, and_self, and_true]
     rfl
@@ -874,7 +875,7 @@ theorem allowing_private_addresses_eq_fail (self : MetadataAddressResolver)
     MetadataAddressResolver.allowing_private_addresses self = fail .maximumSizeExceeded := by
   rw [not_or] at h
   unfold MetadataAddressResolver.allowing_private_addresses
-  simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_addressClass,
+  simp only [alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_addressClass,
       to_vec_addressClass, h.1,
     decide_false, Bool.false_eq_true, ↓reduceIte]
   rw [push_eq_fail ({ slice := self.base_classes.data } : alloc.vec.Vec AddressClass) _ h.2,
@@ -960,7 +961,7 @@ theorem allowing_private_addresses_eq_ok_self (s : MetadataAddressResolver)
     (h : AddressClass.Private ∈ s.base_classes.data.val) :
     MetadataAddressResolver.allowing_private_addresses s = ok s := by
   unfold MetadataAddressResolver.allowing_private_addresses
-  simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_addressClass, h,
+  simp only [alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_addressClass, h,
     decide_true, ↓reduceIte]
 
 end Proofs.Transport.MetadataResolver

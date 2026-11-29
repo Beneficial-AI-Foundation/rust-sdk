@@ -56,7 +56,7 @@ theorem core.net.ip_addr.Ipv4Addr.exists_octets (a : core.net.ip_addr.Ipv4Addr) 
 
 /-- **Spec theorem for `Ipv4Addr::octets`**: the four octets, most significant first.
 
-Model `core.net.ip_addr.Ipv4Addr.octets`. Rust: `self.octets` (`ip_addr.rs` lines 668–670).
+Model `core.net.ip_addr.Ipv4Addr.octets`. Rust: `self.octets` (`ip_addr.rs` lines 698–700).
 
 Used by: A02 (`octets[0]`, `octets[1]` for `0/8`, `100.64/10`, `198.18/15`). -/
 theorem core.net.ip_addr.Ipv4Addr.octets_spec (self : core.net.ip_addr.Ipv4Addr) :
@@ -69,7 +69,7 @@ theorem core.net.ip_addr.Ipv4Addr.octets_spec (self : core.net.ip_addr.Ipv4Addr)
 
 Model `core.net.ip_addr.Ipv4Addr.is_private`. Rust: `match self.octets() { [10, ..] => true,
 [172, b, ..] if b >= 16 && b <= 31 => true, [192, 168, ..] => true, _ => false }`
-(`ip_addr.rs` lines 781–788).
+(`ip_addr.rs` lines 812–819).
 
 Used by: A02. -/
 theorem core.net.ip_addr.Ipv4Addr.is_private_spec (self : core.net.ip_addr.Ipv4Addr)
@@ -91,7 +91,7 @@ theorem core.net.ip_addr.Ipv4Addr.is_private_spec (self : core.net.ip_addr.Ipv4A
 /-- **Spec theorem for `Ipv4Addr::is_loopback`**: `127.0.0.0/8`.
 
 Model `core.net.ip_addr.Ipv4Addr.is_loopback`. Rust: `self.octets()[0] == 127` (`ip_addr.rs`
-lines 750–752).
+lines 781–783).
 
 Used by: A02. -/
 theorem core.net.ip_addr.Ipv4Addr.is_loopback_spec (self : core.net.ip_addr.Ipv4Addr)
@@ -106,7 +106,7 @@ theorem core.net.ip_addr.Ipv4Addr.is_loopback_spec (self : core.net.ip_addr.Ipv4
 /-- **Spec theorem for `Ipv4Addr::is_link_local`**: `169.254.0.0/16` (RFC 3927).
 
 Model `core.net.ip_addr.Ipv4Addr.is_link_local`. Rust: `matches!(self.octets(), [169, 254,
-..])` (`ip_addr.rs` lines 809–811).
+..])` (`ip_addr.rs` lines 840–842).
 
 Used by: A02. -/
 theorem core.net.ip_addr.Ipv4Addr.is_link_local_spec (self : core.net.ip_addr.Ipv4Addr)
@@ -122,8 +122,8 @@ theorem core.net.ip_addr.Ipv4Addr.is_link_local_spec (self : core.net.ip_addr.Ip
 /-- **Spec theorem for `Ipv4Addr::is_broadcast`**: exactly `255.255.255.255`.
 
 Model `core.net.ip_addr.Ipv4Addr.is_broadcast`. Rust: `u32::from_be_bytes(self.octets()) ==
-u32::from_be_bytes(Self::BROADCAST.octets())` (`ip_addr.rs` lines 1032–1034), `BROADCAST =
-Ipv4Addr::new(255, 255, 255, 255)` (line 652); the big-endian value determines the octets.
+u32::from_be_bytes(Self::BROADCAST.octets())` (`ip_addr.rs` lines 1065–1067), `BROADCAST =
+Ipv4Addr::new(255, 255, 255, 255)` (line 682); the big-endian value determines the octets.
 
 Used by: A02. -/
 theorem core.net.ip_addr.Ipv4Addr.is_broadcast_spec (self : core.net.ip_addr.Ipv4Addr)
@@ -142,7 +142,7 @@ theorem core.net.ip_addr.Ipv4Addr.is_broadcast_spec (self : core.net.ip_addr.Ipv
 /-- **Spec theorem for `Ipv4Addr::is_unspecified`**: exactly `0.0.0.0`.
 
 Model `core.net.ip_addr.Ipv4Addr.is_unspecified`. Rust: `u32::from_be_bytes(self.octets) == 0`
-(`ip_addr.rs` lines 728–730); the big-endian value is `0` exactly when every octet is.
+(`ip_addr.rs` lines 759–761); the big-endian value is `0` exactly when every octet is.
 
 Used by: A02. -/
 theorem core.net.ip_addr.Ipv4Addr.is_unspecified_spec (self : core.net.ip_addr.Ipv4Addr)
@@ -157,7 +157,7 @@ theorem core.net.ip_addr.Ipv4Addr.is_unspecified_spec (self : core.net.ip_addr.I
 /-- **Spec theorem for `Ipv4Addr::is_multicast`**: `224.0.0.0/4` (first four bits `1110`).
 
 Model `core.net.ip_addr.Ipv4Addr.is_multicast`. Rust: `self.octets()[0] >= 224 &&
-self.octets()[0] <= 239` (`ip_addr.rs` lines 1010–1012), which is `o0.val / 16 = 14`.
+self.octets()[0] <= 239` (`ip_addr.rs` lines 1043–1045), which is `o0.val / 16 = 14`.
 
 Used by: A02. -/
 theorem core.net.ip_addr.Ipv4Addr.is_multicast_spec (self : core.net.ip_addr.Ipv4Addr)
@@ -174,7 +174,7 @@ theorem core.net.ip_addr.Ipv4Addr.is_multicast_spec (self : core.net.ip_addr.Ipv
 significant first; reading them back as a big-endian number gives `ip`.
 
 Model `core.net.ip_addr.Ipv4Addr.Insts.CoreConvertFromU32.from`. Rust: `Ipv4Addr::from_bits(ip)`
-(`ip_addr.rs` lines 1288–1290), `Ipv4Addr { octets: bits.to_be_bytes() }` (lines 608–610).
+(`ip_addr.rs` lines 1322–1324), `Ipv4Addr { octets: bits.to_be_bytes() }` (lines 638–640).
 
 Used by: A01 `embedded_ipv4` (through `from_u32_segments`). -/
 theorem core.net.ip_addr.Ipv4Addr.Insts.CoreConvertFromU32.from_spec (ip : U32) :
@@ -218,7 +218,7 @@ theorem core.net.ip_addr.Ipv4Addr.Insts.CoreConvertFromU32.from_u32_segments
 
 /-- Every `Ipv6Addr` has eight segments (the model's `Array U16 8#usize`; Rust stores 16
 octets, `core/src/net/ip_addr.rs` lines 168–170, and `segments` reads them as eight
-big-endian `u16`, lines 1495–1510: the stated change of representation of
+big-endian `u16`, lines 1529–1544: the stated change of representation of
 `core.net.ip_addr.Ipv6Addr`). -/
 theorem core.net.ip_addr.Ipv6Addr.exists_segments (a : core.net.ip_addr.Ipv6Addr) :
     ∃ s0 s1 s2 s3 s4 s5 s6 s7 : U16,
@@ -230,7 +230,7 @@ theorem core.net.ip_addr.Ipv6Addr.exists_segments (a : core.net.ip_addr.Ipv6Addr
 
 /-- **Spec theorem for `Ipv6Addr::segments`**: the eight segments, most significant first.
 
-Model `core.net.ip_addr.Ipv6Addr.segments`. Rust: lines 1495–1510 of `ip_addr.rs` (segment `i`
+Model `core.net.ip_addr.Ipv6Addr.segments`. Rust: lines 1529–1544 of `ip_addr.rs` (segment `i`
 is `u16::from_be` of octets `2i`, `2i + 1`), which the model stores.
 
 Used by: A01 (`let [a, b, c, d, e, f, g, h] = addr.segments()`), A03 (`segments[0]`,
@@ -243,8 +243,8 @@ theorem core.net.ip_addr.Ipv6Addr.segments_spec (self : core.net.ip_addr.Ipv6Add
 /-- **Spec theorem for `Ipv6Addr::is_unspecified`**: exactly `::` (every segment `0`).
 
 Model `core.net.ip_addr.Ipv6Addr.is_unspecified`. Rust: `u128::from_be_bytes(self.octets()) ==
-u128::from_be_bytes(Ipv6Addr::UNSPECIFIED.octets())` (`ip_addr.rs` lines 1558–1560),
-`UNSPECIFIED = Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 0)` (line 1479).
+u128::from_be_bytes(Ipv6Addr::UNSPECIFIED.octets())` (`ip_addr.rs` lines 1592–1594),
+`UNSPECIFIED = Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 0)` (line 1513).
 
 Used by: A01 (`::` is not IPv4-compatible), A03 (`::`). -/
 theorem core.net.ip_addr.Ipv6Addr.is_unspecified_spec (self : core.net.ip_addr.Ipv6Addr)
@@ -261,8 +261,8 @@ theorem core.net.ip_addr.Ipv6Addr.is_unspecified_spec (self : core.net.ip_addr.I
 /-- **Spec theorem for `Ipv6Addr::is_loopback`**: exactly `::1`.
 
 Model `core.net.ip_addr.Ipv6Addr.is_loopback`. Rust: `u128::from_be_bytes(self.octets()) ==
-u128::from_be_bytes(Ipv6Addr::LOCALHOST.octets())` (`ip_addr.rs` lines 1582–1584),
-`LOCALHOST = Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 1)` (line 1462).
+u128::from_be_bytes(Ipv6Addr::LOCALHOST.octets())` (`ip_addr.rs` lines 1616–1618),
+`LOCALHOST = Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 1)` (line 1496).
 
 Used by: A01 (`::1` is not IPv4-compatible), A03 (`::1`). -/
 theorem core.net.ip_addr.Ipv6Addr.is_loopback_spec (self : core.net.ip_addr.Ipv6Addr)
@@ -287,7 +287,7 @@ theorem core.net.ip_addr.Ipv6Addr.is_loopback_spec (self : core.net.ip_addr.Ipv6
 /-- **Spec theorem for `Ipv6Addr::is_multicast`**: `ff00::/8` (first eight bits all `1`).
 
 Model `core.net.ip_addr.Ipv6Addr.is_multicast`. Rust: `(self.segments()[0] & 0xff00) ==
-0xff00` (`ip_addr.rs` lines 1942–1944), which is `s0.val / 256 = 255`.
+0xff00` (`ip_addr.rs` lines 1980–1982), which is `s0.val / 256 = 255`.
 
 Used by: A03 (`ff00::/8`). -/
 theorem core.net.ip_addr.Ipv6Addr.is_multicast_spec (self : core.net.ip_addr.Ipv6Addr)

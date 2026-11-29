@@ -255,12 +255,12 @@ theorem MetadataAddressResolver.with_proxy_hosts_spec (self : MetadataAddressRes
   have hok : ∃ r, MetadataAddressResolver.with_proxy_hosts
       (core.iter.traits.collect.IntoIteratorVec String) self proxies = ok r := by
     unfold MetadataAddressResolver.with_proxy_hosts
-    simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, to_vec_string]
+    simp only [alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, to_vec_string]
     rw [into_iter_eq_mkIntoIter, bind_ok]
     obtain ⟨v, hv⟩ := exists_with_proxy_hosts_loop_eq_ok proxies.val proxies.property
       ⟨self.unfiltered_hosts.data⟩ (fun p hp => ⟨h_fits p hp, h_utf8 p hp⟩) h_len
     rw [hv, bind_ok]
-    simp [core.convert.IntoFrom.into, alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from]
+    simp [core.convert.IntoFrom.into, alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from]
   obtain ⟨r, hr⟩ := hok
   rw [hr, WP.spec_ok]
   exact fields_of_with_proxy_hosts_eq_ok self r proxies hr
@@ -366,7 +366,7 @@ theorem MetadataAddressResolver.allows_url_spec (self : MetadataAddressResolver)
     by_cases hb : self.base_ip = some ip
     · simp [hb]
     · simp only [hb, decide_false, Bool.false_eq_true, ↓reduceIte, Bool.false_or, of_eq, bind_ok,
-        alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, is_allowed_eq, WP.spec_ok]
+        alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, is_allowed_eq, WP.spec_ok]
 
 /-! ## N08 `is_allowed` (upstream lines 180–186) -/
 
@@ -402,7 +402,7 @@ theorem MetadataAddressResolver.allowed_addresses_spec (self : MetadataAddressRe
         allowedAddresses self.unfiltered_hosts.data.val self.base_classes.data.val host
           resolved.val ⦄ := by
   unfold MetadataAddressResolver.allowed_addresses allowedAddresses
-  simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_string]
+  simp only [alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_string]
   by_cases hm : host ∈ self.unfiltered_hosts.data.val
   · simp [hm]
   · simp only [hm, decide_false, Bool.false_eq_true, ↓reduceIte]
@@ -1151,7 +1151,7 @@ theorem MetadataAddressResolver.allowed_addresses_eq_ok_some_of_new_eq_ok_of_mem
     MetadataAddressResolver.allowed_addresses r host resolved = ok (some resolved) := by
   have hm := (mem_unfiltered_hosts_iff_of_new_eq_ok base_url r h host).2 h_proxy
   unfold MetadataAddressResolver.allowed_addresses
-  simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_string]
+  simp only [alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok, contains_string]
   simp [hm]
 
 /-! ### Normalization (N11) -/

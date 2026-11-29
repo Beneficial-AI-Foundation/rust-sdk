@@ -50,7 +50,7 @@ theorem numeric_string_value_spec (self : model.NumberOrString) :
     obtain ⟨r, hr, hp⟩ := Proofs.External.WP.exists_ok_of_spec
       (I64.Insts.CoreStrTraitsFromStrParseIntError.from_str_eq_parseI64 a.data)
     obtain ⟨d, hd, hdv⟩ := Proofs.External.WP.exists_ok_of_spec
-      (alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref_spec alloc.alloc.Global a)
+      (alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref_spec alloc.alloc.Global a)
     obtain ⟨o, ho, hov⟩ := Proofs.External.WP.exists_ok_of_spec (core.result.Result.ok_spec r)
     simp only [numeric_string_value, hd, hdv, core.str.Str.parse_eq,
       numericValue, ← hp, bind_ok, hr, ho, hov, WP.spec_ok]
@@ -111,8 +111,8 @@ theorem matches_response_id_spec (self response_id : model.NumberOrString) :
     simp only [matches_response_id, Insts.CoreCmpPartialEqNumberOrString.eq, read_discriminant,
       ↓reduceIte, String.injEq, reduceCtorEq, false_and, exists_const, or_false]
     obtain ⟨c, hc, hcv⟩ := Proofs.External.WP.exists_ok_of_spec
-      (alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec alloc.alloc.Global a b)
-    rw [alloc.sync.Arc.data_val_inj] at hcv
+      (alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec alloc.alloc.Global a b)
+    rw [alloc.rcs.arc.Arc.data_val_inj] at hcv
     simp only [hc, bind_ok]
     cases c <;> simpa only [Bool.false_eq_true, ↓reduceIte, true_iff, false_iff, WP.spec_ok]
       using hcv

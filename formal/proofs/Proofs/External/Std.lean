@@ -21,13 +21,13 @@ are defined in the Aeneas library, no longer by a project model (lead decision N
 decision 2026-11-24): the arity of `alloc.vec.Vec.is_empty_spec` (no allocator argument); the
 `Borrow` rename (`Aeneas.Std.core.borrow.Borrow`) in `std.collections.hash.map.HashMap.get_eq`,
 `get_string_spec` and the helper `Proofs.External.HashMap.find_string`; and `Slice.from` instead
-of the anonymous constructor in `alloc.string.String.Insts.CoreHashHash.hash_eq`. `RangeInclusive::contains` follows
-`nightly-2026-09-17` since that upgrade: an exhausted range contains nothing (exhausted branch
-`item < start`; human decision 2026-11-24). Each covers success and, where the model can fail, the failure. Names follow
-the style guide: the full generated name of the external with `_spec`; equation lemmas for
-functions that take a trait instance whose behaviour is not fixed (`map_err`, `clone`, ...), and
-for `ok_or` and `is_err` (`ok_or_eq`, `is_err_eq`, from their spec theorems, for rewriting inside
-a `do` block).
+of the anonymous constructor in `alloc.string.String.Insts.CoreHashHash.hash_eq`.
+`RangeInclusive::contains` follows `nightly-2026-09-17` since that upgrade (unchanged in
+`nightly-2026-11-25`): an exhausted range contains nothing (exhausted branch `item < start`; human
+decision 2026-11-24). Each covers success and, where the model can fail, the failure. Names follow
+the style guide: the full generated name of the external with `_spec`; equation lemmas for functions
+that take a trait instance whose behaviour is not fixed (`map_err`, `clone`, ...), and for `ok_or`
+and `is_err` (`ok_or_eq`, `is_err_eq`, from their spec theorems, for rewriting inside a `do` block).
 
 Section "Phase 2: slices and ranges" proves the signed-off laws of plan steps S26/S27 for
 `slice::first`, `<[T; N] as SlicePattern>::as_slice`, `[T] == [U; N]`, `slice::strip_suffix`
@@ -897,9 +897,9 @@ theorem core.slice.Slice.strip_suffix_u8_single_spec (self : Slice U8) (c : U8) 
 /-- **Spec theorem for `RangeInclusive<u8>::contains`** at the instances of the translation
 (`core.cmp.PartialOrdU8`): `start ≤ item ≤ end` for a range that is not exhausted,
 `start ≤ item < start` (so never) for an exhausted one; never fails. `contains`
-(`core/src/ops/range.rs` lines 539–545) calls `RangeBounds::contains`, `start_bound <= item &&
-item <= / < end_bound` (lines 886–900), with bounds `Included(start)` and `Included(end)`, or
-`Excluded(start)` when `exhausted` (lines 1142–1157). -/
+(`core/src/ops/range.rs` lines 538–544) calls `RangeBounds::contains`, `start_bound <= item &&
+item <= / < end_bound` (lines 885–899), with bounds `Included(start)` and `Included(end)`, or
+`Excluded(start)` when `exhausted` (lines 1071–1086). -/
 @[step]
 theorem core.ops.range.RangeInclusive.contains_u8_spec
     (self : core.ops.range.RangeInclusive U8) (item : U8) :
@@ -929,8 +929,8 @@ theorem core.ops.range.RangeInclusive.new_contains_u8_spec (a b item : U8) :
 fails or diverges that propagates, if it is `false` the result is `false` without a second
 call, and if it is `true` the result is `item < start` (exhausted) or `item <= end` (not
 exhausted), including its failure. Rust: `RangeBounds::contains` (`core/src/ops/range.rs`
-lines 886–900, `&&` short-circuits) with `end_bound` = `Excluded(&self.start)` if `exhausted`,
-else `Included(&self.end)` (lines 1142–1157). -/
+lines 885–899, `&&` short-circuits) with `end_bound` = `Excluded(&self.start)` if `exhausted`,
+else `Included(&self.end)` (lines 1071–1086). -/
 theorem core.ops.range.RangeInclusive.contains_eq_match_le {Idx : Type} {U : Type}
     (cmpPartialOrdInst : core.cmp.PartialOrd Idx Idx)
     (cmpPartialOrdInst1 : core.cmp.PartialOrd Idx U)

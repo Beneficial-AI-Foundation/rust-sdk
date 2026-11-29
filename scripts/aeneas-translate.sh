@@ -666,18 +666,18 @@ if [[ "$MODE" == full ]]; then
   RUST_CHANNEL="$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$BUNDLE/rust-toolchain")"
   CHANNEL_FROM="bundle channel"
 else
-  RUST_CHANNEL="${RUSTUP_TOOLCHAIN:-nightly-2026-09-17}"
+  RUST_CHANNEL="${RUSTUP_TOOLCHAIN:-nightly-2026-11-25}"
   CHANNEL_FROM="RUSTUP_TOOLCHAIN"
 fi
 export RUSTUP_TOOLCHAIN="$RUST_CHANNEL"
 # The toolchain actually selected (RUSTUP_HOME may point at any rustup home): the `rustc` on
 # PATH, which cargo runs and whose sysroot provides the librustc_driver that charon-driver
 # loads, must report the pinned nightly; Charon must have been built for the same channel.
-# RUSTC_VV_PINNED is the `rustc -vV` of nightly-2026-09-17 (commit date 2026-09-16); it
+# RUSTC_VV_PINNED is the `rustc -vV` of nightly-2026-11-25 (commit date 2026-11-24); it
 # changes with the Aeneas rev ("Pinned toolchain").
-[[ "$RUST_CHANNEL" == "nightly-2026-09-17" ]] \
-  || die "$CHANNEL_FROM $RUST_CHANNEL, but RUSTC_VV_PINNED is for nightly-2026-09-17 (update it with the Aeneas rev)"
-RUSTC_VV_PINNED="commit-hash: 923c95cdf5ba65cea505aa2ea829f578e1506ed8 commit-date: 2026-09-16 release: 1.100.0-nightly"
+[[ "$RUST_CHANNEL" == "nightly-2026-11-25" ]] \
+  || die "$CHANNEL_FROM $RUST_CHANNEL, but RUSTC_VV_PINNED is for nightly-2026-11-25 (update it with the Aeneas rev)"
+RUSTC_VV_PINNED="commit-hash: 739adecd444342128b4ef32cbbd8352856cb1651 commit-date: 2026-11-24 release: 1.102.0-nightly"
 command -v rustc >/dev/null 2>&1 || die "rustc not found"
 rustc_vv="$(rustc -vV)" || die "rustc -vV failed for toolchain $RUST_CHANNEL${RUSTUP_HOME:+ (RUSTUP_HOME=$RUSTUP_HOME)}"
 got_vv="$(awk -F': ' '$1 == "release" || $1 == "commit-hash" || $1 == "commit-date" { printf "%s%s: %s", (n++ ? " " : ""), $1, $2 }' <<<"$rustc_vv")"
@@ -868,7 +868,7 @@ set -e
 [[ "$(jq -r '.has_errors' "$LLBC_FILE")" == "false" ]] || die "charon reported errors in $LLBC_FILE"
 # The build script ran for the target and printed nothing (no cfg, flag or env directive).
 # Old cargo layout: build/rmcp-<hash>/output; the build-dir layout of cargo 1.100
-# (nightly-2026-09-17): build/rmcp/<hash>/run/stdout.
+# (since nightly-2026-09-17): build/rmcp/<hash>/run/stdout.
 outs=()
 while IFS= read -r f; do outs+=("$f"); done \
   < <(find "$CARGO_TARGET_DIR/$TARGET_TRIPLE" \( -path '*/build/rmcp-*/output' -o -path '*/build/rmcp/*/run/stdout' \) -type f 2>/dev/null | sort)

@@ -286,14 +286,14 @@ def isAllowedMetadataUrl (base target : url.Url) (allowPrivate : Bool) : Bool :=
 /-! ## Resource metadata URLs (A07) -/
 
 /-- **A Unicode `White_Space` character** (`char::is_whitespace`, `core/src/char/methods.rs`
-lines 1088–1094, Unicode 17.0.0 `PropList.txt`): U+0009–U+000D, U+0020, U+0085, U+00A0, U+1680,
+lines 1086–1092, Unicode 18.0.0 `PropList.txt`): U+0009–U+000D, U+0020, U+0085, U+00A0, U+1680,
 U+2000–U+200A, U+2028, U+2029, U+202F, U+205F, U+3000. -/
 def isUnicodeWhitespace (c : Char) : Bool :=
   decide (c.toNat ∈ [0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000, 0x2001,
     0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A, 0x2028, 0x2029,
     0x202F, 0x205F, 0x3000])
 
-/-- **`str::trim`** on a string (`core/src/str/mod.rs` lines 2186–2188): without its leading and
+/-- **`str::trim`** on a string (`core/src/str/mod.rs` lines 2206–2208): without its leading and
 trailing `White_Space` characters (`isUnicodeWhitespace`). The trusted model
 `ExtModel.trimWhitespace` computes it on the UTF-8 bytes (law `trimWhitespace_utf8Bytes` of
 `Proofs.External.Auth`). -/

@@ -86,11 +86,11 @@ panics, with the exceptions stated in its docstring. Two conventions apply throu
 
 * **Memory.** Allocation failure (out of memory) is not modelled (plan Section 4: unlimited
   memory is not established). A `String` that would grow beyond `isize::MAX` bytes is a
-  deterministic Rust panic ("capacity overflow": `RawVec::grow_amortized`, lines 516–547 of
-  `alloc/src/raw_vec/mod.rs`, through `finish_grow`, lines 557–580, and
-  `RawVec::try_allocate_in`, lines 458–496, compute the layout with `layout_array`, lines
-  929–935, which returns `CapacityOverflow` for a layout larger than `isize::MAX`; `handle_error`,
-  lines 920–925, turns it into the panic) and is modelled as `fail panic`
+  deterministic Rust panic ("capacity overflow": `RawVec::grow_amortized`, lines 524–555 of
+  `alloc/src/raw_vec/mod.rs`, through `finish_grow`, lines 565–588, and
+  `RawVec::try_allocate_in`, lines 466–504, compute the layout with `layout_array`, lines
+  935–941, which returns `CapacityOverflow` for a layout larger than `isize::MAX`; `handle_error`,
+  lines 926–931, turns it into the panic) and is modelled as `fail panic`
   (`ExtModel.growString`). A panic that depends on the capacity history (amortized doubling
   past `isize::MAX` while the length still fits) is not modelled, so `ok` from a `String`
   model means "returns, or aborts or panics for memory reasons".
@@ -106,14 +106,26 @@ panics, with the exceptions stated in its docstring. Two conventions apply throu
   paging), and plan Section 4 does not model memory limits. The only behaviour this convention
   hides is the SHA-256 length overflow of the HMAC functions (section HMAC).
 
-Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-09-17`
-(Aeneas upgrade, 2026-11-24: every cited `rust-src` range was compared with `nightly-2026-06-01`
-and renumbered. Behaviour is unchanged except for `core.ops.range.RangeInclusive.contains`
-(`RangeBounds::end_bound` of an exhausted `RangeInclusive` is now `Excluded(start)`; changed in
-the Aeneas upgrade, human decision 2026-11-24; model reviewed 2026-11-24, re-signed 2026-11-24). Textual changes without a
-change of behaviour: `RawVec::finish_grow` uses `map_err` instead of a `match`,
-`SlicePartialEq::equal_same_length` a `for` instead of a `while` loop, `i64::from_ascii_radix`
-is now `from_ascii_bytes_radix_impl` (same body, renamed panic helper), and comments);
+Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
+(Aeneas upgrade to `nightly-2026.11.28-b434e6e`, 2026-11-29, human decision AU2: every cited
+`rust-src` range was compared with `nightly-2026-09-17` and renumbered; no change of behaviour.
+Textual changes: `Arc` moved from `alloc/src/sync.rs` to `alloc/src/rcs/arc.rs`, and
+`From<Vec<T>> for Arc<[T]>` bounds its allocator by `AllocatorNightly`; the loop of
+`from_ascii_bytes_radix_impl` for short inputs uses `wrapping_mul` and `wrapping_add` or
+`wrapping_sub` instead of plain arithmetic, which cannot overflow there (`can_not_overflow`);
+`SlicePartialEq::equal_same_length` is a `while` loop again; `RawVec::try_allocate_in` no longer
+wraps the pointer in `Unique`; the `Pattern` impls carry the safety qualifier the trait now
+requires, `Ord` and `PartialOrd` of `str` are `const impl`; `core` follows Unicode 18.0.0 with the
+same `White_Space` table; allocator attributes and comments. Record:
+`formal/trusted/evidence/README.md`, "Citation re-check of the Aeneas upgrade of 2026-11-29". Until
+then `nightly-2026-09-17`; Aeneas upgrade, 2026-11-24: every cited `rust-src` range was compared
+with `nightly-2026-06-01` and renumbered. Behaviour was unchanged except for
+`core.ops.range.RangeInclusive.contains` (`RangeBounds::end_bound` of an exhausted `RangeInclusive`
+is now `Excluded(start)`; changed in the Aeneas upgrade, human decision 2026-11-24; model reviewed
+2026-11-24, re-signed 2026-11-24). Textual changes without a change of behaviour then:
+`RawVec::finish_grow` uses `map_err` instead of a `match`, `SlicePartialEq::equal_same_length` a
+`for` instead of a `while` loop, `i64::from_ascii_radix` became `from_ascii_bytes_radix_impl` (same
+body, renamed panic helper), and comments);
 `/cargo/registry/…` is the crate at the version in the path. `scripts/aeneas-translate.sh`
 pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.2`, `base64 0.23.1`,
 `digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.154` (plan Section 4) and, since
@@ -407,11 +419,11 @@ def core.result.Result.is_err {T : Type} {E : Type} (self : core.result.Result T
   | core.result.Result.Err _ => ok true
 
 /-- [core::slice::{impl core::default::Default for &'_0 [T]}::default]:
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 5655:4-5655:24
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 5698:4-5698:24
     Name pattern: [core::slice::{core::default::Default<&'0 [@T]>}::default]
     Visibility: public
 
-**Model:** the empty slice (`&[]`, lines 5655–5657). -/
+**Model:** the empty slice (`&[]`, lines 5698–5700). -/
 @[rust_fun "core::slice::{core::default::Default<&'0 [@T]>}::default"]
 def Shared0Slice.Insts.CoreDefaultDefault.default (T : Type) : Result (Slice T) :=
   ok (Slice.new T)
@@ -427,11 +439,11 @@ def core.str.Str.len (self : Str) : Result Std.Usize :=
   ok (Slice.len (self : Slice Std.U8))
 
 /-- [core::str::{str}::as_bytes]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 514:4-514:41
+    Source: '/rustc/library/core/src/str/mod.rs', lines 515:4-515:41
     Name pattern: [core::str::{str}::as_bytes]
     Visibility: public
 
-**Model:** the same bytes (a `transmute` of `&str` to `&[u8]`, lines 514–517), for every
+**Model:** the same bytes (a `transmute` of `&str` to `&[u8]`, lines 515–518), for every
 `Str`. -/
 @[rust_fun "core::str::{str}::as_bytes"]
 def core.str.Str.as_bytes (self : Str) : Result (Slice Std.U8) :=
@@ -555,11 +567,11 @@ def std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_has
   ok { k0 := self.k0, k1 := self.k1, written := [] }
 
 /-- [alloc::string::{impl core::cmp::PartialEq<alloc::string::String> for alloc::string::String}::eq]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:9-350:18
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:9-354:18
     Name pattern: [alloc::string::{core::cmp::PartialEq<alloc::string::String, alloc::string::String>}::eq]
     Visibility: public
 
-**Model:** equality (derived `PartialEq` of `String { vec: Vec<u8> }`, line 350: byte
+**Model:** equality (derived `PartialEq` of `String { vec: Vec<u8> }`, line 354: byte
 equality, which is equality of the strings). -/
 @[rust_fun
   "alloc::string::{core::cmp::PartialEq<alloc::string::String, alloc::string::String>}::eq"]
@@ -568,7 +580,7 @@ def alloc.string.String.Insts.CoreCmpPartialEqString.eq (self : String) (other :
   ok (decide (self = other))
 
 /-- [alloc::string::{impl core::cmp::Eq for alloc::string::String}::assert_fields_are_eq]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:32-350:34
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:32-354:34
     Name pattern: [alloc::string::{core::cmp::Eq<alloc::string::String>}::assert_fields_are_eq]
     Visibility: public
 
@@ -579,12 +591,12 @@ def alloc.string.String.Insts.CoreCmpEq.assert_fields_are_eq (_self : String) : 
   ok ()
 
 /-- [alloc::string::{alloc::string::String}::with_capacity]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 493:4-493:51
+    Source: '/rustc/library/alloc/src/string.rs', lines 497:4-497:51
     Name pattern: [alloc::string::{alloc::string::String}::with_capacity]
     Visibility: public
 
 **Model:** the empty string; `fail panic` if `capacity > isize::MAX`
-(`String { vec: Vec::with_capacity(capacity) }`, lines 493–495; `RawVec::try_allocate_in`
+(`String { vec: Vec::with_capacity(capacity) }`, lines 497–499; `RawVec::try_allocate_in`
 rejects the layout and `handle_error` panics with "capacity overflow"). Capacity is not part of
 the value model. -/
 @[rust_fun "alloc::string::{alloc::string::String}::with_capacity"]
@@ -592,12 +604,12 @@ def alloc.string.String.with_capacity (capacity : Std.Usize) : Result String :=
   if capacity.val ≤ ExtModel.maxStringBytes then ok "" else fail panic
 
 /-- [alloc::string::{alloc::string::String}::from_utf8]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 569:4-569:67
+    Source: '/rustc/library/alloc/src/string.rs', lines 573:4-573:67
     Name pattern: [alloc::string::{alloc::string::String}::from_utf8]
     Visibility: public
 
 **Model:** `Ok s` if the bytes are the UTF-8 encoding of a string `s`, otherwise
-`Err { bytes := vec }` (lines 569–574: `str::from_utf8(&vec)` decides; see
+`Err { bytes := vec }` (lines 573–578: `str::from_utf8(&vec)` decides; see
 `ExtModel.strOfBytes?`). -/
 @[rust_fun "alloc::string::{alloc::string::String}::from_utf8"]
 def alloc.string.String.from_utf8 (vec : alloc.vec.Vec Std.U8) :
@@ -607,12 +619,12 @@ def alloc.string.String.from_utf8 (vec : alloc.vec.Vec Std.U8) :
   | none => ok (core.result.Result.Err { bytes := vec })
 
 /-- [alloc::string::{alloc::string::String}::push_str]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 1122:4-1122:44
+    Source: '/rustc/library/alloc/src/string.rs', lines 1130:4-1130:44
     Name pattern: [alloc::string::{alloc::string::String}::push_str]
     Visibility: public
 
 **Model:** appends the string whose UTF-8 bytes are `string`
-(`self.vec.extend_from_slice(string.as_bytes())`, lines 1122–1124), subject to the `String`
+(`self.vec.extend_from_slice(string.as_bytes())`, lines 1130–1132), subject to the `String`
 length limit (`ExtModel.growString`). `fail undef` if `string` is not UTF-8, which no Rust
 `&str` is. -/
 @[rust_fun "alloc::string::{alloc::string::String}::push_str"]
@@ -622,11 +634,11 @@ def alloc.string.String.push_str (self : String) (string : Str) : Result String 
   | none => fail undef
 
 /-- [alloc::string::{alloc::string::String}::push]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 1451:4-1451:36
+    Source: '/rustc/library/alloc/src/string.rs', lines 1460:4-1460:36
     Name pattern: [alloc::string::{alloc::string::String}::push]
     Visibility: public
 
-**Model:** appends the character (its UTF-8 encoding, lines 1451–1461), subject to the
+**Model:** appends the character (its UTF-8 encoding, lines 1460–1470), subject to the
 `String` length limit (`ExtModel.growString`). A Lean `Char` is a Unicode scalar value, as a
 Rust `char` is. -/
 @[rust_fun "alloc::string::{alloc::string::String}::push"]
@@ -634,11 +646,11 @@ def alloc.string.String.push (self : String) (ch : Char) : Result String :=
   ExtModel.growString (self.push ch)
 
 /-- [alloc::string::{alloc::string::String}::as_bytes]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 1480:4-1480:41
+    Source: '/rustc/library/alloc/src/string.rs', lines 1489:4-1489:41
     Name pattern: [alloc::string::{alloc::string::String}::as_bytes]
     Visibility: public
 
-**Model:** the UTF-8 bytes (`self.vec.as_slice()`, lines 1480–1482). A Rust `String` has at
+**Model:** the UTF-8 bytes (`self.vec.as_slice()`, lines 1489–1491). A Rust `String` has at
 most `isize::MAX` bytes, so the bytes always fit in a slice; a Lean `String` longer than
 `Usize.max` bytes, which no Rust `String` is, gives `fail maximumSizeExceeded`. -/
 @[rust_fun "alloc::string::{alloc::string::String}::as_bytes"]
@@ -647,22 +659,22 @@ def alloc.string.String.as_bytes (self : String) : Result (Slice Std.U8) :=
   else fail maximumSizeExceeded
 
 /-- [alloc::string::{impl core::clone::Clone for alloc::string::String}::clone]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2425:4-2425:27
+    Source: '/rustc/library/alloc/src/string.rs', lines 2433:4-2433:27
     Name pattern: [alloc::string::{core::clone::Clone<alloc::string::String>}::clone]
     Visibility: public
 
-**Model:** the same string (`String { vec: self.vec.clone() }`, lines 2425–2427). -/
+**Model:** the same string (`String { vec: self.vec.clone() }`, lines 2433–2435). -/
 @[rust_fun "alloc::string::{core::clone::Clone<alloc::string::String>}::clone"]
 def alloc.string.String.Insts.CoreCloneClone.clone (self : String) : Result String :=
   ok self
 
 /-- [alloc::string::{impl core::hash::Hash for alloc::string::String}::hash]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2801:4-2801:51
+    Source: '/rustc/library/alloc/src/string.rs', lines 2851:4-2851:51
     Name pattern: [alloc::string::{core::hash::Hash<alloc::string::String>}::hash]
     Visibility: public
 
 **Model:** writes the UTF-8 bytes, then the byte `0xff`, through the hasher instance
-(`(**self).hash(hasher)`, lines 2801–2803; `impl Hash for str` calls `state.write_str(self)`,
+(`(**self).hash(hasher)`, lines 2851–2853; `impl Hash for str` calls `state.write_str(self)`,
 `core/src/hash/mod.rs` lines 863–867, whose default is `self.write(s.as_bytes());
 self.write_u8(0xff)`, lines 550–553). For `DefaultHasher` the same bytes are written:
 `DefaultHasher::write_str` forwards to `SipHasher13::write_str` (`std/src/hash/random.rs`
@@ -773,11 +785,11 @@ Plan steps S26/S27 replaced the 26 placeholders of plan step S21 by the models o
 following sections (plan Section 18). -/
 
 /-- [core::str::traits::{impl core::cmp::PartialEq<str> for str}::eq]:
-    Source: '/rustc/library/core/src/str/traits.rs', lines 29:4-29:37
+    Source: '/rustc/library/core/src/str/traits.rs', lines 30:4-30:37
     Name pattern: [core::str::traits::{core::cmp::PartialEq<str, str>}::eq]
     Visibility: public
 
-**Model:** byte-list equality (`self.as_bytes() == other.as_bytes()`, lines 29–31; slice
+**Model:** byte-list equality (`self.as_bytes() == other.as_bytes()`, lines 30–32; slice
 equality of `u8`: equal lengths and equal bytes, `core/src/slice/cmp.rs` lines 14–29), for every
 `Str`. -/
 @[rust_fun "core::str::traits::{core::cmp::PartialEq<str, str>}::eq"]
@@ -785,12 +797,12 @@ def Str.Insts.CoreCmpPartialEqStr.eq (self : Str) (other : Str) : Result Bool :=
   ok (decide (self.val = other.val))
 
 /-- [alloc::string::{impl core::ops::deref::Deref<str> for alloc::string::String}::deref]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2896:4-2896:27
+    Source: '/rustc/library/alloc/src/string.rs', lines 2946:4-2946:27
     Name pattern: [alloc::string::{core::ops::deref::Deref<alloc::string::String, str>}::deref]
     Visibility: public
 
 **Model:** the UTF-8 bytes of the string, the identity on bytes (`self.as_str()`, lines
-2835–2837; `String::as_str` is `str::from_utf8_unchecked(self.vec.as_slice())`), defined as the
+2946–2948; `String::as_str` is `str::from_utf8_unchecked(self.vec.as_slice())`), defined as the
 model of `String::as_bytes`, which returns the same bytes: `fail maximumSizeExceeded` only for a
 Lean `String` longer than `Usize.max` bytes, which no Rust `String` is. -/
 @[rust_fun
@@ -798,37 +810,37 @@ Lean `String` longer than `Usize.max` bytes, which no Rust `String` is. -/
 def alloc.string.String.Insts.CoreOpsDerefDerefStr.deref (self : String) : Result Str :=
   alloc.string.String.as_bytes self
 
-/-- [alloc::sync::{impl core::ops::deref::Deref<T> for alloc::sync::Arc<T>}::deref]:
-    Source: '/rustc/library/alloc/src/sync.rs', lines 2570:4-2570:25
-    Name pattern: [alloc::sync::{core::ops::deref::Deref<alloc::sync::Arc<@T>, @T>}::deref]
+/-- [alloc::rcs::arc::{impl core::ops::deref::Deref<T> for alloc::rcs::arc::Arc<T>}::deref]:
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 2563:4-2563:25
+    Name pattern: [alloc::rcs::arc::{core::ops::deref::Deref<alloc::rcs::arc::Arc<@T>, @T>}::deref]
     Visibility: public
 
-**Model:** the shared value, a projection (`&self.inner().data`, lines 2570–2572). The
+**Model:** the shared value, a projection (`&self.inner().data`, lines 2563–2565). The
 allocator parameter `A` is not used. -/
 @[rust_fun
-  "alloc::sync::{core::ops::deref::Deref<alloc::sync::Arc<@T>, @T>}::deref"]
-def alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref {T : Type} (_A : Type)
-    (self : alloc.sync.Arc T) : Result T :=
+  "alloc::rcs::arc::{core::ops::deref::Deref<alloc::rcs::arc::Arc<@T>, @T>}::deref"]
+def alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref {T : Type} (_A : Type)
+    (self : alloc.rcs.arc.Arc T) : Result T :=
   ok self.data
 
-/-- [alloc::sync::{impl core::cmp::PartialEq<alloc::sync::Arc<T>> for alloc::sync::Arc<T>}::eq]:
-    Source: '/rustc/library/alloc/src/sync.rs', lines 3745:4-3745:43
-    Name pattern: [alloc::sync::{core::cmp::PartialEq<alloc::sync::Arc<@T>, alloc::sync::Arc<@T>>}::eq]
+/-- [alloc::rcs::arc::{impl core::cmp::PartialEq<alloc::rcs::arc::Arc<T>> for alloc::rcs::arc::Arc<T>}::eq]:
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 3744:4-3744:43
+    Name pattern: [alloc::rcs::arc::{core::cmp::PartialEq<alloc::rcs::arc::Arc<@T>, alloc::rcs::arc::Arc<@T>>}::eq]
     Visibility: public
 
 **Model:** value equality, through the instance of `T` (its failure propagates): `**self ==
-**other`, the generic `ArcEqIdent::eq` (lines 3745–3747, 3694–3698).
+**other`, the generic `ArcEqIdent::eq` (lines 3744–3746, 3693–3697).
 Stated exception: for `T: Eq` Rust specializes to `ptr::eq(self, other) || **self == **other`
-(lines 3713–3717). The model has no pointers, so it always compares the values. The two agree
+(lines 3712–3716). The model has no pointers, so it always compares the values. The two agree
 whenever the equality of `T` is reflexive and does not fail; `Eq` asks for reflexivity
-(`core/src/cmp.rs` lines 295–304; `MarkerEq`, `alloc/src/rc.rs` lines 2727–2729), not for the
-absence of failure. The only instance in the translation, `T = str`, is byte equality, which has
-both. -/
+(`core/src/cmp.rs` lines 295–304; `MarkerEq`, `alloc/src/rcs/rc.rs` lines 2784–2786), not for
+the absence of failure. The only instance in the translation, `T = str`, is byte equality, which
+has both. -/
 @[rust_fun
-  "alloc::sync::{core::cmp::PartialEq<alloc::sync::Arc<@T>, alloc::sync::Arc<@T>>}::eq"]
-def alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq {T : Type} (_A : Type)
-    (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : alloc.sync.Arc T)
-    (other : alloc.sync.Arc T) : Result Bool :=
+  "alloc::rcs::arc::{core::cmp::PartialEq<alloc::rcs::arc::Arc<@T>, alloc::rcs::arc::Arc<@T>>}::eq"]
+def alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq {T : Type} (_A : Type)
+    (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : alloc.rcs.arc.Arc T)
+    (other : alloc.rcs.arc.Arc T) : Result Bool :=
   corecmpPartialEqInst.eq self.data other.data
 
 /-! ## Phase 2: `Option`, `Result`, slices and ranges -/
@@ -894,10 +906,10 @@ def core.slice.Slice.first {T : Type} (self : Slice T) : Result (Option T) :=
   | [] => ok none
 
 /-- Slice equality for slices of equal length (`SlicePartialEq::equal_same_length`,
-`core/src/slice/cmp.rs` lines 125–137): compares the elements left to right with `ne` of the
+`core/src/slice/cmp.rs` lines 117–132): compares the elements left to right with `ne` of the
 instance (`*lhs.add(idx) != *rhs.add(idx)`) and returns `false` at the first pair for which `ne`
 holds, `true` at the end; a failure of `ne` propagates. Rust specializes the loop to a byte
-comparison for `BytewiseEq` types (lines 143–157; such as `u8`, `u16`), whose `ne` is the
+comparison for `BytewiseEq` types (lines 138–152; such as `u8`, `u16`), whose `ne` is the
 negation of byte equality and does not fail, so the result is the same. On lists of different
 lengths it compares the common prefix; the callers below check the lengths first. -/
 def ExtModel.sliceEqSameLength {T U : Type} (inst : core.cmp.PartialEq T U) :
@@ -914,11 +926,11 @@ def ExtModel.sliceEq {T U : Type} (inst : core.cmp.PartialEq T U) (l : List T) (
   if l.length = r.length then ExtModel.sliceEqSameLength inst l r else ok false
 
 /-- [core::slice::{[T]}::strip_suffix]:
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 2731:4-2733:21
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 2749:4-2751:21
     Name pattern: [core::slice::{[@T]}::strip_suffix]
     Visibility: public
 
-**Model:** the Rust body transcribed (lines 2731–2745): take the suffix as a slice through the
+**Model:** the Rust body transcribed (lines 2749–2763): take the suffix as a slice through the
 `SlicePattern` instance; if `n = suffix.len() ≤ len = self.len()`, split `self` at `len - n`
 (`core.slice.Slice.split_at` of the Aeneas library) and return `Some head` if the tail equals
 the suffix (`ExtModel.sliceEq`, i.e. `tail == suffix`); otherwise `None`. Failures of
@@ -944,7 +956,7 @@ def core.slice.Slice.strip_suffix {T : Type} {P : Type}
     Visibility: public
 
 **Model:** `false` unless the slice has length `N` (`self.as_array::<N>()` is `None`,
-`core/src/slice/mod.rs` lines 855–865); otherwise array equality `[T; N] == [U; N]`
+`core/src/slice/mod.rs` lines 875–885); otherwise array equality `[T; N] == [U; N]`
 (lines 48–53, then lines 10–12 and `SpecArrayEq::spec_eq`, lines 143–145: `a[..] == b[..]`),
 which is slice equality of two slices of length `N` (`ExtModel.sliceEqSameLength`). The
 `BytewiseEq` specialization of `spec_eq` (lines 152–158) gives the same result, as for slices
@@ -957,11 +969,11 @@ def Slice.Insts.CoreCmpPartialEqArray.eq {T : Type} {U : Type} {N : Std.Usize}
   else ok false
 
 /-- [core::slice::{impl core::slice::SlicePattern<T> for [T; N]}::as_slice]:
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 5696:4-5696:39
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 5739:4-5739:39
     Name pattern: [core::slice::{core::slice::SlicePattern<[@T; @N], @T>}::as_slice]
     Visibility: public
 
-**Model:** the same elements as a slice (`self`, an unsizing coercion, lines 5696–5698;
+**Model:** the same elements as a slice (`self`, an unsizing coercion, lines 5739–5741;
 `Array.to_slice` of the Aeneas library). -/
 @[rust_fun "core::slice::{core::slice::SlicePattern<[@T; @N], @T>}::as_slice"]
 def Array.Insts.CoreSliceSlicePattern.as_slice {T : Type} {N : Std.Usize} (self : Array T N) :
@@ -969,17 +981,17 @@ def Array.Insts.CoreSliceSlicePattern.as_slice {T : Type} {N : Std.Usize} (self 
   ok (Aeneas.Std.Array.to_slice self)
 
 /-- [core::ops::range::{core::ops::range::RangeInclusive<Idx>}::contains]:
-    Source: '/rustc/library/core/src/ops/range.rs', lines 539:4-542:44
+    Source: '/rustc/library/core/src/ops/range.rs', lines 538:4-541:44
     Name pattern: [core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::contains]
     Visibility: public
 
 **Model:** `start <= item && item <= end`, or `start <= item && item < start` when the range is
 exhausted, with `&&` short-circuiting and failures of the comparisons propagating. `contains`
-calls `RangeBounds::contains` (lines 539–545), which is `(match start_bound { Included(s) => s
+calls `RangeBounds::contains` (lines 538–544), which is `(match start_bound { Included(s) => s
 <= item, .. }) && (match end_bound { Included(e) => item <= e, Excluded(e) => item < e, .. })`
-(lines 886–900); for `RangeInclusive` the start bound is `Included(start)` and the end bound is
+(lines 885–899); for `RangeInclusive` the start bound is `Included(start)` and the end bound is
 `Excluded(start)` if `exhausted` ("bounds which are always empty: Included(start)..Excluded(start)"),
-else `Included(end)` (lines 1142–1157). `start <= item` is `le` of the instance
+else `Included(end)` (lines 1071–1086). `start <= item` is `le` of the instance
 `Idx: PartialOrd<U>`; `item <= end` and `item < start` are `le` and `lt` of `U: PartialOrd<Idx>`;
 the instance `Idx: PartialOrd<Idx>` is not called. For an exhausted range the result is `false`
 whenever the two instances are consistent (`start <= item` and `item < start` cannot both hold),
@@ -1008,14 +1020,15 @@ def ExtModel.decDigit? (c : Std.U8) : Option Nat :=
   if 48 ≤ c.val ∧ c.val ≤ 57 then some (c.val - 48) else none
 
 /-- The digit loop of `i64::from_ascii_bytes_radix_impl` for radix 10 (`core/src/num/mod.rs` lines
-1810–1862): from the accumulated value `acc`, read the digits left to right; a byte that is not
+1819–1874): from the accumulated value `acc`, read the digits left to right; a byte that is not
 a digit is `InvalidDigit`; otherwise the next value is `acc * 10 + d` (positive) or
 `acc * 10 - d` (negative), and a value outside `[-2^63, 2^63)` is `PosOverflow` (positive) or
-`NegOverflow` (negative). This is the checked loop of the source (lines 1834–1860): at each
+`NegOverflow` (negative). This is the checked loop of the source (lines 1846–1872): at each
 digit the digit is checked before the overflow of `checked_mul`, then `checked_add` or
 `checked_sub` is checked, and for an accumulated value of the right sign the next value is out
 of range exactly when the multiplication or the addition overflows. For at most 15 digits Rust
-runs an unchecked loop instead (lines 1810–1833; `can_not_overflow`, lines 1575–1577:
+runs a loop without overflow checks instead (`wrapping_mul`, then `wrapping_add` or
+`wrapping_sub`; lines 1819–1845; `can_not_overflow`, lines 1582–1594:
 `digits.len() <= 2 * 8 - 1`), whose values lie in range, so the checks above never fire there
 either. -/
 def ExtModel.i64DigitLoop (positive : Bool) (acc : Int) :
@@ -1029,9 +1042,10 @@ def ExtModel.i64DigitLoop (positive : Bool) (acc : Int) :
       if -2 ^ 63 ≤ next ∧ next < 2 ^ 63 then ExtModel.i64DigitLoop positive next rest
       else .error (if positive then .PosOverflow else .NegOverflow)
 
-/-- `i64::from_ascii_bytes_radix_impl(src, 10)` (`core/src/num/mod.rs` lines 1775–1863), as an integer or
-an error kind: empty input is `Empty`; a single `+` or `-` is `InvalidDigit`; a leading `+` or
-`-` is removed and sets the sign (the type is signed); then `ExtModel.i64DigitLoop` from `0`. -/
+/-- `i64::from_ascii_bytes_radix_impl(src, 10)` (`core/src/num/mod.rs` lines 1784–1875), as an
+integer or an error kind: empty input is `Empty`; a single `+` or `-` is `InvalidDigit`; a leading
+`+` or `-` is removed and sets the sign (the type is signed); then `ExtModel.i64DigitLoop` from `0`.
+-/
 def ExtModel.i64FromAscii (src : List Std.U8) : Except ExtModel.IntErrorKind Int :=
   match src with
   | [] => .error .Empty
@@ -1044,14 +1058,14 @@ def ExtModel.i64FromAscii (src : List Std.U8) : Except ExtModel.IntErrorKind Int
     else ExtModel.i64DigitLoop true 0 (c :: rest)
 
 /-- [core::num::{impl core::str::traits::FromStr<core::num::error::ParseIntError> for i64}::from_str]:
-    Source: '/rustc/library/core/src/num/mod.rs', lines 1632:12-1632:68
+    Source: '/rustc/library/core/src/num/mod.rs', lines 1649:12-1649:68
     Name pattern: [core::num::{core::str::traits::FromStr<i64, core::num::error::ParseIntError>}::from_str]
     Visibility: public
 
 **Model:** `Ok v` where `ExtModel.i64FromAscii` gives the integer `v`, `Err { kind }` where it
-gives the error kind. Rust: `from_str(src) = i64::from_str_radix(src, 10)` (lines 1632–1634),
-which is `i64::from_ascii_bytes_radix_impl(src.as_bytes(), 10)` (lines 1683–1685); radix 10 passes the
-radix check, so this never panics. Grammar: an optional single `+` or `-`, then at least one
+gives the error kind. Rust: `from_str(src) = i64::from_str_radix(src, 10)` (lines 1649–1651),
+which is `i64::from_ascii_bytes_radix_impl(src.as_bytes(), 10)` (lines 1700–1702); radix 10 passes
+the radix check, so this never panics. Grammar: an optional single `+` or `-`, then at least one
 ASCII digit and nothing else; leading zeros are allowed; whitespace, `_` and non-ASCII digits
 are `InvalidDigit`; error kinds as reported by Rust (`Empty`, `InvalidDigit`, `PosOverflow`,
 `NegOverflow`; the first error met from the left wins, a non-digit before an overflow at the
@@ -1067,11 +1081,11 @@ def I64.Insts.CoreStrTraitsFromStrParseIntError.from_str (src : Str) :
   | .error kind => ok (core.result.Result.Err { kind })
 
 /-- [core::str::{str}::parse]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 2781:4-2781:56
+    Source: '/rustc/library/core/src/str/mod.rs', lines 2797:4-2797:56
     Name pattern: [core::str::{str}::parse]
     Visibility: public
 
-**Model:** dispatches to the `FromStr` instance (`FromStr::from_str(self)`, lines 2781–2783);
+**Model:** dispatches to the `FromStr` instance (`FromStr::from_str(self)`, lines 2797–2799);
 its failure propagates. -/
 @[rust_fun "core::str::{str}::parse"]
 def core.str.Str.parse {F : Type} {Clause0_Err : Type}
@@ -1100,22 +1114,22 @@ def ExtModel.ipv6Nats (a : core.net.ip_addr.Ipv6Addr) : List Nat :=
   a.addrSegments.val.map (fun s => s.val)
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::octets]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 697:4-697:41
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 698:4-698:41
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::octets]
     Visibility: public
 
-**Model:** the four octets (`self.octets`, lines 697–699). -/
+**Model:** the four octets (`self.octets`, lines 698–700). -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::octets"]
 def core.net.ip_addr.Ipv4Addr.octets (self : core.net.ip_addr.Ipv4Addr) :
     Result (Array Std.U8 4#usize) :=
   ok self.addrOctets
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_unspecified]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 757:4-757:46
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 759:4-759:46
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_unspecified]
     Visibility: public
 
-**Model:** `u32::from_be_bytes(self.octets) == 0` (lines 757–759), i.e. `0.0.0.0`. -/
+**Model:** `u32::from_be_bytes(self.octets) == 0` (lines 759–761), i.e. `0.0.0.0`. -/
 @[rust_fun
   "core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_unspecified"]
 def core.net.ip_addr.Ipv4Addr.is_unspecified (self : core.net.ip_addr.Ipv4Addr) :
@@ -1123,22 +1137,22 @@ def core.net.ip_addr.Ipv4Addr.is_unspecified (self : core.net.ip_addr.Ipv4Addr) 
   ok (decide (ExtModel.beNat 256 (ExtModel.ipv4Nats self) = 0))
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_loopback]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 779:4-779:43
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 781:4-781:43
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_loopback]
     Visibility: public
 
-**Model:** `self.octets()[0] == 127` (lines 779–781), i.e. `127.0.0.0/8`. The index is in
+**Model:** `self.octets()[0] == 127` (lines 781–783), i.e. `127.0.0.0/8`. The index is in
 bounds (four octets); the default of `getD` is never used. -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_loopback"]
 def core.net.ip_addr.Ipv4Addr.is_loopback (self : core.net.ip_addr.Ipv4Addr) : Result Bool :=
   ok (decide ((ExtModel.ipv4Nats self).getD 0 0 = 127))
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_private]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 810:4-810:42
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 812:4-812:42
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_private]
     Visibility: public
 
-**Model:** the match of lines 810–817: `[10, ..]`, `[172, b, ..]` with `16 ≤ b ≤ 31`, and
+**Model:** the match of lines 812–819: `[10, ..]`, `[172, b, ..]` with `16 ≤ b ≤ 31`, and
 `[192, 168, ..]` are private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`); everything else
 is not. -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_private"]
@@ -1150,11 +1164,11 @@ def core.net.ip_addr.Ipv4Addr.is_private (self : core.net.ip_addr.Ipv4Addr) : Re
   | _ => ok false
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_link_local]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 838:4-838:45
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 840:4-840:45
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_link_local]
     Visibility: public
 
-**Model:** `matches!(self.octets(), [169, 254, ..])` (lines 838–840), i.e. `169.254.0.0/16`. -/
+**Model:** `matches!(self.octets(), [169, 254, ..])` (lines 840–842), i.e. `169.254.0.0/16`. -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_link_local"]
 def core.net.ip_addr.Ipv4Addr.is_link_local (self : core.net.ip_addr.Ipv4Addr) :
     Result Bool :=
@@ -1163,11 +1177,11 @@ def core.net.ip_addr.Ipv4Addr.is_link_local (self : core.net.ip_addr.Ipv4Addr) :
   | _ => ok false
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_multicast]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1039:4-1039:44
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1043:4-1043:44
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_multicast]
     Visibility: public
 
-**Model:** `self.octets()[0] >= 224 && self.octets()[0] <= 239` (lines 1039–1041), i.e.
+**Model:** `self.octets()[0] >= 224 && self.octets()[0] <= 239` (lines 1043–1045), i.e.
 `224.0.0.0/4`. The default of `getD` is never used (four octets). -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_multicast"]
 def core.net.ip_addr.Ipv4Addr.is_multicast (self : core.net.ip_addr.Ipv4Addr) :
@@ -1176,12 +1190,12 @@ def core.net.ip_addr.Ipv4Addr.is_multicast (self : core.net.ip_addr.Ipv4Addr) :
     (ExtModel.ipv4Nats self).getD 0 0 ≤ 239))
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_broadcast]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1061:4-1061:44
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1065:4-1065:44
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_broadcast]
     Visibility: public
 
 **Model:** `u32::from_be_bytes(self.octets()) == u32::from_be_bytes(Self::BROADCAST.octets())`
-(lines 1061–1063), with `BROADCAST = 255.255.255.255` (line 681). -/
+(lines 1065–1067), with `BROADCAST = 255.255.255.255` (line 682). -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv4Addr}::is_broadcast"]
 def core.net.ip_addr.Ipv4Addr.is_broadcast (self : core.net.ip_addr.Ipv4Addr) :
     Result Bool :=
@@ -1189,12 +1203,12 @@ def core.net.ip_addr.Ipv4Addr.is_broadcast (self : core.net.ip_addr.Ipv4Addr) :
     ExtModel.beNat 256 [255, 255, 255, 255]))
 
 /-- [core::net::ip_addr::{impl core::convert::From<u32> for core::net::ip_addr::Ipv4Addr}::from]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1318:4-1318:32
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1322:4-1322:32
     Name pattern: [core::net::ip_addr::{core::convert::From<core::net::ip_addr::Ipv4Addr, u32>}::from]
     Visibility: public
 
-**Model:** the big-endian bytes of `ip` as octets: `Ipv4Addr::from_bits(ip)` (lines 1318–1320),
-which is `Ipv4Addr { octets: bits.to_be_bytes() }` (lines 637–639), so the first octet is
+**Model:** the big-endian bytes of `ip` as octets: `Ipv4Addr::from_bits(ip)` (lines 1322–1324),
+which is `Ipv4Addr { octets: bits.to_be_bytes() }` (lines 638–640), so the first octet is
 `ip / 2^24` and the last `ip mod 256` (`ExtModel.byte` takes the value modulo 256). -/
 @[rust_fun
   "core::net::ip_addr::{core::convert::From<core::net::ip_addr::Ipv4Addr, u32>}::from"]
@@ -1204,11 +1218,11 @@ def core.net.ip_addr.Ipv4Addr.Insts.CoreConvertFromU32.from (ip : Std.U32) :
                    ExtModel.byte (ip.val / 2 ^ 8), ExtModel.byte ip.val] (by simp) }
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::segments]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1525:4-1525:44
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1529:4-1529:44
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::segments]
     Visibility: public
 
-**Model:** the eight segments, which the model stores (lines 1525–1540 compute them from the
+**Model:** the eight segments, which the model stores (lines 1529–1544 compute them from the
 sixteen octets as big-endian `u16` values; see `core.net.ip_addr.Ipv6Addr`). -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::segments"]
 def core.net.ip_addr.Ipv6Addr.segments (self : core.net.ip_addr.Ipv6Addr) :
@@ -1216,12 +1230,12 @@ def core.net.ip_addr.Ipv6Addr.segments (self : core.net.ip_addr.Ipv6Addr) :
   ok self.addrSegments
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_unspecified]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1588:4-1588:46
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1592:4-1592:46
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_unspecified]
     Visibility: public
 
 **Model:** `u128::from_be_bytes(self.octets()) == u128::from_be_bytes(Ipv6Addr::UNSPECIFIED
-.octets())` (lines 1588–1590), with `UNSPECIFIED = ::` (line 1509), i.e. all segments zero. The
+.octets())` (lines 1592–1594), with `UNSPECIFIED = ::` (line 1513), i.e. all segments zero. The
 `u128` of the octets is `ExtModel.beNat 65536` of the segments. -/
 @[rust_fun
   "core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_unspecified"]
@@ -1231,23 +1245,23 @@ def core.net.ip_addr.Ipv6Addr.is_unspecified (self : core.net.ip_addr.Ipv6Addr) 
     ExtModel.beNat 65536 [0, 0, 0, 0, 0, 0, 0, 0]))
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_loopback]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1612:4-1612:43
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1616:4-1616:43
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_loopback]
     Visibility: public
 
 **Model:** `u128::from_be_bytes(self.octets()) == u128::from_be_bytes(Ipv6Addr::LOCALHOST
-.octets())` (lines 1612–1614), with `LOCALHOST = ::1` (line 1492). -/
+.octets())` (lines 1616–1618), with `LOCALHOST = ::1` (line 1496). -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_loopback"]
 def core.net.ip_addr.Ipv6Addr.is_loopback (self : core.net.ip_addr.Ipv6Addr) : Result Bool :=
   ok (decide (ExtModel.beNat 65536 (ExtModel.ipv6Nats self) =
     ExtModel.beNat 65536 [0, 0, 0, 0, 0, 0, 0, 1]))
 
 /-- [core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_multicast]:
-    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1972:4-1972:44
+    Source: '/rustc/library/core/src/net/ip_addr.rs', lines 1980:4-1980:44
     Name pattern: [core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_multicast]
     Visibility: public
 
-**Model:** `(self.segments()[0] & 0xff00) == 0xff00` (lines 1972–1974), i.e. `ff00::/8`. The
+**Model:** `(self.segments()[0] & 0xff00) == 0xff00` (lines 1980–1982), i.e. `ff00::/8`. The
 default of `getD` is never used (eight segments). -/
 @[rust_fun "core::net::ip_addr::{core::net::ip_addr::Ipv6Addr}::is_multicast"]
 def core.net.ip_addr.Ipv6Addr.is_multicast (self : core.net.ip_addr.Ipv6Addr) :
@@ -1264,12 +1278,12 @@ is a definition; the two values a model cannot compute are the `opaque` constant
 outcome of a user `Deserialize` impl), which add no axiom. -/
 
 /-- [core::time::{core::time::Duration}::as_millis]:
-    Source: '/rustc/library/core/src/time.rs', lines 601:4-601:41
+    Source: '/rustc/library/core/src/time.rs', lines 683:4-683:41
     Name pattern: [core::time::{core::time::Duration}::as_millis]
     Visibility: public
 
 **Model:** `secs * 1000 + nanos / 1_000_000` as a `u128` (`self.secs as u128 * MILLIS_PER_SEC
-as u128 + (self.nanos.as_inner() / NANOS_PER_MILLI) as u128`, lines 601–604, with
+as u128 + (self.nanos.as_inner() / NANOS_PER_MILLI) as u128`, lines 683–686, with
 `NANOS_PER_MILLI = 1_000_000` and `MILLIS_PER_SEC = 1_000`, lines 28 and 30). Exact: the value
 is below `2^64 * 1000 + 1000 < 2^128`, so the `u128` arithmetic neither overflows nor panics and
 `BitVec.ofNat 128` does not wrap. -/
@@ -1278,12 +1292,12 @@ def core.time.Duration.as_millis (self : core.time.Duration) : Result Std.U128 :
   ok ⟨BitVec.ofNat 128 (self.secs.val * 1000 + self.nanos.val / 1000000)⟩
 
 /-- [alloc::str::{impl alloc::borrow::ToOwned<alloc::string::String> for str}::to_owned]:
-    Source: '/rustc/library/alloc/src/str.rs', lines 252:4-252:32
+    Source: '/rustc/library/alloc/src/str.rs', lines 260:4-260:32
     Name pattern: [alloc::str::{alloc::borrow::ToOwned<str, alloc::string::String>}::to_owned]
     Visibility: public
 
 **Model:** the `String` with the same UTF-8 bytes
-(`String::from_utf8_unchecked(self.as_bytes().to_owned())`, lines 252–255). `fail undef` if
+(`String::from_utf8_unchecked(self.as_bytes().to_owned())`, lines 260–263). `fail undef` if
 the bytes are not UTF-8, which no Rust `&str` is (the `Str` convention above, as for
 `String::push_str`). A Rust `&str` has at most `isize::MAX` bytes, so the copy never hits the
 capacity-overflow panic (memory convention above). -/
@@ -1420,13 +1434,13 @@ def std.collections.hash.map.HashMap.entry
         | _ => self)
 
 /-- [std::collections::hash::map::{std::collections::hash::map::VacantEntry<'a, K, V, A>}::insert]:
-    Source: '/rustc/library/std/src/collections/hash/map.rs', lines 2975:4-2975:46
+    Source: '/rustc/library/std/src/collections/hash/map.rs', lines 2976:4-2976:46
     Name pattern: [std::collections::hash::map::{std::collections::hash::map::VacantEntry<'a, @K, @V, @A>}::insert]
     Visibility: public
 
 **Model:** returns `value` (the new slot, as the `&'a mut V` that Rust returns), with a
 backward function that records the final value `v` of that reference as the entry's inserted
-value. The Rust function is `self.base.insert(value)` (lines 2975–2977), i.e. hashbrown 0.17.1
+value. The Rust function is `self.base.insert(value)` (lines 2976–2978), i.e. hashbrown 0.17.1
 `RustcVacantEntry::insert` (`src/rustc_entry.rs` lines 574–579): `insert_no_grow` of
 `(self.key, value)` at the hash, into capacity that `rustc_entry` reserved, then a reference to
 the value; it does not fail. The map is updated by the backward function of
@@ -1505,11 +1519,11 @@ def Str.Insts.CoreHashHash.hash {H : Type} (HasherInst : core.hash.Hasher H) (se
   HasherInst.write state (Std.Slice.from [ExtModel.byte 255] (by scalar_tac))
 
 /-- [alloc::str::{impl core::borrow::Borrow<str> for alloc::string::String}::borrow]:
-    Source: '/rustc/library/alloc/src/str.rs', lines 233:4-233:28
+    Source: '/rustc/library/alloc/src/str.rs', lines 241:4-241:28
     Name pattern: [alloc::str::{core::borrow::Borrow<alloc::string::String, str>}::borrow]
     Visibility: public
 
-**Model:** the UTF-8 bytes of the string (`&self[..]`, lines 233–235: the full-range index of
+**Model:** the UTF-8 bytes of the string (`&self[..]`, lines 241–243: the full-range index of
 `String`, which is `self.as_str()`), defined as the model of `String`'s `Deref<str>`, which
 returns the same bytes: `fail maximumSizeExceeded` only for a Lean `String` longer than
 `Usize.max` bytes, which no Rust `String` is. -/
@@ -1518,13 +1532,13 @@ def alloc.string.String.Insts.CoreBorrowBorrowStr.borrow (self : String) : Resul
   alloc.string.String.Insts.CoreOpsDerefDerefStr.deref self
 
 /-- [alloc::string::{impl core::cmp::PartialEq<str> for alloc::string::String}::eq]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2740:12-2740:46
+    Source: '/rustc/library/alloc/src/string.rs', lines 2790:12-2790:46
     Name pattern: [alloc::string::{core::cmp::PartialEq<alloc::string::String, str>}::eq]
     Visibility: public
 
 **Model:** byte equality of the string's UTF-8 bytes and `other`
-(`PartialEq::eq(&self[..], &other[..])`, lines 2740–2742, generated by `impl_eq! { String,
-str }`, line 2763: `str` equality of the two byte sequences), for every `Str`. -/
+(`PartialEq::eq(&self[..], &other[..])`, lines 2790–2792, generated by `impl_eq! { String,
+str }`, line 2813: `str` equality of the two byte sequences), for every `Str`. -/
 @[rust_fun "alloc::string::{core::cmp::PartialEq<alloc::string::String, str>}::eq"]
 def alloc.string.String.Insts.CoreCmpPartialEqStr.eq (self : String) (other : Str) :
     Result Bool :=
@@ -1564,14 +1578,14 @@ def core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any {T : T
   ok (b, { self with i := self.i + n })
 
 /-- [core::iter::traits::iterator::Iterator::any]:
-    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 2897:4-2900:37
+    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 2906:4-2909:37
     Name pattern: [core::iter::traits::iterator::Iterator::any]
     Visibility: public
 
 **Model:** calls `next` and the closure alternately until the closure returns `true` (result
 `true`) or `next` returns `None` (result `false`), through the `loop` combinator of the Aeneas
 library, which is `div` if this never happens. The Rust default method is
-`self.try_fold((), check(f)) == ControlFlow::Break(())` (lines 2897–2910), and the default
+`self.try_fold((), check(f)) == ControlFlow::Break(())` (lines 2906–2919), and the default
 `try_fold` is that `next` loop. Stated exception: an iterator that overrides `try_fold` is
 modelled by the loop. Declared by the Aeneas template; no generated definition calls it (the
 translated code calls the slice override above). -/
@@ -1665,8 +1679,8 @@ theorem length_drop_le_max {α : Type} (s : Slice α) (n : Nat) :
 def usize (n : Nat) : Std.Usize := ⟨BitVec.ofNat _ n⟩
 
 /-- A `Vec` of the elements `l`, or the "capacity overflow" panic when `l.length` elements of
-`elemSize` bytes exceed `isize::MAX` bytes (`alloc/src/raw_vec/mod.rs` lines 929–935,
-`layout_array`, through `handle_error`, lines 920–925). Collecting into a `Vec` grows its
+`elemSize` bytes exceed `isize::MAX` bytes (`alloc/src/raw_vec/mod.rs` lines 935–941,
+`layout_array`, through `handle_error`, lines 926–931). Collecting into a `Vec` grows its
 buffer, so this is the deterministic panic of the final size; a panic caused by the capacity
 history is not modelled (memory convention, module docstring). The condition `l.length ≤
 Usize.max` follows from the first one for `elemSize ≥ 1` and is stated for the `Vec`
@@ -1723,14 +1737,14 @@ def digitValue? (radix : Nat) (c : Std.U8) : Option Nat :=
   else none
 
 /-- The digit loop of `u8::from_ascii_bytes_radix_impl` (`core/src/num/mod.rs` lines
-1811–1857): from the accumulated value `acc`, read the digits left to right; a byte that is not
+1819–1869): from the accumulated value `acc`, read the digits left to right; a byte that is not
 a digit is `InvalidDigit`; otherwise the next value is `acc * radix + d`, and a value above 255
-is `PosOverflow`. This is the checked loop (lines 1834–1853): `checked_mul` is computed, then the
+is `PosOverflow`. This is the checked loop (lines 1846–1865): `checked_mul` is computed, then the
 digit is checked, then the overflow of the multiplication and of `checked_add` is reported, both
 as `PosOverflow` (for `acc ≤ 255` one of them overflows exactly when `acc * radix + d > 255`).
-For `radix ≤ 16` and at most two digits Rust runs an unchecked loop instead (lines 1811–1825;
-`can_not_overflow`, lines 1575–1577), whose values stay below `radix^2 ≤ 256`, so the overflow
-check never fires there. -/
+For `radix ≤ 16` and at most two digits Rust runs a loop without overflow checks instead
+(`wrapping_mul` and `wrapping_add`; lines 1819–1837; `can_not_overflow`, lines 1582–1594), whose
+values stay below `radix^2 ≤ 256`, so the overflow check never fires there. -/
 def u8DigitLoop (radix : Nat) (acc : Nat) : List Std.U8 → Except ExtModel.IntErrorKind Nat
   | [] => .ok acc
   | c :: rest =>
@@ -1741,7 +1755,7 @@ def u8DigitLoop (radix : Nat) (acc : Nat) : List Std.U8 → Except ExtModel.IntE
       else .error .PosOverflow
 
 /-- `u8::from_ascii_bytes_radix_impl(src, radix)` for `2 ≤ radix ≤ 36` (`core/src/num/mod.rs`
-lines 1775–1863), as a number or an error kind: empty input is `Empty`; a single `+` or `-` is
+lines 1784–1875), as a number or an error kind: empty input is `Empty`; a single `+` or `-` is
 `InvalidDigit`; a leading `+` is removed (`u8` is unsigned, so a leading `-` stays and is an
 `InvalidDigit` of the loop); then `ExtModel.u8DigitLoop` from `0`. -/
 def u8FromAscii (radix : Nat) (src : List Std.U8) : Except ExtModel.IntErrorKind Nat :=
@@ -2107,11 +2121,11 @@ def core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next {T : Type
   else ok (none, self)
 
 /-- [core::bool::{bool}::then_some]:
-    Source: '/rustc/library/core/src/bool.rs', lines 36:4-36:72
+    Source: '/rustc/library/core/src/bool.rs', lines 38:4-38:72
     Name pattern: [core::bool::{bool}::then_some]
     Visibility: public
 
-**Model:** `Some t` if `self`, otherwise `None` (lines 36–38). -/
+**Model:** `Some t` if `self`, otherwise `None` (lines 38–40). -/
 @[rust_fun "core::bool::{bool}::then_some"]
 def core.bool.Bool.then_some {T : Type} (self : Bool) (t : T) : Result (Option T) :=
   if self then ok (some t) else ok none
@@ -2128,25 +2142,25 @@ def Char.Insts.CoreConvertFromU8.from (i : Std.U8) : Result Char :=
   ok (Char.ofNat i.val)
 
 /-- [core::cmp::impls::{impl core::cmp::PartialEq<char> for char}::eq]:
-    Source: '/rustc/library/core/src/cmp.rs', lines 2185:16-2185:50
+    Source: '/rustc/library/core/src/cmp.rs', lines 2163:16-2163:50
     Name pattern: [core::cmp::impls::{core::cmp::PartialEq<char, char>}::eq]
     Visibility: public
 
-**Model:** equality of the characters (`*self == *other`, line 2185, for the primitive `char`:
+**Model:** equality of the characters (`*self == *other`, line 2163, for the primitive `char`:
 equality of the code points). -/
 @[rust_fun "core::cmp::impls::{core::cmp::PartialEq<char, char>}::eq"]
 def Char.Insts.CoreCmpPartialEqChar.eq (self : Char) (other : Char) : Result Bool :=
   ok (decide (self = other))
 
 /-- [core::iter::traits::iterator::Iterator::all]:
-    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 2840:4-2843:64
+    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 2848:4-2851:64
     Name pattern: [core::iter::traits::iterator::Iterator::all]
     Visibility: public
 
 **Model:** calls `next` and the closure alternately until the closure returns `false` (result
 `false`) or `next` returns `None` (result `true`), through the `loop` combinator of the Aeneas
 library, which is `div` if this never happens. The Rust default method is
-`self.try_fold((), check(f)) == ControlFlow::Continue(())` (lines 2840–2855), and the default
+`self.try_fold((), check(f)) == ControlFlow::Continue(())` (lines 2848–2863), and the default
 `try_fold` is that `next` loop. Stated exception: an iterator that overrides `try_fold` is
 modelled by the loop. Declared by the Aeneas template; no generated definition calls it (the
 translated code calls the `Bytes` override below). -/
@@ -2187,36 +2201,36 @@ def core.num.error.ParseIntError.Insts.CoreFmtDebug.fmt (_self : core.num.error.
   ok (core.result.Result.Ok (), f)
 
 /-- [core::num::{u8}::is_ascii_alphanumeric]:
-    Source: '/rustc/library/core/src/num/mod.rs', lines 930:4-930:53
+    Source: '/rustc/library/core/src/num/mod.rs', lines 937:4-937:53
     Name pattern: [core::num::{u8}::is_ascii_alphanumeric]
     Visibility: public
 
-**Model:** `true` exactly for `0`–`9`, `A`–`Z` and `a`–`z` (lines 930–932). -/
+**Model:** `true` exactly for `0`–`9`, `A`–`Z` and `a`–`z` (lines 937–939). -/
 @[rust_fun "core::num::{u8}::is_ascii_alphanumeric"]
 def core.num.U8.is_ascii_alphanumeric (self : Std.U8) : Result Bool :=
   ok (decide ((48 ≤ self.val ∧ self.val ≤ 57) ∨ (65 ≤ self.val ∧ self.val ≤ 90) ∨
     (97 ≤ self.val ∧ self.val ≤ 122)))
 
 /-- [core::num::{u8}::is_ascii_hexdigit]:
-    Source: '/rustc/library/core/src/num/mod.rs', lines 1032:4-1032:49
+    Source: '/rustc/library/core/src/num/mod.rs', lines 1039:4-1039:49
     Name pattern: [core::num::{u8}::is_ascii_hexdigit]
     Visibility: public
 
-**Model:** `true` exactly for `0`–`9`, `A`–`F` and `a`–`f` (lines 1032–1034). -/
+**Model:** `true` exactly for `0`–`9`, `A`–`F` and `a`–`f` (lines 1039–1041). -/
 @[rust_fun "core::num::{u8}::is_ascii_hexdigit"]
 def core.num.U8.is_ascii_hexdigit (self : Std.U8) : Result Bool :=
   ok (decide ((48 ≤ self.val ∧ self.val ≤ 57) ∨ (65 ≤ self.val ∧ self.val ≤ 70) ∨
     (97 ≤ self.val ∧ self.val ≤ 102)))
 
 /-- [core::num::{u8}::from_str_radix]:
-    Source: '/rustc/library/core/src/num/mod.rs', lines 1683:12-1683:96
+    Source: '/rustc/library/core/src/num/mod.rs', lines 1700:12-1700:96
     Name pattern: [core::num::{u8}::from_str_radix]
     Visibility: public
 
 **Model:** `fail panic` if `radix` is not in `2..=36` (`from_ascii_bytes_radix_panic`, lines
-1779–1781, before any other check); otherwise `Ok v` where `ExtModel.u8FromAscii` gives the
+1788–1790, before any other check); otherwise `Ok v` where `ExtModel.u8FromAscii` gives the
 number `v` and `Err { kind }` where it gives the error kind. Rust: `from_str_radix(src, radix) =
-u8::from_ascii_bytes_radix_impl(src.as_bytes(), radix)` (lines 1683–1685). Grammar: an optional
+u8::from_ascii_bytes_radix_impl(src.as_bytes(), radix)` (lines 1700–1702). Grammar: an optional
 single `+`, then at least one digit of the radix and nothing else (no `-`: the type is unsigned);
 error kinds `Empty`, `InvalidDigit`, `PosOverflow` (the first met from the left; a non-digit
 before an overflow at the same position). The model reads only the bytes, as Rust does, so it is
@@ -2308,21 +2322,21 @@ def core.str.Str.is_empty (self : Str) : Result Bool :=
   ok self.val.isEmpty
 
 /-- Whether byte index `i` is a char boundary of the bytes `l` (`str::is_char_boundary`,
-`core/src/str/mod.rs` lines 375–398): `0` always; at or beyond the end exactly the length; inside,
+`core/src/str/mod.rs` lines 377–400): `0` always; at or beyond the end exactly the length; inside,
 when the byte at `i` is not a UTF-8 continuation byte (`(b as i8) >= -0x40`, i.e. `b < 128` or
-`b ≥ 192`, `core/src/num/mod.rs` lines 1229–1232). -/
+`b ≥ 192`, `core/src/num/mod.rs` lines 1236–1239). -/
 def ExtModel.isCharBoundary (l : List Std.U8) (i : Nat) : Bool :=
   if i = 0 then true
   else if l.length ≤ i then decide (i = l.length)
   else decide ((l.getD i (ExtModel.byte 0)).val < 128 ∨ 192 ≤ (l.getD i (ExtModel.byte 0)).val)
 
 /-- [core::str::{str}::split_at_checked]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 941:4-941:76
+    Source: '/rustc/library/core/src/str/mod.rs', lines 942:4-942:76
     Name pattern: [core::str::{str}::split_at_checked]
     Visibility: public
 
 **Model:** `Some` of the bytes before and from `mid` if `mid` is a char boundary
-(`ExtModel.isCharBoundary`), otherwise `None` (lines 941–949). Defined on every `Str`. -/
+(`ExtModel.isCharBoundary`), otherwise `None` (lines 942–950). Defined on every `Str`. -/
 @[rust_fun "core::str::{str}::split_at_checked"]
 def core.str.Str.split_at_checked (self : Str) (mid : Std.Usize) : Result (Option (Str × Str)) :=
   if ExtModel.isCharBoundary self.val mid.val then
@@ -2331,12 +2345,12 @@ def core.str.Str.split_at_checked (self : Str) (mid : Std.Usize) : Result (Optio
   else ok none
 
 /-- [core::str::{str}::split_at]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 860:4-860:60
+    Source: '/rustc/library/core/src/str/mod.rs', lines 861:4-861:60
     Name pattern: [core::str::{str}::split_at]
     Visibility: public
 
 **Model:** the bytes before and from `mid` if `mid` is a char boundary, otherwise `fail panic`
-(lines 860–865: `split_at_checked`, and `slice_error_fail` panics on `None`). Defined on every
+(lines 861–866: `split_at_checked`, and `slice_error_fail` panics on `None`). Defined on every
 `Str`. -/
 @[rust_fun "core::str::{str}::split_at"]
 def core.str.Str.split_at (self : Str) (mid : Std.Usize) : Result (Str × Str) :=
@@ -2346,12 +2360,12 @@ def core.str.Str.split_at (self : Str) (mid : Std.Usize) : Result (Str × Str) :
   else fail panic
 
 /-- [core::str::{str}::bytes]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 1159:4-1159:36
+    Source: '/rustc/library/core/src/str/mod.rs', lines 1179:4-1179:36
     Name pattern: [core::str::{str}::bytes]
     Visibility: public
 
 **Model:** the byte iterator at the first byte (`Bytes(self.as_bytes().iter().copied())`, lines
-1159–1161; `slice::iter` of the Aeneas library starts at index 0). -/
+1179–1181; `slice::iter` of the Aeneas library starts at index 0). -/
 @[rust_fun "core::str::{str}::bytes"]
 def core.str.Str.bytes (self : Str) : Result core.str.iter.Bytes :=
   ok { inner := { slice := self, i := 0 } }
@@ -2410,12 +2424,12 @@ def std.collections.hash.set.HashSet.insert {T : Type} {S : Type} {A : Type}
   else ok (true, { self with elements := self.elements ++ [value] })
 
 /-- [alloc::borrow::{alloc::borrow::Cow<'_0, B, Clause0_Owned>}::into_owned]:
-    Source: '/rustc/library/alloc/src/borrow.rs', lines 331:4-331:52
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 332:4-332:52
     Name pattern: [alloc::borrow::{alloc::borrow::Cow<'0, @B, @Clause0_Owned>}::into_owned]
     Visibility: public
 
 **Model:** `Borrowed b ↦ b.to_owned()` through the `ToOwned` instance (its failure propagates),
-`Owned o ↦ o` (lines 331–336). -/
+`Owned o ↦ o` (lines 332–337). -/
 @[rust_fun
   "alloc::borrow::{alloc::borrow::Cow<'0, @B, @Clause0_Owned>}::into_owned"]
 def alloc.borrow.Cow.into_owned {B : Type} {Clause0_Owned : Type}
@@ -2426,12 +2440,12 @@ def alloc.borrow.Cow.into_owned {B : Type} {Clause0_Owned : Type}
   | alloc.borrow.Cow.Owned o => ok o
 
 /-- [alloc::borrow::{impl core::ops::deref::Deref<B> for alloc::borrow::Cow<'_0, B, Clause0_Owned>}::deref]:
-    Source: '/rustc/library/alloc/src/borrow.rs', lines 349:4-349:25
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 350:4-350:25
     Name pattern: [alloc::borrow::{core::ops::deref::Deref<alloc::borrow::Cow<'0, @B, @Clause0_Owned>, @B>}::deref]
     Visibility: public
 
 **Model:** `Borrowed b ↦ b`, `Owned o ↦ o.borrow()` through the `Borrow` instance of the
-`ToOwned` instance (its failure propagates) (lines 349–354). -/
+`ToOwned` instance (its failure propagates) (lines 350–355). -/
 @[rust_fun
   "alloc::borrow::{core::ops::deref::Deref<alloc::borrow::Cow<'0, @B, @Clause0_Owned>, @B>}::deref"]
 def alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref {B : Type} {Clause0_Owned : Type}
@@ -2442,12 +2456,12 @@ def alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref {B : Type} {Clause0_Owned : T
   | alloc.borrow.Cow.Owned o => ToOwnedInst.coreborrowBorrowInst.borrow o
 
 /-- [alloc::str::{str}::to_ascii_uppercase]:
-    Source: '/rustc/library/alloc/src/str.rs', lines 856:4-856:46
+    Source: '/rustc/library/alloc/src/str.rs', lines 872:4-872:46
     Name pattern: [alloc::str::{str}::to_ascii_uppercase]
     Visibility: public
 
 **Model:** the `String` of the bytes with `a`–`z` mapped to `A`–`Z` (`ExtModel.asciiUppercase`;
-lines 856–861: `self.as_bytes().to_ascii_uppercase()`, then `String::from_utf8_unchecked`).
+lines 872–877: `self.as_bytes().to_ascii_uppercase()`, then `String::from_utf8_unchecked`).
 `fail undef` if the bytes are not UTF-8, which no Rust `&str` is (the `Str` convention; the
 mapping keeps UTF-8 validity in both directions). The copy has the length of an existing slice,
 so it never hits the capacity-overflow panic. -/
@@ -2458,12 +2472,12 @@ def alloc.str.Str.to_ascii_uppercase (self : Str) : Result String :=
   | none => fail undef
 
 /-- [alloc::string::{alloc::string::String}::as_str]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 1073:4-1073:38
+    Source: '/rustc/library/alloc/src/string.rs', lines 1081:4-1081:38
     Name pattern: [alloc::string::{alloc::string::String}::as_str]
     Visibility: public
 
 **Model:** the UTF-8 bytes of the string (`str::from_utf8_unchecked(self.vec.as_slice())`, lines
-1073–1077), defined as the model of `String::as_bytes`, which returns the same bytes:
+1081–1085), defined as the model of `String::as_bytes`, which returns the same bytes:
 `fail maximumSizeExceeded` only for a Lean `String` longer than `Usize.max` bytes, which no Rust
 `String` is. -/
 @[rust_fun "alloc::string::{alloc::string::String}::as_str"]
@@ -2471,12 +2485,12 @@ def alloc.string.String.as_str (self : String) : Result Str :=
   alloc.string.String.as_bytes self
 
 /-- [alloc::vec::{alloc::vec::Vec<T>}::pop]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 2901:4-2901:38
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 2927:4-2927:38
     Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::pop]
     Visibility: public
 
 **Model:** `None` and the vector unchanged if it is empty; otherwise its last element and the
-vector without it (lines 2901–2913). The allocator parameter `A` is not used. -/
+vector without it (lines 2927–2938). The allocator parameter `A` is not used. -/
 @[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::pop"]
 def alloc.vec.Vec.pop {T : Type} (_A : Type) (self : alloc.vec.Vec T) :
     Result ((Option T) × (alloc.vec.Vec T)) :=
@@ -2585,7 +2599,7 @@ that `metadata_resolver::prim::system_lookup` returns (`SystemResolver` resolves
 upstream `7caec76`). Opaque because `Lookup` is abstract (`Rmcp.TypesExternal`): the
 translated code only stores it; the async `resolve` that calls it is not translated. Unlike
 `nowMs` this is one fixed value in Rust as well (a unit struct behind a new `Arc`; the pointer
-identity of the `Arc` is not modelled, as for `alloc.sync.Arc`), so no review rule applies.
+identity of the `Arc` is not modelled, as for `alloc.rcs.arc.Arc`), so no review rule applies.
 Noncomputable: `Lookup` is only known to be nonempty, so there is no placeholder to compile. -/
 noncomputable opaque systemLookup : transport.auth.metadata_resolver.Lookup
 
@@ -2647,8 +2661,8 @@ theorem length_dropTrailingDots_le_max (s : Slice Std.U8) :
   omega
 
 /-- `u8::to_ascii_lowercase`: `A`–`Z` (65–90) to `a`–`z`, every other byte unchanged
-(`core/src/num/mod.rs` lines 710–713, `u8::to_ascii_lowercase`: `*self | (self.is_ascii_uppercase()
-as u8 * ASCII_CASE_MASK)`, with `ASCII_CASE_MASK = 0b0010_0000`, line 584; for `A`–`Z` bit 5 is
+(`core/src/num/mod.rs` lines 717–720, `u8::to_ascii_lowercase`: `*self | (self.is_ascii_uppercase()
+as u8 * ASCII_CASE_MASK)`, with `ASCII_CASE_MASK = 0b0010_0000`, line 591; for `A`–`Z` bit 5 is
 clear, so the `|` adds 32). -/
 def asciiLowercase (b : Std.U8) : Std.U8 :=
   if 65 ≤ b.val ∧ b.val ≤ 90 then byte (b.val + 32) else b
@@ -2736,12 +2750,12 @@ def core.option.Option.map_or {T : Type} {U : Type} {F : Type}
   | none => ok default
 
 /-- [alloc::str::{str}::to_ascii_lowercase]:
-    Source: '/rustc/library/alloc/src/str.rs', lines 889:4-889:46
+    Source: '/rustc/library/alloc/src/str.rs', lines 905:4-905:46
     Name pattern: [alloc::str::{str}::to_ascii_lowercase]
     Visibility: public
 
 **Model:** the `String` of the bytes with `A`–`Z` mapped to `a`–`z` (`ExtModel.asciiLowercase`;
-lines 889–894: `self.as_bytes().to_ascii_lowercase()`, `alloc/src/slice.rs` lines 678–680, then
+lines 905–910: `self.as_bytes().to_ascii_lowercase()`, `alloc/src/slice.rs` lines 678–680, then
 `String::from_utf8_unchecked`). `fail undef` if the bytes are not UTF-8, which no Rust `&str` is
 (the `Str` convention; the mapping keeps UTF-8 validity in both directions). The copy has the
 length of an existing slice, so it never hits the capacity-overflow panic (as
@@ -2753,14 +2767,14 @@ def alloc.str.Str.to_ascii_lowercase (self : Str) : Result String :=
   | none => fail undef
 
 /-- [alloc::string::{impl core::cmp::PartialEq<&'_0 str> for alloc::string::String}::eq]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2740:12-2740:46 (expanded at lines
-    2764:0-2764:25)
+    Source: '/rustc/library/alloc/src/string.rs', lines 2790:12-2790:46 (expanded at lines
+    2814:0-2814:25)
     Name pattern: [alloc::string::{core::cmp::PartialEq<alloc::string::String, &'0 str>}::eq]
     Visibility: public
 
 **Model:** byte equality of the string's UTF-8 bytes and `other`
-(`PartialEq::eq(&self[..], &other[..])`, lines 2740–2742, generated by `impl_eq! { String, &str
-}`, line 2764: `str` equality of the two byte sequences), for every `Str`; as the model of
+(`PartialEq::eq(&self[..], &other[..])`, lines 2790–2792, generated by `impl_eq! { String, &str
+}`, line 2814: `str` equality of the two byte sequences), for every `Str`; as the model of
 `String == str` (`alloc.string.String.Insts.CoreCmpPartialEqStr.eq`). -/
 @[rust_fun
   "alloc::string::{core::cmp::PartialEq<alloc::string::String, &'0 str>}::eq"]
@@ -2768,23 +2782,23 @@ def alloc.string.String.Insts.CoreCmpPartialEqShared0Str.eq (self : String) (oth
     Result Bool :=
   ok (decide (ExtModel.utf8 self = other.val))
 
-/-- [alloc::sync::{impl core::convert::From<alloc::vec::Vec<T>> for alloc::sync::Arc<[T]>}::from]:
-    Source: '/rustc/library/alloc/src/sync.rs', lines 4212:4-4212:40
-    Name pattern: [alloc::sync::{core::convert::From<alloc::sync::Arc<[@T]>, alloc::vec::Vec<@T>>}::from]
+/-- [alloc::rcs::arc::{impl core::convert::From<alloc::vec::Vec<T>> for alloc::rcs::arc::Arc<[T]>}::from]:
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 4211:4-4211:40
+    Name pattern: [alloc::rcs::arc::{core::convert::From<alloc::rcs::arc::Arc<[@T]>, alloc::vec::Vec<@T>>}::from]
     Visibility: public
 
-**Model:** an `Arc` holding the vector's elements as a slice (lines 4212–4226: allocate an
+**Model:** an `Arc` holding the vector's elements as a slice (lines 4211–4225: allocate an
 `ArcInner<[T]>` for `len` elements, move the elements, free the vector's buffer). The allocator
 instance is not used (only `Global` occurs). Never panics within the size convention (module
-docstring): `Layout::array::<T>(len)` (line 2471) succeeds for the length of an existing `Vec`,
+docstring): `Layout::array::<T>(len)` (line 2464) succeeds for the length of an existing `Vec`,
 and adding the two reference counts to the layout (`arcinner_layout_for_value_layout`, lines
-416–426, "capacity overflow") overflows only for a buffer within 16 bytes of `isize::MAX`, which
+410–420, "capacity overflow") overflows only for a buffer within 16 bytes of `isize::MAX`, which
 is at least `2^61` bytes. Allocation failure is not modelled (memory convention). -/
 @[rust_fun
-  "alloc::sync::{core::convert::From<alloc::sync::Arc<[@T]>, alloc::vec::Vec<@T>>}::from"]
-def alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from {T : Type} {A : Type}
-    (_coreallocAllocatorCloneInst : core.alloc.AllocatorClone A) (v : alloc.vec.Vec T) :
-    Result (alloc.sync.Arc (Slice T)) :=
+  "alloc::rcs::arc::{core::convert::From<alloc::rcs::arc::Arc<[@T]>, alloc::vec::Vec<@T>>}::from"]
+def alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from {T : Type} {A : Type}
+    (_coreallocAllocatorNightlyInst : core.alloc.AllocatorNightly A) (v : alloc.vec.Vec T) :
+    Result (alloc.rcs.arc.Arc (Slice T)) :=
   ok { data := alloc.vec.Vec.deref v }
 
 /-- [url::{url::Url}::parse]:
@@ -2825,7 +2839,7 @@ def url.Url.host (self : url.Url) : Result (Option (url.host.Host Str)) :=
 
 **Model:** `ok proxyEnvValues`, an opaque constant (`PROXY_ENV_VARS.iter().filter_map(|var|
 std::env::var(var).ok()).collect()`: `std::env::var` returns `Err` for an unset or non-Unicode
-variable and does not panic for these six fixed names, `std/src/env.rs` lines 228–236; collecting
+variable and does not panic for these six fixed names, `std/src/env.rs` lines 230–238; collecting
 at most six `String`s cannot overflow). Review rule at `ExtModel.proxyEnvValues` (human decisions
 2026-11-25 and 2026-11-26: facts about `MetadataAddressResolver::new` that do not depend on the
 proxy environment may be stated, proved from its body; 2026-11-26, spec round 1, finding P1: also
@@ -2848,8 +2862,8 @@ noncomputable def transport.auth.metadata_resolver.prim.system_lookup :
     Source: 'crates/rmcp/src/transport/auth/metadata_resolver.rs', lines 270:4-272:5
 
 **Model:** whether the bytes of `pat` occur contiguously in the bytes of `s` (`s.contains(pat)`
-with a `&str` pattern: `core/src/str/mod.rs` lines 1382–1384, `pat.is_contained_in(self)`, and
-`core/src/str/pattern.rs` lines 987–1015, `impl Pattern for &str`: `true` for an empty pattern,
+with a `&str` pattern: `core/src/str/mod.rs` lines 1402–1404, `pat.is_contained_in(self)`, and
+`core/src/str/pattern.rs` lines 1034–1062, `impl Pattern for &str`: `true` for an empty pattern,
 otherwise a byte search, `memchr`, `simd_contains` or `StrSearcher`, or byte equality if the
 pattern is not shorter than the haystack). Defined on every `Str`. -/
 def transport.auth.metadata_resolver.prim.contains (s : Str) (pat : Str) : Result Bool :=
@@ -2859,9 +2873,9 @@ def transport.auth.metadata_resolver.prim.contains (s : Str) (pat : Str) : Resul
     Source: 'crates/rmcp/src/transport/auth/metadata_resolver.rs', lines 262:4-264:5
 
 **Model:** the bytes of `s` without its trailing `.` bytes (`ExtModel.dropTrailingDots`;
-`s.trim_end_matches('.')`: `core/src/str/mod.rs` lines 2643–2654, the prefix up to the end of
+`s.trim_end_matches('.')`: `core/src/str/mod.rs` lines 2659–2670, the prefix up to the end of
 the last char that the `CharSearcher` for `'.'` rejects from the back, `core/src/str/pattern.rs`
-lines 330–338; `'.'` is the single byte 46, which in UTF-8 occurs only as that char). Defined on
+lines 377–385; `'.'` is the single byte 46, which in UTF-8 occurs only as that char). Defined on
 every `Str`. -/
 def transport.auth.metadata_resolver.prim.trim_end_dots (s : Str) : Result Str :=
   ok (Slice.from (ExtModel.dropTrailingDots s.val) (ExtModel.length_dropTrailingDots_le_max s))
@@ -2870,8 +2884,8 @@ def transport.auth.metadata_resolver.prim.trim_end_dots (s : Str) : Result Str :
     Source: 'crates/rmcp/src/transport/auth/metadata_resolver.rs', lines 266:4-268:5
 
 **Model:** whether the bytes of `suffix` are a suffix of the bytes of `s` (`s.ends_with(suffix)`
-with a `&str` pattern: `core/src/str/mod.rs` lines 1445–1450, `pat.is_suffix_of(self)`, and
-`core/src/str/pattern.rs` lines 1030–1035: `haystack.as_bytes().ends_with(self.as_bytes())`).
+with a `&str` pattern: `core/src/str/mod.rs` lines 1465–1470, `pat.is_suffix_of(self)`, and
+`core/src/str/pattern.rs` lines 1077–1082: `haystack.as_bytes().ends_with(self.as_bytes())`).
 Defined on every `Str`. -/
 def transport.auth.metadata_resolver.prim.ends_with (s : Str) (suffix : Str) : Result Bool :=
   ok (decide (suffix.val <:+ s.val))
@@ -2981,11 +2995,11 @@ def defaultPort (scheme : List Std.U8) : Option Std.U16 :=
   else if scheme = utf8 "ftp" then some 21#u16
   else none
 
-/-- The Unicode code points with the property `White_Space` (Unicode 17.0.0, the version of the
-pinned `core`, `core/src/unicode/unicode_data.rs` line 148), the chars for which
-`char::is_whitespace` is `true` (`core/src/char/methods.rs` lines 1088–1094: `' '` and
+/-- The Unicode code points with the property `White_Space` (Unicode 18.0.0, the version of the
+pinned `core`, `core/src/unicode/unicode_data.rs` line 150), the chars for which
+`char::is_whitespace` is `true` (`core/src/char/methods.rs` lines 1086–1092: `' '` and
 `'\x09'..='\x0d'`, `false` for the rest of `'\0'..='\u{84}'`, otherwise
-`unicode::White_Space(c)`, which is `core/src/unicode/unicode_data.rs` lines 906–929: the bits of
+`unicode::White_Space(c)`, which is `core/src/unicode/unicode_data.rs` lines 923–946: the bits of
 `WHITESPACE_MAP` give U+0085 and U+00A0 in page 0 and U+2000–U+200A, U+2028, U+2029, U+202F,
 U+205F in page 0x20, plus U+1680 and U+3000): U+0009–U+000D, U+0020, U+0085, U+00A0, U+1680,
 U+2000–U+200A, U+2028, U+2029, U+202F, U+205F, U+3000 (25 code points). -/
@@ -3079,26 +3093,27 @@ def core.option.Option.zip {T : Type} {U : Type} (self : Option T) (other : Opti
   | _, _ => ok none
 
 /-- [core::str::{str}::eq_ignore_ascii_case]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 2859:4-2859:65
+    Source: '/rustc/library/core/src/str/mod.rs', lines 2875:4-2875:65
     Name pattern: [core::str::{str}::eq_ignore_ascii_case]
     Visibility: public
 
 **Model:** whether the bytes are equal after mapping `A`–`Z` to `a`–`z`
-(`ExtModel.asciiLowercase`; lines 2859–2861:
+(`ExtModel.asciiLowercase`; lines 2875–2877:
 `self.as_bytes().eq_ignore_ascii_case(other.as_bytes())`, `core/src/slice/ascii.rs` lines
 66–87: `false` for different lengths; otherwise, on `x86_64` with `sse2` and on `aarch64` with
 `neon` (the `cfg` of lines 71–74; the translated target `x86_64-unknown-linux-gnu` has `sse2`
 in its baseline, and an `aarch64` test host has `neon`) and for at least 16 bytes, the chunked
 path `eq_ignore_ascii_case_chunks::<16>`, lines 125–171, and in every other case the simple loop
-`eq_ignore_ascii_case_simple`, lines 92–109; both compare pairs with `u8::eq_ignore_ascii_case`, `core/src/num/mod.rs` lines 737–739:
-`self.to_ascii_lowercase() == other.to_ascii_lowercase()`). The model covers both paths: the
-simple loop returns `true` exactly when every pair of bytes at the same index is equal after
-lowercasing; the chunked path compares every full 16-byte chunk pairwise (lines 145–152) and
-then, if bytes remain, the last 16 bytes of both slices (lines 162–168: `last_chunk::<16>` is
-`Some`, both lengths being at least 16, the same condition as its `debug_assert!` at line 158),
-so it too compares every index of the equal-length slices (some twice) with the same per-byte
-test and returns `true` exactly when all of them are equal. Equal mapped lists have equal
-lengths, so the length test is part of the list equality. Defined on every `Str`. -/
+`eq_ignore_ascii_case_simple`, lines 92–109; both compare pairs with `u8::eq_ignore_ascii_case`,
+`core/src/num/mod.rs` lines 744–746: `self.to_ascii_lowercase() == other.to_ascii_lowercase()`). The
+model covers both paths: the simple loop returns `true` exactly when every pair of bytes at the same
+index is equal after lowercasing; the chunked path compares every full 16-byte chunk pairwise (lines
+145–152) and then, if bytes remain, the last 16 bytes of both slices (lines 162–168:
+`last_chunk::<16>` is `Some`, both lengths being at least 16, the same condition as its
+`debug_assert!` at line 158), so it too compares every index of the equal-length slices (some twice)
+with the same per-byte test and returns `true` exactly when all of them are equal. Equal mapped
+lists have equal lengths, so the length test is part of the list equality. Defined on every `Str`.
+-/
 @[rust_fun "core::str::{str}::eq_ignore_ascii_case"]
 def core.str.Str.eq_ignore_ascii_case (self : Str) (other : Str) : Result Bool :=
   ok (decide (self.val.map ExtModel.asciiLowercase = other.val.map ExtModel.asciiLowercase))
@@ -3217,13 +3232,13 @@ def url.Url.Insts.CoreCmpPartialEqUrl.eq (self : url.Url) (other : url.Url) : Re
     Source: 'crates/rmcp/src/transport/auth.rs', lines 4545:4-4547:5
 
 **Model:** the bytes of `s` without leading and trailing `White_Space` chars
-(`ExtModel.trimWhitespace`; `s.trim()`: `core/src/str/mod.rs` lines 2186–2188,
-`self.trim_matches(char::is_whitespace)`, lines 2377–2394: the slice from the start of the first
-char the searcher rejects (`next_reject`, `core/src/str/pattern.rs` lines 265–273) to the end of
-the last one (`next_reject_back`, lines 330–338), empty if every char matches; the searcher of a
-`char` predicate, lines 902–933 and 943–948, forwards (`searcher_methods!`, lines 775–808) to
-`MultiCharEqSearcher`, lines 684–721, which decodes the chars; `char::is_whitespace`,
-`core/src/char/methods.rs` lines 1088–1094, and the code points at
+(`ExtModel.trimWhitespace`; `s.trim()`: `core/src/str/mod.rs` lines 2206–2208,
+`self.trim_matches(char::is_whitespace)`, lines 2397–2414: the slice from the start of the first
+char the searcher rejects (`next_reject`, `core/src/str/pattern.rs` lines 295–303) to the end of
+the last one (`next_reject_back`, lines 377–385), empty if every char matches; the searcher of a
+`char` predicate, lines 949–980 and 990–995, forwards (`searcher_methods!`, lines 822–855) to
+`MultiCharEqSearcher`, lines 731–768, which decodes the chars; `char::is_whitespace`,
+`core/src/char/methods.rs` lines 1086–1092, and the code points at
 `ExtModel.whitespaceCodePoints`). Defined on every `Str`; it equals the char-level trim on valid
 UTF-8 (every Rust `&str`; see `ExtModel.trimWhitespace`). -/
 def transport.auth.prim.trim (s : Str) : Result Str :=
@@ -3233,8 +3248,8 @@ def transport.auth.prim.trim (s : Str) : Result Str :=
     Source: 'crates/rmcp/src/transport/auth.rs', lines 4549:4-4551:5
 
 **Model:** whether the bytes of `pre` are a prefix of the bytes of `s` (`s.starts_with(prefix)`
-with a `&str` pattern: `core/src/str/mod.rs` lines 1420–1422, `pat.is_prefix_of(self)`, and
-`core/src/str/pattern.rs` lines 983–985: `haystack.as_bytes().starts_with(self.as_bytes())`).
+with a `&str` pattern: `core/src/str/mod.rs` lines 1440–1442, `pat.is_prefix_of(self)`, and
+`core/src/str/pattern.rs` lines 1030–1032: `haystack.as_bytes().starts_with(self.as_bytes())`).
 Defined on every `Str`. -/
 def transport.auth.prim.starts_with (s : Str) (pre : Str) : Result Bool :=
   ok (decide (pre.val <+: s.val))
@@ -3244,8 +3259,8 @@ def transport.auth.prim.starts_with (s : Str) (pre : Str) : Result Bool :=
 
 **Model:** `Some` of all but the last `suffix.len()` bytes if the bytes of `suffix` are a suffix
 of the bytes of `s`, otherwise `None` (`s.strip_suffix(suffix)` with a `&str` pattern:
-`core/src/str/mod.rs` lines 2486–2491, `suffix.strip_suffix_of(self)`, and
-`core/src/str/pattern.rs` lines 1030–1050: `is_suffix_of`, i.e.
+`core/src/str/mod.rs` lines 2506–2511, `suffix.strip_suffix_of(self)`, and
+`core/src/str/pattern.rs` lines 1077–1097: `is_suffix_of`, i.e.
 `haystack.as_bytes().ends_with(self.as_bytes())`, then `haystack[..haystack.len() - self.len()]`).
 Defined on every `Str`. -/
 def transport.auth.prim.strip_suffix (s : Str) (suffix : Str) : Result (Option Str) :=
@@ -3260,10 +3275,10 @@ def transport.auth.prim.strip_suffix (s : Str) (suffix : Str) : Result (Option S
 **Model:** `Some` of the bytes after the first `pre.len() + 1` if `s` starts with the bytes of
 `pre` followed by `/` (47), otherwise `None` (`path.strip_prefix(&format!("{prefix}/"))`:
 `format!` builds the `String` of the bytes of `prefix` and `/` (`str`'s `Display` writes the
-bytes); `strip_prefix` with the pattern `&String`, `core/src/str/mod.rs` lines 2458–2460,
+bytes); `strip_prefix` with the pattern `&String`, `core/src/str/mod.rs` lines 2478–2480,
 `prefix.strip_prefix_of(self)`, which the `Pattern` impl for `&String`,
-`alloc/src/string.rs` lines 2691–2711, forwards to the `&str` pattern (`self[..]`, lines
-2709–2711), `core/src/str/pattern.rs` lines 1019–1026 and 983–985: `is_prefix_of`, i.e.
+`alloc/src/string.rs` lines 2741–2761, forwards to the `&str` pattern (`self[..]`, lines
+2759–2761), `core/src/str/pattern.rs` lines 1066–1073 and 1030–1032: `is_prefix_of`, i.e.
 `haystack.as_bytes().starts_with(self.as_bytes())`, then `haystack[self.len()..]`).
 The `String` of `pre.len() + 1` bytes exceeds `isize::MAX` only for a prefix of `isize::MAX`
 bytes, outside the size convention (module docstring). Defined on every `Str`. -/
@@ -3277,8 +3292,8 @@ def transport.auth.prim.strip_dir_prefix (path : Str) (pre : Str) : Result (Opti
     Source: 'crates/rmcp/src/transport/auth.rs', lines 4562:4-4564:5
 
 **Model:** the bytes of `s` without its leading `/` bytes (47) (`s.trim_start_matches('/')`:
-`core/src/str/mod.rs` lines 2424–2431, the suffix from the start of the first char that the
-`CharSearcher` for `'/'` rejects, `core/src/str/pattern.rs` lines 265–273 and 401–477, the whole
+`core/src/str/mod.rs` lines 2444–2451, the suffix from the start of the first char that the
+`CharSearcher` for `'/'` rejects, `core/src/str/pattern.rs` lines 295–303 and 448–524, the whole
 `s` consumed if there is none; `'/'` is the single byte 47, which in UTF-8 occurs only as that
 char). Defined on every `Str`. -/
 def transport.auth.prim.trim_start_slashes (s : Str) : Result Str :=
@@ -3484,25 +3499,25 @@ def b64StdDecodedLenEstimate (n : Nat) : Nat := (n / 4 + (if n % 4 > 0 then 1 el
 end ExtModel
 
 /-- [core::char::methods::{char}::is_ascii_alphanumeric]:
-    Source: '/rustc/library/core/src/char/methods.rs', lines 2184:4-2184:53
+    Source: '/rustc/library/core/src/char/methods.rs', lines 2265:4-2265:53
     Name pattern: [core::char::methods::{char}::is_ascii_alphanumeric]
     Visibility: public
 
 **Model:** whether the code point is in `'0'..='9'` (48–57), `'A'..='Z'` (65–90) or
 `'a'..='z'` (97–122) (`matches!(*self, '0'..='9') | matches!(*self, 'A'..='Z') |
-matches!(*self, 'a'..='z')`, lines 2184–2186). -/
+matches!(*self, 'a'..='z')`, lines 2265–2267). -/
 @[rust_fun "core::char::methods::{char}::is_ascii_alphanumeric"]
 def core.char.methods.Char.is_ascii_alphanumeric (self : Char) : Result Bool :=
   ok (decide ((48 ≤ self.toNat ∧ self.toNat ≤ 57) ∨ (65 ≤ self.toNat ∧ self.toNat ≤ 90) ∨
     (97 ≤ self.toNat ∧ self.toNat ≤ 122)))
 
 /-- [core::slice::{[T]}::last]:
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 283:4-283:42
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 303:4-303:42
     Name pattern: [core::slice::{[@T]}::last]
     Visibility: public
 
 **Model:** the last element, `None` for the empty slice
-(`if let [.., last] = self { Some(last) } else { None }`, lines 283–285). -/
+(`if let [.., last] = self { Some(last) } else { None }`, lines 303–305). -/
 @[rust_fun "core::slice::{[@T]}::last"]
 def core.slice.Slice.last {T : Type} (self : Slice T) : Result (Option T) :=
   ok self.val.getLast?
@@ -3528,9 +3543,9 @@ def core.option.OptionShared0T.copied {T : Type} (_markerCopyInst : core.marker.
 
 **Model:** whether some byte of `value` is below `0x20` or above `0x7E`
 (`ExtModel.isControlOrNonAsciiByte`). Rust: `value.chars().any(|c| (c as u32) < 0x20 ||
-(c as u32) > 0x7E)` (`str::chars`, `core/src/str/mod.rs` lines 1079–1081; `Chars::next`,
+(c as u32) > 0x7E)` (`str::chars`, `core/src/str/mod.rs` lines 1099–1101; `Chars::next`,
 `core/src/str/iter.rs` lines 35–43, decodes one UTF-8 char; `Iterator::any`,
-`core/src/iter/traits/iterator.rs` lines 2897–2910, stops at the first `true`; `c as u32` is the
+`core/src/iter/traits/iterator.rs` lines 2906–2919, stops at the first `true`; `c as u32` is the
 code point). Defined on every `Str` (GD2); on valid UTF-8 (every Rust `&str`) it equals the
 char-level test (`Proofs.External.Base64Std.any_isControlOrNonAsciiByte_utf8`). -/
 def transport.common.mcp_headers.prim.has_control_or_non_ascii (value : Str) : Result Bool :=
@@ -3540,8 +3555,8 @@ def transport.common.mcp_headers.prim.has_control_or_non_ascii (value : Str) : R
     Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 421:4-423:5
 
 **Model:** whether the bytes of `pre` are a prefix of the bytes of `s` (`s.starts_with(prefix)`
-with a `&str` pattern: `core/src/str/mod.rs` lines 1420–1422, `pat.is_prefix_of(self)`, and
-`core/src/str/pattern.rs` lines 983–985: `haystack.as_bytes().starts_with(self.as_bytes())`).
+with a `&str` pattern: `core/src/str/mod.rs` lines 1440–1442, `pat.is_prefix_of(self)`, and
+`core/src/str/pattern.rs` lines 1030–1032: `haystack.as_bytes().starts_with(self.as_bytes())`).
 Defined on every `Str`. -/
 def transport.common.mcp_headers.prim.starts_with (s : Str) (pre : Str) : Result Bool :=
   ok (decide (pre.val <+: s.val))
@@ -3550,8 +3565,8 @@ def transport.common.mcp_headers.prim.starts_with (s : Str) (pre : Str) : Result
     Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 425:4-427:5
 
 **Model:** whether the bytes of `suffix` are a suffix of the bytes of `s` (`s.ends_with(suffix)`
-with a `&str` pattern: `core/src/str/mod.rs` lines 1445–1450, `pat.is_suffix_of(self)`, and
-`core/src/str/pattern.rs` lines 1030–1035: `haystack.as_bytes().ends_with(self.as_bytes())`).
+with a `&str` pattern: `core/src/str/mod.rs` lines 1465–1470, `pat.is_suffix_of(self)`, and
+`core/src/str/pattern.rs` lines 1077–1082: `haystack.as_bytes().ends_with(self.as_bytes())`).
 Defined on every `Str`. -/
 def transport.common.mcp_headers.prim.ends_with (s : Str) (suffix : Str) : Result Bool :=
   ok (decide (suffix.val <:+ s.val))
@@ -3561,7 +3576,7 @@ def transport.common.mcp_headers.prim.ends_with (s : Str) (suffix : Str) : Resul
 
 **Model:** `Some` of the bytes after `prefix` if the bytes of `prefix` are a prefix of the bytes
 of `s`, otherwise `None` (`s.strip_prefix(prefix)` with a `&str` pattern: `core/src/str/mod.rs`
-lines 2458–2460, `prefix.strip_prefix_of(self)`, and `core/src/str/pattern.rs` lines 1019–1026:
+lines 2478–2480, `prefix.strip_prefix_of(self)`, and `core/src/str/pattern.rs` lines 1066–1073:
 `is_prefix_of`, then `haystack[self.len()..]`). Defined on every `Str`. -/
 def transport.common.mcp_headers.prim.strip_prefix (s : Str) (pre : Str) : Result (Option Str) :=
   if pre.val <+: s.val then
@@ -3573,8 +3588,8 @@ def transport.common.mcp_headers.prim.strip_prefix (s : Str) (pre : Str) : Resul
 
 **Model:** `Some` of all but the last `suffix.len()` bytes if the bytes of `suffix` are a suffix
 of the bytes of `s`, otherwise `None` (`s.strip_suffix(suffix)` with a `&str` pattern:
-`core/src/str/mod.rs` lines 2486–2491, `suffix.strip_suffix_of(self)`, and
-`core/src/str/pattern.rs` lines 1030–1050: `is_suffix_of`, then
+`core/src/str/mod.rs` lines 2506–2511, `suffix.strip_suffix_of(self)`, and
+`core/src/str/pattern.rs` lines 1077–1097: `is_suffix_of`, then
 `haystack[..haystack.len() - self.len()]`). Defined on every `Str`. -/
 def transport.common.mcp_headers.prim.strip_suffix (s : Str) (suffix : Str) :
     Result (Option Str) :=
@@ -3590,7 +3605,7 @@ def transport.common.mcp_headers.prim.strip_suffix (s : Str) (suffix : Str) :
 (`format!("{BASE64_HEADER_PREFIX}{encoded}{BASE64_HEADER_SUFFIX}")`; the constants are
 `"=?base64?"` and `"?="`, `crates/rmcp/src/transport/common/http_header.rs` lines 13–14;
 `format!`, `alloc/src/macros.rs` lines 113–119, is `alloc::fmt::format`, `alloc/src/fmt.rs`
-lines 651–662, which writes the three `&str` pieces in order into a new `String` with
+lines 652–663, which writes the three `&str` pieces in order into a new `String` with
 `write_str`, i.e. `push_str`). Subject to the `String` length limit (`ExtModel.growString`).
 `fail undef` if `encoded` is not UTF-8, which no Rust `&str` is (convention `Str` above). -/
 def transport.common.mcp_headers.prim.wrap_sentinel (encoded : Str) : Result String :=
@@ -3674,11 +3689,11 @@ def bytesCmp (a b : List Std.U8) : Ordering :=
 end ExtModel
 
 /-- [alloc::collections::btree::map::{impl core::default::Default for alloc::collections::btree::map::BTreeMap<K, V, alloc::alloc::Global>}::default]:
-    Source: '/rustc/library/alloc/src/collections/btree/map.rs', lines 2608:4-2608:34
+    Source: '/rustc/library/alloc/src/collections/btree/map.rs', lines 2620:4-2620:34
     Name pattern: [alloc::collections::btree::map::{core::default::Default<alloc::collections::btree::map::BTreeMap<@K, @V, alloc::alloc::Global>>}::default]
     Visibility: public
 
-**Model:** the empty map (`BTreeMap::new()`, lines 2608–2610: no root, length 0, no
+**Model:** the empty map (`BTreeMap::new()`, lines 2620–2622: no root, length 0, no
 allocation). -/
 @[rust_fun
   "alloc::collections::btree::map::{core::default::Default<alloc::collections::btree::map::BTreeMap<@K, @V, alloc::alloc::Global>>}::default"]
@@ -3688,11 +3703,11 @@ def alloc.collections.btree.map.BTreeMapKVGlobal.Insts.CoreDefaultDefault.defaul
   ok { entries := [] }
 
 /-- [alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<K, V, A>}::insert]:
-    Source: '/rustc/library/alloc/src/collections/btree/map.rs', lines 1047:4-1049:15
+    Source: '/rustc/library/alloc/src/collections/btree/map.rs', lines 1059:4-1061:15
     Name pattern: [alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<@K, @V, @A>}::insert]
     Visibility: public
 
-**Model:** `ExtModel.btreeInsert` with the map's `Ord` instance (lines 1047–1058: `entry(key)`,
+**Model:** `ExtModel.btreeInsert` with the map's `Ord` instance (lines 1059–1070: `entry(key)`,
 then `Occupied` replaces the value and returns the old one, `Vacant` inserts and returns
 `None`). Stated exceptions: the entries are assumed sorted with distinct keys (every map built by
 these models from `default` is, for a lawful `Ord`), and `Ord::cmp` is assumed total,
@@ -3709,23 +3724,23 @@ def alloc.collections.btree.map.BTreeMap.insert {K : Type _} {V : Type _} {A : T
   ok (o, { entries })
 
 /-- [alloc::string::{impl core::cmp::Ord for alloc::string::String}::cmp]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:36-350:39
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:36-354:39
     Name pattern: [alloc::string::{core::cmp::Ord<alloc::string::String>}::cmp]
     Visibility: public
 
 **Model:** the order of the UTF-8 bytes (`ExtModel.bytesCmp`): `#[derive(Ord)]` on
-`String { vec: Vec<u8> }` (line 350) compares the byte vectors lexicographically. Never fails. -/
+`String { vec: Vec<u8> }` (line 354) compares the byte vectors lexicographically. Never fails. -/
 @[rust_fun "alloc::string::{core::cmp::Ord<alloc::string::String>}::cmp"]
 def alloc.string.String.Insts.CoreCmpOrd.cmp (self : String) (other : String) :
     Result Ordering :=
   ok (ExtModel.bytesCmp (ExtModel.utf8 self) (ExtModel.utf8 other))
 
 /-- [alloc::string::{impl core::cmp::PartialOrd<alloc::string::String> for alloc::string::String}::partial_cmp]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:20-350:30
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:20-354:30
     Name pattern: [alloc::string::{core::cmp::PartialOrd<alloc::string::String, alloc::string::String>}::partial_cmp]
     Visibility: public
 
-**Model:** `Some` of the `Ord` result: `#[derive(PartialOrd)]` (line 350) compares the `Vec<u8>`
+**Model:** `Some` of the `Ord` result: `#[derive(PartialOrd)]` (line 354) compares the `Vec<u8>`
 fields, and `PartialOrd for [u8]` is `Some(Ord::cmp)` (`u8` is totally ordered). -/
 @[rust_fun
   "alloc::string::{core::cmp::PartialOrd<alloc::string::String, alloc::string::String>}::partial_cmp"]
@@ -3734,22 +3749,22 @@ def alloc.string.String.Insts.CoreCmpPartialOrdString.partial_cmp (self : String
   ok (some (ExtModel.bytesCmp (ExtModel.utf8 self) (ExtModel.utf8 other)))
 
 /-- [alloc::vec::{impl core::default::Default for alloc::vec::Vec<T>}::default]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4417:4-4417:26
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4616:4-4616:26
     Name pattern: [alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default]
     Visibility: public
 
-**Model:** the empty vector (`Vec::new()`, lines 4417–4419; no allocation). -/
+**Model:** the empty vector (`Vec::new()`, lines 4616–4618; no allocation). -/
 @[rust_fun "alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default"]
 def alloc.vec.Vec.Insts.CoreDefaultDefault.default (T : Type _) : Result (alloc.vec.Vec T) :=
   ok (alloc.vec.Vec.new T)
 
 /-- [core::fmt::{impl core::fmt::Debug for str}::fmt]:
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2917:4-2917:50
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2918:4-2918:50
     Name pattern: [core::fmt::{core::fmt::Debug<str>}::fmt]
     Visibility: public
 
 **Model (total, not exact; a stated exception, as `ParseIntError`'s `Debug`):** `Ok(())` and the
-formatter unchanged; the quoted, escaped text written (lines 2917 ff.) is not modelled.
+formatter unchanged; the quoted, escaped text written (lines 2918 ff.) is not modelled.
 `core::fmt::Formatter` is opaque in the Aeneas library, so no exact model exists. It is reached
 only through `Result::expect` in `ElicitationSchemaBuilder::build_unchecked` (X75), whose `Err`
 path is `fail panic` whatever the formatter holds (`core.result.Result.expect` of the Aeneas
@@ -3796,8 +3811,8 @@ def model.elicitation_schema.prim.titles_mismatch_message (expected : Std.Usize)
 **Model:** the keys of the entries, in the map's (ascending) order, collected into a `Vec`
 (`properties.keys().cloned().collect()`: `Keys` iterates in key order, `Cloned` clones each
 `String`, same bytes, and `Vec::from_iter` of this `TrustedLen` iterator reserves the exact
-length: `Keys` is `TrustedLen`, `alloc/src/collections/btree/map.rs` line 2050, and so is
-`Cloned` of it, `core/src/iter/adapters/cloned.rs` line 138); `fail panic` when `24 * len` bytes
+length: `Keys` is `TrustedLen`, `alloc/src/collections/btree/map.rs` line 2062, and so is
+`Cloned` of it, `core/src/iter/adapters/cloned.rs` line 143); `fail panic` when `24 * len` bytes
 exceed `isize::MAX` (`ExtModel.collectVec 24`; unreachable for a map that exists). Patch 08 (E7)
 calls this before the validation of X74 `ElicitationSchemaBuilder::build`, so the translated X74
 returns its validation `Err` only when `24 * properties.entries.length ≤ isize::MAX`
@@ -3934,9 +3949,9 @@ def loggingLevelName : model.LoggingLevel → String
 end ExtModel
 
 /-- [core::str::traits::{impl core::cmp::Ord for str}::cmp]:
-    Source: '/rustc/library/core/src/str/traits.rs', lines 20:4-20:42
+    Source: '/rustc/library/core/src/str/traits.rs', lines 21:4-21:42
 
-**Model:** the byte order (`self.as_bytes().cmp(other.as_bytes())`, lines 18–23;
+**Model:** the byte order (`self.as_bytes().cmp(other.as_bytes())`, lines 19–24;
 `ExtModel.bytesCmp`, the order of the reviewed `Ord for String` model of patch 08). Never
 fails. -/
 @[rust_fun "core::str::traits::{core::cmp::Ord<str>}::cmp"]
@@ -3944,9 +3959,9 @@ def Str.Insts.CoreCmpOrd.cmp (self : Str) (other : Str) : Result Ordering :=
   ok (ExtModel.bytesCmp self.val other.val)
 
 /-- [core::str::traits::{impl core::cmp::PartialOrd<str> for str}::partial_cmp]:
-    Source: '/rustc/library/core/src/str/traits.rs', lines 48:4-48:58
+    Source: '/rustc/library/core/src/str/traits.rs', lines 50:4-50:58
 
-**Model:** `Some` of the `Ord` result (`Some(self.cmp(other))`, lines 46–51). Never fails. -/
+**Model:** `Some` of the `Ord` result (`Some(self.cmp(other))`, lines 48–53). Never fails. -/
 @[rust_fun "core::str::traits::{core::cmp::PartialOrd<str, str>}::partial_cmp"]
 def Str.Insts.CoreCmpPartialOrdStr.partial_cmp (self : Str) (other : Str) :
     Result (Option Ordering) :=
@@ -4018,7 +4033,7 @@ def model.meta.prim.string_value (value : String) : Result serde_json.value.Valu
 **Model:** every entry of `other`, in its (ascending) order, inserted with the reviewed `insert`
 model `ExtModel.mapInsert` of patch 04. `Map::extend` is `self.map.extend(iter)` (`serde_json`
 `map.rs` lines 568–575), and `BTreeMap::extend` (`rust-src`
-`alloc/src/collections/btree/map.rs` lines 2568–2574) inserts each pair of `other.into_iter()`
+`alloc/src/collections/btree/map.rs` lines 2580–2586) inserts each pair of `other.into_iter()`
 (ascending by key) in turn with `BTreeMap::insert`, so a key of `other` replaces the value
 stored under it in `map`. Never fails. -/
 def model.meta.prim.extend_map (map : serde_json.map.Map String serde_json.value.Value)
@@ -4171,16 +4186,16 @@ def core.option.Option.ok_or_else {T : Type} {E : Type} {F : Type}
     ok (core.result.Result.Err e)
 
 /-- [alloc::string::{impl core::cmp::PartialEq<&'_0 str> for alloc::borrow::Cow<'_1, str, alloc::string::String>}::eq]:
-    Source: '/rustc/library/alloc/src/string.rs', lines 2740:12-2740:46 (expanded at line
-    2768:0-2768:34)
+    Source: '/rustc/library/alloc/src/string.rs', lines 2790:12-2790:46 (expanded at line
+    2818:0-2818:34)
     Name pattern: [alloc::string::{core::cmp::PartialEq<alloc::borrow::Cow<'1, str, alloc::string::String>, &'0 str>}::eq]
     Visibility: public
 
 **Model:** byte equality of the `str` the `Cow` dereferences to and `other`
-(`PartialEq::eq(&self[..], &other[..])`, lines 2740–2742, generated by `impl_eq! { Cow<'_,
-str>, &'_ str }`, line 2768; `Deref for Cow` gives the borrowed `str` or the owned `String`'s
-`str`, `alloc/src/borrow.rs` lines 343–355, `String::as_str` its UTF-8 bytes, `string.rs`
-lines 1073–1077; `str` equality compares the bytes, `core/src/str/traits.rs` lines 27–32), for
+(`PartialEq::eq(&self[..], &other[..])`, lines 2790–2792, generated by `impl_eq! { Cow<'_,
+str>, &'_ str }`, line 2818; `Deref for Cow` gives the borrowed `str` or the owned `String`'s
+`str`, `alloc/src/borrow.rs` lines 344–356, `String::as_str` its UTF-8 bytes, `string.rs`
+lines 1081–1085; `str` equality compares the bytes, `core/src/str/traits.rs` lines 28–33), for
 every `Str`; as `String == &str` (`alloc.string.String.Insts.CoreCmpPartialEqShared0Str.eq`).
 Never fails. -/
 @[rust_fun

@@ -139,13 +139,13 @@ theorem is_disallowed_metadata_host_eq (host : url.host.Host Str)
 
 theorem is_some_and_urlHost_eq (base_url : url.Url) (h_base : HostUtf8 base_url) :
     core.option.Option.is_some_and
-      CoreOpsFunctionFnOnceTupleHostShared0StrBool
+      CoreOpsFunctionFnOnceTupleHostShared2StrBool
       (ExtModel.urlHost base_url) () = ok ((ExtModel.urlHost base_url).any isLoopbackHost) := by
   cases hb : ExtModel.urlHost base_url with
   | none => rfl
   | some bh =>
     simp only [core.option.Option.is_some_and,
-      CoreOpsFunctionFnOnceTupleHostShared0StrBool.call_once, Option.any_some]
+      CoreOpsFunctionFnOnceTupleHostShared2StrBool.call_once, Option.any_some]
     exact is_loopback_metadata_host_eq bh (fun d hd => h_base d (hb.trans (by rw [hd])))
 
 /-! ## A06 `is_allowed_metadata_url` and `is_allowed_disallowed_host` -/
@@ -165,12 +165,12 @@ theorem is_allowed_disallowed_host_eq_of_is_loopback_metadata_host_eq (base_url 
             else do
               let o ← url.Url.host base_url
               let b1 ← core.option.Option.is_some_and
-                CoreOpsFunctionFnOnceTupleHostShared0StrBool o ()
+                CoreOpsFunctionFnOnceTupleHostShared2StrBool o ()
               if b1 = true then is_loopback_metadata_host host else ok false
         else do
           let o ← url.Url.host base_url
           let b ← core.option.Option.is_some_and
-            CoreOpsFunctionFnOnceTupleHostShared0StrBool o ()
+            CoreOpsFunctionFnOnceTupleHostShared2StrBool o ()
           if b = true then is_loopback_metadata_host host else ok false) =
       ok (isAllowedDisallowedHost (ExtModel.urlHost base_url) host allow_private) := by
     intro c hc
@@ -298,7 +298,7 @@ theorem is_same_origin_eq (base candidate : url.Url) :
   · simp only [hs, decide_true, ↓reduceIte, Bool.true_and]
     cases hb : urlHostStr base <;> cases hc : urlHostStr candidate <;>
       simp only [core.option.Option.zip, core.option.Option.is_some_and,
-        CoreOpsFunctionFnOnceTuplePairShared0StrShared1StrBool.call_once,
+        CoreOpsFunctionFnOnceTuplePairShared2StrShared3StrBool.call_once,
         core.str.Str.eq_ignore_ascii_case, port_or_known_default_eq, partialEqOptionU16_eq, bind_ok,
         Bool.false_eq_true, ↓reduceIte, Bool.false_and, uncurry_apply_pair, decide_eq_true_eq]
     rename_i b c
@@ -693,13 +693,13 @@ theorem eq_isDisallowedHost_of_eq_ok (h : url.host.Host Str) (b : Bool)
 
 theorem any_isLoopbackHost_of_is_some_and_eq_ok_true (o : Option (url.host.Host Str))
     (hb : core.option.Option.is_some_and
-      CoreOpsFunctionFnOnceTupleHostShared0StrBool
+      CoreOpsFunctionFnOnceTupleHostShared2StrBool
       o () = ok true) : o.any isLoopbackHost = true := by
   cases o with
   | none => simp only [core.option.Option.is_some_and, ok.injEq, Bool.false_eq_true] at hb
   | some bh =>
     simp only [core.option.Option.is_some_and,
-      CoreOpsFunctionFnOnceTupleHostShared0StrBool.call_once] at hb
+      CoreOpsFunctionFnOnceTupleHostShared2StrBool.call_once] at hb
     simp only [Option.any_some, ← eq_isLoopbackHost_of_eq_ok bh true hb]
 
 theorem isAllowedDisallowedHost_of_eq_ok_true (base_url : url.Url) (host : url.host.Host Str)
@@ -714,19 +714,19 @@ theorem isAllowedDisallowedHost_of_eq_ok_true (base_url : url.Url) (host : url.h
             else do
               let o ← url.Url.host base_url
               let b1 ← core.option.Option.is_some_and
-                CoreOpsFunctionFnOnceTupleHostShared0StrBool o ()
+                CoreOpsFunctionFnOnceTupleHostShared2StrBool o ()
               if b1 = true then is_loopback_metadata_host host else ok false
         else do
           let o ← url.Url.host base_url
           let b ← core.option.Option.is_some_and
-            CoreOpsFunctionFnOnceTupleHostShared0StrBool o ()
+            CoreOpsFunctionFnOnceTupleHostShared2StrBool o ()
           if b = true then is_loopback_metadata_host host else ok false) = ok true →
       isAllowedDisallowedHost (ExtModel.urlHost base_url) host ap = true := by
     intro c hc hk
     have tail : (do
           let o ← url.Url.host base_url
           let b ← core.option.Option.is_some_and
-            CoreOpsFunctionFnOnceTupleHostShared0StrBool o ()
+            CoreOpsFunctionFnOnceTupleHostShared2StrBool o ()
           if b = true then is_loopback_metadata_host host else ok false) = ok true →
         ((ExtModel.urlHost base_url).any isLoopbackHost && isLoopbackHost host) = true := by
       intro ht

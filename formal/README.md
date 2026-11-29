@@ -58,6 +58,17 @@ against the patched copy found no difference. If the refactor lands upstream, pa
 deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08 and 09 are small
 behaviour-preserving rewrites (each hunk is explained in the patch header).
 
+**Toolchain of these results.** Since the Aeneas upgrade of 2026-11-29 (human decisions AU1–AU3)
+every result is checked with Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25` and Lean `v4.36.0` (see "Toolchain"). The upgrade from
+`nightly-2026.11.24-fb44cb4` changed no statement under `formal/specs/` and no `#print axioms` list;
+it renamed the `Arc` models (`alloc.sync.Arc` to `alloc.rcs.arc.Arc`) with the three restated `Arc`
+laws of `proofs/Proofs/Internal/External.lean`, the instance type of the `Arc` `From` model
+(`AllocatorNightly`) and the generated names of nine closure instances (six `_meta` closures,
+referenced by no hand-written Lean, and those of `is_sha256_digest`, `is_allowed_disallowed_host`
+and `is_same_origin`, named in proofs), all re-signed as one batch (decision AU3), and re-checked
+every `rust-src` citation of the models (no behaviour change).
+
 **Axioms.** Every `#print axioms` list is within `[propext, Classical.choice, Quot.sound]` (Lean's
 standard axioms; some lists are shorter). `trusted/axioms.lock` and `trusted/native-axioms.lock`
 are empty: the project declares no trusted axiom, and no constant depends on a native-code axiom.
@@ -310,8 +321,8 @@ what Aeneas models as failure (with `overflow-checks=false`, `i + 1#usize` would
   the script) and `RUSTUP_HOME`;
 - the selected toolchain is not the pinned nightly: with `RUSTUP_TOOLCHAIN` set to the bundle's
   channel, `rustc -vV` (whose sysroot provides the `librustc_driver` that `charon-driver` loads)
-  must report commit-hash `923c95cdf5ba65cea505aa2ea829f578e1506ed8`, commit-date `2026-09-16`,
-  release `1.100.0-nightly`, and `charon toolchain-version` must print the bundle's channel;
+  must report commit-hash `739adecd444342128b4ef32cbbd8352856cb1651`, commit-date `2026-11-24`,
+  release `1.102.0-nightly`, and `charon toolchain-version` must print the bundle's channel;
 - a `.cargo/config` or `.cargo/config.toml` exists in the source, the work copy or any ancestor
   of the work directory (`apply-patches.sh` never copies `.cargo/` and refuses any `.cargo` entry,
   symlinks included, in `.llbc/work/`). Cargo runs with an isolated `CARGO_HOME`
@@ -332,8 +343,8 @@ The Charon settings (`start_from`, `exclude`, `opaque`) are in `[package.metadat
 `crates/rmcp/Cargo.toml`, each entry with its reason; the pinned Charon reads them itself. The
 script fails if that table has any other key (Charon ignores a misspelt key and accepts keys such
 as `include` or `rustc.flags` that widen the translation) or an empty list, or if the LLBC was
-produced for another target. Charon `0.1.324` no longer records its options in the LLBC (lead
-decision **N1**), so the script requires the preset `Aeneas` and
+produced for another target. Since Charon `0.1.324` (pinned: `0.1.329`) the LLBC no longer
+records Charon's options (lead decision **N1**), so the script requires the preset `Aeneas` and
 `runtime_checks.overflow_checks = true` in the LLBC and checks `translation.json` against the
 lists: no item matches an `exclude` pattern; every function matching an `opaque` pattern has no
 body and every local function without a body matches one; every type or global matching an
@@ -348,7 +359,7 @@ each such pattern names exactly one local function.
 The toolchain pin is the Aeneas release tag in `lakefile.toml` (`rev`); the bundle components
 follow from it. The Lean dependencies are pinned by commit in `lake-manifest.json`, and
 `scripts/lean-guard.sh sources` fails unless the manifest lists exactly the recorded packages at
-the recorded commits: Aeneas at `fb44cb400eb6bfe7dce97422ebe8fa748b7e4f9b` with `url`, `inputRev`
+the recorded commits: Aeneas at `b434e6e83413c88a359dd15a2068885ccc4744c2` with `url`, `inputRev`
 and `subDir` equal to the lakefile's `git`, `rev` and `subDir`; Mathlib at
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` (`v4.36.0`); and the eight packages Mathlib brings in
 (`MANIFEST_PACKAGES` in `scripts/lean_guard.py`, updated in the same PR as the Aeneas rev); and
@@ -358,10 +369,20 @@ checked, is an open scope question for the human.
 
 | Component | Version | Source |
 |---|---|---|
-| Aeneas | `nightly-2026.11.24-fb44cb4` (commit `fb44cb40`) | `rev` in `lakefile.toml` |
-| Charon | `0.1.324` (commit `695be3d6`) | release bundle |
-| Rust | `nightly-2026-09-17` | the bundle's `rust-toolchain` |
+| Aeneas | `nightly-2026.11.28-b434e6e` (commit `b434e6e8`) | `rev` in `lakefile.toml` |
+| Charon | `0.1.329` (commit `d8d7ce8d`) | release bundle |
+| Rust | `nightly-2026-11-25` (`rustc 1.102.0-nightly (739adecd4 2026-11-24)`) | the bundle's `rust-toolchain` |
 | Lean | `v4.36.0` (Mathlib `v4.36.0`) | the bundle's `backends/lean/lean-toolchain`, copied to `lean-toolchain` |
+
+Until 2026-11-29: Aeneas `nightly-2026.11.24-fb44cb4` (commit `fb44cb40`), Charon `0.1.324` (commit
+`695be3d6`), Rust `nightly-2026-09-17`, the same Lean; until 2026-11-24 Aeneas
+`nightly-2026.08.20-5d08da4`. Commit `b434e6e8` carries two release tags,
+`nightly-2026.11.28-b434e6e` and `nightly-2026.11.29-b434e6e` (the same sources, rebuilt assets with
+other digests). Lake downloads the Lean-library archive of the tag that `git describe --tags
+--exact-match` gives for the checked-out commit (annotated tags first; both tags here are
+lightweight), `nightly-2026.11.28-b434e6e`, so that tag is pinned (human decision AU1); with the
+other one, `scripts/lean-guard.sh aeneas-archive` fails because the downloaded archive does not have
+the digest committed for the pinned tag.
 
 The release assets are checked against the sha256 values in `trusted/aeneas-bundle.sha256` (see
 "Tools").
@@ -580,8 +601,9 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   condition `decide ("…".toByteArray.size ≤ Aeneas.Std.U32.max) = true` for one literal declared
   in `Rmcp.Types` or `Rmcp.Funs`, or a used one is not listed as `<name> <module>
   sha256:<hash>`, or an entry is stale or names another module. The
-  lock is **empty** (lead decision **N5**: the `toStr` of `nightly-2026.11.24-fb44cb4` proves the
-  side condition in the kernel); the rule applies to any native-code axiom that appears again;
+  lock is **empty** (lead decision **N5**: the `toStr` of `nightly-2026.11.24-fb44cb4` and of the
+  pinned `nightly-2026.11.28-b434e6e` proves the side condition in the kernel); the rule applies
+  to any native-code axiom that appears again;
 - the Aeneas Lean-library archive does not match its committed sha256, the installed Aeneas build
   and the archive differ in any regular file (except `*.hash`, `*.trace`), or the library is built
   without an archive (unless `LEAN_GUARD_AENEAS_FROM_SOURCE=1` marks a build from source).
@@ -810,7 +832,9 @@ cannot compute is one of 31 `opaque` constants, which add no axiom:
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
-of `core`/`alloc` were re-checked against nightly-2026-09-17 (lead decision **N9**). The laws of
+of `core`/`alloc` were re-checked against nightly-2026-09-17 (lead decision **N9**) and, in the
+Aeneas upgrade of 2026-11-29, all of them against nightly-2026-11-25 (human decision **AU2**; no
+behaviour change; record in `trusted/evidence/README.md`). The laws of
 the models are proved in `proofs/Proofs/External/` and restated in
 `proofs/Proofs/Internal/External.lean`. The placeholder values of `sha256`, `nfkc` and
 `generalCategory` (32 zero bytes, the identity, `Unassigned`) are what compiled evaluation
@@ -1070,7 +1094,8 @@ trusted root imports passes both layers (`RmcpExternal` should import only `Aene
 | XS6 | Sign-off of the elicitation schema builders (2026-11-28): the spec owner (Hoang Le Truong) signed off the 109 statements X01–X75 (86 top-level in `specs/Specs/Model/ElicitationSchema.lean`, 23 in `proofs/Proofs/Internal/Model/ElicitationSchema.lean`) and both definition files (`specs/Defs/ElicitationSchema.lean`, `proofs/Proofs/Defs/ElicitationSchema.lean`); proofs and restatements completed 2026-11-28. |
 | XS7 | Elicitation bugs (2026-11-29): H19, H20, H22 and H23 are confirmed bugs; H21 (the single setters `min_length`, `max_length`, `minimum`, `maximum` and the defaults accept `min > max` and a default outside the range, while `with_length`/`with_range` reject the bounds) is a recorded behaviour, not a bug, as it does not contradict the "Set …" documentation; its number is not reused. The signed-off theorem docstrings keep their H21 wording. |
 | G spec | G01–G04 specification cycle (2026-11-27 and 2026-11-28): the main specs keep the exact premises (E), (U), (D) with plain corollaries, and the conditional UTF-8 premise (U) of G04 is an approved exception to the UTF-8 rule (i) (see "Review rules"); CD1 (unneeded wrap accepted) is H17, CD7 (list characters bare) is H18; CD2 (bare value the encoder would wrap accepted) is a note, recorded in H17 as its second cause; CD3 (encoder stricter than RFC 9110) and CD4 (case-sensitive sentinel, strict padded standard Base64) are intended, matching SEP-2243; CD5 (error text "not valid Base64" for a non-UTF-8 payload) and CD6 (empty value sent as an empty header) are notes. Signed off 2026-11-28. |
-| N1, N5, N8, N9, N10, N11 | Lead decisions of the Aeneas upgrade: Charon options checked through `translation.json` (N1), native lock empty (N5), four std models moved to the Aeneas library (N8), model citations re-checked (N9), `--wfail` build gate with an empty allowlist (N10), kernel replay with `Lean.Kernel.Environment.replay` (N11). |
+| AU1–AU4 | Aeneas upgrade of 2026-11-29: pin `nightly-2026.11.28-b434e6e`, the first of the two release tags of commit `b434e6e8`, whose Lean-library archive Lake downloads, with its digests in `trusted/aeneas-bundle.sha256` (AU1); accept Charon `0.1.329` and Rust `nightly-2026-11-25` with a full re-check of every `rust-src` citation of the external models and of the modelled behaviour behind it, which found no behaviour change (AU2, record in `trusted/evidence/README.md`); the renames forced by the new standard library (`alloc::sync::Arc` moved to `alloc::rcs::arc::Arc`, the allocator bound `AllocatorNightly` of `From<Vec<T>> for Arc<[T]>`, and the generated names of nine closure instances) are meaning-preserving and re-signed as a batch (AU3); clippy on `nightly-2026-11-25` flags one `redundant_closure` from patch 05, allowed there with `#[allow(clippy::redundant_closure)]` on `proxy_host` (a function item breaks Aeneas; translation unchanged) (AU4). |
+| N1, N5, N8, N9, N10, N11 | Lead decisions of the Aeneas upgrade of 2026-11-24: Charon options checked through `translation.json` (N1), native lock empty (N5), four std models moved to the Aeneas library (N8), model citations re-checked (N9), `--wfail` build gate with an empty allowlist (N10), kernel replay with `Lean.Kernel.Environment.replay` (N11). |
 
 ### Tools
 

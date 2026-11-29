@@ -2,7 +2,7 @@
 
 Status: **worked around** by translation patch 10 (`formal/trusted/patches/10-task.patch`, human
 decision QD2, 2026-11-29). **No upstream issue filed** as of 2026-11-29; the drafts below are not
-filed. Measured 2026-11-29 with Aeneas `nightly-2026.11.24-fb44cb4` (`formal/lakefile.toml`),
+filed. Measured 2026-11-29 with Aeneas `nightly-2026.11.24-fb44cb4` (the pin then),
 Charon 0.1.324, Rust `nightly-2026-09-17`, Lean `v4.36.0`. The crate measurement translates the
 copy of upstream `7caec76` with patches 01–09 (`scripts/apply-patches.sh`) with the options of
 `scripts/aeneas-translate.sh`. The standalone reproducers are one-file crates (below; no
@@ -10,6 +10,12 @@ dependency), translated with the bundle's `charon cargo --preset=aeneas --dest-f
 and `aeneas -backend lean repro.llbc -dest out` (`RUSTUP_TOOLCHAIN=nightly-2026-09-17`, the
 bundle directory first on `PATH`); the scratch directories that held them are not kept. Each was
 re-run on 2026-11-29 with the result stated.
+
+**Still present with `nightly-2026.11.28-b434e6e`** (re-run 2026-11-29 for the Aeneas upgrade,
+human decision AU1; Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`): both reproducers
+give the same result: `toStr "status "failed" and a backslash \\ here"` (Issue 1; Aeneas exit 0)
+and the name clash of `P.Insts.CoreOpsFunctionFnOnceTupleU32` (Issue 2; Aeneas exit 1). Patch 10
+is still needed.
 
 ## Issue 1 (Aeneas, Lean backend): `"` inside a string literal is not escaped
 
@@ -64,7 +70,8 @@ The backslash is escaped (`\\`), the double quote is not, so the generated file 
 
 > *Lean backend: double quotes in string literals are emitted unescaped*
 >
-> With Aeneas `nightly-2026.11.24-fb44cb4` and Charon 0.1.324, a Rust string literal that
+> With Aeneas `nightly-2026.11.24-fb44cb4` and Charon 0.1.324 (and still with
+> `nightly-2026.11.28-b434e6e` and Charon 0.1.329), a Rust string literal that
 > contains `"` is printed into the Lean output without escaping the quote, while `\` is escaped.
 > Minimal crate: `pub fn msg() -> &'static str { "status \"failed\" and a backslash \\ here" }`;
 > `charon cargo --preset=aeneas` then `aeneas -backend lean` produce
@@ -137,7 +144,8 @@ and "Error when registering the name".
 
 > *Name clash for the `FnOnce` instances of function items*
 >
-> With Aeneas `nightly-2026.11.24-fb44cb4` and Charon 0.1.324, passing two function items of the
+> With Aeneas `nightly-2026.11.24-fb44cb4` and Charon 0.1.324 (and still with
+> `nightly-2026.11.28-b434e6e` and Charon 0.1.329), passing two function items of the
 > same signature where a closure is expected (`x.ok_or_else(prim::a)`, `y.ok_or_else(prim::b)`,
 > both `fn() -> u32`) makes Aeneas name both compiler-provided `FnOnce` impls
 > `P.Insts.CoreOpsFunctionFnOnceTupleU32` (and their `call_once` likewise), report "Name clash
