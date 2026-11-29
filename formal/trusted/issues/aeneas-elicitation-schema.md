@@ -35,7 +35,8 @@ moved to `Type 1`, which forced every containing type (`PrimitiveSchemaDefinitio
 library `Rmcp` is built with `autoImplicit = false`, so any undefined name in the translation is
 now a build error.
 
-<!-- repro: id=elicit-1 patch=none note="F64/F32 carriers, decision XD3" crate=repro edition=2024 aeneas=-split-files expect="Option F64" -->
+<!-- repro: id=elicit-1 patch=none note="F64/F32 carriers, decision XD3" check=manual
+     crate=repro edition=2024 aeneas=-split-files expect="Option F64" -->
 **Reproducer** (`float`, target `repro::keep`):
 
 ```rust
@@ -54,6 +55,12 @@ Charon and Aeneas exit 0 and print `x : Option F64`, `y : Option F32` in `Types.
 against the Aeneas library with the default options, `S.mk : ({F32 : Type} → Option F32) →
 ({F32 : Type} → Option F32) → S`; with `-DautoImplicit=false`: `error: Unknown identifier 'F64'`
 (line 27) and `Unknown identifier 'F32'` (line 28).
+
+The symptom is text of the generated Lean, not an error of Charon or Aeneas, so the marker has
+`check=manual`: when `F64` is no longer printed, `scripts/aeneas-issues.sh` reports MANUAL, not
+FIXED. Before the carriers of XD3 can go, check by hand (with `--keep`) what the generated
+`Types.lean` prints for `f64`/`f32` and that it builds against the Aeneas library with
+`-DautoImplicit=false`.
 
 ## Issue 2: `BTreeMap::keys().cloned().collect()` stops Aeneas
 

@@ -98,18 +98,19 @@ in it.
 
 | Kind of change | Typical files | Sections to apply |
 | --- | --- | --- |
-| Specification | `specs/Drafts/`, `specs/Defs/`, `proofs/Proofs/Defs/`, a statement or docstring in `specs/Specs/**` or `proofs/Proofs/Internal/**`, `specs/README.md` | Specification strength; Results and records |
-| Proof | `proofs/Proofs/Model/**`, `proofs/Proofs/Transport/**`, restated in `specs/Specs/**` or `proofs/Proofs/Internal/**` | Specification strength; Proof maintainability; Validation |
+| Specification | `formal/specs/Drafts/`, `formal/specs/Defs/`, `formal/proofs/Proofs/Defs/`, a statement or docstring in `formal/specs/Specs/**` or `formal/proofs/Proofs/Internal/**`, `formal/specs/README.md` | Specification strength; Results and records |
+| Proof | `formal/proofs/Proofs/Model/**`, `formal/proofs/Proofs/Transport/**`, restated in `formal/specs/Specs/**` or `formal/proofs/Proofs/Internal/**` | Specification strength; Proof maintainability; Validation |
 | Refactor, source change, Aeneas `rev` bump | `crates/rmcp/src/**`, `formal/lakefile.toml` | Translation and linkage; Validation |
-| Translation, Charon settings, patch | `crates/rmcp/Cargo.toml`, `trusted/translation-pins.txt`, `trusted/patches/`, `translation/**` | Translation and linkage; External models |
-| External model or axiom | `trusted/Rmcp/*External.lean`, `trusted/evidence/`, `proofs/Proofs/External/` (`Proofs/Consistency/` if an axiom is added again), trust items in `specs/README.md` and `docs/TRUSTED_BASE.md` | External models |
-| Transcript, encoding, round trip | `RequestStateWire/TranscriptV{1,2}.lean`, `SealRs1/SealRs2`, `RequestState/Roundtrip.lean` | Transcripts and round trips; External models |
-| Rust boundary tests | `mod tests` in `request_state{,_wire}.rs` (Phase 1, in patch 01); Phase 2: only `trusted/patches/02-phase2-tests.patch` (H3) | Validation; core question 8 |
-| Results and records only | `specs/README.md`, `README.md` ("The contract", "Bugs found", "Open items"), `docs/FINDINGS.md` | Results and records |
-| CI, scripts, agents, docs | `.github/workflows/`, `scripts/` (incl. `lean-guard.sh`, `check-original-linkage.sh`), `trusted/aeneas-bundle.sha256`, `CLAUDE.md`, `.claude/agents/`, `docs/`, `formal/README.md`, `formal/CONTRIBUTING.md`, `formal/docs/`, `formal/trusted/patches/README.md`, this checklist | Validation; core question 8 |
+| Translation, Charon settings, patch | `crates/rmcp/Cargo.toml`, `formal/trusted/translation-pins.txt`, `formal/trusted/patches/`, `formal/trusted/issues/`, `formal/translation/**` | Translation and linkage; External models |
+| External model or axiom | `formal/trusted/Rmcp/*External.lean`, `formal/trusted/evidence/`, `formal/proofs/Proofs/External/` (`formal/proofs/Proofs/Consistency/` if an axiom is added again), trust items in `formal/specs/README.md` and `formal/docs/TRUSTED_BASE.md` | External models |
+| Transcript, encoding, round trip | `formal/proofs/Proofs/Model/RequestStateWire/TranscriptV{1,2}.lean`, `formal/proofs/Proofs/Model/RequestState/{SealRs1,SealRs2,Roundtrip}.lean` | Transcripts and round trips; External models |
+| Rust boundary tests | `mod tests` in `crates/rmcp/src/model/request_state{,_wire}.rs` (Phase 1, in patch 01); Phase 2: only `formal/trusted/patches/02-phase2-tests.patch` (H3) | Validation; core question 8 |
+| Results and records only | `formal/specs/README.md`, `formal/README.md` ("The contract", "Bugs found", "Open items"), `formal/docs/FINDINGS.md` | Results and records |
+| CI, scripts, agents, docs | `.github/workflows/`, `scripts/` (incl. `lean-guard.sh`, `check-original-linkage.sh`, `aeneas-issues.sh`), `formal/trusted/aeneas-bundle.sha256`, `CLAUDE.md`, `.claude/agents/`, the root `docs/`, `formal/README.md`, `formal/CONTRIBUTING.md`, `formal/docs/`, `formal/trusted/patches/README.md`, this checklist | Validation; core question 8 |
 | Other extractions | `verification/host_origin/**` and similar | Translation and linkage; External models |
 
-(`formal/` prefixes omitted in the table.)
+Paths are from the repository root; the root `docs/` (the SDK's own guides) is not
+`formal/docs/`.
 
 ## Core questions (every PR)
 

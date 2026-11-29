@@ -263,7 +263,7 @@ def propertyLookup {V A : Type} (m : alloc.collections.btree.map.BTreeMap String
 (the lexicographic order of the UTF-8 bytes, `Ord for String`), so the keys are pairwise
 distinct. The model of `BTreeMap` (`trusted/Rmcp/TypesExternal.lean`) represents each Rust map
 by its entries in this order; the type does not carry the invariant (`formal/docs/TRUSTED_BASE.md`,
-"Stated exceptions": `BTreeMap::insert`). -/
+"Stated exceptions of the external models": `BTreeMap::insert`). -/
 def KeysSorted {V A : Type} (m : alloc.collections.btree.map.BTreeMap String V A) : Prop :=
   m.entries.Pairwise fun a b => utf8Bytes a.1 < utf8Bytes b.1
 

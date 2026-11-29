@@ -72,6 +72,38 @@ intermediate public functions that a top-level one calls, and about private, cra
 patch-only functions, are in [`../proofs/Proofs/Internal/`](../proofs/Proofs/Internal/). Every
 guarantee assumes the translated configuration and the trusted models listed at the end.
 
+## Functions by group
+
+Moved here from [`../README.md`](../README.md), "The contract", which keeps the summary table per
+area (IDs, statement counts, linkage). The Rust functions of each group:
+
+| Group | IDs | Rust functions | Linkage |
+|---|---|---|---|
+| Request-state wire format and codec (Phase 1) | W01–W15, E01–E04, E07–E11, E09a | `model::request_state_wire::{b64_len, key_length_ok, check_kid_len, bytes_eq, next_dot, component_count, version_of, parse_rs1, parse_rs2, transcript_v1, transcript_v2, decode_expiry, is_expired, open_frame, frame}`; `RequestStateCodec::{open_authenticated_body, b64_len, validate_key_length, validate_config_kid, seal_rs1, seal_rs2, open_rs1_at, rs1_fallbacks_verify, open_rs2_at, open_at}`; round trips `frame_roundtrip`, `rs1_roundtrip`, `rs2_roundtrip`, `open_at_roundtrip_rs1`, `open_at_roundtrip_rs2` | `patch-01` |
+| JSON-RPC model (Phase 2) | M01–M14 | `JsonRpcMessage::{into_request, into_response, into_notification, into_error, into_result}`, `NumberOrString::{numeric_string_value, matches_response_id}`, `TaskStatus::is_terminal`, `SamplingContent::{into_vec, is_empty, len, first}`, `Reference::{as_prompt_name, as_resource_uri}` | `ORIGINAL` |
+| Transports (Phase 2) | T01–T08 | `SseEventSizeLimiter::{check_limit, finish_line, observe}`, `async_rw::{without_carriage_return, is_standard_notification, is_standard_method}`, `tower::{default_port, AllowedPort::matches}` | `ORIGINAL` |
+| Metadata-address checks (Phase 2) | A01–A03 | `AuthorizationManager::{embedded_ipv4, is_disallowed_metadata_ipv4, is_disallowed_metadata_ipv6}` | `ORIGINAL` |
+| Compositions (Phase 2) | C01–C05 | SSE chunk append (C01), SSE bound at chunk boundaries (C02), `into_result` from `into_response`/`into_error` (C03), no SSRF bypass through embedded IPv4 (C04), every standard notification is a standard method (C05), plus the joint lemmas | `ORIGINAL` |
+| Public `request_state.rs` API | R01–R08 | `SealOptions::{new, associated_data, ttl}`, `RequestStateCodec::{new, new_unchecked, try_new, open, open_with}` | `patch-01` |
+| | R09–R15 (and internal R10a, R10b) | `seal`, `seal_with`, `with_rs1_signing`, `with_rs1_fallback`, `open_json`, `open_json_with`, `new_with_keyring`; R10a the private `seal_at` at an explicit time, R10b `seal_at` then `open_at` | `patch-03` |
+| Public `skill.rs` API | K01–K20 (51 statements) | all twenty public functions of `model/skill.rs` | K01–K04, K08–K12, K17–K20 `ORIGINAL`; K05–K07, K13–K16 `patch-04` |
+| Metadata address resolver | N01, N03–N11 (64 statements) | `AddressClass::of` (N01), `MetadataAddressResolver::{new, with_lookup, with_proxy_hosts, allowing_private_addresses, allows_url, is_allowed}`, its `Resolve::resolve` (address filtering part), `literal_ip`, `normalize_host` (N11), and `AuthorizationManager::is_loopback_metadata_host` | N01, N08 `ORIGINAL`; the others `patch-05` |
+| OAuth metadata-URL and issuer checks | A04–A10 (79 statements) | `AuthorizationManager::{is_http_url, is_disallowed_metadata_host, is_allowed_metadata_url, resolve_resource_metadata_url}`, the checks of `validate_authorization_response_issuer`, `validate_authorization_metadata_issuer`, `validate_resource_metadata_resource` (as the patch-06 helpers `check_*`; the one-line `validate_*` wrappers are not verified), with their callees | `patch-06` |
+| SEP-2243 header-value encoding | G01–G04 (39 statements) | `transport::common::mcp_headers::{requires_base64, is_tchar, encode_header_value, decode_header_value}`, with the round trip (decode after encode gives the value back) and header safety of every encoded value | `patch-07` |
+| Elicitation schema builders | X01–X75 (109 statements) | the builders of `model/elicitation_schema.rs`: `StringSchema::{new, email, uri, date, date_time, title, description, with_length, length, min_length, max_length, format, with_default}`, `IntegerSchema::{new, with_range, range, minimum, maximum, title, description, with_default}`, `BooleanSchema::{new, title, description, with_default}`, `EnumSchemaBuilder::{title, description, untitled, enum_titles}` and the single/multi-select `new`, `multiselect`, `single_select`, `with_default`, `min_items`, `max_items`, `build`, `EnumSchema::builder`, `ElicitationSchema::{new, with_required, with_title, with_description, with_schema, builder}`, and `ElicitationSchemaBuilder::{new, property, required_property, mark_required, title, description, build, build_unchecked}` with the 22 typed property helpers X49–X70 (all but the float ones); with the builder invariants and the consistency of every built schema | X29, X32, X33, X35–X38, X40, X74, X75 `patch-08`; others `ORIGINAL` |
+| `_meta` helpers | Y01–Y27 (44 statements) | `MetaObject::{new, get_traceparent, set_traceparent, get_tracestate, set_tracestate, get_baggage, set_baggage, extend}`, `RequestMetaObject::{new, with_progress_token, with_client_context, get_progress_token, set_progress_token, protocol_version, set_protocol_version, client_info, set_client_info, client_capabilities, set_client_capabilities, log_level, set_log_level, missing_required_keys, extend}`, `NotificationMetaObject::{new, subscription_id, set_subscription_id, extend}` of `model/meta.rs`, with the get-after-set round trips (the `Implementation`/`ClientCapabilities` serde outcomes opaque, unopened) | Y01, Y09, Y24 `ORIGINAL`; others `patch-09` |
+| Task model | Q01–Q16 (28 statements) | `Task::{new, with_status_message, with_ttl_ms, with_poll_interval_ms}`, `TaskPayload::status`, `DetailedTask::{new, status}`, the wire conversions `From<DetailedTask> for DetailedTaskWire` and `TryFrom<DetailedTaskWire> for DetailedTask` (private wire type), `CreateTaskResult::{new, with_meta}`, `GetTaskResult::new`, `TaskAckResult` (`Default`, `new`), `ResultType::{is_complete, is_task}`, with the wire round trip and the `Task::new` conversion order | Q09 `patch-10`; others `ORIGINAL` |
+
+Statements about top-level public functions (`pub` and called by no other verified function;
+human decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public
+functions (R05, R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders
+X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers
+Y08, Y09, Y13–Y15, Y17–Y19, and Q05, Q13 of `task.rs`, called by a top-level one), private,
+crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04 and the N
+group) and the laws of the external models are in `proofs/Proofs/Internal/` (see
+[`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are unassigned IDs (they belonged
+to `mac_v1`/`mac_v2`, which patch 01 deletes).
+
 ## Public guarantees
 
 These are the **top-level** public functions (human decision 2026-11-28): `pub` in upstream rmcp

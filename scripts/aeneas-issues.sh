@@ -4,15 +4,22 @@
 # (formal/trusted/patches/README.md, "On an Aeneas/Charon upgrade").
 #
 # The reproducers live in formal/trusted/issues/*.md. Each runnable one is marked by an HTML
-# comment directly before its description (invisible when the Markdown is rendered):
+# comment directly before its description (invisible when the Markdown is rendered; it may span
+# several lines):
 #
 #   <!-- repro: id=task-1 patch=10 hunk=T1 crate=repro_escape edition=2024
 #        expect='toStr "status "failed"' -->
 #
-# (on one line in the files). The fields are shell words (parsed with shlex):
+# The fields are shell words (parsed with shlex):
 #   id       unique name, printed in the report
-#   patch    the translation patch (and `hunk`, the hunk) that works around the issue, or
-#            `none` with a `note` naming the other workaround
+#   patch    the translation patch that works around the issue, and `hunk` the hunk or hunks
+#            (comma-separated, e.g. E6,E7); `none` (with a `note`) for a reproducer whose
+#            workaround is not a hunk (e.g. the F64/F32 carriers) or that shows an alternative
+#            form that was not adopted (the note names the reproducer the hunk's retirement
+#            depends on). A `patch=none` reproducer never makes a hunk a retirement candidate.
+#   note     free text, printed in the report
+#   check    `manual` when the symptom is text of the generated Lean rather than an error: a run
+#            where no pattern matches is then MANUAL (check the output by hand), never FIXED
 #   crate    crate name (default repro); edition: Rust edition (default 2024)
 #   deps     comma-separated `name=version` crates.io dependencies (default none)
 #   charon   extra `charon cargo` options (e.g. --opaque serde_json); cargo: extra cargo
@@ -21,9 +28,10 @@
 #   expect   a Python regular expression for the recorded symptom; may be given several times
 #            (all must match). It is searched in the Charon and Aeneas logs (colour codes
 #            removed) and in every generated .lean file.
-# The source is the first ```rust fenced block after the marker (written to src/lib.rs); the
-# Cargo.toml is generated from the fields (with an empty [workspace]). An issue heading
-# (`## Issue N`) with no marker is reported as SKIPPED (no standalone reproducer).
+# The source is the first ```rust fenced block after the marker within the same section (up to
+# the next `#`/`##` heading), written to src/lib.rs; the Cargo.toml is generated from the fields
+# (with an empty [workspace]). An issue heading (`## Issue N`) with no marker is reported as
+# SKIPPED (no standalone reproducer).
 #
 # Each reproducer is translated in a scratch directory outside the repository with the bundle
 # of the Aeneas rev in formal/lakefile.toml (.aeneas/<tag>/, installed by
@@ -32,11 +40,15 @@
 # to the bundle's Rust channel and the bundle first on PATH (on macOS also
 # DYLD_FALLBACK_LIBRARY_PATH=/usr/lib). The result per reproducer:
 #   STILL PRESENT  every expect pattern matches
-#   FIXED          no pattern matches, and Charon and Aeneas both exit 0 (the workaround named
-#                  by patch/hunk is a retirement candidate: confirm by re-translating rmcp
-#                  without the hunk, as the patches README says)
+#   FIXED          no pattern matches, and Charon and Aeneas both exit 0
+#   MANUAL         as FIXED, for a reproducer with check=manual: inspect the output by hand
 #   ERROR          anything else (a partial match, another failure, a missing tool), with the
 #                  exit codes and the patterns that matched
+# At the end a per-hunk summary lists every patch hunk named by a reproducer: a hunk is a
+# retirement candidate only when every reproducer naming it (patch=none ones excluded) is
+# FIXED in this run; a hunk with a reproducer not run (IDs given) is "not decided". A candidate
+# is confirmed by re-translating rmcp without the hunk, building and the linkage check, as
+# formal/trusted/patches/README.md ("On an Aeneas/Charon upgrade") says.
 # The script writes nothing into the repository. A reproducer with crates.io dependencies needs
 # the crates.io index (network or a warm cargo cache).
 #
@@ -90,20 +102,30 @@ if [[ "$LIST" -eq 0 ]]; then
   RUST_CHANNEL="$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$BUNDLE/rust-toolchain")"
   [[ -n "$RUST_CHANNEL" ]] || die "no channel in $BUNDLE/rust-toolchain"
 
+  ROOT_REAL="$(cd "$ROOT" && pwd -P)"
+  # Refuse a scratch directory inside the repository, or one that contains it. Checked on the
+  # resolved path (symbolic links of its existing part followed) before anything is created, and
+  # again on the created directory.
+  check_work() {
+    local w="${1%/}"
+    case "$w/" in
+      "$ROOT_REAL"/*) die "the scratch directory $1 lies inside the repository" ;;
+    esac
+    case "$ROOT_REAL/" in
+      "$w"/*) die "the scratch directory $1 contains the repository" ;;
+    esac
+  }
   if [[ -z "$WORK" ]]; then
     WORK="$(mktemp -d "${TMPDIR:-/tmp}/aeneas-issues.XXXXXX")"
   else
+    WORK_RESOLVED="$(python3 -I -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' \
+      "$WORK")" || die "cannot resolve $WORK"
+    check_work "$WORK_RESOLVED"
     mkdir -p "$WORK"
     [[ -z "$(ls -A "$WORK")" ]] || die "$WORK is not empty"
   fi
   WORK="$(cd "$WORK" && pwd -P)"
-  ROOT_REAL="$(cd "$ROOT" && pwd -P)"
-  case "$WORK/" in
-    "$ROOT_REAL"/*) die "the scratch directory $WORK lies inside the repository" ;;
-  esac
-  case "$ROOT_REAL/" in
-    "$WORK"/*) die "the scratch directory $WORK contains the repository" ;;
-  esac
+  check_work "$WORK"
   if [[ "$(uname -s)" == "Darwin" ]]; then
     export DYLD_FALLBACK_LIBRARY_PATH="/usr/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
   fi
@@ -117,8 +139,14 @@ import glob, os, re, shlex, subprocess, sys
 root, tag, list_only, work = sys.argv[1], sys.argv[2], sys.argv[3] == "1", sys.argv[4]
 only = set(sys.argv[5:])
 issue_dir = os.path.join(root, "formal", "trusted", "issues")
+
+def die(msg):  # a usage or setup error (bad marker, unknown id): exit status 2
+    print(f"aeneas-issues: {msg}", file=sys.stderr)
+    sys.exit(2)
+
 MARK = re.compile(r"<!--\s*repro:(.*?)-->", re.S)
 HEAD = re.compile(r"^## (Issue \d+[^\n]*)$", re.M)
+SECTION = re.compile(r"^##? ", re.M)  # the next `#`/`##` heading ends a marker's section
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")  # colour codes of the tool logs
 FENCE = re.compile(r"^```rust[^\n]*\n(.*?)^```", re.S | re.M)
 
@@ -136,17 +164,24 @@ for path in sorted(glob.glob(os.path.join(issue_dir, "*.md"))):
         fields = {"expect": []}
         for word in shlex.split(m.group(1).replace("\n", " ")):
             if "=" not in word:
-                sys.exit(f"aeneas-issues: {rel}: bad marker word {word!r}")
+                die(f"{rel}: bad marker word {word!r}")
             k, v = word.split("=", 1)
             if k == "expect":
                 fields["expect"].append(v)
+            elif k == "note":
+                fields[k] = " ".join(v.split())  # a note may be wrapped over marker lines
             else:
                 fields[k] = v
         if "id" not in fields or not fields["expect"]:
-            sys.exit(f"aeneas-issues: {rel}: a marker needs id= and expect=")
-        src = FENCE.search(text, m.end())
+            die(f"{rel}: a marker needs id= and expect=")
+        if fields.get("check", "") not in ("", "manual"):
+            die(f"{rel}: marker {fields['id']}: check must be manual")
+        if fields.get("patch", "none") != "none" and not fields.get("hunk"):
+            die(f"{rel}: marker {fields['id']}: patch={fields['patch']} needs hunk=")
+        nxt = SECTION.search(text, m.end())
+        src = FENCE.search(text, m.end(), nxt.start() if nxt else len(text))
         if not src:
-            sys.exit(f"aeneas-issues: {rel}: no ```rust block after marker {fields['id']}")
+            die(f"{rel}: no ```rust block after marker {fields['id']} in its section")
         fields["source"] = src.group(1)
         fields["file"] = rel
         title = [t for p, t in heads if p < m.start()]
@@ -156,17 +191,25 @@ for path in sorted(glob.glob(os.path.join(issue_dir, "*.md"))):
 ids = [r["id"] for r in repros]
 dups = {i for i in ids if ids.count(i) > 1}
 if dups:
-    sys.exit(f"aeneas-issues: duplicate ids {sorted(dups)}")
+    die(f"duplicate ids {sorted(dups)}")
+# Every (patch, hunk) named by a reproducer, with the ids of all reproducers naming it (also
+# those not selected by the ID arguments), for the per-hunk summary.
+hunks = {}
+for r in repros:
+    if r.get("patch", "none") != "none":
+        for h in r["hunk"].split(","):
+            hunks.setdefault((r["patch"], h.strip()), []).append(r["id"])
 if only:
     unknown = only - set(ids)
     if unknown:
-        sys.exit(f"aeneas-issues: unknown ids {sorted(unknown)}")
+        die(f"unknown ids {sorted(unknown)}")
     repros = [r for r in repros if r["id"] in only]
     skipped = []
 
 def where(r):
     if r.get("patch", "none") == "none":
-        return "no patch" + (f" ({r['note']})" if r.get("note") else "")
+        return ("no patch" + (f" ({r['note']})" if r.get("note") else "")
+                + ("; manual check" if r.get("check") == "manual" else ""))
     p = f"patch {r['patch']}"
     return p + (f" hunk {r['hunk']}" if r.get("hunk") else "")
 
@@ -193,6 +236,7 @@ def run(cmd, cwd, log):
 
 print(f"Aeneas bundle {tag} (Rust {channel}); scratch directory {work}")
 errors = 0
+verdicts = {}  # id -> STILL PRESENT / FIXED / MANUAL / ERROR
 for r in repros:
     d = os.path.join(work, r["id"])
     os.makedirs(os.path.join(d, "src"))
@@ -229,15 +273,30 @@ for r in repros:
     hits = [bool(re.search(e, hay)) for e in r["expect"]]
     codes = f"charon {crc}, aeneas {'-' if arc is None else arc}"
     if all(hits):
-        verdict = "STILL PRESENT"
+        verdicts[r["id"]] = verdict = "STILL PRESENT"
+    elif not any(hits) and crc == 0 and arc == 0 and r.get("check") == "manual":
+        verdicts[r["id"]] = "MANUAL"
+        verdict = f"MANUAL (pattern absent; inspect the generated Lean by hand, --keep; in {d})"
     elif not any(hits) and crc == 0 and arc == 0:
-        verdict = f"FIXED (retirement candidate: {where(r)})"
+        verdicts[r["id"]] = verdict = "FIXED"
     else:
+        verdicts[r["id"]] = "ERROR"
         verdict = f"ERROR ({codes}; patterns matched {sum(hits)}/{len(hits)}; logs in {d})"
         errors += 1
     print(f"{r['id']:<14} {verdict:<15} {r['file']} {r['issue']}; {where(r)}; {codes}")
 for f, t in skipped:
     print(f"{'-':<14} {'SKIPPED':<15} {f} {t}: no standalone reproducer")
+
+print("Per hunk (a retirement candidate only when every reproducer naming it is FIXED):")
+for (patch, hunk), names in sorted(hunks.items()):
+    states = ", ".join(f"{i} {verdicts.get(i, 'not run')}" for i in names)
+    if any(i not in verdicts for i in names):
+        summary = "not decided"
+    elif all(verdicts[i] == "FIXED" for i in names):
+        summary = "RETIREMENT CANDIDATE (confirm by re-translation, build, linkage)"
+    else:
+        summary = "keep"
+    print(f"  patch {patch} hunk {hunk:<4} {summary} ({states})")
 sys.exit(1 if errors else 0)
 PY
 rc=$?

@@ -86,7 +86,11 @@ call of `as_str`; actual: as above.
 **Effect here.** The closure form `self.0.get(field).and_then(|v| v.as_str())` of `get_str`, tried
 instead of issue 2, fails too. Worked around by a `match` (hunk M1).
 
-<!-- repro: id=meta-3 patch=09 hunk=M1 crate=mini edition=2021 deps=serde=1,serde_json=1.0.154 cargo="--config profile.dev.overflow-checks=true" expect="Can't end abstraction" -->
+<!-- repro: id=meta-3 patch=none
+     note="alternative form not adopted (a closure for the match of hunk M1 of patch 09);
+     retirement of M1 depends on meta-2"
+     crate=mini edition=2021 deps=serde=1,serde_json=1.0.154
+     cargo="--config profile.dev.overflow-checks=true" expect="Can't end abstraction" -->
 **Reproducer:**
 
 ```rust

@@ -13,7 +13,8 @@ Every SDK `*.rs` file stays byte-identical to upstream `7caec76`; Rust changes n
 translation live only in translation patches applied to a copy.
 
 Start with [`specs/README.md`](specs/README.md), the plain-English index of every guarantee. To
-contribute (workflow, style, PR format, review checklist), read [`CONTRIBUTING.md`](CONTRIBUTING.md).
+contribute (workflow, style, PR format), read [`CONTRIBUTING.md`](CONTRIBUTING.md); every review
+uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
@@ -21,7 +22,7 @@ Lean proves, for ten areas of `rmcp` (the request-state codec, the JSON-RPC mode
 and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
 resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
 `_meta` helpers and the task model), that each translated call does not panic and returns what
-its statement says: 622 restated theorems. The project declares no trusted axiom and no
+its statement says: 620 restated theorems. The project declares no trusted axiom and no
 native-code axiom; what it trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md).
 Eighteen upstream bugs were found on the way (below).
 
@@ -45,43 +46,19 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Public `request_state.rs` API | R01–R15 (internal R10a, R10b) | (with Phase 1) | R01–R08 `patch-01`; R09–R15 `patch-03` | [public](specs/README.md#public-guarantees) |
 | Public `skill.rs` API | K01–K20 | 51 | 13 `ORIGINAL`; K05–K07, K13–K16 `patch-04` | [public](specs/README.md#public-guarantees) |
 | Metadata address resolver | N01, N03–N11 | 64 | N01, N08 `ORIGINAL`; others `patch-05` | [internal](specs/README.md#internal-guarantees) |
-| OAuth metadata-URL and issuer checks | A04–A10 | 81 | `patch-06` | [internal](specs/README.md#internal-guarantees) |
+| OAuth metadata-URL and issuer checks | A04–A10 | 79 | `patch-06` | [internal](specs/README.md#internal-guarantees) |
 | SEP-2243 header-value encoding (`mcp_headers.rs`) | G01–G04 | 39 | `patch-07` | [internal](specs/README.md#internal-guarantees) |
 | Elicitation schema builders | X01–X75 | 109 | 65 `ORIGINAL`; 10 `patch-08` | [public](specs/README.md#public-guarantees) |
 | `_meta` helpers (`meta.rs`) | Y01–Y27 | 44 | Y01, Y09, Y24 `ORIGINAL`; 24 `patch-09` | [public](specs/README.md#public-guarantees) |
 | Task model (`task.rs`) | Q01–Q16 | 28 | Q09 `patch-10`; 15 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (622 in all: 185 about the top-level public API, 77
-about intermediate public functions and the skills and elicitation models, 243 about private,
+The statement counts are restated theorems (620 in all: 185 about the top-level public API, 77
+about intermediate public functions and the skills and elicitation models, 241 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
-glance"). The Rust functions of each group:
-
-| Group | IDs | Rust functions | Linkage |
-|---|---|---|---|
-| Request-state wire format and codec (Phase 1) | W01–W15, E01–E04, E07–E11, E09a | `model::request_state_wire::{b64_len, key_length_ok, check_kid_len, bytes_eq, next_dot, component_count, version_of, parse_rs1, parse_rs2, transcript_v1, transcript_v2, decode_expiry, is_expired, open_frame, frame}`; `RequestStateCodec::{open_authenticated_body, b64_len, validate_key_length, validate_config_kid, seal_rs1, seal_rs2, open_rs1_at, rs1_fallbacks_verify, open_rs2_at, open_at}`; round trips `frame_roundtrip`, `rs1_roundtrip`, `rs2_roundtrip`, `open_at_roundtrip_rs1`, `open_at_roundtrip_rs2` | `patch-01` |
-| JSON-RPC model (Phase 2) | M01–M14 | `JsonRpcMessage::{into_request, into_response, into_notification, into_error, into_result}`, `NumberOrString::{numeric_string_value, matches_response_id}`, `TaskStatus::is_terminal`, `SamplingContent::{into_vec, is_empty, len, first}`, `Reference::{as_prompt_name, as_resource_uri}` | `ORIGINAL` |
-| Transports (Phase 2) | T01–T08 | `SseEventSizeLimiter::{check_limit, finish_line, observe}`, `async_rw::{without_carriage_return, is_standard_notification, is_standard_method}`, `tower::{default_port, AllowedPort::matches}` | `ORIGINAL` |
-| Metadata-address checks (Phase 2) | A01–A03 | `AuthorizationManager::{embedded_ipv4, is_disallowed_metadata_ipv4, is_disallowed_metadata_ipv6}` | `ORIGINAL` |
-| Compositions (Phase 2) | C01–C05 | SSE chunk append (C01), SSE bound at chunk boundaries (C02), `into_result` from `into_response`/`into_error` (C03), no SSRF bypass through embedded IPv4 (C04), every standard notification is a standard method (C05), plus the joint lemmas | `ORIGINAL` |
-| Public `request_state.rs` API | R01–R08 | `SealOptions::{new, associated_data, ttl}`, `RequestStateCodec::{new, new_unchecked, try_new, open, open_with}` | `patch-01` |
-| | R09–R15 (and internal R10a, R10b) | `seal`, `seal_with`, `with_rs1_signing`, `with_rs1_fallback`, `open_json`, `open_json_with`, `new_with_keyring`; R10a the private `seal_at` at an explicit time, R10b `seal_at` then `open_at` | `patch-03` |
-| Public `skill.rs` API | K01–K20 (51 statements) | all twenty public functions of `model/skill.rs` | K01–K04, K08–K12, K17–K20 `ORIGINAL`; K05–K07, K13–K16 `patch-04` |
-| Metadata address resolver | N01, N03–N11 (64 statements) | `AddressClass::of` (N01), `MetadataAddressResolver::{new, with_lookup, with_proxy_hosts, allowing_private_addresses, allows_url, is_allowed}`, its `Resolve::resolve` (address filtering part), `literal_ip`, `normalize_host` (N11), and `AuthorizationManager::is_loopback_metadata_host` | N01, N08 `ORIGINAL`; the others `patch-05` |
-| OAuth metadata-URL and issuer checks | A04–A10 (79 statements) | `AuthorizationManager::{is_http_url, is_disallowed_metadata_host, is_allowed_metadata_url, resolve_resource_metadata_url}`, the checks of `validate_authorization_response_issuer`, `validate_authorization_metadata_issuer`, `validate_resource_metadata_resource` (as the patch-06 helpers `check_*`; the one-line `validate_*` wrappers are not verified), with their callees | `patch-06` |
-| SEP-2243 header-value encoding | G01–G04 (39 statements) | `transport::common::mcp_headers::{requires_base64, is_tchar, encode_header_value, decode_header_value}`, with the round trip (decode after encode gives the value back) and header safety of every encoded value | `patch-07` |
-| Elicitation schema builders | X01–X75 (109 statements) | the builders of `model/elicitation_schema.rs`: `StringSchema::{new, email, uri, date, date_time, title, description, with_length, length, min_length, max_length, format, with_default}`, `IntegerSchema::{new, with_range, range, minimum, maximum, title, description, with_default}`, `BooleanSchema::{new, title, description, with_default}`, `EnumSchemaBuilder::{title, description, untitled, enum_titles}` and the single/multi-select `new`, `multiselect`, `single_select`, `with_default`, `min_items`, `max_items`, `build`, `EnumSchema::builder`, `ElicitationSchema::{new, with_required, with_title, with_description, with_schema, builder}`, and `ElicitationSchemaBuilder::{new, property, required_property, mark_required, title, description, build, build_unchecked}` with the 22 typed property helpers X49–X70 (all but the float ones); with the builder invariants and the consistency of every built schema | X29, X32, X33, X35–X38, X40, X74, X75 `patch-08`; others `ORIGINAL` |
-| `_meta` helpers | Y01–Y27 (44 statements) | `MetaObject::{new, get_traceparent, set_traceparent, get_tracestate, set_tracestate, get_baggage, set_baggage, extend}`, `RequestMetaObject::{new, with_progress_token, with_client_context, get_progress_token, set_progress_token, protocol_version, set_protocol_version, client_info, set_client_info, client_capabilities, set_client_capabilities, log_level, set_log_level, missing_required_keys, extend}`, `NotificationMetaObject::{new, subscription_id, set_subscription_id, extend}` of `model/meta.rs`, with the get-after-set round trips (the `Implementation`/`ClientCapabilities` serde outcomes opaque, unopened) | Y01, Y09, Y24 `ORIGINAL`; others `patch-09` |
-| Task model | Q01–Q16 (28 statements) | `Task::{new, with_status_message, with_ttl_ms, with_poll_interval_ms}`, `TaskPayload::status`, `DetailedTask::{new, status}`, the wire conversions `From<DetailedTask> for DetailedTaskWire` and `TryFrom<DetailedTaskWire> for DetailedTask` (private wire type), `CreateTaskResult::{new, with_meta}`, `GetTaskResult::new`, `TaskAckResult` (`Default`, `new`), `ResultType::{is_complete, is_task}`, with the wire round trip and the `Task::new` conversion order | Q09 `patch-10`; others `ORIGINAL` |
-
-Statements about top-level public functions (`pub` and called by no other verified function; human
-decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
-R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
-X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
-Y17–Y19, and Q05, Q13 of `task.rs`, called by a top-level one), private, crate-internal and
-patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of
-the external models are in `proofs/Proofs/Internal/` (see "Layout"). E05 and E06 are unassigned IDs
-(they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
+glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and
+which in `proofs/Proofs/Internal/`: [`specs/README.md`, "Functions by
+group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
@@ -145,10 +122,9 @@ scripts/check-original-linkage.sh <scratch-dir>    # ORIGINAL linkage check
 
 ## What is proved and how it is built
 
-Each guarantee is a Lean theorem about the Aeneas translation of a Rust function: the call does
-not panic (no failure, overflow or out-of-bounds access) and its result satisfies the
-postcondition, under the stated premises. The Rust code is translated by Charon and Aeneas from
-a patched copy of the crate (`scripts/aeneas-translate.sh`); the translation is committed and
+Each guarantee (see "What this is") holds under the stated premises of its statement. The Rust
+code is translated by Charon and Aeneas from a patched copy of the crate
+(`scripts/aeneas-translate.sh`); the translation is committed and
 regenerated byte for byte by CI; proofs are checked by Lean's kernel, and `scripts/lean-guard.sh`
 audits the sources, the build log and every constant's axioms.
 
@@ -158,8 +134,8 @@ did not land in the SDK source, so it is a translation patch applied only to the
 The link between the patched and the unpatched code is tested, not proved: the patch's byte-identity
 regression tests run on the patched copy (`patched-tests.yml`), and a differential run of upstream
 against the patched copy found no difference. If the refactor lands upstream, patch 01 can be
-deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08 and 09 are small
-behaviour-preserving rewrites (each hunk is explained in the patch header).
+deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08, 09 and 10 are
+small behaviour-preserving rewrites (each hunk is explained in the patch header).
 
 **Toolchain.** Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust `nightly-2026-11-25`,
 Lean `v4.36.0` (human decisions AU1–AU3); the history of the toolchain and what the upgrade of
@@ -179,7 +155,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 | `CONTRIBUTING.md` | — | how to contribute: workflow, style, PR format |
 | `docs/` | — | `TRUSTED_BASE.md`, `FINDINGS.md`, `TOOLCHAIN.md`, `REVIEW_CHECKLIST.md`, `DECISIONS.md` |
 | `translation/` | `Rmcp` | generated by Aeneas, never edited by hand |
-| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–10 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
+| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–10 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
 | `specs/` | `Defs`, `Specs` | the top-level public API only (public functions called by no other verified function): `README.md` (index of every guarantee), the definitions used by public statements (`Defs/`), the public spec files (`Specs/`); `Drafts/` is in no library |
 | `proofs/` | `Proofs` | proofs; laws of the external models (`Proofs/External/`); internal spec files for intermediate public functions (called by a top-level one), private, crate-internal and patch-only functions and the model laws (`Proofs/Internal/`, same format as `specs/Specs/`); definitions used only by them (`Proofs/Defs/`) |
 

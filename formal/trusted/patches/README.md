@@ -5,12 +5,14 @@ that Charon and Aeneas can translate it. `scripts/apply-patches.sh` applies them
 order with `patch -p1 -F 0` to the copy in `.llbc/work/` only; the SDK `*.rs` files of the
 repository stay byte-identical to upstream `7caec76`. A patch changes the code that is verified,
 so it is part of the trusted base ([`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md),
-"Patches"). This file is the patch lifecycle:
+"Patches"). This file is the patch lifecycle and the canonical list of the patches:
 
 1. [Rules](#rules): when a patch is allowed and what it must contain.
-2. [Registry](#registry): every patch, what it works around and when it can go.
-3. [Adding a patch at the end of a verification
-   cycle](#adding-a-patch-at-the-end-of-a-verification-cycle).
+2. [Registry](#registry): every patch, what it works around and when it can go, and [what each
+   patch changes](#what-each-patch-changes).
+3. [Adding a patch](#adding-a-patch): [at
+   translation](#at-translation-with-review-and-human-adoption) and [at cycle
+   close](#at-cycle-close-records-registry-row-last-check-line).
 4. [On an Aeneas/Charon upgrade](#on-an-aeneascharon-upgrade): re-translate, then retire what
    the new release fixes.
 
@@ -22,20 +24,46 @@ behaviour-preserving edit to the Rust source so that it translates. Each workaro
 file in `formal/trusted/patches/`, kept **local to this repo** (never fetched from elsewhere). The
 patches are applied only to the copy of the crate in `.llbc/work/` at translation time; the real
 source is never patched, so merging new upstream code stays easy. The current patches and the
-targets that depend on them are listed in the [Registry](#registry) below, in
-[`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches") and in the summary of
+targets that depend on them are listed in the [Registry](#registry) below; short summaries are in
+[`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches") and in
 [`../../specs/README.md`](../../specs/README.md) ("What you must trust").
 
-Each patch starts with a header:
+Each patch starts with a header in front of its `git diff` body. Abridged from
+[`10-task.patch`](10-task.patch) (every field is described under "Header fields" below):
 
 ```
-Translation patch: <EdwardsPoint as Sum<T>>::sum
+Translation patch: the three error messages of `impl TryFrom<DetailedTaskWire> for DetailedTask`
+in crates/rmcp/src/model/task.rs, so that Q09 try_from translates and builds with exact external
+models (human decision QD2, 2026-11-29: adopted as drafted, hunk T1 and the private opaque module
+prim of three one-line functions; linkage patch-10 for Q09). The other fifteen targets translate
+unmodified and are not touched (linkage ORIGINAL, certified by scripts/check-original-linkage.sh).
 
-Change: `iter.fold(..)` becomes a `for item in iter` loop.
-Why: Aeneas only models `Iterator::next` (aeneas#1057).
-Behaviour: identical for iterators whose `fold` agrees with `next` (all std/lawful iterators).
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-09 (...). File: crates/rmcp/src/model/task.rs only (blob bbdd1c9 upstream; f62d169
+after patches 01-09; e9b2d8a after this patch). Generated with git diff from the patch-01..09
+copy, formatted with rustfmt of nightly-2026-09-17 and the repository rustfmt.toml.
+Toolchain measured: Aeneas nightly-2026.11.24-fb44cb4, Charon 0.1.324, Rust nightly-2026-09-17.
 
-diff --git a/src/... b/src/...
+Not part of this patch (they stay in the repository): the Charon settings in
+crates/rmcp/Cargo.toml (...), TARGETS and PATCH10_TARGETS of scripts/aeneas-translate.sh, the
+patch10 set (...) of scripts/check-original-linkage.sh, the translation pin, and the external
+models of formal/trusted/Rmcp/FunsExternal.lean (...).
+
+Change (non-test lines only; no test is added or changed):
+ prim  New private module `prim` before `mod tests`, opaque in the translation and modelled in
+       Lean, each function the original closure body: ...
+ T1  Q09 try_from: the three `ok_or_else` closures call `prim::missing_input_requests()`, ...
+
+Why the hunk is needed (measured 2026-11-29 in a scratch copy): the three literals contain `"`
+(...); Aeneas prints a string literal into Lean without escaping `"` (...), and lake build Rmcp
+fails with "unexpected identifier; expected ')', ',' or ':'" (...). No upstream Aeneas issue has
+been filed; the reproducer and the draft issue text are recorded in
+formal/trusted/issues/aeneas-task.md. (...)
+
+Why the behaviour is unchanged: each closure returns the same String (...), evaluated at the same
+point (only on `None`, inside `ok_or_else`, before `?` returns it). (...)
+
+diff --git a/crates/rmcp/src/model/task.rs b/crates/rmcp/src/model/task.rs
 ...
 ```
 
@@ -43,31 +71,17 @@ A patch changes the code that is verified, so it is part of the trusted base:
 
 - Keep each patch minimal, with one concern per file.
 - The header states the change, why it is needed (link the upstream Aeneas/Charon issue if there is
-  one), and why the behaviour is unchanged.
+  one, or the draft in [`../issues/`](../issues/)), and why the behaviour is unchanged.
 - Each patch is reviewed like an external model: by at least two independent agents for behaviour
   preservation, then by a human (see [Review and
   sign-off](../../CONTRIBUTING.md#review-and-sign-off)).
 - CI runs the crate's own test suite on the patched copy (`patched-tests.yml`), so a patch that
   changes behaviour the tests cover is caught automatically.
-- Every target whose translation depends on a patch has linkage `patch-NN` (for patch 01,
-  `patch-01`). Exception (human decision H3): the test-only patch `02-phase2-tests.patch` holds only
-  `#[cfg(test)]` code, is not needed for any item to translate, cannot change the translation, and
-  affects no target's linkage.
-- Phase 2 targets need no patch; their `ORIGINAL` linkage holds only while
-  `scripts/check-original-linkage.sh` passes (plan Section 19).
-- When an Aeneas upgrade fixes the underlying limitation, delete the patch.
+- When an Aeneas upgrade fixes the underlying limitation, the hunk is retired as described under
+  [On an Aeneas/Charon upgrade](#on-an-aeneascharon-upgrade) (step 7); a patch with no hunk left
+  is deleted.
 
-To write a patch:
-
-1. Run `scripts/apply-patches.sh` (or the translate script), so that `.llbc/work/` holds the patched
-   copy of the crate.
-2. Make the edit in `.llbc/work/`.
-3. Save it with `git diff` into `formal/trusted/patches/NN-short-name.patch`, numbered so the order
-   they apply in is clear, and add the header.
-4. Re-run the translate script and check that the item now translates.
-
-After an upstream merge a patch may stop applying. Then the script stops, and the patch has to be
-regenerated against the new code and reviewed again.
+To write a patch, follow [Adding a patch](#adding-a-patch) below.
 
 **Rules that the patches so far have settled** (each recorded in a patch header and a decision of
 [`../../docs/DECISIONS.md`](../../docs/DECISIONS.md)):
@@ -76,7 +90,7 @@ regenerated against the new code and reviewed again.
   what the targets of one verification cycle need (01 request state, 03 `request_state.rs`,
   04 `skill.rs`, 05 the resolver, 06 `auth.rs`, 07 `mcp_headers.rs`, 08 `elicitation_schema.rs`,
   09 `meta.rs`, 10 `task.rs`). Boundary tests never go into the patch that rewrites the code:
-  they go into the test-only `02-phase2-tests.patch` (human decision H3; AD5, GD3, XD8, YD6, QD2).
+  they go into the test-only `02-phase2-tests.patch` (human decision H3; AD5, GD3, XD8, YD2, QD2).
 - **Header fields.** The first line `Translation patch: <what>` with the targets and the human
   decisions that adopted it; `Applies to:` (the upstream commit, the patches before it, the
   files with their blob ids before and after, and how it was generated, formatted with rustfmt of
@@ -87,8 +101,9 @@ regenerated against the new code and reviewed again.
   [`../issues/`](../issues/) exists); `Why the behaviour is unchanged`; and, where clippy or
   rustc report something, `Warnings`.
 - **No fuzz.** `patch -p1 -F 0`: a patch applies at its recorded lines or the translate script
-  stops. After an upstream merge, or when patch 02 adds tests to a file a later patch touches,
-  regenerate the hunks or the `index` lines and re-review.
+  stops. After an upstream merge (a patch may then stop applying), or when patch 02 adds tests to
+  a file a later patch touches, regenerate the hunks or the `index` lines against the new code
+  and re-review.
 - **Behaviour-preserving.** Every computed value the same and in the same order; a difference
   that cannot be avoided (an extra allocation, a capacity, a patch-induced premise such as
   `NfkcFits` of patch 04) is stated in the header and in the statements that depend on it.
@@ -98,11 +113,15 @@ regenerated against the new code and reviewed again.
   module gets a Charon `opaque` entry in `crates/rmcp/Cargo.toml` (with its reason), an entry in
   the opaque list that `scripts/check-original-linkage.sh` drops for the unmodified source, and
   an exact model (or `ok` of an `opaque` constant) in `../Rmcp/FunsExternal.lean`.
-- **Linkage.** Every target whose translation depends on the patch has linkage `patch-NN`; a
-  target no hunk touches stays `ORIGINAL` only while `scripts/check-original-linkage.sh` passes
-  (decisions XD2, XD5–XD7, YD2). The script lists the patch's start points (`patchNN` set) and
-  `scripts/aeneas-translate.sh` its Lean targets (`PATCHNN_TARGETS`), so that a target that
-  translates from the unmodified source fails the check.
+- **Linkage** (the one rule; the other files refer here). Every target whose translation depends
+  on a patch has linkage `patch-NN` (for patch 01, `patch-01`). A target no hunk touches, and
+  every Phase 2 target (they need no patch), stays `ORIGINAL` only while
+  `scripts/check-original-linkage.sh` passes (plan Section 19; decisions XD2, XD5–XD7, YD2). The
+  script lists each patch's start points (`patchNN` set) and `scripts/aeneas-translate.sh` its
+  Lean targets (`PATCHNN_TARGETS`), so that a target that translates from the unmodified source
+  fails the check. Exception (human decision H3): the test-only patch `02-phase2-tests.patch`
+  holds only `#[cfg(test)]` code, is not needed for any item to translate, cannot change the
+  translation, and affects no target's linkage.
 - **Clippy.** A patch keeps the patched copy free of new clippy warnings. When the only
   translatable form trips a lint, the patch adds a narrow `#[allow(clippy::…)]` with a comment,
   as a recorded lead or human decision: `nonminimal_bool` for `!(a == b)` (AD3),
@@ -160,16 +179,17 @@ behaviour (the crate's library tests and the boundary tests of patch 02 on the p
 `patched-tests.yml`). *Works around* names the Aeneas/Charon problem of each hunk, with the
 draft upstream issue where one is recorded in [`../issues/`](../issues/) (none is filed yet);
 *Retire when* says what has to change upstream before the hunk can be deleted and its targets
-become `ORIGINAL`.
+become `ORIGINAL`, and names the hunks that no upstream fix retires (kept by a decision, or
+I/O that stays opaque).
 
 | Patch | Rust files | Targets (linkage) | Kind | Works around | Tests in 02 | Retire when |
 |---|---|---|---|---|---|---|
 | [`01-request-state-wire.patch`](01-request-state-wire.patch) | `model.rs`, `model/request_state.rs`, `model/request_state_wire.rs` (new) | W01–W15, E01–E04, E07–E11, E09a, R01–R08 (`patch-01`; base of R09–R15) | refactor (rule D2) | nothing: the reviewed `request_state_wire` refactor did not land in the SDK source | none (its own byte-identity regression tests are in the patch) | the refactor lands upstream (D2): delete the patch, the targets become `ORIGINAL` |
 | [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 88 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
 | [`03-request-state-public.patch`](03-request-state-public.patch) | `model/request_state.rs` | R09–R15 (`patch-03`) | Aeneas workaround | hunk 1: "Unreachable" on a `match` of a field read through a shared reference; hunk 2: "Arrow types are not supported yet" for a variant constructor used as a function. No issue file (reproducers kept outside the repository) | 12 (R09–R12, R15) | Aeneas translates both forms: delete the hunk, re-translate, check the targets |
-| [`04-skill-public.patch`](04-skill-public.patch) | `model/skill.rs` | K05–K07, K13–K16 (`patch-04`) | `prim` wrappers + Aeneas workarounds | H1 Charon GAT error on `Sha256::digest`; H2 early return in a loop; H3, H5–H7 the `Pattern` trait (generic associated type); H8 loan and borrow in one region; H4, H9 kept by decision to keep the models small. No issue file | none (upstream tests; differential review) | the `Pattern` trait and early returns in loops translate (H2, H3, H5–H8); the `prim` wrappers of SHA-256, NFKC and percent-encoding stay while those crates are modelled, not translated |
-| [`05-metadata-resolver.patch`](05-metadata-resolver.patch) | `transport/auth/metadata_resolver.rs`, `transport/auth.rs` | N03–N07, N09–N11 and the helpers `with_base_url`, `proxy_host`, `allowed_addresses` (`patch-05`) | `prim` wrappers + refactor + Aeneas workarounds | H1–H3, H6 dynamic trait types (`Arc<dyn Resolve>`); H4, H5 `Iterator::chain` internal error, `Pattern`, a fn item as closure; H7 a local `url` shadowing the namespace in the Lean output; H8, H9 `Pattern`; the closure of AU4 (a fn item breaks Aeneas). No issue file | none (differential tests) | H7: Aeneas qualifies names shadowed by locals (`_root_.url…`); the others when `dyn` traits, `chain` and `Pattern` translate |
-| [`06-auth-metadata.patch`](06-auth-metadata.patch) | `transport/auth.rs` | A04–A10 (`patch-06`; the `check_*` helpers, AD1) | `prim` wrappers + refactor + Aeneas workarounds | `Pattern` and constant `&[&str]` errors; H3 local `url` shadowing (as 05 H7); H6 `AuthError` has a `Box<dyn Error>` field (mirror enum `IssuerError`); `!(a == b)` to avoid regenerating `PartialEq` (AD3); H10 field access on the opaque `AuthorizationManager`. No issue file | 13 | `AuthError` and the `Pattern` API translate; H3 as 05 H7 |
+| [`04-skill-public.patch`](04-skill-public.patch) | `model/skill.rs` | K05–K07, K13–K16 (`patch-04`) | `prim` wrappers + Aeneas workarounds | per hunk (header, "Why each hunk is needed"): H1 Charon "GATs cannot work with the `--lift-associated-types` option" on hybrid-array (`Sha256::digest`, iterating the hash); H2 early return inside a loop (`Skill::validate`); H3, H5–H7 "Unimplemented" on the `Pattern` trait (generic associated type: `strip_suffix`, `rsplit`, `next_back` of `Split`, `split_once`, `split`, `strip_prefix`); H8 a loan and its borrow in one region abstraction (`validate_skills`); H4, H9 not needed to translate, kept by human decision (2026-11-25) to keep the models small (no streaming NFKC iterator `Recompositions`; no `ne` externals). No issue file | none (upstream tests; differential review) | H1: Charon handles those GATs; H2: early returns in loops translate; H3, H5–H7: the `Pattern` trait translates; H8: that loan pattern translates. H4, H9 never retire by an upstream fix (kept by decision; only a new human decision removes them). The `prim` wrappers of SHA-256, NFKC and percent-encoding stay while those crates are modelled, not translated |
+| [`05-metadata-resolver.patch`](05-metadata-resolver.patch) | `transport/auth/metadata_resolver.rs`, `transport/auth.rs` | N03–N07, N09–N11 and the helpers `with_base_url`, `proxy_host`, `allowed_addresses` (`patch-05`) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): H1–H3, H6 dynamic trait types (`Arc<dyn Resolve>`, reqwest's `Resolving`); H2 also an internal error on a match guard and the unsized cast `Arc<[String; 0]> -> Arc<[String]>`; H3 also the environment read `std::env::var` (I/O); H6 also the async block and the unmodelled `Iterator::filter`; H4 the `Iterator::chain` internal error, `str::contains` (`Pattern`), `FnOnce` of the fn item `normalize_host`, and `format!` (replaced to keep the models small); H5 `chain`; H7 a local `url` shadowing the namespace in the Lean output (a build error); H8, H9 `Pattern` (`trim_end_matches`, `ends_with`); the closure of AU4 (a fn item breaks Aeneas). No issue file | none (differential tests) | H7: Aeneas qualifies names shadowed by locals (`_root_.url…`); H1, H2, H6: `dyn` trait types translate (and the H2 guard and cast, the H6 `filter`); H4, H5: `chain`, `Pattern` and fn items as closures translate; H8, H9: `Pattern` translates. H3 never retires: the environment read and the DNS lookup are I/O and stay in the opaque `prim::proxy_env_values`/`system_lookup` |
+| [`06-auth-metadata.patch`](06-auth-metadata.patch) | `transport/auth.rs` | A04–A10 (`patch-06`; the `check_*` helpers, AD1) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): prim, H2, H5, H7 "Unimplemented" on the `Pattern` trait (`trim`, `starts_with`, `strip_prefix`, …), the tracing macros' callsite statics, `format!` and the url setters (no models); H1 constants of type `&[&str]`/`[&str; N]`; H3 local `url` shadowing (as 05 H7); H4 nested borrows of `Host<&str>::clone`, internal errors (a let-else `match`, `addr.into()`), `is_some_and` with a fn item; H5 `or_else` (fn item as closure); H6 `AuthError` has a `Box<dyn Error>` field (mirror enum `IssuerError`), `&self` reads of the opaque `AuthorizationManager`, `.map(str::to_owned)`; H8 nested borrows in a closure; H9 `to_string` (no exact model) and `!(a == b)` to avoid regenerating `PartialEq` (AD3); H10 field access on the opaque `AuthorizationManager`. No issue file | 13 | H3: as 05 H7; H1: such constants translate; prim, H2, H5, H7: `Pattern` and fn items as closures translate (tracing, `format!` and the url setters stay in `prim` while unmodelled); H4: those forms translate; H6: `dyn` trait fields translate; H8: nested borrows translate; H9: `ToString` and `ne` get models. H10 (and the `&self` reads of H6) never retire while `AuthorizationManager` is opaque (human decision H4) |
 | [`07-mcp-headers.patch`](07-mcp-headers.patch) | `transport/common/mcp_headers.rs` | G01–G04 (`patch-07`) | `prim` wrappers + Aeneas workarounds | `Pattern`, `format!`, the Base64 engine; M1 internal error on a `matches!` behind a reference; M2 unsupported `char` switch and unescaped char literals (`'\''`); M4 non-endable abstraction. No issue file | 5 | Aeneas escapes char literals (M2: "remove the workaround"); M1, M4 when those forms translate |
 | [`08-elicitation-schema.patch`](08-elicitation-schema.patch) | `model/elicitation_schema.rs` | X29, X32, X33, X35–X38, X40, X74, X75 (`patch-08`; 65 others `ORIGINAL`) | `prim` wrappers + Aeneas workarounds | [`aeneas-elicitation-schema.md`](../issues/aeneas-elicitation-schema.md): E6, E7 Issue 2 (`keys().cloned().collect()`), Issues 3 and 5 (loop or closure over a `BTreeMap` with `Cow<'static, str>`; early return in a loop); E8 Issue 4 (`Zip`/`Map` instances); E3 Issue 6 (not reduced); E1, E2–E5 library gaps (`format!`, `to_string`) | 7 | the issues of the hunk are FIXED (`scripts/aeneas-issues.sh`) and the rmcp re-translation without the hunk builds; the library gaps need models of `format!`/`Display` |
 | [`09-meta.patch`](09-meta.patch) | `model/meta.rs` | Y02–Y08, Y10–Y23, Y25–Y27 (`patch-09`; Y01, Y09, Y24 `ORIGINAL`) | `prim` wrappers + Aeneas workarounds | [`aeneas-meta.md`](../issues/aeneas-meta.md): M4 Issue 1 (Charon region of a higher-ranked `Deserialize`); M1 Issues 2, 3; M2, M5 Issue 4 (variant of an opaque enum); M6 Issue 5 (nested borrows); M3 Issue 6 (no standalone reproducer); the serde wrappers stay while serde is opaque | 10 | as for 08, hunk by hunk; the serde `prim` wrappers stay while `serde_json`/`serde_core` are opaque |
@@ -177,18 +197,121 @@ become `ORIGINAL`.
 
 **Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.11.28-b434e6e`
 (Charon `0.1.329`, Rust `nightly-2026-11-25`), 2026-11-30: all twelve standalone reproducers
-STILL PRESENT (`elicit-1`–`elicit-5`, `meta-1`–`meta-5`, `task-1`, `task-2`); Issue 6 of
-`aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` have no standalone reproducer
-(SKIPPED). No patch can be retired. Patches 03–07 have no issue file; their reproducers were kept
-outside the repository, so an upgrade re-checks them by re-translating without the hunk.
+STILL PRESENT (`elicit-1`–`elicit-5`, `meta-1`–`meta-5`, `task-1`, `task-2`; of these,
+`elicit-1` is a manual check and `meta-3`, `task-2` show alternative forms not adopted, with
+`patch=none`); Issue 6 of `aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` have no
+standalone reproducer (SKIPPED). Per hunk: keep for 08 E6, E7, E8, 09 M1, M2, M4, M5, M6 and 10 T1
+(no retirement candidate). No patch can be retired. Patches 03–07 have no issue file; their
+reproducers were kept outside the repository, so an upgrade re-checks them by re-translating
+without the hunk; so are the hunks no reproducer names (08 E1–E5, 09 M3).
 
-## Adding a patch at the end of a verification cycle
+### What each patch changes
 
-Derived from what patches 08, 09 and 10 needed (decisions XD1–XD9, YD1–YD6, QD1–QD3). A patch is
-the last resort after `exclude` and before `opaque`
+Moved here from [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches" and
+"Trust items by area"), which keep a summary. Each patch header explains every hunk: the error
+it avoids and why the computed values are unchanged. None is proved equivalent to the unpatched
+code. Patches 03–10 add and change no test; patch 02 holds the boundary tests of patches 06, 07,
+08, 09 and 10.
+
+- **01** (rule D2): the `request_state_wire` refactor of `RequestStateCodec` and its
+  byte-identity regression tests (non-test lines equal those of the original refactor commit
+  `f8fb6a7`), reviewed and signed off; its equivalence with the unpatched code is tested
+  (regression tests, about 2.9M differential `open` calls).
+- **02** (test only, H3): 88 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
+  upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5 for patch 07, 7
+  for patch 08, 10 for patch 09 and 7 for patch 10). It changes no translated item (the
+  re-translation is byte-identical); 889 library tests pass on the patched copy.
+- **03** (+6/−2 lines of `request_state.rs`; reviewed and signed off 2026-11-24): `let ttl =
+  options.ttl;` before the `match` in `seal_at` (matching on a field read through a shared
+  reference stops Aeneas with "Unreachable"; the value is `Copy`), and an explicit `match` in
+  place of `.map_err(RequestStateError::Deserialization)` in `open_json_with` (Aeneas: "Arrow
+  types are not supported yet"). With it, and with `serde_core` moved from `exclude` to
+  `opaque`, `seal`, `seal_with`, `seal_at`, `with_rs1_signing`, `with_rs1_fallback`,
+  `open_json`, `open_json_with` and `new_with_keyring` translate with real bodies. Same
+  computation, covered by the existing tests and the boundary tests of patch 02.
+- **04** (hunks H1–H9 on `model/skill.rs`; reviewed in 3 rounds, signed off 2026-11-25): the
+  private module `prim` of twelve one-line wrappers of the original expressions (SHA-256, `str`
+  patterns, percent-encoding, NFKC; opaque), and nine functions rewritten to use them or loops
+  without an early return, keeping the computed values. Two patch-induced premises, unreachable
+  in practice: H2/H4 collect the NFKC form into a `Vec<char>` (K13: `NfkcFits`, the length bound
+  of `nfkc_spec`); `prim::split_slash`/`split_percent` (H5, H6) collect into a `Vec<String>`,
+  panicking at `24 * parts > isize::MAX` (K13, K16: premise `hlen`; impossible on x86_64, where a
+  `&str` has fewer than 2^57 bytes). K01–K04, K08–K12 and K17–K20 do not depend on it (linkage
+  `ORIGINAL`).
+- **05** (hunks H1–H9 on `transport/auth/metadata_resolver.rs` and `transport/auth.rs`): the
+  module `prim` (`trim_end_dots`, `ends_with`, `contains`, `system_lookup`, `proxy_env_values`)
+  and the newtype `Lookup(Arc<dyn Resolve>)`, both opaque; private helpers `with_base_url`,
+  `proxy_host`, `allowed_addresses` split out of `with_lookup`, `with_proxy_hosts` and
+  `resolve` (the pure parts, which are what is verified; the async shells are not); rewrites of
+  `new`, `allowing_private_addresses`, `normalize_host`, `is_loopback_metadata_host`, and
+  parameter renames in `literal_ip`/`allows_url`. The Charon `opaque` entry `url` is narrowed to
+  `url::Url`. Backed by differential tests. N01 and N08 do not depend on it (linkage
+  `ORIGINAL`).
+- **06** (hunks prim, H1–H10 on `transport/auth.rs`): the opaque module `auth::prim` (string
+  helpers, `str::trim`, the issuer-URL rewrite, and the four tracing events of
+  `resolve_resource_metadata_url`, with their original `target`; their callsite metadata, module
+  path and line, differs); the constant `CLOUD_METADATA_HOSTS` inlined; parameter renames (`url`
+  shadows the crate in Lean); private helpers `is_allowed_disallowed_host`, `trim_root_slash`,
+  `is_root_url`; and the checks of A08–A10 moved into helpers
+  `check_authorization_response_issuer`, `check_authorization_metadata_issuer`,
+  `check_resource_metadata_resource` (that of A10 takes the base URL). A08/A09 return a private
+  `IssuerError` with the three `AuthError` variants and payloads they produce, because
+  `AuthError` (a `Box<dyn Error>` field) cannot be translated; the one-line `validate_*`
+  wrappers that map back to `AuthError`, or read `&self`, are unverified glue. `a != b` is
+  written `!(a == b)` (with `#[allow(clippy::nonminimal_bool)]`), so that Aeneas does not
+  regenerate every `PartialEq` instance. Backed by the patch-02 boundary tests (decision AD5)
+  and the review differentials. Every A04–A10 target is `patch-06` (none `ORIGINAL`).
+- **07** (hunks prim, M1–M4 on `transport/common/mcp_headers.rs`): the opaque module
+  `mcp_headers::prim` (the control/non-ASCII test, `str` prefix/suffix helpers, the `format!` of
+  the Base64 sentinel, `BASE64_STANDARD` encode/decode, each the original expression) and
+  rewrites of `requires_base64` (G01), `is_tchar` (G02, the quote written `c ==
+  char::from(b'\'')` because Aeneas prints `'\''` as invalid Lean), `encode_header_value` (G03)
+  and `decode_header_value` (G04). Backed by the patch-02 boundary tests (decision GD3). Every G
+  target is `patch-07`.
+- **08** (hunks prim, E1–E8 on `model/elicitation_schema.rs`, decision XD1): the opaque module
+  `elicitation_schema::prim` (`titles_mismatch_message`, the original `format!`; `sorted_keys`,
+  the original `keys().cloned().collect()`), error literals built with `.to_owned()` instead of
+  `.to_string()`, the `for` loops with an early return rewritten with `iter().all`, and the
+  `zip`/`map`/`collect` chain of the enum `build`s replaced by a translated helper
+  `const_titles`; it keeps every returned value. It changes X29, X32, X33, X35–X38, X40, X74 and
+  X75; the other 65 elicitation targets are `ORIGINAL`. Not observable in returned values:
+  `ElicitationSchemaBuilder::build` computes the key list before its check (one more allocation
+  on the error path; in the model the list is `collectVec`, so the error path too needs `24 *
+  len ≤ isize::MAX`, true of every Rust map), and the `one_of`/`any_of` vectors may get another
+  capacity (visible only through `Vec::capacity`; capacity is not modelled). Backed by the
+  patch-02 boundary tests (decision XD8).
+- **09** (hunks prim, M1–M6 on `model/meta.rs`, decision YD2): the opaque module `meta::prim` (13
+  one-line wrappers, each the original expression: the `Value::String` constructor,
+  `Map::extend`, the serde decoders and encoders of `ProgressToken`, `ProtocolVersion` (decoding
+  only), `Implementation`, `ClientCapabilities`, `LoggingLevel` and `RequestId`, with the
+  `expect` messages unchanged); `get_str` written as a `match`; `to_string` written `to_owned`;
+  `decode_value` and `insert_serialized` taking the decoder closure and the encoded value; and
+  the key constants of `missing_required_keys` bound to locals; evaluation order and returned
+  values kept. Backed by the patch-02 boundary tests and the translated-configuration probe
+  [`../evidence/meta-probe/`](../evidence/meta-probe/) (decisions YD2, YD6). It changes all
+  targets but Y01, Y09 and Y24 (`ORIGINAL`).
+- **10** (hunk T1 on `model/task.rs`, decision QD2): the three error literals of
+  `TryFrom<DetailedTaskWire> for DetailedTask` (Q09) come from an opaque module `task::prim`,
+  each the original literal `.to_owned()` built only on `None` as before (Aeneas prints a `"`
+  inside a string literal unescaped into Lean; draft issue in
+  [`../issues/aeneas-task.md`](../issues/aeneas-task.md)), with
+  `#[allow(clippy::redundant_closure)]` (function items in place of the closures hit an Aeneas
+  name clash). Backed by the patch-02 boundary tests (decision QD2). It changes only Q09; the
+  other 15 targets are `ORIGINAL`. The SDK type `rmcp::model::mrtr::InputRequest` is opaque
+  (decision QD1; a Charon setting, not part of the patch).
+
+## Adding a patch
+
+Derived from what patches 04, 05, 08, 09 and 10 needed (decisions XD1–XD9, YD1–YD6, QD1–QD3,
+the headers of 04 and 05). A patch is the last resort after `exclude` and before `opaque`
 ([`../../docs/TOOLCHAIN.md`, "When translation
-fails"](../../docs/TOOLCHAIN.md#when-translation-fails)). In order, in a scratch clone first and
-then in the PR:
+fails"](../../docs/TOOLCHAIN.md#when-translation-fails)). It is added in two stages: at
+translation, before the cycle's statements are written, and at cycle close, once they are signed
+off and proved.
+
+### At translation (with review and human adoption)
+
+In order, in a scratch clone first and then in the PR:
 
 1. **Measure.** Translate the cycle's targets on the copy with all earlier patches
    (`scripts/apply-patches.sh`, Charon settings with the new `start_from` entries), one target
@@ -203,12 +326,18 @@ then in the PR:
    (`git diff`, then the header), next number.
 4. **Record the problems.** Write `../issues/aeneas-<area>.md`: per issue the effect here, the
    reproducer crate, the result and a draft upstream text; mark each standalone reproducer with
-   a `<!-- repro: … -->` line (fields in the header of `scripts/aeneas-issues.sh`) and run the
-   script once.
+   a `<!-- repro: … -->` line (fields in the header of `scripts/aeneas-issues.sh`: `patch` and
+   `hunk` for the hunk it justifies, several reproducers may name one hunk; `patch=none` with a
+   `note` for an alternative form not adopted; `check=manual` when the symptom is generated text,
+   not an error) and run the script once.
 5. **Wire the scripts and settings.** `crates/rmcp/Cargo.toml`: the new `start_from` entries
    (an impl method as `{impl Trait for Type}::method`, decision QD2) and the `opaque` entry of
-   the `prim` module, each with its reason. `scripts/aeneas-translate.sh`: the Lean names in
-   `TARGETS` and in a new `PATCHNN_TARGETS`, added to the two loops that use the lists.
+   the `prim` module, each with its reason; remove the `exclude` entries the patch makes
+   unnecessary (patch 03 removed those of eight R functions and moved `serde_core` from
+   `exclude` to `opaque`). `scripts/aeneas-translate.sh`: the Lean names in `TARGETS` and in a
+   new `PATCHNN_TARGETS`, added to the two loops that use the lists, and a `PINNED_DEPS` entry
+   for every crate whose source a new model cites or the translation reads (patch 04:
+   `percent-encoding`, `unicode-normalization`, `unicode-general-category`; patch 05: `url`).
    `scripts/check-original-linkage.sh`: the `patchNN` start-point set (and its use in `start`),
    the `prim` entry in the dropped opaque list, and, for a new opaque SDK type, `SDK_OPAQUE` and
    the template allowance (decision QD1).
@@ -229,24 +358,36 @@ then in the PR:
    unmodified source; run `scripts/linkage/controls.py`; if the patch widens a standard-library
    instance, the step 4/5 rules apply ([`../../docs/TOOLCHAIN.md`, "The linkage
    check"](../../docs/TOOLCHAIN.md#the-linkage-check)).
-10. **Evidence.** A section `## <area> externals (translation patch NN, targets …)` in
-    [`../evidence/README.md`](../evidence/README.md): each model, its Rust sources and the tests
-    that back it.
-11. **Registry and records.** Add the row to the [Registry](#registry); the patch entry of
-    [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches", "Charon settings",
-    "External models"); the decisions of the cycle in
-    [`../../docs/DECISIONS.md`](../../docs/DECISIONS.md); linkage in
-    [`../../README.md`, "The contract"](../../README.md#the-contract) and the rows of
-    [`../../specs/README.md`](../../specs/README.md).
-12. **Review.** Two independent reviews with the checklist
+10. **Review and adoption.** Two independent reviews with the checklist
     ([`../../docs/REVIEW_CHECKLIST.md`](../../docs/REVIEW_CHECKLIST.md), "Translation and
-    linkage"), then the human sign-off of the patch, the models and the settings.
+    linkage", "External models"), then the human decision that adopts the patch, the models and
+    the settings (recorded with an ID, as XD1, YD2, QD2).
+
+### At cycle close (records, registry row, last-check line)
+
+When the cycle's statements are signed off and proved:
+
+1. **Evidence.** A section `## <area> externals (translation patch NN, targets …)` in
+   [`../evidence/README.md`](../evidence/README.md): each model, its Rust sources and the tests
+   that back it.
+2. **Registry row.** Add the row to the [Registry](#registry) (targets and linkage, what each
+   hunk works around, the boundary tests in 02, when each hunk can be retired) and the entry
+   under [What each patch changes](#what-each-patch-changes).
+3. **Last-check line.** Run `scripts/aeneas-issues.sh` and update the "Last check of the drafted
+   issues" paragraph under the registry (date, toolchain, the result per reproducer and per
+   hunk).
+4. **Records.** The summary of [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md)
+   ("Patches", "Charon settings", "External models"); the decisions of the cycle in
+   [`../../docs/DECISIONS.md`](../../docs/DECISIONS.md); linkage in
+   [`../../README.md`, "The contract"](../../README.md#the-contract) and the rows of
+   [`../../specs/README.md`](../../specs/README.md).
+5. **Review** of the records with the checklist ("Results and records").
 
 ## On an Aeneas/Charon upgrade
 
-Derived from the upgrades of 2026-11-24 (lead decisions N1–N11) and 2026-11-29 (human decisions
-AU1–AU4; record in [`../evidence/README.md`](../evidence/README.md), "Citation re-check of the
-Aeneas upgrade of 2026-11-29"). The upgrade is its own PR
+Derived from the upgrades of 2026-11-24 (lead decisions N1, N5, N8–N11) and 2026-11-29 (human
+decisions AU1–AU4; record in [`../evidence/README.md`](../evidence/README.md), "Citation re-check
+of the Aeneas upgrade of 2026-11-29"). The upgrade is its own PR
 ([`../../docs/TOOLCHAIN.md`, "Pinned toolchain"](../../docs/TOOLCHAIN.md#pinned-toolchain)). In
 order:
 
@@ -262,8 +403,11 @@ order:
    pinned tag; update `MANIFEST_PACKAGES`, `AENEAS_COMMIT` and `LEAN_TOOLCHAIN` in
    `scripts/lean_guard.py` and the comments of `scripts/lean-guard.sh`.
 4. **Rust side.** Update the default channel and `RUSTC_VV_PINNED` in
-   `scripts/aeneas-translate.sh` to the bundle's `rust-toolchain`, and `RUST_NIGHTLY`/
-   `RUSTUP_TOOLCHAIN` in the three workflows.
+   `scripts/aeneas-translate.sh` to the bundle's `rust-toolchain`; `RUST_NIGHTLY` in
+   `.github/workflows/aeneas-translation.yml` and `RUST_NIGHTLY`/`RUSTUP_TOOLCHAIN` in
+   `.github/workflows/patched-tests.yml` (each checked against the script by the workflow's
+   consistency step). `lean-build.yml` has no Rust channel; update its header comment, which
+   names the pinned tag (step 12).
 5. **Re-translate** with `scripts/aeneas-translate.sh` (twice, byte-identical). If a patch no
    longer applies or a target fails, fix the hunk (a new error is a new hunk with its reason).
 6. **Classify the diff** of `formal/translation/`: `Source:` line numbers only; renames forced by
@@ -271,27 +415,54 @@ order:
    closure-instance names), which are meaning-preserving and re-signed as one batch (AU3); and
    body changes, each reviewed like a translation change. Update the models and proofs that
    name renamed constants.
-7. **Retire workarounds.** Run `scripts/aeneas-issues.sh`. For each FIXED reproducer, delete the
-   hunk named in its marker, re-translate, and confirm with
-   `scripts/check-original-linkage.sh` that the affected targets now translate from the
-   unmodified source (move them out of `PATCHNN_TARGETS` and the `patchNN` set, and drop the
-   `prim` opaque entry and the models nothing uses any more); a patch with no hunk left is
-   deleted and its targets become `ORIGINAL`. For patches 03–07 (no issue file), try deleting
-   each workaround hunk once. Record the result line under the [Registry](#registry) and update
-   the "Still present" paragraphs of the issue files.
-8. **Build and audit.** `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal`; the
+7. **Diff the external templates.** Keep a copy of the `*External_Template.lean` files
+   (git-ignored, next to `Funs.lean`) from before step 5 and diff the regenerated ones against
+   it. A model that the new Aeneas library now provides is dropped from
+   `../Rmcp/FunsExternal.lean`/`TypesExternal.lean` (or adjusted to the library's signature) and
+   moves to the Aeneas trust item, as lead decision N8 did for four standard-library models
+   (record it in [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md), "External
+   models"); a new template entry needs a model.
+8. **Retire workarounds.** Run `scripts/aeneas-issues.sh`. Its per-hunk summary names a hunk a
+   retirement candidate only when every reproducer naming that patch and hunk is FIXED (08 E7
+   needs `elicit-2`, `elicit-3` and `elicit-5`); a `patch=none` reproducer (an alternative form
+   not adopted, or a workaround that is not a hunk) never makes a candidate, and a MANUAL one is
+   checked by hand. Delete a hunk only when every reproducer naming it is FIXED, then confirm by
+   re-translation (its targets translate), build (`lake build --wfail …`) and linkage
+   (`scripts/check-original-linkage.sh`: the affected targets now translate from the unmodified
+   source; move them out of `PATCHNN_TARGETS` and the `patchNN` set, and drop the `prim` opaque
+   entry and the models nothing uses any more); a patch with no hunk left is deleted and its
+   targets become `ORIGINAL`. For patches 03–07 (no issue file) and the hunks no reproducer
+   names, try deleting each workaround hunk once. Retiring a hunk is a trust change (linkage,
+   models, statements): the upgrade PR records the candidates, and each patch is retired in a
+   follow-up PR of its own, with review and human sign-off. Record the result line under the
+   [Registry](#registry) and update the "Still present" paragraphs of the issue files.
+9. **Build and audit.** `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal`; the
    `lean-guard.sh` checks `sources`, `build-log`, `axioms` (still 0 trusted and 0 native-code
    axioms) and `aeneas-archive`; check that no statement under `formal/specs/` and no
    `#print axioms` list changed, or record each change for re-sign-off.
-9. **Re-check the citations.** Every `rust-src` citation of the models, and the modelled
-   behaviour behind it, against the new toolchain's `rust-src` (method and result as in the
-   evidence record of AU2); also the citations under `formal/proofs/` and `formal/specs/`.
-10. **Linkage and tests.** `scripts/check-original-linkage.sh` and `scripts/linkage/controls.py`;
+10. **Re-check the citations.** Every `rust-src` citation of the models, and the modelled
+    behaviour behind it, against the new toolchain's `rust-src` (method and result as in the
+    evidence record of AU2); also the citations under `formal/proofs/` and `formal/specs/`.
+11. **Linkage and tests.** `scripts/check-original-linkage.sh` and `scripts/linkage/controls.py`;
     `scripts/aeneas-translate.sh --check-deps`, the crate's library tests and the meta probe on
     the patched copy; clippy of the new nightly on the patched and the unpatched copy (add the
     `clippy` component if the bundle's toolchain lacks it); a new lint from a patch gets a
     narrow `allow` as a recorded decision (AU4).
-11. **Pins, CI and records.** The translation pin (`../translation-pins.txt`); the toolchain
+12. **Sweep the old names.** `git grep -n '<old tag>\|<old channel>\|<old Charon version>' --
+    ':!formal/translation'` and update every statement of the current toolchain: the
+    "Toolchain" paragraph of
+    [`../../README.md`](../../README.md#what-is-proved-and-how-it-is-built), the "Tools"
+    section and "Trust items by area" of
+    [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md), the Lean docstrings that state
+    the toolchain, [`../evidence/meta-probe/README.md`](../evidence/meta-probe/README.md), and
+    the comments of `formal/lakefile.toml` and `.github/workflows/lean-build.yml`. Statements
+    of history stay, marked as such ("until <date>").
+13. **Pins, CI and records.** The translation pin (`../translation-pins.txt`); the toolchain
     tables of [`../../docs/TOOLCHAIN.md`](../../docs/TOOLCHAIN.md) and
     [`../../specs/README.md`](../../specs/README.md); the decisions in
     [`../../docs/DECISIONS.md`](../../docs/DECISIONS.md); the evidence record; the registry.
+14. **Review and decision.** Two independent reviews with the checklist
+    ([`../../docs/REVIEW_CHECKLIST.md`](../../docs/REVIEW_CHECKLIST.md), "Translation and
+    linkage", "External models"), then the human decision that accepts the new toolchain, the
+    re-signed renames and the retirement candidates, recorded as a decision row (as AU1–AU4) in
+    [`../../docs/DECISIONS.md`](../../docs/DECISIONS.md).

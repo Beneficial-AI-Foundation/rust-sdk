@@ -133,7 +133,15 @@ scripts/aeneas-install.sh      # bundle into .aeneas/<tag>/, Rust nightly, Lean 
 scripts/aeneas-translate.sh    # copy + patches (.llbc/work/), version check, Charon, Aeneas,
                                # target, glob and sorry checks, then formal/translation/
 scripts/check-original-linkage.sh <scratch-dir>   # ORIGINAL linkage check
+scripts/aeneas-issues.sh       # re-run the standalone reproducers of trusted/issues/ with the
+                               # pinned bundle: STILL PRESENT / FIXED per reproducer, and the
+                               # patch hunks that are retirement candidates
 ```
+
+`scripts/aeneas-issues.sh` (`--list`, `--work DIR`, `--keep`, `--tag TAG`, IDs) writes nothing
+into the repository; its marker format and verdicts are described in its header, and its use in
+[`../trusted/patches/README.md`, "On an Aeneas/Charon
+upgrade"](../trusted/patches/README.md#on-an-aeneascharon-upgrade) (step 8).
 
 ### The linkage check
 

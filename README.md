@@ -3,15 +3,16 @@
 This repository is the [Beneficial AI Foundation](https://github.com/Beneficial-AI-Foundation)'s
 copy of the official Rust SDK for the Model Context Protocol (`rmcp`), maintained for **formal
 verification**. The SDK sources are kept identical to upstream commit `7caec76`; the work lives in
-[`formal/`](formal/): selected Rust functions are translated to Lean 4 with
-[Charon and Aeneas](https://github.com/AeneasVerif/aeneas), and Lean proves that each translated call
-does not panic and returns exactly what its specification says.
+[`formal/`](formal/): selected Rust functions are translated to Lean 4 with [Charon and
+Aeneas](https://github.com/AeneasVerif/aeneas), and Lean proves that each translated call does not
+panic and, under the stated premises, returns exactly what its specification says.
 
 - **What is verified**: the request-state codec and its wire format, the JSON-RPC message model,
-  transport helpers (SSE limits, line codec, origin checks, SSRF address guard), the public
-  `request_state.rs` and `skill.rs` APIs, the OAuth metadata-address policy and issuer checks, the
-  SEP-2243 header-value encoding, the elicitation schema builders, the `_meta` helpers and the task
-  model. Each guarantee is a Lean theorem, indexed in
+  transport helpers (SSE line limits, CR stripping and method lists of the line transport,
+  allowed-port matching of the origin check, SSRF address guard), 15 of the 17 public
+  `request_state.rs` functions, the public `skill.rs` API, the OAuth metadata-address policy and
+  issuer checks, the SEP-2243 header-value encoding, the elicitation schema builders, the `_meta`
+  helpers and the task model. Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
@@ -21,7 +22,8 @@ does not panic and returns exactly what its specification says.
 - **Where to start**: [`formal/README.md`](formal/README.md) (overview, contract, quick start),
   [`formal/CONTRIBUTING.md`](formal/CONTRIBUTING.md), and [`CLAUDE.md`](CLAUDE.md) for AI agents.
 
-The rest of this file is the upstream SDK's README, unchanged.
+The rest of this file is the upstream SDK's README, unchanged except that its title is now a
+second-level heading.
 
 ## RMCP
 [![Crates.io Version](https://img.shields.io/crates/v/rmcp)](https://crates.io/crates/rmcp)

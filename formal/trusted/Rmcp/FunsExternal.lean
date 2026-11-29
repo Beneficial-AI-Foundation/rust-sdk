@@ -3838,8 +3838,9 @@ sorted-entries model of patch 04. `Map::extend` is reached only through the wrap
 (de)serializers of `Implementation` and `ClientCapabilities` (four constants), and one more
 `opaque` constant for the integer of an integral float (`F64` is opaque, decision XD3).
 
-Exceptions (also in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions"): a stack overflow of a
-recursive traversal of a deeply nested array or object is not modelled (it aborts the process): in
+Exceptions (also in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models"): a
+stack overflow of a recursive traversal of a deeply nested array or object is not modelled (it
+aborts the process): in
 `NumberOrString::deserialize`, which first deserializes the whole `Value` it is given, and in the
 derived (de)serializers of `ClientCapabilities`, whose `experimental` and `extensions` maps and
 sampling `tools`/`context` objects hold arbitrary `JsonObject`s (`model/capabilities.rs` at

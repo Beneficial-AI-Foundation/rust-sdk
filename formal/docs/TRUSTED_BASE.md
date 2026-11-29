@@ -14,82 +14,24 @@ constants.**
 
 **Patches** (`trusted/patches/`, applied by `scripts/apply-patches.sh` with `patch -p1 -F 0` in
 file-name order to the copy in `.llbc/work/` only; the repository's SDK `*.rs` files stay
-upstream):
+upstream). The canonical list, with each patch's files, targets and linkage, what each hunk works
+around, its boundary tests, when it can be retired and what it changes, is the
+[registry](../trusted/patches/README.md#registry) and its section ["What each patch
+changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
-- `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor of
-  `RequestStateCodec` and its byte-identity regression tests (non-test lines equal those of the
-  original refactor commit `f8fb6a7`).
-- `02-phase2-tests.patch` (test only, **H3**): 88 `#[cfg(test)]` boundary tests (34 for Phase 2
-  boundary cases no upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5
-  for patch 07, 7 for patch 08, 10 for patch 09 and 7 for patch 10). It changes no translated item
-  (the re-translation is byte-identical); 889 library tests pass on the patched copy.
-- `03-request-state-public.patch` (+6/−2 lines of `request_state.rs`): `let ttl = options.ttl;`
-  before the `match` in `seal_at` (matching on a field read through a shared reference stops
-  Aeneas with "Unreachable"; the value is `Copy`), and an explicit `match` in place of
-  `.map_err(RequestStateError::Deserialization)` in `open_json_with` (Aeneas: "Arrow types are not
-  supported yet"). With it, and with `serde_core` moved from `exclude` to `opaque`, `seal`,
-  `seal_with`, `seal_at`, `with_rs1_signing`, `with_rs1_fallback`, `open_json`, `open_json_with`
-  and `new_with_keyring` translate with real bodies.
-- `04-skill-public.patch` (hunks H1–H9 on `model/skill.rs`): the private module `prim` of twelve
-  one-line wrappers of the original expressions (SHA-256, `str` patterns, percent-encoding, NFKC;
-  opaque), and nine functions rewritten to use them or loops without an early return. Two
-  patch-induced premises, unreachable in practice: H2/H4 collect the NFKC form into a
-  `Vec<char>` (K13: `NfkcFits`, the length bound of `nfkc_spec`); `prim::split_slash`/
-  `split_percent` (H5, H6) collect into a `Vec<String>`, panicking at `24 * parts > isize::MAX`
-  (K13, K16: premise `hlen`; impossible on x86_64, where a `&str` has fewer than 2^57 bytes).
-- `05-metadata-resolver.patch` (hunks H1–H9 on `transport/auth/metadata_resolver.rs` and
-  `transport/auth.rs`): the module `prim` (`trim_end_dots`, `ends_with`, `contains`,
-  `system_lookup`, `proxy_env_values`) and the newtype `Lookup(Arc<dyn Resolve>)`, both opaque;
-  private helpers `with_base_url`, `proxy_host`, `allowed_addresses` split out of `with_lookup`,
-  `with_proxy_hosts` and `resolve`; rewrites of `new`, `allowing_private_addresses`,
-  `normalize_host`, `is_loopback_metadata_host`, and parameter renames in
-  `literal_ip`/`allows_url`. The Charon `opaque` entry `url` is narrowed to `url::Url`.
-- `06-auth-metadata.patch` (hunks prim, H1–H10 on `transport/auth.rs`): the opaque module
-  `auth::prim` (string helpers, `str::trim`, the issuer-URL rewrite, and the four tracing events
-  of `resolve_resource_metadata_url`, with their original `target`); the constant
-  `CLOUD_METADATA_HOSTS` inlined; parameter renames (`url` shadows the crate in Lean); private
-  helpers `is_allowed_disallowed_host`, `trim_root_slash`, `is_root_url`; and the checks of
-  A08–A10 moved into helpers `check_authorization_response_issuer`,
-  `check_authorization_metadata_issuer`, `check_resource_metadata_resource`. A08/A09 return a
-  private `IssuerError` with the three `AuthError` variants they produce, because `AuthError`
-  (a `Box<dyn Error>` field) cannot be translated; the one-line `validate_*` wrappers that map
-  back to `AuthError`, or read `&self`, are not verified. `a != b` is written `!(a == b)` (with
-  `#[allow(clippy::nonminimal_bool)]`), so that Aeneas does not regenerate every `PartialEq`
-  instance.
-- `07-mcp-headers.patch` (hunks prim, M1–M4 on `transport/common/mcp_headers.rs`): the opaque
-  module `mcp_headers::prim` (the control/non-ASCII test, `str` prefix/suffix helpers, the
-  `format!` of the Base64 sentinel, `BASE64_STANDARD` encode/decode, each the original expression)
-  and rewrites of `requires_base64` (G01), `is_tchar` (G02, the quote written
-  `c == char::from(b'\'')` to avoid an Aeneas printing defect), `encode_header_value` (G03) and
-  `decode_header_value` (G04).
-- `08-elicitation-schema.patch` (hunks prim, E1–E8 on `model/elicitation_schema.rs`, decision XD1):
-  the opaque module `elicitation_schema::prim` (`titles_mismatch_message`, the original `format!`;
-  `sorted_keys`, the original `keys().cloned().collect()`), error literals built with `.to_owned()`
-  instead of `.to_string()`, the `for` loops with an early return rewritten with `iter().all`, and
-  the `zip`/`map`/`collect` chain of the enum `build`s replaced by a translated helper
-  `const_titles`. It changes X29, X32, X33, X35–X38, X40, X74 and X75; the other 65 elicitation
-  targets are `ORIGINAL`. Not observable in returned values: `ElicitationSchemaBuilder::build`
-  computes the key list before its check (one more allocation on the error path; in the model the
-  list is `collectVec`, so the error path too needs `24 * len ≤ isize::MAX`, true of every Rust
-  map), and the `one_of`/`any_of` vectors may get another capacity (visible only through
-  `Vec::capacity`; capacity is not modelled).
-- `09-meta.patch` (hunks prim, M1–M6 on `model/meta.rs`, decision YD2): the opaque module
-  `meta::prim` (13 one-line wrappers, each the original expression: the `Value::String` constructor,
-  `Map::extend`, the serde decoders and encoders of `ProgressToken`, `ProtocolVersion`,
-  `Implementation`, `ClientCapabilities`, `LoggingLevel` and `RequestId`, with the `expect` messages
-  unchanged); `get_str` written as a `match`; `to_string` written `to_owned`; `decode_value` and
-  `insert_serialized` taking the decoder closure and the encoded value; and the key constants of
-  `missing_required_keys` bound to locals. It changes all targets but Y01, Y09 and Y24.
-- `10-task.patch` (hunk T1 on `model/task.rs`, decision QD2): the three error literals of
-  `TryFrom<DetailedTaskWire> for DetailedTask` (Q09) come from an opaque module `task::prim`, each
-  the original literal `.to_owned()` built only on `None` as before (Aeneas prints a `"` inside a
-  string literal unescaped into Lean; draft issue in `trusted/issues/aeneas-task.md`), with
-  `#[allow(clippy::redundant_closure)]` (function items in place of the closures hit an Aeneas
-  name clash). It changes only Q09.
+- `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
+- `02-phase2-tests.patch` (test only, **H3**): 88 `#[cfg(test)]` boundary tests; no linkage
+  effect, the re-translation is byte-identical.
+- `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
+  patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
+  `06-auth-metadata.patch` (A04–A10, the `check_*` helpers and the private `IssuerError`),
+  `07-mcp-headers.patch` (G01–G04), `08-elicitation-schema.patch` (10 of X01–X75; decision
+  XD1), `09-meta.patch` (24 of Y01–Y27; decision YD2), `10-task.patch` (Q09; decision QD2):
+  Aeneas workarounds, mostly a private opaque module `prim` holding the original expressions.
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
 unchanged. Patches 03–10 add and change no test; patch 02 holds the boundary tests of patches 06,
-07, 08, 09 and 10.
+07, 08, 09 and 10. Each is tested, not proved, to preserve behaviour.
 
 **Charon settings** (`[package.metadata.charon]` of `crates/rmcp/Cargo.toml`). Opaque (signature
 kept, contract given by a model): `rmcp::model::request_state_wire::prim` (HMAC and base64 `Engine`
@@ -227,7 +169,8 @@ may promise a result where Rust panics or behaves otherwise.
   is not modelled.
 - **Caller code**: caller conversions or closures with side effects outside their state are not
   covered (K04, K05, K08–K10; key (I) of `specs/README.md` for R04–R06, R11, R12, R15).
-- **Patch-induced premises** of K13/K16 (`NfkcFits`, `hlen`), under "Patches" above.
+- **Patch-induced premises** of K13/K16 (`NfkcFits`, `hlen`): patch 04 under ["What each patch
+  changes"](../trusted/patches/README.md#what-each-patch-changes) and in the patch header.
 
 None of these changes a result of the translated targets within the premises of their statements.
 
@@ -410,8 +353,9 @@ A proved spec says something about the Rust code only if all of the following ar
   scope decided at the start.
 
 The proofs themselves don't need to be read or trusted: Lean checks them. Record every trust item
-(patch, model, `exclude`/`opaque` entry, accepted axiom) in this file (and its summary in
-[`specs/README.md`](../specs/README.md), "What you must trust"), in the PR that adds or changes it.
+(patch, model, `exclude`/`opaque` entry, accepted axiom) in this file (a patch in the
+[registry](../trusted/patches/README.md#registry), with its summary here) and its summary in
+[`specs/README.md`](../specs/README.md), "What you must trust", in the PR that adds or changes it.
 
 ## Native-code axioms and compiler-trusting tactics
 
@@ -443,63 +387,20 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patch 01** (Phase 1 and R01–R08): the `request_state_wire` refactor on
->   `7caec76`, reviewed and signed off; its equivalence with the unpatched code is tested
->   (regression tests, about 2.9M differential `open` calls), not proved. Phase 2 uses no patch;
->   this rests on `scripts/check-original-linkage.sh` (the committed translation, generated from
->   the patched copy, equals block for block the translation of unmodified `7caec76` for the
->   Phase 2 targets): passes locally, CI pending (S22).
-> - **Translation patch 03** (R09–R15): +6/−2 lines on the patch-01 copy (`let ttl = options.ttl;`
->   in `seal_at`, an explicit `match` in place of `.map_err(RequestStateError::Deserialization)`
->   in `open_json_with`), reviewed and signed off 2026-11-24; same computation, covered by the
->   existing tests and the boundary tests of the test-only patch 02, not proved.
-> - **Translation patch 04** (K05–K07, K13–K16 of `skill.rs`): a private module `prim` of twelve
->   one-line wrappers, each the original expression (SHA-256, the `str` pattern APIs,
->   percent-encoding, NFKC), and hunks H1–H9 that call them or use loops without early return,
->   keeping the computed values; reviewed in 3 rounds and signed off 2026-11-25; not proved
->   equivalent to the unpatched code. It adds one behavioural difference that the statements take
->   as a premise (NFKC fits, above). K01–K04, K08–K12 and K17–K20 do not depend on it (linkage
->   `ORIGINAL`, checked by `scripts/check-original-linkage.sh` locally, CI pending).
-> - **Translation patch 05** (N03–N07, N09–N11 of `metadata_resolver.rs`): a private opaque module
->   `prim` and the opaque newtype `Lookup`; the pure parts of `with_lookup`, `with_proxy_hosts` and
->   `resolve` split into helpers (`with_base_url`, `proxy_host`, `allowed_addresses`), which are
->   what is verified; the async shells are not. Not proved equivalent to the unpatched code
->   (differential tests). N01 and N08 do not depend on it (linkage `ORIGINAL`).
-> - **Translation patch 06** (A04–A10 of `auth.rs`): a private opaque module `prim` (string helpers,
->   `str::trim`, the issuer-URL rewrite, the four tracing events with their original target) and
->   rewrites that keep the computed values. `AuthError` cannot be translated (a `Box<dyn Error>`
->   field), so the targets of A08/A09 are `check_*` helpers returning a private `IssuerError` with
->   the same three variants and payloads, and that of A10 a `check_*` helper taking the base URL;
->   the one-line `validate_*` wrappers (the map to `AuthError`, the `&self` reads) are unverified
->   glue. The tracing events' callsite metadata (module path, line) differs. Not proved equivalent
->   to the unpatched code: backed by the patch-02 boundary tests (decision AD5) and the review
->   differentials. Every A04–A10 target is `patch-06` (none `ORIGINAL`).
-> - **Translation patch 07** (G01–G04 of `transport/common/mcp_headers.rs`): a private opaque
->   module `prim` (string helpers, the `format!` of the Base64 sentinel, `BASE64_STANDARD`
->   encode/decode, each the original expression) and rewrites that keep the computed values; the
->   quote check of `is_tchar` is written `c == char::from(b'\'')` because Aeneas prints `'\''`
->   as invalid Lean. Not proved equivalent to the unpatched code: backed by the patch-02 boundary
->   tests (decision GD3). Every G target is `patch-07`.
-> - **Translation patch 08** (the elicitation schema builders X01–X75 of
->   `model/elicitation_schema.rs`; no statement yet): a private opaque module `prim` (the `format!`
->   of the titles-mismatch message, the map's sorted key list), `.to_owned()` error literals,
->   `iter().all` rewrites of two loops with an early return, and a translated helper for the enum
->   titles; it keeps every returned value.
->   Backed by the patch-02 boundary tests (decision XD8). X29, X32, X33, X35–X38, X40, X74, X75 are
->   `patch-08`, the other 65 targets `ORIGINAL`.
-> - **Translation patch 09** (the `_meta` helpers Y01–Y27 of `model/meta.rs`): a private opaque
->   module `prim` (13 wrappers: `Value::String` of a string, the map `extend`, the serde decoding of
->   the progress token, protocol version, `Implementation`, `ClientCapabilities`, logging level and
->   request id, and the encoding of all but the protocol version, each the original expression) and
->   rewrites M1–M6 that keep the evaluation order, the returned values and the `expect` message. Not
->   proved equivalent to the unpatched code: backed by the patch-02 boundary tests and the
->   translated-configuration probe `trusted/evidence/meta-probe/` (decisions YD2, YD6). Y01, Y09 and
->   Y24 are `ORIGINAL`, the other 24 targets `patch-09`.
-> - **Translation patch 10** (the task model Q01–Q16 of `model/task.rs`): the
->   three error literals of `TryFrom<DetailedTaskWire> for DetailedTask` from a private opaque
->   module `prim` (each the original literal `.to_owned()`), with a clippy `allow`; behaviour
->   unchanged. Backed by the patch-02 boundary tests (decision QD2). Q09 is `patch-10`, the other 15
->   targets `ORIGINAL`. The SDK type `rmcp::model::mrtr::InputRequest` is opaque (decision QD1).
+> - **Translation patches 01 and 03–10** (02 is test only and changes no translation): small
+>   rewrites on `7caec76`, each reviewed and signed off; their equivalence with the unpatched
+>   code is tested, not proved (patch 01: regression tests and about 2.9M differential `open`
+>   calls; the others: the existing tests, the patch-02 boundary tests (decisions AD5, GD3, XD8,
+>   QD2), differential tests and, for patch 09, the translated-configuration probe (YD6)).
+>   Patch 04 adds one behavioural difference that the statements take as a premise (NFKC fits,
+>   above). Per patch: the targets, the sign-off, what it changes, the tests that back it and its
+>   linkage are in the [patch registry](../trusted/patches/README.md#registry) and ["What each
+>   patch changes"](../trusted/patches/README.md#what-each-patch-changes). The patch-08 targets
+>   are specified (109 statements X01–X75, signed off and proved 2026-11-28, decision XS6).
+>   Phase 2 uses no patch; this rests on `scripts/check-original-linkage.sh` (the committed
+>   translation, generated from the patched copy, equals block for block the translation of
+>   unmodified `7caec76` for the Phase 2 targets, and likewise for every other `ORIGINAL`
+>   target): passes locally, CI pending (S22).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

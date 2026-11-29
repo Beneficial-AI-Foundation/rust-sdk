@@ -600,6 +600,12 @@ target for merged proofs; during phase B a working proof that uses flexible tact
 and phase C replaces them without changing any statement. Prefer an existing Aeneas, Mathlib or
 local lemma to rebuilding infrastructure, and do not add unused helpers.
 
+**Concrete vectors.** A statement about concrete values (a test vector, a finite case check) is
+closed by `decide +kernel` or by `rfl`, both checked by Lean's kernel, never by `native_decide` (or
+`decide +native`, `bv_decide`), which trusts compiled code and adds a native-code axiom (see
+[`docs/TRUSTED_BASE.md`, "Native-code axioms and compiler-trusting
+tactics"](docs/TRUSTED_BASE.md#native-code-axioms-and-compiler-trusting-tactics)).
+
 **Linters and banned words.** Resolve linter warnings rather than suppressing them: every warning
 fails the build. Do not leave `#check`/`#eval` leftovers. The only `#print` allowed is
 `#print axioms` under a bare `#guard_msgs in` in spec files. The full list of words and constructs
