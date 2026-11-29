@@ -1118,6 +1118,31 @@ structure model.task.TaskAckResult where
   result_type : model.ResultType
   «meta» : Option model.meta.MetaObject
 
+/-- [rmcp::model::tool::ToolAnnotations]
+    Source: 'crates/rmcp/src/model/tool.rs', lines 54:0-92:1
+    Visibility: public -/
+structure model.tool.ToolAnnotations where
+  title : Option String
+  read_only_hint : Option Bool
+  destructive_hint : Option Bool
+  idempotent_hint : Option Bool
+  open_world_hint : Option Bool
+
+/-- [rmcp::model::tool::Tool]
+    Source: 'crates/rmcp/src/model/tool.rs', lines 17:0-40:1
+    Visibility: public -/
+structure model.tool.Tool where
+  «name» : alloc.borrow.Cow Str String
+  title : Option String
+  description : Option (alloc.borrow.Cow Str String)
+  input_schema : alloc.rcs.arc.Arc (serde_json.map.Map String
+    serde_json.value.Value)
+  output_schema : Option (alloc.rcs.arc.Arc (serde_json.map.Map String
+    serde_json.value.Value))
+  annotations : Option model.tool.ToolAnnotations
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+
 /-- [rmcp::model::JsonRpcVersion2_0]
     Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 144:0-144:40
     Visibility: public -/

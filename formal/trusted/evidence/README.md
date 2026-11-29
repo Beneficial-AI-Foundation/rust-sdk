@@ -2519,6 +2519,117 @@ fail, and with `implpath` the identity the E positive cases and the two-impl cas
 before QR1; with the pre-QR1 script the two `->` cases fail, 57 of 59), so the cases depend on the
 new rules.
 
+## Tool builder externals (translation patch 11, targets L01–L18)
+
+Drafted 2026-11-30 at the translation stage, pending review and human adoption. Translation patch
+11 (`formal/trusted/patches/11-tool.patch`) lets the Tool builders of
+`crates/rmcp/src/model/tool.rs` translate. Seventeen of the 18 targets translate from the
+unmodified source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh`): L01–L09
+`ToolAnnotations::{new, from_raw, with_title, read_only, destructive, idempotent, open_world,
+is_destructive, is_idempotent}` (L01 calls the derived `Default for ToolAnnotations`, translated)
+and L10–L17 `Tool::{new, new_with_raw, with_title, with_raw_output_schema, with_annotations,
+with_icons, with_meta, annotate}`; the generic `Into` parameters (`impl Into<String>`, `N:
+Into<Cow<'static, str>>`, `S: Into<Arc<JsonObject>>`) stay generic over the caller's instance. L18
+`Tool::schema_as_json_value` needs the patch (linkage `patch-11`, hunk L1): it builds
+`Value::Object`, a variant of the enum of the opaque crate `serde_json`, which makes Aeneas abort
+(`formal/trusted/issues/aeneas-tool.md`, the same failure as `meta-4`); the patch moves the
+constructor into the function `object_value` of the private module `tool::prim` (opaque in the
+translation). Not covered: `Tool::{with_output_schema, with_input_schema}` (feature `server`,
+schemars) and the derived serde impls.
+
+Every function model is a definition in `formal/trusted/Rmcp/FunsExternal.lean` (section
+"`tool.rs` Tool builders"), with its source cited in its docstring; all are exact. No new type
+model, no `opaque` constant, no axiom; `axioms.lock` stays empty. L01–L17 reach no new external
+(`Option::unwrap_or` and `Default for Option` are in the Aeneas library, the `Into` instances are
+the caller's).
+
+Models, with their Rust source (`rust-src` of `nightly-2026-11-25`; `rmcp` lines refer to
+`7caec76`):
+
+| Model | Source |
+|---|---|
+| `<Arc<T> as AsRef<T>>::as_ref`: the shared value (`ok self.data`), as `Deref` | `alloc/src/rcs/arc.rs` lines 4380–4385 (`as_ref` is `self` coerced through `Deref`), 2563–2565 (`deref`) |
+| `<Map<String, Value> as Clone>::clone`: the same entries (`ok self`) | `serde_json-1.0.154` `src/map.rs` lines 403–409; `alloc/src/collections/btree/map.rs` lines 233–316 (`BTreeMap::clone`); `src/value/mod.rs` line 115 (derived `Clone` of `Value`) |
+| `prim::object_value`: the constructor `.Object map` | patch 11 (the expression of `tool.rs` line 257 upstream) |
+
+Stated exceptions (to be listed in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
+models"): a stack overflow on a deeply nested value is not modelled. (1) `Map::clone` clones every
+value with the derived, recursive `Clone` of `Value` (L18, on a deeply nested input schema; as for
+the `_meta` helpers). (2) Rust drop glue is not modelled: dropping a deeply nested
+`serde_json::Value` recurses (`serde_json` 1.0.154 has no iterative `Drop` for `Value` or `Map`), in
+L13 `with_raw_output_schema` when the previous `output_schema` is replaced and its `Arc` was the
+last one to the map (`tool.rs` line 211), and in L16 `with_meta` when the previous `_meta` (a
+`MetaObject` map) is replaced (line 229), as for Q11 (the patch-10 section). No other target drops a `Value`: L12
+drops only the previous title (`String`), L14 and L17 the previous `ToolAnnotations` (strings and
+booleans), L15 the previous `Vec<Icon>` (strings and `IconTheme`), L03 the default's `None` title,
+L04–L07 an `Option<bool>`; L01, L02, L10 and L11 build new values, and L08, L09 and L18 only
+borrow `self` (L18 moves the clone into its result). What the caller's `Into` instances (L03,
+L10–L12) do is the caller's code.
+
+Translation runs (2026-11-30, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone of the repository with this change and the lead-owned
+changes): `scripts/aeneas-translate.sh` exit 0 twice (Charon settings applied: 838 translated
+items, none excluded, opaque items bodiless, 198 `start_from` patterns matched, 131 of 131
+`Type::method` patterns naming their expected methods; "all 240 targets defined in Funs.lean; no
+sorry"; `Funs.lean` sha256 `89be7271e18f675db410477fe129b6388047921683d37268d81786329aae5ca9`
+matching its new pin; the two runs byte-identical (`Funs.lean`, `Types.lean`, the two `External`
+templates, `translation.json`), and byte-identical to the run without the LD tests of patch 02);
+every target L01–L18 has a `def` with a body in `Funs.lean`. Measured first without the patch:
+with the unmodified `tool.rs`, Aeneas exits 2 on L18 ("Can't get the list of fields of this adt:
+.. serde_json::value::Value"); with L18 removed from `start_from`, L01–L17 translate.
+
+Blob ids of `crates/rmcp/src/model/tool.rs` (`git hash-object`, abbreviated): upstream `be7cbbd`;
+after patches 01–10 `01bba9d` (patch 02 appends the new test module `tool_boundary_tests`; no
+other patch touches the file); after patches 01–11 `689e72b` (the `index` line of patch 11
+records these two).
+
+Tests. `tool.rs` has no upstream test module; patch 02 appends `tool_boundary_tests` with three LD
+tests `l11_*` (expected values computed from the upstream source, not from the Lean models).
+Recorded run (2026-11-30, toolchain `nightly-2026-11-25` as in `patched-tests.yml`, overflow
+checks and debug assertions on, the resolution checked by `scripts/aeneas-translate.sh
+--check-deps`): `cargo test --locked --no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
+892 passed, 0 failed with patches 01–11 (889 before plus the three LD tests); the three LD tests
+also pass with patches 01–10 (upstream `tool.rs`). The tests run with `serde_json/arbitrary_precision`
+on (rmcp's dev-dependency, `crates/rmcp/Cargo.toml` line 574; Cargo unifies the feature into the
+test build), while the models are of the translated configuration without it (decision YD6). For
+these three models it does not matter: `Map::clone`, `Arc::as_ref` and the `Object` constructor
+never inspect a `Number` (the clone copies it whatever its representation), and `preserve_order`
+is off in both configurations (the test build enables only the `serde_json` features `std`,
+`alloc`, `default` and `arbitrary_precision`, `cargo tree -e features`, 2026-11-30), so the map is
+a `BTreeMap` in both and the key-order assertion of `l11_schema_as_json_value` holds for both. No
+probe is needed.
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| `prim::object_value`, `Arc::as_ref`, `Map::clone` (L18) | `l11_schema_as_json_value` (the value is `Value::Object` of the schema with nested objects and a mixed array, keys in ascending order; the schema unchanged and the `Arc` still shared; repeated calls equal; the empty schema gives `{}`) |
+| L01–L09 (no external but `Option::unwrap_or`, `Default for Option`) | `l11_annotations_builders` |
+| L10–L17 (the caller's `Into` instances) | `l11_tool_builders` (`&str`, `String`, `JsonObject` and `Arc<JsonObject>` arguments) |
+
+Mutation check (2026-11-30, scratch copy with patches 01–11, the same `cargo test` filtered to
+`model::tool`, 3 tests; each mutant alone): all 16 mutants killed (list in the header of
+`02-phase2-tests.patch`), among them `prim::object_value` returning an empty map or dropping a
+key (killed by `l11_schema_as_json_value`) and a builder that also sets or clears another field
+(killed by the builder test of its type: each builder is compared with the whole value, applied
+both to the all-`None` value and to a value with every field set).
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile (`--profile test`), on the patch-01..10 and patch-01..11
+copies (2026-11-30, `nightly-2026-11-25`): exit 0 on all four, the same warning locations on both
+copies (30 lines starting with `warning` with `dev`, 52 with `test`), none in `tool.rs`.
+
+**Linkage of the tool targets** (plan Section 19). The patch-11 start point of L18 and the opaque
+entry `rmcp::model::tool::prim` are dropped from the copy's Charon settings; the other 17 stay
+start points (all in the `Type::method` form) and are translated from the unmodified source. No
+new linkage rule: no opaque SDK type, no impl pattern, no new template allowance. Run
+(2026-11-30, scratch clone with these changes and the lead-owned changes committed):
+`scripts/check-original-linkage.sh` exit 0 (the unmodified-source run: 98 of 98 `Type::method`
+patterns, "all 140 targets defined"; Funs.lean 180 blocks: 177 identical, 3 std trait instances
+equal up to committed-only fields, as at patch 10; Types.lean 83, the templates 47 and 12,
+identical; 1098 constants and 53 externals elaborated). Controls (`python3 -I
+scripts/linkage/controls.py <run> <controls-dir>`, 2026-11-30): 59 of 59 cases have their expected
+outcome; no new case (patch 11 adds no rule the existing groups do not cover).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

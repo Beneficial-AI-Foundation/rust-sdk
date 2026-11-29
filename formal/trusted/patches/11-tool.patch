@@ -1,0 +1,82 @@
+Translation patch: the `Value::Object` constructor of `Tool::schema_as_json_value` in
+crates/rmcp/src/model/tool.rs, so that L18 schema_as_json_value translates and builds with exact
+external models (DRAFT for review and human adoption: hunk L1 and the private opaque module prim
+of one one-line function; linkage patch-11 for L18). The other seventeen targets translate
+unmodified and are not touched (linkage ORIGINAL, to be certified by
+scripts/check-original-linkage.sh): L01-L09 ToolAnnotations::{new, from_raw, with_title,
+read_only, destructive, idempotent, open_world, is_destructive, is_idempotent} and L10-L17
+Tool::{new, new_with_raw, with_title, with_raw_output_schema, with_annotations, with_icons,
+with_meta, annotate}.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-10 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model/tool.rs only (blob be7cbbd upstream;
+01bba9d after patches 01-10, where 02-phase2-tests.patch appends the new test module
+tool_boundary_tests at the end of the file and no other patch touches the file; 689e72b after
+this patch). The hunk inserts the module prim between the end of `impl Tool` and the test module
+that patch 02 appended. Its trailing context is `    }`, `}` (the end of schema_as_json_value and
+of `impl Tool`, upstream lines 258-259, the last lines of the upstream file) and the blank line
+that patch 02 adds after them (line 260 of the patch-01..10 copy); the upstream file has no line
+260, so under -F 0 the hunk applies at its recorded lines only after patch 02, and a change to
+patch 02's tool.rs hunk requires regenerating this patch. Generated with git diff from
+the patch-01..10 copy, formatted with rustfmt of nightly-2026-09-17 and the repository
+rustfmt.toml (the pinned nightly-2026-11-25 has no rustfmt component installed; that rustfmt
+leaves the upstream tool.rs unchanged, `rustfmt --check` exit 0).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in
+crates/rmcp/Cargo.toml (18 start_from entries for L01-L18 in the `Type::method` form; the opaque
+entry rmcp::model::tool::prim), TARGETS and PATCH11_TARGETS of scripts/aeneas-translate.sh, the
+patch11 set and the prim entry of the dropped opaque list of scripts/check-original-linkage.sh,
+the translation pin, and the external models of formal/trusted/Rmcp/FunsExternal.lean (section
+"`tool.rs` Tool builders": tool::prim::object_value, `AsRef` of `Arc`, `Clone` of
+`serde_json::Map<String, Value>`).
+
+Change (non-test lines only; no test is added or changed):
+ prim  New private module `prim` after `impl Tool`, opaque in the translation and modelled in
+       Lean: object_value(map: JsonObject) -> Value, the original constructor
+       `Value::Object(map)`.
+ L1  L18 schema_as_json_value: `Value::Object(self.input_schema.as_ref().clone())` becomes
+     `prim::object_value(self.input_schema.as_ref().clone())`.
+
+Why the hunk is needed (measured 2026-11-30 in a scratch clone, the unmodified tool.rs with
+patches 01-10 and the 18 start points): Charon translates every target; Aeneas then aborts on
+L18 with `Fatal error: exception Invalid_argument("Can't get the list of fields of this adt: ..
+serde_json::value::Value ..")` (exit 2): building a variant of serde_json::Value, an enum of the
+opaque crate serde_json, in translated code (the same failure as hunks M2 and M5 of
+09-meta.patch). With the constructor in the opaque prim function, `Arc::as_ref` and
+`Map::clone` translate as calls of external functions and L18 translates; the other seventeen
+targets translate without the patch (measured with L18 removed from start_from). No upstream
+Aeneas issue has been filed; the reproducer is Issue 4 of formal/trusted/issues/aeneas-meta.md
+(`meta-4`), and formal/trusted/issues/aeneas-tool.md records the measurement and a second
+reproducer with the `Value::Object` constructor.
+
+Why the behaviour is unchanged: the argument is evaluated as before (`Arc::as_ref`, then
+`Map::clone`), and prim::object_value applies the same constructor to the moved map, so the
+returned Value is the same; no panic site is added or removed. The new module and its import
+change no other item.
+
+diff --git a/crates/rmcp/src/model/tool.rs b/crates/rmcp/src/model/tool.rs
+index 01bba9d..689e72b 100644
+--- a/crates/rmcp/src/model/tool.rs
++++ b/crates/rmcp/src/model/tool.rs
+@@ -254,7 +254,18 @@ impl Tool {
+ 
+     /// Get the schema as json value
+     pub fn schema_as_json_value(&self) -> Value {
+-        Value::Object(self.input_schema.as_ref().clone())
++        prim::object_value(self.input_schema.as_ref().clone())
++    }
++}
++
++/// The `Value::Object` constructor of `Tool::schema_as_json_value`, opaque in the translation
++/// (formal/trusted/patches/11-tool.patch: Aeneas cannot build a variant of the external enum
++/// `serde_json::Value`); Lean model in formal/trusted/Rmcp/FunsExternal.lean.
++mod prim {
++    use super::{JsonObject, Value};
++
++    pub(super) fn object_value(map: JsonObject) -> Value {
++        Value::Object(map)
+     }
+ }
+ 

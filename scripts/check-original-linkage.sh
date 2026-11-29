@@ -98,7 +98,10 @@
 # elicitation_schema.rs (X29, X32/X35, X33/X38, X36, X37, X40, X74, X75; the other targets
 # X01-X75 stay, ORIGINAL) and the opaque entry ...::elicitation_schema::prim; drop the 24 patch-09
 # start points of meta.rs (Y02-Y08, Y10-Y23, Y25-Y27; Y01, Y09 and Y24 stay, ORIGINAL) and the
-# opaque entry ...::meta::prim;
+# opaque entry ...::meta::prim; drop the patch-10 start point of task.rs (Q09, the TryFrom impl's
+# try_from; the other Q targets stay, ORIGINAL) and the opaque entry ...::task::prim; drop the
+# patch-11 start point of tool.rs (L18 Tool::schema_as_json_value; L01-L17 stay, ORIGINAL) and the
+# opaque entry ...::tool::prim;
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -267,9 +270,14 @@ if not patch09 <= set(meta["start_from"]):
 patch10 = {"{impl core::convert::TryFrom for rmcp::model::task::DetailedTask}::try_from"}
 if not patch10 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-10 start points {sorted(patch10 - set(meta['start_from']))}")
+# tool.rs start point of translation patch 11 (L18 schema_as_json_value; L01-L17 are ORIGINAL).
+patch11 = {"rmcp::model::tool::Tool::schema_as_json_value"}
+if not patch11 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-11 start points {sorted(patch11 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
-         and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10]
+         and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
+         and s not in patch11]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -277,7 +285,7 @@ opaque = [o for o in meta["opaque"] if o not in (
     "rmcp::model::skill::prim", "rmcp::transport::auth::metadata_resolver::Lookup",
     "rmcp::transport::auth::metadata_resolver::prim", "rmcp::transport::auth::prim",
     "rmcp::transport::common::mcp_headers::prim", "rmcp::model::elicitation_schema::prim",
-    "rmcp::model::meta::prim", "rmcp::model::task::prim")]
+    "rmcp::model::meta::prim", "rmcp::model::task::prim", "rmcp::model::tool::prim")]
 exclude = [e for e in meta["exclude"] if not e.startswith("rmcp::model::request_state")]
 hide = meta.get("hide_marker_traits", False)
 def arr(xs):

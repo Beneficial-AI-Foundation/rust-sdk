@@ -8,7 +8,8 @@ boundary cases of the mcp_headers.rs header-value encoding that 07-mcp-headers.p
 08-elicitation-schema.patch rewrites (human decision XD1, 2026-11-28), and boundary cases of
 the meta.rs `_meta` helpers that 09-meta.patch rewrites (human decision YD2, 2026-11-29), and
 boundary cases of the task.rs targets Q01-Q16 and of the path that 10-task.patch rewrites (human
-decision QD2, 2026-11-29)
+decision QD2, 2026-11-29), and boundary cases of the tool.rs targets L01-L18 and of the path
+that 11-tool.patch rewrites (drafted 2026-11-30, pending review and human adoption)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -16,7 +17,8 @@ file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real sourc
 patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/elicitation_schema.rs,
 crates/rmcp/src/model/meta.rs,
 crates/rmcp/src/model/request_state.rs,
-crates/rmcp/src/model/task.rs, crates/rmcp/src/transport/async_rw.rs,
+crates/rmcp/src/model/task.rs, crates/rmcp/src/model/tool.rs,
+crates/rmcp/src/transport/async_rw.rs,
 crates/rmcp/src/transport/auth.rs, crates/rmcp/src/transport/common/client_side_sse.rs,
 crates/rmcp/src/transport/common/mcp_headers.rs,
 crates/rmcp/src/transport/streamable_http_server/tower.rs. Generated with git diff in a scratch
@@ -37,13 +39,21 @@ the meta.rs hunk of this patch (which starts at line 859 of the upstream blob 6a
 0dad0be after patch 09. Every hunk of 10-task.patch lies before the task.rs hunk of this patch
 (which starts at line 541 of the upstream blob bbdd1c9), so patch 10 applies at its recorded
 lines; task.rs is blob f62d169 after this patch (patches 01-09) and e9b2d8a after patch 10.
+tool.rs (upstream blob be7cbbd) has no test module; this patch appends a new #[cfg(test)] mod
+tool_boundary_tests at its end, and 11-tool.patch, which applies after this patch, inserts its
+module prim before that module (its trailing context is `    }`, `}`, the last two lines of the
+upstream file, and the blank line this hunk adds after them, line 260, which the upstream file
+lacks), so under -F 0 patch 11 applies at its recorded lines only after this patch, and a change
+to this tool.rs hunk requires regenerating patch 11; tool.rs is
+blob 01bba9d after this patch (patches 01-10) and 689e72b after patch 11.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
 (mod tests),
 model/request_state.rs (mod tests, after patch 01's tests), model/task.rs, async_rw.rs (mod test), auth.rs, client_side_sse.rs and mcp_headers.rs
 (mod tests), and in a new
-#[cfg(test)] mod phase2_boundary_tests at the end of tower.rs (its added lines are one blank
+#[cfg(test)] mod phase2_boundary_tests at the end of tower.rs and a new #[cfg(test)] mod
+tool_boundary_tests at the end of model/tool.rs (the added lines of each are one blank
 separator line, the #[cfg(test)] and mod lines, and the module body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
 
@@ -375,6 +385,47 @@ with_status_message also clearing created_at (`self.created_at = String::new();`
 earlier version of the test), with_ttl_ms also clearing the poll interval, with_poll_interval_ms
 also clearing the status message.
 
+LD tests (3, tool.rs, in the new mod tool_boundary_tests at the end of the file, not
+feature-gated, with one helper l11_object): named l11_<subject>; they back 11-tool.patch
+(drafted 2026-11-30, following the QD2 precedent) and the targets L01-L18 (17 ORIGINAL, L18
+through patch 11), and they are the Rust evidence of the patch-11 external models
+(formal/trusted/evidence/README.md). Their expected values are computed from the upstream
+source at 7caec76 (tool.rs; serde_json 1.0.154 `Map` and `Value`), not from the Lean models.
+l11_annotations_builders (L01-L09: new equals the all-None value; from_raw stores its five
+arguments; with_title with `&str` and String sets only the title; read_only, destructive,
+idempotent and open_world, applied to the all-None value and to a value with every field set,
+each equal that value with only their own field changed, so a builder that also sets or clears
+another field fails; the chain equals from_raw of the five values; is_destructive is true for
+None and Some(true), false for Some(false); is_idempotent false for None and Some(false), true
+for Some(true)), l11_tool_builders (L10-L17: Tool::new with `&str` and JsonObject arguments and
+with String and Arc<JsonObject> arguments equals the whole expected Tool, every other field
+None; new_with_raw with None and with Some description; each builder chained from the expected
+tool sets exactly its field, and applied to a tool with every field set changes only its own
+field; with_title with String equals with `&str`; annotate equals with_annotations and replaces
+existing annotations) and l11_schema_as_json_value (L18, hunk L1 and the models of
+prim::object_value, `AsRef` of `Arc` and `Clone` of `Map<String, Value>`: the value is
+Value::Object of the input schema, with nested objects, an array of mixed values and keys
+inserted out of order, its keys in ascending order; the tool's schema is unchanged and still
+the same Arc as the caller's; a second call gives the same value; an empty schema gives
+`{}`). They run with serde_json/arbitrary_precision on (rmcp's dev-dependency,
+crates/rmcp/Cargo.toml line 574), while the patch-11 models are of the translated configuration
+without it (decision YD6); for these models it does not matter: Map::clone,
+Arc::as_ref and the Object constructor never inspect a Number, and preserve_order is off in both
+configurations (the map is a BTreeMap in both), so the key-order assertion holds for both; no
+probe is needed. They pass on the copy with patches 01-10 (upstream tool.rs) and with patches 01-11;
+recorded run (2026-11-30), the cargo test command of the GD3 paragraph: 892 passed, 0 failed
+with patches 01-11, and the 3 LD tests pass with patches 01-10. Mutation check (2026-11-30,
+scratch copy with patches 01-11, the same command filtered to model::tool, 3 tests; each mutant
+alone): 16 mutants, each killed. prim::object_value returning an empty map, or removing the key
+`type`, fails l11_schema_as_json_value alone; is_destructive defaulting to false or reading
+idempotent_hint, is_idempotent defaulting to true, read_only also setting destructive_hint,
+open_world setting idempotent_hint instead, from_raw swapping idempotent_hint and
+open_world_hint, ToolAnnotations::with_title dropping the title, and destructive also clearing
+the title each fail l11_annotations_builders alone; new_with_raw dropping the description,
+Tool::new without description, annotate keeping existing annotations, with_meta also clearing
+icons, Tool::with_title also clearing meta, and with_raw_output_schema writing input_schema
+instead each fail l11_tool_builders alone.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -406,6 +457,9 @@ which also back the external models of patch 09 (decision YD1).
 Patch 10 likewise replaces the three task.rs error literals by equivalent prim calls (T1);
 decision QD2 adopts it with the same kind of Rust tests (the exact messages, the field selection
 and the wire round trip of TryFrom and From), which also back the external models of patch 10.
+Patch 11 likewise replaces the `Value::Object` constructor of tool.rs by an equivalent prim call
+(L1); it is drafted with the same kind of Rust tests (the exact value of schema_as_json_value
+and the field selection of every builder), which also back the external models of patch 11.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -435,7 +489,13 @@ byte-identical to the translation without them. The QD tests are added at the en
 inside mod tests (after patch 10's new module prim, which patch 10 inserts before mod tests);
 with all seven of them the check was run on 2026-11-29 (scripts/aeneas-translate.sh on a scratch
 copy of the working tree with patches 01-10, exit 0): Funs.lean, Types.lean, the two External
-templates and translation.json are byte-identical to the translation without them.
+templates and translation.json are byte-identical to the translation without them. The LD
+tests are a new module at the end of tool.rs (after patch 11's new module prim, which patch 11
+inserts before it); with all three of them the check was run on 2026-11-30
+(scripts/aeneas-translate.sh on a scratch clone with patches 01-11, exit 0, against the same
+run with this patch's tool.rs hunk removed and patch 11 regenerated against the upstream
+tool.rs): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
@@ -2063,6 +2123,288 @@ index bbdd1c9..f62d169 100644
 +        assert!(!ResultType::INPUT_REQUIRED.is_task() && !ResultType::INPUT_REQUIRED.is_complete());
 +    }
  }
+diff --git a/crates/rmcp/src/model/tool.rs b/crates/rmcp/src/model/tool.rs
+index be7cbbd..01bba9d 100644
+--- a/crates/rmcp/src/model/tool.rs
++++ b/crates/rmcp/src/model/tool.rs
+@@ -257,3 +257,277 @@ impl Tool {
+         Value::Object(self.input_schema.as_ref().clone())
+     }
+ }
++
++#[cfg(test)]
++mod tool_boundary_tests {
++    // ---- Patch 02: boundary cases of the tool.rs targets L01-L18 and of the path that
++    // 11-tool.patch rewrites (hunk L1: the `Value::Object` constructor of
++    // `Tool::schema_as_json_value`). Expected values from the upstream source at 7caec76
++    // (tool.rs; serde_json 1.0.154 for `Map` and `Value`), not from the Lean models. ----
++
++    use serde_json::json;
++
++    use super::*;
++
++    fn l11_object(entries: Value) -> JsonObject {
++        match entries {
++            Value::Object(map) => map,
++            _ => panic!("not an object"),
++        }
++    }
++
++    // L01-L09: `new` is the all-`None` default; `from_raw` stores its five arguments; each
++    // builder sets exactly its own field and keeps the others; the two getters default to
++    // `true` (destructive) and `false` (idempotent).
++    #[test]
++    fn l11_annotations_builders() {
++        let none = ToolAnnotations {
++            title: None,
++            read_only_hint: None,
++            destructive_hint: None,
++            idempotent_hint: None,
++            open_world_hint: None,
++        };
++        assert_eq!(ToolAnnotations::new(), none);
++        let raw = ToolAnnotations::from_raw(
++            Some("t".to_owned()),
++            Some(true),
++            Some(false),
++            Some(true),
++            None,
++        );
++        assert_eq!(raw.title.as_deref(), Some("t"));
++        assert_eq!(
++            (
++                raw.read_only_hint,
++                raw.destructive_hint,
++                raw.idempotent_hint,
++                raw.open_world_hint
++            ),
++            (Some(true), Some(false), Some(true), None)
++        );
++        let titled = ToolAnnotations::with_title("t");
++        assert_eq!(titled, ToolAnnotations::with_title(String::from("t")));
++        assert_eq!(
++            titled,
++            ToolAnnotations {
++                title: Some("t".to_owned()),
++                ..none.clone()
++            }
++        );
++        let all = titled
++            .clone()
++            .read_only(true)
++            .destructive(false)
++            .idempotent(true)
++            .open_world(false);
++        assert_eq!(
++            all,
++            ToolAnnotations::from_raw(
++                Some("t".to_owned()),
++                Some(true),
++                Some(false),
++                Some(true),
++                Some(false)
++            )
++        );
++        // Each builder sets only its own field: applied to the all-`None` value (no other field
++        // becomes `Some`) and to a value with every field set (no other field changes).
++        let full = ToolAnnotations::from_raw(
++            Some("f".to_owned()),
++            Some(false),
++            Some(true),
++            Some(false),
++            Some(true),
++        );
++        for base in [none.clone(), full] {
++            assert_eq!(
++                base.clone().read_only(true),
++                ToolAnnotations {
++                    read_only_hint: Some(true),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().destructive(false),
++                ToolAnnotations {
++                    destructive_hint: Some(false),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().idempotent(true),
++                ToolAnnotations {
++                    idempotent_hint: Some(true),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().open_world(false),
++                ToolAnnotations {
++                    open_world_hint: Some(false),
++                    ..base.clone()
++                }
++            );
++        }
++        assert!(none.is_destructive());
++        assert!(!none.is_idempotent());
++        assert!(!none.clone().destructive(false).is_destructive());
++        assert!(none.clone().destructive(true).is_destructive());
++        assert!(none.clone().idempotent(true).is_idempotent());
++        assert!(!none.clone().idempotent(false).is_idempotent());
++    }
++
++    // L10-L17: `new` and `new_with_raw` set the name, description and input schema and leave the
++    // other fields `None`; each builder sets exactly its own field; `annotate` equals
++    // `with_annotations`.
++    #[test]
++    fn l11_tool_builders() {
++        let schema = l11_object(json!({ "type": "object" }));
++        let tool = Tool::new("n", "d", schema.clone());
++        let expected = Tool {
++            name: Cow::Borrowed("n"),
++            title: None,
++            description: Some(Cow::Borrowed("d")),
++            input_schema: Arc::new(schema.clone()),
++            output_schema: None,
++            annotations: None,
++            icons: None,
++            meta: None,
++        };
++        assert_eq!(tool, expected);
++        assert_eq!(
++            Tool::new(
++                String::from("n"),
++                String::from("d"),
++                Arc::new(schema.clone())
++            ),
++            expected
++        );
++        let raw = Tool::new_with_raw("n", None, schema.clone());
++        assert_eq!(
++            raw,
++            Tool {
++                description: None,
++                ..expected.clone()
++            }
++        );
++        assert_eq!(
++            Tool::new_with_raw("n", Some(Cow::Borrowed("d")), Arc::new(schema.clone())),
++            expected
++        );
++        let output = Arc::new(l11_object(json!({ "type": "string" })));
++        let annotations = ToolAnnotations::with_title("a").read_only(true);
++        let icons = vec![Icon::new("https://example.com/i.png")];
++        let mut meta = MetaObject::new();
++        meta.0.insert("k".to_owned(), json!(1));
++        let built = expected
++            .clone()
++            .with_title("t")
++            .with_raw_output_schema(output.clone())
++            .with_annotations(annotations.clone())
++            .with_icons(icons.clone())
++            .with_meta(meta.clone());
++        assert_eq!(
++            built,
++            Tool {
++                title: Some("t".to_owned()),
++                output_schema: Some(output),
++                annotations: Some(annotations.clone()),
++                icons: Some(icons),
++                meta: Some(meta),
++                ..expected.clone()
++            }
++        );
++        // Each builder applied to a tool with every field set changes only its own field.
++        let output2 = Arc::new(l11_object(json!({ "type": "integer" })));
++        let annotations2 = ToolAnnotations::new().destructive(false);
++        let icons2 = vec![Icon::new("https://example.com/j.png")];
++        let meta2 = MetaObject::new();
++        assert_eq!(
++            built.clone().with_title("u"),
++            Tool {
++                title: Some("u".to_owned()),
++                ..built.clone()
++            }
++        );
++        assert_eq!(
++            built.clone().with_raw_output_schema(output2.clone()),
++            Tool {
++                output_schema: Some(output2),
++                ..built.clone()
++            }
++        );
++        assert_eq!(
++            built.clone().with_annotations(annotations2.clone()),
++            Tool {
++                annotations: Some(annotations2),
++                ..built.clone()
++            }
++        );
++        assert_eq!(
++            built.clone().with_icons(icons2.clone()),
++            Tool {
++                icons: Some(icons2),
++                ..built.clone()
++            }
++        );
++        assert_eq!(
++            built.clone().with_meta(meta2.clone()),
++            Tool {
++                meta: Some(meta2),
++                ..built.clone()
++            }
++        );
++        assert_eq!(
++            expected.clone().with_title(String::from("t")),
++            expected.clone().with_title("t")
++        );
++        assert_eq!(
++            built.clone().annotate(ToolAnnotations::new()),
++            built.clone().with_annotations(ToolAnnotations::new())
++        );
++        assert_eq!(
++            expected.clone().annotate(annotations.clone()).annotations,
++            Some(annotations)
++        );
++    }
++
++    // L18 (hunk L1): the value is `Value::Object` of a copy of the input schema, with every key
++    // and nested value; the tool's schema is unchanged and still shared with its other owners.
++    #[test]
++    fn l11_schema_as_json_value() {
++        let schema = l11_object(json!({
++            "type": "object",
++            "properties": { "b": { "type": "string" }, "a": [1, -2, 2.5, null, true] },
++            "required": ["a"],
++        }));
++        let shared = Arc::new(schema.clone());
++        let tool = Tool::new("n", "d", shared.clone());
++        let value = tool.schema_as_json_value();
++        assert_eq!(value, Value::Object(schema.clone()));
++        assert_eq!(
++            value,
++            json!({
++                "properties": { "a": [1, -2, 2.5, null, true], "b": { "type": "string" } },
++                "required": ["a"],
++                "type": "object",
++            })
++        );
++        // Keys in ascending order (BTreeMap, `preserve_order` off), as the Lean model of Map.
++        let keys: Vec<&str> = value
++            .as_object()
++            .unwrap()
++            .keys()
++            .map(String::as_str)
++            .collect();
++        assert_eq!(keys, ["properties", "required", "type"]);
++        assert_eq!(*tool.input_schema, schema);
++        assert!(Arc::ptr_eq(&tool.input_schema, &shared));
++        assert_eq!(tool.schema_as_json_value(), value);
++        assert_eq!(
++            Tool::new("n", "d", JsonObject::new()).schema_as_json_value(),
++            json!({})
++        );
++    }
++}
 diff --git a/crates/rmcp/src/transport/async_rw.rs b/crates/rmcp/src/transport/async_rw.rs
 index 47d0e05..de18c69 100644
 --- a/crates/rmcp/src/transport/async_rw.rs

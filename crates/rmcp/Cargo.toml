@@ -263,6 +263,28 @@ start_from = [
   "rmcp::model::task::TaskAckResult::new",  # Q14
   "rmcp::model::ResultType::is_complete",  # Q15
   "rmcp::model::ResultType::is_task",  # Q16
+  # The ToolAnnotations and Tool builders of tool.rs (L01-L18 in Rust source order; drafted
+  # 2026-11-30, pending human decision). All ORIGINAL except L18, which needs
+  # formal/trusted/patches/11-tool.patch. Tool::{with_output_schema, with_input_schema}
+  # (feature server, schemars) and the derived serde impls are not targets.
+  "rmcp::model::tool::ToolAnnotations::new",  # L01
+  "rmcp::model::tool::ToolAnnotations::from_raw",  # L02
+  "rmcp::model::tool::ToolAnnotations::with_title",  # L03
+  "rmcp::model::tool::ToolAnnotations::read_only",  # L04
+  "rmcp::model::tool::ToolAnnotations::destructive",  # L05
+  "rmcp::model::tool::ToolAnnotations::idempotent",  # L06
+  "rmcp::model::tool::ToolAnnotations::open_world",  # L07
+  "rmcp::model::tool::ToolAnnotations::is_destructive",  # L08
+  "rmcp::model::tool::ToolAnnotations::is_idempotent",  # L09
+  "rmcp::model::tool::Tool::new",  # L10
+  "rmcp::model::tool::Tool::new_with_raw",  # L11
+  "rmcp::model::tool::Tool::with_title",  # L12
+  "rmcp::model::tool::Tool::with_raw_output_schema",  # L13
+  "rmcp::model::tool::Tool::with_annotations",  # L14
+  "rmcp::model::tool::Tool::with_icons",  # L15
+  "rmcp::model::tool::Tool::with_meta",  # L16
+  "rmcp::model::tool::Tool::annotate",  # L17
+  "rmcp::model::tool::Tool::schema_as_json_value",  # L18 (patch 11)
 ]
 hide_marker_traits = true
 exclude = [
@@ -349,6 +371,10 @@ opaque = [
   # read the variant or status; none inspects an InputRequest. Lean model: an abstract type in
   # formal/trusted/Rmcp/TypesExternal.lean.
   "rmcp::model::mrtr::InputRequest",
+  # Created by translation patch 11: the one-line wrapper of the `Value::Object` constructor of
+  # Tool::schema_as_json_value (Aeneas cannot build a variant of the external enum
+  # serde_json::Value); Lean model: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::model::tool::prim",
 ]
 
 [dependencies]
