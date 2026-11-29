@@ -22,13 +22,20 @@ set_option maxRecDepth 2048
 namespace rmcp
 
 /-- Trait declaration: [core::alloc::AllocatorClone]
-    Source: '/rustc/library/core/src/alloc/mod.rs', lines 541:0-541:50
+    Source: '/rustc/library/core/src/alloc/mod.rs', lines 693:0-693:50
     Name pattern: [core::alloc::AllocatorClone]
     Visibility: public -/
 @[rust_trait "core::alloc::AllocatorClone"
   (parentClauses := ["cloneCloneInst"])]
 structure core.alloc.AllocatorClone (Self : Type _) where
   cloneCloneInst : core.clone.Clone Self
+
+/-- Trait declaration: [core::alloc::AllocatorNightly]
+    Source: '/rustc/library/core/src/alloc/mod.rs', lines 952:0-952:37
+    Name pattern: [core::alloc::AllocatorNightly]
+    Visibility: public -/
+@[rust_trait "core::alloc::AllocatorNightly"]
+structure core.alloc.AllocatorNightly (Self : Type _) where
 
 /-- Trait declaration: [core::hash::BuildHasher]
     Source: '/rustc/library/core/src/hash/mod.rs', lines 637:0-637:21
@@ -40,7 +47,7 @@ structure core.hash.BuildHasher (Self : Type _) (Self_Hasher : Type _) where
   build_hasher : Self → Result Self_Hasher
 
 /-- [core::marker::PhantomData]
-    Source: '/rustc/library/core/src/marker.rs', lines 811:0-811:39
+    Source: '/rustc/library/core/src/marker.rs', lines 812:0-812:39
     Name pattern: [core::marker::PhantomData]
     Visibility: public -/
 @[reducible, rust_type "core::marker::PhantomData"]
@@ -65,7 +72,7 @@ inductive core.net.socket_addr.SocketAddr where
 | V6 : core.net.socket_addr.SocketAddrV6 → core.net.socket_addr.SocketAddr
 
 /-- Trait declaration: [core::str::traits::FromStr]
-    Source: '/rustc/library/core/src/str/traits.rs', lines 868:0-868:30
+    Source: '/rustc/library/core/src/str/traits.rs', lines 870:0-870:30
     Name pattern: [core::str::traits::FromStr]
     Visibility: public -/
 @[rust_trait "core::str::traits::FromStr"]
@@ -73,7 +80,7 @@ structure core.str.traits.FromStr (Self : Type _) (Self_Err : Type _) where
   from_str : Str → Result (core.result.Result Self Self_Err)
 
 /-- Trait declaration: [core::slice::SlicePattern]
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 5673:0-5673:22
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 5716:0-5716:22
     Name pattern: [core::slice::SlicePattern]
     Visibility: public -/
 @[rust_trait "core::slice::SlicePattern"]
@@ -695,7 +702,7 @@ def model.meta.RequestMetaObject := model.meta.MetaObject
 @[discriminant isize]
 inductive model.NumberOrString where
 | Number : Std.I64 → model.NumberOrString
-| String : alloc.sync.Arc Str → model.NumberOrString
+| String : alloc.rcs.arc.Arc Str → model.NumberOrString
 
 /-- [rmcp::model::ProgressToken]
     Source: 'crates/rmcp/src/model.rs', lines 434:0-434:45
@@ -1217,8 +1224,8 @@ inductive transport.auth.metadata_resolver.AddressClass where
     Source: 'crates/rmcp/src/transport/auth/metadata_resolver.rs', lines 93:0-98:1 -/
 structure transport.auth.metadata_resolver.MetadataAddressResolver where
   base_ip : Option core.net.ip_addr.IpAddr
-  unfiltered_hosts : alloc.sync.Arc (Slice String)
-  base_classes : alloc.sync.Arc (Slice
+  unfiltered_hosts : alloc.rcs.arc.Arc (Slice String)
+  base_classes : alloc.rcs.arc.Arc (Slice
     transport.auth.metadata_resolver.AddressClass)
   lookup : transport.auth.metadata_resolver.Lookup
 

@@ -28,9 +28,9 @@ skills file.
 
 Section "Phase 2: strings and `Arc`" proves the signed-off laws of plan steps S26/S27 for
 `<str as PartialEq>::eq` (with the equation `eq_eq` derived from it), `<String as Deref>::deref`
-and `Arc` (`deref`, `eq`), and `alloc.sync.Arc.data_val_inj` (an `Arc<str>` is determined by the
+and `Arc` (`deref`, `eq`), and `alloc.rcs.arc.Arc.data_val_inj` (an `Arc<str>` is determined by the
 bytes it shares). The spec theorems `alloc.string.String.Insts.CoreCmpPartialEqStr.eq_spec` and
-`alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_spec` (for every instance) were added on 2026-11-25
+`alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_spec` (for every instance) were added on 2026-11-25
 (human decision: every external reached by the translation has a `_spec` theorem). It needs `Rmcp.Funs` for the instance `Str.Insts.CoreCmpPartialEqStr`.
 -/
 
@@ -321,45 +321,45 @@ theorem alloc.string.String.Insts.CoreOpsDerefDerefStr.deref_fail
 /-- **Spec theorem for `<Arc<T> as Deref>::deref`**: the shared value, for every `T` and every
 allocator type `A`. -/
 @[step]
-theorem alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref_spec {T : Type} (A : Type)
-    (self : alloc.sync.Arc T) :
-    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref A self ⦃ (result : T) =>
+theorem alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref_spec {T : Type} (A : Type)
+    (self : alloc.rcs.arc.Arc T) :
+    alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref A self ⦃ (result : T) =>
       result = self.data ⦄ := by
-  simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, WP.spec_ok]
+  simp only [alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref, WP.spec_ok]
 
 /-- `<Arc<T> as PartialEq>::eq` is the equality of the instance of `T` on the shared values,
 for every instance, including its failure. -/
-theorem alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_eq {T : Type} (A : Type)
-    (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : alloc.sync.Arc T)
-    (other : alloc.sync.Arc T) :
-    alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst self other =
+theorem alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_eq {T : Type} (A : Type)
+    (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : alloc.rcs.arc.Arc T)
+    (other : alloc.rcs.arc.Arc T) :
+    alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst self other =
       corecmpPartialEqInst.eq self.data other.data := by
   rfl
 
 /-- **Spec theorem for `<Arc<T> as PartialEq>::eq`**, for every `T`, allocator type `A` and
 instance: the result meets every postcondition that the instance's `eq` on the shared values
 meets (from `eq_eq`); `eq_str_spec` is the instance of the translation. -/
-theorem alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_spec {T : Type} (A : Type)
-    (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : alloc.sync.Arc T)
-    (other : alloc.sync.Arc T) (P : Bool → Prop)
+theorem alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_spec {T : Type} (A : Type)
+    (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : alloc.rcs.arc.Arc T)
+    (other : alloc.rcs.arc.Arc T) (P : Bool → Prop)
     (h : corecmpPartialEqInst.eq self.data other.data ⦃ P ⦄) :
-    alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst self other ⦃ P ⦄ := by
-  rw [alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_eq]
+    alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst self other ⦃ P ⦄ := by
+  rw [alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_eq]
   exact h
 
 /-- **Spec theorem for `<Arc<str> as PartialEq>::eq`** at the instance of the translation:
 equality of the bytes of the shared strings. -/
 @[step]
-theorem alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec (A : Type)
-    (self : alloc.sync.Arc Str) (other : alloc.sync.Arc Str) :
-    alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq A Str.Insts.CoreCmpPartialEqStr self other
+theorem alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_str_spec (A : Type)
+    (self : alloc.rcs.arc.Arc Str) (other : alloc.rcs.arc.Arc Str) :
+    alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq A Str.Insts.CoreCmpPartialEqStr self other
       ⦃ (result : Bool) => (result = true ↔ self.data.val = other.data.val) ⦄ := by
-  rw [alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq_eq]
+  rw [alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_eq]
   exact Str.Insts.CoreCmpPartialEqStr.eq_spec self.data other.data
 
 /-- Two `Arc<str>` are equal exactly when their shared strings have the same bytes. -/
-theorem alloc.sync.Arc.data_val_inj {a b : alloc.sync.Arc Str} :
+theorem alloc.rcs.arc.Arc.data_val_inj {a b : alloc.rcs.arc.Arc Str} :
     a.data.val = b.data.val ↔ a = b := by
   obtain ⟨x⟩ := a
   obtain ⟨y⟩ := b
-  exact ⟨fun h => congrArg alloc.sync.Arc.mk (Slice.ext _ _ h), fun h => by cases h; rfl⟩
+  exact ⟨fun h => congrArg alloc.rcs.arc.Arc.mk (Slice.ext _ _ h), fun h => by cases h; rfl⟩

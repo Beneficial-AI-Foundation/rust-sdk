@@ -192,8 +192,9 @@ of `formal/trusted/patches/09-meta.patch`).
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan
 Section 15), with `overflow-checks=true` and `debug-assertions=true` (plan Section 1). Aeneas
-`nightly-2026.11.24-fb44cb4`. The translation (`f7cddfd`) is of upstream origin/main `7caec76`
-with translation patches 01–09 applied in order (`scripts/apply-patches.sh`).
+`nightly-2026.11.28-b434e6e` (until 2026-11-29 `nightly-2026.11.24-fb44cb4`). The translation
+(`f7cddfd`) is of upstream origin/main `7caec76` with translation patches 01–09 applied in order
+(`scripts/apply-patches.sh`).
 
 *Line citations.* "upstream line" is `crates/rmcp/src/model/meta.rs` at `7caec76` (the working
 tree, unmodified); `model.rs` lines are upstream as well.

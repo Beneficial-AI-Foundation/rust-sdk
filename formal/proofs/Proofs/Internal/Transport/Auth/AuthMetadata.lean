@@ -188,9 +188,9 @@ at the definitions of `Defs.AuthMetadata` and in the docstrings below):
 **Translated configuration** (the proofs hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features of Phase 2 (plan Section 15), `overflow-checks=true`,
 `debug-assertions=true`, through translation patch 06 (`formal/trusted/patches/
-06-auth-metadata.patch`). Aeneas `nightly-2026.11.24-fb44cb4`. "upstream" line numbers refer to
-`auth.rs` at `7caec76` (unmodified in the repository); "patched" to the copy with patches 01–06
-(blob `dad471b`).
+06-auth-metadata.patch`). Aeneas `nightly-2026.11.28-b434e6e` (until 2026-11-29
+`nightly-2026.11.24-fb44cb4`). "upstream" line numbers refer to `auth.rs` at `7caec76` (unmodified
+in the repository); "patched" to the copy with patches 01–06 (blob `dad471b`).
 
 **Definitions used:** `Defs.AuthMetadata` (`proofs/Proofs/Defs/AuthMetadata.lean`), on
 `Defs.MetadataResolver` (N01, N04, N07, N11), `Defs.Net` (A01–A03) and `Defs.utf8Bytes`.

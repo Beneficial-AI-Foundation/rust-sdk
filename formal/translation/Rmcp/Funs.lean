@@ -26,7 +26,7 @@ noncomputable section
 namespace rmcp
 
 /-- Trait implementation: [core::cmp::impls::{impl core::cmp::PartialEq<char> for char}]
-    Source: '/rustc/library/core/src/cmp.rs', lines 2183:12-2183:39; this code is generated from a macro invocation at: '/rustc/library/core/src/cmp.rs', lines 2193:4-2195:5
+    Source: '/rustc/library/core/src/cmp.rs', lines 2161:12-2161:39; this code is generated from a macro invocation at: '/rustc/library/core/src/cmp.rs', lines 2171:4-2173:5
     Name pattern: [core::cmp::PartialEq<char, char>] -/
 @[reducible, rust_trait_impl "core::cmp::PartialEq<char, char>"]
 def Char.Insts.CoreCmpPartialEqChar : core.cmp.PartialEq Char Char := {
@@ -34,7 +34,7 @@ def Char.Insts.CoreCmpPartialEqChar : core.cmp.PartialEq Char Char := {
 }
 
 /-- Trait implementation: [core::fmt::{impl core::fmt::Debug for str}]
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2916:0-2916:18
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2917:0-2917:18
     Name pattern: [core::fmt::Debug<str>] -/
 @[reducible, rust_trait_impl "core::fmt::Debug<str>"]
 def Str.Insts.CoreFmtDebug : core.fmt.Debug Str := {
@@ -82,7 +82,7 @@ def core.num.error.ParseIntError.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- Trait implementation: [core::num::{impl core::str::traits::FromStr<core::num::error::ParseIntError> for i64}]
-    Source: '/rustc/library/core/src/num/mod.rs', lines 1595:8-1595:38; this code is generated from a macro invocation at: '/rustc/library/core/src/num/mod.rs', lines 1868:0-1868:55
+    Source: '/rustc/library/core/src/num/mod.rs', lines 1612:8-1612:38; this code is generated from a macro invocation at: '/rustc/library/core/src/num/mod.rs', lines 1880:0-1880:55
     Name pattern: [core::str::traits::FromStr<i64, core::num::error::ParseIntError>] -/
 @[reducible, rust_trait_impl
   "core::str::traits::FromStr<i64, core::num::error::ParseIntError>"]
@@ -102,7 +102,7 @@ def Slice.Insts.CoreCmpPartialEqSlice {T : Type _} {U : Type _}
 }
 
 /-- Trait implementation: [core::slice::{impl core::slice::SlicePattern<T> for [T; N]}]
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 5692:0-5692:47
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 5735:0-5735:47
     Name pattern: [core::slice::SlicePattern<[@T; @N], @T>] -/
 @[reducible, rust_trait_impl "core::slice::SlicePattern<[@T; @N], @T>"]
 def Array.Insts.CoreSliceSlicePattern (T : Type _) (N : Std.Usize) :
@@ -111,7 +111,7 @@ def Array.Insts.CoreSliceSlicePattern (T : Type _) (N : Std.Usize) :
 }
 
 /-- Trait implementation: [core::str::traits::{impl core::cmp::PartialEq<str> for str}]
-    Source: '/rustc/library/core/src/str/traits.rs', lines 27:0-27:28
+    Source: '/rustc/library/core/src/str/traits.rs', lines 28:0-28:28
     Name pattern: [core::cmp::PartialEq<str, str>] -/
 @[reducible, rust_trait_impl "core::cmp::PartialEq<str, str>"]
 def Str.Insts.CoreCmpPartialEqStr : core.cmp.PartialEq Str Str := {
@@ -119,7 +119,7 @@ def Str.Insts.CoreCmpPartialEqStr : core.cmp.PartialEq Str Str := {
 }
 
 /-- Trait implementation: [core::str::traits::{impl core::cmp::PartialOrd<str> for str}]
-    Source: '/rustc/library/core/src/str/traits.rs', lines 46:0-46:23
+    Source: '/rustc/library/core/src/str/traits.rs', lines 48:0-48:29
     Name pattern: [core::cmp::PartialOrd<str, str>] -/
 @[reducible, rust_trait_impl "core::cmp::PartialOrd<str, str>"]
 impl_def Str.Insts.CoreCmpPartialOrdStr : core.cmp.PartialOrd Str Str := {
@@ -129,7 +129,7 @@ impl_def Str.Insts.CoreCmpPartialOrdStr : core.cmp.PartialOrd Str Str := {
 }
 
 /-- Trait implementation: [core::str::traits::{impl core::cmp::Eq for str}]
-    Source: '/rustc/library/core/src/str/traits.rs', lines 36:0-36:21
+    Source: '/rustc/library/core/src/str/traits.rs', lines 37:0-37:21
     Name pattern: [core::cmp::Eq<str>] -/
 @[reducible, rust_trait_impl "core::cmp::Eq<str>"]
 impl_def Str.Insts.CoreCmpEq : core.cmp.Eq Str := {
@@ -139,7 +139,7 @@ impl_def Str.Insts.CoreCmpEq : core.cmp.Eq Str := {
 }
 
 /-- Trait implementation: [core::str::traits::{impl core::cmp::Ord for str}]
-    Source: '/rustc/library/core/src/str/traits.rs', lines 18:0-18:16
+    Source: '/rustc/library/core/src/str/traits.rs', lines 19:0-19:22
     Name pattern: [core::cmp::Ord<str>] -/
 @[reducible, rust_trait_impl "core::cmp::Ord<str>"]
 impl_def Str.Insts.CoreCmpOrd : core.cmp.Ord Str := {
@@ -184,7 +184,7 @@ def std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher :
 }
 
 /-- Trait implementation: [alloc::alloc::{impl core::alloc::AllocatorClone for alloc::alloc::Global}]
-    Source: '/rustc/library/alloc/src/alloc.rs', lines 62:0-62:50
+    Source: '/rustc/library/alloc/src/alloc.rs', lines 89:0-89:50
     Name pattern: [core::alloc::AllocatorClone<alloc::alloc::Global>] -/
 @[reducible, rust_trait_impl
   "core::alloc::AllocatorClone<alloc::alloc::Global>"]
@@ -193,8 +193,40 @@ def alloc.alloc.Global.Insts.CoreAllocAllocatorClone :
   cloneCloneInst := core.clone.CloneGlobal
 }
 
+/-- Trait implementation: [alloc::alloc::{impl core::alloc::AllocatorNightly for alloc::alloc::Global}]
+    Source: '/rustc/library/alloc/src/alloc.rs', lines 706:0-706:32
+    Name pattern: [core::alloc::AllocatorNightly<alloc::alloc::Global>] -/
+@[reducible, rust_trait_impl
+  "core::alloc::AllocatorNightly<alloc::alloc::Global>"]
+def alloc.alloc.Global.Insts.CoreAllocAllocatorNightly :
+  core.alloc.AllocatorNightly alloc.alloc.Global := {
+}
+
+/-- Trait implementation: [alloc::rcs::arc::{impl core::cmp::PartialEq<alloc::rcs::arc::Arc<T>> for alloc::rcs::arc::Arc<T>}]
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 3725:0-3725:65
+    Name pattern: [core::cmp::PartialEq<alloc::rcs::arc::Arc<@T>, alloc::rcs::arc::Arc<@T>>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::PartialEq<alloc::rcs::arc::Arc<@T>, alloc::rcs::arc::Arc<@T>>"]
+def alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc {T : Type _} (A : Type _)
+  (corecmpPartialEqInst : core.cmp.PartialEq T T) : core.cmp.PartialEq
+  (alloc.rcs.arc.Arc T) (alloc.rcs.arc.Arc T) := {
+  eq := alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst
+}
+
+/-- Trait implementation: [alloc::rcs::arc::{impl core::convert::From<alloc::vec::Vec<T>> for alloc::rcs::arc::Arc<[T]>}]
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 4199:0-4199:60
+    Name pattern: [core::convert::From<alloc::rcs::arc::Arc<[@T]>, alloc::vec::Vec<@T>>] -/
+@[reducible, rust_trait_impl
+  "core::convert::From<alloc::rcs::arc::Arc<[@T]>, alloc::vec::Vec<@T>>"]
+def alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec (T : Type _) {A : Type _}
+  (coreallocAllocatorNightlyInst : core.alloc.AllocatorNightly A) :
+  core.convert.From (alloc.rcs.arc.Arc (Slice T)) (alloc.vec.Vec T) := {
+  «from» := alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from
+    coreallocAllocatorNightlyInst
+}
+
 /-- Trait implementation: [alloc::str::{impl core::borrow::Borrow<str> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/str.rs', lines 231:0-231:27
+    Source: '/rustc/library/alloc/src/str.rs', lines 239:0-239:27
     Name pattern: [core::borrow::Borrow<alloc::string::String, str>] -/
 @[reducible, rust_trait_impl
   "core::borrow::Borrow<alloc::string::String, str>"]
@@ -204,7 +236,7 @@ def alloc.string.String.Insts.CoreBorrowBorrowStr : core.borrow.Borrow String
 }
 
 /-- Trait implementation: [alloc::str::{impl alloc::borrow::ToOwned<alloc::string::String> for str}]
-    Source: '/rustc/library/alloc/src/str.rs', lines 248:0-248:20
+    Source: '/rustc/library/alloc/src/str.rs', lines 256:0-256:20
     Name pattern: [alloc::borrow::ToOwned<str, alloc::string::String>] -/
 @[reducible, rust_trait_impl
   "alloc::borrow::ToOwned<str, alloc::string::String>"]
@@ -214,7 +246,7 @@ def Str.Insts.AllocBorrowToOwnedString : alloc.borrow.ToOwned Str String := {
 }
 
 /-- Trait implementation: [alloc::string::{impl core::cmp::PartialEq<alloc::string::String> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:9-350:18
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:9-354:18
     Name pattern: [core::cmp::PartialEq<alloc::string::String, alloc::string::String>] -/
 @[reducible, rust_trait_impl
   "core::cmp::PartialEq<alloc::string::String, alloc::string::String>"]
@@ -224,7 +256,7 @@ def alloc.string.String.Insts.CoreCmpPartialEqString : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [alloc::string::{impl core::cmp::PartialOrd<alloc::string::String> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:20-350:30
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:20-354:30
     Name pattern: [core::cmp::PartialOrd<alloc::string::String, alloc::string::String>] -/
 @[reducible, rust_trait_impl
   "core::cmp::PartialOrd<alloc::string::String, alloc::string::String>"]
@@ -237,7 +269,7 @@ impl_def alloc.string.String.Insts.CoreCmpPartialOrdString :
 }
 
 /-- Trait implementation: [alloc::string::{impl core::cmp::Eq for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:32-350:34
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:32-354:34
     Name pattern: [core::cmp::Eq<alloc::string::String>] -/
 @[reducible, rust_trait_impl "core::cmp::Eq<alloc::string::String>"]
 def alloc.string.String.Insts.CoreCmpEq : core.cmp.Eq String := {
@@ -247,7 +279,7 @@ def alloc.string.String.Insts.CoreCmpEq : core.cmp.Eq String := {
 }
 
 /-- Trait implementation: [alloc::string::{impl core::cmp::Ord for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 350:36-350:39
+    Source: '/rustc/library/alloc/src/string.rs', lines 354:36-354:39
     Name pattern: [core::cmp::Ord<alloc::string::String>] -/
 @[reducible, rust_trait_impl "core::cmp::Ord<alloc::string::String>"]
 impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {
@@ -258,7 +290,7 @@ impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {
 }
 
 /-- Trait implementation: [alloc::string::{impl core::clone::Clone for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 2424:0-2424:21
+    Source: '/rustc/library/alloc/src/string.rs', lines 2432:0-2432:21
     Name pattern: [core::clone::Clone<alloc::string::String>] -/
 @[reducible, rust_trait_impl "core::clone::Clone<alloc::string::String>"]
 def alloc.string.String.Insts.CoreCloneClone : core.clone.Clone String := {
@@ -266,7 +298,7 @@ def alloc.string.String.Insts.CoreCloneClone : core.clone.Clone String := {
 }
 
 /-- Trait implementation: [alloc::string::{impl core::cmp::PartialEq<str> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 2738:8-2738:37; this code is generated from a macro invocation at: '/rustc/library/alloc/src/string.rs', lines 2763:0-2763:24
+    Source: '/rustc/library/alloc/src/string.rs', lines 2788:8-2788:37; this code is generated from a macro invocation at: '/rustc/library/alloc/src/string.rs', lines 2813:0-2813:24
     Name pattern: [core::cmp::PartialEq<alloc::string::String, str>] -/
 @[reducible, rust_trait_impl
   "core::cmp::PartialEq<alloc::string::String, str>"]
@@ -276,7 +308,7 @@ def alloc.string.String.Insts.CoreCmpPartialEqStr : core.cmp.PartialEq String
 }
 
 /-- Trait implementation: [alloc::string::{impl core::hash::Hash for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 2799:0-2799:26
+    Source: '/rustc/library/alloc/src/string.rs', lines 2849:0-2849:26
     Name pattern: [core::hash::Hash<alloc::string::String>] -/
 @[reducible, rust_trait_impl "core::hash::Hash<alloc::string::String>"]
 def alloc.string.String.Insts.CoreHashHash : core.hash.Hash String := {
@@ -285,36 +317,13 @@ def alloc.string.String.Insts.CoreHashHash : core.hash.Hash String := {
 }
 
 /-- Trait implementation: [alloc::string::{impl core::ops::deref::Deref<str> for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 2892:0-2892:26
+    Source: '/rustc/library/alloc/src/string.rs', lines 2942:0-2942:26
     Name pattern: [core::ops::deref::Deref<alloc::string::String, str>] -/
 @[reducible, rust_trait_impl
   "core::ops::deref::Deref<alloc::string::String, str>"]
 def alloc.string.String.Insts.CoreOpsDerefDerefStr : core.ops.deref.Deref
   String Str := {
   deref := alloc.string.String.Insts.CoreOpsDerefDerefStr.deref
-}
-
-/-- Trait implementation: [alloc::sync::{impl core::cmp::PartialEq<alloc::sync::Arc<T>> for alloc::sync::Arc<T>}]
-    Source: '/rustc/library/alloc/src/sync.rs', lines 3726:0-3726:65
-    Name pattern: [core::cmp::PartialEq<alloc::sync::Arc<@T>, alloc::sync::Arc<@T>>] -/
-@[reducible, rust_trait_impl
-  "core::cmp::PartialEq<alloc::sync::Arc<@T>, alloc::sync::Arc<@T>>"]
-def alloc.sync.Arc.Insts.CoreCmpPartialEqArc {T : Type _} (A : Type _)
-  (corecmpPartialEqInst : core.cmp.PartialEq T T) : core.cmp.PartialEq
-  (alloc.sync.Arc T) (alloc.sync.Arc T) := {
-  eq := alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst
-}
-
-/-- Trait implementation: [alloc::sync::{impl core::convert::From<alloc::vec::Vec<T>> for alloc::sync::Arc<[T]>}]
-    Source: '/rustc/library/alloc/src/sync.rs', lines 4200:0-4200:58
-    Name pattern: [core::convert::From<alloc::sync::Arc<[@T]>, alloc::vec::Vec<@T>>] -/
-@[reducible, rust_trait_impl
-  "core::convert::From<alloc::sync::Arc<[@T]>, alloc::vec::Vec<@T>>"]
-def alloc.sync.ArcSlice.Insts.CoreConvertFromVec (T : Type _) {A : Type _}
-  (coreallocAllocatorCloneInst : core.alloc.AllocatorClone A) :
-  core.convert.From (alloc.sync.Arc (Slice T)) (alloc.vec.Vec T) := {
-  «from» := alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from
-    coreallocAllocatorCloneInst
 }
 
 /-- Trait implementation: [url::{impl core::cmp::PartialEq<url::Url> for url::Url}]
@@ -2167,26 +2176,26 @@ def model.meta.RequestMetaObject.with_client_context
   model.meta.RequestMetaObject.set_client_capabilities meta2
     client_capabilities
 
-/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::ProgressToken>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{closure}}::call_once]:
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::ProgressToken>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{closure}<'_0>}::call_once]:
     Source: 'crates/rmcp/src/model/meta.rs', lines 435:56-437:9 -/
 def
-  model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProgressToken.call_once
+  model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProgressToken.call_once
   (c : model.meta.RequestMetaObject.get_progress_token.closure)
   (tupled_args : serde_json.value.Value) :
   Result (Option model.ProgressToken)
   := do
   model.meta.prim.decode_progress_token tupled_args
 
-/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::ProgressToken>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{closure}}]
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::ProgressToken>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{closure}<'_0>}]
     Source: 'crates/rmcp/src/model/meta.rs', lines 435:56-437:9 -/
 @[reducible]
 def
-  model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProgressToken
+  model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProgressToken
   : core.ops.function.FnOnce
   model.meta.RequestMetaObject.get_progress_token.closure
   serde_json.value.Value (Option model.ProgressToken) := {
   call_once :=
-    model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProgressToken.call_once
+    model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProgressToken.call_once
 }
 
 /-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token]:
@@ -2197,29 +2206,29 @@ def model.meta.RequestMetaObject.get_progress_token
   Result (Option model.ProgressToken)
   := do
   model.meta.MetaObject.decode_value
-    model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProgressToken
+    model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProgressToken
     self model.meta.RequestMetaObject.PROGRESS_TOKEN_FIELD ()
 
-/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{closure}}::call_once]:
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{closure}<'_0>}::call_once]:
     Source: 'crates/rmcp/src/model/meta.rs', lines 451:59-453:13 -/
 def
-  model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProtocolVersion.call_once
+  model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProtocolVersion.call_once
   (c : model.meta.RequestMetaObject.protocol_version.closure)
   (tupled_args : serde_json.value.Value) :
   Result (Option model.ProtocolVersion)
   := do
   model.meta.prim.decode_protocol_version tupled_args
 
-/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{closure}}]
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{closure}<'_0>}]
     Source: 'crates/rmcp/src/model/meta.rs', lines 451:59-453:13 -/
 @[reducible]
 def
-  model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProtocolVersion
+  model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProtocolVersion
   : core.ops.function.FnOnce
   model.meta.RequestMetaObject.protocol_version.closure serde_json.value.Value
   (Option model.ProtocolVersion) := {
   call_once :=
-    model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProtocolVersion.call_once
+    model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProtocolVersion.call_once
 }
 
 /-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version]:
@@ -2230,28 +2239,28 @@ def model.meta.RequestMetaObject.protocol_version
   Result (Option model.ProtocolVersion)
   := do
   model.meta.MetaObject.decode_value
-    model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionProtocolVersion
+    model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProtocolVersion
     self model.meta.RequestMetaObject.META_KEY_PROTOCOL_VERSION ()
 
-/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{closure}}::call_once]:
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{closure}<'_0>}::call_once]:
     Source: 'crates/rmcp/src/model/meta.rs', lines 466:56-468:9 -/
 def
-  model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionImplementation.call_once
+  model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation.call_once
   (c : model.meta.RequestMetaObject.client_info.closure)
   (tupled_args : serde_json.value.Value) :
   Result (Option model.Implementation)
   := do
   model.meta.prim.decode_implementation tupled_args
 
-/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{closure}}]
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{closure}<'_0>}]
     Source: 'crates/rmcp/src/model/meta.rs', lines 466:56-468:9 -/
 @[reducible]
 def
-  model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionImplementation
+  model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation
   : core.ops.function.FnOnce model.meta.RequestMetaObject.client_info.closure
   serde_json.value.Value (Option model.Implementation) := {
   call_once :=
-    model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionImplementation.call_once
+    model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation.call_once
 }
 
 /-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info]:
@@ -2262,29 +2271,29 @@ def model.meta.RequestMetaObject.client_info
   Result (Option model.Implementation)
   := do
   model.meta.MetaObject.decode_value
-    model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionImplementation
+    model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation
     self model.meta.RequestMetaObject.META_KEY_CLIENT_INFO ()
 
-/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::capabilities::ClientCapabilities>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{closure}}::call_once]:
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::capabilities::ClientCapabilities>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{closure}<'_0>}::call_once]:
     Source: 'crates/rmcp/src/model/meta.rs', lines 482:62-484:13 -/
 def
-  model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionClientCapabilities.call_once
+  model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionClientCapabilities.call_once
   (c : model.meta.RequestMetaObject.client_capabilities.closure)
   (tupled_args : serde_json.value.Value) :
   Result (Option model.capabilities.ClientCapabilities)
   := do
   model.meta.prim.decode_client_capabilities tupled_args
 
-/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::capabilities::ClientCapabilities>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{closure}}]
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::capabilities::ClientCapabilities>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{closure}<'_0>}]
     Source: 'crates/rmcp/src/model/meta.rs', lines 482:62-484:13 -/
 @[reducible]
 def
-  model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionClientCapabilities
+  model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionClientCapabilities
   : core.ops.function.FnOnce
   model.meta.RequestMetaObject.client_capabilities.closure
   serde_json.value.Value (Option model.capabilities.ClientCapabilities) := {
   call_once :=
-    model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionClientCapabilities.call_once
+    model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionClientCapabilities.call_once
 }
 
 /-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities]:
@@ -2295,28 +2304,28 @@ def model.meta.RequestMetaObject.client_capabilities
   Result (Option model.capabilities.ClientCapabilities)
   := do
   model.meta.MetaObject.decode_value
-    model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionClientCapabilities
+    model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionClientCapabilities
     self model.meta.RequestMetaObject.META_KEY_CLIENT_CAPABILITIES ()
 
-/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::LoggingLevel>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{closure}}::call_once]:
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::LoggingLevel>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{closure}<'_0>}::call_once]:
     Source: 'crates/rmcp/src/model/meta.rs', lines 497:54-499:9 -/
 def
-  model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionLoggingLevel.call_once
+  model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionLoggingLevel.call_once
   (c : model.meta.RequestMetaObject.log_level.closure)
   (tupled_args : serde_json.value.Value) :
   Result (Option model.LoggingLevel)
   := do
   model.meta.prim.decode_logging_level tupled_args
 
-/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::LoggingLevel>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{closure}}]
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::LoggingLevel>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{closure}<'_0>}]
     Source: 'crates/rmcp/src/model/meta.rs', lines 497:54-499:9 -/
 @[reducible]
 def
-  model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionLoggingLevel
+  model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionLoggingLevel
   : core.ops.function.FnOnce model.meta.RequestMetaObject.log_level.closure
   serde_json.value.Value (Option model.LoggingLevel) := {
   call_once :=
-    model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionLoggingLevel.call_once
+    model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionLoggingLevel.call_once
 }
 
 /-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level]:
@@ -2327,7 +2336,7 @@ def model.meta.RequestMetaObject.log_level
   Result (Option model.LoggingLevel)
   := do
   model.meta.MetaObject.decode_value
-    model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionLoggingLevel
+    model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionLoggingLevel
     self model.meta.RequestMetaObject.META_KEY_LOG_LEVEL ()
 
 /-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::set_log_level]:
@@ -2421,26 +2430,26 @@ def model.meta.NotificationMetaObject.new
   : Result model.meta.NotificationMetaObject := do
   model.meta.NotificationMetaObject.Insts.CoreDefaultDefault.default
 
-/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::NumberOrString>> for rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{closure}}::call_once]:
+/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::NumberOrString>> for rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{closure}<'_0>}::call_once]:
     Source: 'crates/rmcp/src/model/meta.rs', lines 659:58-661:13 -/
 def
-  model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionNumberOrString.call_once
+  model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionNumberOrString.call_once
   (c : model.meta.NotificationMetaObject.subscription_id.closure)
   (tupled_args : serde_json.value.Value) :
   Result (Option model.NumberOrString)
   := do
   model.meta.prim.decode_request_id tupled_args
 
-/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{impl core::ops::function::FnOnce<(&'_0 serde_json::value::Value,), core::option::Option<rmcp::model::NumberOrString>> for rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{closure}}]
+/-- Trait implementation: [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::NumberOrString>> for rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{closure}<'_0>}]
     Source: 'crates/rmcp/src/model/meta.rs', lines 659:58-661:13 -/
 @[reducible]
 def
-  model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionNumberOrString
+  model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionNumberOrString
   : core.ops.function.FnOnce
   model.meta.NotificationMetaObject.subscription_id.closure
   serde_json.value.Value (Option model.NumberOrString) := {
   call_once :=
-    model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionNumberOrString.call_once
+    model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionNumberOrString.call_once
 }
 
 /-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id]:
@@ -2451,7 +2460,7 @@ def model.meta.NotificationMetaObject.subscription_id
   Result (Option model.NumberOrString)
   := do
   model.meta.MetaObject.decode_value
-    model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared0ValueOptionNumberOrString
+    model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionNumberOrString
     self model.meta.NotificationMetaObject.META_KEY_SUBSCRIPTION_ID ()
 
 /-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::set_subscription_id]:
@@ -3744,7 +3753,7 @@ def model.request_state.RequestStateCodec.open_authenticated_body
     | model.request_state_wire.FrameError.Expired =>
       ok (core.result.Result.Err model.request_state.RequestStateError.Expired)
 
-/-- [rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), rmcp::model::request_state::RequestStateError> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{closure}}::call_once]:
+/-- [rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), rmcp::model::request_state::RequestStateError> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{closure}<'_0, '_1, '_2>}::call_once]:
     Source: 'crates/rmcp/src/model/request_state.rs', lines 680:49-680:84 -/
 def
   model.request_state.RequestStateCodec.open_rs2_at.closure.Insts.CoreOpsFunctionFnOnceTupleFromUtf8ErrorRequestStateError.call_once
@@ -3754,7 +3763,7 @@ def
   := do
   ok model.request_state.RequestStateError.InvalidKeyId
 
-/-- Trait implementation: [rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), rmcp::model::request_state::RequestStateError> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{closure}}]
+/-- Trait implementation: [rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), rmcp::model::request_state::RequestStateError> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{closure}<'_0, '_1, '_2>}]
     Source: 'crates/rmcp/src/model/request_state.rs', lines 680:49-680:84 -/
 @[reducible]
 def
@@ -4732,7 +4741,7 @@ def model.skill.Skill.with_meta
 def model.skill.Skill.name (self : model.skill.Skill) : Result Str := do
   alloc.string.String.Insts.CoreOpsDerefDerefStr.deref self.frontmatter.name
 
-/-- [rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0>}::call_mut]:
+/-- [rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0, '_1>}::call_mut]:
     Source: 'crates/rmcp/src/model/skill.rs', lines 483:43-483:85 -/
 def
   model.skill.is_sha256_digest.closure.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
@@ -4756,7 +4765,7 @@ def
          else ok (false, ())
     else ok (false, ())
 
-/-- [rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0>}::call_once]:
+/-- [rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0, '_1>}::call_once]:
     Source: 'crates/rmcp/src/model/skill.rs', lines 483:43-483:85 -/
 def
   model.skill.is_sha256_digest.closure.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once
@@ -4768,7 +4777,7 @@ def
       () i
   ok b
 
-/-- Trait implementation: [rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0>}]
+/-- Trait implementation: [rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0, '_1>}]
     Source: 'crates/rmcp/src/model/skill.rs', lines 483:43-483:85 -/
 @[reducible]
 def
@@ -4779,7 +4788,7 @@ def
     model.skill.is_sha256_digest.closure.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once
 }
 
-/-- Trait implementation: [rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0>}]
+/-- Trait implementation: [rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0, '_1>}]
     Source: 'crates/rmcp/src/model/skill.rs', lines 483:43-483:85 -/
 @[reducible]
 def
@@ -4792,10 +4801,10 @@ def
     model.skill.is_sha256_digest.closure.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
 }
 
-/-- [rmcp::model::skill::is_sha256_digest::{impl core::ops::function::FnOnce<(&'_0 str,), bool> for rmcp::model::skill::is_sha256_digest::{closure}<'_0>}::call_once]:
+/-- [rmcp::model::skill::is_sha256_digest::{impl core::ops::function::FnOnce<(&'_1 str,), bool> for rmcp::model::skill::is_sha256_digest::{closure}<'_0, '_1>}::call_once]:
     Source: 'crates/rmcp/src/model/skill.rs', lines 482:54-484:5 -/
 def
-  model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StrBool.call_once
+  model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared1StrBool.call_once
   (c : model.skill.is_sha256_digest.closure) (tupled_args : Str) :
   Result Bool
   := do
@@ -4810,14 +4819,14 @@ def
     ok b1
   else ok false
 
-/-- Trait implementation: [rmcp::model::skill::is_sha256_digest::{impl core::ops::function::FnOnce<(&'_0 str,), bool> for rmcp::model::skill::is_sha256_digest::{closure}<'_0>}]
+/-- Trait implementation: [rmcp::model::skill::is_sha256_digest::{impl core::ops::function::FnOnce<(&'_1 str,), bool> for rmcp::model::skill::is_sha256_digest::{closure}<'_0, '_1>}]
     Source: 'crates/rmcp/src/model/skill.rs', lines 482:54-484:5 -/
 @[reducible]
 def
-  model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StrBool
+  model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared1StrBool
   : core.ops.function.FnOnce model.skill.is_sha256_digest.closure Str Bool := {
   call_once :=
-    model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StrBool.call_once
+    model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared1StrBool.call_once
 }
 
 /-- [rmcp::model::skill::is_sha256_digest]:
@@ -4826,7 +4835,7 @@ def
 def model.skill.is_sha256_digest (digest : Str) : Result Bool := do
   let o ← model.skill.prim.strip_prefix digest (toStr "sha256:")
   core.option.Option.is_some_and
-    model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StrBool
+    model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared1StrBool
     o ()
 
 /-- [rmcp::model::skill::is_unreserved]:
@@ -5991,7 +6000,7 @@ def model.NumberOrString.Insts.CoreCmpPartialEqNumberOrString.eq
       match other with
       | model.NumberOrString.Number _ => fail panic
       | model.NumberOrString.String __arg1_0 =>
-        alloc.sync.Arc.Insts.CoreCmpPartialEqArc.eq alloc.alloc.Global
+        alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq alloc.alloc.Global
           Str.Insts.CoreCmpPartialEqStr __self_0 __arg1_0
   else ok false
 
@@ -6011,7 +6020,7 @@ def model.NumberOrString.numeric_string_value
   | model.NumberOrString.Number _ => ok none
   | model.NumberOrString.String id =>
     let s ←
-      alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global id
+      alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global id
     let r ← core.str.Str.parse I64.Insts.CoreStrTraitsFromStrParseIntError s
     core.result.Result.ok r
 
@@ -6792,7 +6801,7 @@ def transport.auth.metadata_resolver.MetadataAddressResolver.with_proxy_hosts
   Result transport.auth.metadata_resolver.MetadataAddressResolver
   := do
   let s ←
-    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+    alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
       self.unfiltered_hosts
   let unfiltered_hosts ←
     alloc.slice.Slice.to_vec alloc.string.String.Insts.CoreCloneClone s
@@ -6804,8 +6813,8 @@ def transport.auth.metadata_resolver.MetadataAddressResolver.with_proxy_hosts
       coreitertraitscollectIntoIteratorT0StringClause0_IntoIterInst iter
       unfiltered_hosts
   let a ←
-    core.convert.IntoFrom.into (alloc.sync.ArcSlice.Insts.CoreConvertFromVec
-      String alloc.alloc.Global.Insts.CoreAllocAllocatorClone)
+    core.convert.IntoFrom.into (alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec
+      String alloc.alloc.Global.Insts.CoreAllocAllocatorNightly)
       unfiltered_hosts1
   ok { self with unfiltered_hosts := a }
 
@@ -6892,13 +6901,13 @@ def transport.auth.metadata_resolver.MetadataAddressResolver.with_base_url
             transport.auth.metadata_resolver.AddressClass 1#usize))
         ok (alloc.slice.Slice.into_vec y)
   let a ←
-    core.convert.IntoFrom.into (alloc.sync.ArcSlice.Insts.CoreConvertFromVec
-      String alloc.alloc.Global.Insts.CoreAllocAllocatorClone)
+    core.convert.IntoFrom.into (alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec
+      String alloc.alloc.Global.Insts.CoreAllocAllocatorNightly)
       (alloc.vec.Vec.new String)
   let a1 ←
-    core.convert.IntoFrom.into (alloc.sync.ArcSlice.Insts.CoreConvertFromVec
+    core.convert.IntoFrom.into (alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec
       transport.auth.metadata_resolver.AddressClass
-      alloc.alloc.Global.Insts.CoreAllocAllocatorClone) base_classes
+      alloc.alloc.Global.Insts.CoreAllocAllocatorNightly) base_classes
   ok { base_ip, unfiltered_hosts := a, base_classes := a1, lookup }
 
 /-- [rmcp::transport::auth::metadata_resolver::{rmcp::transport::auth::metadata_resolver::MetadataAddressResolver}::new]:
@@ -6923,7 +6932,7 @@ def
   Result transport.auth.metadata_resolver.MetadataAddressResolver
   := do
   let s ←
-    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+    alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
       self.base_classes
   let b ←
     core.slice.Slice.contains
@@ -6939,9 +6948,10 @@ def
       alloc.vec.Vec.push base_classes
         transport.auth.metadata_resolver.AddressClass.Private
     let a ←
-      core.convert.IntoFrom.into (alloc.sync.ArcSlice.Insts.CoreConvertFromVec
+      core.convert.IntoFrom.into
+        (alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec
         transport.auth.metadata_resolver.AddressClass
-        alloc.alloc.Global.Insts.CoreAllocAllocatorClone) base_classes1
+        alloc.alloc.Global.Insts.CoreAllocAllocatorNightly) base_classes1
     ok { self with base_classes := a }
 
 /-- [rmcp::transport::auth::metadata_resolver::{rmcp::transport::auth::metadata_resolver::MetadataAddressResolver}::is_allowed]:
@@ -6982,7 +6992,7 @@ def transport.auth.metadata_resolver.MetadataAddressResolver.allows_url
     else
       let ac ← transport.auth.metadata_resolver.AddressClass.of ip
       let s ←
-        alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+        alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
           self.base_classes
       transport.auth.metadata_resolver.MetadataAddressResolver.is_allowed ac s
 
@@ -6991,7 +7001,7 @@ def transport.auth.metadata_resolver.MetadataAddressResolver.allows_url
 @[rust_loop_body]
 def
   transport.auth.metadata_resolver.MetadataAddressResolver.allowed_addresses_loop.body
-  (a : alloc.sync.Arc (Slice transport.auth.metadata_resolver.AddressClass))
+  (a : alloc.rcs.arc.Arc (Slice transport.auth.metadata_resolver.AddressClass))
   (iter : alloc.vec.into_iter.IntoIter core.net.socket_addr.SocketAddr)
   (allowed : alloc.vec.Vec core.net.socket_addr.SocketAddr) :
   Result (ControlFlow ((alloc.vec.into_iter.IntoIter
@@ -7005,7 +7015,8 @@ def
   | some addr =>
     let ia ← core.net.socket_addr.SocketAddr.ip addr
     let ac ← transport.auth.metadata_resolver.AddressClass.of ia
-    let s ← alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
+    let s ←
+      alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global a
     let b ←
       transport.auth.metadata_resolver.MetadataAddressResolver.is_allowed ac s
     if b
@@ -7020,7 +7031,7 @@ def
 def
   transport.auth.metadata_resolver.MetadataAddressResolver.allowed_addresses_loop
   (iter : alloc.vec.into_iter.IntoIter core.net.socket_addr.SocketAddr)
-  (a : alloc.sync.Arc (Slice transport.auth.metadata_resolver.AddressClass))
+  (a : alloc.rcs.arc.Arc (Slice transport.auth.metadata_resolver.AddressClass))
   (allowed : alloc.vec.Vec core.net.socket_addr.SocketAddr) :
   Result (alloc.vec.Vec core.net.socket_addr.SocketAddr)
   := do
@@ -7038,7 +7049,7 @@ def transport.auth.metadata_resolver.MetadataAddressResolver.allowed_addresses
   Result (Option (alloc.vec.Vec core.net.socket_addr.SocketAddr))
   := do
   let s ←
-    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+    alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
       self.unfiltered_hosts
   let b ←
     core.slice.Slice.contains alloc.string.String.Insts.CoreCmpPartialEqString
@@ -7076,10 +7087,10 @@ def transport.auth.AuthorizationManager.is_http_url
        ok (core.option.Option.is_some o)
   else ok false
 
-/-- [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{impl core::ops::function::FnOnce<((&'_0 str, &'_1 str),), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{closure}<'_0, '_1>}::call_once]:
+/-- [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{impl core::ops::function::FnOnce<((&'_2 str, &'_3 str),), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
     Source: 'crates/rmcp/src/transport/auth.rs', lines 1334:29-1334:85 -/
 def
-  transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared0StrShared1StrBool.call_once
+  transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared2StrShared3StrBool.call_once
   (c : transport.auth.AuthorizationManager.is_same_origin.closure)
   (tupled_args : (Str × Str)) :
   Result Bool
@@ -7087,16 +7098,16 @@ def
   let (base, candidate) := tupled_args
   core.str.Str.eq_ignore_ascii_case base candidate
 
-/-- Trait implementation: [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{impl core::ops::function::FnOnce<((&'_0 str, &'_1 str),), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{closure}<'_0, '_1>}]
+/-- Trait implementation: [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{impl core::ops::function::FnOnce<((&'_2 str, &'_3 str),), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{closure}<'_0, '_1, '_2, '_3>}]
     Source: 'crates/rmcp/src/transport/auth.rs', lines 1334:29-1334:85 -/
 @[reducible]
 def
-  transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared0StrShared1StrBool
+  transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared2StrShared3StrBool
   : core.ops.function.FnOnce
   transport.auth.AuthorizationManager.is_same_origin.closure (Str × Str) Bool
   := {
   call_once :=
-    transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared0StrShared1StrBool.call_once
+    transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared2StrShared3StrBool.call_once
 }
 
 /-- [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin]:
@@ -7113,7 +7124,7 @@ def transport.auth.AuthorizationManager.is_same_origin
     let o2 ← core.option.Option.zip o o1
     let b1 ←
       core.option.Option.is_some_and
-        transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared0StrShared1StrBool
+        transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared2StrShared3StrBool
         o2 ()
     if b1
     then
@@ -7172,26 +7183,26 @@ def transport.auth.AuthorizationManager.is_disallowed_metadata_host
   | url.host.Host.Ipv6 addr =>
     transport.auth.AuthorizationManager.is_disallowed_metadata_ipv6 addr
 
-/-- [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{impl core::ops::function::FnOnce<(url::host::Host<&'_0 str>,), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{closure}<'_0>}::call_once]:
+/-- [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{impl core::ops::function::FnOnce<(url::host::Host<&'_2 str>,), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{closure}<'_0, '_1, '_2>}::call_once]:
     Source: 'crates/rmcp/src/transport/auth.rs', lines 1445:25-1445:79 -/
 def
-  transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared0StrBool.call_once
+  transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared2StrBool.call_once
   (c : transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure)
   (tupled_args : url.host.Host Str) :
   Result Bool
   := do
   transport.auth.AuthorizationManager.is_loopback_metadata_host tupled_args
 
-/-- Trait implementation: [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{impl core::ops::function::FnOnce<(url::host::Host<&'_0 str>,), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{closure}<'_0>}]
+/-- Trait implementation: [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{impl core::ops::function::FnOnce<(url::host::Host<&'_2 str>,), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{closure}<'_0, '_1, '_2>}]
     Source: 'crates/rmcp/src/transport/auth.rs', lines 1445:25-1445:79 -/
 @[reducible]
 def
-  transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared0StrBool
+  transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared2StrBool
   : core.ops.function.FnOnce
   transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure
   (url.host.Host Str) Bool := {
   call_once :=
-    transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared0StrBool.call_once
+    transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared2StrBool.call_once
 }
 
 /-- [rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host]:
@@ -7227,7 +7238,7 @@ def transport.auth.AuthorizationManager.is_allowed_disallowed_host
       let o ← url.Url.host base_url
       let b1 ←
         core.option.Option.is_some_and
-          transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared0StrBool
+          transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared2StrBool
           o ()
       if b1
       then transport.auth.AuthorizationManager.is_loopback_metadata_host host
@@ -7236,7 +7247,7 @@ def transport.auth.AuthorizationManager.is_allowed_disallowed_host
     let o ← url.Url.host base_url
     let b ←
       core.option.Option.is_some_and
-        transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared0StrBool
+        transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared2StrBool
         o ()
     if b
     then transport.auth.AuthorizationManager.is_loopback_metadata_host host
@@ -8085,7 +8096,7 @@ def transport.streamable_http_server.tower.default_port
     then ok (some 443#u16)
     else ok none
 
-/-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0>}::call_once]:
+/-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}::call_once]:
     Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1168:56-1168:79 -/
 def
   transport.streamable_http_server.tower.AllowedPort.matches.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU16.call_once
@@ -8095,7 +8106,7 @@ def
   := do
   transport.streamable_http_server.tower.default_port c
 
-/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0>}]
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}]
     Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1168:56-1168:79 -/
 @[reducible]
 def

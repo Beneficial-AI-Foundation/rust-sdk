@@ -442,11 +442,11 @@ theorem alloc.string.String.Insts.CoreCmpPartialEqShared0Str.eq_spec (self : Str
 
 Always succeeds with an `Arc` holding the vector's elements. -/
 @[step]
-theorem alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from_spec {T A : Type}
-    (inst : core.alloc.AllocatorClone A) (v : alloc.vec.Vec T) :
-    alloc.sync.ArcSlice.Insts.CoreConvertFromVec.from inst v
-      ⦃ (result : alloc.sync.Arc (Slice T)) => result.data.val = v.val ⦄ := by
-  exact (WP.spec_ok (p := fun result : alloc.sync.Arc (Slice T) => result.data.val = v.val)
+theorem alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from_spec {T A : Type}
+    (inst : core.alloc.AllocatorNightly A) (v : alloc.vec.Vec T) :
+    alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from inst v
+      ⦃ (result : alloc.rcs.arc.Arc (Slice T)) => result.data.val = v.val ⦄ := by
+  exact (WP.spec_ok (p := fun result : alloc.rcs.arc.Arc (Slice T) => result.data.val = v.val)
     _).2 (Slice.from_val _ _)
 
 /-- **Spec theorem for `url::Url::parse`**

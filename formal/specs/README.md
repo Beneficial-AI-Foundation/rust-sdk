@@ -36,8 +36,9 @@
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
-`0.1.324`, Aeneas `nightly-2026.11.24-fb44cb4`, Lean `v4.36.0`; until 2026-11-24 Charon
-`0.1.235`, Aeneas `nightly-2026.08.20-5d08da4`, Lean `v4.31.0`). Phase 2 (IDs M, T, A, C) and
+`0.1.329`, Aeneas `nightly-2026.11.28-b434e6e`, Lean `v4.36.0`; until 2026-11-29 Charon
+`0.1.324`, Aeneas `nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
+`nightly-2026.08.20-5d08da4`, Lean `v4.31.0`). Phase 2 (IDs M, T, A, C) and
 the skills functions K01–K04, K08–K12, K17–K20 are about upstream rmcp commit `7caec76`,
 **unmodified**. This rests on
 `scripts/check-original-linkage.sh`, which checks that the committed translation, generated from
@@ -806,15 +807,18 @@ Rust documentation. Used by: the proofs of all statements above.
 
 ## What you must trust
 
-> - **Tools:** Charon `0.1.324`, Aeneas `nightly-2026.11.24-fb44cb4` and the Lean `v4.36.0`
->   kernel (since the Aeneas upgrade of 2026-11-24, reviewed and re-signed by the spec owner 2026-11-24);
+> - **Tools:** Charon `0.1.329`, Aeneas `nightly-2026.11.28-b434e6e` and the Lean `v4.36.0`
+>   kernel (since the Aeneas upgrade of 2026-11-29, human decisions AU1–AU3; the upgrade of
+>   2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by the spec owner
+>   2026-11-24);
 >   the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not
 >   digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`,
 >   `--no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth`,
 >   `overflow-checks=true` and `debug-assertions=true` (overflow panics), Rust
->   `nightly-2026-09-17`, the Charon settings in `crates/rmcp/Cargo.toml`. Other targets,
->   features or release builds without overflow checks are not covered.
+>   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
+>   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
+>   are not covered.
 > - **Translation patch 01** (Phase 1 and R01–R08): the `request_state_wire` refactor on
 >   `7caec76`, reviewed and signed off; its equivalence with the unpatched code is tested
 >   (regression tests, about 2.9M differential `open` calls), not proved. Phase 2 uses no patch;
@@ -915,7 +919,8 @@ Rust documentation. Used by: the proofs of all statements above.
 >   chrono's range (exception (K)).
 > - **No native-code assumption** since the Aeneas upgrade of 2026-11-24:
 >   [`formal/trusted/native-axioms.lock`](../trusted/native-axioms.lock) is empty, because the
->   `toStr` of `nightly-2026.11.24-fb44cb4` checks the length of a string literal in the kernel.
+>   `toStr` of `nightly-2026.11.24-fb44cb4` (and of the pinned `nightly-2026.11.28-b434e6e`)
+>   checks the length of a string literal in the kernel.
 >   Until then 35 were locked: the side conditions of the Aeneas `toStr` of string literals,
 >   decided by compiled code (5 for Phase 1, one of which R07, R08 and the R08 corollary also
 >   reached; 30 for the method names and `"http"`/`"https"` of T05–T08 and C05).

@@ -430,7 +430,7 @@ theorem is_sha256_digest_spec (digest : Str) :
     | some hex =>
       have hv : hex.val = (digest.val).drop (utf8 "sha256:").length := Option.some.inj ho
       simp only [core.option.Option.is_some_and_some]
-      unfold is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StrBool.call_once
+      unfold is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared1StrBool.call_once
       step as ⟨i, hi⟩
       rw [← hv]
       by_cases h64 : i = 64#usize

@@ -193,15 +193,18 @@ subDir = "backends/lean"
 rev = "nightly-YYYY.MM.DD-<hash>"   # must be a GitHub release tag
 ```
 
-This one `rev` (at the time of writing `nightly-2026.11.24-fb44cb4`) is the single source of truth
+This one `rev` (at the time of writing `nightly-2026.11.28-b434e6e`) is the single source of truth
 for the Aeneas version. Both scripts read it, so the binaries that translate the code always match
 the Lean library the proofs build against. `scripts/aeneas-install.sh` installs the matching
 Charon, Aeneas, Rust nightly and Lean toolchain; do not install them any other way.
 
 Changing the `rev` is its own PR. That PR changes the `rev`, re-runs both scripts, re-translates all
 targets, rebuilds all proofs, fixes whatever breaks, adds the new tag's entries to
-`trusted/aeneas-bundle.sha256`, updates the manifest package list (below), and records the result
-in its PR body and in the "Results" section of [`README.md`](README.md).
+`trusted/aeneas-bundle.sha256`, updates the manifest package list (below), and records the result in
+its PR body and in the "Results" section of [`README.md`](README.md). If the commit carries several
+release tags, pin the one whose Lean-library archive Lake downloads (the tag that `git describe
+--tags --exact-match` gives for the commit; human decision AU1), otherwise `lean-guard.sh
+aeneas-archive` fails on the archive digest.
 
 - **Release digests.** `formal/trusted/aeneas-bundle.sha256` holds the sha256 of every Aeneas
   release asset used (release bundles and `lean-build-aeneas` archives, keyed by `<tag>/<asset>`);

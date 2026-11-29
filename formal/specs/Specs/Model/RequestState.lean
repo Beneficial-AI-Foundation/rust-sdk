@@ -212,9 +212,10 @@ evidence in `STATUS.md` at 9047c72, "Readability rewrite of R01–R15").
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan Section 15),
 with `overflow-checks=true` and `debug-assertions=true` (plan Section 1). Aeneas
-`nightly-2026.11.24-fb44cb4` (until 2026-11-24 `nightly-2026.08.20-5d08da4`). All 12 theorems here
-(and the 6 intermediate ones) are about one translation: that of the copy of origin/main `7caec76`
-with the patches 01–03 of `formal/trusted/patches/` applied in order by `scripts/apply-patches.sh`
+`nightly-2026.11.28-b434e6e` (until 2026-11-29 `nightly-2026.11.24-fb44cb4`, until 2026-11-24
+`nightly-2026.08.20-5d08da4`). All 12 theorems here (and the 6 intermediate ones) are about one
+translation: that of the copy of origin/main `7caec76` with the patches 01–03 of
+`formal/trusted/patches/` applied in order by `scripts/apply-patches.sh`
 (`01-request-state-wire.patch`, D2 fallback 2026-11-23; `02-phase2-tests.patch`, test-only;
 `03-request-state-public.patch`).
 

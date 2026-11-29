@@ -331,7 +331,7 @@ def activeKidMissingMsg : String := "active key id is not present in the keyring
 /-! ### Sealing -/
 
 /-- The whole milliseconds of a `Duration`, `Duration::as_millis` (`core/src/time.rs`, lines
-601–604: `secs * 1000 + nanos / 1_000_000`). -/
+683–686: `secs * 1000 + nanos / 1_000_000`). -/
 def durationMillis (d : core.time.Duration) : Nat :=
   d.secs.val * 1000 + d.nanos.val / 1000000
 

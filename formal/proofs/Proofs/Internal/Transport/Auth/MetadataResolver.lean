@@ -138,9 +138,10 @@ rounds) and accepted by the human owner 2026-11-26. N02 is dropped (human decisi
 Translated configuration (the proofs hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features of Phase 2 (plan Section 15), with
 `overflow-checks=true` and `debug-assertions=true` (plan Section 1), through translation patch 05
-(`formal/trusted/patches/05-metadata-resolver.patch`). Aeneas `nightly-2026.11.24-fb44cb4`.
-"upstream" line numbers refer to `metadata_resolver.rs` at `7caec76` (unmodified in the
-repository); "patched" to the copy with translation patches 01–05; `auth.rs` lines are upstream.
+(`formal/trusted/patches/05-metadata-resolver.patch`). Aeneas `nightly-2026.11.28-b434e6e` (until
+2026-11-29 `nightly-2026.11.24-fb44cb4`). "upstream" line numbers refer to `metadata_resolver.rs` at
+`7caec76` (unmodified in the repository); "patched" to the copy with translation patches 01–05;
+`auth.rs` lines are upstream.
 
 Definitions used: `Defs.MetadataResolver`, in module `Proofs.Defs.MetadataResolver`
 (`formal/proofs/Proofs/Defs/MetadataResolver.lean`), on top of `Defs.Net` (A01–A03) and
