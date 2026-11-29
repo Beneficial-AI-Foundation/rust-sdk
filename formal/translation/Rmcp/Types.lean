@@ -347,6 +347,50 @@ structure model.annotated.Annotations where
   priority : Option F32
   last_modified : Option String
 
+/-- [rmcp::model::capabilities::RootsCapabilities]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 71:0-74:1
+    Visibility: public -/
+structure model.capabilities.RootsCapabilities where
+  list_changed : Option Bool
+
+/-- [rmcp::model::capabilities::FormElicitationCapability]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 86:0-92:1
+    Visibility: public -/
+structure model.capabilities.FormElicitationCapability where
+  schema_validation : Option Bool
+
+/-- [rmcp::model::capabilities::UrlElicitationCapability]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 109:0-109:38
+    Visibility: public -/
+@[reducible]
+def model.capabilities.UrlElicitationCapability := Unit
+
+/-- [rmcp::model::capabilities::ElicitationCapability]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 124:0-131:1
+    Visibility: public -/
+structure model.capabilities.ElicitationCapability where
+  form : Option model.capabilities.FormElicitationCapability
+  url : Option model.capabilities.UrlElicitationCapability
+
+/-- [rmcp::model::capabilities::SamplingCapability]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 158:0-165:1
+    Visibility: public -/
+structure model.capabilities.SamplingCapability where
+  tools : Option (serde_json.map.Map String serde_json.value.Value)
+  context : Option (serde_json.map.Map String serde_json.value.Value)
+
+/-- [rmcp::model::capabilities::ClientCapabilities]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 178:0-196:1
+    Visibility: public -/
+structure model.capabilities.ClientCapabilities where
+  experimental : Option (alloc.collections.btree.map.BTreeMap String
+    (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global)
+  extensions : Option (alloc.collections.btree.map.BTreeMap String
+    (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global)
+  roots : Option model.capabilities.RootsCapabilities
+  sampling : Option model.capabilities.SamplingCapability
+  elicitation : Option model.capabilities.ElicitationCapability
+
 /-- [rmcp::model::elicitation_schema::ObjectTypeConst]
     Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model/elicitation_schema.rs', lines 30:0-30:41
     Visibility: public -/
@@ -639,6 +683,110 @@ def model.elicitation_schema.ElicitationSchemaBuilder.build.closure :=
 @[reducible]
 def model.meta.MetaObject := serde_json.map.Map String serde_json.value.Value
 
+/-- [rmcp::model::meta::RequestMetaObject]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 388:0-388:45
+    Visibility: public -/
+@[reducible]
+def model.meta.RequestMetaObject := model.meta.MetaObject
+
+/-- [rmcp::model::NumberOrString]
+    Source: 'crates/rmcp/src/model.rs', lines 308:0-313:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.NumberOrString where
+| Number : Std.I64 → model.NumberOrString
+| String : alloc.sync.Arc Str → model.NumberOrString
+
+/-- [rmcp::model::ProgressToken]
+    Source: 'crates/rmcp/src/model.rs', lines 434:0-434:45
+    Visibility: public -/
+@[reducible]
+def model.ProgressToken := model.NumberOrString
+
+/-- [rmcp::model::IconTheme]
+    Source: 'crates/rmcp/src/model.rs', lines 1622:0-1627:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.IconTheme where
+| Light : model.IconTheme
+| Dark : model.IconTheme
+
+/-- [rmcp::model::Icon]
+    Source: 'crates/rmcp/src/model.rs', lines 1642:0-1655:1
+    Visibility: public -/
+structure model.Icon where
+  src : String
+  mime_type : Option String
+  sizes : Option (alloc.vec.Vec String)
+  theme : Option model.IconTheme
+
+/-- [rmcp::model::Implementation]
+    Source: 'crates/rmcp/src/model.rs', lines 1691:0-1702:1
+    Visibility: public -/
+structure model.Implementation where
+  «name» : String
+  title : Option String
+  version : String
+  description : Option String
+  icons : Option (alloc.vec.Vec model.Icon)
+  website_url : Option String
+
+/-- [rmcp::model::ProtocolVersion]
+    Source: 'crates/rmcp/src/model.rs', lines 156:0-156:46
+    Visibility: public -/
+@[reducible]
+def model.ProtocolVersion := alloc.borrow.Cow Str String
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{closure}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 435:56-437:9 -/
+@[reducible]
+def model.meta.RequestMetaObject.get_progress_token.closure := Unit
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{closure}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 451:59-453:13 -/
+@[reducible]
+def model.meta.RequestMetaObject.protocol_version.closure := Unit
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{closure}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 466:56-468:9 -/
+@[reducible]
+def model.meta.RequestMetaObject.client_info.closure := Unit
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{closure}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 482:62-484:13 -/
+@[reducible]
+def model.meta.RequestMetaObject.client_capabilities.closure := Unit
+
+/-- [rmcp::model::LoggingLevel]
+    Source: 'crates/rmcp/src/model.rs', lines 2741:0-2750:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.LoggingLevel where
+| Debug : model.LoggingLevel
+| Info : model.LoggingLevel
+| Notice : model.LoggingLevel
+| Warning : model.LoggingLevel
+| Error : model.LoggingLevel
+| Critical : model.LoggingLevel
+| Alert : model.LoggingLevel
+| Emergency : model.LoggingLevel
+
+/-- [rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{closure}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 497:54-499:9 -/
+@[reducible]
+def model.meta.RequestMetaObject.log_level.closure := Unit
+
+/-- [rmcp::model::meta::NotificationMetaObject]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 630:0-630:50
+    Visibility: public -/
+@[reducible]
+def model.meta.NotificationMetaObject := model.meta.MetaObject
+
+/-- [rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{closure}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 659:58-661:13 -/
+@[reducible]
+def model.meta.NotificationMetaObject.subscription_id.closure := Unit
+
 /-- [rmcp::model::request_state::RequestStateError]
     Source: 'crates/rmcp/src/model/request_state.rs', lines 94:0-138:1
     Visibility: public -/
@@ -753,23 +901,6 @@ def model.request_state.RequestStateCodec.open_rs2_at.closure := Unit
 structure model.request_state_wire.Rs1Parts where
   body : Slice Std.U8
   tag : Slice Std.U8
-
-/-- [rmcp::model::IconTheme]
-    Source: 'crates/rmcp/src/model.rs', lines 1622:0-1627:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.IconTheme where
-| Light : model.IconTheme
-| Dark : model.IconTheme
-
-/-- [rmcp::model::Icon]
-    Source: 'crates/rmcp/src/model.rs', lines 1642:0-1655:1
-    Visibility: public -/
-structure model.Icon where
-  src : String
-  mime_type : Option String
-  sizes : Option (alloc.vec.Vec String)
-  theme : Option model.IconTheme
 
 /-- [rmcp::model::resource::Resource]
     Source: 'crates/rmcp/src/model/resource.rs', lines 12:0-38:1
@@ -898,14 +1029,6 @@ inductive model.task.TaskStatus where
     Visibility: public -/
 @[reducible]
 def model.JsonRpcVersion2_0 := Unit
-
-/-- [rmcp::model::NumberOrString]
-    Source: 'crates/rmcp/src/model.rs', lines 308:0-313:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.NumberOrString where
-| Number : Std.I64 → model.NumberOrString
-| String : alloc.sync.Arc Str → model.NumberOrString
 
 /-- [rmcp::model::JsonRpcRequest]
     Source: 'crates/rmcp/src/model.rs', lines 565:0-570:1

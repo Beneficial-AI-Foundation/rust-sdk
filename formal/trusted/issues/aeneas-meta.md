@@ -1,0 +1,165 @@
+# Translation blockers of the `_meta` helpers of `meta.rs` (Y01–Y27)
+
+Status: **worked around** by translation patch 09 (`formal/trusted/patches/09-meta.patch`, human
+decisions YD1 and YD2, 2026-11-29). **No upstream issue filed** as of 2026-11-29; the drafts below
+are not filed. Measured 2026-11-29 with Aeneas `nightly-2026.11.24-fb44cb4` (`formal/lakefile.toml`),
+Charon 0.1.324, Rust `nightly-2026-09-17`, Lean `v4.36.0`. The crate measurements translate the
+copy of upstream `7caec76` with patches 01–08 (`scripts/apply-patches.sh`) with the options of
+`scripts/aeneas-translate.sh`. The standalone reproducers are one-file crates (`[package] name =
+"mini"`, `edition = "2021"`, dependencies `serde = "1"` and `serde_json = "1"` (1.0.154), an empty
+`[workspace]`), translated with the bundle's
+`charon cargo --preset=aeneas --dest-file mini.llbc [--opaque serde_json --opaque serde_core --exclude serde] -- --config profile.dev.overflow-checks=true`
+and `aeneas -backend lean -dest out mini.llbc` (`RUSTUP_TOOLCHAIN=nightly-2026-09-17`; on macOS
+`DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); their sources are below (the scratch directories that held
+them are not kept). Every reproducer was re-run on 2026-11-29 with the result stated.
+
+## Issue 1 (Charon): `T::deserialize(&Value)` with `T: for<'de> Deserialize<'de>` loses a region
+
+**Effect here.** `MetaObject::decode_value` (private; reached from Y12, Y14, Y16, Y18, Y20, Y22,
+Y25) is generic over `T: for<'de> Deserialize<'de>`. Charon warns "Unexpected error: could not find
+region '2_0" and flags the LLBC with errors; the derived `Deserialize` impls it pulls in then stop
+Aeneas in several ways ("Unimplemented", "Inconsistent projection" on `PtrMetadata`, "Internal
+error" in `visit_map`, "Unexpected error" reading the discriminant of `serde_json::Value`,
+"Improperly typed constant value" for an `f64` constant, and finally "Can't get the list of fields"
+of `serde_core::de::Unexpected`). Worked around by the opaque wrappers `prim::decode_*` and the
+decoder closure parameter of `decode_value` (hunk M4); the `Serialize` side likewise by
+`prim::encode_*`.
+
+**Reproducer** (with `--opaque serde_json --opaque serde_core --exclude serde`):
+
+```rust
+use serde::Deserialize;
+use serde_json::Value;
+
+pub fn decode<T>(v: Option<&Value>) -> Option<T>
+where
+    T: for<'de> Deserialize<'de>,
+{
+    v.and_then(|value| T::deserialize(value).ok())
+}
+```
+
+Charon: `warning: Unexpected error: could not find region '2_0` (four times, once `'1_0`), the LLBC
+flagged with errors (Aeneas itself exits 0 on this small crate).
+
+**Draft issue (Charon).** *Title:* "could not find region" for a higher-ranked `Deserialize` bound
+called on a reference. *Body:* the reproducer above; expected: the call `T::deserialize::<'_>(value)`
+with the late-bound `'de` instantiated to the lifetime of `value`; actual: the warnings above and
+`has_errors`. Versions as above.
+
+## Issue 2 (Aeneas): a function item with a late-bound lifetime used as `FnOnce`
+
+**Effect here.** `get_str` (private; Y02, Y04, Y06) is `self.0.get(field).and_then(Value::as_str)`.
+Worked around by a `match` (hunk M1).
+
+**Reproducer:**
+
+```rust
+pub struct V(pub String);
+impl V {
+    pub fn as_str(&self) -> Option<&str> { Some(&self.0) }
+}
+pub fn fn_item(o: Option<&V>) -> Option<&str> {
+    o.and_then(V::as_str)
+}
+```
+
+Aeneas: `[Error] Unimplemented` (four times) and `[Warn ] Could not translate the function signature
+of 'mini::{mini::V}::{impl core::ops::function::FnOnce<(&'_0 mini::V,), core::option::Option<&'_0
+str>> for for<'_0_1> mini::{mini::V}::as_str<'_0_1>}::call_once because of previous error`.
+
+**Draft issue (Aeneas).** *Title:* "Unimplemented" for a function item with a late-bound lifetime
+passed as `FnOnce`. *Body:* the reproducer; expected: the closure shim `call_once` translated as a
+call of `as_str`; actual: as above.
+
+## Issue 3 (Aeneas): a closure whose result borrows from its argument
+
+**Effect here.** The closure form `self.0.get(field).and_then(|v| v.as_str())` of `get_str`, tried
+instead of issue 2, fails too. Worked around by a `match` (hunk M1).
+
+**Reproducer:**
+
+```rust
+pub struct V(pub String);
+impl V {
+    pub fn as_str(&self) -> Option<&str> { Some(&self.0) }
+}
+pub fn closure_borrow(o: Option<&V>) -> Option<&str> {
+    o.and_then(|v| v.as_str())
+}
+```
+
+Aeneas: `[Error] Can't end abstraction 4 as it is set as non-endable`, exit 1.
+
+**Draft issue (Aeneas).** *Title:* "Can't end abstraction … non-endable" for a closure returning a
+borrow of its argument (`Option::and_then(|v| v.as_str())`). *Body:* the reproducer; expected: the
+closure's region tied to the argument's; actual: as above.
+
+## Issue 4 (Aeneas): building a variant of an enum of an opaque crate
+
+**Effect here.** `set_str` (private; Y03, Y05, Y07) and `set_protocol_version` (Y15) build
+`Value::String(..)`; with `serde_json` opaque (signatures only) Aeneas aborts. Worked around by the
+opaque wrapper `prim::string_value` (hunks M2, M5) and, in the Lean models, by the hand-written
+mirror of `Value` (decision YD1).
+
+**Reproducer** (with `--opaque serde_json --opaque serde_core --exclude serde`):
+
+```rust
+pub fn string_value(x: String) -> serde_json::Value {
+    serde_json::Value::String(x)
+}
+```
+
+Aeneas: `Fatal error: exception Invalid_argument("Can't get the list of fields of this adt: …
+serde_json::value::Value …")` raised at `Charon__TypesUtils.type_decl_get_fields`
+(`charon-ml/src/TypesUtils.ml` lines 84–86), exit 2.
+
+**Draft issue (Aeneas).** *Title:* fatal "Can't get the list of fields of this adt" when constructing
+a variant of an opaque enum. *Body:* the reproducer; expected: a call of the constructor of the
+external type (whose definition the user provides in `TypesExternal.lean`) or a clean error
+message; actual: an uncaught exception.
+
+## Issue 5 (Aeneas): two pushes of `const &str` items into a `Vec<&'static str>`
+
+**Effect here.** `missing_required_keys` (Y22) pushes `Self::META_KEY_PROTOCOL_VERSION` and
+`Self::META_KEY_CLIENT_CAPABILITIES` conditionally. Worked around by binding the constants to locals
+first (hunk M6).
+
+**Reproducer:**
+
+```rust
+const A: &str = "a";
+const B: &str = "b";
+pub fn f(x: bool, y: bool) -> Vec<&'static str> {
+    let mut v = Vec::new();
+    if x { v.push(A); }
+    if y { v.push(B); }
+    v
+}
+```
+
+Aeneas: `[Error] Nested borrows are not supported yet`, exit 1. With string literals instead of the
+constants, or with a single push, it translates.
+
+**Draft issue (Aeneas).** *Title:* "Nested borrows are not supported yet" for conditional pushes of
+`const &'static str` items. *Body:* the reproducer and the two variants that translate.
+
+## Issue 6 (Aeneas): `Iterator` instance of `serde_json::map::IntoIter` with fields `all`/`any`
+
+**Effect here.** `MetaObject::extend` (Y08; Y23, Y27 call it) is `self.0.extend(other.0)`.
+Measured 2026-11-29 on a scratch clone whose patch 09 keeps this line (every other hunk as
+committed): `scripts/aeneas-translate.sh` exits 0, but the generated `Funs.lean` holds the instance
+`serde_json.map.IntoIter.Insts.CoreIterTraitsIteratorIteratorPairStringValue` (`Iterator` of
+`serde_json::map::IntoIter`, `map.rs` line 579, from the macro at line 1129) with the fields `all`
+and `any`, which the `Iterator` structure of the Aeneas library does not have, over the type
+`serde_json.map.IntoIter`, which no external model declares; `lake build Rmcp` fails with "Unknown
+identifier `serde_json.map.IntoIter`", "`all` is not a field of structure
+`core.iter.traits.iterator.Iterator`", the same for `any`, and "impl_def: could not resolve
+recursive fields: [next]" (as for patch 08's `Map`/`Zip` adapters, `aeneas-elicitation-schema.md`).
+Worked around by the opaque wrapper `prim::extend_map` (hunk M3). **No standalone reproducer**:
+the one-file crate `pub fn extend_map(map: &mut serde_json::Map<String, serde_json::Value>, other:
+serde_json::Map<String, serde_json::Value>) { map.extend(other); }` translates without this
+instance (Aeneas exit 0).
+
+**Draft issue (Aeneas).** As the patch-08 draft "Iterator instances of std adapters with fields the
+library structure lacks"; add `serde_json::map::IntoIter` as a further instance.

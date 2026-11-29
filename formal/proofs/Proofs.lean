@@ -36,6 +36,7 @@ public import Proofs.External.Std
 public import Proofs.External.Iter
 public import Proofs.External.Byte
 public import Proofs.External.WP
+public import Proofs.External.Meta
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength
@@ -149,6 +150,11 @@ consistency of built schemas and the laws of `Defs.ElicitationSchema`; statement
 top-level statements are restated in `Specs.Model.ElicitationSchema`, the 23 others in
 `Proofs.Internal.Model.ElicitationSchema`, with their internal-only definitions in
 `Proofs.Defs.ElicitationSchema`.
+
+`_meta` helpers (2026-11-29, translation stage): `Proofs.External.Meta` proves the laws of the
+patch-09 models of `model/meta.rs` (the `serde_json::Value` and `Number` mirrors, `Map::get`,
+`Value::as_str`, the `str` order, the `NumberOrString` and `LoggingLevel` codecs); none is about an
+opaque constant, and they are not restated.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

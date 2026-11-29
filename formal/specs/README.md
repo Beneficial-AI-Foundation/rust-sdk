@@ -14,7 +14,7 @@
 > about the intermediate public functions that a top-level one calls (with their corollaries and
 > compositions) and the skills and elicitation models, 234 about private, crate-internal or
 > patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 548 restated theorems (the lemmas about the patch-04 to patch-08
+> `../proofs/Proofs/Internal/`): 548 restated theorems (the lemmas about the patch-04 to patch-09
 > models in `../proofs/Proofs/External/` are proved but not all restated). The public
 > `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
 > excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
@@ -709,14 +709,25 @@ Rust documentation. Used by: the proofs of all statements above.
 >   titles; it keeps every returned value.
 >   Backed by the patch-02 boundary tests (decision XD8). X29, X32, X33, X35–X38, X40, X74, X75 are
 >   `patch-08`, the other 65 targets `ORIGINAL`.
+> - **Translation patch 09** (the `_meta` helpers Y01–Y27 of `model/meta.rs`; no statement yet): a
+>   private opaque module `prim` (13 wrappers: `Value::String` of a string, the map `extend`, the
+>   serde decoding of the progress token, protocol version, `Implementation`, `ClientCapabilities`,
+>   logging level and request id, and the encoding of all but the protocol version, each the
+>   original expression) and rewrites M1–M6 that keep the evaluation order, the returned values and
+>   the `expect` message. Not proved equivalent to the unpatched code: backed by the patch-02
+>   boundary tests and the translated-configuration probe `trusted/evidence/meta-probe/`
+>   (decisions YD2, YD6). Y01, Y09 and Y24 are `ORIGINAL`, the other 24 targets `patch-09`.
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
 >   for `skill.rs` the `prim` wrappers, `HashSet` and `serde_json::Map`, the latter as the
 >   `BTreeMap` it is; for `elicitation_schema.rs` the `prim` wrappers, `BTreeMap` with an
 >   `Ord`-driven `insert`, the byte order of `String` and a total `<str as Debug>::fmt`; the float
->   types `F64`, `F32` as opaque carriers that no statement inspects): definitions, structures and
->   26 `opaque` constants (patch 04 adds SHA-256,
+>   types `F64`, `F32` as opaque carriers that no statement inspects; for `meta.rs` the `prim`
+>   wrappers, `serde_json::Value` and `Number` as mirrors of their Rust enums, and exact serde
+>   models of `NumberOrString`, `LoggingLevel` and `ProtocolVersion`, with the `Implementation` and
+>   `ClientCapabilities` (de)serializers as opaque outcomes whose round trips enter statements only
+>   as premises): definitions, structures and 30 `opaque` constants (patch 04 adds SHA-256,
 >   NFKC and the Unicode General_Category, whose laws enter statements only as premises; patches 05
 >   and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings and the
 >   issuer-URL rewrite; list in [`../README.md`](../README.md), "Trusted base"), no trusted axiom
@@ -730,7 +741,9 @@ Rust documentation. Used by: the proofs of all statements above.
 >   where Rust panics. The models also state representation choices that change no result of the
 >   targets (`Arc` equality checks pointer equality first; `Ipv6Addr` as eight segments;
 >   `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes; `HashMap::get` assumes `Hash`/`Eq`
->   agree; the clock is opaque): complete list in [`../README.md`](../README.md), "Stated exceptions
+>   agree; the clock is opaque; for `serde_json` (patch 09): stack overflow on deeply nested values,
+>   `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match
+>   lookup): complete list in [`../README.md`](../README.md), "Stated exceptions
 >   of the external models".
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; [`../README.md`](../README.md),
 >   "Trusted base"): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,
