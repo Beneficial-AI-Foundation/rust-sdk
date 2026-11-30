@@ -1,0 +1,75 @@
+Translation patch: the MIME-type literal of `ContentBlock::embedded_text` in
+crates/rmcp/src/model/content.rs, so that B21 embedded_text translates and builds with exact
+external models (human decision BD1, 2026-11-30: adopted as drafted, hunk C1, no prim module;
+linkage patch-12 for B21; human decision BD2, 2026-11-30: the IMPL_MULTI start point of B30, the
+String::new model and its stated exception, and the BD tests of 02-phase2-tests.patch). The
+other twenty-nine targets translate unmodified and are not touched (linkage ORIGINAL, certified
+by scripts/check-original-linkage.sh): B01-B09
+{TextContent, ImageContent, AudioContent}::{new, with_meta, with_annotations}, B10-B13
+EmbeddedResource::{new, get_text, with_meta, with_annotations}, B14 ToolUseContent::new, B15-B16
+ToolResultContent::{new, error}, B17-B20, B22-B27 ContentBlock::{text, image, audio, resource,
+resource_link, as_text, as_image, as_resource, as_resource_link, as_audio} and B28-B30
+`IntoContents::into_contents` for ContentBlock, String and ().
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-11 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model/content.rs only (blob 11b2f0e
+upstream; 42ec586 after patches 01-11, where 02-phase2-tests.patch appends the new test module
+content_boundary_tests at the end of the file and no other patch touches the file; 0c920ba after
+this patch). The hunk (upstream lines 297-303) lies before the test modules, so it applies at its
+recorded lines with or without patch 02's content.rs hunk; only the `index` line names the
+patch-01..11 blob. Generated with git diff from the patch-01..11 copy, formatted with rustfmt of
+nightly-2026-09-17 and the repository rustfmt.toml (the pinned nightly-2026-11-25 has no rustfmt
+component installed; that rustfmt leaves the patched content.rs unchanged).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in
+crates/rmcp/Cargo.toml (29 start_from entries for B01-B29, 27 in the `Type::method` form and
+B28/B29 as impl patterns, and the impl pattern `{impl rmcp::model::content::IntoContents for _}`
+for B30, which needs IMPL_MULTI; no opaque entry), TARGETS, PATCH12_TARGETS and IMPL_MULTI of
+scripts/aeneas-translate.sh, the patch12 set of scripts/check-original-linkage.sh, the
+translation pin, and the external model of formal/trusted/Rmcp/FunsExternal.lean (section
+"`content.rs` content blocks": `String::new`, which B11 reaches; C1 needs no new model, it reaches
+the reviewed `str::to_owned` model of patch 03).
+
+Change (non-test lines only; no test is added or changed):
+ C1  B21 embedded_text: the MIME type `Some("text/plain".to_string())` becomes
+     `Some("text/plain".to_owned())`.
+
+Why the hunk is needed (measured 2026-11-30 in a scratch clone, the unmodified content.rs with
+patches 01-11 and the 30 start points): Charon and Aeneas translate every target (exit 0, no
+sorry), but `"text/plain".to_string()` translates to the blanket
+`alloc::string::{impl ToString for T}::to_string` with the instance `Display` of `str`
+(rust-src alloc/src/string.rs lines 3013-3018 of nightly-2026-11-25), both external; lake build
+Rmcp then fails with "Unknown identifier `alloc.string.ToString.Blanket.to_string`" and, for the
+instance Str.Insts.CoreFmtDisplay whose `fmt` field names the missing external, "fail to show
+termination" and "failed to set reducibility status". An exact model of either is not possible:
+the blanket function is generic over any `Display` instance and writes through
+`core::fmt::Formatter`, which the Aeneas library keeps opaque (the library gaps recorded for
+hunks E2-E5 of 08-elicitation-schema.patch and H9 of 06-auth-metadata.patch, which use the same
+replacement). With `to_owned` the translation calls Str.Insts.AllocBorrowToOwnedString.to_owned,
+whose model was reviewed with patch 03. No upstream Aeneas issue has been filed; the reproducer
+(content-1) and a draft issue text are recorded in formal/trusted/issues/aeneas-content.md,
+Issue 1.
+
+Why the behaviour is unchanged: `str::to_string` and `str::to_owned` return a `String` with the
+bytes of the literal: `ToString` for `str` is specialised to `String::from(s)` (rust-src
+alloc/src/string.rs lines 3160-3194, `SpecToString` for `str`), `String::from(&str)` is
+`s.to_owned()` (lines 3350-3358), and `to_owned` is `String::from_utf8_unchecked(self.as_bytes()
+.to_owned())` (alloc/src/str.rs lines 260-263). The expression is evaluated at the same point
+(after `uri.into()`, before `content.into()`), allocates the same 10 bytes and cannot panic in
+either form except on allocation failure. No other item changes.
+
+diff --git a/crates/rmcp/src/model/content.rs b/crates/rmcp/src/model/content.rs
+index 42ec586..0c920ba 100644
+--- a/crates/rmcp/src/model/content.rs
++++ b/crates/rmcp/src/model/content.rs
+@@ -297,7 +297,7 @@ impl ContentBlock {
+         ContentBlock::Resource(EmbeddedResource::new(
+             ResourceContents::TextResourceContents {
+                 uri: uri.into(),
+-                mime_type: Some("text/plain".to_string()),
++                mime_type: Some("text/plain".to_owned()),
+                 text: content.into(),
+                 meta: None,
+             },

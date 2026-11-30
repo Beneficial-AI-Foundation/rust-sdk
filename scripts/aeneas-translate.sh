@@ -37,14 +37,16 @@
 #     TARGET_TRIPLE (Charon >= 0.1.324 no longer records its options in the LLBC; the lists of
 #     [package.metadata.charon] are checked on the translation instead, below),
 #   - a translated item (translation.json) that matches an exclude pattern, a function, type or
-#     global that matches an opaque pattern but has a body, a local (rmcp) item without a body
-#     that matches no opaque pattern, a start_from pattern that matches no translated item, or
-#     a `Type::method` start_from pattern naming other than exactly one local function (or the
-#     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged
-#     count, 150 or 117 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     global that matches an opaque pattern but has a body, a local (rmcp) item without a body that
+#     matches no opaque pattern, a start_from pattern that matches no translated item, or a
+#     `Type::method` start_from pattern naming other than exactly one local function (or the
+#     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged count,
+#     177 or 143 in the phase2 set, is a consistency check; these per-pattern checks are what
 #     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
-#     local function (decision QD2) (widening options cannot be set: the metadata keys are
-#     restricted as above, the command line is fixed here and CHARON_* variables are refused),
+#     local function (decision QD2) or, for an IMPL_MULTI pattern `{impl Trait for _}::method` (B30,
+#     decision BD2), other than exactly its listed local functions (widening options cannot be set:
+#     the metadata keys are restricted as above, the command line is fixed here and CHARON_*
+#     variables are refused),
 #   - a nonzero Aeneas exit,
 #   - a target missing from Funs.lean, a Phase 2 `_` glob matching other than exactly one
 #     definition, or any `sorry` in the generated files.
@@ -403,6 +405,38 @@ TARGETS=(
   model.resource.ResourceContents.blob  # U17
   model.resource.ResourceContents.with_mime_type  # U18
   model.resource.ResourceContents.with_meta  # U19
+  # content.rs content blocks (B01-B30): B21 needs formal/trusted/patches/12-content.patch, the
+  # others are ORIGINAL
+  model.content.TextContent.new  # B01
+  model.content.TextContent.with_meta  # B02
+  model.content.TextContent.with_annotations  # B03
+  model.content.ImageContent.new  # B04
+  model.content.ImageContent.with_meta  # B05
+  model.content.ImageContent.with_annotations  # B06
+  model.content.AudioContent.new  # B07
+  model.content.AudioContent.with_meta  # B08
+  model.content.AudioContent.with_annotations  # B09
+  model.content.EmbeddedResource.new  # B10
+  model.content.EmbeddedResource.get_text  # B11
+  model.content.EmbeddedResource.with_meta  # B12
+  model.content.EmbeddedResource.with_annotations  # B13
+  model.content.ToolUseContent.new  # B14
+  model.content.ToolResultContent.new  # B15
+  model.content.ToolResultContent.error  # B16
+  model.content.ContentBlock.text  # B17
+  model.content.ContentBlock.image  # B18
+  model.content.ContentBlock.audio  # B19
+  model.content.ContentBlock.resource  # B20
+  model.content.ContentBlock.embedded_text  # B21 (patch 12)
+  model.content.ContentBlock.resource_link  # B22
+  model.content.ContentBlock.as_text  # B23
+  model.content.ContentBlock.as_image  # B24
+  model.content.ContentBlock.as_resource  # B25
+  model.content.ContentBlock.as_resource_link  # B26
+  model.content.ContentBlock.as_audio  # B27
+  model.content.ContentBlock.Insts.RmcpModelContentIntoContents.into_contents  # B28
+  alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents  # B29
+  Tuple.Insts.RmcpModelContentIntoContents.into_contents  # B30
 )
 
 
@@ -475,12 +509,14 @@ PATCH09_TARGETS=" model.meta.MetaObject.get_traceparent model.meta.MetaObject.se
 PATCH10_TARGETS=" model.task.DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from "
 # Likewise the tool.rs target of translation patch 11 (L18; L01-L17 are ORIGINAL).
 PATCH11_TARGETS=" model.tool.Tool.schema_as_json_value "
+# Likewise the content.rs target of translation patch 12 (B21; the other B targets are ORIGINAL).
+PATCH12_TARGETS=" model.content.ContentBlock.embedded_text "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -512,9 +548,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -961,7 +997,10 @@ set -e
 #    `module::Type::method` pattern of start_from is such a pattern and no other is (TR16); an
 #    impl pattern `{impl Trait for Type}::method` (Charon's form for a trait-impl method: first
 #    element, no trait arguments) names exactly one local function, compared with the name's
-#    elements from its `{impl ..}` element on, trait arguments dropped (implpath; QD2).
+#    elements from its `{impl ..}` element on, trait arguments dropped (implpath; QD2); an impl
+#    pattern `{impl Trait for _}::method` is allowed only when listed in IMPL_MULTI, and names
+#    exactly the local functions listed there (implglob: implpath with the type replaced by `_`;
+#    B30, the impl for `()`, which no Charon pattern can name otherwise).
 python3 -I - "$OUT/translation.json" "$meta" <<'PY' || die "Charon settings check on the translation failed"
 import json, sys
 meta = json.loads(sys.argv[2])
@@ -1049,19 +1088,45 @@ def implpath(name):
     return name
 def is_impl_first(pat):
     return elems(pat)[0].startswith("{impl ")
+def implglob(name):
+    # implpath with the implementing type replaced by `_`: the form of an IMPL_MULTI pattern
+    # `{impl Trait for _}::method` (Charon's name patterns cannot write the unit type `()`, and
+    # the `_` glob of Charon matches no `{impl ..}` element; B30). implpath has dropped the
+    # trait's generic arguments, so the first ` for ` of its first element is the one that
+    # separates the trait from the type. Identity when the name has no `{impl ..}` element.
+    e = elems(implpath(name))
+    if not (e[0].startswith("{impl ") and " for " in e[0]):
+        return name
+    return "::".join([e[0][:e[0].index(" for ")] + " for _}"] + e[1:])
+# Impl patterns `{impl Trait for _}::method` that are meant to reach the method of several impls of
+# the trait, each listed (as TYPE_MULTI; decision BD2): B30, the impl of IntoContents for `()`, has
+# no other Charon pattern; the impls for ContentBlock (B28) and String (B29) have their own entries
+# too.
+IMPL_MULTI = {
+    "{impl rmcp::model::content::IntoContents for _}::into_contents": [
+        "rmcp::model::content::{impl rmcp::model::content::IntoContents for ()}::into_contents",
+        "rmcp::model::content::{impl rmcp::model::content::IntoContents for alloc::string::String}::into_contents",
+        "rmcp::model::content::{impl rmcp::model::content::IntoContents for rmcp::model::content::ContentBlock}::into_contents"],
+}
 for pat in meta["start_from"]:
     if not any(matches(pat, d["rust_name"]) or matches(pat, canon(d["rust_name"]))
                or matches(pat, typepath(d["rust_name"])) or matches(pat, implpath(d["rust_name"]))
+               or (pat in IMPL_MULTI and matches(pat, implglob(d["rust_name"])))
                for _, d in items):
         errs.append(f"start_from {pat!r} matches no translated item")
 # An impl pattern (`{impl Trait for Type}::method`, QD2) must name exactly one local function: two
 # impls of the same trait for the same type with different trait arguments, or a function of
-# another crate only, fail.
+# another crate only, fail. An IMPL_MULTI pattern must name exactly its listed local functions.
 for pat in meta["start_from"]:
     if is_impl_first(pat):
+        key = implglob if pat in IMPL_MULTI else implpath
         hits = sorted({d["rust_name"] for d in tr.get("functions", [])
-                       if d.get("is_local") and elems(implpath(d["rust_name"])) == elems(pat)})
-        if len(hits) != 1:
+                       if d.get("is_local") and elems(key(d["rust_name"])) == elems(pat)})
+        if pat in IMPL_MULTI:
+            if hits != sorted(IMPL_MULTI[pat]):
+                errs.append(f"start_from {pat!r} (impl pattern) matches {hits}, "
+                            f"expected {sorted(IMPL_MULTI[pat])}")
+        elif len(hits) != 1:
             errs.append(f"start_from {pat!r} (impl pattern) matches {len(hits)} local "
                         f"functions, expected exactly one: {hits}")
 # `Type::method` start points (review finding TR9): a pattern that reaches items only through
@@ -1083,7 +1148,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (150 for the full set, 117 for the phase2 set).
+# this form. The count is logged (177 for the full set, 143 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()

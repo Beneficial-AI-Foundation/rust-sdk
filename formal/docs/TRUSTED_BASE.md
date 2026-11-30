@@ -20,20 +20,26 @@ around, its boundary tests, when it can be retired and what it changes, is the
 changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
-- `02-phase2-tests.patch` (test only, **H3**): 95 `#[cfg(test)]` boundary tests; no linkage
+- `02-phase2-tests.patch` (test only, **H3**): 102 `#[cfg(test)]` boundary tests; no linkage
   effect, the re-translation is byte-identical.
 - `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
   patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
   `06-auth-metadata.patch` (A04–A10, the `check_*` helpers and the private `IssuerError`),
   `07-mcp-headers.patch` (G01–G04), `08-elicitation-schema.patch` (10 of X01–X75; decision
   XD1), `09-meta.patch` (24 of Y01–Y27; decision YD2), `10-task.patch` (Q09; decision QD2),
-  `11-tool.patch` (L18; decision LD1): Aeneas workarounds, mostly a private opaque module `prim`
-  holding the original expressions.
+  `11-tool.patch` (L18; decision LD1), `12-content.patch` (B21; decision BD1): Aeneas workarounds,
+  mostly a private opaque module `prim` holding the original expressions.
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–11 add and change no test; patch 02 holds the boundary tests of patches 06,
-07, 08, 09, 10 and 11, and of the `resource.rs` builders and their model (decision UD1), which need
-no translation patch. Each patch is tested, not proved, to preserve behaviour.
+unchanged. Patches 03–12 add and change no test; patch 02 holds the boundary tests of patches 06,
+07, 08, 09, 10, 11 and 12, and of the `resource.rs` builders and their model (decision UD1), which
+need no translation patch. Each patch is tested, not proved, to preserve behaviour. The start point
+of B30 (the `IntoContents` impl for `()`, which Charon cannot name) is the impl glob
+`{impl rmcp::model::content::IntoContents for _}::into_contents`, which
+`scripts/aeneas-translate.sh` accepts only through its `IMPL_MULTI` list, naming exactly B28–B30
+(a script setting, not a patch; decision BD2; [`TOOLCHAIN.md`, "Translated
+configuration"](TOOLCHAIN.md#translated-configuration), and its 6 controls under "The linkage
+check").
 
 **Charon settings** (`[package.metadata.charon]` of `crates/rmcp/Cargo.toml`). Opaque (signature
 kept, contract given by a model): `rmcp::model::request_state_wire::prim` (HMAC and base64 `Engine`
@@ -83,6 +89,7 @@ cannot compute is one of 31 `opaque` constants, which add no axiom:
 | Patch 10 | the 3 `task::prim` messages (exact literals), `Option::ok_or_else` (exact, the closure called only on `None`), `Cow<str> == &str` (byte equality); abstract type `mrtr::InputRequest` (stored and moved only) | `InputRequestCarrier : NonemptyType` |
 | Patch 11 | `tool::prim::object_value` (the constructor `Value::Object`), `<Arc<T> as AsRef<T>>::as_ref` (the shared value), `Clone for serde_json::Map<String, Value>` (the same entries); all exact (decision LD2) | none |
 | No patch (`resource.rs`, UD1) | `<String as From<&str>>::from` (for `"text/plain".into()` in U16, through the Aeneas library's blanket `Into`): exact, the same function as the `str::to_owned` model | none |
+| Patch 12 (`content.rs`, BD2) | `String::new` (the blob branch of B11 `EmbeddedResource::get_text`): exact, `ok ""` (B21 reaches only the existing `str::to_owned` model after hunk C1) | none |
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
@@ -159,6 +166,13 @@ may promise a result where Rust panics or behaves otherwise.
   U19 `ResourceContents::with_meta` (lines 221–222) when the previous `_meta` is replaced, as for
   L16 above. No other resource target drops a `Value` on its success path
   (`trusted/evidence/README.md`, "Resource builder externals").
+- **`content.rs` model** (patch 12, decision BD2): a stack overflow on a deeply nested `Value` is
+  not modelled. Dropping a deeply nested `Value` recurses, on the success path, in B02
+  `TextContent::with_meta` (`content.rs` lines 46–49), B05 `ImageContent::with_meta` (lines
+  85–88), B08 `AudioContent::with_meta` (lines 124–127) and B12 `EmbeddedResource::with_meta`
+  (lines 167–170) when the previous `_meta` is replaced, as for U07, U14, U19 above. No other
+  content target drops a `Value` on its success path (`trusted/evidence/README.md`, "Content block
+  externals").
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -404,11 +418,11 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–11** (02 is test only and changes no translation): small
+> - **Translation patches 01 and 03–12** (02 is test only and changes no translation): small
 >   rewrites on `7caec76`, each reviewed and signed off; their equivalence with the unpatched code
 >   is tested, not proved (patch 01: regression tests and about 2.9M differential `open` calls; the
->   others: the existing tests, the patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2,
->   UD1), differential tests and, for patch 09, the translated-configuration probe (YD6)). Patch 04
+>   others: the existing tests, the patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2, UD1,
+>   BD2), differential tests and, for patch 09, the translated-configuration probe (YD6)). Patch 04
 >   adds one behavioural difference that the statements take as a premise (NFKC fits, above). Per
 >   patch: the targets, the sign-off, what it changes, the tests that back it and its linkage are in
 >   the [patch registry](../trusted/patches/README.md#registry) and ["What each patch
@@ -430,25 +444,25 @@ summary).
 >   `ClientCapabilities` (de)serializers as opaque outcomes whose round trips enter statements only
 >   as premises; for `task.rs` the three `prim` messages, `Option::ok_or_else`, `Cow<str> == &str`
 >   and the abstract `InputRequest`; for `tool.rs` the `prim` constructor `object_value`,
->   `Arc::as_ref` and `Clone` of `serde_json::Map`; for `resource.rs` `From<&str> for String`):
->   definitions, structures and 31 `opaque` constants (patch 04 adds SHA-256, NFKC and the Unicode
->   General_Category, whose laws enter statements only as premises; patches 05 and 06 the abstract
->   `url::Url` and its accessors, the DNS lookup, the proxy settings and the issuer-URL rewrite;
->   patch 10 the carrier `InputRequestCarrier`; list in "External models" above), no trusted axiom
->   (`axioms.lock` is empty). They do not appear in `#print axioms`; their fidelity rests on review
->   and their cited sources. Stated exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module
->   docstring, "Memory" and "Size convention"): the models make no claim about inputs of `2^61`
->   bytes or more, which cannot exist on `x86_64` (address space at most `2^57` bytes); in
->   particular HMAC's bit-length counter overflow (a message of at least `2^61 − 64` bytes or a key
->   of at least `2^61` bytes, equally impossible) and a `Vec` above `isize::MAX` bytes are not
->   modelled; allocation failure is not modelled. For such inputs a statement may promise a result
->   where Rust panics. The models also state representation choices that change no result of the
->   targets (`Arc` equality checks pointer equality first; `Ipv6Addr` as eight segments;
->   `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes; `HashMap::get` assumes `Hash`/`Eq`
->   agree; the clock is opaque; for `serde_json` (patches 09–11 and `resource.rs`): stack overflow
->   on deeply nested values, `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`,
->   `Map::get` a first-match lookup): complete list in ["Stated exceptions of the external
->   models"](#stated-exceptions-of-the-external-models).
+>   `Arc::as_ref` and `Clone` of `serde_json::Map`; for `resource.rs` `From<&str> for String`; for
+>   `content.rs` `String::new`): definitions, structures and 31 `opaque` constants (patch 04 adds
+>   SHA-256, NFKC and the Unicode General_Category, whose laws enter statements only as premises;
+>   patches 05 and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings
+>   and the issuer-URL rewrite; patch 10 the carrier `InputRequestCarrier`; list in "External
+>   models" above), no trusted axiom (`axioms.lock` is empty). They do not appear in
+>   `#print axioms`; their fidelity rests on review and their cited sources. Stated exceptions
+>   (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size convention"): the
+>   models make no claim about inputs of `2^61` bytes or more, which cannot exist on `x86_64`
+>   (address space at most `2^57` bytes); in particular HMAC's bit-length counter overflow (a
+>   message of at least `2^61 − 64` bytes or a key of at least `2^61` bytes, equally impossible) and
+>   a `Vec` above `isize::MAX` bytes are not modelled; allocation failure is not modelled. For such
+>   inputs a statement may promise a result where Rust panics. The models also state representation
+>   choices that change no result of the targets (`Arc` equality checks pointer equality first;
+>   `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes;
+>   `HashMap::get` assumes `Hash`/`Eq` agree; the clock is opaque; for `serde_json` (patches 09–11,
+>   `resource.rs` and `content.rs`): stack overflow on deeply nested values, `to_value` of
+>   `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup): complete
+>   list in ["Stated exceptions of the external models"](#stated-exceptions-of-the-external-models).
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; ["Review rules"](#review-rules)
 >   above): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,
 >   `open_with`, `open_json`, `open_json_with`, `seal` and `seal_with` pure in the model. Only

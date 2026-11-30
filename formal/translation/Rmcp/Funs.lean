@@ -382,6 +382,367 @@ def zeroize.Zeroizing.Insts.CoreCloneClone {Z : Type _} (ZeroizeInst :
     corecloneCloneInst
 }
 
+/-- [rmcp::model::content::{rmcp::model::content::TextContent}::new]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 38:4-44:5
+    Visibility: public -/
+def model.content.TextContent.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (text : T0) :
+  Result model.content.TextContent
+  := do
+  let s ← coreconvertIntoT0StringInst.into text
+  ok { text := s, «meta» := none, annotations := none }
+
+/-- [rmcp::model::content::{rmcp::model::content::TextContent}::with_meta]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 46:4-49:5
+    Visibility: public -/
+def model.content.TextContent.with_meta
+  (self : model.content.TextContent) («meta» : model.meta.MetaObject) :
+  Result model.content.TextContent
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::content::{rmcp::model::content::TextContent}::with_annotations]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 51:4-54:5
+    Visibility: public -/
+def model.content.TextContent.with_annotations
+  (self : model.content.TextContent)
+  (annotations : model.annotated.Annotations) :
+  Result model.content.TextContent
+  := do
+  ok { self with annotations := (some annotations) }
+
+/-- [rmcp::model::content::{rmcp::model::content::ImageContent}::new]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 76:4-83:5
+    Visibility: public -/
+def model.content.ImageContent.new
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (data : T0) (mime_type : T1) :
+  Result model.content.ImageContent
+  := do
+  let s ← coreconvertIntoT0StringInst.into data
+  let s1 ← coreconvertIntoT1StringInst.into mime_type
+  ok { data := s, mime_type := s1, «meta» := none, annotations := none }
+
+/-- [rmcp::model::content::{rmcp::model::content::ImageContent}::with_meta]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 85:4-88:5
+    Visibility: public -/
+def model.content.ImageContent.with_meta
+  (self : model.content.ImageContent) («meta» : model.meta.MetaObject) :
+  Result model.content.ImageContent
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::content::{rmcp::model::content::ImageContent}::with_annotations]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 90:4-93:5
+    Visibility: public -/
+def model.content.ImageContent.with_annotations
+  (self : model.content.ImageContent)
+  (annotations : model.annotated.Annotations) :
+  Result model.content.ImageContent
+  := do
+  ok { self with annotations := (some annotations) }
+
+/-- [rmcp::model::content::{rmcp::model::content::AudioContent}::new]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 115:4-122:5
+    Visibility: public -/
+def model.content.AudioContent.new
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (data : T0) (mime_type : T1) :
+  Result model.content.AudioContent
+  := do
+  let s ← coreconvertIntoT0StringInst.into data
+  let s1 ← coreconvertIntoT1StringInst.into mime_type
+  ok { data := s, mime_type := s1, «meta» := none, annotations := none }
+
+/-- [rmcp::model::content::{rmcp::model::content::AudioContent}::with_meta]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 124:4-127:5
+    Visibility: public -/
+def model.content.AudioContent.with_meta
+  (self : model.content.AudioContent) («meta» : model.meta.MetaObject) :
+  Result model.content.AudioContent
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::content::{rmcp::model::content::AudioContent}::with_annotations]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 129:4-132:5
+    Visibility: public -/
+def model.content.AudioContent.with_annotations
+  (self : model.content.AudioContent)
+  (annotations : model.annotated.Annotations) :
+  Result model.content.AudioContent
+  := do
+  ok { self with annotations := (some annotations) }
+
+/-- [rmcp::model::content::{rmcp::model::content::EmbeddedResource}::new]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 152:4-158:5
+    Visibility: public -/
+def model.content.EmbeddedResource.new
+  (resource : model.resource.ResourceContents) :
+  Result model.content.EmbeddedResource
+  := do
+  ok { resource, «meta» := none, annotations := none }
+
+/-- [rmcp::model::content::{rmcp::model::content::EmbeddedResource}::get_text]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 160:4-165:5
+    Visibility: public -/
+def model.content.EmbeddedResource.get_text
+  (self : model.content.EmbeddedResource) : Result String := do
+  match self.resource with
+  | model.resource.ResourceContents.TextResourceContents _ _ text _ =>
+    alloc.string.String.Insts.CoreCloneClone.clone text
+  | model.resource.ResourceContents.BlobResourceContents _ _ _ _ =>
+    alloc.string.String.new
+
+/-- [rmcp::model::content::{rmcp::model::content::EmbeddedResource}::with_meta]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 167:4-170:5
+    Visibility: public -/
+def model.content.EmbeddedResource.with_meta
+  (self : model.content.EmbeddedResource) («meta» : model.meta.MetaObject) :
+  Result model.content.EmbeddedResource
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::content::{rmcp::model::content::EmbeddedResource}::with_annotations]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 172:4-175:5
+    Visibility: public -/
+def model.content.EmbeddedResource.with_annotations
+  (self : model.content.EmbeddedResource)
+  (annotations : model.annotated.Annotations) :
+  Result model.content.EmbeddedResource
+  := do
+  ok { self with annotations := (some annotations) }
+
+/-- [rmcp::model::content::{rmcp::model::content::ToolUseContent}::new]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 216:4-223:5
+    Visibility: public -/
+def model.content.ToolUseContent.new
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (id : T0) («name» : T1)
+  (input : serde_json.map.Map String serde_json.value.Value) :
+  Result model.content.ToolUseContent
+  := do
+  let s ← coreconvertIntoT0StringInst.into id
+  let s1 ← coreconvertIntoT1StringInst.into «name»
+  ok { id := s, «name» := s1, input, «meta» := none }
+
+/-- [rmcp::model::content::{rmcp::model::content::ToolResultContent}::new]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 227:4-235:5
+    Visibility: public -/
+def model.content.ToolResultContent.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (tool_use_id : T0) (content : alloc.vec.Vec model.content.ContentBlock) :
+  Result model.content.ToolResultContent
+  := do
+  let s ← coreconvertIntoT0StringInst.into tool_use_id
+  ok
+    {
+      «meta» := none,
+      tool_use_id := s,
+      content,
+      structured_content := none,
+      is_error := none
+    }
+
+/-- [rmcp::model::content::{rmcp::model::content::ToolResultContent}::error]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 237:4-245:5
+    Visibility: public -/
+def model.content.ToolResultContent.error
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (tool_use_id : T0) (content : alloc.vec.Vec model.content.ContentBlock) :
+  Result model.content.ToolResultContent
+  := do
+  let s ← coreconvertIntoT0StringInst.into tool_use_id
+  ok
+    {
+      «meta» := none,
+      tool_use_id := s,
+      content,
+      structured_content := none,
+      is_error := (some true)
+    }
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::text]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 280:4-282:5
+    Visibility: public -/
+def model.content.ContentBlock.text
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (text : T0) :
+  Result model.content.ContentBlock
+  := do
+  let tc ← model.content.TextContent.new coreconvertIntoT0StringInst text
+  ok (model.content.ContentBlock.Text tc)
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::image]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 284:4-286:5
+    Visibility: public -/
+def model.content.ContentBlock.image
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (data : T0) (mime_type : T1) :
+  Result model.content.ContentBlock
+  := do
+  let ic ←
+    model.content.ImageContent.new coreconvertIntoT0StringInst
+      coreconvertIntoT1StringInst data mime_type
+  ok (model.content.ContentBlock.Image ic)
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::audio]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 288:4-290:5
+    Visibility: public -/
+def model.content.ContentBlock.audio
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (data : T0) (mime_type : T1) :
+  Result model.content.ContentBlock
+  := do
+  let ac ←
+    model.content.AudioContent.new coreconvertIntoT0StringInst
+      coreconvertIntoT1StringInst data mime_type
+  ok (model.content.ContentBlock.Audio ac)
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::resource]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 292:4-294:5
+    Visibility: public -/
+def model.content.ContentBlock.resource
+  (resource : model.resource.ResourceContents) :
+  Result model.content.ContentBlock
+  := do
+  let er ← model.content.EmbeddedResource.new resource
+  ok (model.content.ContentBlock.Resource er)
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::embedded_text]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 296:4-305:5
+    Visibility: public -/
+def model.content.ContentBlock.embedded_text
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (uri : T0) (content : T1) :
+  Result model.content.ContentBlock
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri
+  let s1 ← Str.Insts.AllocBorrowToOwnedString.to_owned (toStr "text/plain")
+  let s2 ← coreconvertIntoT1StringInst.into content
+  let er ←
+    model.content.EmbeddedResource.new
+      (model.resource.ResourceContents.TextResourceContents s (some s1) s2
+      none)
+  ok (model.content.ContentBlock.Resource er)
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::resource_link]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 307:4-309:5
+    Visibility: public -/
+def model.content.ContentBlock.resource_link
+  (resource : model.resource.Resource) :
+  Result model.content.ContentBlock
+  := do
+  ok (model.content.ContentBlock.ResourceLink resource)
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::as_text]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 311:4-316:5
+    Visibility: public -/
+def model.content.ContentBlock.as_text
+  (self : model.content.ContentBlock) :
+  Result (Option model.content.TextContent)
+  := do
+  match self with
+  | model.content.ContentBlock.Text text => ok (some text)
+  | model.content.ContentBlock.Image _ => ok none
+  | model.content.ContentBlock.Audio _ => ok none
+  | model.content.ContentBlock.Resource _ => ok none
+  | model.content.ContentBlock.ResourceLink _ => ok none
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::as_image]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 318:4-323:5
+    Visibility: public -/
+def model.content.ContentBlock.as_image
+  (self : model.content.ContentBlock) :
+  Result (Option model.content.ImageContent)
+  := do
+  match self with
+  | model.content.ContentBlock.Text _ => ok none
+  | model.content.ContentBlock.Image image => ok (some image)
+  | model.content.ContentBlock.Audio _ => ok none
+  | model.content.ContentBlock.Resource _ => ok none
+  | model.content.ContentBlock.ResourceLink _ => ok none
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::as_resource]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 325:4-330:5
+    Visibility: public -/
+def model.content.ContentBlock.as_resource
+  (self : model.content.ContentBlock) :
+  Result (Option model.content.EmbeddedResource)
+  := do
+  match self with
+  | model.content.ContentBlock.Text _ => ok none
+  | model.content.ContentBlock.Image _ => ok none
+  | model.content.ContentBlock.Audio _ => ok none
+  | model.content.ContentBlock.Resource resource => ok (some resource)
+  | model.content.ContentBlock.ResourceLink _ => ok none
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::as_resource_link]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 332:4-337:5
+    Visibility: public -/
+def model.content.ContentBlock.as_resource_link
+  (self : model.content.ContentBlock) :
+  Result (Option model.resource.Resource)
+  := do
+  match self with
+  | model.content.ContentBlock.Text _ => ok none
+  | model.content.ContentBlock.Image _ => ok none
+  | model.content.ContentBlock.Audio _ => ok none
+  | model.content.ContentBlock.Resource _ => ok none
+  | model.content.ContentBlock.ResourceLink link => ok (some link)
+
+/-- [rmcp::model::content::{rmcp::model::content::ContentBlock}::as_audio]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 339:4-344:5
+    Visibility: public -/
+def model.content.ContentBlock.as_audio
+  (self : model.content.ContentBlock) :
+  Result (Option model.content.AudioContent)
+  := do
+  match self with
+  | model.content.ContentBlock.Text _ => ok none
+  | model.content.ContentBlock.Image _ => ok none
+  | model.content.ContentBlock.Audio audio => ok (some audio)
+  | model.content.ContentBlock.Resource _ => ok none
+  | model.content.ContentBlock.ResourceLink _ => ok none
+
+/-- [rmcp::model::content::{impl rmcp::model::content::IntoContents for rmcp::model::content::ContentBlock}::into_contents]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 364:4-366:5
+    Visibility: public -/
+def model.content.ContentBlock.Insts.RmcpModelContentIntoContents.into_contents
+  (self : model.content.ContentBlock) :
+  Result (alloc.vec.Vec model.content.ContentBlock)
+  := do
+  let y ←
+    lift (Std.Array.to_slice (Array.make 1#usize [ self ] : Array
+      model.content.ContentBlock 1#usize))
+  ok (alloc.slice.Slice.into_vec y)
+
+/-- [rmcp::model::content::{impl rmcp::model::content::IntoContents for alloc::string::String}::into_contents]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 370:4-372:5
+    Visibility: public -/
+def alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents
+  (self : String) : Result (alloc.vec.Vec model.content.ContentBlock) := do
+  let cb ←
+    model.content.ContentBlock.text (core.convert.IntoFrom
+      (core.convert.FromSame String)) self
+  let y ←
+    lift (Std.Array.to_slice (Array.make 1#usize [ cb ] : Array
+      model.content.ContentBlock 1#usize))
+  ok (alloc.slice.Slice.into_vec y)
+
+/-- [rmcp::model::content::{impl rmcp::model::content::IntoContents for ()}::into_contents]:
+    Source: 'crates/rmcp/src/model/content.rs', lines 376:4-378:5
+    Visibility: public -/
+def Tuple.Insts.RmcpModelContentIntoContents.into_contents
+  (_ : Unit) : Result (alloc.vec.Vec model.content.ContentBlock) := do
+  ok (alloc.vec.Vec.new model.content.ContentBlock)
+
 /-- [rmcp::model::elicitation_schema::{impl core::default::Default for rmcp::model::elicitation_schema::StringSchema}::default]:
     Source: 'crates/rmcp/src/model/elicitation_schema.rs', lines 127:4-137:5
     Visibility: public -/

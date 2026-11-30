@@ -307,6 +307,43 @@ start_from = [
   "rmcp::model::resource::ResourceContents::blob",  # U17
   "rmcp::model::resource::ResourceContents::with_mime_type",  # U18
   "rmcp::model::resource::ResourceContents::with_meta",  # U19
+  # The content blocks of content.rs (B01-B30 in Rust source order; human decisions BD1,
+  # BD2, 2026-11-30). All ORIGINAL except B21, which needs formal/trusted/patches/12-content.patch.
+  # B28-B30 are the three `IntoContents::into_contents` impls; the impl for `()` (B30) has no
+  # Charon name pattern of its own (the parser rejects `()`), so it is reached by
+  # `{impl ... for _}`, which scripts/aeneas-translate.sh accepts only through IMPL_MULTI (exactly
+  # B28-B30). ContentBlock::json (generic serde, ErrorData), JsonContent and the derived impls
+  # are not targets.
+  "rmcp::model::content::TextContent::new",  # B01
+  "rmcp::model::content::TextContent::with_meta",  # B02
+  "rmcp::model::content::TextContent::with_annotations",  # B03
+  "rmcp::model::content::ImageContent::new",  # B04
+  "rmcp::model::content::ImageContent::with_meta",  # B05
+  "rmcp::model::content::ImageContent::with_annotations",  # B06
+  "rmcp::model::content::AudioContent::new",  # B07
+  "rmcp::model::content::AudioContent::with_meta",  # B08
+  "rmcp::model::content::AudioContent::with_annotations",  # B09
+  "rmcp::model::content::EmbeddedResource::new",  # B10
+  "rmcp::model::content::EmbeddedResource::get_text",  # B11
+  "rmcp::model::content::EmbeddedResource::with_meta",  # B12
+  "rmcp::model::content::EmbeddedResource::with_annotations",  # B13
+  "rmcp::model::content::ToolUseContent::new",  # B14
+  "rmcp::model::content::ToolResultContent::new",  # B15
+  "rmcp::model::content::ToolResultContent::error",  # B16
+  "rmcp::model::content::ContentBlock::text",  # B17
+  "rmcp::model::content::ContentBlock::image",  # B18
+  "rmcp::model::content::ContentBlock::audio",  # B19
+  "rmcp::model::content::ContentBlock::resource",  # B20
+  "rmcp::model::content::ContentBlock::embedded_text",  # B21 (patch 12)
+  "rmcp::model::content::ContentBlock::resource_link",  # B22
+  "rmcp::model::content::ContentBlock::as_text",  # B23
+  "rmcp::model::content::ContentBlock::as_image",  # B24
+  "rmcp::model::content::ContentBlock::as_resource",  # B25
+  "rmcp::model::content::ContentBlock::as_resource_link",  # B26
+  "rmcp::model::content::ContentBlock::as_audio",  # B27
+  "{impl rmcp::model::content::IntoContents for rmcp::model::content::ContentBlock}::into_contents",  # B28
+  "{impl rmcp::model::content::IntoContents for alloc::string::String}::into_contents",  # B29
+  "{impl rmcp::model::content::IntoContents for _}::into_contents",  # B30 (IMPL_MULTI: B28-B30)
 ]
 hide_marker_traits = true
 exclude = [

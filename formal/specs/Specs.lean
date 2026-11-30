@@ -13,6 +13,7 @@ public import Specs.Model.ElicitationSchema
 public import Specs.Model.Meta
 public import Specs.Model.Tool
 public import Specs.Model.Resource
+public import Specs.Model.Content
 
 @[expose] public section
 
@@ -39,10 +40,15 @@ QS1), and `Specs.Model.Tool` (the tool model of `tool.rs`, L01–L18, all top-le
 companions of L03, L10, L11, L12 and the compositions: 34 statements; signed off and proved
 2026-11-30, decision LS1), and `Specs.Model.Resource` (the resource model of `resource.rs`, U01–U19,
 all top-level, with the failure companions of U01–U04, U09–U12, U16–U18 and the compositions: 36
-statements; signed off and proved 2026-11-30, decision US1). Statements about intermediate public
-functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16,
-X22, X25, X30, X46, X47, X48, X74, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13), the trait impls of the
-private `DetailedTaskWire` (Q08, Q09), the consequences of the `Defs.Skill` and
-`Defs.ElicitationSchema` models, private, crate-internal and patch-only functions and the laws of
-the external models are in `formal/proofs/Proofs/Internal/`, imported from `Proofs`.
+statements; signed off and proved 2026-11-30, decision US1), and `Specs.Model.Content` (the content
+model of `content.rs`, the 25 top-level targets among B01–B30, with the failure companions of B14,
+B15, B16, B18, B19, B21 and the compositions `as_text_image` and `embedded_text_eq_resource_text`:
+37 statements; signed off and proved 2026-11-30, decision BS1; the 12 statements about the
+intermediate B01, B04, B07, B10, B17 are in `Proofs.Internal.Model.Content`). Statements about
+intermediate public functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15,
+X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, B01,
+B04, B07, B10, B17), the trait impls of the private `DetailedTaskWire` (Q08, Q09), the consequences
+of the `Defs.Skill` and `Defs.ElicitationSchema` models, private, crate-internal and patch-only
+functions and the laws of the external models are in `formal/proofs/Proofs/Internal/`, imported from
+`Proofs`.
 -/

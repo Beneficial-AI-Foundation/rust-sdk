@@ -11,12 +11,15 @@ boundary cases of the task.rs targets Q01-Q16 and of the path that 10-task.patch
 decision QD2, 2026-11-29), and boundary cases of the tool.rs targets L01-L18 and of the path
 that 11-tool.patch rewrites (human decision LD1, 2026-11-30), and
 boundary cases of the resource.rs targets U01-U19 (all ORIGINAL, no translation patch) with the
-Rust evidence of their external model (human decision UD1, 2026-11-30)
+Rust evidence of their external model (human decision UD1, 2026-11-30), and boundary cases of the
+content.rs targets B01-B30 and of the path that 12-content.patch rewrites, with the Rust evidence
+of their external model (human decisions BD1 and BD2, 2026-11-30)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
-patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/elicitation_schema.rs,
+patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/content.rs,
+crates/rmcp/src/model/elicitation_schema.rs,
 crates/rmcp/src/model/meta.rs,
 crates/rmcp/src/model/request_state.rs, crates/rmcp/src/model/resource.rs,
 crates/rmcp/src/model/task.rs, crates/rmcp/src/model/tool.rs,
@@ -50,7 +53,11 @@ to this tool.rs hunk requires regenerating patch 11; tool.rs is
 blob 01bba9d after this patch (patches 01-10) and 689e72b after patch 11. No translation
 patch touches resource.rs (upstream blob 9c27dce); this patch appends a new #[cfg(test)] mod
 resource_boundary_tests after its upstream mod tests, at the end of the file; resource.rs is
-blob c7db625 after this patch.
+blob c7db625 after this patch. content.rs (upstream blob 11b2f0e) is touched by no other patch
+but 12-content.patch; this patch appends a new #[cfg(test)] mod content_boundary_tests after its
+upstream mod tests, at the end of the file; content.rs is blob 42ec586 after this patch (patches
+01-11) and 0c920ba after patch 12, whose one hunk (lines 297-303) lies before this hunk, so it
+applies at its recorded lines with or without this hunk.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -59,7 +66,9 @@ model/request_state.rs (mod tests, after patch 01's tests), model/task.rs, async
 (mod tests), and in a new
 #[cfg(test)] mod phase2_boundary_tests at the end of tower.rs and a new #[cfg(test)] mod
 tool_boundary_tests at the end of model/tool.rs and a new #[cfg(test)] mod
-resource_boundary_tests at the end of model/resource.rs, after its upstream mod tests (the added
+resource_boundary_tests at the end of model/resource.rs, after its upstream mod tests, and a new
+#[cfg(test)] mod content_boundary_tests at the end of model/content.rs, after its upstream mod
+tests (the added
 lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module body,
 comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -394,8 +403,8 @@ also clearing the status message.
 
 LD tests (3, tool.rs, in the new mod tool_boundary_tests at the end of the file, not
 feature-gated, with one helper l11_object): named l11_<subject>; they back 11-tool.patch
-(drafted 2026-11-30, following the QD2 precedent) and the targets L01-L18 (17 ORIGINAL, L18
-through patch 11), and they are the Rust evidence of the patch-11 external models
+(human decision LD1, 2026-11-30, following the QD2 precedent) and the targets L01-L18 (17
+ORIGINAL, L18 through patch 11), and they are the Rust evidence of the patch-11 external models
 (formal/trusted/evidence/README.md). Their expected values are computed from the upstream
 source at 7caec76 (tool.rs; serde_json 1.0.154 `Map` and `Value`), not from the Lean models.
 l11_annotations_builders (L01-L09: new equals the all-None value; from_raw stores its five
@@ -470,6 +479,72 @@ and the name, and ResourceTemplate::with_annotations also clearing the title eac
 u_resource_template_builders; Resource::with_icons also clearing meta, Resource::with_icons
 reversing the vector, and Resource::with_size dropping u64::MAX each fail u_resource_builders.
 
+BD tests (7, content.rs, in the new mod content_boundary_tests at the end of the file, after the
+upstream mod tests, not feature-gated, with eight helpers: b12_meta, b12_annotations,
+b12_old_annotations (every field set, last_modified included: the annotations of the "full"
+fixtures), b12_input (a JsonObject with a nested array and object, keys inserted out of order),
+b12_text_resource, b12_blob_resource (MIME type Some("application/octet-stream")), b12_link and
+b12_blocks (one block of each of the five variants)): named b12_<subject>; they back
+12-content.patch (hunk C1; human decision BD1, 2026-11-30; the tests: human decision BD2,
+2026-11-30) and the targets B01-B30 (B21 through patch 12, the others ORIGINAL), and they are the
+Rust evidence of the external model `String::new` (formal/trusted/evidence/README.md). The
+deprecated ToolUseContent and ToolResultContent (SEP-2577) are covered by the file's own
+#![expect(deprecated)]. Their expected values are computed from the upstream source at 7caec76
+(content.rs, resource.rs, annotated.rs; rust-src alloc/src/string.rs lines 450-452, 3013-3018,
+3160-3194 and 3350-3358 and alloc/src/str.rs lines 260-263 of nightly-2026-11-25), not from the
+Lean models.
+- b12_string_models (the model of `String::new`: equal to "", length 0, no bytes, equal to
+  `String::default()`; hunk C1: `to_owned` and `to_string` give the same `String` and bytes for
+  "", "text/plain" and a string with 2-, 3- and 4-byte UTF-8 sequences; "text/plain".to_owned()
+  is the 10-byte literal).
+- b12_flat_builders (B01-B09: TextContent::new, ImageContent::new and AudioContent::new with
+  `&str` and String arguments equal the whole expected value, arguments in order, `_meta` and
+  annotations None; TextContent::new stores " a " and "" as given (no trimming); with_meta and
+  with_annotations applied to the all-None value and to a value with every field set (old
+  annotations with every field set) change only their own field and replace the old value
+  whole).
+- b12_embedded_resource (B10-B13: new with a text and a blob resource; the setters likewise;
+  get_text is the text of a text resource, multi-byte, and leaves the block unchanged, "" for an
+  empty text, and the empty String for a blob, whose MIME type is set).
+- b12_tool_use_and_result (B14-B16: ToolUseContent::new with `&str` and String arguments, id and
+  name in order, the input map kept; ToolResultContent::new and error keep the id and the five
+  blocks in order, `_meta` and structured_content None, is_error None for new and Some(true) for
+  error; error also with no blocks).
+- b12_content_block_builders (B17-B22: text, image, audio, resource and resource_link build their
+  variant around the expected payload, text, audio and embedded_text also with String arguments;
+  embedded_text (hunk C1) is the Resource block of a text resource with the URI first, the content
+  second, MIME type Some("text/plain") as bytes, `_meta` None, inside a block with `_meta` and
+  annotations None, with `&str` and String arguments, and equals
+  ContentBlock::resource(ResourceContents::text(content, uri))).
+- b12_content_block_accessors (B23-B27: on one block of each variant, each accessor is Some
+  exactly for its own variant, with the expected payload, and returns a reference to the block's
+  own payload (pointer-equal, for as_text and as_resource_link)).
+- b12_into_contents (B28-B30: a block of each variant gives the one-element vector of that block;
+  a String, also "" and multi-byte, the one-element vector of its text block; () the empty
+  vector).
+They pass on the copy with patches 01-11 (upstream content.rs) and with patches 01-12; recorded
+run (2026-11-30), the cargo test command of the GD3 paragraph: 903 passed, 0 failed with patches
+01-12. Mutation check (2026-11-30, scratch copy with patches 01-12 and this patch, the same
+command filtered to model::content, 13 tests; each mutant alone): 28 mutants, each killed by a BD
+test (no upstream test kills any of them). Three of them survived the first version of the tests
+(review finding CT2): TextContent::with_annotations keeping the old last_modified when the new
+one is None and TextContent::new trimming the text (both now fail b12_flat_builders), and the
+blob branch of get_text returning the blob's MIME type (now fails b12_embedded_resource).
+TextContent::with_meta also clearing the annotations, ImageContent::with_meta and
+AudioContent::with_annotations ignoring their argument each fail b12_flat_builders alone, and
+TextContent::new setting default annotations and ImageContent::new swapping data and MIME type
+fail it with others; get_text returning a non-empty string for a blob or the URI for a text
+resource, and EmbeddedResource::with_annotations also clearing `_meta` each fail
+b12_embedded_resource, and EmbeddedResource::new setting a `_meta` fails it with
+b12_content_block_builders; ToolUseContent::new swapping id and name, ToolResultContent::new with
+is_error Some(false) or reversing the blocks, ToolResultContent::error with is_error None or a
+structured_content each fail b12_tool_use_and_result; ContentBlock::audio swapping its arguments,
+ContentBlock::resource setting a `_meta`, and embedded_text with MIME type None, with the literal
+"text/plai", with URI and content swapped or with a `_meta` each fail
+b12_content_block_builders; as_image and as_resource_link always None each fail
+b12_content_block_accessors; into_contents of a block duplicating it, of a String giving the
+empty vector and of () giving one text block each fail b12_into_contents.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -502,11 +577,17 @@ Patch 10 likewise replaces the three task.rs error literals by equivalent prim c
 decision QD2 adopts it with the same kind of Rust tests (the exact messages, the field selection
 and the wire round trip of TryFrom and From), which also back the external models of patch 10.
 Patch 11 likewise replaces the `Value::Object` constructor of tool.rs by an equivalent prim call
-(L1); it is drafted with the same kind of Rust tests (the exact value of schema_as_json_value
-and the field selection of every builder), which also back the external models of patch 11.
+(L1); decision LD1 adopts it with the same kind of Rust tests (the exact value of
+schema_as_json_value and the field selection of every builder), which also back the external
+models of patch 11.
 The resource.rs targets U01-U19 translate unmodified (no translation patch); the UD tests pin
 their field selection, which no upstream test of resource.rs checks beyond serialization, and
 back the external model `From<&str>` of `String` that U16 reaches.
+Patch 12 replaces the `to_string` of the MIME-type literal of content.rs by `to_owned` (C1);
+decision BD1 adopts it, and decision BD2 the same kind of Rust tests (the exact value of
+embedded_text and the field selection of every target, which no upstream test of content.rs
+checks beyond serialization), which also back the external model `String::new` that B11
+reaches.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -545,6 +626,10 @@ tool.rs): Funs.lean, Types.lean, the two External templates and translation.json
 byte-identical. The UD tests are a new module at the end of resource.rs, after its upstream mod
 tests; with all four of them the check was run on 2026-11-30 (scripts/aeneas-translate.sh on a
 scratch clone with patches 01-11, exit 0, against the same run without this patch's resource.rs
+hunk): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical. The BD tests are a new module at the end of content.rs, after its upstream mod
+tests; with all seven of them the check was run on 2026-11-30 (scripts/aeneas-translate.sh on a
+scratch clone with patches 01-12, exit 0, against the same run without this patch's content.rs
 hunk): Funs.lean, Types.lean, the two External templates and translation.json are
 byte-identical.
 
@@ -771,6 +856,450 @@ index 315f83c..f491161 100644
 +        assert_eq!(c.into_vec(), vec![10, 20]);
 +    }
  }
+diff --git a/crates/rmcp/src/model/content.rs b/crates/rmcp/src/model/content.rs
+index 11b2f0e..42ec586 100644
+--- a/crates/rmcp/src/model/content.rs
++++ b/crates/rmcp/src/model/content.rs
+@@ -462,3 +462,439 @@ mod tests {
+         assert_eq!(json["annotations"]["priority"], 0.8_f32);
+     }
+ }
++
++#[cfg(test)]
++mod content_boundary_tests {
++    // ---- Patch 02: boundary cases of the content.rs targets B01-B30 (B21 through translation
++    // patch 12, the others ORIGINAL) and the Rust evidence of the external model `String::new`
++    // (B11) and of hunk C1 of patch 12 (`str::to_owned` for `str::to_string`, B21). Expected
++    // values from the upstream source at 7caec76 (content.rs, resource.rs; rust-src
++    // alloc/src/string.rs and alloc/src/str.rs), not from the Lean models. ----
++
++    use serde_json::json;
++
++    use super::*;
++    use crate::model::{JsonObject, Role, resource::Resource};
++
++    fn b12_meta(key: &str) -> MetaObject {
++        let mut meta = MetaObject::new();
++        meta.0.insert(key.to_owned(), json!(1));
++        meta
++    }
++
++    fn b12_annotations() -> Annotations {
++        Annotations::default()
++            .with_audience(vec![Role::User])
++            .with_priority(0.5)
++    }
++
++    // The annotations of the "full" fixtures: every field set, so that a setter that merges the
++    // new annotations into the old ones (e.g. keeps an old `last_modified`) fails.
++    fn b12_old_annotations() -> Annotations {
++        Annotations {
++            audience: Some(vec![Role::Assistant]),
++            priority: Some(0.25),
++            last_modified: Some("2025-01-01T00:00:00+00:00".to_owned()),
++        }
++    }
++
++    fn b12_input() -> JsonObject {
++        let mut input = JsonObject::new();
++        input.insert("b".to_owned(), json!([1, "x"]));
++        input.insert("a".to_owned(), json!({"k": null}));
++        input
++    }
++
++    fn b12_text_resource() -> ResourceContents {
++        ResourceContents::TextResourceContents {
++            uri: "file:///a.txt".to_owned(),
++            mime_type: Some("text/markdown".to_owned()),
++            text: "h\u{e9}llo".to_owned(),
++            meta: Some(b12_meta("r")),
++        }
++    }
++
++    fn b12_blob_resource() -> ResourceContents {
++        ResourceContents::BlobResourceContents {
++            uri: "file:///b.bin".to_owned(),
++            mime_type: Some("application/octet-stream".to_owned()),
++            blob: "AAEC".to_owned(),
++            meta: None,
++        }
++    }
++
++    fn b12_link() -> Resource {
++        Resource::new("file:///c", "c").with_size(3)
++    }
++
++    // One block of each of the five variants, in declaration order.
++    fn b12_blocks() -> [ContentBlock; 5] {
++        [
++            ContentBlock::Text(TextContent::new("t")),
++            ContentBlock::Image(ImageContent::new("i", "image/png")),
++            ContentBlock::Audio(AudioContent::new("a", "audio/wav")),
++            ContentBlock::Resource(EmbeddedResource::new(b12_blob_resource())),
++            ContentBlock::ResourceLink(b12_link()),
++        ]
++    }
++
++    // The model of `String::new` (B11, the blob branch of get_text): the empty string, with no
++    // bytes; and the claim of hunk C1 of patch 12: `str::to_owned` and `str::to_string` give a
++    // `String` with the same bytes (`ToString` for `str` is specialised to `String::from`), for
++    // the empty string, the literal of B21 and multi-byte text.
++    #[test]
++    fn b12_string_models() {
++        let empty = String::new();
++        assert_eq!(empty, "");
++        assert_eq!(empty.len(), 0);
++        assert_eq!(empty.as_bytes(), b"");
++        assert_eq!(empty, String::default());
++        for s in ["", "text/plain", "h\u{e9}llo \u{2713} \u{1d11e}"] {
++            assert_eq!(s.to_owned(), s.to_string());
++            assert_eq!(s.to_owned().as_bytes(), s.as_bytes());
++        }
++        assert_eq!("text/plain".to_owned().as_bytes(), b"text/plain");
++    }
++
++    // B01-B09: `new` stores its arguments (in argument order) and leaves `_meta` and the
++    // annotations `None`; `with_meta` and `with_annotations` set exactly their own field, on the
++    // all-`None` value and on a value with every field set (replacing the old value).
++    #[test]
++    fn b12_flat_builders() {
++        let text = TextContent {
++            text: "hello".to_owned(),
++            meta: None,
++            annotations: None,
++        };
++        assert_eq!(TextContent::new("hello"), text);
++        assert_eq!(TextContent::new(String::from("hello")), text);
++        // The text is stored as given: no trimming or other normalisation.
++        assert_eq!(TextContent::new(" a ").text, " a ");
++        assert_eq!(TextContent::new("").text, "");
++        let text_full = TextContent {
++            meta: Some(b12_meta("old")),
++            annotations: Some(b12_old_annotations()),
++            ..text.clone()
++        };
++        for base in [text.clone(), text_full] {
++            assert_eq!(
++                base.clone().with_meta(b12_meta("m")),
++                TextContent {
++                    meta: Some(b12_meta("m")),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_annotations(b12_annotations()),
++                TextContent {
++                    annotations: Some(b12_annotations()),
++                    ..base.clone()
++                }
++            );
++        }
++
++        let image = ImageContent {
++            data: "iVBOR".to_owned(),
++            mime_type: "image/png".to_owned(),
++            meta: None,
++            annotations: None,
++        };
++        assert_eq!(ImageContent::new("iVBOR", "image/png"), image);
++        assert_eq!(
++            ImageContent::new(String::from("iVBOR"), String::from("image/png")),
++            image
++        );
++        let image_full = ImageContent {
++            meta: Some(b12_meta("old")),
++            annotations: Some(b12_old_annotations()),
++            ..image.clone()
++        };
++        for base in [image.clone(), image_full] {
++            assert_eq!(
++                base.clone().with_meta(b12_meta("m")),
++                ImageContent {
++                    meta: Some(b12_meta("m")),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_annotations(b12_annotations()),
++                ImageContent {
++                    annotations: Some(b12_annotations()),
++                    ..base.clone()
++                }
++            );
++        }
++
++        let audio = AudioContent {
++            data: "UklGR".to_owned(),
++            mime_type: "audio/wav".to_owned(),
++            meta: None,
++            annotations: None,
++        };
++        assert_eq!(AudioContent::new("UklGR", "audio/wav"), audio);
++        assert_eq!(
++            AudioContent::new(String::from("UklGR"), String::from("audio/wav")),
++            audio
++        );
++        let audio_full = AudioContent {
++            meta: Some(b12_meta("old")),
++            annotations: Some(b12_old_annotations()),
++            ..audio.clone()
++        };
++        for base in [audio.clone(), audio_full] {
++            assert_eq!(
++                base.clone().with_meta(b12_meta("m")),
++                AudioContent {
++                    meta: Some(b12_meta("m")),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_annotations(b12_annotations()),
++                AudioContent {
++                    annotations: Some(b12_annotations()),
++                    ..base.clone()
++                }
++            );
++        }
++    }
++
++    // B10-B13: `new` stores the resource with `_meta` and annotations `None`; `get_text` is the
++    // text of a text resource (a copy; the block is unchanged) and the empty string for a blob;
++    // the setters set exactly their own field.
++    #[test]
++    fn b12_embedded_resource() {
++        for resource in [b12_text_resource(), b12_blob_resource()] {
++            let embedded = EmbeddedResource {
++                resource: resource.clone(),
++                meta: None,
++                annotations: None,
++            };
++            assert_eq!(EmbeddedResource::new(resource), embedded);
++            let full = EmbeddedResource {
++                meta: Some(b12_meta("old")),
++                annotations: Some(b12_old_annotations()),
++                ..embedded.clone()
++            };
++            for base in [embedded, full] {
++                assert_eq!(
++                    base.clone().with_meta(b12_meta("m")),
++                    EmbeddedResource {
++                        meta: Some(b12_meta("m")),
++                        ..base.clone()
++                    }
++                );
++                assert_eq!(
++                    base.clone().with_annotations(b12_annotations()),
++                    EmbeddedResource {
++                        annotations: Some(b12_annotations()),
++                        ..base.clone()
++                    }
++                );
++            }
++        }
++        let text = EmbeddedResource::new(b12_text_resource());
++        assert_eq!(text.get_text(), "h\u{e9}llo");
++        assert_eq!(text, EmbeddedResource::new(b12_text_resource()));
++        let empty_text = EmbeddedResource::new(ResourceContents::text("", "u"));
++        assert_eq!(empty_text.get_text(), "");
++        let blob = EmbeddedResource::new(b12_blob_resource());
++        assert_eq!(blob.get_text(), String::new());
++        assert!(blob.get_text().is_empty());
++    }
++
++    // B14-B16 (deprecated by SEP-2577): `ToolUseContent::new` stores id, name (in argument
++    // order) and input with `_meta` `None`; `ToolResultContent::new` and `error` store the id and
++    // the blocks (in order) with `_meta` and structured content `None`, and differ only in
++    // `is_error`: `None` for `new`, `Some(true)` for `error`.
++    #[test]
++    fn b12_tool_use_and_result() {
++        let tool_use = ToolUseContent {
++            id: "call-1".to_owned(),
++            name: "search".to_owned(),
++            input: b12_input(),
++            meta: None,
++        };
++        assert_eq!(
++            ToolUseContent::new("call-1", "search", b12_input()),
++            tool_use
++        );
++        assert_eq!(
++            ToolUseContent::new(String::from("call-1"), String::from("search"), b12_input()),
++            tool_use
++        );
++        assert_eq!(
++            ToolUseContent::new("x", "y", JsonObject::new()).input,
++            JsonObject::new()
++        );
++
++        let blocks = b12_blocks().to_vec();
++        let result = ToolResultContent {
++            meta: None,
++            tool_use_id: "call-1".to_owned(),
++            content: blocks.clone(),
++            structured_content: None,
++            is_error: None,
++        };
++        assert_eq!(ToolResultContent::new("call-1", blocks.clone()), result);
++        assert_eq!(
++            ToolResultContent::new(String::from("call-1"), blocks.clone()),
++            result
++        );
++        assert_eq!(
++            ToolResultContent::error("call-1", blocks.clone()),
++            ToolResultContent {
++                is_error: Some(true),
++                ..result.clone()
++            }
++        );
++        assert_eq!(
++            ToolResultContent::error(String::from("call-1"), Vec::new()),
++            ToolResultContent {
++                content: Vec::new(),
++                is_error: Some(true),
++                ..result
++            }
++        );
++    }
++
++    // B17-B22: each constructor builds its variant around the flat builder's value;
++    // `embedded_text` (hunk C1 of patch 12) builds a text resource with MIME type
++    // "text/plain" and no `_meta`, the URI first and the content second, inside a resource block
++    // with no `_meta` and no annotations.
++    #[test]
++    fn b12_content_block_builders() {
++        assert_eq!(
++            ContentBlock::text("hello"),
++            ContentBlock::Text(TextContent::new("hello"))
++        );
++        assert_eq!(
++            ContentBlock::text(String::from("hello")),
++            ContentBlock::Text(TextContent {
++                text: "hello".to_owned(),
++                meta: None,
++                annotations: None,
++            })
++        );
++        assert_eq!(
++            ContentBlock::image("iVBOR", "image/png"),
++            ContentBlock::Image(ImageContent {
++                data: "iVBOR".to_owned(),
++                mime_type: "image/png".to_owned(),
++                meta: None,
++                annotations: None,
++            })
++        );
++        assert_eq!(
++            ContentBlock::audio("UklGR", String::from("audio/wav")),
++            ContentBlock::Audio(AudioContent {
++                data: "UklGR".to_owned(),
++                mime_type: "audio/wav".to_owned(),
++                meta: None,
++                annotations: None,
++            })
++        );
++        for resource in [b12_text_resource(), b12_blob_resource()] {
++            assert_eq!(
++                ContentBlock::resource(resource.clone()),
++                ContentBlock::Resource(EmbeddedResource {
++                    resource,
++                    meta: None,
++                    annotations: None,
++                })
++            );
++        }
++        let expected = ContentBlock::Resource(EmbeddedResource {
++            resource: ResourceContents::TextResourceContents {
++                uri: "file:///a.txt".to_owned(),
++                mime_type: Some("text/plain".to_owned()),
++                text: "h\u{e9}llo".to_owned(),
++                meta: None,
++            },
++            meta: None,
++            annotations: None,
++        });
++        assert_eq!(
++            ContentBlock::embedded_text("file:///a.txt", "h\u{e9}llo"),
++            expected
++        );
++        assert_eq!(
++            ContentBlock::embedded_text(String::from("file:///a.txt"), String::from("h\u{e9}llo")),
++            expected
++        );
++        assert_eq!(
++            ContentBlock::embedded_text("file:///a.txt", "h\u{e9}llo"),
++            ContentBlock::resource(ResourceContents::text("h\u{e9}llo", "file:///a.txt"))
++        );
++        if let ContentBlock::Resource(EmbeddedResource {
++            resource: ResourceContents::TextResourceContents { mime_type, .. },
++            ..
++        }) = ContentBlock::embedded_text("", "")
++        {
++            assert_eq!(
++                mime_type.as_deref().map(str::as_bytes),
++                Some(&b"text/plain"[..])
++            );
++        } else {
++            panic!("embedded_text must build a text resource block");
++        }
++        assert_eq!(
++            ContentBlock::resource_link(b12_link()),
++            ContentBlock::ResourceLink(b12_link())
++        );
++    }
++
++    // B23-B27: each accessor returns the payload (by reference) of its own variant and `None`
++    // for the four others.
++    #[test]
++    fn b12_content_block_accessors() {
++        let blocks = b12_blocks();
++        for (i, block) in blocks.iter().enumerate() {
++            assert_eq!(block.as_text().is_some(), i == 0);
++            assert_eq!(block.as_image().is_some(), i == 1);
++            assert_eq!(block.as_audio().is_some(), i == 2);
++            assert_eq!(block.as_resource().is_some(), i == 3);
++            assert_eq!(block.as_resource_link().is_some(), i == 4);
++        }
++        let [text, image, audio, resource, link] = &blocks;
++        assert_eq!(text.as_text(), Some(&TextContent::new("t")));
++        assert_eq!(image.as_image(), Some(&ImageContent::new("i", "image/png")));
++        assert_eq!(audio.as_audio(), Some(&AudioContent::new("a", "audio/wav")));
++        assert_eq!(
++            resource.as_resource(),
++            Some(&EmbeddedResource::new(b12_blob_resource()))
++        );
++        assert_eq!(link.as_resource_link(), Some(&b12_link()));
++        if let ContentBlock::Text(inner) = text {
++            assert!(std::ptr::eq(text.as_text().unwrap(), inner));
++        }
++        if let ContentBlock::ResourceLink(inner) = link {
++            assert!(std::ptr::eq(link.as_resource_link().unwrap(), inner));
++        }
++    }
++
++    // B28-B30: `into_contents` of a block is the one-element vector of that block; of a String
++    // the one-element vector of its text block (`ContentBlock::text`); of `()` the empty vector.
++    #[test]
++    fn b12_into_contents() {
++        for block in b12_blocks() {
++            let contents = block.clone().into_contents();
++            assert_eq!(contents.len(), 1);
++            assert_eq!(contents, vec![block]);
++        }
++        for s in ["", "hello", "h\u{e9}llo"] {
++            assert_eq!(
++                s.to_owned().into_contents(),
++                vec![ContentBlock::Text(TextContent {
++                    text: s.to_owned(),
++                    meta: None,
++                    annotations: None,
++                })]
++            );
++        }
++        let none = ().into_contents();
++        assert!(none.is_empty());
++        assert_eq!(none, Vec::<ContentBlock>::new());
++    }
++}
 diff --git a/crates/rmcp/src/model/elicitation_schema.rs b/crates/rmcp/src/model/elicitation_schema.rs
 index 929b446..ca78a8d 100644
 --- a/crates/rmcp/src/model/elicitation_schema.rs
