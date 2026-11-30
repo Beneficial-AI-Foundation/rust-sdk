@@ -2859,6 +2859,268 @@ def model.meta.NotificationMetaObject.extend
   let mo ← model.meta.MetaObject.extend self other
   ok mo
 
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new::{impl core::ops::function::FnOnce<(D,), alloc::string::String> for rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new::{closure}<N, D>}::call_once]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 41:41-41:53 -/
+def
+  model.prompt.Prompt.new.closure.Insts.CoreOpsFunctionFnOnceTupleDString.call_once
+  {N : Type _} {D : Type _} (coreconvertIntoNStringInst : core.convert.Into N
+  String) (coreconvertIntoDStringInst : core.convert.Into D String)
+  (c : model.prompt.Prompt.new.closure N D) (tupled_args : D) :
+  Result String
+  := do
+  coreconvertIntoDStringInst.into tupled_args
+
+/-- Trait implementation: [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new::{impl core::ops::function::FnOnce<(D,), alloc::string::String> for rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new::{closure}<N, D>}]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 41:41-41:53 -/
+@[reducible]
+def model.prompt.Prompt.new.closure.Insts.CoreOpsFunctionFnOnceTupleDString {N
+  : Type _} {D : Type _} (coreconvertIntoNStringInst : core.convert.Into N
+  String) (coreconvertIntoDStringInst : core.convert.Into D String) :
+  core.ops.function.FnOnce (model.prompt.Prompt.new.closure N D) D String := {
+  call_once :=
+    model.prompt.Prompt.new.closure.Insts.CoreOpsFunctionFnOnceTupleDString.call_once
+    coreconvertIntoNStringInst coreconvertIntoDStringInst
+}
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 29:4-46:5
+    Visibility: public -/
+def model.prompt.Prompt.new
+  {N : Type _} {D : Type _} (coreconvertIntoNStringInst : core.convert.Into N
+  String) (coreconvertIntoDStringInst : core.convert.Into D String)
+  («name» : N) (description : Option D)
+  (arguments : Option (alloc.vec.Vec model.prompt.PromptArgument)) :
+  Result model.prompt.Prompt
+  := do
+  let s ← coreconvertIntoNStringInst.into «name»
+  let o ←
+    core.option.Option.map
+      (model.prompt.Prompt.new.closure.Insts.CoreOpsFunctionFnOnceTupleDString
+      coreconvertIntoNStringInst coreconvertIntoDStringInst) description ()
+  ok
+    {
+      «name» := s,
+      title := none,
+      description := o,
+      arguments,
+      icons := none,
+      «meta» := none
+    }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::from_raw::{impl core::ops::function::FnOnce<(T1,), alloc::string::String> for rmcp::model::prompt::{rmcp::model::prompt::Prompt}::from_raw::{closure}<T0, T1>}::call_once]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 56:41-56:53 -/
+def
+  model.prompt.Prompt.from_raw.closure.Insts.CoreOpsFunctionFnOnceTupleT1String.call_once
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (c : model.prompt.Prompt.from_raw.closure T0 T1) (tupled_args : T1) :
+  Result String
+  := do
+  coreconvertIntoT1StringInst.into tupled_args
+
+/-- Trait implementation: [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::from_raw::{impl core::ops::function::FnOnce<(T1,), alloc::string::String> for rmcp::model::prompt::{rmcp::model::prompt::Prompt}::from_raw::{closure}<T0, T1>}]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 56:41-56:53 -/
+@[reducible]
+def
+  model.prompt.Prompt.from_raw.closure.Insts.CoreOpsFunctionFnOnceTupleT1String
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String) :
+  core.ops.function.FnOnce (model.prompt.Prompt.from_raw.closure T0 T1) T1
+  String := {
+  call_once :=
+    model.prompt.Prompt.from_raw.closure.Insts.CoreOpsFunctionFnOnceTupleT1String.call_once
+    coreconvertIntoT0StringInst coreconvertIntoT1StringInst
+}
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::from_raw]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 48:4-61:5
+    Visibility: public -/
+def model.prompt.Prompt.from_raw
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  («name» : T0) (description : Option T1)
+  (arguments : Option (alloc.vec.Vec model.prompt.PromptArgument)) :
+  Result model.prompt.Prompt
+  := do
+  let s ← coreconvertIntoT0StringInst.into «name»
+  let o ←
+    core.option.Option.map
+      (model.prompt.Prompt.from_raw.closure.Insts.CoreOpsFunctionFnOnceTupleT1String
+      coreconvertIntoT0StringInst coreconvertIntoT1StringInst) description ()
+  ok
+    {
+      «name» := s,
+      title := none,
+      description := o,
+      arguments,
+      icons := none,
+      «meta» := none
+    }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::with_title]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 63:4-66:5
+    Visibility: public -/
+def model.prompt.Prompt.with_title
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.prompt.Prompt) (title : T0) :
+  Result model.prompt.Prompt
+  := do
+  let s ← coreconvertIntoT0StringInst.into title
+  ok { self with title := (some s) }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::with_icons]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 68:4-71:5
+    Visibility: public -/
+def model.prompt.Prompt.with_icons
+  (self : model.prompt.Prompt) (icons : alloc.vec.Vec model.Icon) :
+  Result model.prompt.Prompt
+  := do
+  ok { self with icons := (some icons) }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::with_meta]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 73:4-76:5
+    Visibility: public -/
+def model.prompt.Prompt.with_meta
+  (self : model.prompt.Prompt) («meta» : model.meta.MetaObject) :
+  Result model.prompt.Prompt
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptArgument}::new]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 94:4-101:5
+    Visibility: public -/
+def model.prompt.PromptArgument.new
+  {N : Type _} (coreconvertIntoNStringInst : core.convert.Into N String)
+  («name» : N) :
+  Result model.prompt.PromptArgument
+  := do
+  let s ← coreconvertIntoNStringInst.into «name»
+  ok { «name» := s, title := none, description := none, required := none }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptArgument}::with_title]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 103:4-106:5
+    Visibility: public -/
+def model.prompt.PromptArgument.with_title
+  {T : Type _} (coreconvertIntoTStringInst : core.convert.Into T String)
+  (self : model.prompt.PromptArgument) (title : T) :
+  Result model.prompt.PromptArgument
+  := do
+  let s ← coreconvertIntoTStringInst.into title
+  ok { self with title := (some s) }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptArgument}::with_description]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 108:4-111:5
+    Visibility: public -/
+def model.prompt.PromptArgument.with_description
+  {D : Type _} (coreconvertIntoDStringInst : core.convert.Into D String)
+  (self : model.prompt.PromptArgument) (description : D) :
+  Result model.prompt.PromptArgument
+  := do
+  let s ← coreconvertIntoDStringInst.into description
+  ok { self with description := (some s) }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptArgument}::with_required]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 113:4-116:5
+    Visibility: public -/
+def model.prompt.PromptArgument.with_required
+  (self : model.prompt.PromptArgument) (required : Bool) :
+  Result model.prompt.PromptArgument
+  := do
+  ok { self with required := (some required) }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptMessage}::new]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 131:4-133:5
+    Visibility: public -/
+def model.prompt.PromptMessage.new
+  (role : model.Role) (content : model.content.ContentBlock) :
+  Result model.prompt.PromptMessage
+  := do
+  ok { role, content }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptMessage}::new_text]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 135:4-140:5
+    Visibility: public -/
+def model.prompt.PromptMessage.new_text
+  {S : Type _} (coreconvertIntoSStringInst : core.convert.Into S String)
+  (role : model.Role) (text : S) :
+  Result model.prompt.PromptMessage
+  := do
+  let cb ← model.content.ContentBlock.text coreconvertIntoSStringInst text
+  ok { role, content := cb }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptMessage}::new_resource]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 190:4-221:5
+    Visibility: public -/
+def model.prompt.PromptMessage.new_resource
+  (role : model.Role) (uri : String) (mime_type : Option String)
+  (text : Option String) (resource_meta : Option model.meta.MetaObject)
+  (resource_content_meta : Option model.meta.MetaObject)
+  (annotations : Option model.annotated.Annotations) :
+  Result model.prompt.PromptMessage
+  := do
+  match text with
+  | none =>
+    let s ← alloc.string.String.new
+    ok
+      {
+        role,
+        content :=
+          (model.content.ContentBlock.Resource
+            {
+              resource :=
+                (model.resource.ResourceContents.BlobResourceContents
+                  uri
+                  mime_type
+                  s
+                  resource_content_meta),
+              «meta» := resource_meta,
+              annotations
+            })
+      }
+  | some t =>
+    ok
+      {
+        role,
+        content :=
+          (model.content.ContentBlock.Resource
+            {
+              resource :=
+                (model.resource.ResourceContents.TextResourceContents
+                  uri
+                  mime_type
+                  t
+                  resource_content_meta),
+              «meta» := resource_meta,
+              annotations
+            })
+      }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptMessage}::new_text_with_meta]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 223:4-236:5
+    Visibility: public -/
+def model.prompt.PromptMessage.new_text_with_meta
+  {S : Type _} (coreconvertIntoSStringInst : core.convert.Into S String)
+  (role : model.Role) (text : S) («meta» : Option model.meta.MetaObject) :
+  Result model.prompt.PromptMessage
+  := do
+  let s ← coreconvertIntoSStringInst.into text
+  ok
+    {
+      role,
+      content :=
+        (model.content.ContentBlock.Text
+          { text := s, «meta», annotations := none })
+    }
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::PromptMessage}::new_resource_link]:
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 238:4-243:5
+    Visibility: public -/
+def model.prompt.PromptMessage.new_resource_link
+  (role : model.Role) (resource : model.resource.Resource) :
+  Result model.prompt.PromptMessage
+  := do
+  ok { role, content := (model.content.ContentBlock.ResourceLink resource) }
+
 /-- [rmcp::model::request_state::VERSION_V1]
     Source: 'crates/rmcp/src/model/request_state.rs', lines 78:0-78:31 -/
 @[global_simps, irreducible]

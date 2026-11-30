@@ -890,6 +890,43 @@ def model.meta.NotificationMetaObject := model.meta.MetaObject
 @[reducible]
 def model.meta.NotificationMetaObject.subscription_id.closure := Unit
 
+/-- [rmcp::model::prompt::PromptArgument]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 83:0-91:1
+    Visibility: public -/
+structure model.prompt.PromptArgument where
+  «name» : String
+  title : Option String
+  description : Option String
+  required : Option Bool
+
+/-- [rmcp::model::prompt::Prompt]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 14:0-26:1
+    Visibility: public -/
+structure model.prompt.Prompt where
+  «name» : String
+  title : Option String
+  description : Option String
+  arguments : Option (alloc.vec.Vec model.prompt.PromptArgument)
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new::{closure}]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 41:41-41:53 -/
+@[reducible]
+def model.prompt.Prompt.new.closure (N : Type _) (D : Type _) := Unit
+
+/-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::from_raw::{closure}]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 56:41-56:53 -/
+@[reducible]
+def model.prompt.Prompt.from_raw.closure (T0 : Type _) (T1 : Type _) := Unit
+
+/-- [rmcp::model::prompt::PromptMessage]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 125:0-128:1
+    Visibility: public -/
+structure model.prompt.PromptMessage where
+  role : model.Role
+  content : model.content.ContentBlock
+
 /-- [rmcp::model::request_state::RequestStateError]
     Source: 'crates/rmcp/src/model/request_state.rs', lines 94:0-138:1
     Visibility: public -/

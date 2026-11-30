@@ -2872,6 +2872,124 @@ identical, 3 std trait instances equal up to committed-only fields, as at patch 
 (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-11-30): 65 of 65 cases have
 their expected outcome (59 before, plus six new section-E cases for `IMPL_MULTI`).
 
+## Prompt builder externals (translation patch 13, targets P01–P14)
+
+Adopted by human decision PD1, 2026-11-30 (hunk P1 of `13-prompt.patch` and the PD tests of
+`02-phase2-tests.patch`); measured 2026-11-30. Targets of `crates/rmcp/src/model/prompt.rs`:
+P01–P05 `Prompt::{new, from_raw, with_title, with_icons, with_meta}`, P06–P09
+`PromptArgument::{new, with_title, with_description, with_required}` and P10–P14
+`PromptMessage::{new, new_text, new_resource, new_text_with_meta, new_resource_link}`. P01 and
+P02 translate through hunk P1 of patch 13 (linkage `patch-13`); the other 12 translate from the
+unmodified source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh`). The
+generic `Into<String>` parameters stay generic over the caller's instance (P01, P02, P03, P06–P08,
+P11, P13 take the instance as an argument). The types `Prompt`, `PromptArgument` and
+`PromptMessage` are new in `Types.lean`, with the two closure types of hunk P1
+(`model.prompt.Prompt.new.closure`, `model.prompt.Prompt.from_raw.closure`, both `Unit`: the
+closures capture nothing); `ContentBlock`, `TextContent`, `EmbeddedResource`, `ResourceContents`,
+`Resource`, `Icon`, `MetaObject`, `Annotations` and `Role` were already translated (unchanged).
+Not covered (decision PD2): `PromptMessage::{new_image, new_audio}` (feature `base64`, enabled
+in the translated configuration through `request-state`; `BASE64_STANDARD.encode`), the derived impls and
+upstream's `mod tests`.
+
+No new model: no definition in `formal/trusted/Rmcp/FunsExternal.lean` or `TypesExternal.lean`,
+no `opaque` constant, no axiom; `axioms.lock` stays empty, and the two `External` templates are
+byte-identical to those of the translation before this change. The closures of hunk P1 become the
+generated instances `model.prompt.Prompt.new.closure.Insts.CoreOpsFunctionFnOnceTupleDString`
+and `model.prompt.Prompt.from_raw.closure.Insts.CoreOpsFunctionFnOnceTupleT1String`, whose
+`call_once` is the caller's `Into` instance applied to the argument, passed to
+`core.option.Option.map` of the Aeneas library. P12 reaches `String::new` (the blob branch), the
+model of the `content.rs` section (human decision BD2), and P11 calls the translated B17
+`ContentBlock::text` (which calls B01 `TextContent::new`). P13 builds its `TextContent` and P14
+its `ResourceLink` block with literals (they call neither B01 nor B22). No P target calls another
+P target. No model law is needed.
+
+Hunk P1 (`description.map(Into::into)` becomes `description.map(|d| d.into())` in P01 and P02)
+relies on: `Option::map` is `match self { Some(x) => Some(f(x)), None => None }` (`rust-src`
+`core/src/option.rs` lines 1160–1168 of `nightly-2026-11-25`), so with either `f` the call on
+`Some(x)` is `<D as Into<String>>::into(x)`, once, and none on `None`; the closure captures
+nothing.
+
+Stated exception (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
+cycle close; decision PD1): a stack overflow on a deeply nested value is not modelled (it aborts the
+process). Rust drop glue is not modelled, and `serde_json 1.0.154` has no iterative `Drop` for
+`Value` or `Map`, so dropping a deeply nested value recurses. On the success path this happens in
+P05 `Prompt::with_meta` (`prompt.rs` lines 73–76) when the previous `_meta` (an `Option<MetaObject>`
+map) is replaced, as in U07, U14, U19 and B02, B05, B08, B12. No other P target drops a `Value` on
+its success path: P04 `with_icons` drops only a previous `Option<Vec<Icon>>` (strings), P03, P07 and
+P08 a previous `Option<String>`, P09 an `Option<bool>`; P01, P02, P06 and P10–P14 build new values
+from moved arguments. Off the success path, a panic in the caller's `into` unwinds and drops the
+values already converted and the arguments not yet converted: in P01 and P02 the converted name, the
+description and the `arguments` vector; in P03 `Prompt::with_title` (lines 63–66) `self`, with its
+`_meta`; in P07 and P08 the argument (no `Value`); in P11 the role; in P13 `new_text_with_meta`
+(lines 223–236) the role and the `meta` argument. The drops of a `_meta` in P03 and P13 may recurse
+in the same way, but there the Lean result is already `fail`. What the caller's `Into` instances do
+is the caller's code, not modelled here.
+
+Translation runs (2026-11-30, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone of the repository with this change and the lead-owned
+changes): `scripts/aeneas-translate.sh` exit 0 (Charon settings applied: 922 translated items,
+none excluded, opaque items bodiless, 261 `start_from` patterns matched, 191 of 191
+`Type::method` patterns naming their expected methods; "all 303 targets defined in Funs.lean; no
+sorry"; `Funs.lean` sha256 `f0d29ee6c9f9f450057ab6900e296fd74810aea44b70d5dedb67607e5bff709d`
+matching its new pin; the two runs byte-identical (`Funs.lean`, `Types.lean`, the two `External`
+templates, `translation.json`), and byte-identical to the run without the PD tests of patch 02);
+every target P01–P14 has exactly one `def` with a body in `Funs.lean`. Measured first on the
+unmodified source with only the new `start_from` entries and targets: Charon exit 0, Aeneas exit
+1 ("Unimplemented" and "Internal error" on the `FnOnce` impl of the item `Into::into`, at
+`prompt.rs` lines 41 and 56; P01 and P02 not generated; `formal/trusted/issues/aeneas-prompt.md`,
+Issue 1); the other twelve targets translated.
+
+Blob ids of `crates/rmcp/src/model/prompt.rs` (`git hash-object`, abbreviated): upstream
+`062655a`; after patches 01–12 `c831496` (patch 02 appends the new test module
+`prompt_boundary_tests` after the upstream `mod tests`; no other patch touches the file); after
+patch 13 `0eb672f`.
+
+Tests. `prompt.rs` has an upstream `mod tests` (6 tests: serialization, `new_audio` and
+`new_resource_link`/`new_resource` through JSON); patch 02 appends `prompt_boundary_tests` with
+three PD tests `p13_*` (expected values computed from the upstream source, not from the Lean
+models). Recorded run (2026-11-30, toolchain `nightly-2026-11-25` as in `patched-tests.yml`,
+overflow checks and debug assertions on, the resolution checked by `scripts/aeneas-translate.sh
+--check-deps`): `cargo test --locked --no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
+906 passed, 0 failed with patches 01–13 (903 before plus the three PD tests); the PD tests also
+pass on the copy with patches 01–12 (upstream `prompt.rs`).
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| hunk P1, the closures and `Option::map` (P01, P02) | `p13_prompt_builders` (`Some` multi-byte and `""` descriptions, `None`; the caller's instance `P13Shout` for the name and the description, also mixed with `&str`) |
+| `String::new` (P12, blob branch) | `p13_prompt_message_builders` (the blob is empty, length 0) and `b12_string_models` |
+| P03–P09 (field selection; the caller's `Into` instances) | `p13_prompt_builders`, `p13_prompt_argument_builders` (applied to the bare value and to a value with every field set; `&str`, `String` and `P13Shout`) |
+| P10–P14 (B17 for P11) | `p13_prompt_message_builders` (each of P10–P14 called with `Role::User` and with `Role::Assistant` and compared with the whole expected message; each `_meta` argument in its place; `Some("")` is a text resource; the link resource unchanged) |
+
+Mutation check (2026-11-30, scratch copy with patches 01–13, the same `cargo test` filtered to
+`model::prompt`, 9 tests; each mutant alone): all 25 mutants killed, each by exactly one PD test
+(list in the header of `02-phase2-tests.patch`); no upstream test kills any of them. Among them,
+three of hunk P1: the description closure of `new` mapping to the empty string, `from_raw`
+dropping the description, and `from_raw`'s closure returning a fixed string instead of the
+caller's conversion. Two survived the first version of the tests (review finding PT2), which
+called `new_text_with_meta` only with `User` and `new_resource_link` only with `Assistant`:
+`new_text_with_meta` always setting `User` and `new_resource_link` always setting `Assistant`;
+a third of the same kind (`new_text` always setting `Assistant`) was added with them. All three
+now fail `p13_prompt_message_builders`, which calls each of P10–P14 with both roles.
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile (`--profile test`), on the patch-01..13 copy with the PD
+tests and on the same copy with `prompt.rs` reverted to `map(Into::into)` (2026-11-30,
+`nightly-2026-11-25`): exit 0 on all four, 30 lines starting with `warning` with `dev` and 52 with
+`test` on both copies, none in `prompt.rs`; `cargo clippy --no-default-features --features
+request-state --lib -- -D warnings` on the patched copy: exit 0.
+
+**Linkage of the prompt targets** (plan Section 19). P01–P14 are start points in the
+`Type::method` form. P01 and P02 are dropped from the unmodified-source run (`patch13` set of
+`scripts/check-original-linkage.sh`, `PATCH13_TARGETS`); no opaque entry, no opaque SDK type, no
+new template allowance. Run (2026-11-30, scratch clone with these changes and the lead-owned
+changes committed): `scripts/check-original-linkage.sh` exit 0 (the unmodified-source run: 155 of
+155 `Type::method` patterns, "all 200 targets defined", P01 and P02 not translated; Funs.lean 241
+blocks: 238 identical, 3 std trait instances equal up to committed-only fields, as at patch 12;
+Types.lean 95, the templates 49 and 12, identical; 1335 constants and 55 externals elaborated).
+Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-11-30): 65 of 65
+cases have their expected outcome (no new case: patch 13 adds no script rule).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes
