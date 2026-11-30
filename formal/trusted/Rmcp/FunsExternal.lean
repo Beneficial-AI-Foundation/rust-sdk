@@ -77,6 +77,8 @@ models of the section "`task.rs` Tasks API": the three `task::prim` message func
 Translation patch 11 (targets L01–L18 of `tool.rs`) added the models of the section "`tool.rs`
 Tool builders": the `tool::prim` constructor wrapper `object_value`, `AsRef` of `Arc` and `Clone`
 of `serde_json::Map<String, Value>`, with no `opaque` constant and no axiom.
+The `resource.rs` cycle (targets U01–U19, no translation patch) added the model of the section
+"`resource.rs` builders": `From<&str>` of `String`, with no `opaque` constant and no axiom.
 The conventions below apply to all models.
 
 Ordering note (S21): the generated external `core.result.Result.ok` shadows Aeneas' `ok` for
@@ -4298,3 +4300,45 @@ constructor of `Tool::schema_as_json_value`).
 def model.tool.prim.object_value (map : serde_json.map.Map String serde_json.value.Value) :
     Result serde_json.value.Value :=
   ok (.Object map)
+
+/-! ## `resource.rs` builders (U01–U19, no translation patch)
+
+External functions reached by the targets U01–U19 of `crates/rmcp/src/model/resource.rs`
+(unmodified upstream source; every target `ORIGINAL`): `From<&str>` of `String`, through the
+literal `"text/plain".into()` of U16 `ResourceContents::text` (Aeneas reaches it through the
+library's blanket `Into` instance `core.convert.IntoFrom`). The other targets reach only the
+caller's `Into<String>` instances, which the caller supplies. Exact model, no `opaque` constant,
+no axiom.
+
+Exceptions (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
+cycle close): a stack overflow on a deeply nested value is not modelled (it aborts the process),
+as for the tool builders (the patch-11 section): Rust drop glue is not modelled (the translation
+treats a drop as a no-op), and `serde_json 1.0.154` has no iterative `Drop` for `Value` or `Map`,
+so dropping a deeply nested value recurses: in U07 `Resource::with_meta` (`resource.rs` line
+81), U14 `ResourceTemplate::with_meta` (line 156) and U19 `ResourceContents::with_meta` (lines
+221–222), when the previous `meta` (an `Option<MetaObject>` map) is replaced. No other target
+drops a `Value` on its success path: the other setters drop only a previous `Option<String>`,
+`Option<u64>`, `Option<Vec<Icon>>` (strings and `IconTheme`) or `Option<Annotations>` (roles, an
+`f32` and a string); U01, U09, U16, U17 build new values. A panic in the caller's `into` unwinds
+and drops `self` (in the setters with an `Into` argument, possibly with its `_meta`), where the
+Lean result is already `fail`. Conversions inside the caller's `Into` instances are the caller's
+code, not modelled here. Crates cited: `serde_json 1.0.154` (pinned); `rmcp`
+sources at `7caec76`. -/
+
+/-- [alloc::string::{impl core::convert::From<&'_0 str> for alloc::string::String}::from]:
+    Source: '/rustc/library/alloc/src/string.rs', lines 3355:4-3355:30
+    Name pattern: [alloc::string::{core::convert::From<alloc::string::String, &'0 str>}::from]
+    Visibility: public
+
+**Model:** the `String` with the same UTF-8 bytes, as the `str::to_owned` model
+(`Str.Insts.AllocBorrowToOwnedString.to_owned`): `fn from(s: &str) -> String { s.to_owned() }`
+(lines 3350–3358), and `to_owned` is `String::from_utf8_unchecked(self.as_bytes().to_owned())`
+(`alloc/src/str.rs` lines 260–263). `fail undef` if the bytes are not UTF-8, which no Rust `&str`
+is (the `Str` convention above). A Rust `&str` has at most `isize::MAX` bytes, so the copy never
+hits the capacity-overflow panic (memory convention above). -/
+@[rust_fun
+  "alloc::string::{core::convert::From<alloc::string::String, &'0 str>}::from"]
+def alloc.string.String.Insts.CoreConvertFromShared0Str.from (s : Str) : Result String :=
+  match ExtModel.strOfBytes? s.val with
+  | some t => ok t
+  | none => fail undef

@@ -263,8 +263,8 @@ start_from = [
   "rmcp::model::task::TaskAckResult::new",  # Q14
   "rmcp::model::ResultType::is_complete",  # Q15
   "rmcp::model::ResultType::is_task",  # Q16
-  # The ToolAnnotations and Tool builders of tool.rs (L01-L18 in Rust source order; drafted
-  # 2026-11-30, pending human decision). All ORIGINAL except L18, which needs
+  # The ToolAnnotations and Tool builders of tool.rs (L01-L18 in Rust source order; human
+  # decision LD1, 2026-11-30). All ORIGINAL except L18, which needs
   # formal/trusted/patches/11-tool.patch. Tool::{with_output_schema, with_input_schema}
   # (feature server, schemars) and the derived serde impls are not targets.
   "rmcp::model::tool::ToolAnnotations::new",  # L01
@@ -285,6 +285,28 @@ start_from = [
   "rmcp::model::tool::Tool::with_meta",  # L16
   "rmcp::model::tool::Tool::annotate",  # L17
   "rmcp::model::tool::Tool::schema_as_json_value",  # L18 (patch 11)
+  # The Resource, ResourceTemplate and ResourceContents builders of resource.rs (U01-U19 in Rust
+  # source order; human decision UD1, 2026-11-30). The derived impls (serde, Clone,
+  # PartialEq, Debug) are not targets.
+  "rmcp::model::resource::Resource::new",  # U01
+  "rmcp::model::resource::Resource::with_title",  # U02
+  "rmcp::model::resource::Resource::with_description",  # U03
+  "rmcp::model::resource::Resource::with_mime_type",  # U04
+  "rmcp::model::resource::Resource::with_size",  # U05
+  "rmcp::model::resource::Resource::with_icons",  # U06
+  "rmcp::model::resource::Resource::with_meta",  # U07
+  "rmcp::model::resource::Resource::with_annotations",  # U08
+  "rmcp::model::resource::ResourceTemplate::new",  # U09
+  "rmcp::model::resource::ResourceTemplate::with_title",  # U10
+  "rmcp::model::resource::ResourceTemplate::with_description",  # U11
+  "rmcp::model::resource::ResourceTemplate::with_mime_type",  # U12
+  "rmcp::model::resource::ResourceTemplate::with_icons",  # U13
+  "rmcp::model::resource::ResourceTemplate::with_meta",  # U14
+  "rmcp::model::resource::ResourceTemplate::with_annotations",  # U15
+  "rmcp::model::resource::ResourceContents::text",  # U16
+  "rmcp::model::resource::ResourceContents::blob",  # U17
+  "rmcp::model::resource::ResourceContents::with_mime_type",  # U18
+  "rmcp::model::resource::ResourceContents::with_meta",  # U19
 ]
 hide_marker_traits = true
 exclude = [

@@ -38,6 +38,7 @@ public import Proofs.External.Byte
 public import Proofs.External.WP
 public import Proofs.External.Meta
 public import Proofs.External.Task
+public import Proofs.External.Resource
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength

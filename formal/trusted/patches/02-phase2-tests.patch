@@ -9,14 +9,16 @@ boundary cases of the mcp_headers.rs header-value encoding that 07-mcp-headers.p
 the meta.rs `_meta` helpers that 09-meta.patch rewrites (human decision YD2, 2026-11-29), and
 boundary cases of the task.rs targets Q01-Q16 and of the path that 10-task.patch rewrites (human
 decision QD2, 2026-11-29), and boundary cases of the tool.rs targets L01-L18 and of the path
-that 11-tool.patch rewrites (drafted 2026-11-30, pending review and human adoption)
+that 11-tool.patch rewrites (human decision LD1, 2026-11-30), and
+boundary cases of the resource.rs targets U01-U19 (all ORIGINAL, no translation patch) with the
+Rust evidence of their external model (human decision UD1, 2026-11-30)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
 patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/elicitation_schema.rs,
 crates/rmcp/src/model/meta.rs,
-crates/rmcp/src/model/request_state.rs,
+crates/rmcp/src/model/request_state.rs, crates/rmcp/src/model/resource.rs,
 crates/rmcp/src/model/task.rs, crates/rmcp/src/model/tool.rs,
 crates/rmcp/src/transport/async_rw.rs,
 crates/rmcp/src/transport/auth.rs, crates/rmcp/src/transport/common/client_side_sse.rs,
@@ -45,7 +47,10 @@ module prim before that module (its trailing context is `    }`, `}`, the last t
 upstream file, and the blank line this hunk adds after them, line 260, which the upstream file
 lacks), so under -F 0 patch 11 applies at its recorded lines only after this patch, and a change
 to this tool.rs hunk requires regenerating patch 11; tool.rs is
-blob 01bba9d after this patch (patches 01-10) and 689e72b after patch 11.
+blob 01bba9d after this patch (patches 01-10) and 689e72b after patch 11. No translation
+patch touches resource.rs (upstream blob 9c27dce); this patch appends a new #[cfg(test)] mod
+resource_boundary_tests after its upstream mod tests, at the end of the file; resource.rs is
+blob c7db625 after this patch.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -53,8 +58,10 @@ of the existing test module of model.rs, model/elicitation_schema.rs (mod tests)
 model/request_state.rs (mod tests, after patch 01's tests), model/task.rs, async_rw.rs (mod test), auth.rs, client_side_sse.rs and mcp_headers.rs
 (mod tests), and in a new
 #[cfg(test)] mod phase2_boundary_tests at the end of tower.rs and a new #[cfg(test)] mod
-tool_boundary_tests at the end of model/tool.rs (the added lines of each are one blank
-separator line, the #[cfg(test)] and mod lines, and the module body, comments included).
+tool_boundary_tests at the end of model/tool.rs and a new #[cfg(test)] mod
+resource_boundary_tests at the end of model/resource.rs, after its upstream mod tests (the added
+lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module body,
+comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
 
 S34 tests (34, all files but request_state.rs): named s34_<id>_<case>; each cites its plan
@@ -426,6 +433,43 @@ Tool::new without description, annotate keeping existing annotations, with_meta 
 icons, Tool::with_title also clearing meta, and with_raw_output_schema writing input_schema
 instead each fail l11_tool_builders alone.
 
+UD tests (4, resource.rs, in the new mod resource_boundary_tests at the end of the file, after
+the upstream mod tests, not feature-gated, with three helpers u_meta, u_icons and
+u_annotations; u_icons has two distinct icons): named u_<subject>; they back the targets
+U01-U19 (all ORIGINAL; no translation patch; human decision UD1, 2026-11-30) and they are the
+Rust evidence of the external model `From<&str>` of `String` (formal/trusted/evidence/README.md).
+Their expected values are computed from the upstream
+source at 7caec76 (resource.rs; rust-src alloc/src/string.rs lines 3350-3358 and alloc/src/str.rs
+lines 260-263 of nightly-2026-11-25), not from the Lean models. u_string_from_str_model (the
+model of `<String as From<&str>>::from`: for "", "text/plain" and a string with 2-, 3- and 4-byte
+UTF-8 sequences, the result has the same bytes and length and equals `to_owned`; the multi-byte
+string has 15 bytes; `"text/plain".into()`, the form of U16, is the 10-byte literal),
+u_resource_builders (U01-U08: Resource::new with `&str` and String arguments equals the whole
+expected Resource, every other field None, URI and name in argument order; each builder applied
+to the all-None value and to a value with every field set changes only its own field;
+with_title with String equals with `&str`; with_size with 0 and u64::MAX),
+u_resource_template_builders (U09-U15: likewise for ResourceTemplate, without with_size, which
+ResourceTemplate lacks; with_title with String equals with `&str`) and
+u_resource_contents_builders (U16-U19: text(text, uri) is TextResourceContents with mime type
+Some("text/plain") and meta None, also with String arguments; blob(blob, uri) is
+BlobResourceContents with mime type and meta None; with_mime_type and with_meta on each variant
+keep the variant and every other field, also replacing an existing value; with_meta keeps a MIME
+type set before it, and with_mime_type a `_meta` set before it). They pass on the copy
+with patches 01-11 and this patch; recorded run (2026-11-30), the cargo test command of the GD3
+paragraph: 896 passed, 0 failed. Mutation check (2026-11-30, scratch copy with patches 01-11 and
+this patch, the same command filtered to model::resource, 11 tests; each mutant alone): 12
+mutants, each killed by a UD test alone (no upstream test fails). Two of them survived the first
+version of the tests (review finding RT1): Resource::with_icons reversing the vector (killed
+since u_icons has two icons) and with_meta on the blob variant also clearing the MIME type
+(killed by the with_mime_type-then-with_meta checks). text with mime type None, with the literal
+"text/plai", or with text and uri swapped; blob with mime type Some("text/plain");
+with_mime_type ignoring the blob variant; with_meta ignoring the text variant; and with_meta on
+the blob variant also clearing the MIME type each fail u_resource_contents_builders;
+ResourceTemplate::new swapping the URI template
+and the name, and ResourceTemplate::with_annotations also clearing the title each fail
+u_resource_template_builders; Resource::with_icons also clearing meta, Resource::with_icons
+reversing the vector, and Resource::with_size dropping u64::MAX each fail u_resource_builders.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -460,6 +504,9 @@ and the wire round trip of TryFrom and From), which also back the external model
 Patch 11 likewise replaces the `Value::Object` constructor of tool.rs by an equivalent prim call
 (L1); it is drafted with the same kind of Rust tests (the exact value of schema_as_json_value
 and the field selection of every builder), which also back the external models of patch 11.
+The resource.rs targets U01-U19 translate unmodified (no translation patch); the UD tests pin
+their field selection, which no upstream test of resource.rs checks beyond serialization, and
+back the external model `From<&str>` of `String` that U16 reaches.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -495,6 +542,10 @@ inserts before it); with all three of them the check was run on 2026-11-30
 (scripts/aeneas-translate.sh on a scratch clone with patches 01-11, exit 0, against the same
 run with this patch's tool.rs hunk removed and patch 11 regenerated against the upstream
 tool.rs): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical. The UD tests are a new module at the end of resource.rs, after its upstream mod
+tests; with all four of them the check was run on 2026-11-30 (scripts/aeneas-translate.sh on a
+scratch clone with patches 01-11, exit 0, against the same run without this patch's resource.rs
+hunk): Funs.lean, Types.lean, the two External templates and translation.json are
 byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
@@ -1778,6 +1829,352 @@ index 6ccb755..8644042 100644
 +        }
 +    }
  }
+diff --git a/crates/rmcp/src/model/resource.rs b/crates/rmcp/src/model/resource.rs
+index 9c27dce..c7db625 100644
+--- a/crates/rmcp/src/model/resource.rs
++++ b/crates/rmcp/src/model/resource.rs
+@@ -308,3 +308,341 @@ mod tests {
+         assert!(json.get("_meta").is_some());
+     }
+ }
++
++#[cfg(test)]
++mod resource_boundary_tests {
++    // ---- Patch 02: boundary cases of the resource.rs targets U01-U19 (all ORIGINAL, no
++    // translation patch) and the Rust evidence of the external model `From<&str>` of `String`
++    // that U16 reaches. Expected values from the upstream source at 7caec76 (resource.rs;
++    // rust-src alloc/src/string.rs and alloc/src/str.rs), not from the Lean models. ----
++
++    use serde_json::json;
++
++    use super::*;
++    use crate::model::{IconTheme, Role};
++
++    fn u_meta(key: &str) -> MetaObject {
++        let mut meta = MetaObject::new();
++        meta.0.insert(key.to_owned(), json!(1));
++        meta
++    }
++
++    // Two distinct icons, so that a builder that reorders or drops elements fails.
++    fn u_icons() -> Vec<Icon> {
++        vec![
++            Icon {
++                src: "https://example.com/i.png".to_owned(),
++                mime_type: Some("image/png".to_owned()),
++                sizes: Some(vec!["48x48".to_owned()]),
++                theme: Some(IconTheme::Dark),
++            },
++            Icon {
++                src: "https://example.com/j.svg".to_owned(),
++                mime_type: None,
++                sizes: None,
++                theme: Some(IconTheme::Light),
++            },
++        ]
++    }
++
++    fn u_annotations() -> Annotations {
++        Annotations::default()
++            .with_audience(vec![Role::User])
++            .with_priority(0.5)
++    }
++
++    // The model of `<String as From<&str>>::from`: the `String` with the same UTF-8 bytes
++    // (`s.to_owned()`), for the empty string, ASCII and multi-byte text (2-, 3- and 4-byte
++    // sequences); `"text/plain".into()` (the form of U16) is the 10-byte literal.
++    #[test]
++    fn u_string_from_str_model() {
++        for s in ["", "text/plain", "h\u{e9}llo \u{2713} \u{1d11e}"] {
++            let t = String::from(s);
++            assert_eq!(t.as_bytes(), s.as_bytes());
++            assert_eq!(t.len(), s.len());
++            assert_eq!(t, s.to_owned());
++        }
++        assert_eq!(String::from("h\u{e9}llo \u{2713} \u{1d11e}").len(), 15);
++        let into: String = "text/plain".into();
++        assert_eq!(into.as_bytes(), b"text/plain");
++    }
++
++    // U01-U08: `Resource::new` sets the URI and the name (in that argument order) and leaves
++    // every other field `None`; each builder sets exactly its own field, on the all-`None`
++    // value and on a value with every field set.
++    #[test]
++    fn u_resource_builders() {
++        let none = Resource {
++            uri: "u".to_owned(),
++            name: "n".to_owned(),
++            title: None,
++            description: None,
++            mime_type: None,
++            size: None,
++            icons: None,
++            meta: None,
++            annotations: None,
++        };
++        assert_eq!(Resource::new("u", "n"), none);
++        assert_eq!(Resource::new(String::from("u"), String::from("n")), none);
++        let full = Resource {
++            title: Some("t0".to_owned()),
++            description: Some("d0".to_owned()),
++            mime_type: Some("m0".to_owned()),
++            size: Some(7),
++            icons: Some(Vec::new()),
++            meta: Some(u_meta("old")),
++            annotations: Some(Annotations::default()),
++            ..none.clone()
++        };
++        for base in [none.clone(), full] {
++            assert_eq!(
++                base.clone().with_title("t"),
++                Resource {
++                    title: Some("t".to_owned()),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_title(String::from("t")),
++                base.clone().with_title("t")
++            );
++            assert_eq!(
++                base.clone().with_description("d"),
++                Resource {
++                    description: Some("d".to_owned()),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_mime_type("m"),
++                Resource {
++                    mime_type: Some("m".to_owned()),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_size(u64::MAX),
++                Resource {
++                    size: Some(u64::MAX),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_size(0),
++                Resource {
++                    size: Some(0),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_icons(u_icons()),
++                Resource {
++                    icons: Some(u_icons()),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_meta(u_meta("k")),
++                Resource {
++                    meta: Some(u_meta("k")),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_annotations(u_annotations()),
++                Resource {
++                    annotations: Some(u_annotations()),
++                    ..base.clone()
++                }
++            );
++        }
++    }
++
++    // U09-U15: `ResourceTemplate::new` sets the URI template and the name (in that argument
++    // order) and leaves every other field `None`; each builder sets exactly its own field, on
++    // the all-`None` value and on a value with every field set.
++    #[test]
++    fn u_resource_template_builders() {
++        let none = ResourceTemplate {
++            uri_template: "file:///{p}".to_owned(),
++            name: "n".to_owned(),
++            title: None,
++            description: None,
++            mime_type: None,
++            icons: None,
++            meta: None,
++            annotations: None,
++        };
++        assert_eq!(ResourceTemplate::new("file:///{p}", "n"), none);
++        assert_eq!(
++            ResourceTemplate::new(String::from("file:///{p}"), String::from("n")),
++            none
++        );
++        let full = ResourceTemplate {
++            title: Some("t0".to_owned()),
++            description: Some("d0".to_owned()),
++            mime_type: Some("m0".to_owned()),
++            icons: Some(Vec::new()),
++            meta: Some(u_meta("old")),
++            annotations: Some(Annotations::default()),
++            ..none.clone()
++        };
++        for base in [none.clone(), full] {
++            assert_eq!(
++                base.clone().with_title("t"),
++                ResourceTemplate {
++                    title: Some("t".to_owned()),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_title(String::from("t")),
++                base.clone().with_title("t")
++            );
++            assert_eq!(
++                base.clone().with_description(String::from("d")),
++                ResourceTemplate {
++                    description: Some("d".to_owned()),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_mime_type("m"),
++                ResourceTemplate {
++                    mime_type: Some("m".to_owned()),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_icons(u_icons()),
++                ResourceTemplate {
++                    icons: Some(u_icons()),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_meta(u_meta("k")),
++                ResourceTemplate {
++                    meta: Some(u_meta("k")),
++                    ..base.clone()
++                }
++            );
++            assert_eq!(
++                base.clone().with_annotations(u_annotations()),
++                ResourceTemplate {
++                    annotations: Some(u_annotations()),
++                    ..base.clone()
++                }
++            );
++        }
++    }
++
++    // U16-U19: `text(text, uri)` is the text variant with the MIME type "text/plain" and no
++    // `_meta`; `blob(blob, uri)` the blob variant with neither; `with_mime_type` and `with_meta`
++    // keep the variant and every other field and replace only their own field.
++    #[test]
++    fn u_resource_contents_builders() {
++        let text = ResourceContents::text("body", "file:///a");
++        assert_eq!(
++            text,
++            ResourceContents::TextResourceContents {
++                uri: "file:///a".to_owned(),
++                mime_type: Some("text/plain".to_owned()),
++                text: "body".to_owned(),
++                meta: None,
++            }
++        );
++        assert_eq!(
++            ResourceContents::text(String::from("body"), String::from("file:///a")),
++            text
++        );
++        let blob = ResourceContents::blob("YmxvYg==", "file:///b");
++        assert_eq!(
++            blob,
++            ResourceContents::BlobResourceContents {
++                uri: "file:///b".to_owned(),
++                mime_type: None,
++                blob: "YmxvYg==".to_owned(),
++                meta: None,
++            }
++        );
++        assert_eq!(
++            text.clone().with_mime_type("text/markdown"),
++            ResourceContents::TextResourceContents {
++                uri: "file:///a".to_owned(),
++                mime_type: Some("text/markdown".to_owned()),
++                text: "body".to_owned(),
++                meta: None,
++            }
++        );
++        assert_eq!(
++            blob.clone().with_mime_type(String::from("image/png")),
++            ResourceContents::BlobResourceContents {
++                uri: "file:///b".to_owned(),
++                mime_type: Some("image/png".to_owned()),
++                blob: "YmxvYg==".to_owned(),
++                meta: None,
++            }
++        );
++        assert_eq!(
++            text.clone().with_meta(u_meta("k")),
++            ResourceContents::TextResourceContents {
++                uri: "file:///a".to_owned(),
++                mime_type: Some("text/plain".to_owned()),
++                text: "body".to_owned(),
++                meta: Some(u_meta("k")),
++            }
++        );
++        assert_eq!(
++            blob.clone().with_meta(u_meta("k")),
++            ResourceContents::BlobResourceContents {
++                uri: "file:///b".to_owned(),
++                mime_type: None,
++                blob: "YmxvYg==".to_owned(),
++                meta: Some(u_meta("k")),
++            }
++        );
++        // `with_meta` keeps a MIME type set before it, and `with_mime_type` keeps a `_meta` set
++        // before it, on both variants.
++        assert_eq!(
++            text.clone().with_mime_type("x/y").with_meta(u_meta("k")),
++            ResourceContents::TextResourceContents {
++                uri: "file:///a".to_owned(),
++                mime_type: Some("x/y".to_owned()),
++                text: "body".to_owned(),
++                meta: Some(u_meta("k")),
++            }
++        );
++        assert_eq!(
++            blob.clone().with_mime_type("x/y").with_meta(u_meta("k")),
++            ResourceContents::BlobResourceContents {
++                uri: "file:///b".to_owned(),
++                mime_type: Some("x/y".to_owned()),
++                blob: "YmxvYg==".to_owned(),
++                meta: Some(u_meta("k")),
++            }
++        );
++        // Replacing an existing `_meta` and MIME type, on both variants.
++        let text_full = text.with_meta(u_meta("old")).with_mime_type("x/y");
++        assert_eq!(
++            text_full.with_meta(u_meta("k")).with_mime_type("a/b"),
++            ResourceContents::TextResourceContents {
++                uri: "file:///a".to_owned(),
++                mime_type: Some("a/b".to_owned()),
++                text: "body".to_owned(),
++                meta: Some(u_meta("k")),
++            }
++        );
++        let blob_full = blob.with_meta(u_meta("old")).with_mime_type("x/y");
++        assert_eq!(
++            blob_full.with_meta(u_meta("k")).with_mime_type("a/b"),
++            ResourceContents::BlobResourceContents {
++                uri: "file:///b".to_owned(),
++                mime_type: Some("a/b".to_owned()),
++                blob: "YmxvYg==".to_owned(),
++                meta: Some(u_meta("k")),
++            }
++        );
++    }
++}
 diff --git a/crates/rmcp/src/model/task.rs b/crates/rmcp/src/model/task.rs
 index bbdd1c9..f62d169 100644
 --- a/crates/rmcp/src/model/task.rs
