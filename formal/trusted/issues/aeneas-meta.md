@@ -32,6 +32,7 @@ of `serde_core::de::Unexpected`). Worked around by the opaque wrappers `prim::de
 decoder closure parameter of `decode_value` (hunk M4); the `Serialize` side likewise by
 `prim::encode_*`.
 
+<!-- repro: id=meta-1 patch=09 hunk=M4 crate=mini edition=2021 deps=serde=1,serde_json=1.0.154 cargo="--config profile.dev.overflow-checks=true" charon="--opaque serde_json --opaque serde_core --exclude serde" expect="could not find region" -->
 **Reproducer** (with `--opaque serde_json --opaque serde_core --exclude serde`):
 
 ```rust
@@ -59,6 +60,7 @@ with the late-bound `'de` instantiated to the lifetime of `value`; actual: the w
 **Effect here.** `get_str` (private; Y02, Y04, Y06) is `self.0.get(field).and_then(Value::as_str)`.
 Worked around by a `match` (hunk M1).
 
+<!-- repro: id=meta-2 patch=09 hunk=M1 crate=mini edition=2021 deps=serde=1,serde_json=1.0.154 cargo="--config profile.dev.overflow-checks=true" expect="\[Error\] Unimplemented" -->
 **Reproducer:**
 
 ```rust
@@ -84,6 +86,11 @@ call of `as_str`; actual: as above.
 **Effect here.** The closure form `self.0.get(field).and_then(|v| v.as_str())` of `get_str`, tried
 instead of issue 2, fails too. Worked around by a `match` (hunk M1).
 
+<!-- repro: id=meta-3 patch=none
+     note="alternative form not adopted (a closure for the match of hunk M1 of patch 09);
+     retirement of M1 depends on meta-2"
+     crate=mini edition=2021 deps=serde=1,serde_json=1.0.154
+     cargo="--config profile.dev.overflow-checks=true" expect="Can't end abstraction" -->
 **Reproducer:**
 
 ```rust
@@ -109,6 +116,7 @@ closure's region tied to the argument's; actual: as above.
 opaque wrapper `prim::string_value` (hunks M2, M5) and, in the Lean models, by the hand-written
 mirror of `Value` (decision YD1).
 
+<!-- repro: id=meta-4 patch=09 hunk=M2,M5 crate=mini edition=2021 deps=serde=1,serde_json=1.0.154 cargo="--config profile.dev.overflow-checks=true" charon="--opaque serde_json --opaque serde_core --exclude serde" expect="Can't get the list of fields of this adt" -->
 **Reproducer** (with `--opaque serde_json --opaque serde_core --exclude serde`):
 
 ```rust
@@ -132,6 +140,7 @@ message; actual: an uncaught exception.
 `Self::META_KEY_CLIENT_CAPABILITIES` conditionally. Worked around by binding the constants to locals
 first (hunk M6).
 
+<!-- repro: id=meta-5 patch=09 hunk=M6 crate=mini edition=2021 deps=serde=1,serde_json=1.0.154 cargo="--config profile.dev.overflow-checks=true" expect="Nested borrows are not supported yet" -->
 **Reproducer:**
 
 ```rust

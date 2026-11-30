@@ -234,9 +234,10 @@ would resolve to a restated theorem. Rust strings are read as their UTF-8 bytes
 
 * **(I)** caller code: the caller-code premises describe `Into` impls and closures as functions
   of their argument; side effects and global state are not described.
-* **(A)** allocation: allocation failure is not modelled in any model (`formal/README.md`,
-  "Stated exceptions": "Allocation failure is not modelled"; e.g. `Vec::push`, `vec![…]`,
-  `BTreeMap::insert`, `collect`, `str::to_owned`, the `format!` of
+* **(A)** allocation: allocation failure is not modelled in any model
+  (`formal/docs/TRUSTED_BASE.md`,
+  "Stated exceptions of the external models": "Allocation failure is not modelled"; e.g.
+  `Vec::push`, `vec![…]`, `BTreeMap::insert`, `collect`, `str::to_owned`, the `format!` of
   `prim::titles_mismatch_message`), nor the capacity-overflow panic of `Vec::push` above
   `isize::MAX` bytes, which no Rust `Vec<String>` reaches before (R) fails (size convention).
 * **(M)** `BTreeMap` model: for an entry list that is not `KeysSorted` (no Rust map) the result is

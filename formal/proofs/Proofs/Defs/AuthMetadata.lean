@@ -21,7 +21,7 @@ definitions (proved in `Proofs.Transport.AuthMetadata`, restated in
 `Proofs.Internal.Transport.Auth.AuthMetadata`). Built as part of the `Proofs` root (precedent
 `Proofs.Defs.MetadataResolver`). The vocabulary of the statements about the private checks of
 `crates/rmcp/src/transport/auth.rs` that translation patch 06 makes translatable (human
-decisions AD1–AD8, `formal/README.md`):
+decisions AD1–AD8, `formal/docs/DECISIONS.md`):
 
 - A04 `is_http_url`: `isHttpScheme`, `isHttpUrl`;
 - `is_same_origin` (callee of A07): `isSameOrigin`, over `portOrKnownDefault` and

@@ -111,7 +111,7 @@ diverging conversion is not stated).
 ### Premises (caller must ensure)
 
 * **caller code** (`h_…_into`, Q01, Q02): the caller's `Into<String>` conversion returns the
-  string the hypothesis names (lead decision QR4, `formal/README.md`, decisions row QD1–QD3;
+  string the hypothesis names (lead decision QR4, `formal/docs/DECISIONS.md`, row QD1–QD3;
   precedent: elicitation and meta `h_value_into`).
   The `Into` instance is quantified over; no model of `From<&str> for String` is used. Side
   effects of the conversion are not described. (Q02's single-conversion failure is not stated;
@@ -141,8 +141,8 @@ lines 44, 116, 163, 278, 346, 377; `Task` also `Default`), of `TaskStatus` (also
 `Serialize` of `CreateTaskResult` and `TaskAckResult` (lines 278, 377; S5 relies on it);
 `TASKS_EXTENSION_ID` (line 14); the contents of an `InputRequest` (opaque, decision QD1); drop
 glue of `InputRequest` values and deeply nested
-`serde_json::Value`s that Q09 and Q11 drop (stated exceptions, `formal/README.md`); caller
-`Into` side effects.
+`serde_json::Value`s that Q09 and Q11 drop (stated exceptions, `formal/docs/TRUSTED_BASE.md`);
+caller `Into` side effects.
 
 ### Bugs and recorded behaviours (decision QS2)
 
@@ -175,13 +175,13 @@ in S1, S2 and S5 that are not in this file are in `formal/proofs/Proofs/Internal
   covered (serde). Only `new` is in scope: `GetTaskResult.new_spec` sets `ResultType::COMPLETE`, and
   `GetTaskResult.is_complete_result_type_new`.
 * **S5** (bug H25, low severity; the result types (`CreateTaskResult`, `TaskAckResult`) serialize
-  values their own `Deserialize` rejects, `formal/README.md` "Bugs found", H25: the `result_type`
-  fields of `TaskAckResult` and `CreateTaskResult` are `pub`, upstream lines 383 and 284, documented
-  "Always `"complete"`" / "Always `"task"`", so a caller may store any `ResultType`, which the
-  derived `Serialize` writes and the custom `Deserialize`, lines 405 and 312, rejects): not covered
-  (serde) beyond the constructors, which set the documented value (`TaskAckResult…default_spec`,
-  `TaskAckResult.new_spec`, `CreateTaskResult.new_spec`, and the compositions
-  `…is_complete_result_type_new`, `CreateTaskResult.is_task_result_type_new`);
+  values their own `Deserialize` rejects, `formal/docs/FINDINGS.md` "Bugs found", H25: the
+  `result_type` fields of `TaskAckResult` and `CreateTaskResult` are `pub`, upstream lines 383 and
+  284, documented "Always `"complete"`" / "Always `"task"`", so a caller may store any `ResultType`,
+  which the derived `Serialize` writes and the custom `Deserialize`, lines 405 and 312, rejects):
+  not covered (serde) beyond the constructors, which set the documented value
+  (`TaskAckResult…default_spec`, `TaskAckResult.new_spec`, `CreateTaskResult.new_spec`, and the
+  compositions `…is_complete_result_type_new`, `CreateTaskResult.is_task_result_type_new`);
   `CreateTaskResult.with_meta_spec` leaves it unchanged.
 * **S6** (recorded behaviour; `with_ttl_ms` doc, upstream line 97: "`None` means unlimited
   retention", while the function takes a `u64` and always stores `Some`): `Task.with_ttl_ms_spec`

@@ -140,7 +140,7 @@ open rmcp
 /-! ## Model functions
 
 Pure functions used by the definitions below. They are root-level names in the namespace
-`ExtModel` (never `rmcp`, see `formal/README.md`, "Trusted base"). -/
+`ExtModel` (never `rmcp`, see `formal/docs/TRUSTED_BASE.md`, "Namespace rule for `trusted/`"). -/
 
 namespace ExtModel
 
@@ -155,18 +155,19 @@ def utf8 (s : String) : List Std.U8 := s.toByteArray.toList.map (fun x => byte x
 /-- **UTF-8 premise** (the Rust `&str` invariant as a proposition): the bytes `l` are the UTF-8
 encoding of a string. Every Rust `&str` is valid UTF-8; an Aeneas `Str` need not be (the `Str`
 convention above). Review rule (translation patch 05, human decisions 2026-11-25/2026-11-26:
-rule (ii) 2026-11-26, nested `&str` 2026-11-26; the same statement is in `formal/README.md`,
-`formal/README.md` and `formal/trusted/evidence/README.md`): a statement may assume that a
-`Str` is valid UTF-8 (i) only as the premise `IsUtf8 s.val`, and (ii) only for (a) a `&str`
-argument of the function the statement is about, or a `&str` carried by an argument (such as the
-domain `d` of the argument `host : Host<&str>` of `AuthorizationManager::is_loopback_metadata_host`,
-`host = url.host.Host.Domain d`), and (b) the hosts that the opaque `url` functions return:
-`IsUtf8 d.val` for `urlHost u = some (url.host.Host.Domain d)` and `IsUtf8 h.val` for
-`urlHostStr u = some h`. That a `Str` computed from such values is UTF-8 is proved, not assumed
-(`isUtf8_dropTrailingDots`, `isUtf8_map_asciiLowercase` in `Proofs.External.MetadataResolver`).
-No axiom or model asserts it. Approved exception (spec owner, 2026-11-27): G04
-`decode_header_value` assumes the conditional form `Defs.McpHeaders.sentinelInner? value.val =
-none → IsUtf8 value.val`, weaker than `IsUtf8 value.val` and shown exact by
+rule (ii) 2026-11-26, nested `&str` 2026-11-26; the same statement is in
+`formal/docs/TRUSTED_BASE.md` ("Review rules") and `formal/trusted/evidence/README.md`): a statement
+may assume that a `Str` is valid UTF-8 (i) only as the premise `IsUtf8 s.val`, and (ii) only for (a)
+a `&str` argument of the function the statement is about, or a `&str` carried by an argument (such
+as the domain `d` of the argument `host : Host<&str>` of
+`AuthorizationManager::is_loopback_metadata_host`, `host = url.host.Host.Domain d`), and (b) the
+hosts that the opaque `url` functions return: `IsUtf8 d.val` for
+`urlHost u = some (url.host.Host.Domain d)` and `IsUtf8 h.val` for `urlHostStr u = some h`. That a
+`Str` computed from such values is UTF-8 is proved, not assumed (`isUtf8_dropTrailingDots`,
+`isUtf8_map_asciiLowercase` in `Proofs.External.MetadataResolver`). No axiom or model asserts it.
+Approved exception (spec owner, 2026-11-27): G04 `decode_header_value` assumes the conditional form
+`Defs.McpHeaders.sentinelInner? value.val = none → IsUtf8 value.val`, weaker than `IsUtf8 value.val`
+and shown exact by
 `Theorems.mcp_headers.decode_header_value_fail_undef` (both in the `Proofs` library). -/
 def IsUtf8 (l : List Std.U8) : Prop := ∃ t : String, l = utf8 t
 
@@ -302,10 +303,10 @@ spec statement mentions the functions `rmcp.model.request_state.RequestStateCode
 `…RequestStateCodec.open`, `…RequestStateCodec.open_with`, `…RequestStateCodec.open_json`,
 `…RequestStateCodec.open_json_with`, `…RequestStateCodec.seal` or
 `…RequestStateCodec.seal_with` (a variable named `now_ms`, such as the time parameter of E01
-`open_authenticated_body`, is not covered; `formal/README.md`, "Trusted base"). Exceptions
-(human decisions 2026-11-24, extended 2026-11-25; `formal/README.md`, "Trusted base"): only the
-spec theorems of `open`, `open_with`, `open_json`, `open_json_with`, `seal` and `seal_with`,
-their `Theorems.*` restatements and the corollaries `open_with_spec_of_length_le`,
+`open_authenticated_body`, is not covered; `formal/docs/TRUSTED_BASE.md`, "Review rules").
+Exceptions (human decisions 2026-11-24, extended 2026-11-25; `formal/docs/TRUSTED_BASE.md`, "Review
+rules"): only the spec theorems of `open`, `open_with`, `open_json`, `open_json_with`, `seal` and
+`seal_with`, their `Theorems.*` restatements and the corollaries `open_with_spec_of_length_le`,
 `seal_with_spec_of_length_le` and `seal_spec_of_length_le` (and their restatements) may name
 these functions and `nowMs`, and only with these postconditions: `open`/`open_with`,
 `resultBytes result = openAt … nowMs.val`; `open_json`/`open_json_with`, the error of
@@ -2610,8 +2611,8 @@ and Unicode, in this order (`PROXY_ENV_VARS.iter().filter_map(|var| std::env::va
 collected). A single constant cannot model that two readings differ (the environment can change
 between them), and it makes `MetadataAddressResolver::new` (N03), the only function that calls
 `proxy_env_values`, pure. Review rule (human decision 2026-11-25: the rule of `nowMs` extended to
-the environment; `formal/README.md`, "Trusted base"): no statement has a premise or conclusion
-about the value of `proxyEnvValues` or relates two readings; a statement may name
+the environment; `formal/docs/TRUSTED_BASE.md`, "Review rules"): no statement has a premise or
+conclusion about the value of `proxyEnvValues` or relates two readings; a statement may name
 `proxyEnvValues`, `…prim.proxy_env_values` or `…MetadataAddressResolver.new` only to say that
 `new` passes the values read to `with_proxy_hosts`, so that it holds for every value of the
 environment, besides the model's own spec theorem `prim.proxy_env_values_spec`
@@ -2918,8 +2919,8 @@ setters can panic for a discovery URL longer than `u32::MAX` bytes; the model re
 the `debug_assert!` of `Url::join` (url-2.5.9 `src/parser.rs` line 1304) can panic for a `file:`
 base whose last path segment is a normalized Windows drive letter; the model returns `ok`. (3)
 The `tracing` side effect of the four log functions is not modelled; they return `()`. Details in the
-docstrings of `transport.auth.prim.issuer_url` and `url.Url.join`, and in `formal/README.md`,
-"Stated exceptions of the external models".
+docstrings of `transport.auth.prim.issuer_url` and `url.Url.join`, and in
+`formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models".
 
 Crates cited (pinned in `scripts/aeneas-translate.sh`, `PINNED_DEPS`): `url 2.5.9`. -/
 
@@ -3837,8 +3838,9 @@ sorted-entries model of patch 04. `Map::extend` is reached only through the wrap
 (de)serializers of `Implementation` and `ClientCapabilities` (four constants), and one more
 `opaque` constant for the integer of an integral float (`F64` is opaque, decision XD3).
 
-Exceptions (also in README "Stated exceptions"): a stack overflow of a recursive traversal of a
-deeply nested array or object is not modelled (it aborts the process): in
+Exceptions (also in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models"): a
+stack overflow of a recursive traversal of a deeply nested array or object is not modelled (it
+aborts the process): in
 `NumberOrString::deserialize`, which first deserializes the whole `Value` it is given, and in the
 derived (de)serializers of `ClientCapabilities`, whose `experimental` and `extensions` maps and
 sampling `tools`/`context` objects hold arbitrary `JsonObject`s (`model/capabilities.rs` at

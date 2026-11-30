@@ -669,16 +669,16 @@ No statement about the function `RequestStateCodec::now_ms` other than its spec 
 `rmcp.model.request_state.RequestStateCodec.{now_ms, open, open_with, open_json,
 open_json_with, seal, seal_with}`; a variable named `now_ms` is not covered): the clock is one
 opaque constant `ExtModel.nowMs`, which makes every reader pure, so a statement about it could
-relate readings in a way the Rust code does not guarantee (review rule, `formal/README.md`,
-"Trusted base"). Statements about opening use `open_at`, and about sealing `seal_at` (or its
-model `sealAt`), with an explicit time, except the spec theorems of the public `open`/`open_with`
-(postcondition `resultBytes result = openAt … ExtModel.nowMs.val`), `open_json`/`open_json_with`
-(the error of `openAt … ExtModel.nowMs.val` unchanged, otherwise the `serdeJsonFromSlice`
-outcome of the opened payload with `Err` mapped to `Deserialization`) and `seal`/`seal_with`
-(`sealAt … ExtModel.nowMs.val = some (ExtModel.utf8 result)`), their restatements and the
-corollaries `open_with_spec_of_length_le`, `seal_with_spec_of_length_le` and
+relate readings in a way the Rust code does not guarantee (review rule,
+`formal/docs/TRUSTED_BASE.md`, "Review rules"). Statements about opening use `open_at`, and about
+sealing `seal_at` (or its model `sealAt`), with an explicit time, except the spec theorems of the
+public `open`/`open_with` (postcondition `resultBytes result = openAt … ExtModel.nowMs.val`),
+`open_json`/`open_json_with` (the error of `openAt … ExtModel.nowMs.val` unchanged, otherwise the
+`serdeJsonFromSlice` outcome of the opened payload with `Err` mapped to `Deserialization`) and
+`seal`/`seal_with` (`sealAt … ExtModel.nowMs.val = some (ExtModel.utf8 result)`), their restatements
+and the corollaries `open_with_spec_of_length_le`, `seal_with_spec_of_length_le` and
 `seal_spec_of_length_le` (human decisions 2026-11-24, extended 2026-11-25; wording in
-`formal/README.md`, "Trusted base"), and the model's own spec theorem
+`formal/docs/TRUSTED_BASE.md`, "Review rules"), and the model's own spec theorem
 `model.request_state.RequestStateCodec.now_ms_spec` below (`result = ExtModel.nowMs`, nothing
 else; human decision 2026-11-25). -/
 

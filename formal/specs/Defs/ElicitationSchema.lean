@@ -40,7 +40,7 @@ take `KeysSorted` only where a conclusion needs it, and then in implication form
 
 **Floats.** `NumberSchema` (fields of type `F64`, decision XD3) appears only inside
 `PrimitiveSchemaDefinition` values that are stored and returned unchanged; no definition here
-inspects, compares or constructs an `F64` (the float rule of `formal/README.md`).
+inspects, compares or constructs an `F64` (the float rule of `formal/docs/TRUSTED_BASE.md`).
 
 **Evaluation.** The data-valued definitions are computable; the `Prop`-valued ones (`KeysSorted`,
 `PropertiesFit`, `PropertyInserted`, `RequiredPropertiesExist`, `ValidEnumSchemaBuilder`,
@@ -262,8 +262,8 @@ def propertyLookup {V A : Type} (m : alloc.collections.btree.map.BTreeMap String
 /-- **The map invariant**: the entries are strictly ascending by key in Rust's `String` order
 (the lexicographic order of the UTF-8 bytes, `Ord for String`), so the keys are pairwise
 distinct. The model of `BTreeMap` (`trusted/Rmcp/TypesExternal.lean`) represents each Rust map
-by its entries in this order; the type does not carry the invariant (`formal/README.md`, "Stated
-exceptions": `BTreeMap::insert`). -/
+by its entries in this order; the type does not carry the invariant (`formal/docs/TRUSTED_BASE.md`,
+"Stated exceptions of the external models": `BTreeMap::insert`). -/
 def KeysSorted {V A : Type} (m : alloc.collections.btree.map.BTreeMap String V A) : Prop :=
   m.entries.Pairwise fun a b => utf8Bytes a.1 < utf8Bytes b.1
 

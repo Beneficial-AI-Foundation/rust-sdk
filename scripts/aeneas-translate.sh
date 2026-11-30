@@ -674,7 +674,7 @@ export RUSTUP_TOOLCHAIN="$RUST_CHANNEL"
 # PATH, which cargo runs and whose sysroot provides the librustc_driver that charon-driver
 # loads, must report the pinned nightly; Charon must have been built for the same channel.
 # RUSTC_VV_PINNED is the `rustc -vV` of nightly-2026-11-25 (commit date 2026-11-24); it
-# changes with the Aeneas rev ("Pinned toolchain").
+# changes with the Aeneas rev (formal/docs/TOOLCHAIN.md, "Pinned toolchain").
 [[ "$RUST_CHANNEL" == "nightly-2026-11-25" ]] \
   || die "$CHANNEL_FROM $RUST_CHANNEL, but RUSTC_VV_PINNED is for nightly-2026-11-25 (update it with the Aeneas rev)"
 RUSTC_VV_PINNED="commit-hash: 739adecd444342128b4ef32cbbd8352856cb1651 commit-date: 2026-11-24 release: 1.102.0-nightly"

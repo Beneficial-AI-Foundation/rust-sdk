@@ -965,8 +965,8 @@ not exist in properties")` (upstream lines 1764–1788; patched lines 1754–178
 schema as an error. **H20**: duplicate required names are kept.
 
 Premise: (L); on the `Err` path it is patch-induced (patch 08 hunk E7 computes the key list
-before the check; patch-08 header, and `formal/README.md`, "Stated exceptions of the external
-models", `elicitation_schema::prim::sorted_keys`). Not covered: (A). The case
+before the check; patch-08 header, and `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the
+external models", `elicitation_schema::prim::sorted_keys`). Not covered: (A). The case
 `¬ PropertiesFit self.properties` is `ElicitationSchemaBuilder.build_fail`. -/
 @[step]
 theorem ElicitationSchemaBuilder.build_spec

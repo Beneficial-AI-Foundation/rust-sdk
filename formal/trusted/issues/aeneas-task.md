@@ -35,6 +35,7 @@ private module `task::prim` (opaque in the translation; the Lean models in
 `formal/trusted/Rmcp/FunsExternal.lean` write the literals with Lean escapes); without the
 literals, the closures, `Option::ok_or_else` and `?` translate unchanged.
 
+<!-- repro: id=task-1 patch=10 hunk=T1 crate=repro_escape edition=2024 expect='toStr "status "failed"' -->
 **Reproducer.**
 
 `Cargo.toml`:
@@ -91,6 +92,10 @@ Passing the function items instead (`.ok_or_else(prim::missing_error)`) was meas
 exits with an error. Patch 09 (hunk M1) recorded a related failure for a method item
 (`Value::as_str`, "Unimplemented"). The closures are therefore kept.
 
+<!-- repro: id=task-2 patch=none
+     note="alternative form not adopted (function items for the closures of hunk T1 of patch 10);
+     retirement of T1 depends on task-1"
+     crate=repro_fnitem edition=2024 expect='Name clash detected' -->
 **Reproducer** (one-file crate, same commands as Issue 1; re-run on 2026-11-29 with the pinned
 bundle: Charon exit 0, Aeneas exit 1).
 

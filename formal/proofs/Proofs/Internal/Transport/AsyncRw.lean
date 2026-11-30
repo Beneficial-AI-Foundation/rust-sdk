@@ -27,7 +27,7 @@ Rows T04–T06 say that the call does not panic and that its result satisfies th
 "Core" names are the lists `Defs.Methods.standardRequests` and `standardNotifications` (union of
 the official MCP `schema.ts` of five protocol versions, human decision H6), compared byte for
 byte. (a) except the six names of `Defs.Methods.codeOmits` that the code does not list (recorded
-bug, human decision H7; `formal/README.md`, "Bugs found"). (b) the call of
+bug, human decision H7; `formal/docs/FINDINGS.md`, "Bugs found"). (b) the call of
 `is_standard_notification` returned `true`. Used by: `AsyncRwTransport::receive` and the
 `Decoder` impl of `JsonRpcMessageCodec` (T04 on each line; T05/T06 in `should_ignore_notification`,
 which `try_parse_with_compatibility` asks whether a line that fails to deserialize is dropped),

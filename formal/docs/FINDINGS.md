@@ -1,0 +1,149 @@
+# Findings: bugs and recorded behaviours
+
+The bugs found while specifying the verified functions, and the behaviours recorded as not
+bugs, in full. The one-line summary is in [`../README.md`, "Bugs found"](../README.md#bugs-found);
+the statements describe the code as it is.
+
+## Bugs found
+
+Eighteen bugs (H7–H20, H22–H25), all in upstream `7caec76`, none **reported upstream yet**
+(reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
+describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
+decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
+(`proofs/Proofs/Internal/Transport/Auth/AuthMetadata.lean`). H17–H18 (low severity) were found in
+the G01–G04 specification cycle of `transport/common/mcp_headers.rs` (human decisions 2026-11-27);
+their statements were signed off and proved on 2026-11-28
+(`proofs/Proofs/Internal/Transport/Common/McpHeaders.lean`). H19, H20, H22 and H23 were found in the
+translation and specification cycle of the elicitation schema builders of
+`model/elicitation_schema.rs` (decisions XD4, XS4, XS5, 2026-11-28; confirmed by decision XS7,
+2026-11-29, which recast the suspected H21 as a recorded behaviour, not a bug; the number H21 is not
+reused, and its text is under "Recorded behaviours, not bugs" below); their statements were signed
+off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
+`proofs/Proofs/Internal/Model/ElicitationSchema.lean`). H24 and H25 (low severity) were found in the
+`model/task.rs` cycle (decision QS2, 2026-11-29); their statements were signed off and proved on
+2026-11-29 (`specs/Specs/Model/Task.lean`, `proofs/Proofs/Internal/Model/Task.lean`).
+
+- **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
+  `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
+  `tasks/get`, `tasks/result`, `tasks/cancel`, `tasks/list`, `notifications/tasks/status` and
+  `notifications/elicitation/complete`, which are in the core MCP schemas. When a line fails to
+  deserialize (`try_parse_with_compatibility`, lines 468–485; `should_ignore_notification`, lines
+  437–457) but parses as JSON with a string `method`, a line with one of these names is silently
+  dropped (`Ok(None)`) instead of returned as a `Serde` error: always for the two notifications,
+  and for the four `tasks/*` requests when the message has no `id`.
+- **H8: `is_disallowed_metadata_ipv4` does not block `240.0.0.0/4`.**
+  `AuthorizationManager::is_disallowed_metadata_ipv4` (`crates/rmcp/src/transport/auth.rs` lines
+  1343–1354) accepts the reserved block `240.0.0.0/4` except `255.255.255.255`. Such a metadata
+  URL passes the SSRF check, and a resolved address in it is classed `Public` by
+  `AddressClass::of` (`auth/metadata_resolver.rs` lines 42–74), although the module doc (lines 8–9)
+  says reserved addresses are never allowed.
+- **H9: a recorded issue in the authorization-server metadata issuer check (A09), under private
+  disclosure; details withheld until it is reported.**
+- **H10: with private addresses allowed, cloud metadata endpoints in private ranges pass.**
+  `is_allowed_metadata_url` (A06) with `allow_private`, and the resolver whenever it grants
+  `Private`, accept e.g. `100.100.100.200` (100.64/10) and `fd00:ec2::254` (fc00::/7).
+- **H11: some special-purpose IPv6 and IPv4 forms are `Public`.** The IPv4-translated range
+  `::ffff:0:0:0/96` (RFC 2765), `100::/64` and `192.0.0.192` are neither rejected by A05 nor
+  filtered by the resolver.
+- **H12: the URL check (A06) falsely refuses targets the resolver policy accepts.** For some
+  targets (IP literals, and a `localhost` name from a base that is an IPv6 embedding of 127/8) A06
+  refuses what the resolver allows, e.g. a private authorization server from a private base
+  without `allow_private`; it is never looser for IP-literal targets. (Context: the doc of
+  `AuthorizationManager::new` describes the resolver's policy and gives only a necessary condition.)
+- **H13: the resource-identifier check is looser than RFC 9728 §3.3.**
+  `is_resource_identifier_valid` (A10) accepts an ancestor path, a different query and different
+  user information. Upstream chose this: the query rule is commented at line 3013 and the ancestor
+  rule is asserted by the test at lines 7148–7215.
+- **H14: the resolver allows a blocked base literal's own address.** `allows_url`
+  (`auth/metadata_resolver.rs` line 167) allows the base URL's own IP literal even when it is
+  link-local or reserved (e.g. `169.254.1.1`, `0.0.0.0`), contradicting the module doc and the doc
+  of `new` ("always rejected"); the method doc of `allows_url` (lines 162–163) states the exemption
+  on purpose, so the client can reach the base itself.
+- **H15: the issuer comparison tolerates a root trailing `/`.** `issuer_identifiers_match` treats
+  `https://as.example` and `https://as.example/` (and a `/` ending a query or fragment) as equal,
+  while RFC 8414 §3.3 requires identical issuers; an upstream test asserts the tolerance.
+- **H16: the cloud-metadata host-name list has three names.** Names such as `instance-data` or
+  `metadata.goog` are not rejected by A05; this matters with a custom HTTP client or a proxy, where
+  the name check is the only guard.
+- **H17: `decode_header_value` is not the exact inverse of `encode_header_value`.** The decoder
+  (`transport/common/mcp_headers.rs` lines 256–268) accepts a Base64 sentinel around a value that
+  needs no wrapping (CD1: `=?base64?dXMtd2VzdDE=?=` and `us-west1` both decode to `us-west1`). A
+  second cause, recorded as a note (CD2), is that it also passes through a bare value the encoder
+  (lines 62–77, 242–252) would wrap (`a⇥b` and `=?base64?YQli?=` both decode to `a⇥b`, ⇥ = HTAB).
+  rmcp compares the decoded header with the request body, so the server itself is consistent, but
+  an intermediary that filters on the raw, undecoded `Mcp-Name` or `Mcp-Param-*` value can be
+  bypassed by the wrapped form. SEP-2243 (final text in `modelcontextprotocol/modelcontextprotocol`,
+  `seps/2243-http-standardization.md`, and the 2026-07-28 Streamable HTTP page, read 2026-11-27)
+  does not forbid an unneeded wrap and says that servers and intermediaries that inspect these
+  values MUST decode them. Rejecting both forms makes decoding the exact inverse of encoding on
+  UTF-8 values; either rejection alone does not (`requires_base64` would have to be built for the
+  server too, it is `client-side-sse` only, line 61).
+- **H18: list characters travel bare.** `,` and `"` do not by themselves make `requires_base64`
+  true (lines 62–77), so a value such as `a, b` is sent unwrapped. This follows SEP-2243's encoding
+  rule, which does not list them, so it is a candidate for both the SDK and the SEP. A proxy may
+  combine duplicate field lines joined by `, ` (RFC 9110 §5.3); a merged duplicate pair cannot be
+  told apart from a single bare value containing `, `, and `header_str` (lines 394–413) rejects
+  duplicates only before such a merge.
+
+- **H19: `ElicitationSchemaBuilder::build` accepts a schema with no property.** `build`
+  (`model/elicitation_schema.rs` lines 1764–1788) returns `Ok` whenever every required name is a
+  property, also for a builder with no property at all, although its documentation (line 1763)
+  lists "No properties are defined (empty schema)" as an error (`ElicitationSchemaBuilder.build`,
+  `build_consistent`, `build_new`; top-level: `ElicitationSchemaBuilder.build_unchecked`,
+  `build_unchecked_consistent`, `ElicitationSchema.builder_build_unchecked_empty`).
+- **H20: the required list keeps duplicates and names that are not properties.** Every
+  `required_*` helper and `mark_required` (lines 1740–1743) append the name even if it is already
+  required (`required_string("a")` twice, or `mark_required("a")` after it), which JSON Schema
+  forbids, and `mark_required` accepts a name that is not (yet) a property; if no property of that
+  name exists when `build` runs, `build` returns an error and `build_unchecked` panics (decision
+  XS5; `ElicitationSchemaBuilder.required_property`, `mark_required`, `build`,
+  `build_unchecked_fail` and the `required_*` rows of `specs/README.md`).
+- **H22: a multi-select enum accepts `min_items` above the number of values and duplicate
+  defaults.** `EnumSchemaBuilder::<MultiSelect>::{min_items, with_default}` (lines 996–1046)
+  check the bounds against each other and against the default, but not against the number of
+  enum values, and do not reject a default value given twice
+  (`EnumSchemaBuilderMultiSelect.with_default`, `min_items`, `build_consistent`).
+- **H23: `string_property` is documented as required but is not.** Its doc comment (line 1435)
+  says "(required)", but it does not add the name to the required list (lines 1436–1446;
+  `ElicitationSchemaBuilder.string_property`).
+- **H24: a `DetailedTask`'s status can disagree with its payload.** The doc comment of
+  `DetailedTask.task` (`task.rs` line 166) says "Its `status` always agrees with the payload", but
+  both fields are `pub`, so a caller can set one without the other; only `DetailedTask::new` and
+  decoding through `TryFrom` produce agreeing values. `From<DetailedTask> for DetailedTaskWire` then
+  carries the disagreeing status to the wire (used by the uncovered `Serialize`, line 249), and
+  converting back gives another value or an error (`DetailedTask.status`, `try_from_from`,
+  `try_from_from_eq_ok_iff`).
+- **H25: the result types can serialize a `resultType` their own decoders reject.**
+  `CreateTaskResult.result_type` and `TaskAckResult.result_type` are documented "Always `"task"`" /
+  "Always `"complete"`" (lines 283, 382) but are `pub`; a value with another `ResultType` serializes
+  (derived `Serialize`) while their custom `Deserialize` (lines 312, 405) rejects it. Only the
+  constructors are verified (`CreateTaskResult.new`, `with_meta`, `TaskAckResult.new`); the serde
+  impls are not covered.
+
+## Recorded behaviours, not bugs
+
+No bug was found in the request-state codec, `skill.rs` or `meta.rs`. Recorded behaviours, not bugs:
+a single-key codec built with `new_unchecked` or the deprecated `new` accepts a key of any length
+(only `try_new` checks it); `rs1_fallbacks_verify` panics (`expect`) if an rs1 fallback id is not a
+key, which the keyring constructors prevent; `ElicitationSchema::with_required` stores any names,
+also ones that are not properties, and turns an empty list into `Some([])`, and
+`required_enum_schema`/`optional_enum_schema` store an `EnumSchema` without checking it (decision
+XS4); and (H21, not a bug, decision XS7: it does not contradict the "Set …" documentation of these
+setters) `StringSchema::{min_length, max_length, with_default}` and `IntegerSchema::{minimum,
+maximum, with_default}` (lines 209–230, 427–454) set the field without checking it against the other
+bound or the default, so they accept `min > max` and a default outside the range, while
+`with_length`/`with_range` reject `min > max` (`StringSchema.min_length`, …,
+`IntegerSchema.with_default`; also `required_integer_with`, whose closure may do the same). In
+`meta.rs` (decision YS2, 2026-11-29: they do not contradict the documentation "absent or … does not
+decode into the expected type" of `missing_required_keys`): the version test is a byte-string `<`
+against `"2026-07-28"`, so a non-date version string such as `"draft"` requires the keys (S1); any
+stored JSON string, `""` included, counts as a present protocol version and is never compared with
+the argument (S2); the client-capabilities check is whatever the derived serde decoder accepts (S3);
+`logLevel` `{"debug": null}` decodes to `Some(Debug)` (S4); float progress tokens and request ids go
+through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_keys`,
+`.protocol_version`, `.log_level`, `.get_progress_token`). In `task.rs` (decision QS2):
+`TryFrom<DetailedTaskWire>` drops wire fields that do not match the status
+(`DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from`, `from_try_from`);
+`DetailedTask::new` replaces the task's status, as its doc says (`DetailedTask.new`); and the doc of
+`Task::with_ttl_ms` says "`None` means unlimited retention" although it always sets `Some`
+(`Task.with_ttl_ms`).

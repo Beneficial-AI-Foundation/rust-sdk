@@ -35,6 +35,8 @@ moved to `Type 1`, which forced every containing type (`PrimitiveSchemaDefinitio
 library `Rmcp` is built with `autoImplicit = false`, so any undefined name in the translation is
 now a build error.
 
+<!-- repro: id=elicit-1 patch=none note="F64/F32 carriers, decision XD3" check=manual
+     crate=repro edition=2024 aeneas=-split-files expect="Option F64" -->
 **Reproducer** (`float`, target `repro::keep`):
 
 ```rust
@@ -54,12 +56,19 @@ against the Aeneas library with the default options, `S.mk : ({F32 : Type} → O
 ({F32 : Type} → Option F32) → S`; with `-DautoImplicit=false`: `error: Unknown identifier 'F64'`
 (line 27) and `Unknown identifier 'F32'` (line 28).
 
+The symptom is text of the generated Lean, not an error of Charon or Aeneas, so the marker has
+`check=manual`: when `F64` is no longer printed, `scripts/aeneas-issues.sh` reports MANUAL, not
+FIXED. Before the carriers of XD3 can go, check by hand (with `--keep`) what the generated
+`Types.lean` prints for `f64`/`f32` and that it builds against the Aeneas library with
+`-DautoImplicit=false`.
+
 ## Issue 2: `BTreeMap::keys().cloned().collect()` stops Aeneas
 
 **Effect here.** `ElicitationSchema::new` (X40) and `ElicitationSchemaBuilder::build` (X74)
 compute `properties.keys().cloned().collect()`. Worked around by the opaque wrapper
 `prim::sorted_keys` (patch 08, hunks prim, E6, E7).
 
+<!-- repro: id=elicit-2 patch=08 hunk=E6,E7 crate=repro edition=2024 aeneas=-split-files expect="CFailure" -->
 **Reproducer** (`btree_keys`, target `repro::keys`):
 
 ```rust
@@ -88,6 +97,7 @@ self.properties.contains_key(f))`, also through an opaque `contains_key` wrapper
 error" in the closure's `call_mut`). Worked around in patch 08 (E7) by checking the names
 against the key list from `prim::sorted_keys`.
 
+<!-- repro: id=elicit-3 patch=08 hunk=E7 crate=repro edition=2024 aeneas=-split-files expect="Not implemented" expect="Internal error" -->
 **Reproducer** (`btree_static_loop`; targets `repro::one`, `repro::all_while`, `repro::all_iter`):
 
 ```rust
@@ -139,6 +149,7 @@ is what triggers it.
 `titles.into_iter().zip(values).map(|(title, const_)| ConstTitle { .. }).collect()`. Worked
 around in patch 08 (E8) by the translated loop `const_titles`.
 
+<!-- repro: id=elicit-4 patch=08 hunk=E8 crate=repro edition=2024 aeneas=-split-files expect="could not find the information for item 'zip'" -->
 **Reproducer** (`zip_map`, target `repro::pairs`):
 
 ```rust
@@ -167,6 +178,7 @@ model defined in the Lean library seems to be missing the corresponding field.` 
 `[Error] Early returns inside of loops are not supported yet`. A documented limitation; worked
 around in patch 08 (E7) by `iter().all(..)`.
 
+<!-- repro: id=elicit-5 patch=08 hunk=E7 crate=repro edition=2024 aeneas=-split-files expect="Early returns inside of loops are not supported yet" -->
 **Reproducer** (`loop_return`, target `repro::check`; `B::with_default` in the same file translates):
 
 ```rust

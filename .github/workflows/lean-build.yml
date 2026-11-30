@@ -24,7 +24,8 @@
 # What job `check` cannot see is whether the artifact was compiled from these sources (a
 # build that runs code could forge it). The `sources` bans on code-running constructs, checked
 # before the build, do not exclude build-time code execution; the accepted barrier is human
-# review of every Lean file (human decision, 2026-11-22; formal/README.md, "What CI checks").
+# review of every Lean file (human decision, 2026-11-22; formal/docs/TOOLCHAIN.md, "What CI
+# checks").
 name: Lean build
 
 on:

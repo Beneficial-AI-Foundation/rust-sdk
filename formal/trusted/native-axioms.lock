@@ -1,4 +1,4 @@
-# Native-code axiom lock (human decision 2026-11-22; formal/README.md, "Trusted base").
+# Native-code axiom lock (human decision 2026-11-22; formal/docs/TRUSTED_BASE.md).
 #
 # Native-code axioms are those whose name has a `_native` component (declared by
 # `decide +native` and `native_decide` as `<decl>._native.decide.ax_<n>`) or Lean.trustCompiler.

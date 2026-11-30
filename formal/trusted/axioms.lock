@@ -1,4 +1,4 @@
-# Trusted-axiom lock (plan Section 4; formal/README.md, "Trusted base").
+# Trusted-axiom lock (plan Section 4; formal/docs/TRUSTED_BASE.md).
 #
 # One line per axiom declared in the roots of the RmcpExternal library
 # (Rmcp.TypesExternal, Rmcp.FunsExternal) that is used: `<full name> sha256:<hex>`, where <hex>

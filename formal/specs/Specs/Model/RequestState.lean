@@ -142,20 +142,21 @@ private functions in `formal/proofs/Proofs/Internal/Model/RequestState.lean`.
 
 ## The clock
 
-Human decision 2026-11-24, extended by the spec owner 2026-11-25 (`formal/README.md`, "Trusted
-base"; plan Section 4, row "Clock"). `open`, `open_with`, `seal` and `seal_with` read the clock
-once (`Self::now_ms()`, patched lines 500 and 442, upstream 510 and 452); `open_json` and
+Human decision 2026-11-24, extended by the spec owner 2026-11-25 (`formal/docs/TRUSTED_BASE.md`,
+"Review rules"; plan Section 4, row "Clock"). `open`, `open_with`, `seal` and `seal_with` read the
+clock once (`Self::now_ms()`, patched lines 500 and 442, upstream 510 and 452); `open_json` and
 `open_json_with` read it through `open_with`. The model of the private
 `RequestStateCodec::now_ms` (patch-01 copy lines 729–731, upstream 784–786) is
-`ok ExtModel.nowMs`, one opaque `I64` constant. The review rule of "Trusted base" forbids any
-statement to name `now_ms`, the six clock-reading functions or `ExtModel.nowMs`; this file and the
-section "Intermediate public functions" of `formal/proofs/Proofs/Internal/Model/RequestState.lean`
-are its allowed exceptions for the six functions and `ExtModel.nowMs`, only with the postconditions
-that rule lists (those of R07–R10, their corollaries, R13, R14; R08, R10, their corollaries and R14
-are in that internal section); no statement names `now_ms`.
-No statement constrains `nowMs` or involves two readings: as `nowMs` is opaque, each holds at an
-arbitrary `I64` reading and says nothing about two calls (in Rust they read different times; in
-the model they would see the same constant). The caller does not control the time.
+`ok ExtModel.nowMs`, one opaque `I64` constant. The clock rule (`formal/docs/TRUSTED_BASE.md`,
+"Review rules") forbids any statement to name `now_ms`, the six clock-reading functions or
+`ExtModel.nowMs`; this file and the section "Intermediate public functions" of
+`formal/proofs/Proofs/Internal/Model/RequestState.lean` are its allowed exceptions for the six
+functions and `ExtModel.nowMs`, only with the postconditions that rule lists (those of R07–R10,
+their corollaries, R13, R14; R08, R10, their corollaries and R14 are in that internal section); no
+statement names `now_ms`. No statement constrains `nowMs` or involves two readings: as `nowMs` is
+opaque, each holds at an arbitrary `I64` reading and says nothing about two calls (in Rust they read
+different times; in the model they would see the same constant). The caller does not control the
+time.
 
 ## Provenance
 
