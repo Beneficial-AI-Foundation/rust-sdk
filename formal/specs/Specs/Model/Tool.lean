@@ -20,7 +20,8 @@ ToolAnnotations`, line 50, which is not a target). So every statement is here, i
 failure companions and the compositions (also those on concrete inputs); none is in
 `formal/proofs/Proofs/Internal/`. The theorem docstrings below are unchanged signed-off text.
 
-One row per theorem below; the theorem is `Theorems.tool.<Statement>` without `_spec`.
+One row per statement, or per group of failure companions; the theorem is
+`Theorems.tool.<Statement>` without `_spec`.
 
 | ID | Function | Statement | Guarantee | Premises |
 |---|---|---|---|---|

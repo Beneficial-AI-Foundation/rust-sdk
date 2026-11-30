@@ -18,13 +18,14 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for eleven areas of `rmcp` (the request-state codec, the JSON-RPC model, transports
+Lean proves, for twelve areas of `rmcp` (the request-state codec, the JSON-RPC model, transports
 and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
 resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
-`_meta` helpers, the task model and the tool model), that each translated call does not panic and
-returns what its statement says: 654 restated theorems. The project declares no trusted axiom and
-no native-code axiom; what it trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md).
-Nineteen upstream bugs were found on the way (below).
+`_meta` helpers, the task model, the tool model and the resource model), that each translated call
+does not panic and returns what its statement says: 690 restated theorems. The project declares no
+trusted axiom and no native-code axiom; what it trusts is listed in
+[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Twenty-four upstream bugs were found on the way
+(below).
 
 ## The contract
 
@@ -52,9 +53,10 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | `_meta` helpers (`meta.rs`) | Y01–Y27 | 44 | Y01, Y09, Y24 `ORIGINAL`; 24 `patch-09` | [public](specs/README.md#public-guarantees) |
 | Task model (`task.rs`) | Q01–Q16 | 28 | Q09 `patch-10`; 15 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Tool model (`tool.rs`) | L01–L18 | 34 | L18 `patch-11`; 17 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
+| Resource model (`resource.rs`) | U01–U19 | 36 | 19 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (654 in all: 219 about the top-level public API, 77
+The statement counts are restated theorems (690 in all: 255 about the top-level public API, 77
 about intermediate public functions and the skills and elicitation models, 241 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and
@@ -63,7 +65,7 @@ group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
-Nineteen bugs (H7–H20, H22–H26), all in upstream `7caec76`, none **reported upstream yet**
+Twenty-four bugs (H7–H20, H22–H31), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The
 statements describe the code as it is. Each bug, its source lines, the statements that show it
 and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
@@ -90,6 +92,13 @@ and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **H25:** the result types can serialize a `resultType` their own decoders reject.
 - **H26:** `ToolAnnotations::is_destructive` reports a read-only tool with no destructive hint as
   destructive.
+- **H27:** `ResourceContents::text` always sets the MIME type `text/plain`; `blob` sets none.
+- **H28:** `ResourceTemplate` has no `size` field and no `with_size`, unlike `Resource`.
+- **H29:** `ResourceContents::{text, blob}` take the content before the URI, unlike the other
+  constructors.
+- **H30:** the resource builders validate nothing (URI, URI template, MIME type, size, Base64).
+- **H31:** `with_meta` replaces the whole `_meta` map instead of merging; `with_icons` replaces the
+  icon list.
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -197,6 +206,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   and the derived `Default`, `Debug`, `Clone`, `PartialEq`, `Serialize`, `Deserialize` impls of
   `Tool` and `ToolAnnotations`; the full list is in the module docstring of the `tool.rs` spec
   file.
+- In `model/resource.rs`: the derived `Debug`, `Clone`, `PartialEq`, `Serialize`, `Deserialize`
+  impls of `Resource`, `ResourceTemplate` and `ResourceContents` (lines 8, 92, 167; among them the
+  untagged deserialization of `ResourceContents`) and upstream's serde tests (`mod tests`, lines
+  228–310); `Resource::is_directory` is defined in `skill.rs` and verified there (K01); the full
+  list is in the module docstring of the `resource.rs` spec file.
 - `seal_json`, `seal_json_with` (R16–R17): excluded, blocked upstream (Aeneas does not support the
   mutually recursive `serde_core::ser` traits; they would also need the variant-constructor
   workaround of patch 03 hunk 2). Also excluded: `Error` for `RequestStateError`, the
@@ -235,6 +249,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `ORIGINAL`), specified (34 statements, signed off 2026-11-30, decision LS1) and proved; bug H26
   and recorded behaviours (LS2). Still open: the draft upstream Aeneas issue in
   `trusted/issues/aeneas-tool.md`, not filed.
+- **Resource model of `resource.rs` (U01–U19)**: translated (no patch; 19 `ORIGINAL`; model UD1),
+  specified (36 statements, signed off 2026-11-30, decision US1) and proved; bugs H27–H31 (US2).
+  No Aeneas issue is drafted, as no patch was needed.
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
@@ -244,12 +261,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
 - **CI has not run on GitHub** (nothing pushed yet). The three workflows (`lean-build.yml`,
   `aeneas-translation.yml`, `patched-tests.yml`) were checked locally only. Every `ORIGINAL`
   linkage (Phase 2, the 13 ORIGINAL `skill.rs` targets, N01, N08, the 65 ORIGINAL elicitation
-  targets, Y01, Y09, Y24, the 15 ORIGINAL `task.rs` targets, the 17 ORIGINAL `tool.rs` targets)
-  rests on local runs of `scripts/check-original-linkage.sh` until its first CI run. Still to do
-  after the push: show each CI check failing once on a throwaway branch, and reproduce the results
-  from a fresh clone.
+  targets, Y01, Y09, Y24, the 15 ORIGINAL `task.rs` targets, the 17 ORIGINAL `tool.rs` targets,
+  the 19 ORIGINAL `resource.rs` targets) rests on local runs of `scripts/check-original-linkage.sh`
+  until its first CI run. Still to do after the push: show each CI check failing once on a
+  throwaway branch, and reproduce the results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22–H26**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H31**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human

@@ -80,6 +80,7 @@ public import Proofs.Model.Task.Builders
 public import Proofs.Model.Task.DetailedTask
 public import Proofs.Model.Task.Results
 public import Proofs.Model.Tool
+public import Proofs.Model.Resource
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -189,6 +190,12 @@ Tool model (2026-11-30): `Proofs.Model.Tool` proves L01–L18 of `model/tool.rs`
 11, the others `ORIGINAL`), the failure companions of L03, L10, L11, L12 and the compositions
 (statements signed off 2026-11-30, decision LS1); all 34 statements are top-level and restated in
 `Specs.Model.Tool`.
+
+Resource model (2026-11-30): `Proofs.Model.Resource` proves U01–U19 of `model/resource.rs` (all
+`ORIGINAL`), the failure companions of U01–U04, U09–U12, U16–U18 and the compositions of U16 and
+U17 with U18 (statements signed off 2026-11-30, decision US1); all 36 statements are top-level
+and restated in `Specs.Model.Resource`; the law `into_toStr` of the `From<&str> for String`
+model is in `Proofs.External.Resource`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

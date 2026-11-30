@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Nineteen bugs (H7–H20, H22–H26), all in upstream `7caec76`, none **reported upstream yet**
+Twenty-four bugs (H7–H20, H22–H31), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -23,7 +23,9 @@ off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
 `model/task.rs` cycle (decision QS2, 2026-11-29); their statements were signed off and proved on
 2026-11-29 (`specs/Specs/Model/Task.lean`, `proofs/Proofs/Internal/Model/Task.lean`). H26 (low
 severity) was found in the `model/tool.rs` cycle (decision LS2, 2026-11-30); its statements were
-signed off and proved on 2026-11-30 (`specs/Specs/Model/Tool.lean`).
+signed off and proved on 2026-11-30 (`specs/Specs/Model/Tool.lean`). H27–H31 (low severity) were
+found in the `model/resource.rs` cycle (decision US2, 2026-11-30); their statements were signed off
+and proved on 2026-11-30 (`specs/Specs/Model/Resource.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -129,6 +131,28 @@ signed off and proved on 2026-11-30 (`specs/Specs/Model/Tool.lean`).
   (line 70) (`ToolAnnotations.is_destructive`, `is_destructive_read_only_new`). The same field doc
   ends with a stray line 71, "A human-readable description of the tool's purpose.", which does not
   describe the field (a doc observation, no statement).
+- **H27: `ResourceContents::text` always presets the MIME type `text/plain`; `blob` sets none.**
+  `text` (`model/resource.rs` lines 193–200) sets `mime_type` to `Some("text/plain")` (line 196)
+  whatever the text is, while `blob` (lines 202–209) leaves it `None` (line 205). A later
+  `with_mime_type` replaces the preset (`ResourceContents.text`, `blob`, `with_mime_type_text`).
+- **H28: `ResourceTemplate` has no `size` field and no `with_size`.** `Resource` has the field
+  `size: Option<u64>` (line 28) and the builder `with_size` (lines 70–73); `ResourceTemplate` (lines
+  96–119) has neither (`Resource.with_size`, `ResourceTemplate.new`).
+- **H29: `ResourceContents::{text, blob}` take the content before the URI.** `text(text, uri)` (line
+  193) and `blob(blob, uri)` (line 202) take the content first, unlike `Resource::new(uri, name)`
+  (line 41), `ResourceTemplate::new(uri_template, name)` (line 122) and the field order of the two
+  variants (lines 174–179, 183–188); they convert the URI (lines 195, 204) before the content (lines
+  197, 206), so a failing URI conversion is the result even when the content conversion would also
+  fail (`ResourceContents.text_fail_uri`, `blob_fail_uri`).
+- **H30: the resource builders validate nothing.** Every builder stores its argument unchanged: the
+  URI is not checked to be a URI (field doc line 13), the URI template not to be an RFC 6570
+  template (line 97), the MIME types not to be MIME types (lines 23, 107), the size not against any
+  content (line 26), and the `blob` string (line 186) not to be Base64; empty strings are accepted
+  (the `_spec` statements in general, e.g. `Resource.new`).
+- **H31: `with_meta` replaces the whole `_meta` map instead of merging.** `with_meta` sets `meta` to
+  `Some(meta)` (lines 81, 156, 221–222), discarding every key of a previous `_meta`; likewise
+  `with_icons` replaces the previous icon list (lines 76, 151) (`Resource.with_meta`,
+  `ResourceContents.with_meta`, `Resource.with_icons`).
 
 ## Recorded behaviours, not bugs
 
