@@ -110,7 +110,7 @@ The complete list of behaviours the external models do not capture. For these in
 may promise a result where Rust panics or behaves otherwise.
 
 - **Size convention.** Inputs of `2^61` bytes or more are not modelled: SHA-256's `u64` bit-length
-  counter (`sha2-0.11.2/src/block_api.rs` line 66) overflows for a message of at least
+  counter (`sha2-0.11.3/src/block_api.rs` line 66) overflows for a message of at least
   `2^61 − 64` bytes or an HMAC key of at least `2^61` bytes (K05–K07 and the compositions that hash
   are not covered there), and a `Vec` above `isize::MAX` (the x86_64 address space is at most
   `2^57` bytes).

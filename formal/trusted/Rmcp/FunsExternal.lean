@@ -135,7 +135,7 @@ is now `Excluded(start)`; changed in the Aeneas upgrade, human decision 2026-11-
 `for` instead of a `while` loop, `i64::from_ascii_radix` became `from_ascii_bytes_radix_impl` (same
 body, renamed panic helper), and comments);
 `/cargo/registry/…` is the crate at the version in the path. `scripts/aeneas-translate.sh`
-pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.2`, `base64 0.23.1`,
+pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`,
 `digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.154` (plan Section 4) and, since
 translation patch 04, `percent-encoding 2.3.2`, `unicode-normalization 0.1.26` and
 `unicode-general-category 1.1.0`, and since translation patch 05 `url 2.5.9`. The
@@ -345,7 +345,7 @@ hashed or padded to the block size by `get_der_key`, `src/utils.rs` lines 9–32
 so the `expect` never panics; `update` and `finalize` do not fail within the size convention of
 this module (module docstring).
 Exception (not modelled): SHA-256 finalisation computes the length of the hashed input in bits
-as a `u64` (`sha2-0.11.2/src/block_api.rs` line 66, `8 * (buffer.get_pos() as u64 + bs *
+as a `u64` (`sha2-0.11.3/src/block_api.rs` line 66, `8 * (buffer.get_pos() as u64 + bs *
 self.block_len)`), which overflows, and panics under `overflow-checks`, when the hashed input
 reaches `2^61` bytes. This happens for a **message** of at least `2^61 − 64` bytes (the inner
 hash covers the 64-byte key block and the message) and for a **key** of at least `2^61` bytes
@@ -1627,7 +1627,7 @@ needs one takes it as a hypothesis (human decision 2026-11-25). Every other mode
 computable by structural recursion, so it can be evaluated on small inputs (examples in
 `Proofs.External.Skill`).
 
-Crates cited (pinned in `scripts/aeneas-translate.sh`, `PINNED_DEPS`): `sha2 0.11.2`,
+Crates cited (pinned in `scripts/aeneas-translate.sh`, `PINNED_DEPS`): `sha2 0.11.3`,
 `percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unicode-general-category 1.1.0`,
 `serde_json 1.0.154`; std's `hashbrown 0.17.1` as for `HashMap`. -/
 
@@ -1907,10 +1907,10 @@ end ExtModel
     Visibility: public
 
 **Model:** `ok (sha256 bytes)`, an opaque value (`Sha256::digest(bytes).into()`:
-`sha2-0.11.2`, `Digest::digest`, `digest-0.11.3/src/digest.rs`; the `Array<u8, U32>` converts to
+`sha2-0.11.3`, `Digest::digest`, `digest-0.11.3/src/digest.rs`; the `Array<u8, U32>` converts to
 `[u8; 32]`). Never panics within the size convention (module docstring): SHA-256 finalisation
 overflows its `u64` bit length, and panics under `overflow-checks`, only for an input of at
-least `2^61` bytes (`sha2-0.11.2/src/block_api.rs` line 66), as stated for `hmac_sha256`. -/
+least `2^61` bytes (`sha2-0.11.3/src/block_api.rs` line 66), as stated for `hmac_sha256`. -/
 def model.skill.prim.sha256 (bytes : Slice Std.U8) : Result (Std.Array Std.U8 32#usize) :=
   ok (ExtModel.sha256 bytes.val)
 

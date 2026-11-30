@@ -39,7 +39,7 @@ Source paths: `rust-src` is
 recorded below states its toolchain, the Phase 1 runs used `nightly-2026-06-01`); crate paths are
 in
 `~/.cargo/registry/src/index.crates.io-*/`, at the versions pinned by
-`scripts/aeneas-translate.sh` (`hmac 0.13.0`, `sha2 0.11.2`, `base64 0.23.1`, `digest 0.11.3`,
+`scripts/aeneas-translate.sh` (`hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`, `digest 0.11.3`,
 `zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.154`; plan Section 4), and std's
 `hashbrown 0.17.1` per the toolchain's `library/Cargo.lock`. Test files: `wire` = `crates/rmcp/src/model/
 request_state_wire.rs`, `codec` = `crates/rmcp/src/model/request_state.rs`, both in the patched
@@ -65,7 +65,7 @@ only there, so run the command above in `.llbc/work/crates/rmcp` after
   7 only the exact tag is accepted; prefixes, an extension, flipped bytes and the other
   cases' tags are rejected).
 - **Stated exception (not modelled).** SHA-256 finalisation computes the bit length as a `u64`
-  (`sha2-0.11.2/src/block_api.rs` line 66), which overflows (a panic under `overflow-checks`)
+  (`sha2-0.11.3/src/block_api.rs` line 66), which overflows (a panic under `overflow-checks`)
   when the hashed input reaches `2^61` bytes: for a message of at least `2^61 − 64` bytes (inner
   hash of the 64-byte key block and the message) and for a key of at least `2^61` bytes
   (`get_der_key`, `hmac-0.13.0/src/utils.rs` lines 9–32, hashes a key longer than 64 bytes).
@@ -931,7 +931,7 @@ are taken as hypotheses by the statements that need them (human decision 2026-11
 
 | Opaque constant | Stands for | Why it is not computed |
 |---|---|---|
-| `ExtModel.sha256 : List U8 → Array U8 32` | SHA-256 (FIPS 180-4) of `sha2 0.11.2` | correctness of the `sha2` crate is out of scope (plan Section 4), as for `hmacSha256` |
+| `ExtModel.sha256 : List U8 → Array U8 32` | SHA-256 (FIPS 180-4) of `sha2 0.11.3` | correctness of the `sha2` crate is out of scope (plan Section 4), as for `hmacSha256` |
 | `ExtModel.nfkc : List Char → List Char` | NFKC of `unicode-normalization 0.1.26` | the normalization tables are not modelled |
 | `ExtModel.generalCategory : Char → GeneralCategory` | the General_Category tables of `unicode-general-category 1.1.0` | the tables are not modelled |
 
@@ -1470,6 +1470,26 @@ s16_prim_rfc4231_verify_accepts_only_the_exact_tag}` and
 rs2_known_answer_matches_wire_specification}` (RFC 4231 cases 1–7 and the codec known answers)
 and the five SHA-256 tests `model::skill::tests::sha256_digest::matches_the_digest_in_the_spec_example`
 and `model::skill::tests::skill_resource_verify::*` (4).
+
+**`sha2 0.11.3`** (`PINNED_DEPS` bump from `0.11.2`, human decision SH1, 2026-11-30). `sha2 0.11.2`
+was yanked from crates.io on 2026-11-30, so a fresh resolution (CI resolves without a committed
+lockfile) picks `0.11.3` and the pin check failed (BAIF PR #26, jobs "crate tests on the patched
+copy" and "translation is not stale"). Source comparison of the two crates as published (`diff -rq`
+of `sha2-0.11.2` and `sha2-0.11.3` in the cargo registry): `src/block_api.rs`, with the bit-length
+computation the HMAC exception cites (line 66, `let bit_len = 8 * (buffer.get_pos() as u64 + bs *
+self.block_len);`), is byte-identical, and so are the default `soft` and `x86` paths. The changes,
+per the 0.11.3 changelog, are the `sha256/aarch64_sha2` and `sha512/aarch64_sha3` backends for
+big-endian targets, a compilation error for the explicitly selected `aarch64-sha2` backend
+(`src/sha256.rs` line 47, the `compress` signature inside `#[cfg(sha2_256_backend =
+"aarch64-sha2")]`), the `sha512/riscv_zknh/unroll` backend for 32-bit RISC-V, and the manifest and
+changelog; the dependencies are unchanged. `sha2` is opaque (not translated): the regenerated
+translation is byte-identical and `Funs.lean` keeps its pin. Tests with `sha2 0.11.3` resolved
+(`scripts/aeneas-translate.sh --check-deps`: `sha2 0.11.3`, `0.10.9` only through other crates),
+`cargo test --locked` with the features of the translated configuration plus `macros` on the patched
+copy (patches 01–13), 2026-11-30: 906 passed, 0 failed, among them the HMAC-SHA256 tests
+`rfc4231_hmac_sha256_vectors`, `hmac_sha256_verify_rejects_wrong_length_tags`,
+`s16_prim_rfc4231_verify_accepts_only_the_exact_tag`, `rs1_known_answer_is_unchanged` and
+`rs2_known_answer_matches_wire_specification`.
 
 ## Auth metadata externals (translation patch 06, targets A04–A10)
 

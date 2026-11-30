@@ -112,7 +112,7 @@ BUILD_RS_SHA256="31b905abf91292bab290271e993e347e06a1944e6305f742f69dbd01e6b8934
 # (2026-11-24: opaque crate whose trait declarations, e.g. DeserializeOwned, are translated).
 PINNED_DEPS=(
   "hmac 0.13.0"
-  "sha2 0.11.2"
+  "sha2 0.11.3"
   "base64 0.23.1"
   "digest 0.11.3"
   "zeroize 1.9.2"
