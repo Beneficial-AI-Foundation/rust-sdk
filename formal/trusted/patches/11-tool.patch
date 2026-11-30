@@ -1,8 +1,8 @@
 Translation patch: the `Value::Object` constructor of `Tool::schema_as_json_value` in
 crates/rmcp/src/model/tool.rs, so that L18 schema_as_json_value translates and builds with exact
-external models (DRAFT for review and human adoption: hunk L1 and the private opaque module prim
-of one one-line function; linkage patch-11 for L18). The other seventeen targets translate
-unmodified and are not touched (linkage ORIGINAL, to be certified by
+external models (human decisions LD1 and LD2, 2026-11-30: adopted as drafted, hunk L1 and the
+private opaque module prim of one one-line function; linkage patch-11 for L18). The other
+seventeen targets translate unmodified and are not touched (linkage ORIGINAL, certified by
 scripts/check-original-linkage.sh): L01-L09 ToolAnnotations::{new, from_raw, with_title,
 read_only, destructive, idempotent, open_world, is_destructive, is_idempotent} and L10-L17
 Tool::{new, new_with_raw, with_title, with_raw_output_schema, with_annotations, with_icons,

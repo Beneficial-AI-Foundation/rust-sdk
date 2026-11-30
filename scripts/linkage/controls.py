@@ -31,12 +31,15 @@ Three groups, each case with its expected outcome (exit status and a message):
     SDK block, the block with another type or other source lines, and the block in the functions
     template;
  E. the Charon settings check of scripts/aeneas-translate.sh (extracted from the script), on
-    synthetic translation.json files: the impl start points `{impl Trait for Type}::method`
-    (human decision QD2, 2026-11-29: implpath, the trait arguments dropped, nested ones included;
-    exactly one local function) pass for one impl (a closure below its method is no second hit,
-    a fn-type trait argument with `->` is normalised) and fail for two impls of the trait for the
-    type (also when one has a fn-type argument), for a non-local function only, for another type,
-    for a type with arguments and for another method.
+    synthetic translation.json files: the impl start points `{impl Trait for Type}::method` (human
+    decision QD2, 2026-11-29: implpath, the trait arguments dropped, nested ones included; exactly
+    one local function) pass for one impl (a closure below its method is no second hit, a fn-type
+    trait argument with `->` is normalised) and fail for two impls of the trait for the type (also
+    when one has a fn-type argument), for a non-local function only, for another type, for a type
+    with arguments and for another method; the impl glob `{impl Trait for _}::method` (IMPL_MULTI,
+    decision BD2; B30 of content.rs: no Charon pattern names the impl for `()`) passes for exactly
+    its listed impls and fails with a further impl of the trait, with a listed impl missing or not
+    local, and for a `for _` pattern not listed in IMPL_MULTI.
 Exit 0 iff every case has its expected outcome."""
 import json, os, re, shutil, subprocess, sys
 
@@ -430,6 +433,21 @@ FNARG = "rmcp::m::{impl core::convert::From<fn(u8) -> u8> for rmcp::m::B}::from"
 impl_case("a fn-type trait argument", [(FNARG, True)], [PFROM], None)
 impl_case("a fn-type trait argument beside another impl", [(FROM, True), (FNARG, True)], [PFROM],
           "matches 2 local functions")
+# IMPL_MULTI (B30): `{impl Trait for _}::method` names exactly the listed impls' methods.
+IC = "rmcp::model::content::{impl rmcp::model::content::IntoContents for %s}::into_contents"
+PIC = "{impl rmcp::model::content::IntoContents for _}::into_contents"
+ICS = [IC % t for t in ("()", "alloc::string::String", "rmcp::model::content::ContentBlock")]
+impl_case("the IMPL_MULTI impls", [(n, True) for n in ICS], [PIC], None)
+impl_case("the IMPL_MULTI impls with a closure below one", [(n, True) for n in ICS]
+          + [(ICS[0] + "::{closure}", True)], [PIC], None)
+impl_case("an IMPL_MULTI impl more", [(n, True) for n in ICS] + [(IC % "alloc::vec::Vec<u8>", True)],
+          [PIC], "(impl pattern) matches [")
+impl_case("an IMPL_MULTI impl missing", [(n, True) for n in ICS[1:]], [PIC],
+          "(impl pattern) matches [")
+impl_case("an IMPL_MULTI impl not local", [(ICS[0], False)] + [(n, True) for n in ICS[1:]], [PIC],
+          "(impl pattern) matches [")
+impl_case("a `for _` pattern not in IMPL_MULTI", [(FROM, True)],
+          ["{impl core::convert::From for _}::from"], "matches no translated item")
 
 n_ok = sum(results)
 print(f"[controls] {n_ok} of {len(results)} cases have their expected outcome")

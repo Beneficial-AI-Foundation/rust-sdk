@@ -79,6 +79,9 @@ Tool builders": the `tool::prim` constructor wrapper `object_value`, `AsRef` of 
 of `serde_json::Map<String, Value>`, with no `opaque` constant and no axiom.
 The `resource.rs` cycle (targets U01–U19, no translation patch) added the model of the section
 "`resource.rs` builders": `From<&str>` of `String`, with no `opaque` constant and no axiom.
+Translation patch 12 (human decisions BD1 and BD2, 2026-11-30, targets B01–B30 of `content.rs`)
+added the model of the section "`content.rs` content blocks": `String::new`, with no `opaque`
+constant and no axiom.
 The conventions below apply to all models.
 
 Ordering note (S21): the generated external `core.result.Result.ok` shadows Aeneas' `ok` for
@@ -4342,3 +4345,45 @@ def alloc.string.String.Insts.CoreConvertFromShared0Str.from (s : Str) : Result 
   match ExtModel.strOfBytes? s.val with
   | some t => ok t
   | none => fail undef
+
+/-! ## `content.rs` content blocks (B01–B30, translation patch 12)
+
+External functions reached by the targets B01–B30 of `crates/rmcp/src/model/content.rs` (B21
+`ContentBlock::embedded_text` through hunk C1 of translation patch 12, every other target
+`ORIGINAL`): `String::new`, through the blob branch of B11 `EmbeddedResource::get_text`. The
+other functions they reach have models already or come from the Aeneas library: `Clone` of
+`String` (the text branch of B11), `ToOwned` of `str` (the MIME type of B21 after hunk C1, which
+replaces `to_string`: `ToString` goes through `Display` of `str` and the opaque
+`core::fmt::Formatter`, so it has no exact model; `formal/trusted/issues/aeneas-content.md`,
+Issue 1), `alloc.slice.Slice.into_vec` and `Std.Array.to_slice` (the `vec![x]` of B28, B29) and
+`alloc.vec.Vec.new` (the `vec![]` of B30) of the Aeneas library, and the caller's `Into<String>`
+instances, which the caller supplies. Exact model, no `opaque` constant, no axiom.
+
+Stated exception (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
+cycle close; human decision BD2, 2026-11-30): a stack overflow on a deeply nested value is not
+modelled (it aborts the process). Rust drop glue is not modelled (the translation treats a drop as a
+no-op), and `serde_json 1.0.154` has no iterative `Drop` for `Value` or `Map`, so dropping a deeply
+nested value recurses. This happens in B02, B05, B08 and B12 (`with_meta` of `TextContent`,
+`ImageContent`, `AudioContent` and `EmbeddedResource`, `content.rs` lines 46–49, 85–88, 124–127 and
+167–170) when the previous `_meta` (an `Option<MetaObject>` map) is replaced, as in U07, U14 and U19
+of `resource.rs`. No other target drops a `Value` on its success path: the `with_annotations`
+setters drop only a previous `Option<Annotations>` (roles, an `f32` and a string); B11 and the
+accessors B23–B27 only borrow; the other targets build new values from moved arguments. A panic in
+the caller's `into` unwinds and drops the values already converted and the arguments not yet
+converted (in B14 the `input` map, which holds `Value`s; in B15 and B16 the blocks; in B21 the URI
+and the MIME type, which are `String`s), where the Lean result is already `fail`. What the caller's
+`Into` instances do is the caller's code, not modelled here.
+Crates cited: `serde_json 1.0.154` (pinned); `rmcp` sources at `7caec76`. -/
+
+/-- [alloc::string::{alloc::string::String}::new]:
+    Source: '/rustc/library/alloc/src/string.rs', lines 450:4-450:32
+    Name pattern: [alloc::string::{alloc::string::String}::new]
+    Visibility: public
+
+**Model:** the empty string (`String { vec: Vec::new() }`, lines 450–452; `Vec::new` is
+`Vec { buf: RawVec::new(), len: 0 }`, `alloc/src/vec/mod.rs` lines 473–475, and `RawVec::new`
+does not allocate, `alloc/src/raw_vec/mod.rs` lines 113–115, so it never panics). Capacity is
+not part of the value model. -/
+@[rust_fun "alloc::string::{alloc::string::String}::new"]
+def alloc.string.String.new : Result String :=
+  ok ""

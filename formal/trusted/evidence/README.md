@@ -2736,6 +2736,142 @@ at patch 11; Types.lean 85, the templates 48 and 12, identical; 1152 constants a
 elaborated). Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`,
 2026-11-30): 59 of 59 cases have their expected outcome; no new case (no new rule).
 
+## Content block externals (translation patch 12, targets B01–B30)
+
+Adopted by human decisions BD1 (hunk C1 of `12-content.patch`) and BD2 (the `IMPL_MULTI` start
+point of B30 and its controls, the `String::new` model, its stated exception and the BD tests),
+2026-11-30, after two reviews at the translation stage; measured 2026-11-30. Targets of
+`crates/rmcp/src/model/content.rs`: B01–B09 `{TextContent, ImageContent,
+AudioContent}::{new, with_meta, with_annotations}`, B10–B13 `EmbeddedResource::{new, get_text,
+with_meta, with_annotations}`, B14 `ToolUseContent::new`, B15–B16 `ToolResultContent::{new,
+error}` (deprecated by SEP-2577; the file's `#![expect(deprecated)]` covers them), B17–B27
+`ContentBlock::{text, image, audio, resource, embedded_text, resource_link, as_text, as_image,
+as_resource, as_resource_link, as_audio}` and B28–B30 `IntoContents::into_contents` for
+`ContentBlock`, `String` and `()`. B21 translates through hunk C1 of patch 12 (linkage
+`patch-12`); the other 29 translate from the unmodified source (linkage `ORIGINAL`, certified by
+`scripts/check-original-linkage.sh`). The generic `impl Into<String>` parameters stay generic over
+the caller's instance. The `Option<&T>` accessors B23–B27 translate to `Option T`; `vec![x]` (B28,
+B29) to `alloc.slice.Slice.into_vec` of a one-element `Array.make`, and `vec![]` (B30) to
+`alloc.vec.Vec.new`, all of the Aeneas library. The types `TextContent`, `ImageContent`,
+`AudioContent`, `EmbeddedResource`, `ToolUseContent`, `ToolResultContent` and the inductive
+`ContentBlock` (five variants) are new in `Types.lean`; `ResourceContents`, `Resource`,
+`MetaObject` and `Annotations` were already translated (Aeneas moves their blocks earlier in
+`Types.lean`; the blocks are unchanged). Not covered: `ContentBlock::json` (generic serde and
+`ErrorData`), `JsonContent`, the derived impls and upstream's `mod tests`.
+
+The one new model is a definition in `formal/trusted/Rmcp/FunsExternal.lean` (section
+"`content.rs` content blocks"), with its source cited in its docstring; it is exact. No new type
+model, no `opaque` constant, no axiom; `axioms.lock` stays empty. Only B11 reaches it (the blob
+branch of `get_text`). B11's text branch reaches `Clone` of `String` and B21 (after hunk C1)
+`ToOwned` of `str`, both reviewed models of earlier cycles. Without hunk C1, B21 reaches the
+blanket `ToString` over `Display` of `str`, which has no exact model (`core::fmt::Formatter` is
+opaque in the Aeneas library; `formal/trusted/issues/aeneas-content.md`, Issue 1). The string
+literal `"text/plain"` is an Aeneas `toStr`, whose length side condition the kernel checks (no
+native-code axiom). No model law is needed (`String::new` is `ok ""` by definition).
+
+Model, with its Rust source (`rust-src` of `nightly-2026-11-25`; `rmcp` lines refer to `7caec76`):
+
+| Model | Source |
+|---|---|
+| `String::new`: the empty string; never fails (no allocation) | `alloc/src/string.rs` lines 450–452 (`String { vec: Vec::new() }`); `alloc/src/vec/mod.rs` lines 473–475; `alloc/src/raw_vec/mod.rs` lines 113–115 |
+
+Hunk C1 (`"text/plain".to_string()` becomes `.to_owned()` in B21) relies on: `ToString` for `str`
+is specialised to `String::from(s)` (`alloc/src/string.rs` lines 3013–3018 and 3160–3194),
+`String::from(&str)` is `s.to_owned()` (lines 3350–3358), and `to_owned` copies the bytes
+(`alloc/src/str.rs` lines 260–263).
+
+Stated exception (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
+cycle close; human decision BD2, 2026-11-30): a stack overflow on a deeply nested value is not
+modelled (it aborts the process). Rust drop glue is not modelled (the translation treats a drop as a
+no-op), and `serde_json 1.0.154` has no iterative `Drop` for `Value` or `Map`, so dropping a deeply
+nested value recurses. This happens in B02, B05, B08 and B12 (`with_meta` of `TextContent`,
+`ImageContent`, `AudioContent` and `EmbeddedResource`, `content.rs` lines 46–49, 85–88, 124–127 and
+167–170) when the previous `_meta` (an `Option<MetaObject>` map) is replaced, as in U07, U14 and U19
+of `resource.rs`. No other target drops a `Value` on its success path: the `with_annotations`
+setters drop only a previous `Option<Annotations>` (roles, an `f32` and a string); B11 and the
+accessors B23–B27 only borrow; the other targets build new values from moved arguments. A panic in
+the caller's `into` unwinds and drops the values already converted and the arguments not yet
+converted (in B14 the `input` map, which holds `Value`s; in B15 and B16 the blocks; in B21 the URI
+and the MIME type, which are `String`s), where the Lean result is already `fail`. What the caller's
+`Into` instances do is the caller's code, not modelled here.
+
+Translation runs (2026-11-30, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone of the repository with this change and the lead-owned
+changes): `scripts/aeneas-translate.sh` exit 0 (Charon settings applied: 899 translated items,
+none excluded, opaque items bodiless, 247 `start_from` patterns matched, 177 of 177
+`Type::method` patterns naming their expected methods; "all 289 targets defined in Funs.lean; no
+sorry"; `Funs.lean` sha256 `32b8f23054ec01c4639bb86f8ff5f3ea9cf9e897de1234a7bc3ff5c5127f411b`
+matching its new pin; the runs byte-identical (`Funs.lean`, `Types.lean`, the two `External`
+templates, `translation.json`), and byte-identical to the run without the BD tests of patch 02);
+every target B01–B30 has exactly one `def` with a body in `Funs.lean`. Measured first on the
+unmodified source with only the new `start_from` entries and targets: every target translated
+(B30 through the `{impl … for _}` pattern; its exact pattern with `()` does not parse,
+`aeneas-content.md` Issue 2), and `lake build Rmcp` failed on three externals:
+`alloc.string.String.new` (B11), `alloc.string.ToString.Blanket.to_string` and the `Display`
+instance of `str` (B21). With hunk C1 only `String::new` is new in the template.
+
+Blob ids of `crates/rmcp/src/model/content.rs` (`git hash-object`, abbreviated): upstream
+`11b2f0e`; after patches 01–11 `42ec586` (patch 02 appends the new test module
+`content_boundary_tests` after the upstream `mod tests`; no other patch touches the file); after
+patch 12 `0c920ba`.
+
+Tests. `content.rs` has an upstream `mod tests` (6 tests, serialization only); patch 02 appends
+`content_boundary_tests` with seven BD tests `b12_*` (expected values computed from the upstream
+source, not from the Lean models). Recorded run (2026-11-30, toolchain `nightly-2026-11-25` as in
+`patched-tests.yml`, overflow checks and debug assertions on, the resolution checked by
+`scripts/aeneas-translate.sh --check-deps`): `cargo test --locked --no-default-features
+--features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
+903 passed, 0 failed with patches 01–12 (896 before plus the seven BD tests); the BD tests also
+pass on the copy with patches 01–11 (upstream `content.rs`).
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| `String::new` (B11, blob branch) | `b12_string_models` (equal to `""` and `String::default()`, no bytes) and `b12_embedded_resource` (`get_text` of a blob is the empty string) |
+| hunk C1, `ToOwned` of `str` (B21) | `b12_string_models` (`to_owned` equals `to_string` in bytes for `""`, `"text/plain"` and 2-, 3- and 4-byte UTF-8 text) and `b12_content_block_builders` (the MIME type of `embedded_text` is `"text/plain"`) |
+| `Clone` of `String` (B11, text branch) | `b12_embedded_resource` (multi-byte text, the block unchanged) |
+| B01, B04, B07, B14–B16 (the caller's `Into` instances) | `b12_flat_builders`, `b12_tool_use_and_result` (`&str` and `String` arguments; `TextContent::new` stores `" a "` untrimmed) |
+| B02–B03, B05–B06, B08–B13 (field selection) | `b12_flat_builders`, `b12_embedded_resource` (applied to the all-`None` value and to a value with every field set, the old annotations with every field set) |
+| B17–B19, B21 (the caller's `Into` instances), B20, B22–B27 | `b12_content_block_builders` (`&str` arguments; `String` for B17, B19, B21), `b12_content_block_accessors` (each variant) |
+| B28–B30 (`into_vec`, `Vec::new` of the library) | `b12_into_contents` |
+
+Mutation check (2026-11-30, scratch copy with patches 01–12, the same `cargo test` filtered to
+`model::content`, 13 tests; each mutant alone): all 28 mutants killed by a BD test (list in the
+header of `02-phase2-tests.patch`); no upstream test kills any of them. Three survived the first
+version of the tests (review finding CT2) and are killed since the "full" fixtures carry
+annotations with `last_modified` set, the blob fixture a MIME type, and `TextContent::new(" a ")`
+is checked: `TextContent::with_annotations` keeping the old `last_modified` when the new one is
+`None`, `TextContent::new` trimming the text, and the blob branch of `get_text` returning the
+blob's MIME type. Among the others: the literal
+`"text/plai"`, `embedded_text` with MIME type `None`, with URI and content swapped or with a
+`_meta`; `get_text` returning a non-empty string for a blob or the URI for a text resource;
+`ToolResultContent::new`/`error` with the other `is_error` or reversed blocks; each accessor
+returning `None` for its own variant; `into_contents` duplicating, dropping or adding a block; and
+a builder that also sets or clears another field (each builder is compared with the whole value,
+applied both to the all-`None` value and to a value with every field set).
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile (`--profile test`), on the patch-01..12 copy with the BD
+tests and on the patch-01..11 copy without them (2026-11-30, `nightly-2026-11-25`): exit 0 on
+all four, 30 lines starting with `warning` with `dev` and 52 with `test` on both copies, none in
+`content.rs`; `cargo clippy -p rmcp --no-default-features --features request-state --lib -- -D
+warnings` on the patched copy: exit 0. (A first version of `b12_string_models` tripped
+`clippy::needless_as_bytes`; fixed before the recorded runs.)
+
+**Linkage of the content targets** (plan Section 19). B01–B27 are start points in the
+`Type::method` form, B28 and B29 impl patterns (QD2), and B30 the impl glob
+`{impl rmcp::model::content::IntoContents for _}::into_contents`, which
+`scripts/aeneas-translate.sh` accepts only through `IMPL_MULTI` (exactly the methods of B28–B30;
+new rule, human decision BD2, 2026-11-30). B21 is dropped from the unmodified-source run (`patch12`
+set of `scripts/check-original-linkage.sh`, `PATCH12_TARGETS`); no opaque entry, no opaque SDK
+type, no new template allowance. Run (2026-11-30, scratch clone with these changes and the
+lead-owned changes committed): `scripts/check-original-linkage.sh` exit 0 (the unmodified-source
+run: 143 of 143 `Type::method` patterns, "all 188 targets defined"; Funs.lean 229 blocks: 226
+identical, 3 std trait instances equal up to committed-only fields, as at patch 11; Types.lean
+92, the templates 49 and 12, identical; 1284 constants and 55 externals elaborated). Controls
+(`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-11-30): 65 of 65 cases have
+their expected outcome (59 before, plus six new section-E cases for `IMPL_MULTI`).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

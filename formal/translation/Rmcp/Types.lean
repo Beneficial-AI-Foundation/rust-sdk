@@ -398,6 +398,125 @@ structure model.capabilities.ClientCapabilities where
   sampling : Option model.capabilities.SamplingCapability
   elicitation : Option model.capabilities.ElicitationCapability
 
+/-- [rmcp::model::meta::MetaObject]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 247:0-247:38
+    Visibility: public -/
+@[reducible]
+def model.meta.MetaObject := serde_json.map.Map String serde_json.value.Value
+
+/-- [rmcp::model::content::TextContent]
+    Source: 'crates/rmcp/src/model/content.rs', lines 26:0-35:1
+    Visibility: public -/
+structure model.content.TextContent where
+  text : String
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::content::ImageContent]
+    Source: 'crates/rmcp/src/model/content.rs', lines 62:0-73:1
+    Visibility: public -/
+structure model.content.ImageContent where
+  data : String
+  mime_type : String
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::content::AudioContent]
+    Source: 'crates/rmcp/src/model/content.rs', lines 101:0-112:1
+    Visibility: public -/
+structure model.content.AudioContent where
+  data : String
+  mime_type : String
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::resource::ResourceContents]
+    Source: 'crates/rmcp/src/model/resource.rs', lines 171:0-190:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.resource.ResourceContents where
+| TextResourceContents :
+  String →
+  Option String →
+  String →
+  Option model.meta.MetaObject →
+  model.resource.ResourceContents
+| BlobResourceContents :
+  String →
+  Option String →
+  String →
+  Option model.meta.MetaObject →
+  model.resource.ResourceContents
+
+/-- [rmcp::model::content::EmbeddedResource]
+    Source: 'crates/rmcp/src/model/content.rs', lines 140:0-149:1
+    Visibility: public -/
+structure model.content.EmbeddedResource where
+  resource : model.resource.ResourceContents
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::content::ToolUseContent]
+    Source: 'crates/rmcp/src/model/content.rs', lines 187:0-193:1
+    Visibility: public -/
+structure model.content.ToolUseContent where
+  id : String
+  «name» : String
+  input : serde_json.map.Map String serde_json.value.Value
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::IconTheme]
+    Source: 'crates/rmcp/src/model.rs', lines 1622:0-1627:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.IconTheme where
+| Light : model.IconTheme
+| Dark : model.IconTheme
+
+/-- [rmcp::model::Icon]
+    Source: 'crates/rmcp/src/model.rs', lines 1642:0-1655:1
+    Visibility: public -/
+structure model.Icon where
+  src : String
+  mime_type : Option String
+  sizes : Option (alloc.vec.Vec String)
+  theme : Option model.IconTheme
+
+/-- [rmcp::model::resource::Resource]
+    Source: 'crates/rmcp/src/model/resource.rs', lines 12:0-38:1
+    Visibility: public -/
+structure model.resource.Resource where
+  uri : String
+  «name» : String
+  title : Option String
+  description : Option String
+  mime_type : Option String
+  size : Option Std.U64
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::content::ContentBlock]
+    Source: 'crates/rmcp/src/model/content.rs', lines 259:0-265:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.content.ContentBlock where
+| Text : model.content.TextContent → model.content.ContentBlock
+| Image : model.content.ImageContent → model.content.ContentBlock
+| Audio : model.content.AudioContent → model.content.ContentBlock
+| Resource : model.content.EmbeddedResource → model.content.ContentBlock
+| ResourceLink : model.resource.Resource → model.content.ContentBlock
+
+/-- [rmcp::model::content::ToolResultContent]
+    Source: 'crates/rmcp/src/model/content.rs', lines 204:0-213:1
+    Visibility: public -/
+structure model.content.ToolResultContent where
+  «meta» : Option model.meta.MetaObject
+  tool_use_id : String
+  content : alloc.vec.Vec model.content.ContentBlock
+  structured_content : Option serde_json.value.Value
+  is_error : Option Bool
+
 /-- [rmcp::model::elicitation_schema::ObjectTypeConst]
     Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model/elicitation_schema.rs', lines 30:0-30:41
     Visibility: public -/
@@ -684,12 +803,6 @@ structure model.elicitation_schema.ElicitationSchemaBuilder where
 def model.elicitation_schema.ElicitationSchemaBuilder.build.closure :=
   alloc.vec.Vec String
 
-/-- [rmcp::model::meta::MetaObject]
-    Source: 'crates/rmcp/src/model/meta.rs', lines 247:0-247:38
-    Visibility: public -/
-@[reducible]
-def model.meta.MetaObject := serde_json.map.Map String serde_json.value.Value
-
 /-- [rmcp::model::meta::RequestMetaObject]
     Source: 'crates/rmcp/src/model/meta.rs', lines 388:0-388:45
     Visibility: public -/
@@ -709,23 +822,6 @@ inductive model.NumberOrString where
     Visibility: public -/
 @[reducible]
 def model.ProgressToken := model.NumberOrString
-
-/-- [rmcp::model::IconTheme]
-    Source: 'crates/rmcp/src/model.rs', lines 1622:0-1627:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.IconTheme where
-| Light : model.IconTheme
-| Dark : model.IconTheme
-
-/-- [rmcp::model::Icon]
-    Source: 'crates/rmcp/src/model.rs', lines 1642:0-1655:1
-    Visibility: public -/
-structure model.Icon where
-  src : String
-  mime_type : Option String
-  sizes : Option (alloc.vec.Vec String)
-  theme : Option model.IconTheme
 
 /-- [rmcp::model::Implementation]
     Source: 'crates/rmcp/src/model.rs', lines 1691:0-1702:1
@@ -909,20 +1005,6 @@ structure model.request_state_wire.Rs1Parts where
   body : Slice Std.U8
   tag : Slice Std.U8
 
-/-- [rmcp::model::resource::Resource]
-    Source: 'crates/rmcp/src/model/resource.rs', lines 12:0-38:1
-    Visibility: public -/
-structure model.resource.Resource where
-  uri : String
-  «name» : String
-  title : Option String
-  description : Option String
-  mime_type : Option String
-  size : Option Std.U64
-  icons : Option (alloc.vec.Vec model.Icon)
-  «meta» : Option model.meta.MetaObject
-  annotations : Option model.annotated.Annotations
-
 /-- [rmcp::model::resource::ResourceTemplate]
     Source: 'crates/rmcp/src/model/resource.rs', lines 96:0-119:1
     Visibility: public -/
@@ -935,24 +1017,6 @@ structure model.resource.ResourceTemplate where
   icons : Option (alloc.vec.Vec model.Icon)
   «meta» : Option model.meta.MetaObject
   annotations : Option model.annotated.Annotations
-
-/-- [rmcp::model::resource::ResourceContents]
-    Source: 'crates/rmcp/src/model/resource.rs', lines 171:0-190:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.resource.ResourceContents where
-| TextResourceContents :
-  String →
-  Option String →
-  String →
-  Option model.meta.MetaObject →
-  model.resource.ResourceContents
-| BlobResourceContents :
-  String →
-  Option String →
-  String →
-  Option model.meta.MetaObject →
-  model.resource.ResourceContents
 
 /-- [rmcp::model::skill::SkillsCapability]
     Source: 'crates/rmcp/src/model/skill.rs', lines 38:0-42:1
