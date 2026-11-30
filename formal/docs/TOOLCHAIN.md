@@ -154,15 +154,16 @@ the tracked files into `<scratch-dir>` (outside the repository), drops from the 
 settings the start points that need a translation patch (`rmcp::model::request_state{,_wire}`;
 K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers `with_base_url`, `proxy_host`,
 `allowed_addresses`; X29, X32, X33, X35–X38, X40, X74, X75; the 24 patch-09 `meta.rs` targets; Q09;
-L18; B21, the patch-12 `content.rs` target; the `IMPL_MULTI` start point of B28–B30, decision BD2,
-is kept, as these three are `ORIGINAL`) and the opaque entries that exist only in the patched copy
-(`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
-`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
-`rmcp::model::tool::prim`, `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`), and
-translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no
-patch; only ORIGINAL targets checked; the translate script then also fails if a target in
-`PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`,
-`PATCH11_TARGETS` or `PATCH12_TARGETS` translates from the unmodified source, which would mean the
+L18; B21, the patch-12 `content.rs` target; P01, P02, the patch-13 `prompt.rs` targets; the
+`IMPL_MULTI` start point of B28–B30, decision BD2, is kept, as these three are `ORIGINAL`) and the
+opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
+`…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
+`rmcp::model::meta::prim`, `rmcp::model::task::prim`, `rmcp::model::tool::prim`,
+`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`), and translates it with
+`aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no patch; only
+ORIGINAL targets checked; the translate script then also fails if a target in `PATCH04_TARGETS`,
+`PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`, `PATCH11_TARGETS`,
+`PATCH12_TARGETS` or `PATCH13_TARGETS` translates from the unmodified source, which would mean the
 patch list disagrees with the call graph). These switches are refused unless the output goes to a
 scratch directory outside the repository. Then:
 
@@ -219,7 +220,7 @@ scratch directory outside the repository. Then:
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`,
   downstream users) is not inspected. The controls of the elicitation-stage rules run with
   `scripts/linkage/controls.py` (65 cases since decision BD2: 59 before, plus six for
-  `IMPL_MULTI`).
+  `IMPL_MULTI`; patch 13 adds none, decision PD1).
 
 The negative controls of steps 4 and 5 are archived (see [`DECISIONS.md`,
 "Archive"](DECISIONS.md#archive)). `aeneas-translation.yml` runs the check after the
