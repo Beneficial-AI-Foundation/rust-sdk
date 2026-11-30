@@ -5,20 +5,21 @@
 > OAuth metadata-address resolver (N01, N03–N11), the OAuth metadata-URL and issuer checks
 > (A04–A10), the SEP-2243 header-value encoding (G01–G04), the 75 public elicitation schema builders
 > of `elicitation_schema.rs` (X01–X75), the 27 `_meta` helpers of `meta.rs` (Y01–Y27), the task
-> model of `task.rs` (Q01–Q16), the tool model of `tool.rs` (L01–L18) and the resource model of
-> `resource.rs` (U01–U19), that the translated call does not panic and returns what the statement
-> says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders, Y01, Y09,
-> Y24, 15 task-model targets, 17 tool-model targets and 19 resource-model targets are upstream
-> `7caec76` unmodified; the others are about a copy with translation patches (01 for Phase 1 and
-> R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for
-> G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for
-> Q09, 11 for L18). 255 guarantees are about the top-level public API (`Specs/`: 31 before the
-> skills API, 21 for it, 86 for the elicitation builders, 28 for the `_meta` helpers, 19 for the
-> task model, 34 for the tool model, 36 for the resource model; public functions that no other
-> verified function calls), 77 about the intermediate public functions that a top-level one calls
-> (with their corollaries and compositions) and the skills and elicitation models, 241 about
+> model of `task.rs` (Q01–Q16), the tool model of `tool.rs` (L01–L18), the resource model of
+> `resource.rs` (U01–U19) and the content model of `content.rs` (B01–B30), that the translated call
+> does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions, N01,
+> N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets,
+> 19 resource-model targets and 29 content-model targets are upstream `7caec76` unmodified; the
+> others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04
+> for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32,
+> X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for
+> B21). 292 guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21
+> for it, 86 for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for
+> the tool model, 36 for the resource model, 37 for the content model; public functions that no
+> other verified function calls), 89 about the intermediate public functions that a top-level one
+> calls (with their corollaries and compositions) and the skills and elicitation models, 241 about
 > private, crate-internal or patch-only functions and 117 are laws of the trusted models (these
-> three in `../proofs/Proofs/Internal/`): 690 restated theorems (the lemmas about the external
+> three in `../proofs/Proofs/Internal/`): 739 restated theorems (the lemmas about the external
 > models in `../proofs/Proofs/External/` are proved but not all restated). The public
 > `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
 > excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
@@ -30,15 +31,17 @@
 > proved on 2026-11-29 (not covered: the serde and derived impls); the tool model L01–L18, signed
 > off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema, with_input_schema}` and the
 > derived impls); the resource model U01–U19, signed off and proved on 2026-11-30 (not covered: the
-> derived impls and upstream's serde tests). Main trust items: Charon/Aeneas/Lean, the translated
-> configuration, patches 01 and 03–11, the hand-written models (including the one clock reading of
+> derived impls and upstream's serde tests); the content model B01–B30, signed off and proved on
+> 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde and derived impls, and
+> that the `as_*` accessors return references). Main trust items: Charon/Aeneas/Lean, the translated
+> configuration, patches 01 and 03–12, the hand-written models (including the one clock reading of
 > `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category functions); no
 > native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
-> reviewed and re-signed by the spec owner 2026-11-24). Twenty-four bugs found (H7–H20, H22–H31;
+> reviewed and re-signed by the spec owner 2026-11-24). Thirty bugs found (H7–H20, H22–H37;
 > `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
 > builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
-> resource model; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a recorded
-> behaviour, not a bug (decision XS7).
+> resource model, six (H32–H37) in the content model; none in the request-state codec, `skill.rs` or
+> `meta.rs`. H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -100,16 +103,17 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Task model | Q01–Q16 (28 statements) | `Task::{new, with_status_message, with_ttl_ms, with_poll_interval_ms}`, `TaskPayload::status`, `DetailedTask::{new, status}`, the wire conversions `From<DetailedTask> for DetailedTaskWire` and `TryFrom<DetailedTaskWire> for DetailedTask` (private wire type), `CreateTaskResult::{new, with_meta}`, `GetTaskResult::new`, `TaskAckResult` (`Default`, `new`), `ResultType::{is_complete, is_task}`, with the wire round trip and the `Task::new` conversion order | Q09 `patch-10`; others `ORIGINAL` |
 | Tool model | L01–L18 (34 statements) | `ToolAnnotations::{new, from_raw, with_title, read_only, destructive, idempotent, open_world, is_destructive, is_idempotent}`, `Tool::{new, new_with_raw, with_title, with_raw_output_schema, with_annotations, with_icons, with_meta, annotate, schema_as_json_value}` of `model/tool.rs`, with the getters after their builders, the boundary cases of `is_destructive`/`is_idempotent` on concrete inputs and `annotate` = `with_annotations` | L18 `patch-11`; others `ORIGINAL` |
 | Resource model | U01–U19 (36 statements) | `Resource::{new, with_title, with_description, with_mime_type, with_size, with_icons, with_meta, with_annotations}`, `ResourceTemplate::{new, with_title, with_description, with_mime_type, with_icons, with_meta, with_annotations}`, `ResourceContents::{text, blob, with_mime_type, with_meta}` of `model/resource.rs`, with `with_mime_type` after `text` and after `blob` | `ORIGINAL` |
+| Content model | B01–B30 (49 statements) | `TextContent::{new, with_meta, with_annotations}`, `ImageContent::{new, with_meta, with_annotations}`, `AudioContent::{new, with_meta, with_annotations}`, `EmbeddedResource::{new, get_text, with_meta, with_annotations}`, `ToolUseContent::new`, `ToolResultContent::{new, error}`, `ContentBlock::{text, image, audio, resource, embedded_text, resource_link, as_text, as_image, as_resource, as_resource_link, as_audio}` and `IntoContents::into_contents` for `ContentBlock`, `String` and `()` of `model/content.rs`, with `as_text` after `text` and after `image`, and `embedded_text` = `resource` of `ResourceContents::text` | B21 `patch-12`; others `ORIGINAL` |
 
-Statements about top-level public functions (`pub` and called by no other verified function;
-human decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public
-functions (R05, R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders
-X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers
-Y08, Y09, Y13–Y15, Y17–Y19, and Q05, Q13 of `task.rs`, called by a top-level one), private,
-crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04 and the N
-group) and the laws of the external models are in `proofs/Proofs/Internal/` (see
-[`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are unassigned IDs (they belonged
-to `mac_v1`/`mac_v2`, which patch 01 deletes).
+Statements about top-level public functions (`pub` and called by no other verified function; human
+decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
+R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
+X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
+Y17–Y19, and Q05, Q13 of `task.rs` and B01, B04, B07, B10, B17 of `content.rs`, called by a
+top-level one), private, crate-internal and patch-only functions (including M06, M07, T01–T08,
+A01–A10, G01–G04 and the N group) and the laws of the external models are in
+`proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
+unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
 ## Public guarantees
 
@@ -612,6 +616,69 @@ few.
 | U16+U18 | `text(t, u)`, then `with_mime_type(m)` | `TextResourceContents` with MIME type `Some(m)`, replacing the preset, and `_meta` `None`. | caller code | [`…ResourceContents.with_mime_type_text`](Specs/Model/Resource.lean) |
 | U17+U18 | `blob(b, u)`, then `with_mime_type(m)` | `BlobResourceContents` with MIME type `Some(m)` and `_meta` `None`. | caller code | [`…ResourceContents.with_mime_type_blob`](Specs/Model/Resource.lean) |
 
+**Content model, top-level public API** — [`Specs/Model/Content.lean`](Specs/Model/Content.lean)
+(`crates/rmcp/src/model/content.rs`; of the 30 targets B01–B30, the 25 top-level ones, their 10
+failing cases (B14, B18, B19, B21 two each; B15, B16 one each) and the 2 compositions of top-level
+functions: 37 theorems; B01 `TextContent::new`, B04 `ImageContent::new`, B07 `AudioContent::new`,
+B10 `EmbeddedResource::new` and B17 `ContentBlock::text`, called by B17, B18, B19, B20/B21 and B29,
+with their 6 failing cases and `as_text_text` are under "Internal guarantees"). B21 is about the
+copy with translation patch 12
+([`../trusted/patches/12-content.patch`](../trusted/patches/12-content.patch), hunk C1:
+`"text/plain".to_owned()` in place of `.to_string()`; decision BD1), the other 29 targets about the
+**unmodified** source; B30, the impl for `()`, is reached through the `IMPL_MULTI` start point
+(decision BD2). Signed off by the spec owner on 2026-11-30 (decision BS1). No new definition: the
+expected results are plain Lean. **Premises**: **caller code** — the caller's `Into<String>`
+conversions return the values named (decision QR4, as for the resource model; for the failing
+cases, the earlier conversions succeed). The literal `"text/plain"` of B21 cannot fail, and B29
+converts its `String` with the identity `Into`, so neither has a failing case. The three
+`IntoContents` impls are named by their generated paths (`ContentBlock`, `alloc.string.String`,
+`Tuple` for `()`). Not covered: `ContentBlock::json`, `JsonContent`, the derived impls (serde,
+`Clone`, `PartialEq`, `Debug`, `JsonSchema`), upstream's serde tests, that the accessors B23–B27
+return a reference into `self` (pointer identity), and the drop of a deeply nested replaced `_meta`
+in B02, B05, B08, B12 (stated exception, decision BD2). Bugs H32–H37 (low severity, decision BS2)
+are marked in their rows; H35 (nothing is validated: Base64 data, MIME type, URI, ids; empty strings
+accepted) concerns every constructor row, and is marked only in a few.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| B02 | `TextContent::with_meta` | `_meta` set to `Some(m)`, replacing any previous map, not merging; every other field unchanged (H34). | none | [`Theorems.content.TextContent.with_meta`](Specs/Model/Content.lean) |
+| B03 | `TextContent::with_annotations` | Annotations set to `Some(a)`, replacing any previous annotations whole; every other field unchanged (H34). | none | [`…TextContent.with_annotations`](Specs/Model/Content.lean) |
+| B05 | `ImageContent::with_meta` | As B02 (H34). | none | [`…ImageContent.with_meta`](Specs/Model/Content.lean) |
+| B06 | `ImageContent::with_annotations` | As B03 (H34). | none | [`…ImageContent.with_annotations`](Specs/Model/Content.lean) |
+| B08 | `AudioContent::with_meta` | As B02 (H34). | none | [`…AudioContent.with_meta`](Specs/Model/Content.lean) |
+| B09 | `AudioContent::with_annotations` | As B03 (H34). | none | [`…AudioContent.with_annotations`](Specs/Model/Content.lean) |
+| B11 | `EmbeddedResource::get_text` | The text of a text resource; `""` for a blob resource, the same as an empty text; there is no blob getter (H32). | none | [`…EmbeddedResource.get_text`](Specs/Model/Content.lean) |
+| B12 | `EmbeddedResource::with_meta` | As B02 (H34). | none | [`…EmbeddedResource.with_meta`](Specs/Model/Content.lean) |
+| B13 | `EmbeddedResource::with_annotations` | As B03 (H34). | none | [`…EmbeddedResource.with_annotations`](Specs/Model/Content.lean) |
+| B14 | `ToolUseContent::new` | Exactly the struct with the two `into` results as id and name, the input unchanged, `_meta` `None` (H36); nothing is checked (H35). | caller code | [`…ToolUseContent.new`](Specs/Model/Content.lean) |
+| B14 | `ToolUseContent::new` (failing cases) | The first failing `into` conversion, in the order id, name, is the result. | caller code (the earlier conversion succeeds) | [`…ToolUseContent.new_fail_id`](Specs/Model/Content.lean) |
+| B14 |  | (the second conversion) |  | [`…ToolUseContent.new_fail_name`](Specs/Model/Content.lean) |
+| B15 | `ToolResultContent::new` | Exactly the struct with the `into` result as tool-use id, the blocks unchanged, `_meta`, `structured_content` and `is_error` `None`, not `Some(false)` (H36). | caller code | [`…ToolResultContent.new`](Specs/Model/Content.lean) |
+| B15 | `ToolResultContent::new` (failing case) | A failing `into` conversion is the result. | caller code | [`…ToolResultContent.new_fail`](Specs/Model/Content.lean) |
+| B16 | `ToolResultContent::error` | As B15, but `is_error` `Some(true)`; an empty block list is accepted (H36). | caller code | [`…ToolResultContent.error`](Specs/Model/Content.lean) |
+| B16 | `ToolResultContent::error` (failing case) | A failing `into` conversion is the result. | caller code | [`…ToolResultContent.error_fail`](Specs/Model/Content.lean) |
+| B18 | `ContentBlock::image` | `Image` of the B04 struct: the two `into` results as data and MIME type, not checked to be Base64 or an image type (H35). | caller code | [`…ContentBlock.image`](Specs/Model/Content.lean) |
+| B18 | `ContentBlock::image` (failing cases) | The first failing `into` conversion, in the order data, MIME type, is the result. | caller code (the earlier conversion succeeds) | [`…ContentBlock.image_fail_data`](Specs/Model/Content.lean) |
+| B18 |  | (the second conversion) |  | [`…ContentBlock.image_fail_mime_type`](Specs/Model/Content.lean) |
+| B19 | `ContentBlock::audio` | `Audio` of the B07 struct (H35). | caller code | [`…ContentBlock.audio`](Specs/Model/Content.lean) |
+| B19 | `ContentBlock::audio` (failing cases) | The first failing `into` conversion, in the order data, MIME type, is the result. | caller code (the earlier conversion succeeds) | [`…ContentBlock.audio_fail_data`](Specs/Model/Content.lean) |
+| B19 |  | (the second conversion) |  | [`…ContentBlock.audio_fail_mime_type`](Specs/Model/Content.lean) |
+| B20 | `ContentBlock::resource` | `Resource` of the B10 struct: the resource unchanged, `_meta` and annotations `None`. | none | [`…ContentBlock.resource`](Specs/Model/Content.lean) |
+| B21 | `ContentBlock::embedded_text` | `Resource` of a text resource with the converted URI and content, MIME type `Some("text/plain")` whatever the content, both `_meta`s and the annotations `None`; the URI is the first argument, unlike `ResourceContents::text` (H33). | caller code | [`…ContentBlock.embedded_text`](Specs/Model/Content.lean) |
+| B21 | `ContentBlock::embedded_text` (failing cases) | The first failing `into` conversion, in the order URI, content, is the result; the literal `"text/plain"` between them cannot fail. | caller code (the earlier conversion succeeds) | [`…ContentBlock.embedded_text_fail_uri`](Specs/Model/Content.lean) |
+| B21 |  | (the second conversion) |  | [`…ContentBlock.embedded_text_fail_content`](Specs/Model/Content.lean) |
+| B22 | `ContentBlock::resource_link` | `ResourceLink` of the resource unchanged. | none | [`…ContentBlock.resource_link`](Specs/Model/Content.lean) |
+| B23 | `ContentBlock::as_text` | `Some(t)` for `Text(t)`, `None` for the other four variants (the reference is not stated). | none | [`…ContentBlock.as_text`](Specs/Model/Content.lean) |
+| B24 | `ContentBlock::as_image` | Likewise for `Image`. | none | [`…ContentBlock.as_image`](Specs/Model/Content.lean) |
+| B25 | `ContentBlock::as_resource` | Likewise for `Resource`. | none | [`…ContentBlock.as_resource`](Specs/Model/Content.lean) |
+| B26 | `ContentBlock::as_resource_link` | Likewise for `ResourceLink`. | none | [`…ContentBlock.as_resource_link`](Specs/Model/Content.lean) |
+| B27 | `ContentBlock::as_audio` | Likewise for `Audio`. | none | [`…ContentBlock.as_audio`](Specs/Model/Content.lean) |
+| B28 | `IntoContents for ContentBlock` | The vector `[self]`. | none | [`…ContentBlock.Insts.RmcpModelContentIntoContents.into_contents`](Specs/Model/Content.lean) |
+| B29 | `IntoContents for String` | The vector of the one `Text` block of `self`, `_meta` and annotations `None`; also one block for `""` (H37). | none | [`…alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents`](Specs/Model/Content.lean) |
+| B30 | `IntoContents for ()` | The empty vector (H37). | none | [`…Tuple.Insts.RmcpModelContentIntoContents.into_contents`](Specs/Model/Content.lean) |
+| B18+B23 | `image(d, m)`, then `as_text` | `None`. | caller code | [`…ContentBlock.as_text_image`](Specs/Model/Content.lean) |
+| B21 = B20 ∘ U16 | `embedded_text(u, c)` and `resource(ResourceContents::text(c, u))` | The same computation for every `Into` instance and argument, failures included; the two take URI and content in opposite order (H33). | none | [`…ContentBlock.embedded_text_eq_resource_text`](Specs/Model/Content.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -779,6 +846,29 @@ compositions and 2 corollaries: 9 theorems. Keys as in "Task model, top-level pu
 | Q09 | `try_from` (corollary) | Every `Ok` value's status agrees with its payload. | none | [`…DetailedTask.try_from_task_status_eq_payloadStatus`](../proofs/Proofs/Internal/Model/Task.lean) |
 | Q06+Q08+Q09 | `new`, `from`, then `try_from` | `Ok (new task payload)`. | none | [`…DetailedTask.try_from_from_new`](../proofs/Proofs/Internal/Model/Task.lean) |
 | Q09+Q08 | `try_from`, then `from` | On `Ok`: the wire with only the status's own field kept; equal to the wire exactly when it carried no other field. | none | [`…DetailedTask.from_try_from`](../proofs/Proofs/Internal/Model/Task.lean) |
+
+*Content model* — [`Internal/Model/Content.lean`](../proofs/Proofs/Internal/Model/Content.lean)
+(`content.rs`). Called by: B01 `TextContent::new` by B17 `ContentBlock::text`; B04
+`ImageContent::new` by B18 `ContentBlock::image`; B07 `AudioContent::new` by B19
+`ContentBlock::audio`; B10 `EmbeddedResource::new` by B20 `ContentBlock::resource` and B21
+`ContentBlock::embedded_text`; B17 `ContentBlock::text` by B29 `IntoContents for String`. With
+their 6 failing cases and the composition `as_text_text`: 12 theorems. All five are `ORIGINAL`.
+Keys as in "Content model, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| B01 | `TextContent::new` | Exactly the struct with the `into` result as text (not trimmed or checked, H35), `_meta` and annotations `None`. | caller code | [`Theorems.content.TextContent.new`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B01 | `TextContent::new` (failing case) | A failing `into` conversion is the result. | caller code | [`…TextContent.new_fail`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B04 | `ImageContent::new` | Exactly the struct with the two `into` results as data and MIME type, `_meta` and annotations `None`; neither is checked (Base64, MIME type: `"audio/wav"` is accepted, H35). | caller code | [`…ImageContent.new`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B04 | `ImageContent::new` (failing cases) | The first failing `into` conversion, in the order data, MIME type, is the result. | caller code (the earlier conversion succeeds) | [`…ImageContent.new_fail_data`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B04 |  | (the second conversion) |  | [`…ImageContent.new_fail_mime_type`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B07 | `AudioContent::new` | As B04, for audio (H35). | caller code | [`…AudioContent.new`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B07 | `AudioContent::new` (failing cases) | The first failing `into` conversion, in the order data, MIME type, is the result. | caller code (the earlier conversion succeeds) | [`…AudioContent.new_fail_data`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B07 |  | (the second conversion) |  | [`…AudioContent.new_fail_mime_type`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B10 | `EmbeddedResource::new` | Exactly the struct with the resource unchanged, `_meta` and annotations `None`. | none | [`…EmbeddedResource.new`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B17 | `ContentBlock::text` | `Text` of the B01 struct. | caller code | [`…ContentBlock.text`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B17 | `ContentBlock::text` (failing case) | A failing `into` conversion is the result. | caller code | [`…ContentBlock.text_fail`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B17+B23 | `text(t)`, then `as_text` | `Some` of the B01 struct. | caller code | [`…ContentBlock.as_text_text`](../proofs/Proofs/Internal/Model/Content.lean) |
 
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
@@ -968,7 +1058,7 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–11 (registry:
+> - **Translation patches** 01 and 03–12 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved,
 >   to preserve behaviour. Phase 2 and every other `ORIGINAL` target use none (checked by
 >   `scripts/check-original-linkage.sh`: passes locally, CI pending).
@@ -1036,7 +1126,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H31:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H37:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1047,5 +1137,10 @@ the statements describe the code as it is):
   `is_destructive` ignores `read_only_hint`, so a read-only tool with no destructive hint reports
   destructive), H27–H31 in the resource model (`resource.rs`: `text` always presets `text/plain`,
   `blob` no MIME type; no `size` on `ResourceTemplate`; content before URI in `text`/`blob`; nothing
-  validated; `with_meta` and `with_icons` replace instead of merging). H21 (unchecked single bounds
-  and defaults) is a recorded behaviour, not a bug (decision XS7).
+  validated; `with_meta` and `with_icons` replace instead of merging), H32–H37 in the content model
+  (`content.rs`: `get_text` gives `""` for a blob, no blob getter; `embedded_text` presets
+  `text/plain` and takes `(uri, content)`, the reverse of `ResourceContents::text`; `with_meta` and
+  `with_annotations` replace instead of merging; nothing validated; the deprecated
+  `ToolResultContent::{new, error}` leave `is_error` `None` or set `Some(true)` and set no
+  `structured_content` or `_meta`; `into_contents` of `""` gives one block, of `()` none). H21
+  (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision XS7).

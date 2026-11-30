@@ -81,6 +81,7 @@ public import Proofs.Model.Task.DetailedTask
 public import Proofs.Model.Task.Results
 public import Proofs.Model.Tool
 public import Proofs.Model.Resource
+public import Proofs.Model.Content
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -109,6 +110,7 @@ public import Proofs.Internal.Model.Skill
 public import Proofs.Internal.Model.ElicitationSchema
 public import Proofs.Internal.Model.Meta
 public import Proofs.Internal.Model.Task
+public import Proofs.Internal.Model.Content
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -196,6 +198,14 @@ Resource model (2026-11-30): `Proofs.Model.Resource` proves U01–U19 of `model/
 U17 with U18 (statements signed off 2026-11-30, decision US1); all 36 statements are top-level
 and restated in `Specs.Model.Resource`; the law `into_toStr` of the `From<&str> for String`
 model is in `Proofs.External.Resource`.
+
+Content model (2026-11-30): `Proofs.Model.Content` proves B01–B30 of `model/content.rs` (B21
+through patch 12, the others `ORIGINAL`), the failure companions of B01, B04, B07, B14–B19, B21
+and the compositions `as_text_text`, `as_text_image` and `embedded_text_eq_resource_text`
+(statements signed off 2026-11-30, decision BS1), with the laws `to_owned_toStr` (in
+`Proofs.External.ElicitationSchema`) and `into_toStr` (in `Proofs.External.Resource`). The 37
+top-level statements are restated in `Specs.Model.Content`, the 12 about the intermediate
+functions B01, B04, B07, B10, B17 in `Proofs.Internal.Model.Content`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

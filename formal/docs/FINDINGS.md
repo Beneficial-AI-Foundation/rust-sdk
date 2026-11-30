@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Twenty-four bugs (H7–H20, H22–H31), all in upstream `7caec76`, none **reported upstream yet**
+Thirty bugs (H7–H20, H22–H37), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -25,7 +25,9 @@ off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
 severity) was found in the `model/tool.rs` cycle (decision LS2, 2026-11-30); its statements were
 signed off and proved on 2026-11-30 (`specs/Specs/Model/Tool.lean`). H27–H31 (low severity) were
 found in the `model/resource.rs` cycle (decision US2, 2026-11-30); their statements were signed off
-and proved on 2026-11-30 (`specs/Specs/Model/Resource.lean`).
+and proved on 2026-11-30 (`specs/Specs/Model/Resource.lean`). H32–H37 (low severity) were found in
+the `model/content.rs` cycle (decision BS2, 2026-11-30); their statements were signed off and proved
+on 2026-11-30 (`specs/Specs/Model/Content.lean`, `proofs/Proofs/Internal/Model/Content.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -153,6 +155,39 @@ and proved on 2026-11-30 (`specs/Specs/Model/Resource.lean`).
   `Some(meta)` (lines 81, 156, 221–222), discarding every key of a previous `_meta`; likewise
   `with_icons` replaces the previous icon list (lines 76, 151) (`Resource.with_meta`,
   `ResourceContents.with_meta`, `Resource.with_icons`).
+- **H32: `EmbeddedResource::get_text` returns `""` for a blob resource.** `get_text`
+  (`model/content.rs` lines 160–165) returns the text of a `TextResourceContents` (line 162) and
+  `String::new()`, the empty string, for a `BlobResourceContents` (line 163), so a blob resource
+  and a text resource with empty text give the same result; `EmbeddedResource` has no blob getter
+  (`EmbeddedResource.get_text`).
+- **H33: `ContentBlock::embedded_text` presets the MIME type `text/plain` and reverses the argument
+  order.** `embedded_text` sets `mime_type` to `Some("text/plain")` (line 300) whatever the content
+  is, as `ResourceContents::text` does (H27); it takes `(uri, content)` (line 296), the reverse of
+  `ResourceContents::text(text, uri)` (`resource.rs` line 193; compare H29); both convert the URI
+  first (`ContentBlock.embedded_text`, `embedded_text_eq_resource_text`).
+- **H34: the content `with_meta` and `with_annotations` replace instead of merging.** Each setter
+  sets its field to `Some(arg)` (lines 46–54, 85–93, 124–132, 167–175), discarding a previous
+  `_meta` map or annotations whole rather than merging keys or fields, as H31 for the resource
+  builders (`TextContent.with_meta`, `TextContent.with_annotations`, and likewise for
+  `ImageContent`, `AudioContent`, `EmbeddedResource`).
+- **H35: the content builders validate nothing.** Every builder stores its arguments unchanged: the
+  `data` of `ImageContent` and `AudioContent` is not checked to be Base64 (field docs lines 63,
+  102), the `mime_type` not to be a MIME type, nor an image or audio type (lines 65, 104), so
+  `ImageContent::new` accepts `"audio/wav"`; the URI of `embedded_text`, the `id` and `name` of
+  `ToolUseContent::new` and the `tool_use_id` of `ToolResultContent` are not checked; empty strings
+  are accepted, as H30 for the resource builders (the `_spec` statements of B01, B04, B07,
+  B14–B19, B21, e.g. `ImageContent.new`, `ContentBlock.image`).
+- **H36: the constructors of the deprecated `ToolUseContent` and `ToolResultContent`.**
+  `ToolResultContent::new` (lines 227–235) leaves `is_error` `None` (line 233), not `Some(false)`;
+  `error` (lines 237–245) sets `Some(true)` (line 243) and accepts an empty `content`; neither sets
+  `structured_content` or `_meta` (lines 229, 232, 239, 242), and `ToolUseContent::new` sets
+  `_meta` to `None` (line 221); the file has no builder for these fields (`ToolUseContent.new`,
+  `ToolResultContent.new`, `ToolResultContent.error`).
+- **H37: `IntoContents` for an empty `String` gives one block.** The `String` impl always gives one
+  `Text` block (line 371), also for `""` (one block with empty text), while the impl for `()` gives
+  no block (line 377) (lines 368–378;
+  `alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents`,
+  `Tuple.Insts.RmcpModelContentIntoContents.into_contents`).
 
 ## Recorded behaviours, not bugs
 

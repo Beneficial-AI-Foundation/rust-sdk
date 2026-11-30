@@ -122,7 +122,11 @@ body and every local function without a body matches one; every type or global m
 there matches one; every `start_from` pattern matches an item. Since patch 10 (decision QD2), a
 trait-impl method is a start point of the form `{impl Trait for Type}::method` (Charon accepts an
 impl only as the first path element, without the trait's generic arguments); the script checks that
-each such pattern names exactly one local function.
+each such pattern names exactly one local function. Since patch 12 (decision BD2), an impl glob
+`{impl Trait for _}::method` is allowed only when listed in `IMPL_MULTI` of
+`scripts/aeneas-translate.sh`, and must name exactly the methods listed there: the one entry,
+`{impl rmcp::model::content::IntoContents for _}::into_contents`, reaches B28–B30, as Charon cannot
+name the impl for `()` (B30) otherwise.
 
 ## Commands
 
@@ -145,21 +149,22 @@ upgrade"](../trusted/patches/README.md#on-an-aeneascharon-upgrade) (step 8).
 
 ### The linkage check
 
-`scripts/check-original-linkage.sh` decides whether a record may say
-`linkage: ORIGINAL`. It copies the tracked files into `<scratch-dir>` (outside the repository),
-drops from the copy's Charon settings the start points that need a translation patch
-(`rmcp::model::request_state{,_wire}`; K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers
-`with_base_url`, `proxy_host`, `allowed_addresses`; X29, X32, X33, X35–X38, X40, X74, X75; the 24
-patch-09 `meta.rs` targets; Q09; L18) and the opaque entries that exist only in the patched copy
+`scripts/check-original-linkage.sh` decides whether a record may say `linkage: ORIGINAL`. It copies
+the tracked files into `<scratch-dir>` (outside the repository), drops from the copy's Charon
+settings the start points that need a translation patch (`rmcp::model::request_state{,_wire}`;
+K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers `with_base_url`, `proxy_host`,
+`allowed_addresses`; X29, X32, X33, X35–X38, X40, X74, X75; the 24 patch-09 `meta.rs` targets; Q09;
+L18; B21, the patch-12 `content.rs` target; the `IMPL_MULTI` start point of B28–B30, decision BD2,
+is kept, as these three are `ORIGINAL`) and the opaque entries that exist only in the patched copy
 (`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
 `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
 `rmcp::model::tool::prim`, `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`), and
-translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2`
-(no patch; only ORIGINAL targets checked; the translate script then also fails if a target in
-`PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS` or
-`PATCH11_TARGETS` translates from the unmodified source, which would mean the patch list disagrees
-with the call graph). These switches are refused unless the output goes to a scratch directory
-outside the repository. Then:
+translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no
+patch; only ORIGINAL targets checked; the translate script then also fails if a target in
+`PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`,
+`PATCH11_TARGETS` or `PATCH12_TARGETS` translates from the unmodified source, which would mean the
+patch list disagrees with the call graph). These switches are refused unless the output goes to a
+scratch directory outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
@@ -213,7 +218,8 @@ outside the repository. Then:
   is projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`,
   downstream users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py`.
+  `scripts/linkage/controls.py` (65 cases since decision BD2: 59 before, plus six for
+  `IMPL_MULTI`).
 
 The negative controls of steps 4 and 5 are archived (see [`DECISIONS.md`,
 "Archive"](DECISIONS.md#archive)). `aeneas-translation.yml` runs the check after the
