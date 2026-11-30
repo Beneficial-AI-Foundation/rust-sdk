@@ -4,20 +4,21 @@
 > functions of `request_state.rs` (R01–R15), the 20 public functions of `skill.rs` (K01–K20), the
 > OAuth metadata-address resolver (N01, N03–N11), the OAuth metadata-URL and issuer checks
 > (A04–A10), the SEP-2243 header-value encoding (G01–G04), the 75 public elicitation schema builders
-> of `elicitation_schema.rs` (X01–X75), the 27 `_meta` helpers of `meta.rs` (Y01–Y27) and the task
-> model of `task.rs` (Q01–Q16), that the translated call does not panic and returns what the
-> statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders,
-> Y01, Y09, Y24 and 15 task-model targets are upstream `7caec76` unmodified; the others are about a
-> copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and
-> K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40,
-> X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09). 185 guarantees are about the top-level
-> public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation builders, 28 for
-> the `_meta` helpers, 19 for the task model; public functions that no other verified function
-> calls), 77 about the intermediate public functions that a top-level one calls (with their
-> corollaries and compositions) and the skills and elicitation models, 241 about private,
-> crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 620 restated theorems (the lemmas about the patch-04 to patch-10
-> models in `../proofs/Proofs/External/` are proved but not all restated). The public
+> of `elicitation_schema.rs` (X01–X75), the 27 `_meta` helpers of `meta.rs` (Y01–Y27), the task
+> model of `task.rs` (Q01–Q16) and the tool model of `tool.rs` (L01–L18), that the translated call
+> does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions, N01,
+> N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets and 17 tool-model
+> targets are upstream `7caec76` unmodified; the others are about a copy with translation patches
+> (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06
+> for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24
+> `_meta` helpers, 10 for Q09, 11 for L18). 219 guarantees are about the top-level public API
+> (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation builders, 28 for the
+> `_meta` helpers, 19 for the task model, 34 for the tool model; public functions that no other
+> verified function calls), 77 about the intermediate public functions that a top-level one calls
+> (with their corollaries and compositions) and the skills and elicitation models, 241 about
+> private, crate-internal or patch-only functions and 117 are laws of the trusted models (these
+> three in `../proofs/Proofs/Internal/`): 654 restated theorems (the lemmas about the patch-04 to
+> patch-10 models in `../proofs/Proofs/External/` are proved but not all restated). The public
 > `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
 > excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
 > `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation targets X01–X75
@@ -25,15 +26,16 @@
 > the small enum constructors and setters, `from_json_schema`, `from_type`; see "Not covered"); the
 > `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29 (not translated:
 > `insert_extension`, the `pub(crate)` `static_empty`); the task model Q01–Q16, signed off and
-> proved on 2026-11-29 (not covered: the serde and derived impls). Main trust items:
-> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–10, the hand-written models
-> (including the one clock reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC
-> and General_Category functions); no native-code assumption remains (35 were locked until the
-> Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
-> Eighteen bugs found (H7–H20, H22–H25; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
-> H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model; none in the
-> request-state codec, `skill.rs` or `meta.rs`. H21 is a recorded behaviour, not a bug (decision
-> XS7).
+> proved on 2026-11-29 (not covered: the serde and derived impls); the tool model L01–L18, signed
+> off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema, with_input_schema}` and the
+> derived impls). Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01
+> and 03–11, the hand-written models (including the one clock reading of `open`, `open_json` and
+> `seal`, and the opaque SHA-256, NFKC and General_Category functions); no native-code assumption
+> remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by
+> the spec owner 2026-11-24). Nineteen bugs found (H7–H20, H22–H26; `../docs/FINDINGS.md`, "Bugs
+> found"), four of them (H19, H20, H22, H23) in the elicitation builders, two (H24, H25) in the task
+> model, one (H26) in the tool model; none in the request-state codec, `skill.rs` or `meta.rs`. H21
+> is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -93,6 +95,7 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Elicitation schema builders | X01–X75 (109 statements) | the builders of `model/elicitation_schema.rs`: `StringSchema::{new, email, uri, date, date_time, title, description, with_length, length, min_length, max_length, format, with_default}`, `IntegerSchema::{new, with_range, range, minimum, maximum, title, description, with_default}`, `BooleanSchema::{new, title, description, with_default}`, `EnumSchemaBuilder::{title, description, untitled, enum_titles}` and the single/multi-select `new`, `multiselect`, `single_select`, `with_default`, `min_items`, `max_items`, `build`, `EnumSchema::builder`, `ElicitationSchema::{new, with_required, with_title, with_description, with_schema, builder}`, and `ElicitationSchemaBuilder::{new, property, required_property, mark_required, title, description, build, build_unchecked}` with the 22 typed property helpers X49–X70 (all but the float ones); with the builder invariants and the consistency of every built schema | X29, X32, X33, X35–X38, X40, X74, X75 `patch-08`; others `ORIGINAL` |
 | `_meta` helpers | Y01–Y27 (44 statements) | `MetaObject::{new, get_traceparent, set_traceparent, get_tracestate, set_tracestate, get_baggage, set_baggage, extend}`, `RequestMetaObject::{new, with_progress_token, with_client_context, get_progress_token, set_progress_token, protocol_version, set_protocol_version, client_info, set_client_info, client_capabilities, set_client_capabilities, log_level, set_log_level, missing_required_keys, extend}`, `NotificationMetaObject::{new, subscription_id, set_subscription_id, extend}` of `model/meta.rs`, with the get-after-set round trips (the `Implementation`/`ClientCapabilities` serde outcomes opaque, unopened) | Y01, Y09, Y24 `ORIGINAL`; others `patch-09` |
 | Task model | Q01–Q16 (28 statements) | `Task::{new, with_status_message, with_ttl_ms, with_poll_interval_ms}`, `TaskPayload::status`, `DetailedTask::{new, status}`, the wire conversions `From<DetailedTask> for DetailedTaskWire` and `TryFrom<DetailedTaskWire> for DetailedTask` (private wire type), `CreateTaskResult::{new, with_meta}`, `GetTaskResult::new`, `TaskAckResult` (`Default`, `new`), `ResultType::{is_complete, is_task}`, with the wire round trip and the `Task::new` conversion order | Q09 `patch-10`; others `ORIGINAL` |
+| Tool model | L01–L18 (34 statements) | `ToolAnnotations::{new, from_raw, with_title, read_only, destructive, idempotent, open_world, is_destructive, is_idempotent}`, `Tool::{new, new_with_raw, with_title, with_raw_output_schema, with_annotations, with_icons, with_meta, annotate, schema_as_json_value}` of `model/tool.rs`, with the getters after their builders, the boundary cases of `is_destructive`/`is_idempotent` on concrete inputs and `annotate` = `with_annotations` | L18 `patch-11`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function;
 human decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public
@@ -496,6 +499,60 @@ conversions succeed). An `InputRequest` and the `JsonObject` payloads are only m
 | Q12+Q15 | `GetTaskResult::new`, then `is_complete` | `true`. | none | [`…GetTaskResult.is_complete_result_type_new`](Specs/Model/Task.lean) |
 | Q14+Q15 | `TaskAckResult::new`, then `is_complete` | `true`. | none | [`…TaskAckResult.is_complete_result_type_new`](Specs/Model/Task.lean) |
 
+**Tool model, top-level public API** — [`Specs/Model/Tool.lean`](Specs/Model/Tool.lean)
+(`crates/rmcp/src/model/tool.rs`; all 18 targets L01–L18 are top-level, as no target calls
+another, so the 7 failing cases (L03, L10 ×3, L11 ×2, L12), the 2 builder-then-getter
+compositions, the 6 compositions on concrete inputs and `annotate_eq_with_annotations` are here
+too: 34 theorems, none under "Internal guarantees"). L18 is about the copy with translation patch
+11 ([`../trusted/patches/11-tool.patch`](../trusted/patches/11-tool.patch): its `Value::Object`
+constructor from a private opaque module `prim`), the other 17 targets about the **unmodified**
+source; signed off by the spec owner on 2026-11-30 (decision LS1). No new definition: the
+expected results are plain Lean (`Option.getD`). **Premises**: **caller code** — the caller's
+`Into` conversions (`Into<String>` for L03, L12; `Into<Cow<'static, str>>` and
+`Into<Arc<JsonObject>>` for L10, L11) return the values named (decision QR4; for the failing
+cases, the earlier conversions succeed). The compositions on concrete inputs are stated as
+compositions, not as `rfl`/`decide +kernel` vectors (the module docstring gives the reason). Not
+covered: `Tool::{with_output_schema, with_input_schema}`, the derived impls, the deep clone in L18
+and the drops in L13, L16 (stated exceptions). Bug H26 is marked in its rows; R2, R3, R4 are
+recorded behaviours (decision LS2).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| L01 | `ToolAnnotations::new` | Every field `None`. | none | [`Theorems.tool.ToolAnnotations.new`](Specs/Model/Tool.lean) |
+| L02 | `ToolAnnotations::from_raw` | The five arguments, each in its field. | none | [`…ToolAnnotations.from_raw`](Specs/Model/Tool.lean) |
+| L03 | `ToolAnnotations::with_title` | Title set to `Some(into)`, every hint `None`: a constructor, it takes no `self` (R3). | caller code | [`…ToolAnnotations.with_title`](Specs/Model/Tool.lean) |
+| L03 | `ToolAnnotations::with_title` (failing case) | A failing `into` conversion is the result. | caller code | [`…ToolAnnotations.with_title_fail`](Specs/Model/Tool.lean) |
+| L04 | `ToolAnnotations::read_only` | Read-only hint set to `Some(b)`, every other field unchanged. | none | [`…ToolAnnotations.read_only`](Specs/Model/Tool.lean) |
+| L05 | `ToolAnnotations::destructive` | Destructive hint set to `Some(b)`, every other field unchanged. | none | [`…ToolAnnotations.destructive`](Specs/Model/Tool.lean) |
+| L06 | `ToolAnnotations::idempotent` | Idempotent hint set to `Some(b)`, every other field unchanged. | none | [`…ToolAnnotations.idempotent`](Specs/Model/Tool.lean) |
+| L07 | `ToolAnnotations::open_world` | Open-world hint set to `Some(b)`, every other field unchanged. | none | [`…ToolAnnotations.open_world`](Specs/Model/Tool.lean) |
+| L08 | `ToolAnnotations::is_destructive` | The destructive hint, `true` if unset; the read-only hint plays no role (H26). | none | [`…ToolAnnotations.is_destructive`](Specs/Model/Tool.lean) |
+| L09 | `ToolAnnotations::is_idempotent` | The idempotent hint, `false` if unset; the read-only hint plays no role (R2). | none | [`…ToolAnnotations.is_idempotent`](Specs/Model/Tool.lean) |
+| L10 | `Tool::new` | Exactly the tool with the three `into` results (description in `Some`) and every other field `None`. | caller code | [`…Tool.new`](Specs/Model/Tool.lean) |
+| L10 | `Tool::new` (failing cases) | The first failing `into` conversion, in the order name, description, input schema, is the result. | caller code (the earlier conversions succeed) | [`…Tool.new_fail_name`](Specs/Model/Tool.lean) |
+| L10 |  | (the second conversion) |  | [`…Tool.new_fail_description`](Specs/Model/Tool.lean) |
+| L10 |  | (the third conversion) |  | [`…Tool.new_fail_input_schema`](Specs/Model/Tool.lean) |
+| L11 | `Tool::new_with_raw` | Exactly the tool with the two `into` results, the description as given (its doc says "(no description)", R4) and every other field `None`. | caller code | [`…Tool.new_with_raw`](Specs/Model/Tool.lean) |
+| L11 | `Tool::new_with_raw` (failing cases) | The first failing `into` conversion, in the order name, input schema, is the result. | caller code (the earlier conversion succeeds) | [`…Tool.new_with_raw_fail_name`](Specs/Model/Tool.lean) |
+| L11 |  | (the second conversion) |  | [`…Tool.new_with_raw_fail_input_schema`](Specs/Model/Tool.lean) |
+| L12 | `Tool::with_title` | Title set to `Some(into)`, every other field unchanged. | caller code | [`…Tool.with_title`](Specs/Model/Tool.lean) |
+| L12 | `Tool::with_title` (failing case) | A failing `into` conversion is the result. | caller code | [`…Tool.with_title_fail`](Specs/Model/Tool.lean) |
+| L13 | `Tool::with_raw_output_schema` | Output schema set to `Some(s)`, every other field unchanged. | none | [`…Tool.with_raw_output_schema`](Specs/Model/Tool.lean) |
+| L14 | `Tool::with_annotations` | Annotations set to `Some(a)`, every other field unchanged. | none | [`…Tool.with_annotations`](Specs/Model/Tool.lean) |
+| L15 | `Tool::with_icons` | Icons set to `Some(v)`, every other field unchanged. | none | [`…Tool.with_icons`](Specs/Model/Tool.lean) |
+| L16 | `Tool::with_meta` | `_meta` set to `Some(m)`, every other field unchanged. | none | [`…Tool.with_meta`](Specs/Model/Tool.lean) |
+| L17 | `Tool::annotate` | As L14. | none | [`…Tool.annotate`](Specs/Model/Tool.lean) |
+| L18 | `Tool::schema_as_json_value` | `Value::Object` of the input schema's map. | none | [`…Tool.schema_as_json_value`](Specs/Model/Tool.lean) |
+| L05+L08 | `destructive(b)`, then `is_destructive` | `b`. | none | [`…ToolAnnotations.is_destructive_destructive`](Specs/Model/Tool.lean) |
+| L06+L09 | `idempotent(b)`, then `is_idempotent` | `b`. | none | [`…ToolAnnotations.is_idempotent_idempotent`](Specs/Model/Tool.lean) |
+| L01+L08 | `new().is_destructive()` | `true`. | none | [`…ToolAnnotations.is_destructive_new`](Specs/Model/Tool.lean) |
+| L01+L09 | `new().is_idempotent()` | `false`. | none | [`…ToolAnnotations.is_idempotent_new`](Specs/Model/Tool.lean) |
+| L01+L04+L08 | `new().read_only(true).is_destructive()` | `true` (H26). | none | [`…ToolAnnotations.is_destructive_read_only_new`](Specs/Model/Tool.lean) |
+| L01+L04+L09 | `new().read_only(true).is_idempotent()` | `false` (R2). | none | [`…ToolAnnotations.is_idempotent_read_only_new`](Specs/Model/Tool.lean) |
+| L01+L04+L05+L08 | `new().read_only(true).destructive(false).is_destructive()` | `false`. | none | [`…ToolAnnotations.is_destructive_destructive_read_only_new`](Specs/Model/Tool.lean) |
+| L01+L06+L09 | `new().idempotent(true).is_idempotent()` | `true`. | none | [`…ToolAnnotations.is_idempotent_idempotent_new`](Specs/Model/Tool.lean) |
+| L17 = L14 | `annotate`, `with_annotations` | The same computation for every `self` and annotations. | none | [`…Tool.annotate_eq_with_annotations`](Specs/Model/Tool.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -852,7 +909,7 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–10 (registry:
+> - **Translation patches** 01 and 03–11 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved,
 >   to preserve behaviour. Phase 2 and every other `ORIGINAL` target use none (checked by
 >   `scripts/check-original-linkage.sh`: passes locally, CI pending).
@@ -920,7 +977,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H25:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H26:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16
   in the OAuth metadata checks (`auth.rs`, `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243
   header-value encoding (`mcp_headers.rs`), H19, H20, H22, H23 in the elicitation schema builders
@@ -928,5 +985,6 @@ the statements describe the code as it is):
   names; multi-select `min_items` above the number of values and duplicate defaults;
   `string_property` not required), H24, H25 in the task model (`task.rs`: a `DetailedTask`'s public
   fields let status and payload disagree; the result types serialize a `resultType` their decoders
-  reject). H21 (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision
-  XS7).
+  reject), H26 in the tool model (`tool.rs`: `is_destructive` ignores `read_only_hint`, so a
+  read-only tool with no destructive hint reports destructive). H21 (unchecked single bounds and
+  defaults) is a recorded behaviour, not a bug (decision XS7).

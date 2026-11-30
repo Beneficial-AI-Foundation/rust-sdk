@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Eighteen bugs (H7–H20, H22–H25), all in upstream `7caec76`, none **reported upstream yet**
+Nineteen bugs (H7–H20, H22–H26), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -21,7 +21,9 @@ reused, and its text is under "Recorded behaviours, not bugs" below); their stat
 off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
 `proofs/Proofs/Internal/Model/ElicitationSchema.lean`). H24 and H25 (low severity) were found in the
 `model/task.rs` cycle (decision QS2, 2026-11-29); their statements were signed off and proved on
-2026-11-29 (`specs/Specs/Model/Task.lean`, `proofs/Proofs/Internal/Model/Task.lean`).
+2026-11-29 (`specs/Specs/Model/Task.lean`, `proofs/Proofs/Internal/Model/Task.lean`). H26 (low
+severity) was found in the `model/tool.rs` cycle (decision LS2, 2026-11-30); its statements were
+signed off and proved on 2026-11-30 (`specs/Specs/Model/Tool.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -119,6 +121,14 @@ off and proved on 2026-11-28 (`specs/Specs/Model/ElicitationSchema.lean`,
   (derived `Serialize`) while their custom `Deserialize` (lines 312, 405) rejects it. Only the
   constructors are verified (`CreateTaskResult.new`, `with_meta`, `TaskAckResult.new`); the serde
   impls are not covered.
+- **H26: `ToolAnnotations::is_destructive` reports a read-only tool with no destructive hint as
+  destructive.** `is_destructive` (`model/tool.rs` lines 150–153) is
+  `self.destructive_hint.unwrap_or(true)` and never reads `read_only_hint`, so
+  `ToolAnnotations::new().read_only(true)` reports destructive. The field doc of `destructive_hint`
+  says the hint "is meaningful only when `readOnlyHint == false`" (line 68), with "Default: true"
+  (line 70) (`ToolAnnotations.is_destructive`, `is_destructive_read_only_new`). The same field doc
+  ends with a stray line 71, "A human-readable description of the tool's purpose.", which does not
+  describe the field (a doc observation, no statement).
 
 ## Recorded behaviours, not bugs
 
@@ -146,4 +156,10 @@ through the `f64`-to-`i64` conversion (S5) (`RequestMetaObject.missing_required_
 (`DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from`, `from_try_from`);
 `DetailedTask::new` replaces the task's status, as its doc says (`DetailedTask.new`); and the doc of
 `Task::with_ttl_ms` says "`None` means unlimited retention" although it always sets `Some`
-(`Task.with_ttl_ms`).
+(`Task.with_ttl_ms`). In `tool.rs` (decision LS2): `ToolAnnotations::is_idempotent` is
+`idempotent_hint.unwrap_or(false)` and does not read `read_only_hint` either, so a read-only tool
+with no idempotent hint reports not idempotent (R2; `ToolAnnotations.is_idempotent`,
+`is_idempotent_read_only_new`); `ToolAnnotations::with_title` is a constructor, not a builder: it
+takes no `self` and returns annotations with every hint `None` (R3; `ToolAnnotations.with_title`);
+and the doc of `Tool::new_with_raw` (line 181) says "(no description)" although it stores the given
+description (R4; `Tool.new_with_raw`).

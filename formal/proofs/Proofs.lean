@@ -78,6 +78,7 @@ public import Proofs.Model.Task.Common
 public import Proofs.Model.Task.Builders
 public import Proofs.Model.Task.DetailedTask
 public import Proofs.Model.Task.Results
+public import Proofs.Model.Tool
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -182,6 +183,11 @@ others `ORIGINAL`), the failure companions of Q01, the compositions and the coro
 (statements signed off 2026-11-29, decision QS1). The 19 top-level statements are restated in
 `Specs.Model.Task` (after M08), the 9 others in `Proofs.Internal.Model.Task`, with their
 internal-only definitions in `Proofs.Defs.Task`.
+
+Tool model (2026-11-30): `Proofs.Model.Tool` proves L01–L18 of `model/tool.rs` (L18 through patch
+11, the others `ORIGINAL`), the failure companions of L03, L10, L11, L12 and the compositions
+(statements signed off 2026-11-30, decision LS1); all 34 statements are top-level and restated in
+`Specs.Model.Tool`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate
