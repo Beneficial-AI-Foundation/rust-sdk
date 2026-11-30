@@ -5979,6 +5979,226 @@ def model.task.TaskAckResult.Insts.CoreDefaultDefault.default
 def model.task.TaskAckResult.new : Result model.task.TaskAckResult := do
   model.task.TaskAckResult.Insts.CoreDefaultDefault.default
 
+/-- [rmcp::model::tool::{impl core::default::Default for rmcp::model::tool::ToolAnnotations}::default]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 50:58-50:65
+    Visibility: public -/
+def model.tool.ToolAnnotations.Insts.CoreDefaultDefault.default
+  : Result model.tool.ToolAnnotations := do
+  let o ← core.option.Option.Insts.CoreDefaultDefault.default String
+  let o1 ← core.option.Option.Insts.CoreDefaultDefault.default Bool
+  ok
+    {
+      title := o,
+      read_only_hint := o1,
+      destructive_hint := o1,
+      idempotent_hint := o1,
+      open_world_hint := o1
+    }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::new]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 95:4-97:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.new : Result model.tool.ToolAnnotations := do
+  model.tool.ToolAnnotations.Insts.CoreDefaultDefault.default
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::from_raw]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 100:4-114:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.from_raw
+  (title : Option String) (read_only_hint : Option Bool)
+  (destructive_hint : Option Bool) (idempotent_hint : Option Bool)
+  (open_world_hint : Option Bool) :
+  Result model.tool.ToolAnnotations
+  := do
+  ok
+    { title, read_only_hint, destructive_hint, idempotent_hint, open_world_hint
+    }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::with_title]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 116:4-124:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.with_title
+  {T : Type _} (coreconvertIntoTStringInst : core.convert.Into T String)
+  (title : T) :
+  Result model.tool.ToolAnnotations
+  := do
+  let s ← coreconvertIntoTStringInst.into title
+  let ta ← model.tool.ToolAnnotations.Insts.CoreDefaultDefault.default
+  ok { ta with title := (some s) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::read_only]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 125:4-130:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.read_only
+  (self : model.tool.ToolAnnotations) (read_only : Bool) :
+  Result model.tool.ToolAnnotations
+  := do
+  ok { self with read_only_hint := (some read_only) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::destructive]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 131:4-136:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.destructive
+  (self : model.tool.ToolAnnotations) (destructive : Bool) :
+  Result model.tool.ToolAnnotations
+  := do
+  ok { self with destructive_hint := (some destructive) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::idempotent]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 137:4-142:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.idempotent
+  (self : model.tool.ToolAnnotations) (idempotent : Bool) :
+  Result model.tool.ToolAnnotations
+  := do
+  ok { self with idempotent_hint := (some idempotent) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::open_world]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 143:4-148:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.open_world
+  (self : model.tool.ToolAnnotations) (open_world : Bool) :
+  Result model.tool.ToolAnnotations
+  := do
+  ok { self with open_world_hint := (some open_world) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::is_destructive]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 151:4-153:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.is_destructive
+  (self : model.tool.ToolAnnotations) : Result Bool := do
+  ok (core.option.Option.unwrap_or self.destructive_hint true)
+
+/-- [rmcp::model::tool::{rmcp::model::tool::ToolAnnotations}::is_idempotent]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 156:4-158:5
+    Visibility: public -/
+def model.tool.ToolAnnotations.is_idempotent
+  (self : model.tool.ToolAnnotations) : Result Bool := do
+  ok (core.option.Option.unwrap_or self.idempotent_hint false)
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::new]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 163:4-179:5
+    Visibility: public -/
+def model.tool.Tool.new
+  {N : Type _} {D : Type _} {S : Type _}
+  (coreconvertIntoNCowStaticStrStringInst : core.convert.Into N
+  (alloc.borrow.Cow Str String)) (coreconvertIntoDCowStaticStrStringInst :
+  core.convert.Into D (alloc.borrow.Cow Str String))
+  (coreconvertIntoSArcMapStringValueInst : core.convert.Into S
+  (alloc.rcs.arc.Arc (serde_json.map.Map String serde_json.value.Value)))
+  («name» : N) (description : D) (input_schema : S) :
+  Result model.tool.Tool
+  := do
+  let c ← coreconvertIntoNCowStaticStrStringInst.into «name»
+  let c1 ← coreconvertIntoDCowStaticStrStringInst.into description
+  let a ← coreconvertIntoSArcMapStringValueInst.into input_schema
+  ok
+    {
+      «name» := c,
+      title := none,
+      description := (some c1),
+      input_schema := a,
+      output_schema := none,
+      annotations := none,
+      icons := none,
+      «meta» := none
+    }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::new_with_raw]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 182:4-201:5
+    Visibility: public -/
+def model.tool.Tool.new_with_raw
+  {N : Type _} {S : Type _} (coreconvertIntoNCowStaticStrStringInst :
+  core.convert.Into N (alloc.borrow.Cow Str String))
+  (coreconvertIntoSArcMapStringValueInst : core.convert.Into S
+  (alloc.rcs.arc.Arc (serde_json.map.Map String serde_json.value.Value)))
+  («name» : N) (description : Option (alloc.borrow.Cow Str String))
+  (input_schema : S) :
+  Result model.tool.Tool
+  := do
+  let c ← coreconvertIntoNCowStaticStrStringInst.into «name»
+  let a ← coreconvertIntoSArcMapStringValueInst.into input_schema
+  ok
+    {
+      «name» := c,
+      title := none,
+      description,
+      input_schema := a,
+      output_schema := none,
+      annotations := none,
+      icons := none,
+      «meta» := none
+    }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::with_title]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 204:4-207:5
+    Visibility: public -/
+def model.tool.Tool.with_title
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.tool.Tool) (title : T0) :
+  Result model.tool.Tool
+  := do
+  let s ← coreconvertIntoT0StringInst.into title
+  ok { self with title := (some s) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::with_raw_output_schema]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 210:4-213:5
+    Visibility: public -/
+def model.tool.Tool.with_raw_output_schema
+  (self : model.tool.Tool)
+  (output_schema : alloc.rcs.arc.Arc (serde_json.map.Map String
+  serde_json.value.Value)) :
+  Result model.tool.Tool
+  := do
+  ok { self with output_schema := (some output_schema) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::with_annotations]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 216:4-219:5
+    Visibility: public -/
+def model.tool.Tool.with_annotations
+  (self : model.tool.Tool) (annotations : model.tool.ToolAnnotations) :
+  Result model.tool.Tool
+  := do
+  ok { self with annotations := (some annotations) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::with_icons]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 222:4-225:5
+    Visibility: public -/
+def model.tool.Tool.with_icons
+  (self : model.tool.Tool) (icons : alloc.vec.Vec model.Icon) :
+  Result model.tool.Tool
+  := do
+  ok { self with icons := (some icons) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::with_meta]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 228:4-231:5
+    Visibility: public -/
+def model.tool.Tool.with_meta
+  (self : model.tool.Tool) («meta» : model.meta.MetaObject) :
+  Result model.tool.Tool
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::annotate]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 233:4-238:5
+    Visibility: public -/
+def model.tool.Tool.annotate
+  (self : model.tool.Tool) (annotations : model.tool.ToolAnnotations) :
+  Result model.tool.Tool
+  := do
+  ok { self with annotations := (some annotations) }
+
+/-- [rmcp::model::tool::{rmcp::model::tool::Tool}::schema_as_json_value]:
+    Source: 'crates/rmcp/src/model/tool.rs', lines 256:4-258:5
+    Visibility: public -/
+def model.tool.Tool.schema_as_json_value
+  (self : model.tool.Tool) : Result serde_json.value.Value := do
+  let m ←
+    alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref alloc.alloc.Global
+      self.input_schema
+  let m1 ← serde_json.map.MapStringValue.Insts.CoreCloneClone.clone m
+  model.tool.prim.object_value m1
+
 /-- [rmcp::model::{impl core::cmp::PartialEq<rmcp::model::NumberOrString> for rmcp::model::NumberOrString}::eq]:
     Source: 'crates/rmcp/src/model.rs', lines 306:27-306:36
     Visibility: public -/

@@ -12,7 +12,7 @@ panic and, under the stated premises, returns exactly what its specification say
   allowed-port matching of the origin check, SSRF address guard), 15 of the 17 public
   `request_state.rs` functions, the public `skill.rs` API, the OAuth metadata-address policy and
   issuer checks, the SEP-2243 header-value encoding, the elicitation schema builders, the `_meta`
-  helpers and the task model. Each guarantee is a Lean theorem, indexed in
+  helpers, the task model and the tool model. Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).

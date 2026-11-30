@@ -41,7 +41,7 @@
 #     that matches no opaque pattern, a start_from pattern that matches no translated item, or
 #     a `Type::method` start_from pattern naming other than exactly one local function (or the
 #     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged
-#     count, 113 or 81 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     count, 131 or 98 in the phase2 set, is a consistency check; these per-pattern checks are what
 #     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
 #     local function (decision QD2) (widening options cannot be set: the metadata keys are
 #     restricted as above, the command line is fixed here and CHARON_* variables are refused),
@@ -363,6 +363,26 @@ TARGETS=(
   model.task.TaskAckResult.new  # Q14
   model.ResultType.is_complete  # Q15
   model.ResultType.is_task  # Q16
+  # tool.rs Tool builders (L01-L18): L18 needs formal/trusted/patches/11-tool.patch, the others
+  # are ORIGINAL
+  model.tool.ToolAnnotations.new  # L01
+  model.tool.ToolAnnotations.from_raw  # L02
+  model.tool.ToolAnnotations.with_title  # L03
+  model.tool.ToolAnnotations.read_only  # L04
+  model.tool.ToolAnnotations.destructive  # L05
+  model.tool.ToolAnnotations.idempotent  # L06
+  model.tool.ToolAnnotations.open_world  # L07
+  model.tool.ToolAnnotations.is_destructive  # L08
+  model.tool.ToolAnnotations.is_idempotent  # L09
+  model.tool.Tool.new  # L10
+  model.tool.Tool.new_with_raw  # L11
+  model.tool.Tool.with_title  # L12
+  model.tool.Tool.with_raw_output_schema  # L13
+  model.tool.Tool.with_annotations  # L14
+  model.tool.Tool.with_icons  # L15
+  model.tool.Tool.with_meta  # L16
+  model.tool.Tool.annotate  # L17
+  model.tool.Tool.schema_as_json_value  # L18 (patch 11)
 )
 
 
@@ -433,12 +453,14 @@ PATCH09_TARGETS=" model.meta.MetaObject.get_traceparent model.meta.MetaObject.se
   model.meta.NotificationMetaObject.set_subscription_id model.meta.NotificationMetaObject.extend "
 # Likewise the task.rs target of translation patch 10 (Q09; the other Q targets are ORIGINAL).
 PATCH10_TARGETS=" model.task.DetailedTask.Insts.CoreConvertTryFromDetailedTaskWireString.try_from "
+# Likewise the tool.rs target of translation patch 11 (L18; L01-L17 are ORIGINAL).
+PATCH11_TARGETS=" model.tool.Tool.schema_as_json_value "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -470,9 +492,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -1041,7 +1063,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (113 for the full set, 81 for the phase2 set).
+# this form. The count is logged (131 for the full set, 98 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()

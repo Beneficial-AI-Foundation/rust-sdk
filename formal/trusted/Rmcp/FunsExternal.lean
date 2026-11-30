@@ -74,6 +74,9 @@ opaque carrier `ExtModel.SerdeJsonValue` from `Rmcp.TypesExternal`, where `serde
 Translation patch 10 (human decision QD2, 2026-11-29, targets Q01–Q16 of `task.rs`) added the
 models of the section "`task.rs` Tasks API": the three `task::prim` message functions,
 `Option::ok_or_else` and `PartialEq<&str>` of `Cow<str>`, with no `opaque` constant and no axiom.
+Translation patch 11 (targets L01–L18 of `tool.rs`) added the models of the section "`tool.rs`
+Tool builders": the `tool::prim` constructor wrapper `object_value`, `AsRef` of `Arc` and `Clone`
+of `serde_json::Map<String, Value>`, with no `opaque` constant and no axiom.
 The conventions below apply to all models.
 
 Ordering note (S21): the generated external `core.result.Result.ok` shadows Aeneas' `ok` for
@@ -4229,3 +4232,69 @@ def model.task.prim.missing_result : Result String :=
 **Model:** `ok` of the literal, the same 44 bytes (never panics). -/
 def model.task.prim.missing_error : Result String :=
   ok "task with status \"failed\" is missing `error`"
+
+/-! ## `tool.rs` Tool builders (L01–L18, translation patch 11)
+
+External functions reached by the targets L01–L18 of `crates/rmcp/src/model/tool.rs` (patched
+copy): `AsRef` of `Arc` and `Clone` of `serde_json::Map<String, Value>` (L18
+`Tool::schema_as_json_value`), and the `tool::prim` wrapper of patch 11, opaque in the
+translation because Aeneas cannot build a variant of the external enum `serde_json::Value`. The
+other targets reach only `Option::unwrap_or`, `Default for Option` and the caller's `Into`
+instances, which the Aeneas library provides or the caller supplies. Exact models, no `opaque`
+constant, no axiom.
+
+Exceptions (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
+cycle close): a stack overflow on a deeply nested value is not modelled (it aborts the process),
+as for the `_meta` helpers and Q11 (the patch-10 section): (1) cloning a map clones every value with the
+derived `Clone` of `Value`, which recurses through nested arrays and objects (L18); (2) Rust drop
+glue is not modelled (the translation treats a drop as a no-op), and `serde_json 1.0.154` has no
+iterative `Drop` for `Value` or `Map`, so dropping a deeply nested value recurses: in L13
+`with_raw_output_schema` when the previous `output_schema` (an `Option<Arc<JsonObject>>`) is
+replaced and that `Arc` was the last one to its map (`tool.rs` line 211), and in L16 `with_meta`
+when the previous `meta` (an `Option<MetaObject>` map) is replaced (line 229). No other target
+drops a `Value`: L12 drops only the previous title (`String`), L14 and L17 the previous
+`ToolAnnotations` (strings and booleans), L15 the previous `Vec<Icon>` (strings and `IconTheme`),
+L03 the default's `None` title, L04–L07 an `Option<bool>`; L01, L02, L10, L11 build new values
+and L08, L09, L18 only borrow `self` (L18 moves the clone into the result). Conversions inside
+the caller's `Into` instances (L03, L10–L12) are the caller's code, not modelled here. Crates
+cited: `serde_json 1.0.154` (pinned); `rmcp` sources at `7caec76`. -/
+
+/-- [alloc::rcs::arc::{impl core::convert::AsRef<T> for alloc::rcs::arc::Arc<T>}::as_ref]:
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 4382:4-4382:26
+    Name pattern: [alloc::rcs::arc::{core::convert::AsRef<alloc::rcs::arc::Arc<@T>, @T>}::as_ref]
+    Visibility: public
+
+**Model:** the shared value, a projection, as `Deref` (`fn as_ref(&self) -> &T { self }`, lines
+4380–4385: the deref coercion of `&Arc<T, A>` to `&T` calls `Deref::deref`, `&self.inner().data`,
+lines 2563–2565). The allocator parameter `A` is not used. Never fails. -/
+@[rust_fun
+  "alloc::rcs::arc::{core::convert::AsRef<alloc::rcs::arc::Arc<@T>, @T>}::as_ref"]
+def alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref {T : Type} (_A : Type)
+    (self : alloc.rcs.arc.Arc T) : Result T :=
+  ok self.data
+
+/-- [serde_json::map::{impl core::clone::Clone for serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::clone]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/map.rs', lines 405:4-405:27
+    Name pattern: [serde_json::map::{core::clone::Clone<serde_json::map::Map<alloc::string::String, serde_json::value::Value>>}::clone]
+    Visibility: public
+
+**Model:** the same entries (`Map { map: self.map.clone() }`, lines 403–409; `BTreeMap::clone`,
+`rust-src` `alloc/src/collections/btree/map.rs` lines 233–316, copies every key and value in
+order with their `Clone` impls, `String::clone` and the derived `Clone` of `Value`,
+`value/mod.rs` line 115, which copy the value). A clone is a new map with equal keys and values
+in the same order, so in the value model it is the map itself. Never fails. Stated exception
+(section docstring): a stack overflow on a deeply nested value is not modelled. -/
+@[rust_fun
+  "serde_json::map::{core::clone::Clone<serde_json::map::Map<alloc::string::String, serde_json::value::Value>>}::clone"]
+def serde_json.map.MapStringValue.Insts.CoreCloneClone.clone
+    (self : serde_json.map.Map String serde_json.value.Value) :
+    Result (serde_json.map.Map String serde_json.value.Value) :=
+  ok self
+
+/-- [rmcp::model::tool::prim::object_value] (patch 11: `Value::Object(map)`, the original
+constructor of `Tool::schema_as_json_value`).
+
+**Model:** the constructor (as `model.meta.prim.string_value` of patch 09). Never fails. -/
+def model.tool.prim.object_value (map : serde_json.map.Map String serde_json.value.Value) :
+    Result serde_json.value.Value :=
+  ok (.Object map)

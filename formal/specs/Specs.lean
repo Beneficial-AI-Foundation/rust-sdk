@@ -11,6 +11,7 @@ public import Specs.Model.RequestState
 public import Specs.Model.Skill
 public import Specs.Model.ElicitationSchema
 public import Specs.Model.Meta
+public import Specs.Model.Tool
 
 @[expose] public section
 
@@ -33,10 +34,12 @@ of top-level functions: 86 statements; signed off and proved 2026-11-28), and `S
 functions: 28 statements; signed off and proved 2026-11-29), and, in `Specs.Model.Task` after M08,
 the Tasks API of `task.rs` (the 12 top-level functions among Q01–Q16, the 3 failure companions of
 Q01 and the 4 compositions of top-level functions: 19 statements; signed off and proved
-2026-11-29, decision QS1). Statements about intermediate public functions (called by a top-level
-one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74,
-Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13), the trait impls of the private `DetailedTaskWire` (Q08,
-Q09), the consequences of the `Defs.Skill` and `Defs.ElicitationSchema` models, private,
-crate-internal and patch-only functions and the laws of the external models are in
-`formal/proofs/Proofs/Internal/`, imported from `Proofs`.
+2026-11-29, decision QS1), and `Specs.Model.Tool` (the tool model of `tool.rs`, L01–L18, all
+top-level, with the failure companions of L03, L10, L11, L12 and the compositions: 34
+statements; signed off and proved 2026-11-30, decision LS1). Statements about intermediate public
+functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16,
+X22, X25, X30, X46, X47, X48, X74, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13), the trait impls of the
+private `DetailedTaskWire` (Q08, Q09), the consequences of the `Defs.Skill` and
+`Defs.ElicitationSchema` models, private, crate-internal and patch-only functions and the laws of
+the external models are in `formal/proofs/Proofs/Internal/`, imported from `Proofs`.
 -/

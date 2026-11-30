@@ -150,15 +150,16 @@ upgrade"](../trusted/patches/README.md#on-an-aeneascharon-upgrade) (step 8).
 drops from the copy's Charon settings the start points that need a translation patch
 (`rmcp::model::request_state{,_wire}`; K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers
 `with_base_url`, `proxy_host`, `allowed_addresses`; X29, X32, X33, X35–X38, X40, X74, X75; the 24
-patch-09 `meta.rs` targets; Q09) and the opaque entries that exist only in the patched copy
+patch-09 `meta.rs` targets; Q09; L18) and the opaque entries that exist only in the patched copy
 (`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
 `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
-`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`), and translates it with
-`aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no patch; only
-ORIGINAL targets checked; the translate script then also fails if a target in `PATCH04_TARGETS`,
-`PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS` or `PATCH10_TARGETS` translates from the
-unmodified source, which would mean the patch list disagrees with the call graph). These switches
-are refused unless the output goes to a scratch directory outside the repository. Then:
+`rmcp::model::tool::prim`, `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`), and
+translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2`
+(no patch; only ORIGINAL targets checked; the translate script then also fails if a target in
+`PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS` or
+`PATCH11_TARGETS` translates from the unmodified source, which would mean the patch list disagrees
+with the call graph). These switches are refused unless the output goes to a scratch directory
+outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
