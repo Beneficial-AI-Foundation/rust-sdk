@@ -14,5 +14,5 @@
 #
 # T06 `transport.async_rw.is_standard_method` compares the method with the MCP method name
 # "initialize", a Lean command keyword.
-file translation/Rmcp/Funs.lean sha256 89be7271e18f675db410477fe129b6388047921683d37268d81786329aae5ca9
-line 6499 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")
+file translation/Rmcp/Funs.lean sha256 4cf1e88113a6a862611210ea16ded76e1c610b61982d3217f295e1631c124b54
+line 6747 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")

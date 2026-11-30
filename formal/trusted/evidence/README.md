@@ -2521,10 +2521,10 @@ new rules.
 
 ## Tool builder externals (translation patch 11, targets L01–L18)
 
-Drafted 2026-11-30 at the translation stage, pending review and human adoption. Translation patch
-11 (`formal/trusted/patches/11-tool.patch`) lets the Tool builders of
-`crates/rmcp/src/model/tool.rs` translate. Seventeen of the 18 targets translate from the
-unmodified source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh`): L01–L09
+Adopted by human decision LD1, 2026-11-30, after two reviews at the translation stage. Translation
+patch 11 (`formal/trusted/patches/11-tool.patch`) lets the Tool builders of
+`crates/rmcp/src/model/tool.rs` translate. Seventeen of the 18 targets translate from the unmodified
+source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh`): L01–L09
 `ToolAnnotations::{new, from_raw, with_title, read_only, destructive, idempotent, open_world,
 is_destructive, is_idempotent}` (L01 calls the derived `Default for ToolAnnotations`, translated)
 and L10–L17 `Tool::{new, new_with_raw, with_title, with_raw_output_schema, with_annotations,
@@ -2629,6 +2629,112 @@ equal up to committed-only fields, as at patch 10; Types.lean 83, the templates 
 identical; 1098 constants and 53 externals elaborated). Controls (`python3 -I
 scripts/linkage/controls.py <run> <controls-dir>`, 2026-11-30): 59 of 59 cases have their expected
 outcome; no new case (patch 11 adds no rule the existing groups do not cover).
+
+## Resource builder externals (no translation patch, targets U01–U19)
+
+Adopted by human decision UD1, 2026-11-30 (the model, its stated exception and no translation
+patch), after two reviews at the translation stage. Every target of
+`crates/rmcp/src/model/resource.rs` translates from the unmodified source (linkage `ORIGINAL`,
+certified by `scripts/check-original-linkage.sh`); no translation patch is needed. U01–U08
+`Resource::{new, with_title, with_description, with_mime_type, with_size, with_icons, with_meta,
+with_annotations}`, U09–U15 `ResourceTemplate::{new, with_title, with_description,
+with_mime_type, with_icons, with_meta, with_annotations}` and U16–U19 `ResourceContents::{text,
+blob, with_mime_type, with_meta}`; the generic `impl Into<String>` parameters stay generic over
+the caller's instance. The two enum builders U18 and U19 (`match &mut self { … => *mt =
+Some(..) }`) translate to a `match` on the value that rebuilds the same variant. The types
+`ResourceTemplate` (a structure) and `ResourceContents` (an inductive with the variants
+`TextResourceContents` and `BlobResourceContents`) are new in `Types.lean`; `Resource` and
+`Annotations` were already translated (reached from `skill.rs`). Not covered: the derived impls
+(serde, `Clone`, `PartialEq`, `Debug`) and upstream's `mod tests`.
+
+The one model is a definition in `formal/trusted/Rmcp/FunsExternal.lean` (section "`resource.rs`
+builders"), with its source cited in its docstring; it is exact. No new type model, no `opaque`
+constant, no axiom; `axioms.lock` stays empty. Only U16 reaches it, through the literal
+`"text/plain".into()`, which Aeneas translates as the library's blanket `Into` instance
+`core.convert.IntoFrom` over `From<&str> for String` (a new template entry and a new generated
+std trait instance `alloc.string.String.Insts.CoreConvertFromShared0Str`); the string literal is
+an Aeneas `toStr`, whose length side condition the kernel checks (no native-code axiom). The
+other targets reach only the caller's `Into<String>` instances. Spec theorems
+(`from_spec`, `from_toStr`, `into_toStr`, and `from_eq_to_owned`, the same function as the
+`str::to_owned` model) are in `formal/proofs/Proofs/External/Resource.lean`.
+
+Model, with its Rust source (`rust-src` of `nightly-2026-11-25`; `rmcp` lines refer to `7caec76`):
+
+| Model | Source |
+|---|---|
+| `<String as From<&str>>::from`: the `String` with the same UTF-8 bytes (`strOfBytes?`; `fail undef` on bytes that are not UTF-8, which no Rust `&str` is), as the `str::to_owned` model | `alloc/src/string.rs` lines 3350–3358 (`fn from(s: &str) -> String { s.to_owned() }`); `alloc/src/str.rs` lines 260–263 (`to_owned`) |
+
+Stated exceptions (to be listed in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
+models"): a stack overflow on a deeply nested value is not modelled. Rust drop glue is not
+modelled: dropping a deeply nested `serde_json::Value` recurses (`serde_json` 1.0.154 has no
+iterative `Drop` for `Value` or `Map`), in U07 `Resource::with_meta` (`resource.rs` line 81), U14
+`ResourceTemplate::with_meta` (line 156) and U19 `ResourceContents::with_meta` (lines 221–222)
+when the previous `_meta` (a `MetaObject` map) is replaced, as for L16 (the patch-11 section). No
+other target drops a `Value` on its success path: the other setters drop only a previous
+`Option<String>`, `Option<u64>`, `Option<Vec<Icon>>` (strings and `IconTheme`) or
+`Option<Annotations>` (roles, an `f32` and a string); U01, U09, U16 and U17 build new values. A
+panic in the caller's `into` unwinds and drops `self` (in the setters with an `Into` argument,
+possibly with its `_meta`), where the Lean result is already `fail` (review finding RT3). What the
+caller's `Into` instances do is the caller's code.
+
+Translation runs (2026-11-30, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone of the repository with this change and the lead-owned
+changes): `scripts/aeneas-translate.sh` exit 0 three times (Charon settings applied: 861
+translated items, none excluded, opaque items bodiless, 217 `start_from` patterns matched, 150 of
+150 `Type::method` patterns naming their expected methods; "all 259 targets defined in Funs.lean;
+no sorry"; `Funs.lean` sha256 `4cf1e88113a6a862611210ea16ded76e1c610b61982d3217f295e1631c124b54`
+matching its new pin; the runs byte-identical (`Funs.lean`, `Types.lean`, the two `External`
+templates, `translation.json`), and byte-identical to the run without the UD tests of patch 02);
+every target U01–U19 has a `def` with a body in `Funs.lean`. Measured first on the unmodified
+source with only the new `start_from` entries and targets: every target translated, and the only
+new external was `From<&str> for String`, so no patch was drafted.
+
+Blob ids of `crates/rmcp/src/model/resource.rs` (`git hash-object`, abbreviated): upstream
+`9c27dce`; after patches 01–11 `c7db625` (patch 02 appends the new test module
+`resource_boundary_tests` after the upstream `mod tests`; no other patch touches the file).
+
+Tests. `resource.rs` has an upstream `mod tests` (7 tests, serialization only); patch 02 appends
+`resource_boundary_tests` with four UD tests `u_*` (expected values computed from the upstream
+source, not from the Lean models). Recorded run (2026-11-30, toolchain `nightly-2026-11-25` as in
+`patched-tests.yml`, overflow checks and debug assertions on, the resolution checked by
+`scripts/aeneas-translate.sh --check-deps`): `cargo test --locked --no-default-features
+--features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
+896 passed, 0 failed with patches 01–11 (892 before plus the four UD tests).
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| `From<&str> for String` (U16) | `u_string_from_str_model` (the empty string, ASCII and 2-, 3- and 4-byte UTF-8 sequences: same bytes and length, equal to `to_owned`; `"text/plain".into()` is the 10-byte literal) and `u_resource_contents_builders` (the MIME type of `text` is `"text/plain"`) |
+| U01–U08 (the caller's `Into` instances) | `u_resource_builders` (`&str` and `String` arguments) |
+| U09–U15 (the caller's `Into` instances) | `u_resource_template_builders` |
+| U16–U19 (the caller's `Into` instances) | `u_resource_contents_builders` (both variants) |
+
+Mutation check (2026-11-30, scratch copy with patches 01–11, the same `cargo test` filtered to
+`model::resource`, 11 tests; each mutant alone): all 12 mutants killed by a UD test alone (list in
+the header of `02-phase2-tests.patch`), among them the literal `"text/plai"`, `text` with its
+arguments swapped, `with_mime_type` or `with_meta` ignoring one variant, `with_meta` on the blob
+variant also clearing the MIME type, `Resource::with_icons` reversing the vector, and a builder
+that also sets or clears another field (each builder is compared with the whole value, applied both to the
+all-`None` value and to a value with every field set). The two named before the builder case
+survived the first version of the tests (review finding RT1); `u_icons` now has two distinct icons
+and `u_resource_contents_builders` checks `with_mime_type` followed by `with_meta` on both
+variants. `u_resource_template_builders` also calls `ResourceTemplate::with_title` with a
+`String`.
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile (`--profile test`), on the patch-01..11 copy with the UD
+tests (2026-11-30, `nightly-2026-11-25`): exit 0 on both, 30 lines starting with `warning` with
+`dev` and 52 with `test`, the counts of the tool cycle, none in `resource.rs`.
+
+**Linkage of the resource targets** (plan Section 19). All 19 are start points in the
+`Type::method` form, translated from the unmodified source. No new linkage rule: no patch, no
+opaque SDK type, no impl pattern, no new template allowance. Run (2026-11-30, scratch clone with
+these changes and the lead-owned changes committed): `scripts/check-original-linkage.sh` exit 0
+(the unmodified-source run: 117 of 117 `Type::method` patterns, "all 159 targets defined";
+Funs.lean 200 blocks: 197 identical, 3 std trait instances equal up to committed-only fields, as
+at patch 11; Types.lean 85, the templates 48 and 12, identical; 1152 constants and 54 externals
+elaborated). Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`,
+2026-11-30): 59 of 59 cases have their expected outcome; no new case (no new rule).
 
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 

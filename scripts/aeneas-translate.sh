@@ -41,7 +41,7 @@
 #     that matches no opaque pattern, a start_from pattern that matches no translated item, or
 #     a `Type::method` start_from pattern naming other than exactly one local function (or the
 #     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged
-#     count, 131 or 98 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     count, 150 or 117 in the phase2 set, is a consistency check; these per-pattern checks are what
 #     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
 #     local function (decision QD2) (widening options cannot be set: the metadata keys are
 #     restricted as above, the command line is fixed here and CHARON_* variables are refused),
@@ -383,6 +383,26 @@ TARGETS=(
   model.tool.Tool.with_meta  # L16
   model.tool.Tool.annotate  # L17
   model.tool.Tool.schema_as_json_value  # L18 (patch 11)
+  # resource.rs builders (U01-U19)
+  model.resource.Resource.new  # U01
+  model.resource.Resource.with_title  # U02
+  model.resource.Resource.with_description  # U03
+  model.resource.Resource.with_mime_type  # U04
+  model.resource.Resource.with_size  # U05
+  model.resource.Resource.with_icons  # U06
+  model.resource.Resource.with_meta  # U07
+  model.resource.Resource.with_annotations  # U08
+  model.resource.ResourceTemplate.new  # U09
+  model.resource.ResourceTemplate.with_title  # U10
+  model.resource.ResourceTemplate.with_description  # U11
+  model.resource.ResourceTemplate.with_mime_type  # U12
+  model.resource.ResourceTemplate.with_icons  # U13
+  model.resource.ResourceTemplate.with_meta  # U14
+  model.resource.ResourceTemplate.with_annotations  # U15
+  model.resource.ResourceContents.text  # U16
+  model.resource.ResourceContents.blob  # U17
+  model.resource.ResourceContents.with_mime_type  # U18
+  model.resource.ResourceContents.with_meta  # U19
 )
 
 
@@ -1063,7 +1083,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (131 for the full set, 98 for the phase2 set).
+# this form. The count is logged (150 for the full set, 117 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()

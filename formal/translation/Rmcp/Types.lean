@@ -923,6 +923,37 @@ structure model.resource.Resource where
   «meta» : Option model.meta.MetaObject
   annotations : Option model.annotated.Annotations
 
+/-- [rmcp::model::resource::ResourceTemplate]
+    Source: 'crates/rmcp/src/model/resource.rs', lines 96:0-119:1
+    Visibility: public -/
+structure model.resource.ResourceTemplate where
+  uri_template : String
+  «name» : String
+  title : Option String
+  description : Option String
+  mime_type : Option String
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::resource::ResourceContents]
+    Source: 'crates/rmcp/src/model/resource.rs', lines 171:0-190:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.resource.ResourceContents where
+| TextResourceContents :
+  String →
+  Option String →
+  String →
+  Option model.meta.MetaObject →
+  model.resource.ResourceContents
+| BlobResourceContents :
+  String →
+  Option String →
+  String →
+  Option model.meta.MetaObject →
+  model.resource.ResourceContents
+
 /-- [rmcp::model::skill::SkillsCapability]
     Source: 'crates/rmcp/src/model/skill.rs', lines 38:0-42:1
     Visibility: public -/

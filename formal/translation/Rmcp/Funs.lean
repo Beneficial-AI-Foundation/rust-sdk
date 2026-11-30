@@ -326,6 +326,16 @@ def alloc.string.String.Insts.CoreOpsDerefDerefStr : core.ops.deref.Deref
   deref := alloc.string.String.Insts.CoreOpsDerefDerefStr.deref
 }
 
+/-- Trait implementation: [alloc::string::{impl core::convert::From<&'_0 str> for alloc::string::String}]
+    Source: '/rustc/library/alloc/src/string.rs', lines 3350:0-3350:26
+    Name pattern: [core::convert::From<alloc::string::String, &'0 str>] -/
+@[reducible, rust_trait_impl
+  "core::convert::From<alloc::string::String, &'0 str>"]
+def alloc.string.String.Insts.CoreConvertFromShared0Str : core.convert.From
+  String Str := {
+  «from» := alloc.string.String.Insts.CoreConvertFromShared0Str.from
+}
+
 /-- Trait implementation: [url::{impl core::cmp::PartialEq<url::Url> for url::Url}]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/url-2.5.9/src/lib.rs', lines 2831:0-2831:22
     Name pattern: [core::cmp::PartialEq<url::Url, url::Url>] -/
@@ -4531,6 +4541,244 @@ impl_def model.request_state_wire.FrameError.Insts.CoreCmpEq : core.cmp.Eq
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
     model.request_state_wire.FrameError.Insts.CoreCmpEq
 }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::new]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 41:4-53:5
+    Visibility: public -/
+def model.resource.Resource.new
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (uri : T0) («name» : T1) :
+  Result model.resource.Resource
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri
+  let s1 ← coreconvertIntoT1StringInst.into «name»
+  ok
+    {
+      uri := s,
+      «name» := s1,
+      title := none,
+      description := none,
+      mime_type := none,
+      size := none,
+      icons := none,
+      «meta» := none,
+      annotations := none
+    }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_title]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 55:4-58:5
+    Visibility: public -/
+def model.resource.Resource.with_title
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.resource.Resource) (title : T0) :
+  Result model.resource.Resource
+  := do
+  let s ← coreconvertIntoT0StringInst.into title
+  ok { self with title := (some s) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_description]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 60:4-63:5
+    Visibility: public -/
+def model.resource.Resource.with_description
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.resource.Resource) (description : T0) :
+  Result model.resource.Resource
+  := do
+  let s ← coreconvertIntoT0StringInst.into description
+  ok { self with description := (some s) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_mime_type]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 65:4-68:5
+    Visibility: public -/
+def model.resource.Resource.with_mime_type
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.resource.Resource) (mime_type : T0) :
+  Result model.resource.Resource
+  := do
+  let s ← coreconvertIntoT0StringInst.into mime_type
+  ok { self with mime_type := (some s) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_size]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 70:4-73:5
+    Visibility: public -/
+def model.resource.Resource.with_size
+  (self : model.resource.Resource) (size : Std.U64) :
+  Result model.resource.Resource
+  := do
+  ok { self with size := (some size) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_icons]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 75:4-78:5
+    Visibility: public -/
+def model.resource.Resource.with_icons
+  (self : model.resource.Resource) (icons : alloc.vec.Vec model.Icon) :
+  Result model.resource.Resource
+  := do
+  ok { self with icons := (some icons) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_meta]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 80:4-83:5
+    Visibility: public -/
+def model.resource.Resource.with_meta
+  (self : model.resource.Resource) («meta» : model.meta.MetaObject) :
+  Result model.resource.Resource
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_annotations]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 85:4-88:5
+    Visibility: public -/
+def model.resource.Resource.with_annotations
+  (self : model.resource.Resource) (annotations : model.annotated.Annotations)
+  :
+  Result model.resource.Resource
+  := do
+  ok { self with annotations := (some annotations) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceTemplate}::new]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 122:4-133:5
+    Visibility: public -/
+def model.resource.ResourceTemplate.new
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (uri_template : T0) («name» : T1) :
+  Result model.resource.ResourceTemplate
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri_template
+  let s1 ← coreconvertIntoT1StringInst.into «name»
+  ok
+    {
+      uri_template := s,
+      «name» := s1,
+      title := none,
+      description := none,
+      mime_type := none,
+      icons := none,
+      «meta» := none,
+      annotations := none
+    }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceTemplate}::with_title]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 135:4-138:5
+    Visibility: public -/
+def model.resource.ResourceTemplate.with_title
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.resource.ResourceTemplate) (title : T0) :
+  Result model.resource.ResourceTemplate
+  := do
+  let s ← coreconvertIntoT0StringInst.into title
+  ok { self with title := (some s) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceTemplate}::with_description]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 140:4-143:5
+    Visibility: public -/
+def model.resource.ResourceTemplate.with_description
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.resource.ResourceTemplate) (description : T0) :
+  Result model.resource.ResourceTemplate
+  := do
+  let s ← coreconvertIntoT0StringInst.into description
+  ok { self with description := (some s) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceTemplate}::with_mime_type]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 145:4-148:5
+    Visibility: public -/
+def model.resource.ResourceTemplate.with_mime_type
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.resource.ResourceTemplate) (mime_type : T0) :
+  Result model.resource.ResourceTemplate
+  := do
+  let s ← coreconvertIntoT0StringInst.into mime_type
+  ok { self with mime_type := (some s) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceTemplate}::with_icons]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 150:4-153:5
+    Visibility: public -/
+def model.resource.ResourceTemplate.with_icons
+  (self : model.resource.ResourceTemplate) (icons : alloc.vec.Vec model.Icon) :
+  Result model.resource.ResourceTemplate
+  := do
+  ok { self with icons := (some icons) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceTemplate}::with_meta]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 155:4-158:5
+    Visibility: public -/
+def model.resource.ResourceTemplate.with_meta
+  (self : model.resource.ResourceTemplate) («meta» : model.meta.MetaObject) :
+  Result model.resource.ResourceTemplate
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceTemplate}::with_annotations]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 160:4-163:5
+    Visibility: public -/
+def model.resource.ResourceTemplate.with_annotations
+  (self : model.resource.ResourceTemplate)
+  (annotations : model.annotated.Annotations) :
+  Result model.resource.ResourceTemplate
+  := do
+  ok { self with annotations := (some annotations) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceContents}::text]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 193:4-200:5
+    Visibility: public -/
+def model.resource.ResourceContents.text
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (text : T0) (uri : T1) :
+  Result model.resource.ResourceContents
+  := do
+  let s ← coreconvertIntoT1StringInst.into uri
+  let s1 ←
+    core.convert.IntoFrom.into
+      alloc.string.String.Insts.CoreConvertFromShared0Str (toStr "text/plain")
+  let s2 ← coreconvertIntoT0StringInst.into text
+  ok (model.resource.ResourceContents.TextResourceContents s (some s1) s2 none)
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceContents}::blob]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 202:4-209:5
+    Visibility: public -/
+def model.resource.ResourceContents.blob
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (blob : T0) (uri : T1) :
+  Result model.resource.ResourceContents
+  := do
+  let s ← coreconvertIntoT1StringInst.into uri
+  let s1 ← coreconvertIntoT0StringInst.into blob
+  ok (model.resource.ResourceContents.BlobResourceContents s none s1 none)
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceContents}::with_mime_type]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 211:4-217:5
+    Visibility: public -/
+def model.resource.ResourceContents.with_mime_type
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.resource.ResourceContents) (mime_type : T0) :
+  Result model.resource.ResourceContents
+  := do
+  match self with
+  | model.resource.ResourceContents.TextResourceContents s _ s1 o =>
+    let s2 ← coreconvertIntoT0StringInst.into mime_type
+    ok (model.resource.ResourceContents.TextResourceContents s (some s2) s1 o)
+  | model.resource.ResourceContents.BlobResourceContents s _ s1 o =>
+    let s2 ← coreconvertIntoT0StringInst.into mime_type
+    ok (model.resource.ResourceContents.BlobResourceContents s (some s2) s1 o)
+
+/-- [rmcp::model::resource::{rmcp::model::resource::ResourceContents}::with_meta]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 219:4-225:5
+    Visibility: public -/
+def model.resource.ResourceContents.with_meta
+  (self : model.resource.ResourceContents) («meta» : model.meta.MetaObject) :
+  Result model.resource.ResourceContents
+  := do
+  match self with
+  | model.resource.ResourceContents.TextResourceContents s o s1 _ =>
+    ok (model.resource.ResourceContents.TextResourceContents s o s1 (some
+      «meta»))
+  | model.resource.ResourceContents.BlobResourceContents s o s1 _ =>
+    ok (model.resource.ResourceContents.BlobResourceContents s o s1 (some
+      «meta»))
 
 /-- [rmcp::model::skill::DIRECTORY_MIME_TYPE]
     Source: 'crates/rmcp/src/model/skill.rs', lines 24:0-24:56
