@@ -20,21 +20,22 @@ around, its boundary tests, when it can be retired and what it changes, is the
 changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
-- `02-phase2-tests.patch` (test only, **H3**): 102 `#[cfg(test)]` boundary tests; no linkage
+- `02-phase2-tests.patch` (test only, **H3**): 105 `#[cfg(test)]` boundary tests; no linkage
   effect, the re-translation is byte-identical.
 - `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
   patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
   `06-auth-metadata.patch` (A04–A10, the `check_*` helpers and the private `IssuerError`),
   `07-mcp-headers.patch` (G01–G04), `08-elicitation-schema.patch` (10 of X01–X75; decision
   XD1), `09-meta.patch` (24 of Y01–Y27; decision YD2), `10-task.patch` (Q09; decision QD2),
-  `11-tool.patch` (L18; decision LD1), `12-content.patch` (B21; decision BD1): Aeneas workarounds,
-  mostly a private opaque module `prim` holding the original expressions.
+  `11-tool.patch` (L18; decision LD1), `12-content.patch` (B21; decision BD1), `13-prompt.patch`
+  (P01, P02; decision PD1): Aeneas workarounds, mostly a private opaque module `prim` holding the
+  original expressions.
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–12 add and change no test; patch 02 holds the boundary tests of patches 06,
-07, 08, 09, 10, 11 and 12, and of the `resource.rs` builders and their model (decision UD1), which
-need no translation patch. Each patch is tested, not proved, to preserve behaviour. The start point
-of B30 (the `IntoContents` impl for `()`, which Charon cannot name) is the impl glob
+unchanged. Patches 03–13 add and change no test; patch 02 holds the boundary tests of patches 06,
+07, 08, 09, 10, 11, 12 and 13, and of the `resource.rs` builders and their model (decision UD1),
+which need no translation patch. Each patch is tested, not proved, to preserve behaviour. The start
+point of B30 (the `IntoContents` impl for `()`, which Charon cannot name) is the impl glob
 `{impl rmcp::model::content::IntoContents for _}::into_contents`, which
 `scripts/aeneas-translate.sh` accepts only through its `IMPL_MULTI` list, naming exactly B28–B30
 (a script setting, not a patch; decision BD2; [`TOOLCHAIN.md`, "Translated
@@ -109,7 +110,7 @@ The complete list of behaviours the external models do not capture. For these in
 may promise a result where Rust panics or behaves otherwise.
 
 - **Size convention.** Inputs of `2^61` bytes or more are not modelled: SHA-256's `u64` bit-length
-  counter (`sha2-0.11.2/src/block_api.rs` line 66) overflows for a message of at least
+  counter (`sha2-0.11.3/src/block_api.rs` line 66) overflows for a message of at least
   `2^61 − 64` bytes or an HMAC key of at least `2^61` bytes (K05–K07 and the compositions that hash
   are not covered there), and a `Vec` above `isize::MAX` (the x86_64 address space is at most
   `2^57` bytes).
@@ -173,6 +174,11 @@ may promise a result where Rust panics or behaves otherwise.
   (lines 167–170) when the previous `_meta` is replaced, as for U07, U14, U19 above. No other
   content target drops a `Value` on its success path (`trusted/evidence/README.md`, "Content block
   externals").
+- **`prompt.rs` model** (patch 13, decision PD1): a stack overflow on a deeply nested `Value` is
+  not modelled. Dropping a deeply nested `Value` recurses, on the success path, in P05
+  `Prompt::with_meta` (`prompt.rs` lines 73–76) when the previous `_meta` is replaced, as for B02,
+  B05, B08, B12 above. No other prompt target drops a `Value` on its success path
+  (`trusted/evidence/README.md`, "Prompt builder externals").
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -418,14 +424,14 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–12** (02 is test only and changes no translation): small
+> - **Translation patches 01 and 03–13** (02 is test only and changes no translation): small
 >   rewrites on `7caec76`, each reviewed and signed off; their equivalence with the unpatched code
 >   is tested, not proved (patch 01: regression tests and about 2.9M differential `open` calls; the
 >   others: the existing tests, the patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2, UD1,
->   BD2), differential tests and, for patch 09, the translated-configuration probe (YD6)). Patch 04
->   adds one behavioural difference that the statements take as a premise (NFKC fits, above). Per
->   patch: the targets, the sign-off, what it changes, the tests that back it and its linkage are in
->   the [patch registry](../trusted/patches/README.md#registry) and ["What each patch
+>   BD2, PD1), differential tests and, for patch 09, the translated-configuration probe (YD6)).
+>   Patch 04 adds one behavioural difference that the statements take as a premise (NFKC fits,
+>   above). Per patch: the targets, the sign-off, what it changes, the tests that back it and its
+>   linkage are in the [patch registry](../trusted/patches/README.md#registry) and ["What each patch
 >   changes"](../trusted/patches/README.md#what-each-patch-changes). The patch-08 targets are
 >   specified (109 statements X01–X75, signed off and proved 2026-11-28, decision XS6). Phase 2 uses
 >   no patch; this rests on `scripts/check-original-linkage.sh` (the committed translation,
@@ -460,9 +466,10 @@ summary).
 >   choices that change no result of the targets (`Arc` equality checks pointer equality first;
 >   `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes;
 >   `HashMap::get` assumes `Hash`/`Eq` agree; the clock is opaque; for `serde_json` (patches 09–11,
->   `resource.rs` and `content.rs`): stack overflow on deeply nested values, `to_value` of
->   `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup): complete
->   list in ["Stated exceptions of the external models"](#stated-exceptions-of-the-external-models).
+>   `resource.rs`, `content.rs` and `prompt.rs`): stack overflow on deeply nested values, `to_value`
+>   of `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup):
+>   complete list in ["Stated exceptions of the external
+>   models"](#stated-exceptions-of-the-external-models).
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; ["Review rules"](#review-rules)
 >   above): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,
 >   `open_with`, `open_json`, `open_json_with`, `seal` and `seal_with` pure in the model. Only

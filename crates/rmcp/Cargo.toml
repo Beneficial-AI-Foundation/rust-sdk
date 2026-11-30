@@ -344,6 +344,24 @@ start_from = [
   "{impl rmcp::model::content::IntoContents for rmcp::model::content::ContentBlock}::into_contents",  # B28
   "{impl rmcp::model::content::IntoContents for alloc::string::String}::into_contents",  # B29
   "{impl rmcp::model::content::IntoContents for _}::into_contents",  # B30 (IMPL_MULTI: B28-B30)
+  # The Prompt, PromptArgument and PromptMessage builders of prompt.rs (P01-P14 in Rust source
+  # order; human decision PD1, 2026-11-30). All ORIGINAL except P01 and P02, which
+  # need formal/trusted/patches/13-prompt.patch. PromptMessage::{new_image, new_audio}
+  # (BASE64_STANDARD, feature base64; human decision PD2) and the derived impls are not targets.
+  "rmcp::model::prompt::Prompt::new",  # P01 (patch 13)
+  "rmcp::model::prompt::Prompt::from_raw",  # P02 (patch 13)
+  "rmcp::model::prompt::Prompt::with_title",  # P03
+  "rmcp::model::prompt::Prompt::with_icons",  # P04
+  "rmcp::model::prompt::Prompt::with_meta",  # P05
+  "rmcp::model::prompt::PromptArgument::new",  # P06
+  "rmcp::model::prompt::PromptArgument::with_title",  # P07
+  "rmcp::model::prompt::PromptArgument::with_description",  # P08
+  "rmcp::model::prompt::PromptArgument::with_required",  # P09
+  "rmcp::model::prompt::PromptMessage::new",  # P10
+  "rmcp::model::prompt::PromptMessage::new_text",  # P11
+  "rmcp::model::prompt::PromptMessage::new_resource",  # P12
+  "rmcp::model::prompt::PromptMessage::new_text_with_meta",  # P13
+  "rmcp::model::prompt::PromptMessage::new_resource_link",  # P14
 ]
 hide_marker_traits = true
 exclude = [

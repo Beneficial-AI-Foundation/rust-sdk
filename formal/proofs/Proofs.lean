@@ -82,6 +82,7 @@ public import Proofs.Model.Task.Results
 public import Proofs.Model.Tool
 public import Proofs.Model.Resource
 public import Proofs.Model.Content
+public import Proofs.Model.Prompt
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -111,6 +112,7 @@ public import Proofs.Internal.Model.ElicitationSchema
 public import Proofs.Internal.Model.Meta
 public import Proofs.Internal.Model.Task
 public import Proofs.Internal.Model.Content
+public import Proofs.Internal.Model.Prompt
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -206,6 +208,15 @@ and the compositions `as_text_text`, `as_text_image` and `embedded_text_eq_resou
 `Proofs.External.ElicitationSchema`) and `into_toStr` (in `Proofs.External.Resource`). The 37
 top-level statements are restated in `Specs.Model.Content`, the 12 about the intermediate
 functions B01, B04, B07, B10, B17 in `Proofs.Internal.Model.Content`.
+
+Prompt model (2026-11-30): `Proofs.Model.Prompt` proves P01–P14 of `model/prompt.rs` (P01, P02
+through patch 13, the others `ORIGINAL`), the failure companions of P01–P03, P06–P08, P11, P13
+and the compositions `from_raw_eq_new`, `new_text_eq_new_contentBlock_text`,
+`new_text_with_meta_none_eq_new_text` and `new_resource_link_eq_new_contentBlock_resource_link`
+(statements signed off 2026-11-30, decision PS1), with the `String::new` model and the content
+specs of B17 (`Proofs.Model.Content`). The 27 top-level statements are restated in
+`Specs.Model.Prompt`, the composition with the intermediate B17 in
+`Proofs.Internal.Model.Prompt`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

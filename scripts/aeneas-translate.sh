@@ -41,7 +41,7 @@
 #     matches no opaque pattern, a start_from pattern that matches no translated item, or a
 #     `Type::method` start_from pattern naming other than exactly one local function (or the
 #     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged count,
-#     177 or 143 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     191 or 155 in the phase2 set, is a consistency check; these per-pattern checks are what
 #     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
 #     local function (decision QD2) or, for an IMPL_MULTI pattern `{impl Trait for _}::method` (B30,
 #     decision BD2), other than exactly its listed local functions (widening options cannot be set:
@@ -112,7 +112,7 @@ BUILD_RS_SHA256="31b905abf91292bab290271e993e347e06a1944e6305f742f69dbd01e6b8934
 # (2026-11-24: opaque crate whose trait declarations, e.g. DeserializeOwned, are translated).
 PINNED_DEPS=(
   "hmac 0.13.0"
-  "sha2 0.11.2"
+  "sha2 0.11.3"
   "base64 0.23.1"
   "digest 0.11.3"
   "zeroize 1.9.2"
@@ -437,6 +437,22 @@ TARGETS=(
   model.content.ContentBlock.Insts.RmcpModelContentIntoContents.into_contents  # B28
   alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents  # B29
   Tuple.Insts.RmcpModelContentIntoContents.into_contents  # B30
+  # prompt.rs builders (P01-P14): P01 and P02 need formal/trusted/patches/13-prompt.patch, the
+  # others are ORIGINAL
+  model.prompt.Prompt.new  # P01 (patch 13)
+  model.prompt.Prompt.from_raw  # P02 (patch 13)
+  model.prompt.Prompt.with_title  # P03
+  model.prompt.Prompt.with_icons  # P04
+  model.prompt.Prompt.with_meta  # P05
+  model.prompt.PromptArgument.new  # P06
+  model.prompt.PromptArgument.with_title  # P07
+  model.prompt.PromptArgument.with_description  # P08
+  model.prompt.PromptArgument.with_required  # P09
+  model.prompt.PromptMessage.new  # P10
+  model.prompt.PromptMessage.new_text  # P11
+  model.prompt.PromptMessage.new_resource  # P12
+  model.prompt.PromptMessage.new_text_with_meta  # P13
+  model.prompt.PromptMessage.new_resource_link  # P14
 )
 
 
@@ -511,12 +527,14 @@ PATCH10_TARGETS=" model.task.DetailedTask.Insts.CoreConvertTryFromDetailedTaskWi
 PATCH11_TARGETS=" model.tool.Tool.schema_as_json_value "
 # Likewise the content.rs target of translation patch 12 (B21; the other B targets are ORIGINAL).
 PATCH12_TARGETS=" model.content.ContentBlock.embedded_text "
+# Likewise the prompt.rs targets of translation patch 13 (P01, P02; P03-P14 are ORIGINAL).
+PATCH13_TARGETS=" model.prompt.Prompt.new model.prompt.Prompt.from_raw "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -548,9 +566,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -1148,7 +1166,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (177 for the full set, 143 for the phase2 set).
+# this form. The count is logged (191 for the full set, 155 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()

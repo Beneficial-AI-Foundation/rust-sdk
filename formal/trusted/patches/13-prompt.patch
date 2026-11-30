@@ -1,0 +1,87 @@
+Translation patch: the two `description.map(Into::into)` of `Prompt::new` and
+`Prompt::from_raw` in crates/rmcp/src/model/prompt.rs, so that P01 new and P02 from_raw
+translate (human decision PD1, 2026-11-30: hunk P1, no prim module; linkage
+patch-13 for P01 and P02). The other twelve targets translate unmodified and are not touched
+(linkage ORIGINAL, certified by scripts/check-original-linkage.sh): P03-P05
+Prompt::{with_title, with_icons, with_meta}, P06-P09 PromptArgument::{new, with_title,
+with_description, with_required} and P10-P14 PromptMessage::{new, new_text, new_resource,
+new_text_with_meta, new_resource_link}.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-12 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model/prompt.rs only (blob 062655a
+upstream; c831496 after patches 01-12, where 02-phase2-tests.patch appends the new test module
+prompt_boundary_tests at the end of the file and no other patch touches the file; 0eb672f after
+this patch). The hunk (upstream lines 38-59) lies before the test modules, so it applies at its
+recorded lines with or without patch 02's prompt.rs hunk; only the `index` line names the
+patch-01..12 blob. Generated with git diff from the patch-01..12 copy, formatted with rustfmt of
+nightly-2026-09-17 and the repository rustfmt.toml (the pinned nightly-2026-11-25 has no rustfmt
+component installed; that rustfmt leaves the patched prompt.rs unchanged).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in
+crates/rmcp/Cargo.toml (14 start_from entries for P01-P14, all in the `Type::method` form; no
+opaque entry), TARGETS and PATCH13_TARGETS of scripts/aeneas-translate.sh, the patch13 set of
+scripts/check-original-linkage.sh, and the translation pin. No external model is added: the
+closures become generated FnOnce instances whose call_once is the caller's `Into` instance, and
+`Option::map` is defined in the Aeneas library (P12 reaches the reviewed `String::new` model of
+the `content.rs` section of formal/trusted/Rmcp/FunsExternal.lean, decision BD2, which this
+patch does not touch).
+
+Change (non-test lines only; no test is added or changed):
+ P1  P01 new and P02 from_raw: `description: description.map(Into::into)` becomes
+     `description: description.map(|d| d.into())` (two lines, one per function).
+
+Why the hunk is needed (measured 2026-11-30 in a scratch clone, the unmodified prompt.rs with
+patches 01-12 and the 14 start points): Charon exits 0, but Aeneas exits 1. It reports
+"Unimplemented" and "Internal error: please file an issue" for the compiler-provided impl
+`core::convert::Into::{impl core::ops::function::FnOnce<(Self,), T> for TraitClause0::into}`
+and its call_once (rust-src core/src/convert/mod.rs line 455 of nightly-2026-11-25, the
+declaration of `Into::into`), used at prompt.rs lines 41 and 56, then "Unimplemented" for P01
+(lines 29-46) and P02 (lines 48-61), which are not generated. The function item `Into::into`
+is a trait method generic over the caller's instance, passed where `Option::map` expects an
+`FnOnce(D) -> String`; Aeneas cannot translate the FnOnce shim of such an item (the related
+failures of a method item with a late-bound lifetime, hunk M1 of 09-meta.patch, and of plain
+function items, the name clash that 10-task.patch avoids with closures). With the closure,
+Aeneas exits 0, both targets have a real body and no sorry, and lake build succeeds with no new
+external. No upstream Aeneas issue has been filed; the reproducer (prompt-1) and a draft issue
+text are recorded in formal/trusted/issues/aeneas-prompt.md, Issue 1.
+
+Why the behaviour is unchanged: `Option::map` (rust-src core/src/option.rs lines 1160-1168 of
+nightly-2026-11-25) is `match self { Some(x) => Some(f(x)), None => None }`; with `f` the item
+`Into::into` (of the trait's `Self = D`, `T = String`) or the closure `|d| d.into()`, which
+captures nothing and calls the same `<D as Into<String>>::into` on its argument, the call on
+`Some(x)` is `<D as Into<String>>::into(x)`, made once, and on `None` no call is made. The
+expression is evaluated at the same point (after `name.into()`, as the second field of the
+struct literal), so the order of the two caller-supplied conversions is unchanged. No other
+item changes.
+
+Warnings: none. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
+--features <the translated features>,macros --lib`, also with `--profile test`) reports the
+same 30 and 52 warnings, none in prompt.rs, with and without this patch (redundant_closure does
+not fire on a method-call closure; redundant_closure_for_method_calls is a pedantic lint, not
+enabled), and `cargo clippy --no-default-features --features request-state --lib -- -D
+warnings` passes.
+
+diff --git a/crates/rmcp/src/model/prompt.rs b/crates/rmcp/src/model/prompt.rs
+index c831496..0eb672f 100644
+--- a/crates/rmcp/src/model/prompt.rs
++++ b/crates/rmcp/src/model/prompt.rs
+@@ -38,7 +38,7 @@ impl Prompt {
+         Prompt {
+             name: name.into(),
+             title: None,
+-            description: description.map(Into::into),
++            description: description.map(|d| d.into()),
+             arguments,
+             icons: None,
+             meta: None,
+@@ -53,7 +53,7 @@ impl Prompt {
+         Prompt {
+             name: name.into(),
+             title: None,
+-            description: description.map(Into::into),
++            description: description.map(|d| d.into()),
+             arguments,
+             icons: None,
+             meta: None,

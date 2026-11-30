@@ -14,6 +14,7 @@ public import Specs.Model.Meta
 public import Specs.Model.Tool
 public import Specs.Model.Resource
 public import Specs.Model.Content
+public import Specs.Model.Prompt
 
 @[expose] public section
 
@@ -44,11 +45,16 @@ statements; signed off and proved 2026-11-30, decision US1), and `Specs.Model.Co
 model of `content.rs`, the 25 top-level targets among B01–B30, with the failure companions of B14,
 B15, B16, B18, B19, B21 and the compositions `as_text_image` and `embedded_text_eq_resource_text`:
 37 statements; signed off and proved 2026-11-30, decision BS1; the 12 statements about the
-intermediate B01, B04, B07, B10, B17 are in `Proofs.Internal.Model.Content`). Statements about
-intermediate public functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15,
-X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, B01,
-B04, B07, B10, B17), the trait impls of the private `DetailedTaskWire` (Q08, Q09), the consequences
-of the `Defs.Skill` and `Defs.ElicitationSchema` models, private, crate-internal and patch-only
-functions and the laws of the external models are in `formal/proofs/Proofs/Internal/`, imported from
-`Proofs`.
+intermediate B01, B04, B07, B10, B17 are in `Proofs.Internal.Model.Content`), and
+`Specs.Model.Prompt` (the prompt model of `prompt.rs`, P01–P14, all top-level, with the failure
+companions of P01–P03, P06–P08, P11, P13 and the compositions `from_raw_eq_new`,
+`new_text_with_meta_none_eq_new_text` and `new_resource_link_eq_new_contentBlock_resource_link`: 27
+statements; signed off and proved 2026-11-30, decision PS1; the composition
+`new_text_eq_new_contentBlock_text`, which mentions the intermediate B17, is in
+`Proofs.Internal.Model.Prompt`). Statements about intermediate public functions (called by a
+top-level one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16, X22, X25, X30, X46, X47,
+X48, X74, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, B01, B04, B07, B10, B17), the trait impls of the
+private `DetailedTaskWire` (Q08, Q09), the consequences of the `Defs.Skill` and
+`Defs.ElicitationSchema` models, private, crate-internal and patch-only functions and the laws of
+the external models are in `formal/proofs/Proofs/Internal/`, imported from `Proofs`.
 -/

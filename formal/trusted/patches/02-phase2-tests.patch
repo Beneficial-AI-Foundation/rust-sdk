@@ -13,14 +13,16 @@ that 11-tool.patch rewrites (human decision LD1, 2026-11-30), and
 boundary cases of the resource.rs targets U01-U19 (all ORIGINAL, no translation patch) with the
 Rust evidence of their external model (human decision UD1, 2026-11-30), and boundary cases of the
 content.rs targets B01-B30 and of the path that 12-content.patch rewrites, with the Rust evidence
-of their external model (human decisions BD1 and BD2, 2026-11-30)
+of their external model (human decisions BD1 and BD2, 2026-11-30), and boundary cases of the
+prompt.rs targets P01-P14 and of the path that 13-prompt.patch rewrites (human decision
+PD1, 2026-11-30)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
 patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/content.rs,
 crates/rmcp/src/model/elicitation_schema.rs,
-crates/rmcp/src/model/meta.rs,
+crates/rmcp/src/model/meta.rs, crates/rmcp/src/model/prompt.rs,
 crates/rmcp/src/model/request_state.rs, crates/rmcp/src/model/resource.rs,
 crates/rmcp/src/model/task.rs, crates/rmcp/src/model/tool.rs,
 crates/rmcp/src/transport/async_rw.rs,
@@ -57,7 +59,12 @@ blob c7db625 after this patch. content.rs (upstream blob 11b2f0e) is touched by 
 but 12-content.patch; this patch appends a new #[cfg(test)] mod content_boundary_tests after its
 upstream mod tests, at the end of the file; content.rs is blob 42ec586 after this patch (patches
 01-11) and 0c920ba after patch 12, whose one hunk (lines 297-303) lies before this hunk, so it
-applies at its recorded lines with or without this hunk.
+applies at its recorded lines with or without this hunk. prompt.rs (upstream blob 062655a) is
+touched by no other patch but 13-prompt.patch; this patch appends a new #[cfg(test)] mod
+prompt_boundary_tests after its upstream mod tests, at the end of the file; prompt.rs is blob
+c831496 after this patch (patches 01-12) and 0eb672f after patch 13, whose hunk P1 (lines 38-59,
+two diff hunks) lies before this hunk, so it applies at its recorded lines with or without this
+hunk.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -68,7 +75,8 @@ model/request_state.rs (mod tests, after patch 01's tests), model/task.rs, async
 tool_boundary_tests at the end of model/tool.rs and a new #[cfg(test)] mod
 resource_boundary_tests at the end of model/resource.rs, after its upstream mod tests, and a new
 #[cfg(test)] mod content_boundary_tests at the end of model/content.rs, after its upstream mod
-tests (the added
+tests, and a new #[cfg(test)] mod prompt_boundary_tests at the end of model/prompt.rs, after its
+upstream mod tests (the added
 lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module body,
 comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -545,6 +553,61 @@ b12_content_block_builders; as_image and as_resource_link always None each fail
 b12_content_block_accessors; into_contents of a block duplicating it, of a String giving the
 empty vector and of () giving one text block each fail b12_into_contents.
 
+PD tests (3, prompt.rs, in the new mod prompt_boundary_tests at the end of the file, after the
+upstream mod tests, not feature-gated, with five helpers p13_meta, p13_icons (two distinct
+icons), p13_annotations, p13_arguments (two distinct arguments) and p13_full_prompt (every field
+set), and the test type P13Shout, whose `From<P13Shout> for String` appends `!`, so that the
+caller's `Into<String>` instance is visible in the result): named p13_<subject>; they back
+13-prompt.patch (hunk P1; human decision PD1, 2026-11-30) and the targets P01-P14
+(P01 and P02 through patch 13, the others ORIGINAL). Their expected values are computed from the
+upstream source at 7caec76 (prompt.rs, content.rs, resource.rs; rust-src core/src/option.rs
+lines 1160-1168 of nightly-2026-11-25), not from the Lean models. P12 reaches the external model
+`String::new`, whose Rust evidence is b12_string_models above; patch 13 adds no model.
+- p13_prompt_builders (P01-P05 and hunk P1: new and from_raw with `&str` and String arguments
+  equal the whole expected Prompt, name, multi-byte description and two arguments in their
+  fields, every other field None; with no description and no arguments both are None, an empty
+  description stays Some("") and an empty argument list Some(vec![]); with P13Shout the name and
+  the description are converted by the caller's instance ("n!", "d!"), also when only one of the
+  two is a P13Shout; with_title, with_icons and with_meta change only their own field on the
+  bare and on the full value and replace an existing value whole; with_title with String equals
+  with `&str`, and with P13Shout uses its conversion).
+- p13_prompt_argument_builders (P06-P09: new with `&str`, String, "" and P13Shout; with_title,
+  with_description and with_required (false and true) change only their own field on the bare
+  and the full value; with String equals with `&str`; the chain in two orders gives the same
+  value).
+- p13_prompt_message_builders (P10-P14, each called with both roles, User and Assistant, and
+  compared with the whole expected message: new keeps the role and the block; new_text is the
+  Text block with `_meta` and annotations None, equal to ContentBlock::text (B17), for "" and
+  multi-byte text, `&str`, String and P13Shout; new_text_with_meta likewise with the given `_meta`
+  (None or Some), equal to new_text for None; new_resource with text is the Resource
+  block of a TextResourceContents with URI, MIME type, text and resource_content_meta in their
+  fields, resource_meta and the annotations on the block; without text a BlobResourceContents
+  with the empty blob (String::new: empty, length 0) and the MIME type kept; Some("") gives a
+  text resource with empty text, not a blob; new_resource_link is the ResourceLink block of the
+  resource as given, equal to new with ContentBlock::resource_link).
+They pass on the copy with patches 01-12 (upstream prompt.rs) and with patches 01-13; recorded
+run (2026-11-30), the cargo test command of the GD3 paragraph: 906 passed, 0 failed with patches
+01-13. Mutation check (2026-11-30, scratch copy with patches 01-13 and this patch, the same
+command filtered to model::prompt, 9 tests; each mutant alone): 25 mutants, each killed by
+exactly one PD test (no upstream test kills any of them). Two of them survived the first version
+of the tests (review finding PT2), which called new_text_with_meta only with User and
+new_resource_link only with Assistant: new_text_with_meta always setting User and
+new_resource_link always setting Assistant; a third of the same kind, new_text always setting
+Assistant, was added with them. All three now fail p13_prompt_message_builders. The description
+closure of hunk P1 mapping to the empty String in new, the description dropped in from_raw, and
+from_raw's closure
+returning a fixed String instead of the caller's conversion; new with title Some("") or the
+arguments dropped; from_raw with icons Some(vec![]); Prompt::with_title also clearing meta;
+Prompt::with_icons reversing the vector; and Prompt::with_meta ignoring its argument each fail
+p13_prompt_builders; PromptArgument::new with required Some(false), with_title setting the
+description, with_description also clearing the title, and with_required negating its argument
+each fail p13_prompt_argument_builders; PromptMessage::new with a fixed role, new_text with
+default annotations, new_resource with resource_meta as the contents' `_meta`, with a
+non-empty blob, with the blob's MIME type dropped, with the annotations dropped, or with Some("")
+taken as a blob, new_text_with_meta dropping its `_meta`, and new_resource_link changing the
+resource's title each fail p13_prompt_message_builders, as do the three fixed-role mutants
+above.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -588,6 +651,10 @@ decision BD1 adopts it, and decision BD2 the same kind of Rust tests (the exact 
 embedded_text and the field selection of every target, which no upstream test of content.rs
 checks beyond serialization), which also back the external model `String::new` that B11
 reaches.
+Patch 13 replaces the function item `Into::into` passed to `Option::map` in Prompt::new and
+Prompt::from_raw by the closure `|d| d.into()` (P1); the PD tests pin the description those two
+produce (also through a caller's own `Into` instance) and the field selection of every prompt.rs
+target, which no upstream test of prompt.rs checks beyond serialization.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -630,6 +697,10 @@ hunk): Funs.lean, Types.lean, the two External templates and translation.json ar
 byte-identical. The BD tests are a new module at the end of content.rs, after its upstream mod
 tests; with all seven of them the check was run on 2026-11-30 (scripts/aeneas-translate.sh on a
 scratch clone with patches 01-12, exit 0, against the same run without this patch's content.rs
+hunk): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical. The PD tests are a new module at the end of prompt.rs, after its upstream mod
+tests; with all three of them the check was run on 2026-11-30 (scripts/aeneas-translate.sh on a
+scratch clone with patches 01-13, exit 0, against the same run without this patch's prompt.rs
 hunk): Funs.lean, Types.lean, the two External templates and translation.json are
 byte-identical.
 
@@ -2037,6 +2108,525 @@ index 6a63784..99a1733 100644
 +        }
 +    }
  }
+diff --git a/crates/rmcp/src/model/prompt.rs b/crates/rmcp/src/model/prompt.rs
+index 062655a..c831496 100644
+--- a/crates/rmcp/src/model/prompt.rs
++++ b/crates/rmcp/src/model/prompt.rs
+@@ -370,3 +370,514 @@ mod tests {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod prompt_boundary_tests {
++    // ---- Patch 02: boundary cases of the prompt.rs targets P01-P14 and of the path that
++    // 13-prompt.patch rewrites (hunk P1, the closure `|d| d.into()` of Prompt::new and
++    // Prompt::from_raw). Expected values from the upstream source at 7caec76 (prompt.rs,
++    // content.rs, resource.rs), not from the Lean models. ----
++
++    use serde_json::json;
++
++    use super::*;
++    use crate::model::{IconTheme, resource::Resource};
++
++    fn p13_meta(key: &str) -> MetaObject {
++        let mut meta = MetaObject::new();
++        meta.0.insert(key.to_owned(), json!(1));
++        meta
++    }
++
++    // Two distinct icons, so that a builder that reorders or drops elements fails.
++    fn p13_icons() -> Vec<Icon> {
++        vec![
++            Icon {
++                src: "https://example.com/i.png".to_owned(),
++                mime_type: Some("image/png".to_owned()),
++                sizes: Some(vec!["48x48".to_owned()]),
++                theme: Some(IconTheme::Dark),
++            },
++            Icon {
++                src: "https://example.com/j.svg".to_owned(),
++                mime_type: None,
++                sizes: None,
++                theme: Some(IconTheme::Light),
++            },
++        ]
++    }
++
++    fn p13_annotations() -> Annotations {
++        Annotations::default()
++            .with_audience(vec![Role::User])
++            .with_priority(0.5)
++    }
++
++    // Two distinct arguments, so that a builder that reorders or drops elements fails.
++    fn p13_arguments() -> Vec<PromptArgument> {
++        vec![
++            PromptArgument {
++                name: "a".to_owned(),
++                title: Some("A".to_owned()),
++                description: Some("first".to_owned()),
++                required: Some(true),
++            },
++            PromptArgument {
++                name: "b".to_owned(),
++                title: None,
++                description: None,
++                required: Some(false),
++            },
++        ]
++    }
++
++    // A caller-side `Into<String>` instance (through `From`) whose conversion is visible in the
++    // result: P01/P02 must convert the name and the description with the caller's instance.
++    struct P13Shout(&'static str);
++
++    impl From<P13Shout> for String {
++        fn from(s: P13Shout) -> String {
++            let mut t = s.0.to_owned();
++            t.push('!');
++            t
++        }
++    }
++
++    fn p13_full_prompt() -> Prompt {
++        Prompt {
++            name: "old".to_owned(),
++            title: Some("Old".to_owned()),
++            description: Some("old description".to_owned()),
++            arguments: Some(p13_arguments()),
++            icons: Some(p13_icons()),
++            meta: Some(p13_meta("old")),
++        }
++    }
++
++    // P01-P05, and hunk P1 of patch 13 (the description through `|d| d.into()`).
++    #[test]
++    fn p13_prompt_builders() {
++        let expected = Prompt {
++            name: "greet".to_owned(),
++            title: None,
++            description: Some("Say h\u{e9}llo \u{2713} \u{1d11e}".to_owned()),
++            arguments: Some(p13_arguments()),
++            icons: None,
++            meta: None,
++        };
++        // P01 new and P02 from_raw: `&str` and String arguments, every other field None.
++        assert_eq!(
++            Prompt::new(
++                "greet",
++                Some("Say h\u{e9}llo \u{2713} \u{1d11e}"),
++                Some(p13_arguments())
++            ),
++            expected
++        );
++        assert_eq!(
++            Prompt::new(
++                "greet".to_owned(),
++                Some("Say h\u{e9}llo \u{2713} \u{1d11e}".to_owned()),
++                Some(p13_arguments())
++            ),
++            expected
++        );
++        assert_eq!(
++            Prompt::from_raw(
++                "greet",
++                Some("Say h\u{e9}llo \u{2713} \u{1d11e}"),
++                Some(p13_arguments())
++            ),
++            expected
++        );
++        assert_eq!(
++            Prompt::from_raw(
++                "greet".to_owned(),
++                Some("Say h\u{e9}llo \u{2713} \u{1d11e}".to_owned()),
++                Some(p13_arguments())
++            ),
++            expected
++        );
++        // No description and no arguments: None, not Some(""); an empty description stays
++        // Some(""); an empty argument list stays Some(vec![]).
++        let bare = Prompt {
++            name: "n".to_owned(),
++            title: None,
++            description: None,
++            arguments: None,
++            icons: None,
++            meta: None,
++        };
++        assert_eq!(Prompt::new("n", None::<&str>, None), bare);
++        assert_eq!(Prompt::from_raw("n", None::<String>, None), bare);
++        let empty = Prompt::new("n", Some(""), Some(vec![]));
++        assert_eq!(empty.description, Some(String::new()));
++        assert_eq!(empty.arguments, Some(vec![]));
++        let empty = Prompt::from_raw("n", Some(""), Some(vec![]));
++        assert_eq!(empty.description, Some(String::new()));
++        assert_eq!(empty.arguments, Some(vec![]));
++        // The caller's `Into<String>` instance converts both the name and the description.
++        let shout = Prompt {
++            name: "n!".to_owned(),
++            title: None,
++            description: Some("d!".to_owned()),
++            arguments: None,
++            icons: None,
++            meta: None,
++        };
++        assert_eq!(Prompt::new(P13Shout("n"), Some(P13Shout("d")), None), shout);
++        assert_eq!(
++            Prompt::from_raw(P13Shout("n"), Some(P13Shout("d")), None),
++            shout
++        );
++        assert_eq!(
++            Prompt::new("n", Some(P13Shout("d")), None).description,
++            Some("d!".to_owned())
++        );
++        assert_eq!(
++            Prompt::from_raw(P13Shout("n"), Some("d"), None).name,
++            "n!".to_owned()
++        );
++        // P03-P05: each builder changes only its own field, on the bare and the full value,
++        // and replaces an existing value whole.
++        let full = p13_full_prompt();
++        assert_eq!(
++            bare.clone().with_title("T"),
++            Prompt {
++                title: Some("T".to_owned()),
++                ..bare.clone()
++            }
++        );
++        assert_eq!(
++            full.clone().with_title("T"),
++            Prompt {
++                title: Some("T".to_owned()),
++                ..full.clone()
++            }
++        );
++        assert_eq!(
++            full.clone().with_title("T".to_owned()),
++            full.clone().with_title("T")
++        );
++        assert_eq!(
++            full.clone().with_title(P13Shout("T")).title,
++            Some("T!".to_owned())
++        );
++        let new_icons = vec![p13_icons().remove(1)];
++        assert_eq!(
++            bare.clone().with_icons(p13_icons()),
++            Prompt {
++                icons: Some(p13_icons()),
++                ..bare.clone()
++            }
++        );
++        assert_eq!(
++            full.clone().with_icons(new_icons.clone()),
++            Prompt {
++                icons: Some(new_icons),
++                ..full.clone()
++            }
++        );
++        assert_eq!(
++            bare.clone().with_meta(p13_meta("m")),
++            Prompt {
++                meta: Some(p13_meta("m")),
++                ..bare.clone()
++            }
++        );
++        assert_eq!(
++            full.clone().with_meta(p13_meta("m")),
++            Prompt {
++                meta: Some(p13_meta("m")),
++                ..full
++            }
++        );
++    }
++
++    // P06-P09.
++    #[test]
++    fn p13_prompt_argument_builders() {
++        let bare = PromptArgument {
++            name: "arg".to_owned(),
++            title: None,
++            description: None,
++            required: None,
++        };
++        assert_eq!(PromptArgument::new("arg"), bare);
++        assert_eq!(PromptArgument::new("arg".to_owned()), bare);
++        assert_eq!(PromptArgument::new(P13Shout("arg")).name, "arg!".to_owned());
++        assert_eq!(PromptArgument::new("").name, String::new());
++        let full = PromptArgument {
++            name: "old".to_owned(),
++            title: Some("Old".to_owned()),
++            description: Some("old description".to_owned()),
++            required: Some(true),
++        };
++        for v in [bare.clone(), full.clone()] {
++            assert_eq!(
++                v.clone().with_title("T"),
++                PromptArgument {
++                    title: Some("T".to_owned()),
++                    ..v.clone()
++                }
++            );
++            assert_eq!(
++                v.clone().with_title("T".to_owned()),
++                v.clone().with_title("T")
++            );
++            assert_eq!(
++                v.clone().with_description("D \u{2713}"),
++                PromptArgument {
++                    description: Some("D \u{2713}".to_owned()),
++                    ..v.clone()
++                }
++            );
++            assert_eq!(
++                v.clone().with_description("D \u{2713}".to_owned()),
++                v.clone().with_description("D \u{2713}")
++            );
++            for required in [false, true] {
++                assert_eq!(
++                    v.clone().with_required(required),
++                    PromptArgument {
++                        required: Some(required),
++                        ..v.clone()
++                    }
++                );
++            }
++        }
++        assert_eq!(
++            bare.clone().with_title(P13Shout("T")).title,
++            Some("T!".to_owned())
++        );
++        assert_eq!(
++            bare.with_description(P13Shout("D")).description,
++            Some("D!".to_owned())
++        );
++        // The chain sets the three fields, in any order.
++        assert_eq!(
++            PromptArgument::new("arg")
++                .with_title("A")
++                .with_description("d")
++                .with_required(false),
++            PromptArgument {
++                name: "arg".to_owned(),
++                title: Some("A".to_owned()),
++                description: Some("d".to_owned()),
++                required: Some(false),
++            }
++        );
++        assert_eq!(
++            PromptArgument::new("arg")
++                .with_required(false)
++                .with_description("d")
++                .with_title("A"),
++            PromptArgument::new("arg")
++                .with_title("A")
++                .with_description("d")
++                .with_required(false)
++        );
++    }
++
++    // P10-P14.
++    #[test]
++    fn p13_prompt_message_builders() {
++        // P10 new: the role and the block as given.
++        for role in [Role::User, Role::Assistant] {
++            let block = ContentBlock::Text(TextContent {
++                text: "t".to_owned(),
++                meta: Some(p13_meta("t")),
++                annotations: Some(p13_annotations()),
++            });
++            assert_eq!(
++                PromptMessage::new(role.clone(), block.clone()),
++                PromptMessage {
++                    role,
++                    content: block
++                }
++            );
++        }
++        // P11 new_text: a Text block with `_meta` and annotations None, equal to
++        // ContentBlock::text (B17); `&str`, String, "" and multi-byte text.
++        for text in ["", "h\u{e9}llo \u{2713} \u{1d11e}"] {
++            let expected = PromptMessage {
++                role: Role::Assistant,
++                content: ContentBlock::Text(TextContent {
++                    text: text.to_owned(),
++                    meta: None,
++                    annotations: None,
++                }),
++            };
++            assert_eq!(PromptMessage::new_text(Role::Assistant, text), expected);
++            assert_eq!(
++                PromptMessage::new_text(Role::Assistant, text.to_owned()),
++                expected
++            );
++            assert_eq!(
++                PromptMessage::new_text(Role::Assistant, text).content,
++                ContentBlock::text(text)
++            );
++        }
++        assert_eq!(
++            PromptMessage::new_text(Role::User, P13Shout("x")),
++            PromptMessage {
++                role: Role::User,
++                content: ContentBlock::text("x!"),
++            }
++        );
++        // P13 new_text_with_meta: as new_text, with the given `_meta` (annotations None).
++        for meta in [None, Some(p13_meta("m"))] {
++            let expected = PromptMessage {
++                role: Role::User,
++                content: ContentBlock::Text(TextContent {
++                    text: "t".to_owned(),
++                    meta: meta.clone(),
++                    annotations: None,
++                }),
++            };
++            assert_eq!(
++                PromptMessage::new_text_with_meta(Role::User, "t", meta.clone()),
++                expected
++            );
++            assert_eq!(
++                PromptMessage::new_text_with_meta(Role::User, "t".to_owned(), meta.clone()),
++                expected
++            );
++        }
++        assert_eq!(
++            PromptMessage::new_text_with_meta(Role::Assistant, "t", Some(p13_meta("m"))),
++            PromptMessage {
++                role: Role::Assistant,
++                content: ContentBlock::Text(TextContent {
++                    text: "t".to_owned(),
++                    meta: Some(p13_meta("m")),
++                    annotations: None,
++                }),
++            }
++        );
++        assert_eq!(
++            PromptMessage::new_text_with_meta(Role::User, "t", None),
++            PromptMessage::new_text(Role::User, "t")
++        );
++        assert_eq!(
++            PromptMessage::new_text_with_meta(Role::User, P13Shout("t"), None),
++            PromptMessage::new_text(Role::User, "t!")
++        );
++        // P12 new_resource with text: a Resource block of a TextResourceContents; the URI,
++        // MIME type and text in their fields, the two `_meta` arguments each in its place
++        // (resource_meta on the block, resource_content_meta on the contents), annotations on
++        // the block.
++        let text_message = PromptMessage::new_resource(
++            Role::User,
++            "file:///a.md".to_owned(),
++            Some("text/markdown".to_owned()),
++            Some("# Hello".to_owned()),
++            Some(p13_meta("outer")),
++            Some(p13_meta("inner")),
++            Some(p13_annotations()),
++        );
++        assert_eq!(
++            text_message,
++            PromptMessage {
++                role: Role::User,
++                content: ContentBlock::Resource(EmbeddedResource {
++                    meta: Some(p13_meta("outer")),
++                    resource: ResourceContents::TextResourceContents {
++                        uri: "file:///a.md".to_owned(),
++                        mime_type: Some("text/markdown".to_owned()),
++                        text: "# Hello".to_owned(),
++                        meta: Some(p13_meta("inner")),
++                    },
++                    annotations: Some(p13_annotations()),
++                }),
++            }
++        );
++        // Without text: a BlobResourceContents whose blob is the empty String (String::new),
++        // the MIME type kept as given (not replaced by a default).
++        let blob_message = PromptMessage::new_resource(
++            Role::Assistant,
++            "file:///b.bin".to_owned(),
++            Some("application/octet-stream".to_owned()),
++            None,
++            None,
++            Some(p13_meta("inner")),
++            None,
++        );
++        assert_eq!(
++            blob_message,
++            PromptMessage {
++                role: Role::Assistant,
++                content: ContentBlock::Resource(EmbeddedResource {
++                    meta: None,
++                    resource: ResourceContents::BlobResourceContents {
++                        uri: "file:///b.bin".to_owned(),
++                        mime_type: Some("application/octet-stream".to_owned()),
++                        blob: String::new(),
++                        meta: Some(p13_meta("inner")),
++                    },
++                    annotations: None,
++                }),
++            }
++        );
++        if let ContentBlock::Resource(EmbeddedResource {
++            resource: ResourceContents::BlobResourceContents { blob, .. },
++            ..
++        }) = &blob_message.content
++        {
++            assert!(blob.is_empty());
++            assert_eq!(blob.len(), 0);
++        } else {
++            panic!("expected a blob resource");
++        }
++        // Some("") is a text resource with empty text, not a blob; every optional None.
++        assert_eq!(
++            PromptMessage::new_resource(
++                Role::User,
++                String::new(),
++                None,
++                Some(String::new()),
++                None,
++                None,
++                None
++            ),
++            PromptMessage {
++                role: Role::User,
++                content: ContentBlock::Resource(EmbeddedResource {
++                    meta: None,
++                    resource: ResourceContents::TextResourceContents {
++                        uri: String::new(),
++                        mime_type: None,
++                        text: String::new(),
++                        meta: None,
++                    },
++                    annotations: None,
++                }),
++            }
++        );
++        // P14 new_resource_link: a ResourceLink block of the resource as given.
++        let resource = Resource::new("file:///c.txt", "c.txt")
++            .with_title("C")
++            .with_meta(p13_meta("r"));
++        assert_eq!(
++            PromptMessage::new_resource_link(Role::Assistant, resource.clone()),
++            PromptMessage {
++                role: Role::Assistant,
++                content: ContentBlock::ResourceLink(resource.clone()),
++            }
++        );
++        assert_eq!(
++            PromptMessage::new_resource_link(Role::Assistant, resource.clone()),
++            PromptMessage::new(
++                Role::Assistant,
++                ContentBlock::resource_link(resource.clone())
++            )
++        );
++        assert_eq!(
++            PromptMessage::new_resource_link(Role::User, resource.clone()),
++            PromptMessage {
++                role: Role::User,
++                content: ContentBlock::ResourceLink(resource),
++            }
++        );
++    }
++}
 diff --git a/crates/rmcp/src/model/request_state.rs b/crates/rmcp/src/model/request_state.rs
 index 6ccb755..8644042 100644
 --- a/crates/rmcp/src/model/request_state.rs

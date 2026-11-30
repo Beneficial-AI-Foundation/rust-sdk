@@ -25,7 +25,7 @@ companions and the composition that mentions one of them.
 | B04 | `ImageContent::new` | intermediate | B18 | Internal |
 | B07 | `AudioContent::new` | intermediate | B19 | Internal |
 | B10 | `EmbeddedResource::new` | intermediate | B20, B21 | Internal |
-| B17 | `ContentBlock::text` | intermediate | B29 | Internal |
+| B17 | `ContentBlock::text` | intermediate | B29, P11 (`prompt.rs`) | Internal |
 
 One row per theorem below, or per group of failure companions; the theorem is
 `Theorems.content.<Statement>` without `_spec`.
@@ -39,8 +39,8 @@ One row per theorem below, or per group of failure companions; the theorem is
 | B07 | `AudioContent::new` | `AudioContent.new_spec` | as B04 (R4) | caller code | intermediate (B19) |
 | B07 | `AudioContent::new` | `AudioContent.new_fail_data`, `AudioContent.new_fail_mime_type` | as for B04 | caller code | intermediate (B19) |
 | B10 | `EmbeddedResource::new` | `EmbeddedResource.new_spec` | exactly the struct: the resource unchanged, `meta`, `annotations` `None` | none | intermediate (B20, B21) |
-| B17 | `ContentBlock::text` | `ContentBlock.text_spec` | `Text` of the B01 struct | caller code | intermediate (B29) |
-| B17 | `ContentBlock::text` | `ContentBlock.text_fail` | a failing conversion is the outcome | caller code | intermediate (B29) |
+| B17 | `ContentBlock::text` | `ContentBlock.text_spec` | `Text` of the B01 struct | caller code | intermediate (B29, P11) |
+| B17 | `ContentBlock::text` | `ContentBlock.text_fail` | a failing conversion is the outcome | caller code | intermediate (B29, P11) |
 | B17+B23 | `text(t).as_text()` | `ContentBlock.as_text_text` | `some` of the B01 struct | caller code | internal composition |
 
 So 5 targets, 6 failure companions and 1 composition: 12 statements. Their text, IDs, proofs and

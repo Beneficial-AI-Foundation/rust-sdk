@@ -6,21 +6,22 @@
 > (A04–A10), the SEP-2243 header-value encoding (G01–G04), the 75 public elicitation schema builders
 > of `elicitation_schema.rs` (X01–X75), the 27 `_meta` helpers of `meta.rs` (Y01–Y27), the task
 > model of `task.rs` (Q01–Q16), the tool model of `tool.rs` (L01–L18), the resource model of
-> `resource.rs` (U01–U19) and the content model of `content.rs` (B01–B30), that the translated call
-> does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions, N01,
-> N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets,
-> 19 resource-model targets and 29 content-model targets are upstream `7caec76` unmodified; the
-> others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04
-> for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32,
-> X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for
-> B21). 292 guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21
-> for it, 86 for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for
-> the tool model, 36 for the resource model, 37 for the content model; public functions that no
-> other verified function calls), 89 about the intermediate public functions that a top-level one
-> calls (with their corollaries and compositions) and the skills and elicitation models, 241 about
-> private, crate-internal or patch-only functions and 117 are laws of the trusted models (these
-> three in `../proofs/Proofs/Internal/`): 739 restated theorems (the lemmas about the external
-> models in `../proofs/Proofs/External/` are proved but not all restated). The public
+> `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30) and the prompt model of
+> `prompt.rs` (P01–P14), that the translated call does not panic and returns what the statement
+> says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders, Y01, Y09,
+> Y24, 15 task-model targets, 17 tool-model targets, 19 resource-model targets, 29 content-model
+> targets and 12 prompt-model targets are upstream `7caec76` unmodified; the others are about a copy
+> with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16,
+> 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75,
+> 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02). 319
+> guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86
+> for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool
+> model, 36 for the resource model, 37 for the content model, 27 for the prompt model; public
+> functions that no other verified function calls), 90 about the intermediate public functions that
+> a top-level one calls (with their corollaries and compositions) and the skills and elicitation
+> models, 241 about private, crate-internal or patch-only functions and 117 are laws of the trusted
+> models (these three in `../proofs/Proofs/Internal/`): 767 restated theorems (the lemmas about the
+> external models in `../proofs/Proofs/External/` are proved but not all restated). The public
 > `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
 > excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
 > `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation targets X01–X75
@@ -33,15 +34,17 @@
 > derived impls); the resource model U01–U19, signed off and proved on 2026-11-30 (not covered: the
 > derived impls and upstream's serde tests); the content model B01–B30, signed off and proved on
 > 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde and derived impls, and
-> that the `as_*` accessors return references). Main trust items: Charon/Aeneas/Lean, the translated
-> configuration, patches 01 and 03–12, the hand-written models (including the one clock reading of
-> `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category functions); no
-> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
-> reviewed and re-signed by the spec owner 2026-11-24). Thirty bugs found (H7–H20, H22–H37;
-> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
-> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
-> resource model, six (H32–H37) in the content model; none in the request-state codec, `skill.rs` or
-> `meta.rs`. H21 is a recorded behaviour, not a bug (decision XS7).
+> that the `as_*` accessors return references); the prompt model P01–P14, signed off and proved on
+> 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the serde and derived impls).
+> Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–13, the
+> hand-written models (including the one clock reading of `open`, `open_json` and `seal`, and the
+> opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains (35 were
+> locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner
+> 2026-11-24). Thirty-two bugs found (H7–H20, H22–H39; `../docs/FINDINGS.md`, "Bugs found"), four of
+> them (H19, H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26)
+> in the tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two
+> (H38, H39) in the prompt model; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a
+> recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -104,6 +107,7 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Tool model | L01–L18 (34 statements) | `ToolAnnotations::{new, from_raw, with_title, read_only, destructive, idempotent, open_world, is_destructive, is_idempotent}`, `Tool::{new, new_with_raw, with_title, with_raw_output_schema, with_annotations, with_icons, with_meta, annotate, schema_as_json_value}` of `model/tool.rs`, with the getters after their builders, the boundary cases of `is_destructive`/`is_idempotent` on concrete inputs and `annotate` = `with_annotations` | L18 `patch-11`; others `ORIGINAL` |
 | Resource model | U01–U19 (36 statements) | `Resource::{new, with_title, with_description, with_mime_type, with_size, with_icons, with_meta, with_annotations}`, `ResourceTemplate::{new, with_title, with_description, with_mime_type, with_icons, with_meta, with_annotations}`, `ResourceContents::{text, blob, with_mime_type, with_meta}` of `model/resource.rs`, with `with_mime_type` after `text` and after `blob` | `ORIGINAL` |
 | Content model | B01–B30 (49 statements) | `TextContent::{new, with_meta, with_annotations}`, `ImageContent::{new, with_meta, with_annotations}`, `AudioContent::{new, with_meta, with_annotations}`, `EmbeddedResource::{new, get_text, with_meta, with_annotations}`, `ToolUseContent::new`, `ToolResultContent::{new, error}`, `ContentBlock::{text, image, audio, resource, embedded_text, resource_link, as_text, as_image, as_resource, as_resource_link, as_audio}` and `IntoContents::into_contents` for `ContentBlock`, `String` and `()` of `model/content.rs`, with `as_text` after `text` and after `image`, and `embedded_text` = `resource` of `ResourceContents::text` | B21 `patch-12`; others `ORIGINAL` |
+| Prompt model | P01–P14 (28 statements) | `Prompt::{new, from_raw, with_title, with_icons, with_meta}`, `PromptArgument::{new, with_title, with_description, with_required}`, `PromptMessage::{new, new_text, new_resource, new_text_with_meta, new_resource_link}` of `model/prompt.rs`, with `from_raw` = `new`, `new_text` = `new` of `ContentBlock::text`, `new_text_with_meta` with `None` = `new_text` and `new_resource_link` = `new` of `ContentBlock::resource_link` | P01, P02 `patch-13`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
@@ -679,6 +683,55 @@ accepted) concerns every constructor row, and is marked only in a few.
 | B18+B23 | `image(d, m)`, then `as_text` | `None`. | caller code | [`…ContentBlock.as_text_image`](Specs/Model/Content.lean) |
 | B21 = B20 ∘ U16 | `embedded_text(u, c)` and `resource(ResourceContents::text(c, u))` | The same computation for every `Into` instance and argument, failures included; the two take URI and content in opposite order (H33). | none | [`…ContentBlock.embedded_text_eq_resource_text`](Specs/Model/Content.lean) |
 
+**Prompt model, top-level public API** — [`Specs/Model/Prompt.lean`](Specs/Model/Prompt.lean)
+(`crates/rmcp/src/model/prompt.rs`; the 14 targets P01–P14, all top-level, their 10 failing cases
+(P01, P02 two each; P03, P06, P07, P08, P11, P13 one each) and 3 of the 4 compositions: 27
+theorems; the composition `new_text_eq_new_contentBlock_text`, which mentions the intermediate B17
+`ContentBlock::text`, is under "Internal guarantees"). P01 and P02 are about the copy with
+translation patch 13 ([`../trusted/patches/13-prompt.patch`](../trusted/patches/13-prompt.patch),
+hunk P1: `description.map(|d| d.into())` in place of `description.map(Into::into)`; decision PD1),
+the other 12 targets about the **unmodified** source. Signed off by the spec owner on 2026-11-30
+(decision PS1). No new definition: the expected results are plain Lean. **Premises**: **caller
+code** — the caller's `Into<String>` conversions return the values named (decision QR4, as for the
+content model; for the failing cases, the earlier conversions succeed); in P01 and P02 a `None`
+description is not converted, so it needs no premise and cannot fail. P04, P05, P09, P10, P12 and
+P14 convert nothing (P12 takes `String`), so they have no failing case. Not covered:
+`PromptMessage::{new_image, new_audio}` (feature `base64`, not targets; decision PD2), the derived
+impls (serde, `Default`, `Clone`, `PartialEq`, `Debug`, `JsonSchema`), upstream's serde tests, and
+the drop of a deeply nested replaced `_meta` in P05 (stated exception, decision PD1). Bugs H38, H39
+(low severity, decision PS2) are marked in their rows; R3–R8 are recorded behaviours, not bugs
+([`../docs/FINDINGS.md`](../docs/FINDINGS.md#recorded-behaviours-not-bugs)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| P01 | `Prompt::new` | Exactly the struct with the `into` result as name, the description `None` for `None` and `Some` of the `into` result for `Some(d)`, the arguments unchanged, title, icons and `_meta` `None`. | caller code | [`Theorems.prompt.Prompt.new`](Specs/Model/Prompt.lean) |
+| P01 | `Prompt::new` (failing cases) | The first failing `into` conversion, in the order name, description, is the result; a `None` description is not converted. | caller code (the earlier conversion succeeds) | [`…Prompt.new_fail_name`](Specs/Model/Prompt.lean) |
+| P01 |  | (the description conversion) |  | [`…Prompt.new_fail_description`](Specs/Model/Prompt.lean) |
+| P02 | `Prompt::from_raw` | As P01: the body is the same; `from_raw` accepts no turbofish, and a `None` description needs a type annotation (H38). | caller code | [`…Prompt.from_raw`](Specs/Model/Prompt.lean) |
+| P02 | `Prompt::from_raw` (failing cases) | As for P01. | caller code (the earlier conversion succeeds) | [`…Prompt.from_raw_fail_name`](Specs/Model/Prompt.lean) |
+| P02 |  | (the description conversion) |  | [`…Prompt.from_raw_fail_description`](Specs/Model/Prompt.lean) |
+| P03 | `Prompt::with_title` | Title set to `Some` of the `into` result, replacing any previous title; every other field unchanged. | caller code | [`…Prompt.with_title`](Specs/Model/Prompt.lean) |
+| P03 | `Prompt::with_title` (failing case) | A failing `into` conversion is the result. | caller code | [`…Prompt.with_title_fail`](Specs/Model/Prompt.lean) |
+| P04 | `Prompt::with_icons` | Icons set to `Some(v)`, replacing any previous list, not extending it; every other field unchanged. | none | [`…Prompt.with_icons`](Specs/Model/Prompt.lean) |
+| P05 | `Prompt::with_meta` | `_meta` set to `Some(m)`, replacing any previous map, not merging; every other field unchanged. | none | [`…Prompt.with_meta`](Specs/Model/Prompt.lean) |
+| P06 | `PromptArgument::new` | Exactly the struct with the `into` result as name, title and description `None`, and `required` `None`, not `Some(false)` (H39). | caller code | [`…PromptArgument.new`](Specs/Model/Prompt.lean) |
+| P06 | `PromptArgument::new` (failing case) | A failing `into` conversion is the result. | caller code | [`…PromptArgument.new_fail`](Specs/Model/Prompt.lean) |
+| P07 | `PromptArgument::with_title` | As P03. | caller code | [`…PromptArgument.with_title`](Specs/Model/Prompt.lean) |
+| P07 | `PromptArgument::with_title` (failing case) | A failing `into` conversion is the result. | caller code | [`…PromptArgument.with_title_fail`](Specs/Model/Prompt.lean) |
+| P08 | `PromptArgument::with_description` | Description set to `Some` of the `into` result, replacing any previous description; every other field unchanged. | caller code | [`…PromptArgument.with_description`](Specs/Model/Prompt.lean) |
+| P08 | `PromptArgument::with_description` (failing case) | A failing `into` conversion is the result. | caller code | [`…PromptArgument.with_description_fail`](Specs/Model/Prompt.lean) |
+| P09 | `PromptArgument::with_required` | `required` set to `Some(b)`; every other field unchanged. | none | [`…PromptArgument.with_required`](Specs/Model/Prompt.lean) |
+| P10 | `PromptMessage::new` | Exactly the message with the role and the content block unchanged. | none | [`…PromptMessage.new`](Specs/Model/Prompt.lean) |
+| P11 | `PromptMessage::new_text` | The role and the `Text` block of the `into` result, `_meta` and annotations `None`. | caller code | [`…PromptMessage.new_text`](Specs/Model/Prompt.lean) |
+| P11 | `PromptMessage::new_text` (failing case) | A failing `into` conversion is the result. | caller code | [`…PromptMessage.new_text_fail`](Specs/Model/Prompt.lean) |
+| P12 | `PromptMessage::new_resource` | The role and the `Resource` block with the given `_meta` and annotations: for `Some(t)` a `TextResourceContents` with the URI, the MIME type, the text `t` and `resource_content_meta`; for `None` a `BlobResourceContents` with the blob `""` (no way to pass blob data); nothing is converted or checked. | none | [`…PromptMessage.new_resource`](Specs/Model/Prompt.lean) |
+| P13 | `PromptMessage::new_text_with_meta` | The role and the `Text` block of the `into` result with the given `_meta`, annotations `None`. | caller code | [`…PromptMessage.new_text_with_meta`](Specs/Model/Prompt.lean) |
+| P13 | `PromptMessage::new_text_with_meta` (failing case) | A failing `into` conversion is the result. | caller code | [`…PromptMessage.new_text_with_meta_fail`](Specs/Model/Prompt.lean) |
+| P14 | `PromptMessage::new_resource_link` | The role and the `ResourceLink` block of the resource unchanged. | none | [`…PromptMessage.new_resource_link`](Specs/Model/Prompt.lean) |
+| P02 = P01 | `from_raw(n, d, a)` and `new(n, d, a)` | The same computation for every `Into` instance and argument, failures included (H38). | none | [`…Prompt.from_raw_eq_new`](Specs/Model/Prompt.lean) |
+| P13 = P11 | `new_text_with_meta(r, t, None)` and `new_text(r, t)` | The same computation for every `Into` instance and argument, failures included. | none | [`…PromptMessage.new_text_with_meta_none_eq_new_text`](Specs/Model/Prompt.lean) |
+| P14 = P10 ∘ B22 | `new_resource_link(r, res)` and `new(r, ContentBlock::resource_link(res))` | The same computation for every argument. | none | [`…PromptMessage.new_resource_link_eq_new_contentBlock_resource_link`](Specs/Model/Prompt.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -870,6 +923,16 @@ Keys as in "Content model, top-level public API" above.
 | B17 | `ContentBlock::text` (failing case) | A failing `into` conversion is the result. | caller code | [`…ContentBlock.text_fail`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B17+B23 | `text(t)`, then `as_text` | `Some` of the B01 struct. | caller code | [`…ContentBlock.as_text_text`](../proofs/Proofs/Internal/Model/Content.lean) |
 
+*Prompt model* — [`Internal/Model/Prompt.lean`](../proofs/Proofs/Internal/Model/Prompt.lean)
+(`prompt.rs`). All 14 targets P01–P14 are top-level; this is the one prompt-model composition that
+mentions an intermediate public function, B17 `ContentBlock::text` (called by P11
+`PromptMessage::new_text` and by B29; its own statements are under "Content model" above): 1
+theorem. P10 and P11 are `ORIGINAL`. Keys as in "Prompt model, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| P11 = P10 ∘ B17 | `new_text(r, t)` and `new(r, ContentBlock::text(t))` | The same computation for every `Into` instance and argument, failures included. | none | [`Theorems.prompt.PromptMessage.new_text_eq_new_contentBlock_text`](../proofs/Proofs/Internal/Model/Prompt.lean) |
+
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
 
@@ -1058,7 +1121,7 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–12 (registry:
+> - **Translation patches** 01 and 03–13 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved,
 >   to preserve behaviour. Phase 2 and every other `ORIGINAL` target use none (checked by
 >   `scripts/check-original-linkage.sh`: passes locally, CI pending).
@@ -1126,7 +1189,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H37:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H39:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1142,5 +1205,8 @@ the statements describe the code as it is):
   `text/plain` and takes `(uri, content)`, the reverse of `ResourceContents::text`; `with_meta` and
   `with_annotations` replace instead of merging; nothing validated; the deprecated
   `ToolResultContent::{new, error}` leave `is_error` `None` or set `Some(true)` and set no
-  `structured_content` or `_meta`; `into_contents` of `""` gives one block, of `()` none). H21
-  (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision XS7).
+  `structured_content` or `_meta`; `into_contents` of `""` gives one block, of `()` none), H38, H39
+  in the prompt model (`prompt.rs`: `Prompt::new` and `from_raw` have identical bodies, `from_raw`
+  accepts no turbofish and a `None` description needs a type annotation; `PromptArgument::new`
+  leaves `required` `None`, not `Some(false)`). H21 (unchecked single bounds and defaults) is a
+  recorded behaviour, not a bug (decision XS7).

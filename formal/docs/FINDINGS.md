@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Thirty bugs (H7–H20, H22–H37), all in upstream `7caec76`, none **reported upstream yet**
+Thirty-two bugs (H7–H20, H22–H39), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -28,6 +28,8 @@ found in the `model/resource.rs` cycle (decision US2, 2026-11-30); their stateme
 and proved on 2026-11-30 (`specs/Specs/Model/Resource.lean`). H32–H37 (low severity) were found in
 the `model/content.rs` cycle (decision BS2, 2026-11-30); their statements were signed off and proved
 on 2026-11-30 (`specs/Specs/Model/Content.lean`, `proofs/Proofs/Internal/Model/Content.lean`).
+H38 and H39 (low severity) were found in the `model/prompt.rs` cycle (decision PS2, 2026-11-30);
+their statements were signed off and proved on 2026-11-30 (`specs/Specs/Model/Prompt.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -188,6 +190,16 @@ on 2026-11-30 (`specs/Specs/Model/Content.lean`, `proofs/Proofs/Internal/Model/C
   no block (line 377) (lines 368–378;
   `alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents`,
   `Tuple.Insts.RmcpModelContentIntoContents.into_contents`).
+- **H38: `Prompt::new` and `Prompt::from_raw` are the same function.** The two bodies
+  (`model/prompt.rs` lines 38–45 and 53–60) are identical; only the way the generic parameters are
+  written differs (named `N`, `D` with a `where` clause, lines 29–37; `impl Into<String>`, lines
+  48–52), and neither has a doc comment that says how they differ. `from_raw` declares no named
+  type parameters (lines 48–52), so it accepts no turbofish (rustc E0107), and a `None`
+  description needs a type annotation (for example `None::<String>`), while `new` also accepts
+  `new::<_, String>` (`Prompt.new`, `Prompt.from_raw`, `Prompt.from_raw_eq_new`).
+- **H39: `PromptArgument::new` leaves `required` unset.** `new` (lines 94–101) sets `required` to
+  `None` (line 99), not `Some(false)`; `title` and `description` are `None` (lines 97, 98)
+  (`PromptArgument.new`).
 
 ## Recorded behaviours, not bugs
 
@@ -221,4 +233,18 @@ with no idempotent hint reports not idempotent (R2; `ToolAnnotations.is_idempote
 `is_idempotent_read_only_new`); `ToolAnnotations::with_title` is a constructor, not a builder: it
 takes no `self` and returns annotations with every hint `None` (R3; `ToolAnnotations.with_title`);
 and the doc of `Tool::new_with_raw` (line 181) says "(no description)" although it stores the given
-description (R4; `Tool.new_with_raw`).
+description (R4; `Tool.new_with_raw`). In `prompt.rs` (decision PS2): the setters `with_title`,
+`with_description`, `with_icons`, `with_meta` and `with_required` set the field to `Some(arg)`,
+replacing a previous value whole (a `_meta` map is not merged, an icon list not extended), and
+`Prompt::description` and `Prompt::arguments` have no setter (R3; `Prompt.with_title`, …,
+`PromptArgument.with_required`); no builder validates its arguments: empty names, duplicate
+argument names, a URI or MIME type of `new_resource` that is not one are stored as given (R4);
+`PromptMessage::new_resource` with text `None` gives a `BlobResourceContents` whose blob is `""`
+(lines 206–211), and it offers no way to pass blob data (R5); the text constructors set the
+annotations to `None` (`new_text_with_meta` line 233, `new_text` through `ContentBlock::text`),
+while `new_resource` takes them as an argument (R6; `PromptMessage.new_text`,
+`new_text_with_meta`, `new_text_with_meta_none_eq_new_text`); `new_resource` has two adjacent
+`Option<MetaObject>` parameters, `resource_meta` and `resource_content_meta` (lines 195–196), so
+exchanging them type-checks (R7); and it takes `String`/`Option<String>` (lines 192–194), not
+`impl Into<String>` as the other constructors, so it converts nothing (R8;
+`PromptMessage.new_resource`).
