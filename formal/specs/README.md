@@ -6,21 +6,22 @@
 > (A04–A10), the SEP-2243 header-value encoding (G01–G04), the 75 public elicitation schema builders
 > of `elicitation_schema.rs` (X01–X75), the 27 `_meta` helpers of `meta.rs` (Y01–Y27), the task
 > model of `task.rs` (Q01–Q16), the tool model of `tool.rs` (L01–L18), the resource model of
-> `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30) and the prompt model of
-> `prompt.rs` (P01–P14), that the translated call does not panic and returns what the statement
-> says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders, Y01, Y09,
-> Y24, 15 task-model targets, 17 tool-model targets, 19 resource-model targets, 29 content-model
-> targets and 12 prompt-model targets are upstream `7caec76` unmodified; the others are about a copy
-> with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16,
-> 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75,
-> 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02). 319
-> guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86
-> for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool
-> model, 36 for the resource model, 37 for the content model, 27 for the prompt model; public
-> functions that no other verified function calls), 90 about the intermediate public functions that
+> `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30), the prompt model of
+> `prompt.rs` (P01–P14) and the MRTR model of `mrtr.rs` (V01–V14), that the translated call does not
+> panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65
+> of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19
+> resource-model targets, 29 content-model targets, 12 prompt-model targets and the 14 MRTR-model
+> targets are upstream `7caec76` unmodified; the others are about a copy with translation patches
+> (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06
+> for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24
+> `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02). 340 guarantees are about
+> the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation
+> builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool model, 36 for the
+> resource model, 37 for the content model, 27 for the prompt model, 21 for the MRTR model; public
+> functions that no other verified function calls), 93 about the intermediate public functions that
 > a top-level one calls (with their corollaries and compositions) and the skills and elicitation
 > models, 241 about private, crate-internal or patch-only functions and 117 are laws of the trusted
-> models (these three in `../proofs/Proofs/Internal/`): 767 restated theorems (the lemmas about the
+> models (these three in `../proofs/Proofs/Internal/`): 791 restated theorems (the lemmas about the
 > external models in `../proofs/Proofs/External/` are proved but not all restated). The public
 > `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
 > excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
@@ -35,15 +36,18 @@
 > derived impls and upstream's serde tests); the content model B01–B30, signed off and proved on
 > 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde and derived impls, and
 > that the `as_*` accessors return references); the prompt model P01–P14, signed off and proved on
-> 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the serde and derived impls).
-> Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–13, the
-> hand-written models (including the one clock reading of `open`, `open_json` and `seal`, and the
-> opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains (35 were
-> locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner
-> 2026-11-24). Thirty-two bugs found (H7–H20, H22–H39; `../docs/FINDINGS.md`, "Bugs found"), four of
-> them (H19, H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26)
-> in the tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two
-> (H38, H39) in the prompt model; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a
+> 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the serde and derived impls);
+> the MRTR model V01–V14, signed off and proved on 2026-12-01 (not covered: `PartialEq for
+> InputRequest`, `Deserialize for InputRequiredResult`, the derived impls and the 20 `ts_union!`
+> `From` impls of `ServerResult`). Main trust items: Charon/Aeneas/Lean, the translated
+> configuration, patches 01 and 03–13, the hand-written models (including the one clock reading of
+> `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category functions); no
+> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
+> reviewed and re-signed by the spec owner 2026-11-24). Thirty-five bugs found (H7–H20, H22–H42;
+> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
+> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
+> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
+> (H40–H42) in the MRTR model; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a
 > recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
@@ -108,14 +112,15 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Resource model | U01–U19 (36 statements) | `Resource::{new, with_title, with_description, with_mime_type, with_size, with_icons, with_meta, with_annotations}`, `ResourceTemplate::{new, with_title, with_description, with_mime_type, with_icons, with_meta, with_annotations}`, `ResourceContents::{text, blob, with_mime_type, with_meta}` of `model/resource.rs`, with `with_mime_type` after `text` and after `blob` | `ORIGINAL` |
 | Content model | B01–B30 (49 statements) | `TextContent::{new, with_meta, with_annotations}`, `ImageContent::{new, with_meta, with_annotations}`, `AudioContent::{new, with_meta, with_annotations}`, `EmbeddedResource::{new, get_text, with_meta, with_annotations}`, `ToolUseContent::new`, `ToolResultContent::{new, error}`, `ContentBlock::{text, image, audio, resource, embedded_text, resource_link, as_text, as_image, as_resource, as_resource_link, as_audio}` and `IntoContents::into_contents` for `ContentBlock`, `String` and `()` of `model/content.rs`, with `as_text` after `text` and after `image`, and `embedded_text` = `resource` of `ResourceContents::text` | B21 `patch-12`; others `ORIGINAL` |
 | Prompt model | P01–P14 (28 statements) | `Prompt::{new, from_raw, with_title, with_icons, with_meta}`, `PromptArgument::{new, with_title, with_description, with_required}`, `PromptMessage::{new, new_text, new_resource, new_text_with_meta, new_resource_link}` of `model/prompt.rs`, with `from_raw` = `new`, `new_text` = `new` of `ContentBlock::text`, `new_text_with_meta` with `None` = `new_text` and `new_resource_link` = `new` of `ContentBlock::resource_link` | P01, P02 `patch-13`; others `ORIGINAL` |
+| MRTR model | V01–V14 (24 statements) | the `From` impls `From<CallToolResult>`, `From<InputRequiredResult>`, `From<CreateTaskResult> for CallToolResponse`, `From<GetPromptResult>`, `From<InputRequiredResult> for GetPromptResponse`, `From<ReadResourceResult>`, `From<InputRequiredResult> for ReadResourceResponse` and `From<CallToolResponse>`, `From<GetPromptResponse>`, `From<ReadResourceResponse> for ServerResult`, and `InputRequiredResult::{new, from_input_requests, from_request_state, with_meta}` of `model/mrtr.rs`, with the seven wrap-then-convert compositions into `ServerResult`, `from_input_requests` = `new(Some(m), None)` and `from_request_state` = `new(None, Some(s.into()))` | `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
-Y17–Y19, and Q05, Q13 of `task.rs` and B01, B04, B07, B10, B17 of `content.rs`, called by a
-top-level one), private, crate-internal and patch-only functions (including M06, M07, T01–T08,
-A01–A10, G01–G04 and the N group) and the laws of the external models are in
+Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B17 of `content.rs` and V11 of
+`mrtr.rs`, called by a top-level one), private, crate-internal and patch-only functions (including
+M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of the external models are in
 `proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
 unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
@@ -732,6 +737,48 @@ the drop of a deeply nested replaced `_meta` in P05 (stated exception, decision 
 | P13 = P11 | `new_text_with_meta(r, t, None)` and `new_text(r, t)` | The same computation for every `Into` instance and argument, failures included. | none | [`…PromptMessage.new_text_with_meta_none_eq_new_text`](Specs/Model/Prompt.lean) |
 | P14 = P10 ∘ B22 | `new_resource_link(r, res)` and `new(r, ContentBlock::resource_link(res))` | The same computation for every argument. | none | [`…PromptMessage.new_resource_link_eq_new_contentBlock_resource_link`](Specs/Model/Prompt.lean) |
 
+**MRTR model, top-level public API** — [`Specs/Model/Mrtr.lean`](Specs/Model/Mrtr.lean)
+(`crates/rmcp/src/model/mrtr.rs`; the 13 top-level targets V01–V10, V12–V14, the failing case of V13
+and the 7 compositions that wrap a payload and convert it to `ServerResult`: 21 theorems; V11
+`InputRequiredResult::new`, which V12 and V13 call, and the two compositions that mention it are
+under "Internal guarantees"). All 14 targets are about the **unmodified** source (`ORIGINAL`, no
+translation patch; the ten `From` impls V01–V10 are start points through four typed `IMPL_MULTI`
+entries, decision VD1). Signed off by the spec owner on 2026-12-01 (decision VS1). No new
+definition: the expected results are plain Lean. **Premises**: **caller code** — in V13 the caller's
+`Into<String>` conversion returns the value named (decision QR4, as for the prompt model); no other
+target converts anything, so they have no premise and no failing case. A diverging conversion in V13
+is covered only by the internal composition `from_request_state_eq_new`. Not covered: `PartialEq for
+InputRequest`, the custom `Deserialize for InputRequiredResult`, the derived impls (serde, `Debug`,
+`Clone`, `JsonSchema`), the 20 `From<X> for ServerResult` impls that `ts_union!` generates in
+`model.rs` (translated, not targets; decision VD2), upstream's serde tests, and the drop of a deeply
+nested replaced `_meta` in V14 (stated exception, decision VD1). Bugs H40–H42 (low severity,
+decision VS2) are marked in their rows; R3–R7 are recorded behaviours, not bugs
+([`../docs/FINDINGS.md`](../docs/FINDINGS.md#recorded-behaviours-not-bugs)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| V01 | `From<CallToolResult> for CallToolResponse` | `Complete(r)`, the payload unchanged (its `result_type` not checked, R7). | none | [`Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromCallToolResult.from`](Specs/Model/Mrtr.lean) |
+| V02 | `From<InputRequiredResult> for CallToolResponse` | `InputRequired(r)`, the payload unchanged (R7). | none | [`…CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from`](Specs/Model/Mrtr.lean) |
+| V03 | `From<CallToolResponse> for ServerResult` | Per variant: `Complete(r)` gives `CallToolResult(r)`, `InputRequired(r)` gives `InputRequiredResult(r)`, `Task(r)` gives `CreateTaskResult(r)`; the payload unchanged (R7); the `InputRequired` arm gives the same value as in V07 and V10 (R6). | none | [`…ServerResult.Insts.CoreConvertFromCallToolResponse.from`](Specs/Model/Mrtr.lean) |
+| V04 | `From<CreateTaskResult> for CallToolResponse` | `Task(r)`, the payload unchanged (R7). | none | [`…CallToolResponse.Insts.CoreConvertFromCreateTaskResult.from`](Specs/Model/Mrtr.lean) |
+| V05 | `From<GetPromptResult> for GetPromptResponse` | `Complete(r)`, the payload unchanged (R7). | none | [`…GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from`](Specs/Model/Mrtr.lean) |
+| V06 | `From<InputRequiredResult> for GetPromptResponse` | `InputRequired(r)`, the payload unchanged (R7). | none | [`…GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from`](Specs/Model/Mrtr.lean) |
+| V07 | `From<GetPromptResponse> for ServerResult` | Per variant: `Complete(r)` gives `GetPromptResult(r)`, `InputRequired(r)` gives `InputRequiredResult(r)`; the payload unchanged (R7); the `InputRequired` arm as in V03 and V10 (R6). | none | [`…ServerResult.Insts.CoreConvertFromGetPromptResponse.from`](Specs/Model/Mrtr.lean) |
+| V08 | `From<ReadResourceResult> for ReadResourceResponse` | `Complete(r)`, the payload unchanged (R7). | none | [`…ReadResourceResponse.Insts.CoreConvertFromReadResourceResult.from`](Specs/Model/Mrtr.lean) |
+| V09 | `From<InputRequiredResult> for ReadResourceResponse` | `InputRequired(r)`, the payload unchanged (R7). | none | [`…ReadResourceResponse.Insts.CoreConvertFromInputRequiredResult.from`](Specs/Model/Mrtr.lean) |
+| V10 | `From<ReadResourceResponse> for ServerResult` | Per variant: `Complete(r)` gives `ReadResourceResult(r)`, `InputRequired(r)` gives `InputRequiredResult(r)`; the payload unchanged (R7); the `InputRequired` arm as in V03 and V07 (R6). | none | [`…ServerResult.Insts.CoreConvertFromReadResourceResponse.from`](Specs/Model/Mrtr.lean) |
+| V12 | `InputRequiredResult::from_input_requests` | Exactly the struct with `result_type` `INPUT_REQUIRED` (R5), `input_requests` `Some` of the map unchanged (keys unchecked, R3; the empty map included, which the crate's own client refuses, H42), `request_state` and `_meta` `None`. | none | [`…InputRequiredResult.from_input_requests`](Specs/Model/Mrtr.lean) |
+| V13 | `InputRequiredResult::from_request_state` | Exactly the struct with `result_type` `INPUT_REQUIRED` (R5), `input_requests` `None`, `request_state` `Some` of the `into` result (the empty string included, R3), `_meta` `None`. | caller code | [`…InputRequiredResult.from_request_state`](Specs/Model/Mrtr.lean) |
+| V13 | `InputRequiredResult::from_request_state` (failing case) | A failing `into` conversion is the result. | caller code | [`…InputRequiredResult.from_request_state_fail`](Specs/Model/Mrtr.lean) |
+| V14 | `InputRequiredResult::with_meta` | `_meta` set to `Some(m)`, replacing any previous map, not merging (R4); every other field unchanged, `result_type` included (R5). | none | [`…InputRequiredResult.with_meta`](Specs/Model/Mrtr.lean) |
+| V03 ∘ V01 | `ServerResult::from(CallToolResponse::from(r))`, `r` a `CallToolResult` | `ServerResult::CallToolResult(r)`. | none | [`…ServerResult.from_callToolResponse_from_callToolResult`](Specs/Model/Mrtr.lean) |
+| V03 ∘ V02 | the same, `r` an `InputRequiredResult` | `ServerResult::InputRequiredResult(r)`, the same value as V07 ∘ V06 and V10 ∘ V09 (R6). | none | [`…ServerResult.from_callToolResponse_from_inputRequiredResult`](Specs/Model/Mrtr.lean) |
+| V03 ∘ V04 | the same, `r` a `CreateTaskResult` | `ServerResult::CreateTaskResult(r)`. | none | [`…ServerResult.from_callToolResponse_from_createTaskResult`](Specs/Model/Mrtr.lean) |
+| V07 ∘ V05 | `ServerResult::from(GetPromptResponse::from(r))`, `r` a `GetPromptResult` | `ServerResult::GetPromptResult(r)`. | none | [`…ServerResult.from_getPromptResponse_from_getPromptResult`](Specs/Model/Mrtr.lean) |
+| V07 ∘ V06 | the same, `r` an `InputRequiredResult` | `ServerResult::InputRequiredResult(r)` (R6). | none | [`…ServerResult.from_getPromptResponse_from_inputRequiredResult`](Specs/Model/Mrtr.lean) |
+| V10 ∘ V08 | `ServerResult::from(ReadResourceResponse::from(r))`, `r` a `ReadResourceResult` | `ServerResult::ReadResourceResult(r)`. | none | [`…ServerResult.from_readResourceResponse_from_readResourceResult`](Specs/Model/Mrtr.lean) |
+| V10 ∘ V09 | the same, `r` an `InputRequiredResult` | `ServerResult::InputRequiredResult(r)` (R6). | none | [`…ServerResult.from_readResourceResponse_from_inputRequiredResult`](Specs/Model/Mrtr.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -932,6 +979,17 @@ theorem. P10 and P11 are `ORIGINAL`. Keys as in "Prompt model, top-level public 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
 | P11 = P10 ∘ B17 | `new_text(r, t)` and `new(r, ContentBlock::text(t))` | The same computation for every `Into` instance and argument, failures included. | none | [`Theorems.prompt.PromptMessage.new_text_eq_new_contentBlock_text`](../proofs/Proofs/Internal/Model/Prompt.lean) |
+
+*MRTR model* — [`Internal/Model/Mrtr.lean`](../proofs/Proofs/Internal/Model/Mrtr.lean) (`mrtr.rs`).
+Called by: V11 `InputRequiredResult::new` by V12 `from_input_requests` (line 305) and V13
+`from_request_state` (line 310). With the two compositions that mention it: 3 theorems. V11–V13 are
+`ORIGINAL`. Keys as in "MRTR model, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| V11 | `InputRequiredResult::new` | Exactly the struct with `result_type` `INPUT_REQUIRED` (R5), both options unchanged and `_meta` `None`; nothing checks that one of them is `Some`, so `new(None, None)` violates the type's documented invariant (H40), and the doc says "both" (H41). | none | [`Theorems.mrtr.InputRequiredResult.new`](../proofs/Proofs/Internal/Model/Mrtr.lean) |
+| V12 = V11 | `from_input_requests(m)` and `new(Some(m), None)` | The same computation for every argument (definitional). | none | [`…InputRequiredResult.from_input_requests_eq_new`](../proofs/Proofs/Internal/Model/Mrtr.lean) |
+| V13 = V11 ∘ `into` | `from_request_state(s)` and `new(None, Some(s.into()))` | The same computation for every `Into` instance and argument, failures and a diverging conversion included (definitional). | none | [`…InputRequiredResult.from_request_state_eq_new`](../proofs/Proofs/Internal/Model/Mrtr.lean) |
 
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
@@ -1189,7 +1247,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H39:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H42:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1208,5 +1266,8 @@ the statements describe the code as it is):
   `structured_content` or `_meta`; `into_contents` of `""` gives one block, of `()` none), H38, H39
   in the prompt model (`prompt.rs`: `Prompt::new` and `from_raw` have identical bodies, `from_raw`
   accepts no turbofish and a `None` description needs a type annotation; `PromptArgument::new`
-  leaves `required` `None`, not `Some(false)`). H21 (unchecked single bounds and defaults) is a
-  recorded behaviour, not a bug (decision XS7).
+  leaves `required` `None`, not `Some(false)`), H40–H42 in the MRTR model (`mrtr.rs`:
+  `InputRequiredResult::new(None, None)` violates the type's documented invariant and is read on
+  the wire as `ServerResult::CustomResult`; the doc of `new` says "both" although both fields are
+  optional; `from_input_requests` with an empty map gives a value the crate's own client refuses).
+  H21 (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision XS7).
