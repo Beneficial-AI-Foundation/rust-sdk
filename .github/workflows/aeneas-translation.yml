@@ -139,8 +139,11 @@ jobs:
       # formal/trusted/aeneas-bundle.sha256). aeneas-install.sh accepts a restored bundle only if
       # its stamp records the committed digest, and checks `aeneas -version`; the restored nightly
       # is checked by aeneas-translate.sh (`rustc -vV` must be the pinned commit).
-      - name: Cache Aeneas bundle and Rust nightly
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restored on every run; saved only on main (after a miss), so pull requests cannot evict the
+      # caches of main from the repository's 10 GB cache store.
+      - name: Restore Aeneas bundle and Rust nightly
+        id: aeneas-bundle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .aeneas
@@ -150,6 +153,16 @@ jobs:
 
       - name: Install the pinned Aeneas bundle and toolchains
         run: scripts/aeneas-install.sh
+
+      - name: Save Aeneas bundle and Rust nightly (main only)
+        if: ${{ github.ref == 'refs/heads/main' && steps.aeneas-bundle.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .aeneas
+            ~/.rustup/toolchains/${{ env.RUST_NIGHTLY }}-x86_64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ env.RUST_NIGHTLY }}-x86_64-unknown-linux-gnu
+          key: ${{ steps.aeneas-bundle.outputs.cache-primary-key }}
 
       - name: Regenerate the translation
         run: scripts/aeneas-translate.sh
@@ -180,14 +193,15 @@ jobs:
       # reuses the Lake packages of formal/ (packagesDir): Mathlib from its cache, Aeneas built
       # here. Runs after the stale-translation check, so formal/.lake is not part of that check.
       # Residual risk (review a6-6): the restored package cache (key prefix `lean-packages-`,
-      # written by this workflow's own runs; lean-build.yml's build job keeps a separate cache, key
+      # written by this workflow's own runs on main; lean-build.yml's build job keeps a separate cache, key
       # prefix `lean-packages-imported-`, and no workflow sets restore-keys) is code this job runs
       # (Lake builds, Dump.lean with initializers). Both
       # environments use the same packages, so the cache cannot create a difference between them,
       # but a poisoned cache could make the comparison meaningless; lean-build.yml's `check` job,
       # which uses no cache, is the clean build of these packages.
-      - name: Cache Lake packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Lake packages
+        id: lake-packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: formal/.lake/packages
           key: lean-packages-${{ runner.os }}-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json') }}
@@ -198,6 +212,13 @@ jobs:
           set -euo pipefail
           lake exe cache get
           lake build Aeneas
+
+      - name: Save Lake packages (main only)
+        if: ${{ github.ref == 'refs/heads/main' && steps.lake-packages.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formal/.lake/packages
+          key: ${{ steps.lake-packages.outputs.cache-primary-key }}
 
       - name: Check the Phase 2 linkage (unmodified source)
         run: scripts/check-original-linkage.sh "$RUNNER_TEMP/linkage"

@@ -27,10 +27,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # lean-action's own cache key contains the commit SHA, so every run saved a new ~2.4 GB
+      # entry; it is replaced by a cache restored on every run and saved only on main.
+      - name: Restore Lake directory
+        id: lake-dir
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: verification/host_origin/.lake
+          key: lake-host-origin-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/host_origin/lean-toolchain', 'verification/host_origin/lake-manifest.json') }}
+
       - name: Set up Lean
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           lake-package-directory: verification/host_origin
+          use-github-cache: false
           build: false
           test: false
           lint: false
@@ -38,3 +48,10 @@ jobs:
 
       - name: Build Lean translation
         run: lake build --no-ansi
+
+      - name: Save Lake directory (main only)
+        if: ${{ github.ref == 'refs/heads/main' && steps.lake-dir.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: verification/host_origin/.lake
+          key: ${{ steps.lake-dir.outputs.cache-primary-key }}

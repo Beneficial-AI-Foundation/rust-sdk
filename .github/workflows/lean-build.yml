@@ -114,8 +114,11 @@ jobs:
       # manifest: a restored cache can already hold a module that a later scan misses (then only
       # job `check`, which uses no cache, fails), and new imports are fetched on every run until
       # the key changes.
-      - name: Cache Lake packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restored on every run; saved only on main (after a miss), so pull requests cannot evict the
+      # caches of main from the repository's 10 GB cache store.
+      - name: Restore Lake packages
+        id: lake-packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: formal/.lake/packages
           key: lean-packages-imported-${{ runner.os }}-${{ hashFiles('formal/lean-toolchain', 'formal/lake-manifest.json') }}
@@ -153,6 +156,14 @@ jobs:
             echo "modules of cached packages were compiled: the selective cache fetch missed them" >&2
             exit 1
           fi
+
+      # After the guard, so a package directory with a wrongly compiled module is never saved.
+      - name: Save Lake packages (main only)
+        if: ${{ github.ref == 'refs/heads/main' && steps.lake-packages.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formal/.lake/packages
+          key: ${{ steps.lake-packages.outputs.cache-primary-key }}
 
       # One tar file (the artifact holds exactly this file): paths build/... and build.log
       # relative to formal/.lake, as scripts/lean-guard.sh unpack-build expects.

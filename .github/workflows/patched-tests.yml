@@ -121,8 +121,11 @@ jobs:
           grep -Fq "[[ \"\$RUST_CHANNEL\" == \"$RUST_NIGHTLY\" ]]" scripts/aeneas-translate.sh \
             || { echo "::error::RUST_NIGHTLY ($RUST_NIGHTLY) is not the channel pinned in scripts/aeneas-translate.sh"; exit 1; }
 
-      - name: Cache Rust nightly
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restored on every run; saved only on main (after a miss), so pull requests cannot evict the
+      # caches of main from the repository's 10 GB cache store.
+      - name: Restore Rust nightly
+        id: rust-nightly
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.rustup/toolchains/${{ env.RUST_NIGHTLY }}-x86_64-unknown-linux-gnu
@@ -135,6 +138,15 @@ jobs:
           rustup toolchain install "$RUST_NIGHTLY" --profile minimal
           rustc -vV
           cargo -V
+
+      - name: Save Rust nightly (main only)
+        if: ${{ github.ref == 'refs/heads/main' && steps.rust-nightly.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.rustup/toolchains/${{ env.RUST_NIGHTLY }}-x86_64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ env.RUST_NIGHTLY }}-x86_64-unknown-linux-gnu
+          key: ${{ steps.rust-nightly.outputs.cache-primary-key }}
 
       # Copies the workspace, applies the translation patches and checks the resolved
       # dependencies (stops before Charon; needs no Aeneas bundle).

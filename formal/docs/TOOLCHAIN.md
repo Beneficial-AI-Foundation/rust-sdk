@@ -235,9 +235,9 @@ are refused unless the output goes to a scratch directory outside the repository
 The negative controls of steps 4 and 5 are archived (see [`DECISIONS.md`,
 "Archive"](DECISIONS.md#archive)). `aeneas-translation.yml` runs the check after the
 stale-translation check, with `formal/.lake/packages` cached under its own key prefix
-`lean-packages-`, written by its own runs (`lean-build.yml` keeps a separate cache, key prefix
-`lean-packages-imported-`; a stated residual risk; the cache-free `check` job of `lean-build.yml`
-is the clean build).
+`lean-packages-`, written by its own runs on `main` (`lean-build.yml` keeps a separate cache, key
+prefix `lean-packages-imported-`; a stated residual risk; the cache-free `check` job of
+`lean-build.yml` is the clean build).
 
 ### Scratch runs and the Lean build
 
@@ -382,7 +382,8 @@ before a later step of the same job.
   the selective Mathlib cache fetch (below), `lake build --wfail` into `.lake/build.log`, a step
   that fails if any module of a cache-served package was compiled, then `.lake/build` and the log
   are uploaded as one tar file. Only this job restores the `.lake/packages` cache (key prefix
-  `lean-packages-imported-`); `.lake/build` is never cached.
+  `lean-packages-imported-`; saved only by runs on `main`, so pull requests cannot evict it);
+  `.lake/build` is never cached.
 - `check` (`needs: build`): a fresh runner and checkout, so the scripts come from git; `fresh` and
   `sources` again before elan; pinned elan and the named toolchain installed afresh; Mathlib cache
   and the Aeneas release archive fetched afresh (the same selective fetch, `lake build
