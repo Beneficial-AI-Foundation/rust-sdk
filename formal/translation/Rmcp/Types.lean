@@ -417,6 +417,11 @@ structure model.capabilities.ClientCapabilities where
   sampling : Option model.capabilities.SamplingCapability
   elicitation : Option model.capabilities.ElicitationCapability
 
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::supports_tasks::{closure}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 204:25-204:70 -/
+@[reducible]
+def model.capabilities.ClientCapabilities.supports_tasks.closure := Unit
+
 /-- [rmcp::model::capabilities::ServerCapabilities]
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 224:0-244:1
     Visibility: public -/
@@ -430,6 +435,70 @@ structure model.capabilities.ServerCapabilities where
   prompts : Option model.capabilities.PromptsCapability
   resources : Option model.capabilities.ResourcesCapability
   tools : Option model.capabilities.ToolsCapability
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{closure}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 252:25-252:70 -/
+@[reducible]
+def model.capabilities.ServerCapabilities.supports_tasks.closure := Unit
+
+/-- [rmcp::model::capabilities::ServerCapabilitiesBuilder]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 285:12-288:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+structure model.capabilities.ServerCapabilitiesBuilder (S : Type _) where
+  experimental : Option (alloc.collections.btree.map.BTreeMap String
+    (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global)
+  extensions : Option (alloc.collections.btree.map.BTreeMap String
+    (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global)
+  logging : Option (serde_json.map.Map String serde_json.value.Value)
+  completions : Option (serde_json.map.Map String serde_json.value.Value)
+  prompts : Option model.capabilities.PromptsCapability
+  resources : Option model.capabilities.ResourcesCapability
+  tools : Option model.capabilities.ToolsCapability
+  state : core.marker.PhantomData S
+
+/-- [rmcp::model::capabilities::ServerCapabilitiesBuilderState]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 280:12-282:14; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+@[reducible]
+def model.capabilities.ServerCapabilitiesBuilderState (EXPERIMENTAL : Bool)
+  (EXTENSIONS : Bool) (LOGGING : Bool) (COMPLETIONS : Bool) (PROMPTS : Bool)
+  (RESOURCES : Bool) (TOOLS : Bool) :=
+Unit
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks::{closure}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 454:32-454:63 -/
+@[reducible]
+def model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure (S :
+  Type _) :=
+Unit
+
+/-- [rmcp::model::capabilities::ClientCapabilitiesBuilder]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 285:12-288:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+structure model.capabilities.ClientCapabilitiesBuilder (S : Type _) where
+  experimental : Option (alloc.collections.btree.map.BTreeMap String
+    (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global)
+  extensions : Option (alloc.collections.btree.map.BTreeMap String
+    (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global)
+  roots : Option model.capabilities.RootsCapabilities
+  sampling : Option model.capabilities.SamplingCapability
+  elicitation : Option model.capabilities.ElicitationCapability
+  state : core.marker.PhantomData S
+
+/-- [rmcp::model::capabilities::ClientCapabilitiesBuilderState]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 280:12-282:14; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+@[reducible]
+def model.capabilities.ClientCapabilitiesBuilderState (EXPERIMENTAL : Bool)
+  (EXTENSIONS : Bool) (ROOTS : Bool) (SAMPLING : Bool) (ELICITATION : Bool) :=
+Unit
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks::{closure}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 512:32-512:63 -/
+@[reducible]
+def model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure (S :
+  Type _) :=
+Unit
 
 /-- [rmcp::model::meta::MetaObject]
     Source: 'crates/rmcp/src/model/meta.rs', lines 247:0-247:38

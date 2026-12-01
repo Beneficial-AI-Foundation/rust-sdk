@@ -15,12 +15,16 @@ Rust evidence of their external model (human decision UD1, 2026-11-30), and boun
 content.rs targets B01-B30 and of the path that 12-content.patch rewrites, with the Rust evidence
 of their external model (human decisions BD1 and BD2, 2026-11-30), and boundary cases of the
 prompt.rs targets P01-P14 and of the path that 13-prompt.patch rewrites (human decision
-PD1, 2026-11-30)
+PD1, 2026-11-30), and boundary cases of the capabilities.rs targets J01-J47 and of the path that
+14-capabilities.patch rewrites, with the Rust evidence of their external models (human decisions
+JD1 and JD2, 2026-12-01), and the order dependence of enable_tasks (bug H45, human decision JS2,
+2026-12-01)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
-patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/content.rs,
+patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/capabilities.rs,
+crates/rmcp/src/model/content.rs,
 crates/rmcp/src/model/elicitation_schema.rs,
 crates/rmcp/src/model/meta.rs, crates/rmcp/src/model/prompt.rs,
 crates/rmcp/src/model/request_state.rs, crates/rmcp/src/model/resource.rs,
@@ -64,6 +68,11 @@ touched by no other patch but 13-prompt.patch; this patch appends a new #[cfg(te
 prompt_boundary_tests after its upstream mod tests, at the end of the file; prompt.rs is blob
 c831496 after this patch (patches 01-12) and 0eb672f after patch 13, whose hunk P1 (lines 38-59,
 two diff hunks) lies before this hunk, so it applies at its recorded lines with or without this
+hunk. capabilities.rs (upstream blob 4efb7a5) is touched by no other patch but
+14-capabilities.patch; this patch appends a new #[cfg(test)] mod capabilities_boundary_tests after
+its upstream mod test, at the end of the file; capabilities.rs is blob f512f15 after this patch
+(patches 01-13) and 26fd7bc after patch 14, whose hunks C1 and C2 (lines 445-454 and 499-508,
+two diff hunks) lie before this hunk, so it applies at its recorded lines with or without this
 hunk.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
@@ -76,7 +85,8 @@ tool_boundary_tests at the end of model/tool.rs and a new #[cfg(test)] mod
 resource_boundary_tests at the end of model/resource.rs, after its upstream mod tests, and a new
 #[cfg(test)] mod content_boundary_tests at the end of model/content.rs, after its upstream mod
 tests, and a new #[cfg(test)] mod prompt_boundary_tests at the end of model/prompt.rs, after its
-upstream mod tests (the added
+upstream mod tests, and a new #[cfg(test)] mod capabilities_boundary_tests at the end of
+model/capabilities.rs, after its upstream mod test (the added
 lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module body,
 comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -608,6 +618,69 @@ taken as a blob, new_text_with_meta dropping its `_meta`, and new_resource_link 
 resource's title each fail p13_prompt_message_builders, as do the three fixed-role mutants
 above.
 
+JD tests (6, capabilities.rs, in the new mod capabilities_boundary_tests at the end of the file,
+after the upstream mod test, gated like it by #[cfg(any(feature = "server", feature = "macros"))]
+(the builders exist only then) and with #![allow(deprecated)] (the logging, roots and sampling
+builder methods are deprecated), with three helpers j14_object (a one-entry JSON object),
+j14_extensions (two extensions "a/x" and "z/x", one on each side of the tasks key in byte order,
+with non-empty settings) and j14_tasks_only (the map with the tasks key and the empty object)):
+named j14_<subject>; they back 14-capabilities.patch (hunks C1 and C2) and the targets J01-J47
+(J30 and J44 through patch 14, the others ORIGINAL), and the external models that the targets
+reach (Default of PhantomData through builder(), Option::as_ref and BTreeMap::contains_key
+through supports_tasks, Option::as_mut through the sub-capability setters,
+Option::get_or_insert_with and BTreeMap::new through enable_tasks). Their expected values are
+computed from the upstream source at 7caec76 (capabilities.rs, task.rs TASKS_EXTENSION_ID;
+rust-src core/src/option.rs and alloc/src/collections/btree/map.rs of nightly-2026-11-25), not
+from the Lean models.
+- j14_enable_tasks (J30, J44, hunks C1 and C2: the key is exactly "io.modelcontextprotocol/tasks"
+  with the empty object, for both builders: a missing map is created with that one entry, an
+  existing map keeps its other entries, an empty map gets the one entry, existing tasks settings
+  are replaced by the empty object; enable_tasks twice equals once and changes no other field,
+  with every field set before).
+- j14_supports_tasks (J07, J08: false without a map, with the empty map and with the two other
+  extensions; false for the near keys "io.modelcontextprotocol/task", ".../tasks/",
+  ".../tasksx", "IO.modelcontextprotocol/tasks", " io.modelcontextprotocol/tasks" and the skills
+  id next to the other extensions; true with the key whatever its settings, also among the other
+  extensions; the tasks key in `experimental` does not count; server and client agree on every
+  map).
+- j14_enable_tasks_then_enable_extensions_drops_tasks (J30, J44 with J14, J15, J36, J37; bug H45,
+  human decision JS2: enable_tasks does not set the EXTENSIONS flag of the typestate, so for both
+  builders enable_tasks().enable_extensions() and enable_tasks().enable_extensions_with(m), with
+  m lacking the tasks key, build capabilities whose supports_tasks is false, and on the server
+  builder the map is exactly m; enable_extensions().enable_tasks() keeps the declaration,
+  supports_tasks true).
+- j14_builder_fields (J09-J25, J31-J43: builder().build() is the default; each
+  enable_<field> sets only its field to Some(default), each enable_<field>_with(v) only its field
+  to Some(v); all fields in reverse field order, with the _with forms through From and with the
+  plain forms through build, keep every field set before).
+- j14_sub_capability_setters (J26-J29, J45-J47: each sets its own flag of a present
+  sub-capability and keeps the others; enable_sampling_tools and enable_sampling_context replace
+  their object by the empty object and keep the other one; on a builder built field by field
+  with the field None under an enabled state (the fields are public), each changes nothing).
+- j14_elicitation_capabilities (J01-J06: new is the value with every field None; each setter sets
+  only its own field and replaces an existing value, in both orders).
+They pass on the copy with patches 01-13 (upstream capabilities.rs) and with patches 01-14;
+recorded run (2026-12-01), the cargo test command of the GD3 paragraph: 912 passed, 0 failed on
+both copies. Mutation check (2026-12-01, scratch copy with patches 01-14 and this patch with the
+first five JD tests, the same command filtered to model::capabilities, 17 tests; each mutant
+alone, non-test code only; the sixth test, added for JS2, pins the bug H45, not a mutant): 32
+mutants, all killed by a JD test, 25 of them by JD tests only (no upstream test kills them): the
+closure of hunk C1 building a map with an extra entry (server, client), enable_tasks keeping
+existing tasks settings (entry().or_insert_with, server, client) or replacing the whole map
+(server, client); supports_tasks by key prefix, true without a map, true for any non-empty map,
+or by case-insensitive key; enable_<field>_with dropping the fields after it; From ignoring the
+builder; enable_tool_list_changed or enable_roots_list_changed creating a missing
+sub-capability; enable_prompts_list_changed doing nothing; enable_resources_list_changed also
+setting subscribe; enable_resources_subscribe setting list_changed; enable_sampling_tools keeping
+an existing object; enable_sampling_context also clearing tools or setting tools;
+with_schema_validation ignoring its argument; FormElicitationCapability::new presetting
+Some(false); ElicitationCapability::new presetting a form; with_form keeping an existing form;
+with_url also clearing the form (survived the first version of the tests, which set the url
+before the form only). The other seven (hunk C2 with the skills key or a trailing slash,
+enable_<field> dropping the fields before or after it, enable_<field>_with ignoring its argument,
+enable_<field> setting None, enable_tool_list_changed setting false) are killed by JD and
+upstream tests.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -655,6 +728,12 @@ Patch 13 replaces the function item `Into::into` passed to `Option::map` in Prom
 Prompt::from_raw by the closure `|d| d.into()` (P1); the PD tests pin the description those two
 produce (also through a caller's own `Into` instance) and the field selection of every prompt.rs
 target, which no upstream test of prompt.rs checks beyond serialization.
+Patch 14 replaces the function item `ExtensionCapabilities::new` passed to
+`Option::get_or_insert_with` by the closure `|| ExtensionCapabilities::new()` (C1) and the
+`to_string` of the tasks extension id by `to_owned` (C2) in the two enable_tasks; the JD tests pin
+the map those produce and the field selection of every capabilities.rs target, which the upstream
+tests check only on fresh builders or through serialization, and back the six external models
+that the targets reach.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -702,6 +781,10 @@ byte-identical. The PD tests are a new module at the end of prompt.rs, after its
 tests; with all three of them the check was run on 2026-11-30 (scripts/aeneas-translate.sh on a
 scratch clone with patches 01-13, exit 0, against the same run without this patch's prompt.rs
 hunk): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical. The JD tests are a new module at the end of capabilities.rs, after its upstream
+mod test; with all six of them the check was run on 2026-12-01 (scripts/aeneas-translate.sh on a
+scratch clone with patches 01-14, exit 0, against the same run without this patch's
+capabilities.rs hunk): Funs.lean, Types.lean, the two External templates and translation.json are
 byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
@@ -927,6 +1010,823 @@ index 315f83c..f491161 100644
 +        assert_eq!(c.into_vec(), vec![10, 20]);
 +    }
  }
+diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs
+index 4efb7a5..f512f15 100644
+--- a/crates/rmcp/src/model/capabilities.rs
++++ b/crates/rmcp/src/model/capabilities.rs
+@@ -776,3 +776,812 @@ mod test {
+         );
+     }
+ }
++
++#[cfg(test)]
++#[cfg(any(feature = "server", feature = "macros"))]
++mod capabilities_boundary_tests {
++    // ---- Patch 02: boundary cases of the capabilities.rs targets J01-J47 and of the path that
++    // 14-capabilities.patch rewrites (hunks C1 and C2 of enable_tasks: the closure
++    // `|| ExtensionCapabilities::new()` and `TASKS_EXTENSION_ID.to_owned()`). Expected values
++    // from the upstream source at 7caec76 (capabilities.rs, task.rs, skill.rs), not from the
++    // Lean models. ----
++    #![allow(deprecated)]
++
++    use serde_json::json;
++
++    use super::*;
++    use crate::model::TASKS_EXTENSION_ID;
++
++    fn j14_object(key: &str, value: Value) -> JsonObject {
++        let mut object = JsonObject::new();
++        object.insert(key.to_owned(), value);
++        object
++    }
++
++    // Three keys around the tasks key in byte order ("a/x" < "io..." < "z/x"), each with
++    // non-empty settings, so that a lookup or an insertion that ignores the order, drops an entry
++    // or replaces a value fails.
++    fn j14_extensions() -> ExtensionCapabilities {
++        let mut extensions = ExtensionCapabilities::new();
++        extensions.insert("a/x".to_owned(), j14_object("a", json!(1)));
++        extensions.insert("z/x".to_owned(), j14_object("z", json!([2])));
++        extensions
++    }
++
++    fn j14_tasks_only() -> ExtensionCapabilities {
++        let mut extensions = ExtensionCapabilities::new();
++        extensions.insert(
++            "io.modelcontextprotocol/tasks".to_owned(),
++            JsonObject::new(),
++        );
++        extensions
++    }
++
++    #[test]
++    fn j14_enable_tasks() {
++        // J30, J44 and hunks C1, C2: the key is exactly the tasks extension id, its settings the
++        // empty object; a missing map is created, an existing map keeps its other entries, and
++        // existing tasks settings are replaced by the empty object.
++        assert_eq!(TASKS_EXTENSION_ID, "io.modelcontextprotocol/tasks");
++        let server = ServerCapabilities::builder().enable_tasks();
++        assert_eq!(server.extensions, Some(j14_tasks_only()));
++        assert_eq!(
++            server.build(),
++            ServerCapabilities {
++                extensions: Some(j14_tasks_only()),
++                ..Default::default()
++            }
++        );
++        let client = ClientCapabilities::builder().enable_tasks();
++        assert_eq!(client.extensions, Some(j14_tasks_only()));
++        assert_eq!(
++            client.build(),
++            ClientCapabilities {
++                extensions: Some(j14_tasks_only()),
++                ..Default::default()
++            }
++        );
++
++        let mut expected = j14_extensions();
++        expected.insert(TASKS_EXTENSION_ID.to_owned(), JsonObject::new());
++        let server = ServerCapabilities::builder()
++            .enable_extensions_with(j14_extensions())
++            .enable_tasks()
++            .build();
++        assert_eq!(server.extensions, Some(expected.clone()));
++        let client = ClientCapabilities::builder()
++            .enable_extensions_with(j14_extensions())
++            .enable_tasks()
++            .build();
++        assert_eq!(client.extensions, Some(expected.clone()));
++
++        // An empty map gets the one entry; existing tasks settings are replaced.
++        let server = ServerCapabilities::builder()
++            .enable_extensions()
++            .enable_tasks()
++            .build();
++        assert_eq!(server.extensions, Some(j14_tasks_only()));
++        let mut with_settings = j14_extensions();
++        with_settings.insert(
++            TASKS_EXTENSION_ID.to_owned(),
++            j14_object("old", json!(true)),
++        );
++        let server = ServerCapabilities::builder()
++            .enable_extensions_with(with_settings.clone())
++            .enable_tasks()
++            .build();
++        assert_eq!(server.extensions, Some(expected.clone()));
++        let client = ClientCapabilities::builder()
++            .enable_extensions_with(with_settings)
++            .enable_tasks()
++            .build();
++        assert_eq!(client.extensions, Some(expected.clone()));
++
++        // Idempotent, and no other field changes (every field set before).
++        let server = ServerCapabilities::builder()
++            .enable_experimental_with(BTreeMap::from([("e".to_owned(), JsonObject::new())]))
++            .enable_logging_with(j14_object("l", json!(1)))
++            .enable_completions_with(j14_object("c", json!(2)))
++            .enable_prompts()
++            .enable_resources()
++            .enable_tools()
++            .enable_tasks()
++            .enable_tasks()
++            .build();
++        assert_eq!(
++            server,
++            ServerCapabilities {
++                experimental: Some(BTreeMap::from([("e".to_owned(), JsonObject::new())])),
++                extensions: Some(j14_tasks_only()),
++                logging: Some(j14_object("l", json!(1))),
++                completions: Some(j14_object("c", json!(2))),
++                prompts: Some(PromptsCapability::default()),
++                resources: Some(ResourcesCapability::default()),
++                tools: Some(ToolsCapability::default()),
++            }
++        );
++        let client = ClientCapabilities::builder()
++            .enable_experimental()
++            .enable_roots()
++            .enable_sampling()
++            .enable_elicitation()
++            .enable_tasks()
++            .enable_tasks()
++            .build();
++        assert_eq!(
++            client,
++            ClientCapabilities {
++                experimental: Some(ExperimentalCapabilities::new()),
++                extensions: Some(j14_tasks_only()),
++                roots: Some(RootsCapabilities::default()),
++                sampling: Some(SamplingCapability::default()),
++                elicitation: Some(ElicitationCapability::default()),
++            }
++        );
++    }
++
++    #[test]
++    fn j14_supports_tasks() {
++        // J07, J08: true exactly when the extension map exists and has the key
++        // "io.modelcontextprotocol/tasks" (byte-exact), whatever its settings.
++        let with = |extensions: Option<ExtensionCapabilities>| {
++            let server = ServerCapabilities {
++                extensions: extensions.clone(),
++                ..Default::default()
++            };
++            let client = ClientCapabilities {
++                extensions,
++                ..Default::default()
++            };
++            assert_eq!(server.supports_tasks(), client.supports_tasks());
++            server.supports_tasks()
++        };
++        assert!(!with(None));
++        assert!(!with(Some(ExtensionCapabilities::new())));
++        assert!(!with(Some(j14_extensions())));
++        for near in [
++            "io.modelcontextprotocol/task",
++            "io.modelcontextprotocol/tasks/",
++            "io.modelcontextprotocol/tasksx",
++            "IO.modelcontextprotocol/tasks",
++            " io.modelcontextprotocol/tasks",
++            "io.modelcontextprotocol/skills",
++        ] {
++            let mut extensions = j14_extensions();
++            extensions.insert(near.to_owned(), JsonObject::new());
++            assert!(!with(Some(extensions)), "{near}");
++        }
++        assert!(with(Some(j14_tasks_only())));
++        let mut extensions = j14_extensions();
++        extensions.insert(TASKS_EXTENSION_ID.to_owned(), j14_object("k", json!(null)));
++        assert!(with(Some(extensions)));
++        // Other fields do not matter.
++        let server = ServerCapabilities::builder()
++            .enable_experimental_with(BTreeMap::from([(
++                TASKS_EXTENSION_ID.to_owned(),
++                JsonObject::new(),
++            )]))
++            .enable_tools()
++            .build();
++        assert!(!server.supports_tasks());
++        assert!(
++            ServerCapabilities::builder()
++                .enable_tasks()
++                .build()
++                .supports_tasks()
++        );
++        assert!(
++            ClientCapabilities::builder()
++                .enable_tasks()
++                .build()
++                .supports_tasks()
++        );
++    }
++
++    #[test]
++    fn j14_enable_tasks_then_enable_extensions_drops_tasks() {
++        // J30, J44 with J14, J15, J36, J37 (bug H45, human decision JS2): enable_tasks does not
++        // set the EXTENSIONS flag of the typestate, so a later enable_extensions() or
++        // enable_extensions_with(m) replaces the map and the tasks declaration is lost; in the
++        // other order it is kept.
++        let m = j14_extensions();
++        assert!(!m.contains_key(TASKS_EXTENSION_ID));
++        assert!(
++            !ServerCapabilities::builder()
++                .enable_tasks()
++                .enable_extensions()
++                .build()
++                .supports_tasks()
++        );
++        assert!(
++            !ServerCapabilities::builder()
++                .enable_tasks()
++                .enable_extensions_with(m.clone())
++                .build()
++                .supports_tasks()
++        );
++        assert!(
++            ServerCapabilities::builder()
++                .enable_extensions()
++                .enable_tasks()
++                .build()
++                .supports_tasks()
++        );
++        assert!(
++            !ClientCapabilities::builder()
++                .enable_tasks()
++                .enable_extensions()
++                .build()
++                .supports_tasks()
++        );
++        assert!(
++            !ClientCapabilities::builder()
++                .enable_tasks()
++                .enable_extensions_with(m.clone())
++                .build()
++                .supports_tasks()
++        );
++        assert!(
++            ClientCapabilities::builder()
++                .enable_extensions()
++                .enable_tasks()
++                .build()
++                .supports_tasks()
++        );
++        // The replaced map is exactly the argument.
++        let server = ServerCapabilities::builder()
++            .enable_tasks()
++            .enable_extensions_with(m.clone())
++            .build();
++        assert_eq!(server.extensions, Some(m));
++    }
++
++    #[test]
++    fn j14_builder_fields() {
++        // J09-J25, J31-J43: builder() is the builder with every field None; build() and From
++        // copy every field; enable_<f> sets only <f> to Some(default), enable_<f>_with(v) only <f>
++        // to Some(v).
++        assert_eq!(
++            ServerCapabilities::builder().build(),
++            ServerCapabilities::default()
++        );
++        assert_eq!(
++            ClientCapabilities::builder().build(),
++            ClientCapabilities::default()
++        );
++        let e = BTreeMap::from([("e".to_owned(), j14_object("x", json!(1)))]);
++        let x = j14_extensions();
++        let l = j14_object("l", json!("log"));
++        let c = j14_object("c", json!(3));
++        let p = PromptsCapability {
++            list_changed: Some(false),
++        };
++        let r = ResourcesCapability {
++            subscribe: Some(true),
++            list_changed: None,
++        };
++        let t = ToolsCapability {
++            list_changed: Some(true),
++        };
++        let none = ServerCapabilities::default();
++        let b = || ServerCapabilities::builder();
++        assert_eq!(
++            b().enable_experimental().build(),
++            ServerCapabilities {
++                experimental: Some(BTreeMap::new()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_experimental_with(e.clone()).build(),
++            ServerCapabilities {
++                experimental: Some(e.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_extensions().build(),
++            ServerCapabilities {
++                extensions: Some(BTreeMap::new()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_extensions_with(x.clone()).build(),
++            ServerCapabilities {
++                extensions: Some(x.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_logging().build(),
++            ServerCapabilities {
++                logging: Some(JsonObject::new()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_logging_with(l.clone()).build(),
++            ServerCapabilities {
++                logging: Some(l.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_completions().build(),
++            ServerCapabilities {
++                completions: Some(JsonObject::new()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_completions_with(c.clone()).build(),
++            ServerCapabilities {
++                completions: Some(c.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_prompts().build(),
++            ServerCapabilities {
++                prompts: Some(PromptsCapability { list_changed: None }),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_prompts_with(p.clone()).build(),
++            ServerCapabilities {
++                prompts: Some(p.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_resources().build(),
++            ServerCapabilities {
++                resources: Some(ResourcesCapability {
++                    subscribe: None,
++                    list_changed: None
++                }),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_resources_with(r.clone()).build(),
++            ServerCapabilities {
++                resources: Some(r.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_tools().build(),
++            ServerCapabilities {
++                tools: Some(ToolsCapability { list_changed: None }),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_tools_with(t.clone()).build(),
++            ServerCapabilities {
++                tools: Some(t.clone()),
++                ..none.clone()
++            }
++        );
++        // All fields, in reverse field order, and From equals build.
++        let all = b()
++            .enable_tools_with(t.clone())
++            .enable_resources_with(r.clone())
++            .enable_prompts_with(p.clone())
++            .enable_completions_with(c.clone())
++            .enable_logging_with(l.clone())
++            .enable_extensions_with(x.clone())
++            .enable_experimental_with(e.clone());
++        let expected = ServerCapabilities {
++            experimental: Some(e.clone()),
++            extensions: Some(x.clone()),
++            logging: Some(l),
++            completions: Some(c),
++            prompts: Some(p),
++            resources: Some(r),
++            tools: Some(t),
++        };
++        assert_eq!(ServerCapabilities::from(all), expected);
++        // Every plain enable_<f>, in reverse field order: each keeps the fields set before.
++        let all = b()
++            .enable_tools()
++            .enable_resources()
++            .enable_prompts()
++            .enable_completions()
++            .enable_logging()
++            .enable_extensions()
++            .enable_experimental()
++            .build();
++        assert_eq!(
++            all,
++            ServerCapabilities {
++                experimental: Some(BTreeMap::new()),
++                extensions: Some(BTreeMap::new()),
++                logging: Some(JsonObject::new()),
++                completions: Some(JsonObject::new()),
++                prompts: Some(PromptsCapability::default()),
++                resources: Some(ResourcesCapability::default()),
++                tools: Some(ToolsCapability::default()),
++            }
++        );
++
++        let none = ClientCapabilities::default();
++        let b = || ClientCapabilities::builder();
++        let roots = RootsCapabilities {
++            list_changed: Some(false),
++        };
++        let sampling = SamplingCapability {
++            tools: Some(j14_object("t", json!(1))),
++            context: None,
++        };
++        let elicitation = ElicitationCapability {
++            form: Some(FormElicitationCapability {
++                schema_validation: Some(true),
++            }),
++            url: None,
++        };
++        assert_eq!(
++            b().enable_experimental().build(),
++            ClientCapabilities {
++                experimental: Some(BTreeMap::new()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_experimental_with(e.clone()).build(),
++            ClientCapabilities {
++                experimental: Some(e.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_extensions().build(),
++            ClientCapabilities {
++                extensions: Some(BTreeMap::new()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_extensions_with(x.clone()).build(),
++            ClientCapabilities {
++                extensions: Some(x.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_roots().build(),
++            ClientCapabilities {
++                roots: Some(RootsCapabilities { list_changed: None }),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_roots_with(roots.clone()).build(),
++            ClientCapabilities {
++                roots: Some(roots.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_sampling().build(),
++            ClientCapabilities {
++                sampling: Some(SamplingCapability {
++                    tools: None,
++                    context: None
++                }),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_sampling_with(sampling.clone()).build(),
++            ClientCapabilities {
++                sampling: Some(sampling.clone()),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_elicitation().build(),
++            ClientCapabilities {
++                elicitation: Some(ElicitationCapability {
++                    form: None,
++                    url: None
++                }),
++                ..none.clone()
++            }
++        );
++        assert_eq!(
++            b().enable_elicitation_with(elicitation.clone()).build(),
++            ClientCapabilities {
++                elicitation: Some(elicitation.clone()),
++                ..none.clone()
++            }
++        );
++        let all = b()
++            .enable_elicitation_with(elicitation.clone())
++            .enable_sampling_with(sampling.clone())
++            .enable_roots_with(roots.clone())
++            .enable_extensions_with(x.clone())
++            .enable_experimental_with(e.clone());
++        let expected = ClientCapabilities {
++            experimental: Some(e),
++            extensions: Some(x),
++            roots: Some(roots),
++            sampling: Some(sampling),
++            elicitation: Some(elicitation),
++        };
++        assert_eq!(ClientCapabilities::from(all), expected);
++        let all = b()
++            .enable_elicitation()
++            .enable_sampling()
++            .enable_roots()
++            .enable_extensions()
++            .enable_experimental()
++            .build();
++        assert_eq!(
++            all,
++            ClientCapabilities {
++                experimental: Some(BTreeMap::new()),
++                extensions: Some(BTreeMap::new()),
++                roots: Some(RootsCapabilities::default()),
++                sampling: Some(SamplingCapability::default()),
++                elicitation: Some(ElicitationCapability::default()),
++            }
++        );
++    }
++
++    #[test]
++    fn j14_sub_capability_setters() {
++        // J26-J29, J45-J47: each sets its own flag of a present sub-capability and keeps the
++        // others; on a builder whose field is None (the fields are public) nothing changes.
++        let server = ServerCapabilities::builder()
++            .enable_tools_with(ToolsCapability {
++                list_changed: Some(false),
++            })
++            .enable_tool_list_changed()
++            .build();
++        assert_eq!(
++            server,
++            ServerCapabilities {
++                tools: Some(ToolsCapability {
++                    list_changed: Some(true)
++                }),
++                ..Default::default()
++            }
++        );
++        let server = ServerCapabilities::builder()
++            .enable_prompts()
++            .enable_prompts_list_changed()
++            .build();
++        assert_eq!(
++            server,
++            ServerCapabilities {
++                prompts: Some(PromptsCapability {
++                    list_changed: Some(true)
++                }),
++                ..Default::default()
++            }
++        );
++        let server = ServerCapabilities::builder()
++            .enable_resources_with(ResourcesCapability {
++                subscribe: Some(false),
++                list_changed: Some(false),
++            })
++            .enable_resources_list_changed()
++            .build();
++        assert_eq!(
++            server.resources,
++            Some(ResourcesCapability {
++                subscribe: Some(false),
++                list_changed: Some(true)
++            })
++        );
++        let server = ServerCapabilities::builder()
++            .enable_resources_with(ResourcesCapability {
++                subscribe: Some(false),
++                list_changed: Some(false),
++            })
++            .enable_resources_subscribe()
++            .build();
++        assert_eq!(
++            server,
++            ServerCapabilities {
++                resources: Some(ResourcesCapability {
++                    subscribe: Some(true),
++                    list_changed: Some(false)
++                }),
++                ..Default::default()
++            }
++        );
++        // The field None under an enabled state: unchanged.
++        let raw = || ServerCapabilitiesBuilder::<
++            ServerCapabilitiesBuilderState<false, false, false, false, true, true, true>,
++        > {
++            experimental: None,
++            extensions: None,
++            logging: None,
++            completions: None,
++            prompts: None,
++            resources: None,
++            tools: None,
++            state: PhantomData,
++        };
++        assert_eq!(
++            raw().enable_tool_list_changed().build(),
++            ServerCapabilities::default()
++        );
++        assert_eq!(
++            raw().enable_prompts_list_changed().build(),
++            ServerCapabilities::default()
++        );
++        assert_eq!(
++            raw().enable_resources_list_changed().build(),
++            ServerCapabilities::default()
++        );
++        assert_eq!(
++            raw().enable_resources_subscribe().build(),
++            ServerCapabilities::default()
++        );
++
++        let client = ClientCapabilities::builder()
++            .enable_roots_with(RootsCapabilities {
++                list_changed: Some(false),
++            })
++            .enable_roots_list_changed()
++            .build();
++        assert_eq!(
++            client,
++            ClientCapabilities {
++                roots: Some(RootsCapabilities {
++                    list_changed: Some(true)
++                }),
++                ..Default::default()
++            }
++        );
++        // enable_sampling_tools / enable_sampling_context replace their object by the empty
++        // object and keep the other one.
++        let sampling = SamplingCapability {
++            tools: Some(j14_object("t", json!(1))),
++            context: Some(j14_object("c", json!(2))),
++        };
++        let client = ClientCapabilities::builder()
++            .enable_sampling_with(sampling.clone())
++            .enable_sampling_tools()
++            .build();
++        assert_eq!(
++            client,
++            ClientCapabilities {
++                sampling: Some(SamplingCapability {
++                    tools: Some(JsonObject::new()),
++                    context: Some(j14_object("c", json!(2))),
++                }),
++                ..Default::default()
++            }
++        );
++        let client = ClientCapabilities::builder()
++            .enable_sampling_with(sampling)
++            .enable_sampling_context()
++            .build();
++        assert_eq!(
++            client.sampling,
++            Some(SamplingCapability {
++                tools: Some(j14_object("t", json!(1))),
++                context: Some(JsonObject::new()),
++            })
++        );
++        let client = ClientCapabilities::builder()
++            .enable_sampling()
++            .enable_sampling_tools()
++            .enable_sampling_context()
++            .build();
++        assert_eq!(
++            client.sampling,
++            Some(SamplingCapability {
++                tools: Some(JsonObject::new()),
++                context: Some(JsonObject::new()),
++            })
++        );
++        let raw = || ClientCapabilitiesBuilder::<
++            ClientCapabilitiesBuilderState<false, false, true, true, false>,
++        > {
++            experimental: None,
++            extensions: None,
++            roots: None,
++            sampling: None,
++            elicitation: None,
++            state: PhantomData,
++        };
++        assert_eq!(
++            raw().enable_roots_list_changed().build(),
++            ClientCapabilities::default()
++        );
++        assert_eq!(
++            raw().enable_sampling_tools().build(),
++            ClientCapabilities::default()
++        );
++        assert_eq!(
++            raw().enable_sampling_context().build(),
++            ClientCapabilities::default()
++        );
++    }
++
++    #[test]
++    fn j14_elicitation_capabilities() {
++        // J01-J06: new is the value with every field None; each setter sets only its own field
++        // and replaces an existing value.
++        assert_eq!(
++            FormElicitationCapability::new(),
++            FormElicitationCapability {
++                schema_validation: None
++            }
++        );
++        assert_eq!(
++            FormElicitationCapability::new().with_schema_validation(true),
++            FormElicitationCapability {
++                schema_validation: Some(true)
++            }
++        );
++        assert_eq!(
++            FormElicitationCapability::new().with_schema_validation(false),
++            FormElicitationCapability {
++                schema_validation: Some(false)
++            }
++        );
++        assert_eq!(
++            FormElicitationCapability::new()
++                .with_schema_validation(true)
++                .with_schema_validation(false),
++            FormElicitationCapability {
++                schema_validation: Some(false)
++            }
++        );
++        assert_eq!(UrlElicitationCapability::new(), UrlElicitationCapability {});
++        assert_eq!(
++            ElicitationCapability::new(),
++            ElicitationCapability {
++                form: None,
++                url: None
++            }
++        );
++        let form = FormElicitationCapability {
++            schema_validation: Some(true),
++        };
++        assert_eq!(
++            ElicitationCapability::new().with_form(form.clone()),
++            ElicitationCapability {
++                form: Some(form.clone()),
++                url: None
++            }
++        );
++        assert_eq!(
++            ElicitationCapability::new().with_url(UrlElicitationCapability::new()),
++            ElicitationCapability {
++                form: None,
++                url: Some(UrlElicitationCapability {})
++            }
++        );
++        let both = ElicitationCapability::new()
++            .with_url(UrlElicitationCapability::new())
++            .with_form(FormElicitationCapability::new())
++            .with_form(form.clone());
++        assert_eq!(
++            both,
++            ElicitationCapability {
++                form: Some(form.clone()),
++                url: Some(UrlElicitationCapability {})
++            }
++        );
++        let both = ElicitationCapability::new()
++            .with_form(form.clone())
++            .with_url(UrlElicitationCapability::new());
++        assert_eq!(
++            both,
++            ElicitationCapability {
++                form: Some(form),
++                url: Some(UrlElicitationCapability {})
++            }
++        );
++    }
++}
 diff --git a/crates/rmcp/src/model/content.rs b/crates/rmcp/src/model/content.rs
 index 11b2f0e..42ec586 100644
 --- a/crates/rmcp/src/model/content.rs

@@ -4387,3 +4387,143 @@ not part of the value model. -/
 @[rust_fun "alloc::string::{alloc::string::String}::new"]
 def alloc.string.String.new : Result String :=
   ok ""
+
+/-! ## `capabilities.rs` capability builders (J01–J47, translation patch 14)
+
+External functions reached by the targets J01–J47 of `crates/rmcp/src/model/capabilities.rs` (J30
+and J44, `enable_tasks`, through hunks C1 and C2 of translation patch 14, every other target
+`ORIGINAL`): `Default` of `PhantomData` (the derived `Default` of the builders, reached by J09 and
+J31 `builder`), `Option::as_ref` (J07, J08 `supports_tasks`), `Option::as_mut` (J26–J29, J45–J47),
+`Option::get_or_insert_with`, `BTreeMap::new` (the closure of hunk C1 in J30, J44) and
+`BTreeMap::contains_key` (J07, J08). The other functions they reach have models already or come
+from the Aeneas library: `Default` of `BTreeMap` and of `serde_json::Map` (the `enable_*`
+methods), `BTreeMap::insert`, `serde_json::Map::new`, `str::to_owned` (J30, J44 after hunk C2,
+which replaces `to_string`, as hunk C1 of patch 12), and `Option::is_some_and` (Aeneas library).
+Exact models, no `opaque` constant, no axiom. Stated exception: as for `BTreeMap::insert`
+(elicitation section), `contains_key` assumes sorted entries with distinct keys, a total,
+consistent, non-failing `Ord` (true of `Ord for str`, the only instance used, `Q = str`) and a
+non-failing `Borrow` (true of `Borrow<str>` for `String` within the size convention). Crates
+cited: `rust-src` of `nightly-2026-11-25`. -/
+
+namespace ExtModel
+
+/-- `BTreeMap` lookup on the entries of a map kept ascending by key: walking the entries in order,
+compare `q` with each key borrowed as `Q` (`q.cmp(k.borrow())`, the orientation of
+`find_key_index`, `alloc/src/collections/btree/search.rs` lines 225–242; failures propagate):
+`Greater` continues, `Equal` is found, `Less` stops (not found); after the last entry, not found.
+On sorted entries and for a lawful `Ord` this is the `BTreeMap` result; the B-tree compares `q`
+with fewer keys (one path through the nodes, `search_tree`, lines 49–66), which gives the same
+result when `cmp` is a total order, agrees with the order of `K` through `borrow`, and does not
+fail. -/
+def btreeContains {K V Q : Type _} (borrowInst : core.borrow.Borrow K Q) (ordQ : core.cmp.Ord Q)
+    (q : Q) : List (K × V) → Result Bool
+  | [] => ok false
+  | (k, _) :: rest => do
+    let kb ← borrowInst.borrow k
+    let c ← ordQ.cmp q kb
+    match c with
+    | .lt => ok false
+    | .eq => ok true
+    | .gt => btreeContains borrowInst ordQ q rest
+
+end ExtModel
+
+/-- [core::marker::{impl core::default::Default for core::marker::PhantomData<T>}::default]:
+    Source: '/rustc/library/core/src/marker.rs', lines 861:4-861:24
+    Name pattern: [core::marker::{core::default::Default<core::marker::PhantomData<@T>>}::default]
+    Visibility: public
+
+**Model:** the unit value (`fn default() -> Self { Self }`, lines 860–864; `PhantomData<T>` is
+`Unit` in the translation). -/
+@[rust_fun
+  "core::marker::{core::default::Default<core::marker::PhantomData<@T>>}::default"]
+def core.marker.PhantomData.Insts.CoreDefaultDefault.default
+    (T : Type _) : Result (core.marker.PhantomData T) :=
+  ok ()
+
+/-- [core::option::{core::option::Option<T>}::as_ref]:
+    Source: '/rustc/library/core/src/option.rs', lines 743:4-743:44
+    Name pattern: [core::option::{core::option::Option<@T>}::as_ref]
+    Visibility: public
+
+**Model:** the same option (`match *self { Some(ref x) => Some(x), None => None }`, lines
+743–748; a shared borrow is its value in the translation). The Lean type merges `Option<&T>` and
+`Option<T>`; the value does not depend on which is meant (the exception of the `Option::copied`
+model, lead decision of patch 07). -/
+@[rust_fun "core::option::{core::option::Option<@T>}::as_ref"]
+def core.option.Option.as_ref {T : Type _} (self : Option T) : Result (Option T) :=
+  ok self
+
+/-- [core::option::{core::option::Option<T>}::as_mut]:
+    Source: '/rustc/library/core/src/option.rs', lines 766:4-766:52
+    Name pattern: [core::option::{core::option::Option<@T>}::as_mut]
+    Visibility: public
+
+**Model:** the same option, and the backward function that keeps the shape of the original
+option (human decision JD5): `match *self { Some(ref mut x) => Some(x), None => None }`, lines
+766–771, so on `Some` the result holds a mutable borrow of the payload, whose final value is the
+new payload, and on `None` it borrows nothing. Through the returned `Option<&mut T>` a caller can
+change only the payload, never `Some` into `None` or back; so the write-back stores `some x` only
+when the original was `some` and the final value is `some x`, and otherwise leaves the option
+unchanged. No premise on the caller. -/
+@[rust_fun "core::option::{core::option::Option<@T>}::as_mut"]
+def core.option.Option.as_mut {T : Type _} (self : Option T) :
+    Result ((Option T) × (Option T → Option T)) :=
+  ok (self, fun o => match self, o with
+    | some _, some x => some x
+    | _, _ => self)
+
+/-- [core::option::{core::option::Option<T>}::get_or_insert_with]:
+    Source: '/rustc/library/core/src/option.rs', lines 1807:4-1809:52
+    Name pattern: [core::option::{core::option::Option<@T>}::get_or_insert_with]
+    Visibility: public
+
+**Model:** on `some x`, the payload `x`, without calling `f`; on `none`, the value of `f()`
+(`call_once`, failures propagate); in both cases the backward function stores the final value of
+the returned mutable borrow as `some` (lines 1807–1834: `if let None = self { mem::forget(
+self.replace(f())) }`, then `self.as_mut().unwrap_unchecked()`). -/
+@[rust_fun "core::option::{core::option::Option<@T>}::get_or_insert_with"]
+def core.option.Option.get_or_insert_with {T : Type _} {F : Type _}
+    (opsfunctionFnOnceFTupleTInst : core.ops.function.FnOnce F Unit T)
+    (self : Option T) (f : F) : Result (T × (T → Option T)) :=
+  match self with
+  | some x => ok (x, fun x' => some x')
+  | none => do
+    let x ← opsfunctionFnOnceFTupleTInst.call_once f ()
+    ok (x, fun x' => some x')
+
+/-- [alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<K, V, alloc::alloc::Global>}::new]:
+    Source: '/rustc/library/alloc/src/collections/btree/map.rs', lines 659:4-659:40
+    Name pattern: [alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<@K, @V, alloc::alloc::Global>}::new]
+    Visibility: public
+
+**Model:** the empty map (lines 659–661: no root, length 0, no allocation), as the `Default`
+model. -/
+@[rust_fun
+  "alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<@K, @V, alloc::alloc::Global>}::new"]
+def alloc.collections.btree.map.BTreeMapKVGlobal.new (K : Type _) (V : Type _) :
+    Result (alloc.collections.btree.map.BTreeMap K V alloc.alloc.Global) :=
+  ok { entries := [] }
+
+/-- [alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<K, V, A>}::contains_key]:
+    Source: '/rustc/library/alloc/src/collections/btree/map.rs', lines 993:4-996:15
+    Name pattern: [alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<@K, @V, @A>}::contains_key]
+    Visibility: public
+
+**Model:** `ExtModel.btreeContains` with the `Borrow` instance and the `Ord` instance of `Q`
+(lines 993–999: `self.get(key).is_some()`; `get`, lines 731–741, is `search_tree`, which compares
+`key.cmp(k.borrow())`). Stated exceptions: the entries are assumed sorted with distinct keys,
+`Ord::cmp` of `Q` total, consistent with the order of `K` and non-failing (true of `Q = str`, the
+only instance used, with `K = String`), and `Borrow::borrow` of `K` non-failing (the model of
+`Borrow<str>` for `String` fails only for a string longer than `Usize.max` bytes, outside the size
+convention, module docstring); the allocator and the `Ord` instance of `K` are not used by the
+search. -/
+@[rust_fun
+  "alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<@K, @V, @A>}::contains_key"]
+def alloc.collections.btree.map.BTreeMap.contains_key
+    {K : Type _} {V : Type _} {A : Type _} {Q : Type _}
+    (_coreallocAllocatorCloneInst : core.alloc.AllocatorClone A)
+    (coreborrowBorrowInst : core.borrow.Borrow K Q) (_corecmpOrdInst : core.cmp.Ord K)
+    (corecmpOrdInst1 : core.cmp.Ord Q)
+    (self : alloc.collections.btree.map.BTreeMap K V A) (key : Q) : Result Bool :=
+  ExtModel.btreeContains coreborrowBorrowInst corecmpOrdInst1 key self.entries

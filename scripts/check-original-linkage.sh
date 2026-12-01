@@ -104,7 +104,10 @@
 # opaque entry ...::tool::prim; drop the patch-12 start point of content.rs (B21
 # ContentBlock::embedded_text; the other B targets stay, ORIGINAL; patch 12 adds no opaque entry);
 # drop the two patch-13 start points of prompt.rs (P01 Prompt::new and P02 Prompt::from_raw; the
-# other P targets stay, ORIGINAL; patch 13 adds no opaque entry);
+# other P targets stay, ORIGINAL; patch 13 adds no opaque entry); drop the two patch-14 start
+# points of capabilities.rs (J30 ServerCapabilitiesBuilder::enable_tasks and J44
+# ClientCapabilitiesBuilder::enable_tasks; the other J targets stay, ORIGINAL; patch 14 adds no
+# opaque entry);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -287,10 +290,16 @@ if not patch12 <= set(meta["start_from"]):
 patch13 = {"rmcp::model::prompt::Prompt::new", "rmcp::model::prompt::Prompt::from_raw"}
 if not patch13 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-13 start points {sorted(patch13 - set(meta['start_from']))}")
+# capabilities.rs start points of translation patch 14 (J30 and J44, the enable_tasks of the two
+# builders; the other J targets are ORIGINAL).
+patch14 = {"rmcp::model::capabilities::ServerCapabilitiesBuilder::enable_tasks",
+           "rmcp::model::capabilities::ClientCapabilitiesBuilder::enable_tasks"}
+if not patch14 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-14 start points {sorted(patch14 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
-         and s not in patch11 and s not in patch12 and s not in patch13]
+         and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (

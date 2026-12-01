@@ -1,0 +1,124 @@
+Translation patch: the two `enable_tasks` of `ServerCapabilitiesBuilder` and
+`ClientCapabilitiesBuilder` in crates/rmcp/src/model/capabilities.rs, so that J30 and J44 translate
+with exact external models (human decision JD1, 2026-12-01: adopted as drafted, hunks C1 and C2, no
+prim module; linkage patch-14 for J30 and J44; the six external models are decision JD2). The other
+45 targets translate unmodified and are not touched (linkage ORIGINAL, certified by
+scripts/check-original-linkage.sh): J01-J06 FormElicitationCapability::{new,
+with_schema_validation}, UrlElicitationCapability::new, ElicitationCapability::{new, with_form,
+with_url}; J07, J08 ClientCapabilities::supports_tasks and ServerCapabilities::supports_tasks;
+J09-J29 the ServerCapabilities builder (builder, build, the From impl, the fourteen
+enable_<field>/enable_<field>_with of the builder! macro and the four hand-written
+enable_*_list_changed/enable_resources_subscribe); J31-J47 the ClientCapabilities builder (builder,
+build, the From impl, the ten enable_<field>/enable_<field>_with and enable_roots_list_changed,
+enable_sampling_tools, enable_sampling_context).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-13 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model/capabilities.rs only (blob 4efb7a5
+upstream; f512f15 after patches 01-13, where 02-phase2-tests.patch appends the new test module
+capabilities_boundary_tests at the end of the file and no other patch touches the file; 26fd7bc
+after this patch). The two hunks (upstream lines 445-454 and 499-508) lie before the test
+modules, so they apply at their recorded lines with or without patch 02's capabilities.rs hunk;
+only the `index` line names the patch-01..13 blob. Generated with git diff from the patch-01..13
+copy, formatted with rustfmt of nightly-2026-09-17 and the repository rustfmt.toml (the pinned
+nightly-2026-11-25 has no rustfmt component installed; that rustfmt leaves the patched
+capabilities.rs unchanged).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(47 start_from entries for J01-J47: 45 in the `Type::method` form and the two impl patterns `{impl
+core::convert::From for rmcp::model::capabilities::ServerCapabilities}::from` (J11) and `{impl
+core::convert::From for rmcp::model::capabilities::ClientCapabilities}::from` (J33), each naming
+exactly one local function; no opaque entry), TARGETS and PATCH14_TARGETS of
+scripts/aeneas-translate.sh, the patch14 set of scripts/check-original-linkage.sh, the translation
+pin, and the external models that J01-J47 reach in formal/trusted/Rmcp/FunsExternal.lean (`Default`
+of `PhantomData`, `Option::as_ref`, `Option::as_mut`, `Option::get_or_insert_with`, `BTreeMap::new`,
+`BTreeMap::contains_key`; human decision JD2; `Option::get_or_insert_with` and `BTreeMap::new` are
+reached through hunk C1, and `str::to_owned`, reached through hunk C2, has its reviewed model of
+patch 03).
+
+Change (non-test lines only; no test is added or changed):
+ C1  J30 and J44 enable_tasks: `.get_or_insert_with(ExtensionCapabilities::new)` becomes
+     `.get_or_insert_with(|| ExtensionCapabilities::new())`, with
+     `#[allow(clippy::redundant_closure)]` and a three-line comment on each function.
+ C2  J30 and J44 enable_tasks: `super::TASKS_EXTENSION_ID.to_string()` becomes
+     `super::TASKS_EXTENSION_ID.to_owned()`.
+
+Why each hunk is needed (measured 2026-12-01 in a scratch clone, the unmodified capabilities.rs
+with patches 01-13 and the 47 start points):
+ C1  Charon exits 0, but Aeneas exits 1 with "Arrow types are not supported yet" for
+     ServerCapabilitiesBuilder::enable_tasks (lines 448-453) and
+     ClientCapabilitiesBuilder::enable_tasks (lines 502-507), which are not generated: the
+     associated function item `BTreeMap::<String, JsonObject>::new` (through the alias
+     ExtensionCapabilities) is passed where `Option::get_or_insert_with` expects an
+     `FnOnce() -> T`. With the closure Aeneas exits 0 (a generated FnOnce instance whose
+     call_once is `BTreeMapKVGlobal.new`). Reproducer capabilities-1 in
+     formal/trusted/issues/aeneas-capabilities.md, Issue 1.
+ C2  With C1 alone, Aeneas exits 0 but the translation calls the blanket
+     `alloc.string.ToString.Blanket.to_string Str.Insts.CoreFmtDisplay`, whose `Display::fmt` of
+     `str` writes through the opaque `core::fmt::Formatter`: no exact model (Issue 1 of
+     formal/trusted/issues/aeneas-content.md, as hunk C1 of patch 12). With `to_owned` the
+     translation calls `Str.Insts.AllocBorrowToOwnedString.to_owned`. Reproducer capabilities-2,
+     Issue 2.
+No upstream Aeneas issue has been filed; the drafts are in
+formal/trusted/issues/aeneas-capabilities.md.
+
+Why the behaviour is unchanged:
+ C1  `Option::get_or_insert_with` (rust-src core/src/option.rs lines 1807-1833 of
+     nightly-2026-11-25) calls `f()` once, only when the option is `None`, and returns a mutable
+     borrow of the payload. The function item `ExtensionCapabilities::new` and the closure
+     `|| ExtensionCapabilities::new()`, which captures nothing, both call
+     `BTreeMap::<String, JsonObject>::new()` (alloc/src/collections/btree/map.rs lines 659-661:
+     no allocation, cannot panic) once when called, and nothing otherwise.
+ C2  `ToString::to_string` for `str` is specialised to `String::from(self)` (alloc/src/string.rs
+     lines 3160-3194), and `From<&str> for String` is `s.to_owned()` (lines 3350-3358): the same
+     String with the same bytes, evaluated at the same point (the first argument of `insert`,
+     after `get_or_insert_with`, before `JsonObject::new()`).
+No other item changes; the order of the calls in enable_tasks is unchanged.
+
+Warnings: clippy of nightly-2026-11-25 flags each closure of C1 as clippy::redundant_closure
+(31 warnings in `cargo clippy --locked --no-default-features --features <the translated
+features>,macros --lib` without the allow), hence the narrow
+`#[allow(clippy::redundant_closure)]` on the two functions (as QD2 in patch 10, AU4 in patch 05).
+With the allow, that command and the same with `--profile test` report the same 29 and 51
+warnings, none in capabilities.rs, with and without this patch (aarch64-apple-darwin host), and
+`cargo clippy --no-default-features --features request-state --lib -- -D warnings` passes.
+
+diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs
+index f512f15..26fd7bc 100644
+--- a/crates/rmcp/src/model/capabilities.rs
++++ b/crates/rmcp/src/model/capabilities.rs
+@@ -445,10 +445,14 @@ impl<const E: bool, const EXT: bool, const L: bool, const C: bool, const P: bool
+ impl<S> ServerCapabilitiesBuilder<S> {
+     /// Declare support for the `io.modelcontextprotocol/tasks` extension
+     /// (SEP-2663) in the `extensions` capability map.
++    // Translation patch 14, hunks C1 and C2: a closure instead of the function item
++    // `ExtensionCapabilities::new` (Aeneas: "Arrow types are not supported yet"), and `to_owned`
++    // instead of `to_string` (no exact model of `ToString` for `str`).
++    #[allow(clippy::redundant_closure)]
+     pub fn enable_tasks(mut self) -> Self {
+         self.extensions
+-            .get_or_insert_with(ExtensionCapabilities::new)
+-            .insert(super::TASKS_EXTENSION_ID.to_string(), JsonObject::new());
++            .get_or_insert_with(|| ExtensionCapabilities::new())
++            .insert(super::TASKS_EXTENSION_ID.to_owned(), JsonObject::new());
+         self
+     }
+ 
+@@ -499,10 +503,14 @@ builder! {
+ impl<S> ClientCapabilitiesBuilder<S> {
+     /// Declare support for the `io.modelcontextprotocol/tasks` extension
+     /// (SEP-2663) in the `extensions` capability map.
++    // Translation patch 14, hunks C1 and C2: a closure instead of the function item
++    // `ExtensionCapabilities::new` (Aeneas: "Arrow types are not supported yet"), and `to_owned`
++    // instead of `to_string` (no exact model of `ToString` for `str`).
++    #[allow(clippy::redundant_closure)]
+     pub fn enable_tasks(mut self) -> Self {
+         self.extensions
+-            .get_or_insert_with(ExtensionCapabilities::new)
+-            .insert(super::TASKS_EXTENSION_ID.to_string(), JsonObject::new());
++            .get_or_insert_with(|| ExtensionCapabilities::new())
++            .insert(super::TASKS_EXTENSION_ID.to_owned(), JsonObject::new());
+         self
+     }
+ }

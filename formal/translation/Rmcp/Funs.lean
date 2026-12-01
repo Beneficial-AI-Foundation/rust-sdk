@@ -382,6 +382,1276 @@ def zeroize.Zeroizing.Insts.CoreCloneClone {Z : Type _} (ZeroizeInst :
     corecloneCloneInst
 }
 
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::PromptsCapability}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 35:58-35:65
+    Visibility: public -/
+def model.capabilities.PromptsCapability.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.PromptsCapability := do
+  let o ← core.option.Option.Insts.CoreDefaultDefault.default Bool
+  ok { list_changed := o }
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ResourcesCapability}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 44:58-44:65
+    Visibility: public -/
+def model.capabilities.ResourcesCapability.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.ResourcesCapability := do
+  let o ← core.option.Option.Insts.CoreDefaultDefault.default Bool
+  ok { subscribe := o, list_changed := o }
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ToolsCapability}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 55:58-55:65
+    Visibility: public -/
+def model.capabilities.ToolsCapability.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.ToolsCapability := do
+  let o ← core.option.Option.Insts.CoreDefaultDefault.default Bool
+  ok { list_changed := o }
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::RootsCapabilities}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 67:58-67:65
+    Visibility: public -/
+def model.capabilities.RootsCapabilities.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.RootsCapabilities := do
+  let o ← core.option.Option.Insts.CoreDefaultDefault.default Bool
+  ok { list_changed := o }
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::FormElicitationCapability}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 82:58-82:65
+    Visibility: public -/
+def
+  model.capabilities.FormElicitationCapability.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.FormElicitationCapability := do
+  let o ← core.option.Option.Insts.CoreDefaultDefault.default Bool
+  ok { schema_validation := o }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::FormElicitationCapability}::new]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 95:4-97:5
+    Visibility: public -/
+def model.capabilities.FormElicitationCapability.new
+  : Result model.capabilities.FormElicitationCapability := do
+  model.capabilities.FormElicitationCapability.Insts.CoreDefaultDefault.default
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::FormElicitationCapability}::with_schema_validation]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 99:4-102:5
+    Visibility: public -/
+def model.capabilities.FormElicitationCapability.with_schema_validation
+  (self : model.capabilities.FormElicitationCapability) (enabled : Bool) :
+  Result model.capabilities.FormElicitationCapability
+  := do
+  ok { schema_validation := (some enabled) }
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::UrlElicitationCapability}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 106:58-106:65
+    Visibility: public -/
+def
+  model.capabilities.UrlElicitationCapability.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.UrlElicitationCapability := do
+  ok ()
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::UrlElicitationCapability}::new]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 112:4-114:5
+    Visibility: public -/
+def model.capabilities.UrlElicitationCapability.new
+  : Result model.capabilities.UrlElicitationCapability := do
+  model.capabilities.UrlElicitationCapability.Insts.CoreDefaultDefault.default
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ElicitationCapability}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 120:58-120:65
+    Visibility: public -/
+def model.capabilities.ElicitationCapability.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.ElicitationCapability := do
+  let o ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.FormElicitationCapability
+  let o1 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.UrlElicitationCapability
+  ok { form := o, url := o1 }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ElicitationCapability}::new]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 134:4-136:5
+    Visibility: public -/
+def model.capabilities.ElicitationCapability.new
+  : Result model.capabilities.ElicitationCapability := do
+  model.capabilities.ElicitationCapability.Insts.CoreDefaultDefault.default
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ElicitationCapability}::with_form]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 138:4-141:5
+    Visibility: public -/
+def model.capabilities.ElicitationCapability.with_form
+  (self : model.capabilities.ElicitationCapability)
+  (form : model.capabilities.FormElicitationCapability) :
+  Result model.capabilities.ElicitationCapability
+  := do
+  ok { self with form := (some form) }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ElicitationCapability}::with_url]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 143:4-146:5
+    Visibility: public -/
+def model.capabilities.ElicitationCapability.with_url
+  (self : model.capabilities.ElicitationCapability)
+  (url : model.capabilities.UrlElicitationCapability) :
+  Result model.capabilities.ElicitationCapability
+  := do
+  ok { self with url := (some url) }
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::SamplingCapability}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 154:58-154:65
+    Visibility: public -/
+def model.capabilities.SamplingCapability.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.SamplingCapability := do
+  let o ←
+    core.option.Option.Insts.CoreDefaultDefault.default (serde_json.map.Map
+      String serde_json.value.Value)
+  ok { tools := o, context := o }
+
+/-- [rmcp::model::task::TASKS_EXTENSION_ID]
+    Source: 'crates/rmcp/src/model/task.rs', lines 14:0-14:69
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.task.TASKS_EXTENSION_ID : Str :=
+  toStr "io.modelcontextprotocol/tasks"
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::supports_tasks::{impl core::ops::function::FnOnce<(&'_1 alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>,), bool> for rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::supports_tasks::{closure}<'_0, '_1>}::call_once]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 204:25-204:70 -/
+def
+  model.capabilities.ClientCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool.call_once
+  (c : model.capabilities.ClientCapabilities.supports_tasks.closure)
+  (tupled_args : alloc.collections.btree.map.BTreeMap String
+  (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global) :
+  Result Bool
+  := do
+  alloc.collections.btree.map.BTreeMap.contains_key
+    alloc.alloc.Global.Insts.CoreAllocAllocatorClone
+    alloc.string.String.Insts.CoreBorrowBorrowStr
+    alloc.string.String.Insts.CoreCmpOrd Str.Insts.CoreCmpOrd tupled_args
+    model.task.TASKS_EXTENSION_ID
+
+/-- Trait implementation: [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::supports_tasks::{impl core::ops::function::FnOnce<(&'_1 alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>,), bool> for rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::supports_tasks::{closure}<'_0, '_1>}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 204:25-204:70 -/
+@[reducible]
+def
+  model.capabilities.ClientCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool
+  : core.ops.function.FnOnce
+  model.capabilities.ClientCapabilities.supports_tasks.closure
+  (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map String
+  serde_json.value.Value) alloc.alloc.Global) Bool := {
+  call_once :=
+    model.capabilities.ClientCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool.call_once
+}
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::supports_tasks]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 201:4-205:5
+    Visibility: public -/
+def model.capabilities.ClientCapabilities.supports_tasks
+  (self : model.capabilities.ClientCapabilities) : Result Bool := do
+  let o ← core.option.Option.as_ref self.extensions
+  core.option.Option.is_some_and
+    model.capabilities.ClientCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool
+    o ()
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{impl core::ops::function::FnOnce<(&'_1 alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>,), bool> for rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{closure}<'_0, '_1>}::call_once]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 252:25-252:70 -/
+def
+  model.capabilities.ServerCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool.call_once
+  (c : model.capabilities.ServerCapabilities.supports_tasks.closure)
+  (tupled_args : alloc.collections.btree.map.BTreeMap String
+  (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global) :
+  Result Bool
+  := do
+  alloc.collections.btree.map.BTreeMap.contains_key
+    alloc.alloc.Global.Insts.CoreAllocAllocatorClone
+    alloc.string.String.Insts.CoreBorrowBorrowStr
+    alloc.string.String.Insts.CoreCmpOrd Str.Insts.CoreCmpOrd tupled_args
+    model.task.TASKS_EXTENSION_ID
+
+/-- Trait implementation: [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{impl core::ops::function::FnOnce<(&'_1 alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>,), bool> for rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{closure}<'_0, '_1>}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 252:25-252:70 -/
+@[reducible]
+def
+  model.capabilities.ServerCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool
+  : core.ops.function.FnOnce
+  model.capabilities.ServerCapabilities.supports_tasks.closure
+  (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map String
+  serde_json.value.Value) alloc.alloc.Global) Bool := {
+  call_once :=
+    model.capabilities.ServerCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool.call_once
+}
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 249:4-253:5
+    Visibility: public -/
+def model.capabilities.ServerCapabilities.supports_tasks
+  (self : model.capabilities.ServerCapabilities) : Result Bool := do
+  let o ← core.option.Option.as_ref self.extensions
+  core.option.Option.is_some_and
+    model.capabilities.ServerCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool
+    o ()
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 278:21-278:28; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderState.Insts.CoreDefaultDefault.default
+  (EXPERIMENTAL : Bool) (EXTENSIONS : Bool) (LOGGING : Bool) (COMPLETIONS :
+  Bool) (PROMPTS : Bool) (RESOURCES : Bool) (TOOLS : Bool) :
+  Result (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL
+    EXTENSIONS LOGGING COMPLETIONS PROMPTS RESOURCES TOOLS)
+  := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 278:21-278:28; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1 -/
+@[reducible]
+def model.capabilities.ServerCapabilitiesBuilderState.Insts.CoreDefaultDefault
+  (EXPERIMENTAL : Bool) (EXTENSIONS : Bool) (LOGGING : Bool) (COMPLETIONS :
+  Bool) (PROMPTS : Bool) (RESOURCES : Bool) (TOOLS : Bool) :
+  core.default.Default (model.capabilities.ServerCapabilitiesBuilderState
+  EXPERIMENTAL EXTENSIONS LOGGING COMPLETIONS PROMPTS RESOURCES TOOLS) := {
+  default :=
+    model.capabilities.ServerCapabilitiesBuilderState.Insts.CoreDefaultDefault.default
+    EXPERIMENTAL EXTENSIONS LOGGING COMPLETIONS PROMPTS RESOURCES TOOLS
+}
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 283:28-283:35; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilder.Insts.CoreDefaultDefault.default
+  {S : Type _} (coredefaultDefaultInst : core.default.Default S) :
+  Result (model.capabilities.ServerCapabilitiesBuilder S)
+  := do
+  let o ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map String
+      serde_json.value.Value) alloc.alloc.Global)
+  let o1 ←
+    core.option.Option.Insts.CoreDefaultDefault.default (serde_json.map.Map
+      String serde_json.value.Value)
+  let o2 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.PromptsCapability
+  let o3 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.ResourcesCapability
+  let o4 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.ToolsCapability
+  let pd ← core.marker.PhantomData.Insts.CoreDefaultDefault.default S
+  ok
+    {
+      experimental := o,
+      extensions := o,
+      logging := o1,
+      completions := o1,
+      prompts := o2,
+      resources := o3,
+      tools := o4,
+      state := pd
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::builder]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 291:16-293:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def model.capabilities.ServerCapabilities.builder
+  :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState false false false false
+    false false false))
+  := do
+  model.capabilities.ServerCapabilitiesBuilder.Insts.CoreDefaultDefault.default
+    (model.capabilities.ServerCapabilitiesBuilderState.Insts.CoreDefaultDefault
+    false false false false false false false)
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::build]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 296:16-300:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def model.capabilities.ServerCapabilitiesBuilder.build
+  {S : Type _} (self : model.capabilities.ServerCapabilitiesBuilder S) :
+  Result model.capabilities.ServerCapabilities
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools
+    }
+
+/-- [rmcp::model::capabilities::{impl core::convert::From<rmcp::model::capabilities::ServerCapabilitiesBuilder<S>> for rmcp::model::capabilities::ServerCapabilities}::from]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 303:16-305:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilities.Insts.CoreConvertFromServerCapabilitiesBuilder.from
+  {S : Type _} (builder : model.capabilities.ServerCapabilitiesBuilder S) :
+  Result model.capabilities.ServerCapabilities
+  := do
+  model.capabilities.ServerCapabilitiesBuilder.build builder
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<false, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>>}::enable_experimental]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateFalseEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_experimental
+  {EXTENSIONS : Bool} {LOGGING : Bool} {COMPLETIONS : Bool} {PROMPTS : Bool}
+  {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState false EXTENSIONS LOGGING
+  COMPLETIONS PROMPTS RESOURCES TOOLS)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState true EXTENSIONS LOGGING
+    COMPLETIONS PROMPTS RESOURCES TOOLS))
+  := do
+  let bm ←
+    alloc.collections.btree.map.BTreeMapKVGlobal.Insts.CoreDefaultDefault.default
+      String (serde_json.map.Map String serde_json.value.Value)
+  ok
+    {
+      experimental := (some bm),
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<false, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>>}::enable_experimental_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateFalseEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_experimental_with
+  {EXTENSIONS : Bool} {LOGGING : Bool} {COMPLETIONS : Bool} {PROMPTS : Bool}
+  {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState false EXTENSIONS LOGGING
+  COMPLETIONS PROMPTS RESOURCES TOOLS))
+  (experimental : alloc.collections.btree.map.BTreeMap String
+  (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState true EXTENSIONS LOGGING
+    COMPLETIONS PROMPTS RESOURCES TOOLS))
+  := do
+  ok
+    {
+      experimental := (some experimental),
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, false, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>>}::enable_extensions]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALFalseLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_extensions
+  {EXPERIMENTAL : Bool} {LOGGING : Bool} {COMPLETIONS : Bool} {PROMPTS : Bool}
+  {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL false LOGGING
+  COMPLETIONS PROMPTS RESOURCES TOOLS)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL true
+    LOGGING COMPLETIONS PROMPTS RESOURCES TOOLS))
+  := do
+  let bm ←
+    alloc.collections.btree.map.BTreeMapKVGlobal.Insts.CoreDefaultDefault.default
+      String (serde_json.map.Map String serde_json.value.Value)
+  ok
+    {
+      experimental := self.experimental,
+      extensions := (some bm),
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, false, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>>}::enable_extensions_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALFalseLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_extensions_with
+  {EXPERIMENTAL : Bool} {LOGGING : Bool} {COMPLETIONS : Bool} {PROMPTS : Bool}
+  {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL false LOGGING
+  COMPLETIONS PROMPTS RESOURCES TOOLS))
+  (extensions : alloc.collections.btree.map.BTreeMap String (serde_json.map.Map
+  String serde_json.value.Value) alloc.alloc.Global) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL true
+    LOGGING COMPLETIONS PROMPTS RESOURCES TOOLS))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := (some extensions),
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, false, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>>}::enable_logging]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_logging
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {COMPLETIONS : Bool} {PROMPTS :
+  Bool} {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  false COMPLETIONS PROMPTS RESOURCES TOOLS)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    true COMPLETIONS PROMPTS RESOURCES TOOLS))
+  := do
+  let m ← serde_json.map.MapStringValue.Insts.CoreDefaultDefault.default
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := (some m),
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, false, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>>}::enable_logging_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_logging_with
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {COMPLETIONS : Bool} {PROMPTS :
+  Bool} {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  false COMPLETIONS PROMPTS RESOURCES TOOLS))
+  (logging : serde_json.map.Map String serde_json.value.Value) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    true COMPLETIONS PROMPTS RESOURCES TOOLS))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := (some logging),
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, false, PROMPTS, RESOURCES, TOOLS>>}::enable_completions]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGFalsePROMPTSRESOURCESTOOLS.enable_completions
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {LOGGING : Bool} {PROMPTS : Bool}
+  {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  LOGGING false PROMPTS RESOURCES TOOLS)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    LOGGING true PROMPTS RESOURCES TOOLS))
+  := do
+  let m ← serde_json.map.MapStringValue.Insts.CoreDefaultDefault.default
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := (some m),
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, false, PROMPTS, RESOURCES, TOOLS>>}::enable_completions_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGFalsePROMPTSRESOURCESTOOLS.enable_completions_with
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {LOGGING : Bool} {PROMPTS : Bool}
+  {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  LOGGING false PROMPTS RESOURCES TOOLS))
+  (completions : serde_json.map.Map String serde_json.value.Value) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    LOGGING true PROMPTS RESOURCES TOOLS))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := (some completions),
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, false, RESOURCES, TOOLS>>}::enable_prompts]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSFalseRESOURCESTOOLS.enable_prompts
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {LOGGING : Bool} {COMPLETIONS :
+  Bool} {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  LOGGING COMPLETIONS false RESOURCES TOOLS)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    LOGGING COMPLETIONS true RESOURCES TOOLS))
+  := do
+  let pc ←
+    model.capabilities.PromptsCapability.Insts.CoreDefaultDefault.default
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := (some pc),
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, false, RESOURCES, TOOLS>>}::enable_prompts_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSFalseRESOURCESTOOLS.enable_prompts_with
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {LOGGING : Bool} {COMPLETIONS :
+  Bool} {RESOURCES : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  LOGGING COMPLETIONS false RESOURCES TOOLS))
+  (prompts : model.capabilities.PromptsCapability) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    LOGGING COMPLETIONS true RESOURCES TOOLS))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := (some prompts),
+      resources := self.resources,
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, false, TOOLS>>}::enable_resources]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSFalseTOOLS.enable_resources
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {LOGGING : Bool} {COMPLETIONS :
+  Bool} {PROMPTS : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  LOGGING COMPLETIONS PROMPTS false TOOLS)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    LOGGING COMPLETIONS PROMPTS true TOOLS))
+  := do
+  let rc ←
+    model.capabilities.ResourcesCapability.Insts.CoreDefaultDefault.default
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := (some rc),
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, false, TOOLS>>}::enable_resources_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSFalseTOOLS.enable_resources_with
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {LOGGING : Bool} {COMPLETIONS :
+  Bool} {PROMPTS : Bool} {TOOLS : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  LOGGING COMPLETIONS PROMPTS false TOOLS))
+  (resources : model.capabilities.ResourcesCapability) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    LOGGING COMPLETIONS PROMPTS true TOOLS))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := (some resources),
+      tools := self.tools,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, false>>}::enable_tools]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESFalse.enable_tools
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {LOGGING : Bool} {COMPLETIONS :
+  Bool} {PROMPTS : Bool} {RESOURCES : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  LOGGING COMPLETIONS PROMPTS RESOURCES false)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    LOGGING COMPLETIONS PROMPTS RESOURCES true))
+  := do
+  let tc ←
+    model.capabilities.ToolsCapability.Insts.CoreDefaultDefault.default
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := (some tc),
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, false>>}::enable_tools_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESFalse.enable_tools_with
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {LOGGING : Bool} {COMPLETIONS :
+  Bool} {PROMPTS : Bool} {RESOURCES : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  LOGGING COMPLETIONS PROMPTS RESOURCES false))
+  (tools : model.capabilities.ToolsCapability) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    LOGGING COMPLETIONS PROMPTS RESOURCES true))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      logging := self.logging,
+      completions := self.completions,
+      prompts := self.prompts,
+      resources := self.resources,
+      tools := (some tools),
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<E, EXT, L, C, P, R, true>>}::enable_tool_list_changed]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 405:4-410:5
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPRTrue.enable_tool_list_changed
+  {E : Bool} {EXT : Bool} {L : Bool} {C : Bool} {P : Bool} {R : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState E EXT L C P R true)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState E EXT L C P R true))
+  := do
+  let (o, as_mut_back) ← core.option.Option.as_mut self.tools
+  match o with
+  | none => let o1 := as_mut_back none
+            ok { self with tools := o1 }
+  | some _ =>
+    let o1 := as_mut_back (some { list_changed := (some true) })
+    ok { self with tools := o1 }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<E, EXT, L, C, true, R, T>>}::enable_prompts_list_changed]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 417:4-422:5
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCTrueRT.enable_prompts_list_changed
+  {E : Bool} {EXT : Bool} {L : Bool} {C : Bool} {R : Bool} {T : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState E EXT L C true R T)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState E EXT L C true R T))
+  := do
+  let (o, as_mut_back) ← core.option.Option.as_mut self.prompts
+  match o with
+  | none => let o1 := as_mut_back none
+            ok { self with prompts := o1 }
+  | some _ =>
+    let o1 := as_mut_back (some { list_changed := (some true) })
+    ok { self with prompts := o1 }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<E, EXT, L, C, P, true, T>>}::enable_resources_list_changed]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 429:4-434:5
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPTrueT.enable_resources_list_changed
+  {E : Bool} {EXT : Bool} {L : Bool} {C : Bool} {P : Bool} {T : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState E EXT L C P true T)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState E EXT L C P true T))
+  := do
+  let (o, as_mut_back) ← core.option.Option.as_mut self.resources
+  match o with
+  | none => let o1 := as_mut_back none
+            ok { self with resources := o1 }
+  | some c =>
+    let o1 := as_mut_back (some { c with list_changed := (some true) })
+    ok { self with resources := o1 }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<rmcp::model::capabilities::ServerCapabilitiesBuilderState<E, EXT, L, C, P, true, T>>}::enable_resources_subscribe]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 436:4-441:5
+    Visibility: public -/
+def
+  model.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPTrueT.enable_resources_subscribe
+  {E : Bool} {EXT : Bool} {L : Bool} {C : Bool} {P : Bool} {T : Bool}
+  (self : model.capabilities.ServerCapabilitiesBuilder
+  (model.capabilities.ServerCapabilitiesBuilderState E EXT L C P true T)) :
+  Result (model.capabilities.ServerCapabilitiesBuilder
+    (model.capabilities.ServerCapabilitiesBuilderState E EXT L C P true T))
+  := do
+  let (o, as_mut_back) ← core.option.Option.as_mut self.resources
+  match o with
+  | none => let o1 := as_mut_back none
+            ok { self with resources := o1 }
+  | some c =>
+    let o1 := as_mut_back (some { c with subscribe := (some true) })
+    ok { self with resources := o1 }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks::{impl core::ops::function::FnOnce<(), alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>> for rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks::{closure}<S>}::call_once]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 454:32-454:63 -/
+def
+  model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal.call_once
+  {S : Type _}
+  (c : model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure S)
+  (_ : Unit) :
+  Result (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map
+    String serde_json.value.Value) alloc.alloc.Global)
+  := do
+  alloc.collections.btree.map.BTreeMapKVGlobal.new String (serde_json.map.Map
+    String serde_json.value.Value)
+
+/-- Trait implementation: [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks::{impl core::ops::function::FnOnce<(), alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>> for rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks::{closure}<S>}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 454:32-454:63 -/
+@[reducible]
+def
+  model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal
+  (S : Type _) : core.ops.function.FnOnce
+  (model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure S) Unit
+  (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map String
+  serde_json.value.Value) alloc.alloc.Global) := {
+  call_once :=
+    model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal.call_once
+}
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 452:4-457:5
+    Visibility: public -/
+def model.capabilities.ServerCapabilitiesBuilder.enable_tasks
+  {S : Type _} (self : model.capabilities.ServerCapabilitiesBuilder S) :
+  Result (model.capabilities.ServerCapabilitiesBuilder S)
+  := do
+  let (bm, get_or_insert_with_back) ←
+    core.option.Option.get_or_insert_with
+      (model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal
+      S) self.extensions ()
+  let s ←
+    Str.Insts.AllocBorrowToOwnedString.to_owned model.task.TASKS_EXTENSION_ID
+  let m ← serde_json.map.MapStringValue.new
+  let (_, bm1) ←
+    alloc.collections.btree.map.BTreeMap.insert
+      alloc.alloc.Global.Insts.CoreAllocAllocatorClone
+      alloc.string.String.Insts.CoreCmpOrd bm s m
+  let o := get_or_insert_with_back bm1
+  ok { self with extensions := o }
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, ROOTS, SAMPLING, ELICITATION>}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 278:21-278:28; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderState.Insts.CoreDefaultDefault.default
+  (EXPERIMENTAL : Bool) (EXTENSIONS : Bool) (ROOTS : Bool) (SAMPLING : Bool)
+  (ELICITATION : Bool) :
+  Result (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL
+    EXTENSIONS ROOTS SAMPLING ELICITATION)
+  := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, ROOTS, SAMPLING, ELICITATION>}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 278:21-278:28; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1 -/
+@[reducible]
+def model.capabilities.ClientCapabilitiesBuilderState.Insts.CoreDefaultDefault
+  (EXPERIMENTAL : Bool) (EXTENSIONS : Bool) (ROOTS : Bool) (SAMPLING : Bool)
+  (ELICITATION : Bool) : core.default.Default
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  ROOTS SAMPLING ELICITATION) := {
+  default :=
+    model.capabilities.ClientCapabilitiesBuilderState.Insts.CoreDefaultDefault.default
+    EXPERIMENTAL EXTENSIONS ROOTS SAMPLING ELICITATION
+}
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 283:28-283:35; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilder.Insts.CoreDefaultDefault.default
+  {S : Type _} (coredefaultDefaultInst : core.default.Default S) :
+  Result (model.capabilities.ClientCapabilitiesBuilder S)
+  := do
+  let o ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map String
+      serde_json.value.Value) alloc.alloc.Global)
+  let o1 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.RootsCapabilities
+  let o2 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.SamplingCapability
+  let o3 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.ElicitationCapability
+  let pd ← core.marker.PhantomData.Insts.CoreDefaultDefault.default S
+  ok
+    {
+      experimental := o,
+      extensions := o,
+      roots := o1,
+      sampling := o2,
+      elicitation := o3,
+      state := pd
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::builder]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 291:16-293:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def model.capabilities.ClientCapabilities.builder
+  :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState false false false false
+    false))
+  := do
+  model.capabilities.ClientCapabilitiesBuilder.Insts.CoreDefaultDefault.default
+    (model.capabilities.ClientCapabilitiesBuilderState.Insts.CoreDefaultDefault
+    false false false false false)
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::build]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 296:16-300:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def model.capabilities.ClientCapabilitiesBuilder.build
+  {S : Type _} (self : model.capabilities.ClientCapabilitiesBuilder S) :
+  Result model.capabilities.ClientCapabilities
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      roots := self.roots,
+      sampling := self.sampling,
+      elicitation := self.elicitation
+    }
+
+/-- [rmcp::model::capabilities::{impl core::convert::From<rmcp::model::capabilities::ClientCapabilitiesBuilder<S>> for rmcp::model::capabilities::ClientCapabilities}::from]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 303:16-305:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilities.Insts.CoreConvertFromClientCapabilitiesBuilder.from
+  {S : Type _} (builder : model.capabilities.ClientCapabilitiesBuilder S) :
+  Result model.capabilities.ClientCapabilities
+  := do
+  model.capabilities.ClientCapabilitiesBuilder.build builder
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<false, EXTENSIONS, ROOTS, SAMPLING, ELICITATION>>}::enable_experimental]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateFalseEXTENSIONSROOTSSAMPLINGELICITATION.enable_experimental
+  {EXTENSIONS : Bool} {ROOTS : Bool} {SAMPLING : Bool} {ELICITATION : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState false EXTENSIONS ROOTS
+  SAMPLING ELICITATION)) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState true EXTENSIONS ROOTS
+    SAMPLING ELICITATION))
+  := do
+  let bm ←
+    alloc.collections.btree.map.BTreeMapKVGlobal.Insts.CoreDefaultDefault.default
+      String (serde_json.map.Map String serde_json.value.Value)
+  ok
+    {
+      experimental := (some bm),
+      extensions := self.extensions,
+      roots := self.roots,
+      sampling := self.sampling,
+      elicitation := self.elicitation,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<false, EXTENSIONS, ROOTS, SAMPLING, ELICITATION>>}::enable_experimental_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateFalseEXTENSIONSROOTSSAMPLINGELICITATION.enable_experimental_with
+  {EXTENSIONS : Bool} {ROOTS : Bool} {SAMPLING : Bool} {ELICITATION : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState false EXTENSIONS ROOTS
+  SAMPLING ELICITATION))
+  (experimental : alloc.collections.btree.map.BTreeMap String
+  (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState true EXTENSIONS ROOTS
+    SAMPLING ELICITATION))
+  := do
+  ok
+    {
+      experimental := (some experimental),
+      extensions := self.extensions,
+      roots := self.roots,
+      sampling := self.sampling,
+      elicitation := self.elicitation,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, false, ROOTS, SAMPLING, ELICITATION>>}::enable_extensions]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALFalseROOTSSAMPLINGELICITATION.enable_extensions
+  {EXPERIMENTAL : Bool} {ROOTS : Bool} {SAMPLING : Bool} {ELICITATION : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL false ROOTS
+  SAMPLING ELICITATION)) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL true ROOTS
+    SAMPLING ELICITATION))
+  := do
+  let bm ←
+    alloc.collections.btree.map.BTreeMapKVGlobal.Insts.CoreDefaultDefault.default
+      String (serde_json.map.Map String serde_json.value.Value)
+  ok
+    {
+      experimental := self.experimental,
+      extensions := (some bm),
+      roots := self.roots,
+      sampling := self.sampling,
+      elicitation := self.elicitation,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, false, ROOTS, SAMPLING, ELICITATION>>}::enable_extensions_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALFalseROOTSSAMPLINGELICITATION.enable_extensions_with
+  {EXPERIMENTAL : Bool} {ROOTS : Bool} {SAMPLING : Bool} {ELICITATION : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL false ROOTS
+  SAMPLING ELICITATION))
+  (extensions : alloc.collections.btree.map.BTreeMap String (serde_json.map.Map
+  String serde_json.value.Value) alloc.alloc.Global) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL true ROOTS
+    SAMPLING ELICITATION))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := (some extensions),
+      roots := self.roots,
+      sampling := self.sampling,
+      elicitation := self.elicitation,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, false, SAMPLING, ELICITATION>>}::enable_roots]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseSAMPLINGELICITATION.enable_roots
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {SAMPLING : Bool} {ELICITATION :
+  Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  false SAMPLING ELICITATION)) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    true SAMPLING ELICITATION))
+  := do
+  let rc ←
+    model.capabilities.RootsCapabilities.Insts.CoreDefaultDefault.default
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      roots := (some rc),
+      sampling := self.sampling,
+      elicitation := self.elicitation,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, false, SAMPLING, ELICITATION>>}::enable_roots_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseSAMPLINGELICITATION.enable_roots_with
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {SAMPLING : Bool} {ELICITATION :
+  Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  false SAMPLING ELICITATION)) (roots : model.capabilities.RootsCapabilities) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    true SAMPLING ELICITATION))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      roots := (some roots),
+      sampling := self.sampling,
+      elicitation := self.elicitation,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, ROOTS, false, ELICITATION>>}::enable_sampling]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSFalseELICITATION.enable_sampling
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {ROOTS : Bool} {ELICITATION : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  ROOTS false ELICITATION)) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    ROOTS true ELICITATION))
+  := do
+  let sc ←
+    model.capabilities.SamplingCapability.Insts.CoreDefaultDefault.default
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      roots := self.roots,
+      sampling := (some sc),
+      elicitation := self.elicitation,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, ROOTS, false, ELICITATION>>}::enable_sampling_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSFalseELICITATION.enable_sampling_with
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {ROOTS : Bool} {ELICITATION : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  ROOTS false ELICITATION)) (sampling : model.capabilities.SamplingCapability)
+  :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    ROOTS true ELICITATION))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      roots := self.roots,
+      sampling := (some sampling),
+      elicitation := self.elicitation,
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, ROOTS, SAMPLING, false>>}::enable_elicitation]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 332:16-343:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSSAMPLINGFalse.enable_elicitation
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {ROOTS : Bool} {SAMPLING : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  ROOTS SAMPLING false)) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    ROOTS SAMPLING true))
+  := do
+  let ec ←
+    model.capabilities.ElicitationCapability.Insts.CoreDefaultDefault.default
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      roots := self.roots,
+      sampling := self.sampling,
+      elicitation := (some ec),
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, ROOTS, SAMPLING, false>>}::enable_elicitation_with]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 345:16-356:17; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSSAMPLINGFalse.enable_elicitation_with
+  {EXPERIMENTAL : Bool} {EXTENSIONS : Bool} {ROOTS : Bool} {SAMPLING : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+  ROOTS SAMPLING false))
+  (elicitation : model.capabilities.ElicitationCapability) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState EXPERIMENTAL EXTENSIONS
+    ROOTS SAMPLING true))
+  := do
+  ok
+    {
+      experimental := self.experimental,
+      extensions := self.extensions,
+      roots := self.roots,
+      sampling := self.sampling,
+      elicitation := (some elicitation),
+      state := ()
+    }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks::{impl core::ops::function::FnOnce<(), alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>> for rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks::{closure}<S>}::call_once]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 512:32-512:63 -/
+def
+  model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal.call_once
+  {S : Type _}
+  (c : model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure S)
+  (_ : Unit) :
+  Result (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map
+    String serde_json.value.Value) alloc.alloc.Global)
+  := do
+  alloc.collections.btree.map.BTreeMapKVGlobal.new String (serde_json.map.Map
+    String serde_json.value.Value)
+
+/-- Trait implementation: [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks::{impl core::ops::function::FnOnce<(), alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>> for rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks::{closure}<S>}]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 512:32-512:63 -/
+@[reducible]
+def
+  model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal
+  (S : Type _) : core.ops.function.FnOnce
+  (model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure S) Unit
+  (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map String
+  serde_json.value.Value) alloc.alloc.Global) := {
+  call_once :=
+    model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal.call_once
+}
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 510:4-515:5
+    Visibility: public -/
+def model.capabilities.ClientCapabilitiesBuilder.enable_tasks
+  {S : Type _} (self : model.capabilities.ClientCapabilitiesBuilder S) :
+  Result (model.capabilities.ClientCapabilitiesBuilder S)
+  := do
+  let (bm, get_or_insert_with_back) ←
+    core.option.Option.get_or_insert_with
+      (model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal
+      S) self.extensions ()
+  let s ←
+    Str.Insts.AllocBorrowToOwnedString.to_owned model.task.TASKS_EXTENSION_ID
+  let m ← serde_json.map.MapStringValue.new
+  let (_, bm1) ←
+    alloc.collections.btree.map.BTreeMap.insert
+      alloc.alloc.Global.Insts.CoreAllocAllocatorClone
+      alloc.string.String.Insts.CoreCmpOrd bm s m
+  let o := get_or_insert_with_back bm1
+  ok { self with extensions := o }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<E, EXT, true, S, EL>>}::enable_roots_list_changed]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 526:4-531:5
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTTrueSEL.enable_roots_list_changed
+  {E : Bool} {EXT : Bool} {S : Bool} {EL : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState E EXT true S EL)) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState E EXT true S EL))
+  := do
+  let (o, as_mut_back) ← core.option.Option.as_mut self.roots
+  match o with
+  | none => let o1 := as_mut_back none
+            ok { self with roots := o1 }
+  | some _ =>
+    let o1 := as_mut_back (some { list_changed := (some true) })
+    ok { self with roots := o1 }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<E, EXT, R, true, EL>>}::enable_sampling_tools]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 543:4-548:5
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_tools
+  {E : Bool} {EXT : Bool} {R : Bool} {EL : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState E EXT R true EL)) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState E EXT R true EL))
+  := do
+  let (o, as_mut_back) ← core.option.Option.as_mut self.sampling
+  match o with
+  | none => let o1 := as_mut_back none
+            ok { self with sampling := o1 }
+  | some c =>
+    let m ← serde_json.map.MapStringValue.Insts.CoreDefaultDefault.default
+    let o1 := as_mut_back (some { c with tools := (some m) })
+    ok { self with sampling := o1 }
+
+/-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<rmcp::model::capabilities::ClientCapabilitiesBuilderState<E, EXT, R, true, EL>>}::enable_sampling_context]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 555:4-560:5
+    Visibility: public -/
+def
+  model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_context
+  {E : Bool} {EXT : Bool} {R : Bool} {EL : Bool}
+  (self : model.capabilities.ClientCapabilitiesBuilder
+  (model.capabilities.ClientCapabilitiesBuilderState E EXT R true EL)) :
+  Result (model.capabilities.ClientCapabilitiesBuilder
+    (model.capabilities.ClientCapabilitiesBuilderState E EXT R true EL))
+  := do
+  let (o, as_mut_back) ← core.option.Option.as_mut self.sampling
+  match o with
+  | none => let o1 := as_mut_back none
+            ok { self with sampling := o1 }
+  | some c =>
+    let m ← serde_json.map.MapStringValue.Insts.CoreDefaultDefault.default
+    let o1 := as_mut_back (some { c with context := (some m) })
+    ok { self with sampling := o1 }
+
 /-- [rmcp::model::content::{rmcp::model::content::TextContent}::new]:
     Source: 'crates/rmcp/src/model/content.rs', lines 38:4-44:5
     Visibility: public -/
