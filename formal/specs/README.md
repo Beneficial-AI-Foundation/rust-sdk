@@ -7,23 +7,24 @@
 > of `elicitation_schema.rs` (X01–X75), the 27 `_meta` helpers of `meta.rs` (Y01–Y27), the task
 > model of `task.rs` (Q01–Q16), the tool model of `tool.rs` (L01–L18), the resource model of
 > `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30), the prompt model of
-> `prompt.rs` (P01–P14), the MRTR model of `mrtr.rs` (V01–V14) and the capability builders of
-> `capabilities.rs` (J01–J47), that the translated call does not panic and returns what the
-> statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders,
-> Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19 resource-model targets, 29
-> content-model targets, 12 prompt-model targets, the 14 MRTR-model targets and 45
-> capability-builder targets are upstream `7caec76` unmodified; the others are about a copy with
-> translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05
-> for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09
-> for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30,
-> J44). 385 guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21
-> for it, 86 for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for
-> the tool model, 36 for the resource model, 37 for the content model, 27 for the prompt model, 21
-> for the MRTR model, 45 for the capability builders; public functions that no other verified
-> function calls), 107 about the intermediate public functions that a top-level one calls (with
+> `prompt.rs` (P01–P14), the MRTR model of `mrtr.rs` (V01–V14), the capability builders of
+> `capabilities.rs` (J01–J47) and the completion API of `model.rs` (F01–F21), that the translated
+> call does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions,
+> N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model
+> targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14
+> MRTR-model targets, 45 capability-builder targets and 17 completion targets are upstream `7caec76`
+> unmodified; the others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03
+> for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08
+> for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for
+> L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12). 428 guarantees are about
+> the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation
+> builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool model, 36 for the
+> resource model, 37 for the content model, 27 for the prompt model, 21 for the MRTR model, 45 for
+> the capability builders, 43 for the completion API; public functions that no other verified
+> function calls), 112 about the intermediate public functions that a top-level one calls (with
 > their corollaries and compositions) and the skills and elicitation models, 241 about private,
 > crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 850 restated theorems (the lemmas about the external models in
+> `../proofs/Proofs/Internal/`): 898 restated theorems (the lemmas about the external models in
 > `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
 > is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
 > R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
@@ -42,17 +43,19 @@
 > signed off and proved on 2026-12-01 (not covered: `PartialEq for InputRequest`, `Deserialize for
 > InputRequiredResult`, the derived impls and the 20 `ts_union!` `From` impls of `ServerResult`);
 > the capability builders J01–J47, signed off and proved on 2026-12-01 (not covered: the skills
-> functions, `enable_elicitation_schema_validation`, the serde and derived impls). Main trust items:
-> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–14, the hand-written models
-> (including the one clock reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC
-> and General_Category functions); no native-code assumption remains (35 were locked until the
-> Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
-> Thirty-eight bugs found (H7–H20, H22–H45; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
-> H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the
-> tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38,
-> H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability
-> builders; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a recorded behaviour,
-> not a bug (decision XS7).
+> functions, `enable_elicitation_schema_validation`, the serde and derived impls); the completion
+> API F01–F21, signed off and proved on 2026-12-01 (not covered:
+> `CompletionContext::argument_names`, the `RequestParamsMeta` impl of `CompleteRequestParams`, the
+> derived impls). Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01 and
+> 03–15, the hand-written models (including the one clock reading of `open`, `open_json` and `seal`,
+> and the opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains
+> (35 were locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the
+> spec owner 2026-11-24). Forty bugs found (H7–H20, H22–H47; `../docs/FINDINGS.md`, "Bugs found"),
+> four of them (H19, H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model,
+> one (H26) in the tool model, five (H27–H31) in the resource model, six (H32–H37) in the content
+> model, two (H38, H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in
+> the capability builders, two (H46, H47) in the completion API; none in the request-state codec,
+> `skill.rs` or `meta.rs`. H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -118,17 +121,18 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Prompt model | P01–P14 (28 statements) | `Prompt::{new, from_raw, with_title, with_icons, with_meta}`, `PromptArgument::{new, with_title, with_description, with_required}`, `PromptMessage::{new, new_text, new_resource, new_text_with_meta, new_resource_link}` of `model/prompt.rs`, with `from_raw` = `new`, `new_text` = `new` of `ContentBlock::text`, `new_text_with_meta` with `None` = `new_text` and `new_resource_link` = `new` of `ContentBlock::resource_link` | P01, P02 `patch-13`; others `ORIGINAL` |
 | MRTR model | V01–V14 (24 statements) | the `From` impls `From<CallToolResult>`, `From<InputRequiredResult>`, `From<CreateTaskResult> for CallToolResponse`, `From<GetPromptResult>`, `From<InputRequiredResult> for GetPromptResponse`, `From<ReadResourceResult>`, `From<InputRequiredResult> for ReadResourceResponse` and `From<CallToolResponse>`, `From<GetPromptResponse>`, `From<ReadResourceResponse> for ServerResult`, and `InputRequiredResult::{new, from_input_requests, from_request_state, with_meta}` of `model/mrtr.rs`, with the seven wrap-then-convert compositions into `ServerResult`, `from_input_requests` = `new(Some(m), None)` and `from_request_state` = `new(None, Some(s.into()))` | `ORIGINAL` |
 | Capability builders | J01–J47 (59 statements) | `FormElicitationCapability::{new, with_schema_validation}`, `UrlElicitationCapability::new`, `ElicitationCapability::{new, with_form, with_url}`, `ClientCapabilities::supports_tasks`, `ServerCapabilities::supports_tasks`, `ServerCapabilities::builder`, `ServerCapabilitiesBuilder::build`, `From<ServerCapabilitiesBuilder<S>> for ServerCapabilities`, `ServerCapabilitiesBuilder::{enable_experimental, enable_extensions, enable_logging, enable_completions, enable_prompts, enable_resources, enable_tools}` and their `_with` forms, `enable_tool_list_changed`, `enable_prompts_list_changed`, `enable_resources_list_changed`, `enable_resources_subscribe`, `enable_tasks`, `ClientCapabilities::builder`, `ClientCapabilitiesBuilder::build`, `From<ClientCapabilitiesBuilder<S>> for ClientCapabilities`, `ClientCapabilitiesBuilder::{enable_experimental, enable_extensions, enable_roots, enable_sampling, enable_elicitation}` and their `_with` forms, `enable_tasks`, `enable_roots_list_changed`, `enable_sampling_tools`, `enable_sampling_context` of `model/capabilities.rs`, with `From` = `build`, `builder().build()`, the two doc examples, `supports_tasks` after `enable_tasks` and after `enable_tasks` then `enable_extensions` | J30, J44 `patch-14`; others `ORIGINAL` |
+| Completion API | F01–F21 (48 statements) | `CompletionContext::{new, with_arguments, get_argument, has_arguments}`, `CompleteRequestParams::{new, with_context}`, `CompletionInfo::{new, with_all_values, with_pagination, has_more_results, total_available, validate}`, `Default for CompleteResult`, `CompleteResult::new`, `Reference::{for_prompt, for_resource, reference_type}`, `ResourceTemplateReference::new`, `PromptReference::{new, with_title}` and `ArgumentInfo::new` of `model.rs` (section "COMPLETION AND AUTOCOMPLETE"), with the boundaries at 100 and 101 values, `validate`, `has_more_results` and `total_available` after the constructors, `for_prompt` = `Prompt` of `PromptReference::new` and `for_resource` = `Resource` of `ResourceTemplateReference::new` | F07–F09, F12 `patch-15`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
-Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B17 of `content.rs`, V11 of `mrtr.rs` and
-J10, J32 of `capabilities.rs`, called by a top-level one), private, crate-internal and patch-only
-functions (including M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of the
-external models are in `proofs/Proofs/Internal/` (see [`../README.md`,
-"Layout"](../README.md#layout)). E05 and E06 are unassigned IDs (they belonged to `mac_v1`/`mac_v2`,
-which patch 01 deletes).
+Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B17 of `content.rs`, V11 of `mrtr.rs`, J10,
+J32 of `capabilities.rs` and F07, F14 of the completion API of `model.rs`, called by a top-level
+one), private, crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10,
+G01–G04 and the N group) and the laws of the external models are in `proofs/Proofs/Internal/` (see
+[`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are unassigned IDs (they belonged to
+`mac_v1`/`mac_v2`, which patch 01 deletes).
 
 ## Public guarantees
 
@@ -858,6 +862,78 @@ decision JS2) are marked in their rows; R2 and R5 are recorded behaviours, not b
 | J46 | `ClientCapabilitiesBuilder::enable_sampling_tools` | On `sampling = Some(c)`: `tools` set to `Some({})` in `c` (replacing an existing object), `context` kept. On `None`: nothing changes (H43). The other fields unchanged. Deprecated. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_tools`](Specs/Model/Capabilities.lean) |
 | J47 | `ClientCapabilitiesBuilder::enable_sampling_context` | On `sampling = Some(c)`: `context` set to `Some({})` in `c` (replacing an existing object), `tools` kept. On `None`: nothing changes (H43). The other fields unchanged. Deprecated. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_context`](Specs/Model/Capabilities.lean) |
 
+**Completion API, top-level public API** — [`Specs/Model.lean`](Specs/Model.lean), section
+"Completion API (F01–F21)" (`crates/rmcp/src/model.rs`, section "COMPLETION AND AUTOCOMPLETE",
+upstream lines 3491–3813; the 19 top-level targets F01–F06, F08–F13, F15–F21 with 8 failure
+companions, 2 corollaries of F03, 6 boundary statements and 8 compositions: 43 theorems; F07
+`CompletionInfo::new`, which F08 and F09 call, and F14 `CompleteResult::new`, which F13 calls, with
+the 3 statements that mention F07, are under "Internal guarantees"). F07–F09 and F12 are about the
+copy with translation patch 15
+([`../trusted/patches/15-completion.patch`](../trusted/patches/15-completion.patch), hunk F1: the
+`format!` of the error message moved into the opaque `prim::too_many_values_message`, which has an
+exact model; decision FD1; F08 and F09 call F07), the other 17 targets about the **unmodified**
+source. Signed off by the spec owner on 2026-12-01 (decision FS1). No new definition:
+`Defs.utf8Bytes`, `Defs.Task.resultTypeBytes`, `Defs.Task.resultTypeComplete` and
+`Defs.Skill.UsizeFits`. **Message**: the `Err` text of F07–F09 and F12 is `"Too many completion
+values: <n> (max: 100)"`, `n` the number of values in decimal. **Premises**: **reached keys fit** —
+in F03, if `arguments` is `Some(m)`, every key that the lookup borrows before the first key equal to
+`name` has at most `usize::MAX` UTF-8 bytes (exactly the success condition of the `HashMap::get`
+model with `Q = str`; a Lean-only size condition, met by every Rust map); **every key fits** — every
+key of `m` has at most `usize::MAX` bytes (implies the former); **caller code** — the caller's
+`Into<String>` conversions return the values named (as `prompt.rs`, `resource.rs`); **length** —
+`values.len()` is 100, resp. 101; **successful call** — the statement takes `f … = ok (Ok(info))` as
+a hypothesis, covers only successful calls and does not show that any call succeeds. Not covered:
+`CompletionContext::argument_names` (not translated, decision FD2), the `RequestParamsMeta` impl of
+`CompleteRequestParams` (decision FD3), the derived impls (so that deserialization accepts more than
+100 values without validation), the `const_string!` marker `CompleteRequestMethod` and the alias
+`CompleteRequest`, the hashing of `HashMap::get` (not modelled) and the drop of a replaced `context`
+or `title`. Bugs H46 and H47 (low severity, decision FS2) are marked in their rows; R3–R11 are
+recorded behaviours, not bugs
+([`../docs/FINDINGS.md`](../docs/FINDINGS.md#recorded-behaviours-not-bugs)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| F01 | `CompletionContext::new` | Exactly `{ arguments: None }` (the derived `Default`). | none | [`Theorems.model.CompletionContext.new`](Specs/Model.lean) |
+| F02 | `CompletionContext::with_arguments` | Exactly `{ arguments: Some(map) }`, the map unchanged, also when it is empty (R6). | none | [`…CompletionContext.with_arguments`](Specs/Model.lean) |
+| F03 | `CompletionContext::get_argument` | `None` when `arguments` is `None`; for `Some(m)`, the value of the first entry whose key has the UTF-8 bytes of `name`, `None` when no key does; byte for byte, case-sensitive, no trimming (R5). | reached keys fit | [`…CompletionContext.get_argument`](Specs/Model.lean) |
+| F03 | (failing case) | A key over `usize::MAX` bytes that the lookup reaches before a match makes the translated call fail (Lean model only; no Rust `String` is that long); with the row above, every input is covered. | such a key over `usize::MAX` bytes | [`…CompletionContext.get_argument_fail`](Specs/Model.lean) |
+| F03 | (corollary) | As F03. | every key fits | [`…CompletionContext.get_argument_of_keys_fit`](Specs/Model.lean) |
+| F03 | (corollary) | For `name` with the bytes of a Lean string `k`: the value of the first entry with key `k` (predicate `decide (e.1 = k)`, the form of the `HashMap.find?` laws), for callers. | reached keys fit | [`…CompletionContext.get_argument_of_val_eq_utf8Bytes`](Specs/Model.lean) |
+| F04 | `CompletionContext::has_arguments` | `true` exactly when `arguments` is `Some(m)` with `m` non-empty; `Some` of the empty map gives `false`, as `None` does (R6). | none | [`…CompletionContext.has_arguments`](Specs/Model.lean) |
+| F05 | `CompleteRequestParams::new` | Exactly `{ meta: None, ref, argument, context: None }`. | none | [`…CompleteRequestParams.new`](Specs/Model.lean) |
+| F06 | `CompleteRequestParams::with_context` | `context` set to `Some(context)`, replacing a previous context (R9); the other fields unchanged. | none | [`…CompleteRequestParams.with_context`](Specs/Model.lean) |
+| F08 | `CompletionInfo::with_all_values` | At most 100 values: `Ok { values, total: Some(n), has_more: Some(false) }`, the `u32` `n` exactly the number of values (the cast does not truncate, R8). More: the `Err` of F07. `patch-15`. | none | [`…CompletionInfo.with_all_values`](Specs/Model.lean) |
+| F08 | (at 100, 101 values) | `Ok` with `total: Some(100)`, `has_more: Some(false)`; at 101, `Err("Too many completion values: 101 (max: 100)")`. | length | [`…CompletionInfo.with_all_values_of_length_eq_100`](Specs/Model.lean), [`…_101`](Specs/Model.lean) |
+| F09 | `CompletionInfo::with_pagination` | At most 100 values: `Ok { values, total, has_more: Some(has_more) }`, `total` and `has_more` as given, not checked against the values or each other (R1, **bug H46**). More: the `Err` of F07. `patch-15`. | none | [`…CompletionInfo.with_pagination`](Specs/Model.lean) |
+| F09 | (at 100, 101 values) | `Ok { values, total, has_more: Some(has_more) }`; at 101, `Err("Too many completion values: 101 (max: 100)")`, whatever `total` and `has_more`. | length | [`…CompletionInfo.with_pagination_of_length_eq_100`](Specs/Model.lean), [`…_101`](Specs/Model.lean) |
+| F10 | `CompletionInfo::has_more_results` | `true` exactly when `has_more` is `Some(true)`; `None` reads as `false` (R3). | none | [`…CompletionInfo.has_more_results`](Specs/Model.lean) |
+| F11 | `CompletionInfo::total_available` | `total`. | none | [`…CompletionInfo.total_available`](Specs/Model.lean) |
+| F12 | `CompletionInfo::validate` | `Ok(())` exactly when there are at most 100 values; otherwise `Err` of the message for `values.len()`. `total` and `has_more` are not read (R2, **bug H47**); nothing in the SDK calls it (R11). `patch-15`. | none | [`…CompletionInfo.validate`](Specs/Model.lean) |
+| F12 | (at 100, 101 values) | `Ok(())` whatever `total` and `has_more` (H47); at 101, `Err("Too many completion values: 101 (max: 100)")`. | length | [`…CompletionInfo.validate_of_length_eq_100`](Specs/Model.lean), [`…_101`](Specs/Model.lean) |
+| F13 | `Default for CompleteResult` | Exactly `{ result_type: Some(ResultType::COMPLETE), completion: { values: [], total: None, has_more: None }, meta: None }`, not the field-wise default (R7); the result-type text is `"complete"`. | none | [`…CompleteResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| F15 | `Reference::for_prompt` | `Reference::Prompt { name, title: None }`, `name` the result of the caller's conversion; no title can be given (R4). | caller code | [`…Reference.for_prompt`](Specs/Model.lean) |
+| F15 | (failing conversion) | The conversion's failure, unchanged. | caller code | [`…Reference.for_prompt_fail`](Specs/Model.lean) |
+| F16 | `Reference::for_resource` | `Reference::Resource { uri }`, `uri` the result of the caller's conversion; not checked to be a URI (R10). | caller code | [`…Reference.for_resource`](Specs/Model.lean) |
+| F16 | (failing conversion) | The conversion's failure, unchanged. | caller code | [`…Reference.for_resource_fail`](Specs/Model.lean) |
+| F17 | `Reference::reference_type` | The bytes of `"ref/prompt"` for a prompt reference, of `"ref/resource"` for a resource reference: the serde tags of the two variants. | none | [`…Reference.reference_type`](Specs/Model.lean) |
+| F18 | `ResourceTemplateReference::new` | `{ uri }`, `uri` the result of the caller's conversion (R10). | caller code | [`…ResourceTemplateReference.new`](Specs/Model.lean) |
+| F18 | (failing conversion) | The conversion's failure, unchanged. | caller code | [`…ResourceTemplateReference.new_fail`](Specs/Model.lean) |
+| F19 | `PromptReference::new` | `{ name, title: None }`, `name` the result of the caller's conversion (R10). | caller code | [`…PromptReference.new`](Specs/Model.lean) |
+| F19 | (failing conversion) | The conversion's failure, unchanged. | caller code | [`…PromptReference.new_fail`](Specs/Model.lean) |
+| F20 | `PromptReference::with_title` | `title` set to `Some(title.into())`, replacing a previous title (R9); `name` unchanged. | caller code | [`…PromptReference.with_title`](Specs/Model.lean) |
+| F20 | (failing conversion) | The conversion's failure, unchanged. | caller code | [`…PromptReference.with_title_fail`](Specs/Model.lean) |
+| F21 | `ArgumentInfo::new` | `{ name, value }`, the results of the caller's two conversions, `name` converted first (R10). | caller code | [`…ArgumentInfo.new`](Specs/Model.lean) |
+| F21 | (failing conversion of `name`) | That failure; `value` is not converted. | caller code | [`…ArgumentInfo.new_fail_name`](Specs/Model.lean) |
+| F21 | (failing conversion of `value`) | That failure, after `name` converted. | caller code | [`…ArgumentInfo.new_fail_value`](Specs/Model.lean) |
+| F12 ∘ F08 | `with_all_values(v)?.validate()` | `Ok(())` for every `Ok` of F08. | successful call | [`…CompletionInfo.with_all_values_validate`](Specs/Model.lean) |
+| F12 ∘ F09 | `with_pagination(v, t, h)?.validate()` | `Ok(())` for every `Ok` of F09, whatever `t` and `h` (H46, H47). | successful call | [`…CompletionInfo.with_pagination_validate`](Specs/Model.lean) |
+| F10 ∘ F08 | `with_all_values(v)?.has_more_results()` | `false`. | successful call | [`…CompletionInfo.with_all_values_has_more_results`](Specs/Model.lean) |
+| F11 ∘ F08 | `with_all_values(v)?.total_available()` | `Some(n)`, `n` the number of values. | successful call | [`…CompletionInfo.with_all_values_total_available`](Specs/Model.lean) |
+| F10 ∘ F09 | `with_pagination(v, t, h)?.has_more_results()` | `h`. | successful call | [`…CompletionInfo.with_pagination_has_more_results`](Specs/Model.lean) |
+| F11 ∘ F09 | `with_pagination(v, t, h)?.total_available()` | `t`, not checked against the values (H46). | successful call | [`…CompletionInfo.with_pagination_total_available`](Specs/Model.lean) |
+| F15 = F19 | `Reference::for_prompt(n)` and `Reference::Prompt(PromptReference::new(n))` | The same `Result` for every instance and argument, failure included (R4). | none | [`…Reference.for_prompt_eq_promptReference_new`](Specs/Model.lean) |
+| F16 = F18 | `Reference::for_resource(u)` and `Reference::Resource(ResourceTemplateReference::new(u))` | The same `Result` for every instance and argument, failure included. | none | [`…Reference.for_resource_eq_resourceTemplateReference_new`](Specs/Model.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -1096,6 +1172,20 @@ above.
 | J08 ∘ J10 ∘ J14 ∘ J30 ∘ J09 | `ServerCapabilities::builder().enable_tasks().enable_extensions().build().supports_tasks()` | `ok false`: `enable_extensions` is still callable after `enable_tasks` and replaces the map holding the tasks key (H45). | none | [`…ServerCapabilities.builder_enable_tasks_enable_extensions_supports_tasks`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
 | J07 ∘ J32 ∘ J36 ∘ J44 ∘ J31 | the same, client | `ok false` (H45). | none | [`…ClientCapabilities.builder_enable_tasks_enable_extensions_supports_tasks`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
 
+*Completion API* — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean) (`model.rs`).
+Called by: F07 `CompletionInfo::new` by F08 `with_all_values` (line 3620) and F09
+`with_pagination` (line 3634); F14 `CompleteResult::new` by F13 `Default for CompleteResult` (line
+3689). With the two F07 boundary statements and the composition `new_validate`, which mention F07:
+5 theorems. F07 is about the copy with translation patch 15 (`patch-15`), F14 about the unmodified
+source (`ORIGINAL`). Keys as in "Completion API, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| F07 | `CompletionInfo::new` | At most 100 values: `Ok { values, total: None, has_more: None }`; more: `Err("Too many completion values: <n> (max: 100)")`, `n` the number of values in decimal. `patch-15`. | none | [`Theorems.model.CompletionInfo.new`](../proofs/Proofs/Internal/Model.lean) |
+| F07 | (at 100, 101 values) | `Ok { values, total: None, has_more: None }` (the largest accepted length); at 101, `Err("Too many completion values: 101 (max: 100)")`. | length | [`…CompletionInfo.new_of_length_eq_100`](../proofs/Proofs/Internal/Model.lean), [`…_101`](../proofs/Proofs/Internal/Model.lean) |
+| F14 | `CompleteResult::new` | Exactly `{ result_type: Some(ResultType::COMPLETE), completion, meta: None }`, the completion unchanged and not validated (R11); the result-type text is `"complete"`. | none | [`…CompleteResult.new`](../proofs/Proofs/Internal/Model.lean) |
+| F12 ∘ F07 | `CompletionInfo::new(v)?.validate()` | `Ok(())` for every `Ok` of F07. | successful call | [`…CompletionInfo.new_validate`](../proofs/Proofs/Internal/Model.lean) |
+
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
 
@@ -1284,7 +1374,7 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–14 (registry:
+> - **Translation patches** 01 and 03–15 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved,
 >   to preserve behaviour. Phase 2 and every other `ORIGINAL` target use none (checked by
 >   `scripts/check-original-linkage.sh`: passes locally, CI pending).
@@ -1352,7 +1442,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H45:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H47:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1378,5 +1468,8 @@ the statements describe the code as it is):
   H43–H45 in the capability builders (`capabilities.rs`: the sub-capability setters silently do
   nothing when the sub-capability is `None`, which the typestate does not prevent; `enable_tasks`
   replaces existing tasks settings with `{}`; `enable_tasks` does not set the `EXTENSIONS` flag, so
-  a later `enable_extensions*` drops the tasks declaration). H21 (unchecked single bounds and
-  defaults) is a recorded behaviour, not a bug (decision XS7).
+  a later `enable_extensions*` drops the tasks declaration), H46, H47 in the completion API
+  (`model.rs`: `CompletionInfo::with_pagination` stores `total` and `has_more` unchecked;
+  `CompletionInfo::validate` checks only the number of values, not the consistency of `total` and
+  `has_more`). H21 (unchecked single bounds and defaults) is a recorded behaviour, not a bug
+  (decision XS7).
