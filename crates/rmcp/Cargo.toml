@@ -437,6 +437,35 @@ start_from = [
   "rmcp::model::capabilities::ClientCapabilitiesBuilder::enable_roots_list_changed",  # J45
   "rmcp::model::capabilities::ClientCapabilitiesBuilder::enable_sampling_tools",  # J46
   "rmcp::model::capabilities::ClientCapabilitiesBuilder::enable_sampling_context",  # J47
+  # The completion API of model.rs, section "COMPLETION AND AUTOCOMPLETE" (F01-F21 in Rust source
+  # order). All ORIGINAL except F07-F09 and F12 (CompletionInfo::{new, with_all_values,
+  # with_pagination, validate}), which need formal/trusted/patches/15-completion.patch (decision
+  # FD1: the format! of the error message moved into the opaque module rmcp::model::prim; F08 and
+  # F09 call F07). Not targets: CompletionContext::argument_names (decision FD2: returns an
+  # iterator over the hash-ordered keys; Aeneas: "Can't end abstraction ... non-endable" on its
+  # closures), the RequestParamsMeta impl of CompleteRequestParams (decision FD3) and the derived
+  # impls.
+  "rmcp::model::CompletionContext::new",  # F01
+  "rmcp::model::CompletionContext::with_arguments",  # F02
+  "rmcp::model::CompletionContext::get_argument",  # F03
+  "rmcp::model::CompletionContext::has_arguments",  # F04
+  "rmcp::model::CompleteRequestParams::new",  # F05
+  "rmcp::model::CompleteRequestParams::with_context",  # F06
+  "rmcp::model::CompletionInfo::new",  # F07 (patch 15)
+  "rmcp::model::CompletionInfo::with_all_values",  # F08 (patch 15)
+  "rmcp::model::CompletionInfo::with_pagination",  # F09 (patch 15)
+  "rmcp::model::CompletionInfo::has_more_results",  # F10
+  "rmcp::model::CompletionInfo::total_available",  # F11
+  "rmcp::model::CompletionInfo::validate",  # F12 (patch 15)
+  "{impl core::default::Default for rmcp::model::CompleteResult}::default",  # F13
+  "rmcp::model::CompleteResult::new",  # F14
+  "rmcp::model::Reference::for_prompt",  # F15
+  "rmcp::model::Reference::for_resource",  # F16
+  "rmcp::model::Reference::reference_type",  # F17
+  "rmcp::model::ResourceTemplateReference::new",  # F18
+  "rmcp::model::PromptReference::new",  # F19
+  "rmcp::model::PromptReference::with_title",  # F20
+  "rmcp::model::ArgumentInfo::new",  # F21
 ]
 hide_marker_traits = true
 exclude = [
@@ -527,6 +556,10 @@ opaque = [
   # Tool::schema_as_json_value (Aeneas cannot build a variant of the external enum
   # serde_json::Value); Lean model: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::model::tool::prim",
+  # Created by translation patch 15: the one-line wrapper of the format! of the error message of
+  # CompletionInfo::{new, validate} (core::fmt::Arguments is Unit in the Aeneas library, so the
+  # formatted text has no exact model); Lean model: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::model::prim",
 ]
 
 [dependencies]

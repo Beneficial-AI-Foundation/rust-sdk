@@ -8690,8 +8690,252 @@ def model.SamplingContent.first
     let s := alloc.vec.Vec.deref items
     core.slice.Slice.first s
 
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::CompletionContext}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 3501:58-3501:65
+    Visibility: public -/
+def model.CompletionContext.Insts.CoreDefaultDefault.default
+  : Result model.CompletionContext := do
+  let o ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      (std.collections.hash.map.HashMap String String
+      std.hash.random.RandomState alloc.alloc.Global)
+  ok { arguments := o }
+
+/-- [rmcp::model::{rmcp::model::CompletionContext}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 3513:4-3515:5
+    Visibility: public -/
+def model.CompletionContext.new : Result model.CompletionContext := do
+  model.CompletionContext.Insts.CoreDefaultDefault.default
+
+/-- [rmcp::model::{rmcp::model::CompletionContext}::with_arguments]:
+    Source: 'crates/rmcp/src/model.rs', lines 3518:4-3522:5
+    Visibility: public -/
+def model.CompletionContext.with_arguments
+  (arguments : std.collections.hash.map.HashMap String String
+  std.hash.random.RandomState alloc.alloc.Global) :
+  Result model.CompletionContext
+  := do
+  ok { arguments := (some arguments) }
+
+/-- [rmcp::model::{rmcp::model::CompletionContext}::get_argument]:
+    Source: 'crates/rmcp/src/model.rs', lines 3525:4-3527:5
+    Visibility: public -/
+def model.CompletionContext.get_argument
+  (self : model.CompletionContext) («name» : Str) :
+  Result (Option String)
+  := do
+  let o ← core.option.Option.as_ref self.arguments
+  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    std.collections.hash.map.HashMap.get alloc.string.String.Insts.CoreCmpEq
+      alloc.string.String.Insts.CoreHashHash
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq val «name»
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+      String residual
+
+/-- [rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{impl core::ops::function::FnOnce<(&'_1 std::collections::hash::map::HashMap<alloc::string::String, alloc::string::String, std::hash::random::RandomState, alloc::alloc::Global>,), bool> for rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{closure}<'_0, '_1>}::call_once]:
+    Source: 'crates/rmcp/src/model.rs', lines 3531:44-3531:67 -/
+def
+  model.CompletionContext.has_arguments.closure.Insts.CoreOpsFunctionFnOnceTupleShared1HashMapStringStringRandomStateGlobalBool.call_once
+  (c : model.CompletionContext.has_arguments.closure)
+  (tupled_args : std.collections.hash.map.HashMap String String
+  std.hash.random.RandomState alloc.alloc.Global) :
+  Result Bool
+  := do
+  let b ← std.collections.hash.map.HashMap.is_empty tupled_args
+  ok (¬ b)
+
+/-- Trait implementation: [rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{impl core::ops::function::FnOnce<(&'_1 std::collections::hash::map::HashMap<alloc::string::String, alloc::string::String, std::hash::random::RandomState, alloc::alloc::Global>,), bool> for rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{closure}<'_0, '_1>}]
+    Source: 'crates/rmcp/src/model.rs', lines 3531:44-3531:67 -/
+@[reducible]
+def
+  model.CompletionContext.has_arguments.closure.Insts.CoreOpsFunctionFnOnceTupleShared1HashMapStringStringRandomStateGlobalBool
+  : core.ops.function.FnOnce model.CompletionContext.has_arguments.closure
+  (std.collections.hash.map.HashMap String String std.hash.random.RandomState
+  alloc.alloc.Global) Bool := {
+  call_once :=
+    model.CompletionContext.has_arguments.closure.Insts.CoreOpsFunctionFnOnceTupleShared1HashMapStringStringRandomStateGlobalBool.call_once
+}
+
+/-- [rmcp::model::{rmcp::model::CompletionContext}::has_arguments]:
+    Source: 'crates/rmcp/src/model.rs', lines 3530:4-3532:5
+    Visibility: public -/
+def model.CompletionContext.has_arguments
+  (self : model.CompletionContext) : Result Bool := do
+  let o ← core.option.Option.as_ref self.arguments
+  core.option.Option.is_some_and
+    model.CompletionContext.has_arguments.closure.Insts.CoreOpsFunctionFnOnceTupleShared1HashMapStringStringRandomStateGlobalBool
+    o ()
+
+/-- [rmcp::model::{rmcp::model::CompleteRequestParams}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 3561:4-3568:5
+    Visibility: public -/
+def model.CompleteRequestParams.new
+  (ref : model.Reference) (argument : model.ArgumentInfo) :
+  Result model.CompleteRequestParams
+  := do
+  ok { «meta» := none, ref, argument, context := none }
+
+/-- [rmcp::model::{rmcp::model::CompleteRequestParams}::with_context]:
+    Source: 'crates/rmcp/src/model.rs', lines 3571:4-3574:5
+    Visibility: public -/
+def model.CompleteRequestParams.with_context
+  (self : model.CompleteRequestParams) (context : model.CompletionContext) :
+  Result model.CompleteRequestParams
+  := do
+  ok { self with context := (some context) }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::CompletionInfo}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 3588:58-3588:65
+    Visibility: public -/
+def model.CompletionInfo.Insts.CoreDefaultDefault.default
+  : Result model.CompletionInfo := do
+  let v ← alloc.vec.Vec.Insts.CoreDefaultDefault.default String
+  let o ← core.option.Option.Insts.CoreDefaultDefault.default Std.U32
+  let o1 ← core.option.Option.Insts.CoreDefaultDefault.default Bool
+  ok { values := v, total := o, has_more := o1 }
+
+/-- [rmcp::model::{rmcp::model::CompletionInfo}::MAX_VALUES]
+    Source: 'crates/rmcp/src/model.rs', lines 3602:4-3602:38
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.CompletionInfo.MAX_VALUES : Std.Usize := 100#usize
+
+/-- [rmcp::model::{rmcp::model::CompletionInfo}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 3605:4-3617:5
+    Visibility: public -/
+def model.CompletionInfo.new
+  (values : alloc.vec.Vec String) :
+  Result (core.result.Result model.CompletionInfo String)
+  := do
+  let i := alloc.vec.Vec.len values
+  if i > model.CompletionInfo.MAX_VALUES
+  then
+    let i1 := alloc.vec.Vec.len values
+    let s ←
+      model.prim.too_many_values_message i1 model.CompletionInfo.MAX_VALUES
+    ok (core.result.Result.Err s)
+  else ok (core.result.Result.Ok { values, total := none, has_more := none })
+
+/-- [rmcp::model::{rmcp::model::CompletionInfo}::with_all_values]:
+    Source: 'crates/rmcp/src/model.rs', lines 3620:4-3627:5
+    Visibility: public -/
+def model.CompletionInfo.with_all_values
+  (values : alloc.vec.Vec String) :
+  Result (core.result.Result model.CompletionInfo String)
+  := do
+  let r ← model.CompletionInfo.new values
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i := alloc.vec.Vec.len val.values
+    let i1 ← lift (UScalar.cast .U32 i)
+    ok (core.result.Result.Ok
+      { val with total := (some i1), has_more := (some false) })
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      model.CompletionInfo (core.convert.FromSame String) residual
+
+/-- [rmcp::model::{rmcp::model::CompletionInfo}::with_pagination]:
+    Source: 'crates/rmcp/src/model.rs', lines 3630:4-3641:5
+    Visibility: public -/
+def model.CompletionInfo.with_pagination
+  (values : alloc.vec.Vec String) (total : Option Std.U32) (has_more : Bool) :
+  Result (core.result.Result model.CompletionInfo String)
+  := do
+  let r ← model.CompletionInfo.new values
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    ok (core.result.Result.Ok { val with total, has_more := (some has_more) })
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      model.CompletionInfo (core.convert.FromSame String) residual
+
+/-- [rmcp::model::{rmcp::model::CompletionInfo}::has_more_results]:
+    Source: 'crates/rmcp/src/model.rs', lines 3644:4-3646:5
+    Visibility: public -/
+def model.CompletionInfo.has_more_results
+  (self : model.CompletionInfo) : Result Bool := do
+  ok (core.option.Option.unwrap_or self.has_more false)
+
+/-- [rmcp::model::{rmcp::model::CompletionInfo}::total_available]:
+    Source: 'crates/rmcp/src/model.rs', lines 3649:4-3651:5
+    Visibility: public -/
+def model.CompletionInfo.total_available
+  (self : model.CompletionInfo) : Result (Option Std.U32) := do
+  ok self.total
+
+/-- [rmcp::model::{rmcp::model::CompletionInfo}::validate]:
+    Source: 'crates/rmcp/src/model.rs', lines 3654:4-3662:5
+    Visibility: public -/
+def model.CompletionInfo.validate
+  (self : model.CompletionInfo) : Result (core.result.Result Unit String) := do
+  let i := alloc.vec.Vec.len self.values
+  if i > model.CompletionInfo.MAX_VALUES
+  then
+    let i1 := alloc.vec.Vec.len self.values
+    let s ←
+      model.prim.too_many_values_message i1 model.CompletionInfo.MAX_VALUES
+    ok (core.result.Result.Err s)
+  else ok (core.result.Result.Ok ())
+
+/-- [rmcp::model::{rmcp::model::CompleteResult}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 3703:4-3709:5
+    Visibility: public -/
+def model.CompleteResult.new
+  (completion : model.CompletionInfo) : Result model.CompleteResult := do
+  ok
+    {
+      result_type := (some model.ResultType.COMPLETE),
+      completion,
+      «meta» := none
+    }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::CompleteResult}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 3696:4-3698:5
+    Visibility: public -/
+def model.CompleteResult.Insts.CoreDefaultDefault.default
+  : Result model.CompleteResult := do
+  let ci ← model.CompletionInfo.Insts.CoreDefaultDefault.default
+  model.CompleteResult.new ci
+
+/-- [rmcp::model::{rmcp::model::Reference}::for_prompt]:
+    Source: 'crates/rmcp/src/model.rs', lines 3725:4-3733:5
+    Visibility: public -/
+def model.Reference.for_prompt
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  («name» : T0) :
+  Result model.Reference
+  := do
+  let s ← coreconvertIntoT0StringInst.into «name»
+  ok (model.Reference.Prompt { «name» := s, title := none })
+
+/-- [rmcp::model::{rmcp::model::Reference}::for_resource]:
+    Source: 'crates/rmcp/src/model.rs', lines 3736:4-3738:5
+    Visibility: public -/
+def model.Reference.for_resource
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (uri : T0) :
+  Result model.Reference
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri
+  ok (model.Reference.Resource { uri := s })
+
+/-- [rmcp::model::{rmcp::model::Reference}::reference_type]:
+    Source: 'crates/rmcp/src/model.rs', lines 3741:4-3746:5
+    Visibility: public -/
+def model.Reference.reference_type (self : model.Reference) : Result Str := do
+  match self with
+  | model.Reference.Resource _ => ok (toStr "ref/resource")
+  | model.Reference.Prompt _ => ok (toStr "ref/prompt")
+
 /-- [rmcp::model::{rmcp::model::Reference}::as_prompt_name]:
-    Source: 'crates/rmcp/src/model.rs', lines 3743:4-3748:5
+    Source: 'crates/rmcp/src/model.rs', lines 3749:4-3754:5
     Visibility: public -/
 def model.Reference.as_prompt_name
   (self : model.Reference) : Result (Option Str) := do
@@ -8703,7 +8947,7 @@ def model.Reference.as_prompt_name
     ok (some s)
 
 /-- [rmcp::model::{rmcp::model::Reference}::as_resource_uri]:
-    Source: 'crates/rmcp/src/model.rs', lines 3751:4-3756:5
+    Source: 'crates/rmcp/src/model.rs', lines 3757:4-3762:5
     Visibility: public -/
 def model.Reference.as_resource_uri
   (self : model.Reference) : Result (Option Str) := do
@@ -8714,141 +8958,187 @@ def model.Reference.as_resource_uri
     ok (some s)
   | model.Reference.Prompt _ => ok none
 
+/-- [rmcp::model::{rmcp::model::ResourceTemplateReference}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 3773:4-3775:5
+    Visibility: public -/
+def model.ResourceTemplateReference.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (uri : T0) :
+  Result model.ResourceTemplateReference
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri
+  ok { uri := s }
+
+/-- [rmcp::model::{rmcp::model::PromptReference}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 3789:4-3794:5
+    Visibility: public -/
+def model.PromptReference.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  («name» : T0) :
+  Result model.PromptReference
+  := do
+  let s ← coreconvertIntoT0StringInst.into «name»
+  ok { «name» := s, title := none }
+
+/-- [rmcp::model::{rmcp::model::PromptReference}::with_title]:
+    Source: 'crates/rmcp/src/model.rs', lines 3797:4-3800:5
+    Visibility: public -/
+def model.PromptReference.with_title
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.PromptReference) (title : T0) :
+  Result model.PromptReference
+  := do
+  let s ← coreconvertIntoT0StringInst.into title
+  ok { self with title := (some s) }
+
+/-- [rmcp::model::{rmcp::model::ArgumentInfo}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 3814:4-3819:5
+    Visibility: public -/
+def model.ArgumentInfo.new
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  («name» : T0) (value : T1) :
+  Result model.ArgumentInfo
+  := do
+  let s ← coreconvertIntoT0StringInst.into «name»
+  let s1 ← coreconvertIntoT1StringInst.into value
+  ok { «name» := s, value := s1 }
+
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::DiscoverResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromDiscoverResult.from
   (value : model.DiscoverResult) : Result model.ServerResult := do
   ok (model.ServerResult.DiscoverResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::InitializeResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromInitializeResult.from
   (value : model.InitializeResult) : Result model.ServerResult := do
   ok (model.ServerResult.InitializeResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::CompleteResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromCompleteResult.from
   (value : model.CompleteResult) : Result model.ServerResult := do
   ok (model.ServerResult.CompleteResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::GetPromptResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromGetPromptResult.from
   (value : model.GetPromptResult) : Result model.ServerResult := do
   ok (model.ServerResult.GetPromptResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListPromptsResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListPromptsResult.from
   (value : model.ListPromptsResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListPromptsResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListResourcesResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListResourcesResult.from
   (value : model.ListResourcesResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListResourcesResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListResourceTemplatesResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListResourceTemplatesResult.from
   (value : model.ListResourceTemplatesResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListResourceTemplatesResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ReadResourceResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromReadResourceResult.from
   (value : model.ReadResourceResult) : Result model.ServerResult := do
   ok (model.ServerResult.ReadResourceResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::SubscriptionsListenResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromSubscriptionsListenResult.from
   (value : model.SubscriptionsListenResult) : Result model.ServerResult := do
   ok (model.ServerResult.SubscriptionsListenResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListToolsResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListToolsResult.from
   (value : model.ListToolsResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListToolsResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListSkillsResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListSkillsResult.from
   (value : model.ListSkillsResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListSkillsResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::skill::GetSkillResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromGetSkillResult.from
   (value : model.skill.GetSkillResult) : Result model.ServerResult := do
   ok (model.ServerResult.GetSkillResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ElicitResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromElicitResult.from
   (value : model.ElicitResult) : Result model.ServerResult := do
   ok (model.ServerResult.ElicitResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::task::CreateTaskResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromCreateTaskResult.from
   (value : model.task.CreateTaskResult) : Result model.ServerResult := do
   ok (model.ServerResult.CreateTaskResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::task::GetTaskResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromGetTaskResult.from
   (value : model.task.GetTaskResult) : Result model.ServerResult := do
   ok (model.ServerResult.GetTaskResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::CallToolResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromCallToolResult.from
   (value : model.CallToolResult) : Result model.ServerResult := do
   ok (model.ServerResult.CallToolResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::mrtr::InputRequiredResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromInputRequiredResult.from
   (value : model.mrtr.InputRequiredResult) : Result model.ServerResult := do
   ok (model.ServerResult.InputRequiredResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::task::TaskAckResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromTaskAckResult.from
   (value : model.task.TaskAckResult) : Result model.ServerResult := do
   ok (model.ServerResult.TaskAckResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::EmptyObject> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromEmptyObject.from
   (value : model.EmptyObject) : Result model.ServerResult := do
   ok (model.ServerResult.EmptyResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::CustomResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4896:12-4898:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Source: 'crates/rmcp/src/model.rs', lines 4902:12-4904:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5016:0-5042:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromCustomResult.from
   (value : model.CustomResult) : Result model.ServerResult := do

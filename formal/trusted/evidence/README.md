@@ -191,7 +191,7 @@ decision N8; the upgrade review found the semantics identical); the row is kept 
 | `Vec::is_empty` — **moved to the Aeneas library** (N8) | `len == 0` | `alloc/src/vec/mod.rs` 3085–3087 | `codec::pinned_tokens_and_open_results_are_unchanged` (case `rs1 ring no fallbacks: UnknownKeyId`) |
 | `RandomState` (type, `Clone`, `build_hasher`) | `{k0, k1}`; identity; keys + empty stream | `std/src/hash/random.rs` 34–38, 83–85 | — |
 | `DefaultHasher` (type, `write`, `finish`) | keys + written bytes; append; `sipHash13` | `std/src/hash/random.rs` 94, 125–142 | — |
-| `HashMap` (type), `HashMap::get` | association list; first entry with an equal key | `std/src/collections/hash/map.rs` 246–251, 1035–1041; hashbrown 0.17.1 `src/map.rs` (`get`, `Equivalent`) | `codec::rotation_keeps_previous_rs2_key_verifiable` (found and `UnknownKeyId`), `codec::multiple_legacy_fallbacks_are_supported`, `codec::kid_is_authenticated_even_when_ids_share_key_bytes` |
+| `HashMap` (type), `HashMap::get` | association list; first entry with an equal key | `std/src/collections/hash/map.rs` 246–251, 1035–1041; hashbrown 0.17.1 `src/map.rs` (`get`, `Equivalent`) | `codec::rotation_keeps_previous_rs2_key_verifiable` (found and `UnknownKeyId`), `codec::multiple_legacy_fallbacks_are_supported`, `codec::kid_is_authenticated_even_when_ids_share_key_bytes`; with `Q = str`: `f15_completion_context` |
 | `HashMap` `Clone` | clone builder, allocator, entries | `map.rs` 1438–1440; hashbrown `impl Clone for HashMap` | (non-target) |
 | `Duration`, `FromUtf8Error`, `serde_json::Error` (types) | fields `{secs, nanos}`; `{bytes}` (the `error: Utf8Error` field is not modelled); `{err}` with opaque content | `core/src/time.rs` 81–84; `alloc/src/string.rs` 391–394; `serde_json-1.0.154/src/error.rs` 17–22 | — |
 
@@ -208,17 +208,24 @@ and `ExtModel.strOfBytes?` accepts exactly the encodings of Unicode scalar value
 
 `HashMap::get` without hashing: hashbrown's `get` returns `None` on an empty table and otherwise
 probes the entries whose hash matches `hash(k)`, comparing with `k == key.borrow()`. For a
-`Hash`/`Eq` pair that agree (required by the `HashMap` documentation) the probe finds the entry
-with an equal key, whatever the hash values; for `String`, equality is byte equality and `Hash`
-writes the bytes. The model is faithful for `Hash`/`Eq` instances that agree and do not fail;
-only `K = Q = String` occurs. It returns the first entry with an equal key, which is the Rust
-result when keys are pairwise distinct; that invariant is not in the type (a generic `clone`
-could not preserve it). Distinctness (`Nodup` of the keys) is needed only to identify *which*
-value is returned: `find` returns `some` exactly when an equal key exists, with or without
-duplicates. Statements at S12 should therefore assume `Nodup` only where they name the value,
-not where they only need "found" or "not found": `Proofs.External.HashMap.find?_key_isSome_iff`
-(found exactly when `k` is a key) and `find?_key_of_not_mem` have no `Nodup` premise;
-`find?_key_of_mem` uses it to name the value.
+`Hash`/`Eq` pair that agree (required by the `HashMap` documentation) the probe finds the entry with
+an equal key, whatever the hash values. The instances that occur are `K = String` with `Q = String`
+(blanket `Borrow`, six call sites) and with `Q = str` (`Borrow<str> for String`, with `Hash` and
+`Eq` of `str`; F03 `CompletionContext::get_argument`): `String` and `str` equality are byte equality
+(`alloc/src/string.rs` 354; `core/src/str/traits.rs` 28–33, 37), `Hash for String` is
+`(**self).hash(hasher)` (`alloc/src/string.rs` 2849–2854), i.e. `Hash for str`, which writes the
+bytes (`core/src/hash/mod.rs` 863–867), and `Borrow<str> for String` returns the same bytes
+(`alloc/src/str.rs` 239–244; `rust-src` of `nightly-2026-11-25`), so they agree. The model is
+faithful for `Hash`/`Eq` instances that agree and do not fail. With `Q = str` each compared key is
+borrowed through the `Borrow<str>` model, which is `String.as_bytes` and fails for a Lean `String`
+of more than `Usize.max` bytes, which no Rust `String` is (size convention, as M13/M14). It returns
+the first entry with an equal key, which is the Rust result when keys are pairwise distinct; that
+invariant is not in the type (a generic `clone` could not preserve it). Distinctness (`Nodup` of the
+keys) is needed only to identify *which* value is returned: `find` returns `some` exactly when an
+equal key exists, with or without duplicates. Statements at S12 should therefore assume `Nodup` only
+where they name the value, not where they only need "found" or "not found":
+`Proofs.External.HashMap.find?_key_isSome_iff` (found exactly when `k` is a key) and
+`find?_key_of_not_mem` have no `Nodup` premise; `find?_key_of_mem` uses it to name the value.
 
 ## `zeroize`
 
@@ -3163,6 +3170,141 @@ externals elaborated, 5 std trait instances). Controls (`python3 -I scripts/link
 <run> <controls-dir>`, 2026-12-01): 70 of 70 cases have their expected outcome, after the expected
 count of the positive run changed from 3 to 5 std trait instances (no new case: patch 14 adds no
 script rule).
+
+## Completion API externals (translation patch 15, targets F01–F21)
+
+Human decisions FD1 (hunk F1 and the module `prim` of `15-completion.patch`, the model below and the
+FD tests of `02-phase2-tests.patch`), FD2 (`CompletionContext::argument_names` is not a target) and
+FD3 (the `RequestParamsMeta` impl of `CompleteRequestParams` is not a target) were taken on
+2026-12-01; measured 2026-12-01. Targets of `crates/rmcp/src/model.rs`, section "COMPLETION AND
+AUTOCOMPLETE" (Rust source order): F01–F04 `CompletionContext::{new, with_arguments, get_argument,
+has_arguments}`; F05, F06 `CompleteRequestParams::{new, with_context}`; F07–F12
+`CompletionInfo::{new, with_all_values, with_pagination, has_more_results, total_available,
+validate}`; F13 `Default for CompleteResult`, F14 `CompleteResult::new`; F15–F17
+`Reference::{for_prompt, for_resource, reference_type}`; F18 `ResourceTemplateReference::new`; F19,
+F20 `PromptReference::{new, with_title}`; F21 `ArgumentInfo::new`. F07 and F12 translate through
+hunk F1 of patch 15, and F08 and F09, which call F07, with it (linkage `patch-15`); the other 17
+translate from the unmodified source (linkage `ORIGINAL`, certified by
+`scripts/check-original-linkage.sh`). `Reference::{as_prompt_name, as_resource_uri}` were already
+M13/M14. New in `Types.lean` are `CompletionContext`, `CompleteRequestParams`, `ArgumentInfo` and
+the closure type of F04 (`has_arguments`); `CompletionInfo`, `CompleteResult`, `Reference`,
+`PromptReference` and `ResourceTemplateReference` were already translated (unchanged but for the
+`Source` line numbers in their docstrings, which patch 15 shifts). `CompletionContext.arguments` is
+`Option (HashMap String String RandomState Global)`, whose model is the entry list of
+`TypesExternal.lean`. Not covered: `CompletionContext::argument_names` (decision FD2: it returns an
+iterator over the keys of a `HashMap` with `RandomState`, in an order that depends on the random
+hash keys and that no model computes; Aeneas stops on its closures,
+`formal/trusted/issues/aeneas-completion.md` Issue 2), the `RequestParamsMeta` impl of
+`CompleteRequestParams` (`meta`, `meta_mut`; decision FD3), the derived impls and upstream's `mod
+tests`.
+
+The one new model is a definition in `formal/trusted/Rmcp/FunsExternal.lean` (section "`model.rs`
+completion API"), with its source cited in its docstring; it is exact. No new type model, no
+`opaque` constant, no axiom; `axioms.lock` stays empty. The other functions the targets reach have
+reviewed models or come from the Aeneas library: `HashMap::get` with the `Borrow<str>` of `String`
+(F03; a new instance `Q = str` of the reviewed model, see below), `HashMap::is_empty` and
+`Option::as_ref` (F03, F04), `Option`'s `Try::branch` and `FromResidual::from_residual` (the `?` of
+F03; existing models), `Option::is_some_and`, `Option::unwrap_or`, the `Default` of `Option` and
+`Vec`, `Vec::len` and the `as u32` cast (`UScalar.cast`, F08; the length is at most 100 there),
+`Result`'s `Try::branch` and `FromResidual::from_residual` with `core.convert.FromSame` (the `?` of
+F08 and F09) from the Aeneas library, and the caller's `Into<String>` instances (F15, F16, F18–F21;
+e.g. `From<&str>` of `String`, decision UD1). Without hunk F1 the template declares
+`alloc::fmt::format` and `core::hint::must_use`, and the first has no exact model (Issue 1). No
+model law is needed.
+
+| Model | Source and argument |
+|---|---|
+| `model.prim.too_many_values_message len max`: `ok ("Too many completion values: " ++ toString len.val ++ " (max: " ++ toString max.val ++ ")")` | `crates/rmcp/src/model.rs` (patched copy) lines 3668–3670, the original `format!("Too many completion values: {} (max: {})", len, max)` of `model.rs` lines 3605–3609 and 3655–3659 at `7caec76`; `Display for usize`, `core/src/fmt/num.rs` lines 121–151 (`impl_Display!`, instantiated for `usize` at line 622, `rust-src` of `nightly-2026-11-25`): `f.pad_integral(true, "", digits)`, the decimal digits without sign; the `{}` placeholders set no width, fill or precision, so `pad_integral` writes the digits unchanged. Lean's `toString` of a `Nat` is its decimal digits. At most 76 bytes, so no capacity panic |
+
+Hunk F1 relies on: the call `prim::too_many_values_message(values.len(), Self::MAX_VALUES)`
+evaluates the two arguments in the order the `format!` did, and the function formats them with the
+same template; the result is returned in `Err` at the same point, only when the length exceeds
+`MAX_VALUES` (100).
+
+Stated exceptions: no new exception kind, but one new instance of a reviewed model. F03 calls
+`HashMap::get` with `Q = str` (`alloc.string.String.Insts.CoreBorrowBorrowStr`,
+`Str.Insts.CoreHashHash`, `Str.Insts.CoreCmpEq`), where the six earlier call sites use `Q = String`
+(blanket `Borrow`); the docstring of `std.collections.hash.map.HashMap.get` and the paragraph
+"`HashMap::get` without hashing" above now cover it (`Hash for String` is `Hash for str`, byte
+equality, `Borrow<str>` the same bytes). Its one Lean-only failure: the borrow of each compared key
+is `String.as_bytes`, which fails for a Lean `String` of more than `Usize.max` bytes (size
+convention, as M13/M14). F03 and F04 otherwise reach the reviewed `HashMap::get`/`is_empty` models
+(the entries are assumed to hold distinct keys; hashing is not modelled, so the lookup is a walk
+with `Eq` of `str` through `Borrow<str>` of `String`) and the `Option::as_ref` merge (decision JD2).
+No completion target drops a `serde_json::Value` on its success path (F06 and F20 replace a
+`CompletionContext` or a `String`; the `_meta` of F05, F06 and F13, F14 is moved or `None`).
+
+Translation runs (2026-12-01, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone of the repository with this change and the lead-owned
+changes): `scripts/aeneas-translate.sh` exit 0 (Charon settings applied: 1099 translated items,
+none excluded, opaque items bodiless, 337 `start_from` patterns matched, 260 of 260
+`Type::method` patterns naming their expected methods; "all 385 targets defined in Funs.lean; no
+sorry"; `Funs.lean` sha256 `dc8be31aa47f0e964b86aa1eb6c6b8f1fba21f6b002aa74cd0f85469d837d897`
+matching its new pin; the run with and the run without the FD tests of patch 02 byte-identical
+(`Funs.lean`, `Types.lean`, the two `External` templates, `translation.json`)); every target
+F01–F21 has exactly one `def` with a body in `Funs.lean`. Measured first on the copy with patches
+01–14 with the 22 candidate start points: Charon exit 0, Aeneas exit 1 (only
+`argument_names`, Issue 2), the 21 targets translated with real bodies, F07 and F12 through
+`alloc.fmt.format` (Issue 1). With patch 15 and without `argument_names` the template declares
+exactly one new external, `rmcp::model::prim::too_many_values_message`. `lake build --wfail Defs
+Proofs Specs Rmcp RmcpExternal` exit 0 with the model; `scripts/lean-guard.sh` `sources`,
+`build-log`, `axioms` and `aeneas-archive` exit 0 (0 trusted and 0 native-code axioms, kernel
+replay of 13906 constants accepted).
+
+Blob ids of `crates/rmcp/src/model.rs` (`git hash-object`, abbreviated): upstream `5a493d4`;
+after patch 01 `315f83c`; after patches 01–14 `7b6483a` (patch 02 appends the S34 tests to `mod
+tests` and the new module `completion_boundary_tests` after it; no other patch touches the file);
+after patch 15 `1b6a8ce`.
+
+Tests. No upstream library test (`mod tests` of `model.rs`) calls a completion target. The upstream
+integration test `crates/rmcp/tests/test_completion.rs` (12 tests: serde round trips, the builders,
+`new` with 100 and 101 values checked only by `is_ok`/`is_err`, `reference_type`) and
+`tests/test_result_type_wire.rs` (`CompleteResult::default().result_type`) are not run by the
+`--lib` command of `patched-tests.yml`; on the patch-01..15 copy, `cargo test --locked
+--no-default-features --features <translated>,macros --test test_completion --test
+test_result_type_wire`: 12 and 12 passed, 0 failed (2026-12-01). None checks the error message.
+Patch 02 appends `completion_boundary_tests` with nine FD tests `f15_*` (expected values computed
+from the upstream source, not from the Lean model). Recorded run (2026-12-01, toolchain
+`nightly-2026-11-25` as in `patched-tests.yml`, overflow checks and debug assertions on, the
+resolution checked by `scripts/aeneas-translate.sh --check-deps`): `cargo test --locked
+--no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros
+--lib`: 921 passed, 0 failed with patches 01–15 (912 before plus the nine FD tests); the FD tests
+also pass on the copy with patches 01–14 (upstream completion code), 921 passed.
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| hunk F1, `prim::too_many_values_message` (F07, F12) | `f15_completion_info_new` (0 and 100 values accepted; 101, 1000 and 12345 give the exact message), `f15_completion_info_validate` (100 values `Ok(())` whatever `total`/`has_more`; 101 and 12345 the exact message). The tests reach `len` 101, 1000, 12345 with `max` 100 only: they must apply without patch 15, so they cannot call `prim` directly; other values (more digits, other `max`) rest on the cited `Display for usize` argument |
+| F08, F09 (through F07; the `as u32` cast) | `f15_completion_info_with_all_values` (`total` 0, 3, 100; `has_more` `Some(false)`; 101 values the message), `f15_completion_info_with_pagination` (`total` as given, `None`, `u32::MAX`; `has_more` `Some(flag)`; 101 values the message) |
+| F10, F11 (`Option::unwrap_or`) | `f15_completion_info_getters` |
+| `HashMap::get`, `HashMap::is_empty`, `Option::as_ref` (F01–F04) | `f15_completion_context` (exact lookup: `"a"`, the empty value of `"b"`; not `"A"`, `"a "`, `""`, a missing name; no map; `has_arguments` false without a map and for the empty map) |
+| F05, F06, F13, F14 (field selection, `ResultType::COMPLETE`) | `f15_complete_request_params`, `f15_complete_result` |
+| F15–F21 (the caller's `Into<String>`, `From<&str>` and `String` identity) | `f15_references_and_argument_info` |
+
+Mutation check (2026-12-01, scratch copy with patches 01–15, the same `cargo test` filtered to
+`model::completion_boundary_tests`, 9 tests; each mutant alone, non-test code only): all 10
+mutants killed (list in the header of `02-phase2-tests.patch`).
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile, on the patch-01..14 copy and on the patch-01..15 copy
+(2026-12-01, `nightly-2026-11-25`, aarch64-apple-darwin host): exit 0 on all four, 29 warnings
+with `dev` and 51 with `test` on both copies, none in `model.rs`; `cargo clippy
+--no-default-features --features request-state --lib -- -D warnings`: exit 0 on both copies.
+
+**Linkage of the completion targets** (plan Section 19). F01–F12 and F14–F21 are start points in
+the `Type::method` form, F13 the impl pattern `{impl core::default::Default for
+rmcp::model::CompleteResult}::default`, each naming exactly one local function (QD2). F07–F09 and
+F12 are dropped from the unmodified-source run (`patch15` set of
+`scripts/check-original-linkage.sh`, `PATCH15_TARGETS`), with the opaque entry
+`rmcp::model::prim`; no opaque SDK type, no new template allowance, no new std instance. Run
+(2026-12-01, scratch clone with these changes and the lead-owned changes committed):
+`scripts/check-original-linkage.sh` exit 0 (the unmodified-source run: 218 of 218
+`Type::method` patterns, "all 276 targets defined", F07–F09 and F12 not translated; Funs.lean 368
+blocks: 362 identical, 6 std trait instances equal up to committed-only fields; Types.lean 141,
+the templates 64 and 15 identical (plus the one allowed SDK block); 2015 constants and 73
+externals elaborated, 48 generated instances of committed-only types, 5 std trait instances).
+Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-12-01): 70 of 70
+cases have their expected outcome (no new case: patch 15 adds no script rule).
 
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 

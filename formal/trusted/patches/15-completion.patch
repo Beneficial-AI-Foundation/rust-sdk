@@ -1,0 +1,108 @@
+Translation patch: the error message of `CompletionInfo::new` and `CompletionInfo::validate` in
+crates/rmcp/src/model.rs, so that F07-F09 and F12 translate and build with an exact external model
+(human decision FD1, 2026-12-01: hunk F1 and the private opaque module prim of one one-line
+function; linkage patch-15 for F07 CompletionInfo::new, F08 CompletionInfo::with_all_values, F09
+CompletionInfo::with_pagination and F12 CompletionInfo::validate; F08 and F09 call F07, so their
+translation depends on the patch too). The other seventeen targets of the completion API (F01-F06,
+F10, F11, F13-F21) translate unmodified and are not touched (linkage ORIGINAL, certified by
+scripts/check-original-linkage.sh).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-14 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model.rs only (blob 5a493d4 upstream; 7b6483a
+after patches 01-14, where 01-request-state-wire.patch adds two lines at line 16 and
+02-phase2-tests.patch appends test code at the end of the file; no other patch touches the file;
+1b6a8ce after this patch). The hunks (lines 3604-3613 and 3654-3669 of the patch-01..14 copy) lie
+before the test code of patch 02, so they apply at their recorded lines with or without patch 02's
+model.rs hunk; only the `index` line names the patch-01..14 blob. Generated with git diff from the
+patch-01..14 copy, formatted with rustfmt of nightly-2026-09-17 and the repository rustfmt.toml (the
+pinned nightly-2026-11-25 has no rustfmt component installed).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(21 start_from entries for F01-F21: 20 in the `Type::method` form and the impl pattern `{impl
+core::default::Default for rmcp::model::CompleteResult}::default` (F13), each naming exactly one
+local function; the opaque entry rmcp::model::prim), TARGETS and PATCH15_TARGETS of
+scripts/aeneas-translate.sh, the patch15 set and the dropped opaque entry rmcp::model::prim of
+scripts/check-original-linkage.sh, the translation pin, and the external model of
+`prim::too_many_values_message` in formal/trusted/Rmcp/FunsExternal.lean.
+
+Change (non-test lines only; no test is added or changed):
+ prim  New private module `prim` after `impl CompletionInfo`, opaque in the translation and
+       modelled in Lean, with one function, `too_many_values_message(len: usize, max: usize) ->
+       String`, whose body is the original `format!("Too many completion values: {} (max: {})",
+       len, max)`.
+ F1  F07 CompletionInfo::new and F12 CompletionInfo::validate: the `format!(..)` argument of
+     `return Err(..)` becomes `prim::too_many_values_message(values.len(), Self::MAX_VALUES)`
+     (in F12 `self.values.len()`), the same two arguments in the same order.
+
+Why the hunk is needed (measured 2026-12-01 in a scratch copy): without it, Charon and Aeneas
+translate F07 and F12 (and F08, F09), but the `format!` becomes `alloc.fmt.format` of a
+`core.fmt.Arguments` built by `core.fmt.Arguments.new` from two `core.fmt.rt.Argument.new_display`
+of `Usize.Insts.CoreFmtDisplay`. In the Aeneas library (Aeneas/Std/Core/Fmt.lean)
+`core.fmt.Arguments` and `core.fmt.rt.Argument` are `Unit` ("TODO: this is a simplistic model"),
+so `alloc.fmt.format : core.fmt.Arguments → Result String` receives no information about the
+arguments and no exact model of the returned message exists (only an `opaque` constant, which
+would leave the `Err` text of F07, F08, F09, F12 unspecified). This is the library gap that hunk E1
+of patch 08 (`titles_mismatch_message`) and `prim::wrap_sentinel` of patch 07 avoid the same way.
+No upstream Aeneas issue has been filed; the reproducer (completion-1, STILL PRESENT on
+2026-12-01) and the draft issue text are recorded in formal/trusted/issues/aeneas-completion.md,
+Issue 1. The same file records, as Issue 2, the Aeneas error on CompletionContext::argument_names
+("Can't end abstraction ... as it is set as non-endable"), which is not a target and gets no hunk.
+
+Why the behaviour is unchanged: `prim::too_many_values_message` evaluates the same `format!` with
+the same template on the same two `usize` values (`values.len()`, then `Self::MAX_VALUES` = 100),
+which the call evaluates in the same order before the call, as the macro did; the `String` is
+returned in `Err` at the same point (only when `len > 100`), and nothing else changes. The success
+paths are untouched.
+
+Warnings: none. cargo clippy --locked --no-default-features --features <translated>,macros --lib,
+with the dev and the test profile, on the patch-01..14 copy and on the patch-01..15 copy
+(2026-12-01, nightly-2026-11-25): exit 0 on all four, 29 warnings with dev and 51 with test on both
+copies, none in model.rs; cargo clippy --no-default-features --features request-state --lib -- -D
+warnings: exit 0 on both copies.
+
+diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
+index 7b6483a..1b6a8ce 100644
+--- a/crates/rmcp/src/model.rs
++++ b/crates/rmcp/src/model.rs
+@@ -3604,10 +3604,9 @@ impl CompletionInfo {
+     /// Create a new CompletionInfo with validation for maximum values
+     pub fn new(values: Vec<String>) -> Result<Self, String> {
+         if values.len() > Self::MAX_VALUES {
+-            return Err(format!(
+-                "Too many completion values: {} (max: {})",
++            return Err(prim::too_many_values_message(
+                 values.len(),
+-                Self::MAX_VALUES
++                Self::MAX_VALUES,
+             ));
+         }
+         Ok(Self {
+@@ -3654,16 +3653,23 @@ impl CompletionInfo {
+     /// Validate that the completion info complies with MCP specification
+     pub fn validate(&self) -> Result<(), String> {
+         if self.values.len() > Self::MAX_VALUES {
+-            return Err(format!(
+-                "Too many completion values: {} (max: {})",
++            return Err(prim::too_many_values_message(
+                 self.values.len(),
+-                Self::MAX_VALUES
++                Self::MAX_VALUES,
+             ));
+         }
+         Ok(())
+     }
+ }
+ 
++/// The `format!` of the error message of `CompletionInfo::new` and `CompletionInfo::validate`
++/// (the original expression), opaque in the translation and modelled in Lean.
++mod prim {
++    pub(super) fn too_many_values_message(len: usize, max: usize) -> String {
++        format!("Too many completion values: {} (max: {})", len, max)
++    }
++}
++
+ #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+ #[serde(rename_all = "camelCase")]
+ #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]

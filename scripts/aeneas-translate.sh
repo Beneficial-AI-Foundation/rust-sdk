@@ -41,7 +41,7 @@
 #     matches no opaque pattern, a start_from pattern that matches no translated item, or a
 #     `Type::method` start_from pattern naming other than exactly one local function (or the
 #     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged count,
-#     240 or 202 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     260 or 218 in the phase2 set, is a consistency check; these per-pattern checks are what
 #     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
 #     local function (decision QD2) or, for an IMPL_MULTI pattern `{impl Trait for _}::method` (B30,
 #     decision BD2) or `{impl Trait for Type}::method` (V01-V10 of mrtr.rs), other than exactly its
@@ -519,6 +519,29 @@ TARGETS=(
   model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTTrueSEL.enable_roots_list_changed  # J45
   model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_tools  # J46
   model.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_context  # J47
+  # model.rs completion API (F01-F21 in Rust source order): F07-F09 and F12 need
+  # formal/trusted/patches/15-completion.patch, the others are ORIGINAL
+  model.CompletionContext.new  # F01
+  model.CompletionContext.with_arguments  # F02
+  model.CompletionContext.get_argument  # F03
+  model.CompletionContext.has_arguments  # F04
+  model.CompleteRequestParams.new  # F05
+  model.CompleteRequestParams.with_context  # F06
+  model.CompletionInfo.new  # F07 (patch 15)
+  model.CompletionInfo.with_all_values  # F08 (patch 15)
+  model.CompletionInfo.with_pagination  # F09 (patch 15)
+  model.CompletionInfo.has_more_results  # F10
+  model.CompletionInfo.total_available  # F11
+  model.CompletionInfo.validate  # F12 (patch 15)
+  model.CompleteResult.Insts.CoreDefaultDefault.default  # F13
+  model.CompleteResult.new  # F14
+  model.Reference.for_prompt  # F15
+  model.Reference.for_resource  # F16
+  model.Reference.reference_type  # F17
+  model.ResourceTemplateReference.new  # F18
+  model.PromptReference.new  # F19
+  model.PromptReference.with_title  # F20
+  model.ArgumentInfo.new  # F21
 )
 
 
@@ -599,12 +622,16 @@ PATCH13_TARGETS=" model.prompt.Prompt.new model.prompt.Prompt.from_raw "
 # ORIGINAL).
 PATCH14_TARGETS=" model.capabilities.ServerCapabilitiesBuilder.enable_tasks
   model.capabilities.ClientCapabilitiesBuilder.enable_tasks "
+# Likewise the model.rs completion targets of translation patch 15 (F07-F09, F12; F08 and F09 call
+# F07; the other F targets are ORIGINAL).
+PATCH15_TARGETS=" model.CompletionInfo.new model.CompletionInfo.with_all_values
+  model.CompletionInfo.with_pagination model.CompletionInfo.validate "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -636,9 +663,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -1275,7 +1302,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (240 for the full set, 202 for the phase2 set).
+# this form. The count is logged (260 for the full set, 218 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()
