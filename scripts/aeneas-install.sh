@@ -113,7 +113,7 @@ else
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   log "downloading $ASSET"
-  curl -fsSL --retry 3 -o "$tmp/$ASSET" "https://github.com/$REPO/releases/download/$TAG/$ASSET"
+  curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$tmp/$ASSET" "https://github.com/$REPO/releases/download/$TAG/$ASSET"
   actual="$(verify_sha256 "$tmp/$ASSET" "$TAG/$ASSET")"
   log "sha256 $actual matches ${DIGESTS#"$ROOT"/}"
   rm -rf "$DEST.partial"

@@ -98,7 +98,9 @@ jobs:
         run: |
           set -euo pipefail
           tmp="$(mktemp -d)"
-          curl -sSfL --retry 3 -o "$tmp/elan.tar.gz" "$ELAN_URL"
+          # GitHub release downloads sometimes fail with a status curl does not treat as temporary
+          # (HTTP 618 seen 2026-12-01), so every error is retried; the sha256 below still checks the file.
+          curl -sSfL --retry 5 --retry-delay 5 --retry-all-errors -o "$tmp/elan.tar.gz" "$ELAN_URL"
           echo "$ELAN_SHA256  $tmp/elan.tar.gz" | sha256sum -c -
           tar -xzf "$tmp/elan.tar.gz" -C "$tmp"
           "$tmp/elan-init" -y --default-toolchain none
@@ -198,7 +200,9 @@ jobs:
         run: |
           set -euo pipefail
           tmp="$(mktemp -d)"
-          curl -sSfL --retry 3 -o "$tmp/elan.tar.gz" "$ELAN_URL"
+          # GitHub release downloads sometimes fail with a status curl does not treat as temporary
+          # (HTTP 618 seen 2026-12-01), so every error is retried; the sha256 below still checks the file.
+          curl -sSfL --retry 5 --retry-delay 5 --retry-all-errors -o "$tmp/elan.tar.gz" "$ELAN_URL"
           echo "$ELAN_SHA256  $tmp/elan.tar.gz" | sha256sum -c -
           tar -xzf "$tmp/elan.tar.gz" -C "$tmp"
           "$tmp/elan-init" -y --default-toolchain none
