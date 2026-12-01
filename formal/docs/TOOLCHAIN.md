@@ -160,19 +160,19 @@ the tracked files into `<scratch-dir>` (outside the repository), drops from the 
 settings the start points that need a translation patch (`rmcp::model::request_state{,_wire}`;
 K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers `with_base_url`, `proxy_host`,
 `allowed_addresses`; X29, X32, X33, X35–X38, X40, X74, X75; the 24 patch-09 `meta.rs` targets; Q09;
-L18; B21, the patch-12 `content.rs` target; P01, P02, the patch-13 `prompt.rs` targets; the
-`IMPL_MULTI` start point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of
-V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and the
-opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
-`…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
-`rmcp::model::meta::prim`, `rmcp::model::task::prim`, `rmcp::model::tool::prim`,
-`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`), and translates it with
-`aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no patch; only
-ORIGINAL targets checked; the translate script then also fails if a target in `PATCH04_TARGETS`,
-`PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`, `PATCH11_TARGETS`,
-`PATCH12_TARGETS` or `PATCH13_TARGETS` translates from the unmodified source, which would mean the
-patch list disagrees with the call graph). These switches are refused unless the output goes to a
-scratch directory outside the repository. Then:
+L18; B21, the patch-12 `content.rs` target; P01, P02, the patch-13 `prompt.rs` targets; J30, J44,
+the patch-14 `capabilities.rs` targets; the `IMPL_MULTI` start point of B28–B30 (decision BD2) and
+the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are
+`ORIGINAL`) and the opaque entries that exist only in the patched copy
+(`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
+`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
+`rmcp::model::tool::prim`, `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`), and
+translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no
+patch; only ORIGINAL targets checked; the translate script then also fails if a target in
+`PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`,
+`PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS` or `PATCH14_TARGETS` translates from the
+unmodified source, which would mean the patch list disagrees with the call graph). These switches
+are refused unless the output goes to a scratch directory outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
@@ -227,14 +227,17 @@ scratch directory outside the repository. Then:
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`,
   downstream users) is not inspected. The controls of the elicitation-stage rules run with
   `scripts/linkage/controls.py` (70 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2)
-  and five for its typed entries (VD1); patch 13 adds none, decision PD1).
+  and five for its typed entries (VD1); patches 13 and 14 add none, decisions PD1 and JD1). Since
+  decision JD4 the positive control (the run itself) expects 5 standard-library trait instances
+  equal up to committed-only fields (3 before: J07 and J08 reach the widened `str` instances `Ord`,
+  `PartialOrd` and `Eq`, accepted as YD5 for `String`).
 
 The negative controls of steps 4 and 5 are archived (see [`DECISIONS.md`,
 "Archive"](DECISIONS.md#archive)). `aeneas-translation.yml` runs the check after the
 stale-translation check, with `formal/.lake/packages` cached under its own key prefix
-`lean-packages-`, written by its own runs (`lean-build.yml` keeps a separate cache, key prefix
-`lean-packages-imported-`; a stated residual risk; the cache-free `check` job of `lean-build.yml`
-is the clean build).
+`lean-packages-`, written by its own runs on `main` (`lean-build.yml` keeps a separate cache, key
+prefix `lean-packages-imported-`; a stated residual risk; the cache-free `check` job of
+`lean-build.yml` is the clean build).
 
 ### Scratch runs and the Lean build
 
@@ -379,7 +382,9 @@ before a later step of the same job.
   the selective Mathlib cache fetch (below), `lake build --wfail` into `.lake/build.log`, a step
   that fails if any module of a cache-served package was compiled, then `.lake/build` and the log
   are uploaded as one tar file. Only this job restores the `.lake/packages` cache (key prefix
-  `lean-packages-imported-`); `.lake/build` is never cached.
+  `lean-packages-imported-`; saved only by runs on `main`, so pull requests cannot evict it;
+  GitHub drops a cache unused for 7 days, and a manual run (`workflow_dispatch`) on `main` refills
+  it); `.lake/build` is never cached.
 - `check` (`needs: build`): a fresh runner and checkout, so the scripts come from git; `fresh` and
   `sources` again before elan; pinned elan and the named toolchain installed afresh; Mathlib cache
   and the Aeneas release archive fetched afresh (the same selective fetch, `lake build

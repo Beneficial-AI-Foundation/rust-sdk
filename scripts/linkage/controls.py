@@ -256,7 +256,7 @@ def with_c(f, **kv):
     c = json.loads(json.dumps(C)); c[ORD][f].update(kv); return c
 def with_e(f, **kv):
     e = json.loads(json.dumps(E)); e[ORD][f].update(kv); return e
-cmp_case("positive (the run)", lines1, W, E, C, None, "3 std trait instance(s) equal up to committed-only fields")
+cmp_case("positive (the run)", lines1, W, E, C, None, "5 std trait instance(s) equal up to committed-only fields")
 cmp_case("no instance list", lines1, {}, None, None, f"{ORD}: body differs")
 cmp_case("shared field cmp changed", dump_edit("cmp"), W, E, C, f"{ORD}: body differs")
 cmp_case("listed field min changed", dump_edit("min"), W, E, C, None)

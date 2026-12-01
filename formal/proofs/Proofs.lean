@@ -84,6 +84,7 @@ public import Proofs.Model.Resource
 public import Proofs.Model.Content
 public import Proofs.Model.Prompt
 public import Proofs.Model.Mrtr
+public import Proofs.Model.Capabilities
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -115,6 +116,7 @@ public import Proofs.Internal.Model.Task
 public import Proofs.Internal.Model.Content
 public import Proofs.Internal.Model.Prompt
 public import Proofs.Internal.Model.Mrtr
+public import Proofs.Internal.Model.Capabilities
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -226,6 +228,16 @@ the ten `From` impls of `CallToolResponse`, `GetPromptResponse`, `ReadResourceRe
 with_meta}` (V11–V14), the failure companion of V13 and nine compositions (statements signed off
 2026-12-01, decision VS1), with no external model. The 21 top-level statements are restated in
 `Specs.Model.Mrtr`, the 3 that mention the intermediate V11 in `Proofs.Internal.Model.Mrtr`.
+
+Capability builders (2026-12-01): `Proofs.Model.Capabilities` proves J01–J47 of
+`model/capabilities.rs` (J30, J44 `enable_tasks` through translation patch 14, the others
+`ORIGINAL`): the elicitation capability constructors and setters (J01–J06), `supports_tasks` of
+both capability types (J07, J08), the `ServerCapabilities` and `ClientCapabilities` builders
+(J09–J47) and 12 compositions (statements signed off 2026-12-01, decision JS1), with the models
+of `Option::as_ref`, `Option::as_mut`, `Option::get_or_insert_with`, `BTreeMap::new`,
+`BTreeMap::contains_key` and `Default` of `PhantomData`. The 45 top-level statements are restated
+in `Specs.Model.Capabilities`, the 14 that mention the intermediate J10, J32 `build` in
+`Proofs.Internal.Model.Capabilities`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

@@ -1,21 +1,10 @@
 version: 2
 updates:
-  - package-ecosystem: "cargo"
-    directory: "/"
-    schedule:
-      interval: "monthly"
-    labels:
-      - T-dependencies
-    open-pull-requests-limit: 3
-    groups:
-      cargo-patches:
-        patterns:
-          - "*"
-        update-types:
-          - "patch"
-    commit-message:
-      prefix: "chore"
-      include: "scope"
+  # No `cargo` entry: the SDK sources and crates/rmcp/Cargo.toml (outside
+  # [package.metadata.charon]) are pinned to upstream rmcp 7caec76, and
+  # scripts/check-original-linkage.sh fails on any other manifest ("translation is not stale").
+  # Dependency versions therefore move only with a new upstream baseline, never through
+  # Dependabot PRs (closed #1, #30, #31, #32).
 
   # Ensure that references to actions in a repository's workflow.yml file are kept up to date.
   # See https://docs.github.com/en/code-security/supply-chain-security/keeping-your-dependencies-updated-automatically/keeping-your-actions-up-to-date-with-dependabot

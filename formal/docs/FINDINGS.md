@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Thirty-five bugs (H7–H20, H22–H42), all in upstream `7caec76`, none **reported upstream yet**
+Thirty-eight bugs (H7–H20, H22–H45), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -32,7 +32,10 @@ H38 and H39 (low severity) were found in the `model/prompt.rs` cycle (decision P
 their statements were signed off and proved on 2026-11-30 (`specs/Specs/Model/Prompt.lean`).
 H40–H42 (low severity) were found in the `model/mrtr.rs` cycle (decision VS2, 2026-12-01); their
 statements were signed off and proved on 2026-12-01 (`specs/Specs/Model/Mrtr.lean`,
-`proofs/Proofs/Internal/Model/Mrtr.lean`).
+`proofs/Proofs/Internal/Model/Mrtr.lean`). H43–H45 (low severity) were found in the
+`model/capabilities.rs` cycle (decision JS2, 2026-12-01); their statements were signed off and
+proved on 2026-12-01 (`specs/Specs/Model/Capabilities.lean`,
+`proofs/Proofs/Internal/Model/Capabilities.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -229,6 +232,42 @@ statements were signed off and proved on 2026-12-01 (`specs/Specs/Model/Mrtr.lea
   `prepare_input_required_retry` (`service/client.rs` lines 2302–2328), counts only a non-empty map
   as input requests (lines 2307–2310) and returns `Err(ServiceError::UnexpectedResponse)` (lines
   2311–2313) (`InputRequiredResult.from_input_requests`, with the empty map).
+- **H43: the sub-capability setters silently do nothing on an absent sub-capability.** The seven
+  setters `enable_tool_list_changed`, `enable_prompts_list_changed`,
+  `enable_resources_list_changed`, `enable_resources_subscribe` (`model/capabilities.rs` lines
+  405–441) and `enable_roots_list_changed`, `enable_sampling_tools`, `enable_sampling_context`
+  (lines 518–552) write only inside `if let Some(c) = self.<field>.as_mut()`; on `None` they return
+  `self` unchanged, with no error and no panic. The typestate flag they require (e.g. `TOOLS` true,
+  line 403) does not guarantee `Some`: all fields of the builder, `state: PhantomData<S>` included,
+  are `pub` (`builder!` lines 285–288) and the builder has no `#[non_exhaustive]`, so it can be
+  built by a struct literal outside the crate, and `#[derive(Default)]` on the state (line 278) and
+  the builder (line 283) gives, for example, a builder in the state with `TOOLS` set and `tools:
+  None`; its `enable_tool_list_changed().build()` has `tools: None`, silently not declaring the
+  capability the call names. Likewise `b.tools = None` after `enable_tools()`. `build` (lines
+  296–300) ignores the state as well (the seven setter statements, as `Option.map` with `none ↦
+  none`, e.g. `….enable_tool_list_changed`, …, `….enable_sampling_context`;
+  `ServerCapabilitiesBuilder.build`, `ClientCapabilitiesBuilder.build`; JD test
+  `j14_sub_capability_setters`).
+- **H44: `enable_tasks` replaces existing tasks settings with `{}`.** Both `enable_tasks`
+  (`ServerCapabilitiesBuilder`, lines 448–453; `ClientCapabilitiesBuilder`, lines 502–507) call
+  `insert(TASKS_EXTENSION_ID.to_string(), JsonObject::new())` (lines 449–451, 503–505), which
+  replaces settings already declared under the key `"io.modelcontextprotocol/tasks"` by the empty
+  object. The impls are generic in the state `S` (lines 445, 499), so the typestate does not guard
+  the call: it can be made any number of times in any state (idempotent on a sorted map, which every
+  Rust map is) (`ServerCapabilitiesBuilder.enable_tasks`, `ClientCapabilitiesBuilder.enable_tasks`;
+  JD test `j14_enable_tasks`).
+- **H45: `enable_tasks` does not set the `EXTENSIONS` flag, so a later `enable_extensions*` drops
+  the tasks declaration.** `enable_tasks` returns `Self` (lines 448, 502), leaving the `EXTENSIONS`
+  flag `false`, so `enable_extensions()` (`builder!` lines 332–343: `extensions:
+  Some(Default::default())`) or `enable_extensions_with(m)` (lines 345–356: `Some(m)`) is still
+  callable afterwards and replaces the whole map, losing the tasks key (and any other extension).
+  The result depends on the call order, with no compile-time or run-time signal:
+  `builder().enable_extensions_with(m).enable_tasks()` declares tasks,
+  `builder().enable_tasks().enable_extensions_with(m)` does not unless `m` has the key; the same
+  holds for the skills extension (not a target)
+  (`ServerCapabilities.builder_enable_tasks_enable_extensions_supports_tasks`,
+  `ClientCapabilities.builder_enable_tasks_enable_extensions_supports_tasks`, both `ok false`; J14,
+  J15, J36, J37 with J30, J44; JD test `j14_enable_tasks_then_enable_extensions_drops_tasks`).
 
 ## Recorded behaviours, not bugs
 
@@ -294,4 +333,14 @@ any other request" (line 214) is not enforced there (R6;
 compositions); and the `From` wrappers V01, V02, V04–V06, V08, V09 do not check the payload's
 `result_type` (lines 117, 123, 139, 155, 161, 186, 192), so a `CallToolResult` with `result_type`
 `input_required` reads back as `ServerResult::CustomResult` (R7; every `from` statement of
-`mrtr.rs`).
+`mrtr.rs`). In `capabilities.rs` (decision JS2): `enable_<field>` and `enable_<field>_with` set
+their field to `Some(default)` or `Some(v)` (`builder!` lines 339, 352), discarding a value already
+there; the typestate rejects a second `enable_<field>` on the same field, but not a value set
+directly through the `pub` field, e.g. `b.tools = Some(t)` with `t.list_changed = Some(true)`, then
+`b.enable_tools()` gives `tools: Some(ToolsCapability { list_changed: None })` (R2; J12–J25,
+J34–J43); and `supports_tasks` of both capability types is `true` exactly when `extensions` is
+`Some(m)` and `m` has the key `"io.modelcontextprotocol/tasks"` (lines 202–204, 250–252), whatever
+its settings: the key in `experimental` does not count, an empty `extensions` map is `false`, and
+the comparison is byte-exact (no case folding, no prefix match) (R5;
+`ClientCapabilities.supports_tasks`, `ServerCapabilities.supports_tasks`; JD test
+`j14_supports_tasks`).
