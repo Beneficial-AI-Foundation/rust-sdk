@@ -126,7 +126,13 @@ each such pattern names exactly one local function. Since patch 12 (decision BD2
 `{impl Trait for _}::method` is allowed only when listed in `IMPL_MULTI` of
 `scripts/aeneas-translate.sh`, and must name exactly the methods listed there: the one entry,
 `{impl rmcp::model::content::IntoContents for _}::into_contents`, reaches B28–B30, as Charon cannot
-name the impl for `()` (B30) otherwise.
+name the impl for `()` (B30) otherwise. Since decision VD1, an `IMPL_MULTI` entry may also be a
+typed pattern `{impl Trait for Type}::method`, which must name exactly the listed impls of the trait
+for that type: Charon's `--start-from` refuses trait arguments ("does not support trait generics"),
+so the ten `From` impls of `mrtr.rs` (V01–V10) are reached through four entries
+`{impl core::convert::From for T}::from`, for `CallToolResponse`, `GetPromptResponse`,
+`ReadResourceResponse` and `ServerResult`. The `ServerResult` entry also lists the 20 `From` impls
+that `ts_union!` generates in `model.rs`; they are translated but are not targets (decision VD2).
 
 ## Commands
 
@@ -155,7 +161,8 @@ settings the start points that need a translation patch (`rmcp::model::request_s
 K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers `with_base_url`, `proxy_host`,
 `allowed_addresses`; X29, X32, X33, X35–X38, X40, X74, X75; the 24 patch-09 `meta.rs` targets; Q09;
 L18; B21, the patch-12 `content.rs` target; P01, P02, the patch-13 `prompt.rs` targets; the
-`IMPL_MULTI` start point of B28–B30, decision BD2, is kept, as these three are `ORIGINAL`) and the
+`IMPL_MULTI` start point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of
+V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and the
 opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
 `…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
 `rmcp::model::meta::prim`, `rmcp::model::task::prim`, `rmcp::model::tool::prim`,
@@ -219,8 +226,8 @@ scratch directory outside the repository. Then:
   is projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`,
   downstream users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (65 cases since decision BD2: 59 before, plus six for
-  `IMPL_MULTI`; patch 13 adds none, decision PD1).
+  `scripts/linkage/controls.py` (70 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2)
+  and five for its typed entries (VD1); patch 13 adds none, decision PD1).
 
 The negative controls of steps 4 and 5 are archived (see [`DECISIONS.md`,
 "Archive"](DECISIONS.md#archive)). `aeneas-translation.yml` runs the check after the
@@ -535,9 +542,10 @@ changing environment variables, an unpinned `rustc`, `.cargo/config` files and `
 output (non-crates.io dependency, unpinned `build.rs`, Charon or Aeneas errors, an item that
 breaks the `exclude`/`opaque`/`start_from` lists, a `_` glob of `start_from` not matching exactly
 one item except the `MULTI` entries, an impl pattern `{impl Trait for Type}::method` not naming
-exactly one local function, a missing target, `sorry`, a version mismatch). The exact
-lists are in ["Translated configuration"](#translated-configuration) and the header
-of `scripts/aeneas-translate.sh`. Do not work around a refusal; fix its cause.
+exactly one local function (an `IMPL_MULTI` entry: exactly its listed ones), a missing target,
+`sorry`, a version mismatch). The exact lists are in ["Translated
+configuration"](#translated-configuration) and the header of `scripts/aeneas-translate.sh`. Do not
+work around a refusal; fix its cause.
 
 **Scratch runs.** Aeneas writes into `$RMCP_LLBC_DIR/out` and the script copies the output to
 `formal/translation/` (or `$RMCP_TRANSLATION_DEST`) only after the checks pass. For a scratch run,

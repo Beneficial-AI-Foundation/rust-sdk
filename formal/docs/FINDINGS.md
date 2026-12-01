@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Thirty-two bugs (H7–H20, H22–H39), all in upstream `7caec76`, none **reported upstream yet**
+Thirty-five bugs (H7–H20, H22–H42), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -30,6 +30,9 @@ the `model/content.rs` cycle (decision BS2, 2026-11-30); their statements were s
 on 2026-11-30 (`specs/Specs/Model/Content.lean`, `proofs/Proofs/Internal/Model/Content.lean`).
 H38 and H39 (low severity) were found in the `model/prompt.rs` cycle (decision PS2, 2026-11-30);
 their statements were signed off and proved on 2026-11-30 (`specs/Specs/Model/Prompt.lean`).
+H40–H42 (low severity) were found in the `model/mrtr.rs` cycle (decision VS2, 2026-12-01); their
+statements were signed off and proved on 2026-12-01 (`specs/Specs/Model/Mrtr.lean`,
+`proofs/Proofs/Internal/Model/Mrtr.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -200,6 +203,32 @@ their statements were signed off and proved on 2026-11-30 (`specs/Specs/Model/Pr
 - **H39: `PromptArgument::new` leaves `required` unset.** `new` (lines 94–101) sets `required` to
   `None` (line 99), not `Some(false)`; `title` and `description` are `None` (lines 97, 98)
   (`PromptArgument.new`).
+- **H40: `InputRequiredResult::new(None, None)` breaks the type's invariant.** The type doc says "At
+  least one of `input_requests` or `request_state` MUST be present" (`model/mrtr.rs` lines 210–211),
+  and the crate's own `Deserialize` rejects a value with both absent (lines 277–281), but `new`
+  (lines 294–301) stores both `Option`s unchanged with no check, so `new(None, None)` gives
+  `{result_type: INPUT_REQUIRED, input_requests: None, request_state: None, meta: None}`. Its
+  `Serialize` output omits both fields (lines 234, 240), so the crate cannot read back what it
+  writes; as `#[non_exhaustive]` (line 228), outside the crate `new` is the only constructor that
+  can build it, besides assigning the `pub` fields of an existing value (lines 231–245). On the
+  wire, `{"resultType":"input_required"}` is read by the untagged `ServerResult` (`model.rs` lines
+  5008–5034) as `ServerResult::CustomResult` (line 5032), so the rmcp client's `call_tool_once`,
+  `get_prompt_once` and `read_resource_once` answer `ServiceError::UnexpectedResponse`
+  (`service/client.rs` lines 1493, 1643, 1695), while the server-side gate (`handler/server.rs`
+  lines 308–313) checks only the protocol version (`InputRequiredResult.new`, with both arguments
+  `none`).
+- **H41: the doc of `InputRequiredResult::new` says "both".** It reads "Creates a new
+  `InputRequiredResult` with both input requests and request state" (line 293), but both
+  parameters are `Option`s (line 294), stored as given: either or both may be `None`
+  (`InputRequiredResult.new`).
+- **H42: `from_input_requests` accepts an empty map the crate's client refuses.**
+  `from_input_requests` stores the map unchanged (line 305), so
+  `from_input_requests(BTreeMap::new())` gives `input_requests: Some({})`, `request_state: None`,
+  serialised as `{"inputRequests":{},"resultType":"input_required"}`. The crate's `Deserialize`
+  accepts it (it checks only `is_none`, line 277), but the client's MRTR loop,
+  `prepare_input_required_retry` (`service/client.rs` lines 2302–2328), counts only a non-empty map
+  as input requests (lines 2307–2310) and returns `Err(ServiceError::UnexpectedResponse)` (lines
+  2311–2313) (`InputRequiredResult.from_input_requests`, with the empty map).
 
 ## Recorded behaviours, not bugs
 
@@ -237,14 +266,32 @@ description (R4; `Tool.new_with_raw`). In `prompt.rs` (decision PS2): the setter
 `with_description`, `with_icons`, `with_meta` and `with_required` set the field to `Some(arg)`,
 replacing a previous value whole (a `_meta` map is not merged, an icon list not extended), and
 `Prompt::description` and `Prompt::arguments` have no setter (R3; `Prompt.with_title`, …,
-`PromptArgument.with_required`); no builder validates its arguments: empty names, duplicate
-argument names, a URI or MIME type of `new_resource` that is not one are stored as given (R4);
+`PromptArgument.with_required`); no builder validates its arguments: empty names, duplicate argument
+names, a URI or MIME type of `new_resource` that is not one are stored as given (R4);
 `PromptMessage::new_resource` with text `None` gives a `BlobResourceContents` whose blob is `""`
 (lines 206–211), and it offers no way to pass blob data (R5); the text constructors set the
 annotations to `None` (`new_text_with_meta` line 233, `new_text` through `ContentBlock::text`),
-while `new_resource` takes them as an argument (R6; `PromptMessage.new_text`,
-`new_text_with_meta`, `new_text_with_meta_none_eq_new_text`); `new_resource` has two adjacent
-`Option<MetaObject>` parameters, `resource_meta` and `resource_content_meta` (lines 195–196), so
-exchanging them type-checks (R7); and it takes `String`/`Option<String>` (lines 192–194), not
-`impl Into<String>` as the other constructors, so it converts nothing (R8;
-`PromptMessage.new_resource`).
+while `new_resource` takes them as an argument (R6; `PromptMessage.new_text`, `new_text_with_meta`,
+`new_text_with_meta_none_eq_new_text`); `new_resource` has two adjacent `Option<MetaObject>`
+parameters, `resource_meta` and `resource_content_meta` (lines 195–196), so exchanging them
+type-checks (R7); and it takes `String`/`Option<String>` (lines 192–194), not `impl Into<String>` as
+the other constructors, so it converts nothing (R8; `PromptMessage.new_resource`). In `mrtr.rs`
+(decision VS2): the continuation fields are not validated: `from_request_state` stores the converted
+string unchanged (line 310), the empty string included, which `Deserialize` accepts and with which
+the rmcp client retries (`service/client.rs` lines 2311, 2325–2328), and the keys of the map of
+`from_input_requests` are not checked (R3; `InputRequiredResult.from_input_requests`,
+`from_request_state`); `with_meta` sets `meta` to `Some(meta)` (line 315), replacing a previous
+`_meta` map whole, with no way to reset it to `None` through `with_meta` (R4;
+`InputRequiredResult.with_meta`); the constructors always set `result_type` to `INPUT_REQUIRED`
+(line 296), while `with_meta` keeps the `result_type` of `self`, so a value whose `pub` field
+`result_type` was changed keeps it and reads back through `ServerResult` as another variant (R5;
+`InputRequiredResult.new`, `from_input_requests`, `from_request_state`, `with_meta`); the
+`InputRequired` arms of the three `From<…Response> for ServerResult` impls (lines 131, 169, 200–202)
+give the same `ServerResult::InputRequiredResult`, so the request kind is lost in `ServerResult`
+(the rmcp client recovers it from its call site), and the doc rule "Servers MUST NOT send this for
+any other request" (line 214) is not enforced there (R6;
+`ServerResult.Insts.CoreConvertFromCallToolResponse.from`, …, the three `…_from_inputRequiredResult`
+compositions); and the `From` wrappers V01, V02, V04–V06, V08, V09 do not check the payload's
+`result_type` (lines 117, 123, 139, 155, 161, 186, 192), so a `CallToolResult` with `result_type`
+`input_required` reads back as `ServerResult::CustomResult` (R7; every `from` statement of
+`mrtr.rs`).

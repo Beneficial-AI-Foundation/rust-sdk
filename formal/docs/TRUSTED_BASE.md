@@ -41,6 +41,10 @@ point of B30 (the `IntoContents` impl for `()`, which Charon cannot name) is the
 (a script setting, not a patch; decision BD2; [`TOOLCHAIN.md`, "Translated
 configuration"](TOOLCHAIN.md#translated-configuration), and its 6 controls under "The linkage
 check").
+Likewise the ten `From` impls of `mrtr.rs` (V01–V10), all `ORIGINAL`, start from four typed
+`IMPL_MULTI` entries `{impl core::convert::From for T}::from`, each naming exactly its listed impls
+(decision VD1, 5 controls); the `ServerResult` entry also translates the 20 `From` impls generated
+by `ts_union!` in `model.rs`, which are not targets (decision VD2).
 
 **Charon settings** (`[package.metadata.charon]` of `crates/rmcp/Cargo.toml`). Opaque (signature
 kept, contract given by a model): `rmcp::model::request_state_wire::prim` (HMAC and base64 `Engine`
@@ -179,6 +183,11 @@ may promise a result where Rust panics or behaves otherwise.
   `Prompt::with_meta` (`prompt.rs` lines 73–76) when the previous `_meta` is replaced, as for B02,
   B05, B08, B12 above. No other prompt target drops a `Value` on its success path
   (`trusted/evidence/README.md`, "Prompt builder externals").
+- **`mrtr.rs` model** (no patch, decision VD1): a stack overflow on a deeply nested `Value` is not
+  modelled. Dropping a deeply nested `Value` recurses, on the success path, in V14
+  `InputRequiredResult::with_meta` (`mrtr.rs` lines 314–317) when the previous `_meta` is replaced,
+  as for P05 above. No other MRTR target drops a `Value` on its success path: V03, V07 and V10 move
+  their payloads (`mrtr.rs` lines 130–132, 168–169, 199–202; decision VD1).
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -466,9 +475,9 @@ summary).
 >   choices that change no result of the targets (`Arc` equality checks pointer equality first;
 >   `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes;
 >   `HashMap::get` assumes `Hash`/`Eq` agree; the clock is opaque; for `serde_json` (patches 09–11,
->   `resource.rs`, `content.rs` and `prompt.rs`): stack overflow on deeply nested values, `to_value`
->   of `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup):
->   complete list in ["Stated exceptions of the external
+>   `resource.rs`, `content.rs`, `prompt.rs` and `mrtr.rs`): stack overflow on deeply nested
+>   values, `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a
+>   first-match lookup): complete list in ["Stated exceptions of the external
 >   models"](#stated-exceptions-of-the-external-models).
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; ["Review rules"](#review-rules)
 >   above): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,

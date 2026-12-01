@@ -15,6 +15,7 @@ public import Specs.Model.Tool
 public import Specs.Model.Resource
 public import Specs.Model.Content
 public import Specs.Model.Prompt
+public import Specs.Model.Mrtr
 
 @[expose] public section
 
@@ -51,10 +52,14 @@ companions of P01–P03, P06–P08, P11, P13 and the compositions `from_raw_eq_n
 `new_text_with_meta_none_eq_new_text` and `new_resource_link_eq_new_contentBlock_resource_link`: 27
 statements; signed off and proved 2026-11-30, decision PS1; the composition
 `new_text_eq_new_contentBlock_text`, which mentions the intermediate B17, is in
-`Proofs.Internal.Model.Prompt`). Statements about intermediate public functions (called by a
-top-level one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16, X22, X25, X30, X46, X47,
-X48, X74, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, B01, B04, B07, B10, B17), the trait impls of the
-private `DetailedTaskWire` (Q08, Q09), the consequences of the `Defs.Skill` and
-`Defs.ElicitationSchema` models, private, crate-internal and patch-only functions and the laws of
-the external models are in `formal/proofs/Proofs/Internal/`, imported from `Proofs`.
+`Proofs.Internal.Model.Prompt`), and `Specs.Model.Mrtr` (the MRTR model of `mrtr.rs`, the 13
+top-level targets among V01–V14, with the failure companion of V13 and the seven compositions
+through `ServerResult`: 21 statements; signed off and proved 2026-12-01, decision VS1; the 3
+statements about the intermediate V11 are in `Proofs.Internal.Model.Mrtr`). Statements about
+intermediate public functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15,
+X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, B01,
+B04, B07, B10, B17, V11), the trait impls of the private `DetailedTaskWire` (Q08, Q09), the
+consequences of the `Defs.Skill` and `Defs.ElicitationSchema` models, private, crate-internal and
+patch-only functions and the laws of the external models are in `formal/proofs/Proofs/Internal/`,
+imported from `Proofs`.
 -/

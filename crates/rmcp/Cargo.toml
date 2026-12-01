@@ -362,6 +362,23 @@ start_from = [
   "rmcp::model::prompt::PromptMessage::new_resource",  # P12
   "rmcp::model::prompt::PromptMessage::new_text_with_meta",  # P13
   "rmcp::model::prompt::PromptMessage::new_resource_link",  # P14
+  # The MRTR model of mrtr.rs (V01-V14 in Rust source order), all ORIGINAL (no translation
+  # patch). V01-V10 are the ten `From` impls of mrtr.rs 115-205; Charon's --start-from refuses
+  # trait arguments ("does not support trait generics"), so each impl pattern below names every
+  # `From` impl for its type, listed exactly in IMPL_MULTI of scripts/aeneas-translate.sh:
+  # CallToolResponse V01, V02, V04; ServerResult V03, V07, V10 and its twenty `From` impls generated
+  # by ts_union! in model.rs (translated, not targets); GetPromptResponse V05, V06;
+  # ReadResourceResponse V08, V09. V11-V14 are the InputRequiredResult builders.
+  # PartialEq for InputRequest (serde_json), Deserialize for InputRequiredResult, the derived impls
+  # and mod tests are not targets.
+  "{impl core::convert::From for rmcp::model::mrtr::CallToolResponse}::from",  # V01, V02, V04
+  "{impl core::convert::From for rmcp::model::ServerResult}::from",  # V03, V07, V10 (+ 20 ts_union!)
+  "{impl core::convert::From for rmcp::model::mrtr::GetPromptResponse}::from",  # V05, V06
+  "{impl core::convert::From for rmcp::model::mrtr::ReadResourceResponse}::from",  # V08, V09
+  "rmcp::model::mrtr::InputRequiredResult::new",  # V11
+  "rmcp::model::mrtr::InputRequiredResult::from_input_requests",  # V12
+  "rmcp::model::mrtr::InputRequiredResult::from_request_state",  # V13
+  "rmcp::model::mrtr::InputRequiredResult::with_meta",  # V14
 ]
 hide_marker_traits = true
 exclude = [

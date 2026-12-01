@@ -18,14 +18,14 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for fourteen areas of `rmcp` (the request-state codec, the JSON-RPC model,
+Lean proves, for fifteen areas of `rmcp` (the request-state codec, the JSON-RPC model,
 transports and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
 resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
-`_meta` helpers, the task model, the tool model, the resource model, the content model and the
-prompt model), that each translated call does not panic and returns what its statement says: 767
-restated theorems. The project declares no trusted axiom and no native-code axiom; what it trusts
-is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Thirty-two upstream bugs were found
-on the way (below).
+`_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
+model and the MRTR model), that each translated call does not panic and returns what its statement
+says: 791 restated theorems. The project declares no trusted axiom and no native-code axiom; what
+it trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Thirty-five upstream bugs
+were found on the way (below).
 
 ## The contract
 
@@ -56,9 +56,10 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Resource model (`resource.rs`) | U01–U19 | 36 | 19 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Content model (`content.rs`) | B01–B30 | 49 | B21 `patch-12`; 29 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Prompt model (`prompt.rs`) | P01–P14 | 28 | P01, P02 `patch-13`; 12 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
+| MRTR model (`mrtr.rs`) | V01–V14 | 24 | 14 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (767 in all: 319 about the top-level public API, 90
+The statement counts are restated theorems (791 in all: 340 about the top-level public API, 93
 about intermediate public functions and the skills and elicitation models, 241 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and
@@ -67,7 +68,7 @@ group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
-Thirty-two bugs (H7–H20, H22–H39), all in upstream `7caec76`, none **reported upstream yet**
+Thirty-five bugs (H7–H20, H22–H42), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The
 statements describe the code as it is. Each bug, its source lines, the statements that show it
 and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
@@ -115,6 +116,14 @@ and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **H38:** `Prompt::new` and `Prompt::from_raw` have identical bodies; `from_raw` accepts no
   turbofish, and a `None` description needs a type annotation.
 - **H39:** `PromptArgument::new` leaves `required` `None`, not `Some(false)`.
+- **H40:** `InputRequiredResult::new(None, None)` builds a value that violates the type's
+  documented invariant (at least one of `input_requests`, `request_state`); the crate's
+  `Deserialize` rejects it, and on the wire the untagged `ServerResult` reads it as `CustomResult`,
+  so the rmcp client reports `UnexpectedResponse`.
+- **H41:** the doc of `InputRequiredResult::new` says "with both input requests and request state",
+  while both are `Option`s stored unchecked.
+- **H42:** `InputRequiredResult::from_input_requests` with an empty map gives a value the crate's
+  `Deserialize` accepts but its own client refuses (`UnexpectedResponse`).
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -139,7 +148,11 @@ Recorded behaviours, not bugs (details in
 - `prompt.rs` (decision PS2): the setters replace whole, and `Prompt`'s `description` and
   `arguments` have no setter; nothing is validated; `PromptMessage::new_resource` with text `None`
   gives a blob with `""` and takes no blob data, has two adjacent `Option<MetaObject>` parameters
-  and takes `String`, not `impl Into<String>`; the text constructors set annotations to `None`.
+  and takes `String`, not `impl Into<String>`; the text constructors set annotations to `None`;
+- `mrtr.rs` (decision VS2): the continuation fields are not validated (an empty `request_state` is
+  stored and retried); `with_meta` replaces the `_meta` map whole; `with_meta` keeps a changed
+  `result_type`; in `ServerResult` the request kind of an `InputRequired` response is lost; the
+  `From` wrappers do not check the payload's `result_type`.
 
 ## Quick start
 
@@ -242,6 +255,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `Clone`, `PartialEq`, `Serialize`, `Deserialize` (and, with feature `schemars`, `JsonSchema`)
   impls of `Prompt`, `PromptArgument` and `PromptMessage`, and upstream's serde tests (`mod tests`,
   lines 246–372); the full list is in the module docstring of the `prompt.rs` spec file.
+- In `model/mrtr.rs`: `PartialEq for InputRequest` (lines 78–85), the custom `Deserialize for
+  InputRequiredResult` (lines 251–290), the derived `Debug`, `Clone`, `Serialize`, `Deserialize`
+  (and, with feature `schemars`, `JsonSchema`) impls (lines 62–64, 103, 144, 175, 225–227), the
+  20 `From<X> for ServerResult` impls that `ts_union!` generates in `model.rs` (translated, not
+  targets; decision VD2) and upstream's serde tests (`mod tests`, lines 320–558); the full list is
+  in the module docstring of the `mrtr.rs` spec file.
 - `seal_json`, `seal_json_with` (R16–R17): excluded, blocked upstream (Aeneas does not support the
   mutually recursive `serde_core::ser` traits; they would also need the variant-constructor
   workaround of patch 03 hunk 2). Also excluded: `Error` for `RequestStateError`, the
@@ -292,6 +311,10 @@ of `lakefile.toml` by the lead; nothing blocks it.
   statements, signed off 2026-11-30, decision PS1) and proved; bugs H38, H39 and recorded
   behaviours (PS2). Still open: the draft upstream Aeneas issue in
   `trusted/issues/aeneas-prompt.md`, not filed.
+- **MRTR model of `mrtr.rs` (V01–V14)**: translated (no patch; all 14 `ORIGINAL`; the ten `From`
+  impls V01–V10 through four typed `IMPL_MULTI` entries, VD1–VD2), specified (24 statements,
+  signed off 2026-12-01, decision VS1) and proved; bugs H40–H42 and recorded behaviours (VS2). No
+  Aeneas issue is drafted, as no patch was needed.
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
@@ -303,11 +326,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   linkage (Phase 2, the 13 ORIGINAL `skill.rs` targets, N01, N08, the 65 ORIGINAL elicitation
   targets, Y01, Y09, Y24, the 15 ORIGINAL `task.rs` targets, the 17 ORIGINAL `tool.rs` targets,
   the 19 ORIGINAL `resource.rs` targets, the 29 ORIGINAL `content.rs` targets, the 12 ORIGINAL
-  `prompt.rs` targets) rests on local runs of `scripts/check-original-linkage.sh` until its first
-  CI run. Still to do after the push: show each CI check failing once on a throwaway branch, and
-  reproduce the results from a fresh clone.
+  `prompt.rs` targets, the 14 ORIGINAL `mrtr.rs` targets) rests on local runs of
+  `scripts/check-original-linkage.sh` until its first CI run. Still to do after the push: show each
+  CI check failing once on a throwaway branch, and reproduce the results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22–H39**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H42**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human

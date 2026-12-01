@@ -83,6 +83,7 @@ public import Proofs.Model.Tool
 public import Proofs.Model.Resource
 public import Proofs.Model.Content
 public import Proofs.Model.Prompt
+public import Proofs.Model.Mrtr
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -113,6 +114,7 @@ public import Proofs.Internal.Model.Meta
 public import Proofs.Internal.Model.Task
 public import Proofs.Internal.Model.Content
 public import Proofs.Internal.Model.Prompt
+public import Proofs.Internal.Model.Mrtr
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -217,6 +219,13 @@ and the compositions `from_raw_eq_new`, `new_text_eq_new_contentBlock_text`,
 specs of B17 (`Proofs.Model.Content`). The 27 top-level statements are restated in
 `Specs.Model.Prompt`, the composition with the intermediate B17 in
 `Proofs.Internal.Model.Prompt`.
+
+MRTR model (2026-12-01): `Proofs.Model.Mrtr` proves V01–V14 of `model/mrtr.rs` (all `ORIGINAL`):
+the ten `From` impls of `CallToolResponse`, `GetPromptResponse`, `ReadResourceResponse` and
+`ServerResult` (V01–V10) and `InputRequiredResult::{new, from_input_requests, from_request_state,
+with_meta}` (V11–V14), the failure companion of V13 and nine compositions (statements signed off
+2026-12-01, decision VS1), with no external model. The 21 top-level statements are restated in
+`Specs.Model.Mrtr`, the 3 that mention the intermediate V11 in `Proofs.Internal.Model.Mrtr`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate
