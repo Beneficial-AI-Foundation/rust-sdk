@@ -231,8 +231,10 @@ scratch directory outside the repository. Then:
 
 The negative controls of steps 4 and 5 are archived (see [`DECISIONS.md`,
 "Archive"](DECISIONS.md#archive)). `aeneas-translation.yml` runs the check after the
-stale-translation check, with `formal/.lake/packages` cached under the key of `lean-build.yml` (a
-stated residual risk; the cache-free `check` job of `lean-build.yml` is the clean build).
+stale-translation check, with `formal/.lake/packages` cached under its own key prefix
+`lean-packages-`, written by its own runs (`lean-build.yml` keeps a separate cache, key prefix
+`lean-packages-imported-`; a stated residual risk; the cache-free `check` job of `lean-build.yml`
+is the clean build).
 
 ### Scratch runs and the Lean build
 
@@ -374,15 +376,33 @@ before a later step of the same job.
 - `build`: checkout; `lean-guard.sh fresh` and `lean-guard.sh sources`, both plain Python before
   elan is installed and before any `lean` or `lake` command; pinned elan, and the Lean toolchain
   installed by its name (`leanprover/lean4:v4.36.0`, not read from the file);
-  `lake exe cache get`, `lake build --wfail` into `.lake/build.log`, then `.lake/build` and the
-  log are uploaded as one tar file. Only this job restores the `.lake/packages` cache;
-  `.lake/build` is never cached.
+  the selective Mathlib cache fetch (below), `lake build --wfail` into `.lake/build.log`, a step
+  that fails if any module of a cache-served package was compiled, then `.lake/build` and the log
+  are uploaded as one tar file. Only this job restores the `.lake/packages` cache (key prefix
+  `lean-packages-imported-`); `.lake/build` is never cached.
 - `check` (`needs: build`): a fresh runner and checkout, so the scripts come from git; `fresh` and
   `sources` again before elan; pinned elan and the named toolchain installed afresh; Mathlib cache
-  and the Aeneas release archive fetched afresh (`lake exe cache get`, `lake build Aeneas`; no
-  cache) and `aeneas-archive`; then the artifact is unpacked (`unpack-build`: only `build/` and
-  `build.log`, no links, no `..`) and `build-log` and `axioms` run. No Lake command runs after the
-  unpack, and the audit runs no code from the `.olean` files, so no project code runs in this job.
+  and the Aeneas release archive fetched afresh (the same selective fetch, `lake build
+  aeneas:release`; no cache) and `aeneas-archive`; then the artifact is unpacked (`unpack-build`:
+  only `build/` and `build.log`, no links, no `..`) and `build-log` and `axioms` run. No Lake
+  command runs after the unpack, and the audit runs no code from the `.olean` files, so no project
+  code runs in this job.
+
+The selective Mathlib cache fetch (both jobs): `lake env true` clones the pinned dependencies and
+elaborates their lakefiles (as `lake exe cache get` did before), without building; a text scan of
+the `import` lines of `proofs/`, `specs/`, `trusted/`, `translation/` and the Aeneas package
+(each must exist) then lists the modules of the packages the Mathlib cache serves (`CACHED_PKGS`:
+Mathlib, Batteries, Aesop, Qq, Plausible, ProofWidgets, ImportGraph, LeanSearchClient, Cli) that
+they import directly (35 on 2026-12-01, the same set Lean reports), and `lake exe cache get`
+fetches those and their imports only (about 1,500 of 9,100 cache files). The scan expects one
+module per `import` line. A module it misses is compiled from source in `build`, which fails that
+job's guard step, unless the restored package cache already holds it; it is missing in `check`
+either way, which fails the audit. The cache key covers only the toolchain and the manifest, so
+modules newly imported are fetched on every run until the key changes. Measured on 2026-12-01 on
+a fork (one warm baseline run, one warm run of this workflow): the fetch in `check` 77 s → 35 s,
+the package-cache restore in `build` 64 s → 17 s, the sum of the two jobs' durations 367 s → 254
+s. The first run after a key change is cold (Aeneas built from source in `build`).
+Local work keeps the full `lake exe cache get`.
 
 What job `check` detects in the artifact: a constant that depends on a disallowed axiom
 (`sorryAx`, `Lean.ofReduceBool`, an axiom outside the `RmcpExternal` roots), a constant the kernel

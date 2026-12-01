@@ -177,8 +177,10 @@ jobs:
       # Lean environments and compares what they elaborate to (human decision 2026-11-26); it
       # reuses the Lake packages of formal/ (packagesDir): Mathlib from its cache, Aeneas built
       # here. Runs after the stale-translation check, so formal/.lake is not part of that check.
-      # Residual risk (review a6-6): the restored package cache (shared key with lean-build.yml's
-      # build job) is code this job runs (Lake builds, Dump.lean with initializers). Both
+      # Residual risk (review a6-6): the restored package cache (key prefix `lean-packages-`,
+      # written by this workflow's own runs; lean-build.yml's build job keeps a separate cache, key
+      # prefix `lean-packages-imported-`, and no workflow sets restore-keys) is code this job runs
+      # (Lake builds, Dump.lean with initializers). Both
       # environments use the same packages, so the cache cannot create a difference between them,
       # but a poisoned cache could make the comparison meaningless; lean-build.yml's `check` job,
       # which uses no cache, is the clean build of these packages.

@@ -374,8 +374,9 @@ any `rmcp` name. Reviewers of `trusted/` check imports, notation and instances b
   `trusted/aeneas-bundle.sha256` and checks that the installed oleans are those of the archive.
   The library's sources are pinned by the commit in `lake-manifest.json`, but the oleans are not
   rebuilt from them.
-- Mathlib: its oleans are **prebuilt**, fetched by `lake exe cache get`, and not rebuilt from
-  source.
+- Mathlib: its oleans are **prebuilt**, fetched by `lake exe cache get` (in CI only the modules
+  the project and Aeneas import, with their imports; `TOOLCHAIN.md`, "What CI checks"), and not
+  rebuilt from source.
 - Lean (`lean-toolchain`) and the Rust nightly come from elan and rustup; CI installs a pinned
   elan binary checked by sha256 and the Lean toolchain by its name
   (`.github/workflows/lean-build.yml`).
