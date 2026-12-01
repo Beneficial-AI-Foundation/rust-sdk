@@ -7,48 +7,52 @@
 > of `elicitation_schema.rs` (X01–X75), the 27 `_meta` helpers of `meta.rs` (Y01–Y27), the task
 > model of `task.rs` (Q01–Q16), the tool model of `tool.rs` (L01–L18), the resource model of
 > `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30), the prompt model of
-> `prompt.rs` (P01–P14) and the MRTR model of `mrtr.rs` (V01–V14), that the translated call does not
-> panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65
-> of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19
-> resource-model targets, 29 content-model targets, 12 prompt-model targets and the 14 MRTR-model
-> targets are upstream `7caec76` unmodified; the others are about a copy with translation patches
-> (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06
-> for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24
-> `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02). 340 guarantees are about
-> the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation
-> builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool model, 36 for the
-> resource model, 37 for the content model, 27 for the prompt model, 21 for the MRTR model; public
-> functions that no other verified function calls), 93 about the intermediate public functions that
-> a top-level one calls (with their corollaries and compositions) and the skills and elicitation
-> models, 241 about private, crate-internal or patch-only functions and 117 are laws of the trusted
-> models (these three in `../proofs/Proofs/Internal/`): 791 restated theorems (the lemmas about the
-> external models in `../proofs/Proofs/External/` are proved but not all restated). The public
-> `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
-> excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
-> `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation targets X01–X75
-> completely, signed off and proved on 2026-11-28 (not translated: the float `NumberSchema` methods,
-> the small enum constructors and setters, `from_json_schema`, `from_type`; see "Not covered"); the
-> `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29 (not translated:
-> `insert_extension`, the `pub(crate)` `static_empty`); the task model Q01–Q16, signed off and
-> proved on 2026-11-29 (not covered: the serde and derived impls); the tool model L01–L18, signed
-> off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema, with_input_schema}` and the
-> derived impls); the resource model U01–U19, signed off and proved on 2026-11-30 (not covered: the
-> derived impls and upstream's serde tests); the content model B01–B30, signed off and proved on
-> 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde and derived impls, and
-> that the `as_*` accessors return references); the prompt model P01–P14, signed off and proved on
-> 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the serde and derived impls);
-> the MRTR model V01–V14, signed off and proved on 2026-12-01 (not covered: `PartialEq for
-> InputRequest`, `Deserialize for InputRequiredResult`, the derived impls and the 20 `ts_union!`
-> `From` impls of `ServerResult`). Main trust items: Charon/Aeneas/Lean, the translated
-> configuration, patches 01 and 03–13, the hand-written models (including the one clock reading of
-> `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category functions); no
-> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
-> reviewed and re-signed by the spec owner 2026-11-24). Thirty-five bugs found (H7–H20, H22–H42;
-> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
-> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
-> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
-> (H40–H42) in the MRTR model; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a
-> recorded behaviour, not a bug (decision XS7).
+> `prompt.rs` (P01–P14), the MRTR model of `mrtr.rs` (V01–V14) and the capability builders of
+> `capabilities.rs` (J01–J47), that the translated call does not panic and returns what the
+> statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders,
+> Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19 resource-model targets, 29
+> content-model targets, 12 prompt-model targets, the 14 MRTR-model targets and 45
+> capability-builder targets are upstream `7caec76` unmodified; the others are about a copy with
+> translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05
+> for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09
+> for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30,
+> J44). 385 guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21
+> for it, 86 for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for
+> the tool model, 36 for the resource model, 37 for the content model, 27 for the prompt model, 21
+> for the MRTR model, 45 for the capability builders; public functions that no other verified
+> function calls), 107 about the intermediate public functions that a top-level one calls (with
+> their corollaries and compositions) and the skills and elicitation models, 241 about private,
+> crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
+> `../proofs/Proofs/Internal/`): 850 restated theorems (the lemmas about the external models in
+> `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
+> is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
+> R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
+> signed off on 2026-11-25; the 75 elicitation targets X01–X75 completely, signed off and proved on
+> 2026-11-28 (not translated: the float `NumberSchema` methods, the small enum constructors and
+> setters, `from_json_schema`, `from_type`; see "Not covered"); the `_meta` helpers Y01–Y27
+> completely, signed off and proved on 2026-11-29 (not translated: `insert_extension`, the
+> `pub(crate)` `static_empty`); the task model Q01–Q16, signed off and proved on 2026-11-29 (not
+> covered: the serde and derived impls); the tool model L01–L18, signed off and proved on 2026-11-30
+> (not covered: `Tool::{with_output_schema, with_input_schema}` and the derived impls); the resource
+> model U01–U19, signed off and proved on 2026-11-30 (not covered: the derived impls and upstream's
+> serde tests); the content model B01–B30, signed off and proved on 2026-11-30 (not covered:
+> `ContentBlock::json`, `JsonContent`, the serde and derived impls, and that the `as_*` accessors
+> return references); the prompt model P01–P14, signed off and proved on 2026-11-30 (not covered:
+> `PromptMessage::{new_image, new_audio}`, the serde and derived impls); the MRTR model V01–V14,
+> signed off and proved on 2026-12-01 (not covered: `PartialEq for InputRequest`, `Deserialize for
+> InputRequiredResult`, the derived impls and the 20 `ts_union!` `From` impls of `ServerResult`);
+> the capability builders J01–J47, signed off and proved on 2026-12-01 (not covered: the skills
+> functions, `enable_elicitation_schema_validation`, the serde and derived impls). Main trust items:
+> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–14, the hand-written models
+> (including the one clock reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC
+> and General_Category functions); no native-code assumption remains (35 were locked until the
+> Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
+> Thirty-eight bugs found (H7–H20, H22–H45; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
+> H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the
+> tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38,
+> H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability
+> builders; none in the request-state codec, `skill.rs` or `meta.rs`. H21 is a recorded behaviour,
+> not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -113,16 +117,18 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Content model | B01–B30 (49 statements) | `TextContent::{new, with_meta, with_annotations}`, `ImageContent::{new, with_meta, with_annotations}`, `AudioContent::{new, with_meta, with_annotations}`, `EmbeddedResource::{new, get_text, with_meta, with_annotations}`, `ToolUseContent::new`, `ToolResultContent::{new, error}`, `ContentBlock::{text, image, audio, resource, embedded_text, resource_link, as_text, as_image, as_resource, as_resource_link, as_audio}` and `IntoContents::into_contents` for `ContentBlock`, `String` and `()` of `model/content.rs`, with `as_text` after `text` and after `image`, and `embedded_text` = `resource` of `ResourceContents::text` | B21 `patch-12`; others `ORIGINAL` |
 | Prompt model | P01–P14 (28 statements) | `Prompt::{new, from_raw, with_title, with_icons, with_meta}`, `PromptArgument::{new, with_title, with_description, with_required}`, `PromptMessage::{new, new_text, new_resource, new_text_with_meta, new_resource_link}` of `model/prompt.rs`, with `from_raw` = `new`, `new_text` = `new` of `ContentBlock::text`, `new_text_with_meta` with `None` = `new_text` and `new_resource_link` = `new` of `ContentBlock::resource_link` | P01, P02 `patch-13`; others `ORIGINAL` |
 | MRTR model | V01–V14 (24 statements) | the `From` impls `From<CallToolResult>`, `From<InputRequiredResult>`, `From<CreateTaskResult> for CallToolResponse`, `From<GetPromptResult>`, `From<InputRequiredResult> for GetPromptResponse`, `From<ReadResourceResult>`, `From<InputRequiredResult> for ReadResourceResponse` and `From<CallToolResponse>`, `From<GetPromptResponse>`, `From<ReadResourceResponse> for ServerResult`, and `InputRequiredResult::{new, from_input_requests, from_request_state, with_meta}` of `model/mrtr.rs`, with the seven wrap-then-convert compositions into `ServerResult`, `from_input_requests` = `new(Some(m), None)` and `from_request_state` = `new(None, Some(s.into()))` | `ORIGINAL` |
+| Capability builders | J01–J47 (59 statements) | `FormElicitationCapability::{new, with_schema_validation}`, `UrlElicitationCapability::new`, `ElicitationCapability::{new, with_form, with_url}`, `ClientCapabilities::supports_tasks`, `ServerCapabilities::supports_tasks`, `ServerCapabilities::builder`, `ServerCapabilitiesBuilder::build`, `From<ServerCapabilitiesBuilder<S>> for ServerCapabilities`, `ServerCapabilitiesBuilder::{enable_experimental, enable_extensions, enable_logging, enable_completions, enable_prompts, enable_resources, enable_tools}` and their `_with` forms, `enable_tool_list_changed`, `enable_prompts_list_changed`, `enable_resources_list_changed`, `enable_resources_subscribe`, `enable_tasks`, `ClientCapabilities::builder`, `ClientCapabilitiesBuilder::build`, `From<ClientCapabilitiesBuilder<S>> for ClientCapabilities`, `ClientCapabilitiesBuilder::{enable_experimental, enable_extensions, enable_roots, enable_sampling, enable_elicitation}` and their `_with` forms, `enable_tasks`, `enable_roots_list_changed`, `enable_sampling_tools`, `enable_sampling_context` of `model/capabilities.rs`, with `From` = `build`, `builder().build()`, the two doc examples, `supports_tasks` after `enable_tasks` and after `enable_tasks` then `enable_extensions` | J30, J44 `patch-14`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
-Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B17 of `content.rs` and V11 of
-`mrtr.rs`, called by a top-level one), private, crate-internal and patch-only functions (including
-M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of the external models are in
-`proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
-unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
+Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B17 of `content.rs`, V11 of `mrtr.rs` and
+J10, J32 of `capabilities.rs`, called by a top-level one), private, crate-internal and patch-only
+functions (including M06, M07, T01–T08, A01–A10, G01–G04 and the N group) and the laws of the
+external models are in `proofs/Proofs/Internal/` (see [`../README.md`,
+"Layout"](../README.md#layout)). E05 and E06 are unassigned IDs (they belonged to `mac_v1`/`mac_v2`,
+which patch 01 deletes).
 
 ## Public guarantees
 
@@ -779,6 +785,79 @@ decision VS2) are marked in their rows; R3–R7 are recorded behaviours, not bug
 | V10 ∘ V08 | `ServerResult::from(ReadResourceResponse::from(r))`, `r` a `ReadResourceResult` | `ServerResult::ReadResourceResult(r)`. | none | [`…ServerResult.from_readResourceResponse_from_readResourceResult`](Specs/Model/Mrtr.lean) |
 | V10 ∘ V09 | the same, `r` an `InputRequiredResult` | `ServerResult::InputRequiredResult(r)` (R6). | none | [`…ServerResult.from_readResourceResponse_from_inputRequiredResult`](Specs/Model/Mrtr.lean) |
 
+**Capability builders, top-level public API** —
+[`Specs/Model/Capabilities.lean`](Specs/Model/Capabilities.lean)
+(`crates/rmcp/src/model/capabilities.rs`; the 45 top-level targets J01–J09, J11–J31, J33–J47: 45
+theorems, no failure companion, as no target can fail; J10 and J32 `build`, which the `From` impls
+J11 and J33 call, and the 12 compositions, all of which mention them, are under "Internal
+guarantees"). J30 and J44 `enable_tasks` are about the copy with translation patch 14
+([`../trusted/patches/14-capabilities.patch`](../trusted/patches/14-capabilities.patch), hunk C1:
+the closure `|| ExtensionCapabilities::new()` in place of the function item, hunk C2: `to_owned` in
+place of `to_string`; decision JD1), the other 45 targets about the **unmodified** source. Signed
+off by the spec owner on 2026-12-01 (decision JS1). No new definition: the maps use the existing
+`KeysSorted`, `propertyLookup`, `propertyNames` of `Defs.ElicitationSchema` and `UsizeFits` of
+`Defs.Skill`. **Typestate**: the const flags of the builder state are explicit `Bool` arguments;
+every statement holds for every value of the flags it does not fix, and none uses the typestate as
+an invariant (the builder fields are `pub`). **Premises**: **sorted map** — in J07 and J08, if
+`extensions` is `Some(m)`, then `m` is sorted with distinct keys and each key has at most
+`usize::MAX` bytes (every Rust map; the conditions of the `contains_key` model, decision JD2); no
+other target has a premise. Not covered: the skills functions `ServerCapabilities::{skills,
+supports_skills, supports_directory_read}` and `ServerCapabilitiesBuilder::{enable_skills,
+enable_skills_with_directory_read}` (not targets, decision JD3),
+`enable_elicitation_schema_validation` (feature `elicitation`, not translated), the serde and
+derived impls, upstream's `mod test`, and the drop of a replaced JSON object in J12–J19, J30,
+J34–J37, J40, J41, J44, J46, J47 (stated exception, decision JD2). Bugs H43–H45 (low severity,
+decision JS2) are marked in their rows; R2 and R5 are recorded behaviours, not bugs
+([`../docs/FINDINGS.md`](../docs/FINDINGS.md#recorded-behaviours-not-bugs)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| J01 | `FormElicitationCapability::new` | Exactly `{ schema_validation: None }` (the derived `Default`). | none | [`Theorems.capabilities.FormElicitationCapability.new`](Specs/Model/Capabilities.lean) |
+| J02 | `FormElicitationCapability::with_schema_validation` | Exactly `{ schema_validation: Some(enabled) }`, whatever it was before (`Some(false)` for `false`, not `None`). | none | [`…FormElicitationCapability.with_schema_validation`](Specs/Model/Capabilities.lean) |
+| J03 | `UrlElicitationCapability::new` | The unit value of the field-less struct. | none | [`…UrlElicitationCapability.new`](Specs/Model/Capabilities.lean) |
+| J04 | `ElicitationCapability::new` | Exactly `{ form: None, url: None }`: neither mode declared. | none | [`…ElicitationCapability.new`](Specs/Model/Capabilities.lean) |
+| J05 | `ElicitationCapability::with_form` | `form` set to `Some(form)`, replacing an existing form; `url` unchanged. | none | [`…ElicitationCapability.with_form`](Specs/Model/Capabilities.lean) |
+| J06 | `ElicitationCapability::with_url` | `url` set to `Some(url)`, replacing an existing one; `form` unchanged. | none | [`…ElicitationCapability.with_url`](Specs/Model/Capabilities.lean) |
+| J07 | `ClientCapabilities::supports_tasks` | `true` exactly when `extensions` is `Some(m)` and `m` has the key `"io.modelcontextprotocol/tasks"`, whatever its settings; `experimental` is not read, an empty map gives `false`, the comparison is byte-exact (R5). | sorted map | [`…ClientCapabilities.supports_tasks`](Specs/Model/Capabilities.lean) |
+| J08 | `ServerCapabilities::supports_tasks` | As J07 (the same body) (R5). | sorted map | [`…ServerCapabilities.supports_tasks`](Specs/Model/Capabilities.lean) |
+| J09 | `ServerCapabilities::builder` | The builder in the all-`false` state with every field `None`. | none | [`…ServerCapabilities.builder`](Specs/Model/Capabilities.lean) |
+| J11 | `From<ServerCapabilitiesBuilder<S>> for ServerCapabilities` | The seven fields of the builder moved unchanged (`builder.build()`), for every state `S` (the state is not checked, H43). | none | [`…ServerCapabilities.Insts.CoreConvertFromServerCapabilitiesBuilder.from`](Specs/Model/Capabilities.lean) |
+| J12 | `ServerCapabilitiesBuilder::enable_experimental` | `experimental` set to `Some` of the default, the empty map, replacing an existing value (R2); the other six fields unchanged, the flag `EXPERIMENTAL` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateFalseEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_experimental`](Specs/Model/Capabilities.lean) |
+| J13 | `ServerCapabilitiesBuilder::enable_experimental_with` | `experimental` set to `Some(v)`, replacing an existing value (R2); the other six fields unchanged, the flag `EXPERIMENTAL` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateFalseEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_experimental_with`](Specs/Model/Capabilities.lean) |
+| J14 | `ServerCapabilitiesBuilder::enable_extensions` | `extensions` set to `Some` of the default, the empty map, replacing an existing value (R2), including one holding the tasks key set by J30 (R4, H45); the other six fields unchanged, the flag `EXTENSIONS` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALFalseLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_extensions`](Specs/Model/Capabilities.lean) |
+| J15 | `ServerCapabilitiesBuilder::enable_extensions_with` | `extensions` set to `Some(v)`, replacing an existing value (R2), including one holding the tasks key set by J30 (R4, H45); the other six fields unchanged, the flag `EXTENSIONS` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALFalseLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_extensions_with`](Specs/Model/Capabilities.lean) |
+| J16 | `ServerCapabilitiesBuilder::enable_logging` | `logging` set to `Some` of the default, the empty object, replacing an existing value (R2); deprecated, still functional; the other six fields unchanged, the flag `LOGGING` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_logging`](Specs/Model/Capabilities.lean) |
+| J17 | `ServerCapabilitiesBuilder::enable_logging_with` | `logging` set to `Some(v)`, replacing an existing value (R2); deprecated, still functional; the other six fields unchanged, the flag `LOGGING` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_logging_with`](Specs/Model/Capabilities.lean) |
+| J18 | `ServerCapabilitiesBuilder::enable_completions` | `completions` set to `Some` of the default, the empty object, replacing an existing value (R2); the other six fields unchanged, the flag `COMPLETIONS` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGFalsePROMPTSRESOURCESTOOLS.enable_completions`](Specs/Model/Capabilities.lean) |
+| J19 | `ServerCapabilitiesBuilder::enable_completions_with` | `completions` set to `Some(v)`, replacing an existing value (R2); the other six fields unchanged, the flag `COMPLETIONS` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGFalsePROMPTSRESOURCESTOOLS.enable_completions_with`](Specs/Model/Capabilities.lean) |
+| J20 | `ServerCapabilitiesBuilder::enable_prompts` | `prompts` set to `Some` of the default, `{ list_changed: None }`, replacing an existing value (R2); the other six fields unchanged, the flag `PROMPTS` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSFalseRESOURCESTOOLS.enable_prompts`](Specs/Model/Capabilities.lean) |
+| J21 | `ServerCapabilitiesBuilder::enable_prompts_with` | `prompts` set to `Some(v)`, replacing an existing value (R2); the other six fields unchanged, the flag `PROMPTS` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSFalseRESOURCESTOOLS.enable_prompts_with`](Specs/Model/Capabilities.lean) |
+| J22 | `ServerCapabilitiesBuilder::enable_resources` | `resources` set to `Some` of the default, `{ subscribe: None, list_changed: None }`, replacing an existing value (R2); the other six fields unchanged, the flag `RESOURCES` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSFalseTOOLS.enable_resources`](Specs/Model/Capabilities.lean) |
+| J23 | `ServerCapabilitiesBuilder::enable_resources_with` | `resources` set to `Some(v)`, replacing an existing value (R2); the other six fields unchanged, the flag `RESOURCES` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSFalseTOOLS.enable_resources_with`](Specs/Model/Capabilities.lean) |
+| J24 | `ServerCapabilitiesBuilder::enable_tools` | `tools` set to `Some` of the default, `{ list_changed: None }`, replacing an existing value (R2); the other six fields unchanged, the flag `TOOLS` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESFalse.enable_tools`](Specs/Model/Capabilities.lean) |
+| J25 | `ServerCapabilitiesBuilder::enable_tools_with` | `tools` set to `Some(v)`, replacing an existing value (R2); the other six fields unchanged, the flag `TOOLS` set. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESFalse.enable_tools_with`](Specs/Model/Capabilities.lean) |
+| J26 | `ServerCapabilitiesBuilder::enable_tool_list_changed` | On `tools = Some(c)`: `tools` becomes `Some({ list_changed: Some(true) })`. On `tools = None`: nothing changes, no error, although the flag `TOOLS` is set (H43). The other fields unchanged. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPRTrue.enable_tool_list_changed`](Specs/Model/Capabilities.lean) |
+| J27 | `ServerCapabilitiesBuilder::enable_prompts_list_changed` | As J26 on `prompts` (H43). | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCTrueRT.enable_prompts_list_changed`](Specs/Model/Capabilities.lean) |
+| J28 | `ServerCapabilitiesBuilder::enable_resources_list_changed` | On `resources = Some(c)`: `list_changed` set to `Some(true)` in `c`, `subscribe` kept. On `None`: nothing changes (H43). The other fields unchanged. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPTrueT.enable_resources_list_changed`](Specs/Model/Capabilities.lean) |
+| J29 | `ServerCapabilitiesBuilder::enable_resources_subscribe` | On `resources = Some(c)`: `subscribe` set to `Some(true)` in `c`, `list_changed` kept. On `None`: nothing changes (H43). The other fields unchanged. | none | [`…ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPTrueT.enable_resources_subscribe`](Specs/Model/Capabilities.lean) |
+| J30 | `ServerCapabilitiesBuilder::enable_tasks` | `extensions` becomes `Some(m)`, `m` the previous map (the empty map if there was none) with the key `"io.modelcontextprotocol/tasks"` set to `{}`, replacing settings already there (H44); every other lookup that of the previous map, and `m` sorted if the previous map was; every other field and the state `S` unchanged (the `EXTENSIONS` flag is not set, H45). For every state; no step fails. `patch-14`. | none | [`…ServerCapabilitiesBuilder.enable_tasks`](Specs/Model/Capabilities.lean) |
+| J31 | `ClientCapabilities::builder` | The builder in the all-`false` state with every field `None`. | none | [`…ClientCapabilities.builder`](Specs/Model/Capabilities.lean) |
+| J33 | `From<ClientCapabilitiesBuilder<S>> for ClientCapabilities` | The five fields of the builder moved unchanged (`builder.build()`), for every state `S` (H43). | none | [`…ClientCapabilities.Insts.CoreConvertFromClientCapabilitiesBuilder.from`](Specs/Model/Capabilities.lean) |
+| J34 | `ClientCapabilitiesBuilder::enable_experimental` | `experimental` set to `Some` of the default, the empty map, replacing an existing value (R2); the other four fields unchanged, the flag `EXPERIMENTAL` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateFalseEXTENSIONSROOTSSAMPLINGELICITATION.enable_experimental`](Specs/Model/Capabilities.lean) |
+| J35 | `ClientCapabilitiesBuilder::enable_experimental_with` | `experimental` set to `Some(v)`, replacing an existing value (R2); the other four fields unchanged, the flag `EXPERIMENTAL` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateFalseEXTENSIONSROOTSSAMPLINGELICITATION.enable_experimental_with`](Specs/Model/Capabilities.lean) |
+| J36 | `ClientCapabilitiesBuilder::enable_extensions` | `extensions` set to `Some` of the default, the empty map, replacing an existing value (R2), including one holding the tasks key set by J44 (R4, H45); the other four fields unchanged, the flag `EXTENSIONS` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALFalseROOTSSAMPLINGELICITATION.enable_extensions`](Specs/Model/Capabilities.lean) |
+| J37 | `ClientCapabilitiesBuilder::enable_extensions_with` | `extensions` set to `Some(v)`, replacing an existing value (R2), including one holding the tasks key set by J44 (R4, H45); the other four fields unchanged, the flag `EXTENSIONS` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALFalseROOTSSAMPLINGELICITATION.enable_extensions_with`](Specs/Model/Capabilities.lean) |
+| J38 | `ClientCapabilitiesBuilder::enable_roots` | `roots` set to `Some` of the default, `{ list_changed: None }`, replacing an existing value (R2); deprecated, still functional; the other four fields unchanged, the flag `ROOTS` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseSAMPLINGELICITATION.enable_roots`](Specs/Model/Capabilities.lean) |
+| J39 | `ClientCapabilitiesBuilder::enable_roots_with` | `roots` set to `Some(v)`, replacing an existing value (R2); deprecated, still functional; the other four fields unchanged, the flag `ROOTS` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseSAMPLINGELICITATION.enable_roots_with`](Specs/Model/Capabilities.lean) |
+| J40 | `ClientCapabilitiesBuilder::enable_sampling` | `sampling` set to `Some` of the default, `{ tools: None, context: None }`, replacing an existing value (R2); deprecated, still functional; the other four fields unchanged, the flag `SAMPLING` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSFalseELICITATION.enable_sampling`](Specs/Model/Capabilities.lean) |
+| J41 | `ClientCapabilitiesBuilder::enable_sampling_with` | `sampling` set to `Some(v)`, replacing an existing value (R2); deprecated, still functional; the other four fields unchanged, the flag `SAMPLING` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSFalseELICITATION.enable_sampling_with`](Specs/Model/Capabilities.lean) |
+| J42 | `ClientCapabilitiesBuilder::enable_elicitation` | `elicitation` set to `Some` of the default, `{ form: None, url: None }`, replacing an existing value (R2); the other four fields unchanged, the flag `ELICITATION` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSSAMPLINGFalse.enable_elicitation`](Specs/Model/Capabilities.lean) |
+| J43 | `ClientCapabilitiesBuilder::enable_elicitation_with` | `elicitation` set to `Some(v)`, replacing an existing value (R2); the other four fields unchanged, the flag `ELICITATION` set. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSSAMPLINGFalse.enable_elicitation_with`](Specs/Model/Capabilities.lean) |
+| J44 | `ClientCapabilitiesBuilder::enable_tasks` | As J30 (the same body): the tasks key set to `{}` in `extensions` (H44), the `EXTENSIONS` flag not set (H45). `patch-14`. | none | [`…ClientCapabilitiesBuilder.enable_tasks`](Specs/Model/Capabilities.lean) |
+| J45 | `ClientCapabilitiesBuilder::enable_roots_list_changed` | On `roots = Some(c)`: `roots` becomes `Some({ list_changed: Some(true) })`. On `None`: nothing changes (H43). The other fields unchanged. Deprecated. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTTrueSEL.enable_roots_list_changed`](Specs/Model/Capabilities.lean) |
+| J46 | `ClientCapabilitiesBuilder::enable_sampling_tools` | On `sampling = Some(c)`: `tools` set to `Some({})` in `c` (replacing an existing object), `context` kept. On `None`: nothing changes (H43). The other fields unchanged. Deprecated. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_tools`](Specs/Model/Capabilities.lean) |
+| J47 | `ClientCapabilitiesBuilder::enable_sampling_context` | On `sampling = Some(c)`: `context` set to `Some({})` in `c` (replacing an existing object), `tools` kept. On `None`: nothing changes (H43). The other fields unchanged. Deprecated. | none | [`…ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_context`](Specs/Model/Capabilities.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -991,6 +1070,32 @@ Called by: V11 `InputRequiredResult::new` by V12 `from_input_requests` (line 305
 | V12 = V11 | `from_input_requests(m)` and `new(Some(m), None)` | The same computation for every argument (definitional). | none | [`…InputRequiredResult.from_input_requests_eq_new`](../proofs/Proofs/Internal/Model/Mrtr.lean) |
 | V13 = V11 ∘ `into` | `from_request_state(s)` and `new(None, Some(s.into()))` | The same computation for every `Into` instance and argument, failures and a diverging conversion included (definitional). | none | [`…InputRequiredResult.from_request_state_eq_new`](../proofs/Proofs/Internal/Model/Mrtr.lean) |
 
+*Capability builders* —
+[`Internal/Model/Capabilities.lean`](../proofs/Proofs/Internal/Model/Capabilities.lean)
+(`capabilities.rs`). Called by: J10 `ServerCapabilitiesBuilder::build` by J11
+`From<ServerCapabilitiesBuilder<S>> for ServerCapabilities` and J32
+`ClientCapabilitiesBuilder::build` by J33 (`builder!` line 304). With the 12 compositions, which all
+mention J10 or J32: 14 theorems. J10, J32 are `ORIGINAL`; the compositions through J30, J44 are
+about the copy with translation patch 14. Keys as in "Capability builders, top-level public API"
+above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| J10 | `ServerCapabilitiesBuilder::build` | The seven fields moved unchanged into `ServerCapabilities`, for every state `S`: the state is not checked (H43). | none | [`Theorems.capabilities.ServerCapabilitiesBuilder.build`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J32 | `ClientCapabilitiesBuilder::build` | The five fields moved unchanged into `ClientCapabilities`, for every state `S` (H43). | none | [`…ClientCapabilitiesBuilder.build`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J11 = J10 | `ServerCapabilities::from(b)` and `b.build()` | The same computation, for every state `S`. | none | [`…ServerCapabilities.from_eq_build`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J33 = J32 | `ClientCapabilities::from(b)` and `b.build()` | The same computation, for every state `S`. | none | [`…ClientCapabilities.from_eq_build`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J10 ∘ J09 | `ServerCapabilities::builder().build()` | `ok` of the capabilities with every field `None`. | none | [`…ServerCapabilities.builder_build`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J32 ∘ J31 | `ClientCapabilities::builder().build()` | `ok` of the capabilities with every field `None`. | none | [`…ClientCapabilities.builder_build`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| doc example | server doc example (lines 212–218): `builder().enable_experimental().enable_prompts().enable_resources().enable_tools().enable_tool_list_changed().build()` | `ok` of the capabilities with the empty `experimental` map, `prompts` and `resources` with every flag `None`, `tools` with `list_changed: Some(true)`, the other fields `None`. | none | [`…ServerCapabilities.builder_doc_example`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| doc example | client doc example (lines 171–173): `builder().enable_experimental().build()` | `ok` of the capabilities with the empty `experimental` map, every other field `None`. | none | [`…ClientCapabilities.builder_doc_example`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J08 ∘ J10 ∘ J30 | `b.enable_tasks().build().supports_tasks()`, any server builder `b` | `ok true`, whatever the state and the other fields. | sorted map (on `b.extensions`) | [`…ServerCapabilitiesBuilder.enable_tasks_build_supports_tasks`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J07 ∘ J32 ∘ J44 | the same, any client builder `b` | `ok true`. | sorted map (on `b.extensions`) | [`…ClientCapabilitiesBuilder.enable_tasks_build_supports_tasks`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J08 ∘ J10 ∘ J30 ∘ J09 | `ServerCapabilities::builder().enable_tasks().build().supports_tasks()` | `ok true` (upstream test `test_tasks_extension_capability`). | none | [`…ServerCapabilities.builder_enable_tasks_supports_tasks`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J07 ∘ J32 ∘ J44 ∘ J31 | the same, client | `ok true`. | none | [`…ClientCapabilities.builder_enable_tasks_supports_tasks`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J08 ∘ J10 ∘ J14 ∘ J30 ∘ J09 | `ServerCapabilities::builder().enable_tasks().enable_extensions().build().supports_tasks()` | `ok false`: `enable_extensions` is still callable after `enable_tasks` and replaces the map holding the tasks key (H45). | none | [`…ServerCapabilities.builder_enable_tasks_enable_extensions_supports_tasks`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+| J07 ∘ J32 ∘ J36 ∘ J44 ∘ J31 | the same, client | `ok false` (H45). | none | [`…ClientCapabilities.builder_enable_tasks_enable_extensions_supports_tasks`](../proofs/Proofs/Internal/Model/Capabilities.lean) |
+
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
 
@@ -1179,7 +1284,7 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–13 (registry:
+> - **Translation patches** 01 and 03–14 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved,
 >   to preserve behaviour. Phase 2 and every other `ORIGINAL` target use none (checked by
 >   `scripts/check-original-linkage.sh`: passes locally, CI pending).
@@ -1247,7 +1352,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H42:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H45:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1267,7 +1372,11 @@ the statements describe the code as it is):
   in the prompt model (`prompt.rs`: `Prompt::new` and `from_raw` have identical bodies, `from_raw`
   accepts no turbofish and a `None` description needs a type annotation; `PromptArgument::new`
   leaves `required` `None`, not `Some(false)`), H40–H42 in the MRTR model (`mrtr.rs`:
-  `InputRequiredResult::new(None, None)` violates the type's documented invariant and is read on
-  the wire as `ServerResult::CustomResult`; the doc of `new` says "both" although both fields are
-  optional; `from_input_requests` with an empty map gives a value the crate's own client refuses).
-  H21 (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision XS7).
+  `InputRequiredResult::new(None, None)` violates the type's documented invariant and is read on the
+  wire as `ServerResult::CustomResult`; the doc of `new` says "both" although both fields are
+  optional; `from_input_requests` with an empty map gives a value the crate's own client refuses),
+  H43–H45 in the capability builders (`capabilities.rs`: the sub-capability setters silently do
+  nothing when the sub-capability is `None`, which the typestate does not prevent; `enable_tasks`
+  replaces existing tasks settings with `{}`; `enable_tasks` does not set the `EXTENSIONS` flag, so
+  a later `enable_extensions*` drops the tasks declaration). H21 (unchecked single bounds and
+  defaults) is a recorded behaviour, not a bug (decision XS7).
