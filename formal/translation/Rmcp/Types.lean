@@ -354,6 +354,25 @@ structure model.annotated.Annotations where
   priority : Option F32
   last_modified : Option String
 
+/-- [rmcp::model::capabilities::PromptsCapability]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 39:0-42:1
+    Visibility: public -/
+structure model.capabilities.PromptsCapability where
+  list_changed : Option Bool
+
+/-- [rmcp::model::capabilities::ResourcesCapability]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 48:0-53:1
+    Visibility: public -/
+structure model.capabilities.ResourcesCapability where
+  subscribe : Option Bool
+  list_changed : Option Bool
+
+/-- [rmcp::model::capabilities::ToolsCapability]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 59:0-62:1
+    Visibility: public -/
+structure model.capabilities.ToolsCapability where
+  list_changed : Option Bool
+
 /-- [rmcp::model::capabilities::RootsCapabilities]
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 71:0-74:1
     Visibility: public -/
@@ -397,6 +416,20 @@ structure model.capabilities.ClientCapabilities where
   roots : Option model.capabilities.RootsCapabilities
   sampling : Option model.capabilities.SamplingCapability
   elicitation : Option model.capabilities.ElicitationCapability
+
+/-- [rmcp::model::capabilities::ServerCapabilities]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 224:0-244:1
+    Visibility: public -/
+structure model.capabilities.ServerCapabilities where
+  experimental : Option (alloc.collections.btree.map.BTreeMap String
+    (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global)
+  extensions : Option (alloc.collections.btree.map.BTreeMap String
+    (serde_json.map.Map String serde_json.value.Value) alloc.alloc.Global)
+  logging : Option (serde_json.map.Map String serde_json.value.Value)
+  completions : Option (serde_json.map.Map String serde_json.value.Value)
+  prompts : Option model.capabilities.PromptsCapability
+  resources : Option model.capabilities.ResourcesCapability
+  tools : Option model.capabilities.ToolsCapability
 
 /-- [rmcp::model::meta::MetaObject]
     Source: 'crates/rmcp/src/model/meta.rs', lines 247:0-247:38
@@ -890,6 +923,213 @@ def model.meta.NotificationMetaObject := model.meta.MetaObject
 @[reducible]
 def model.meta.NotificationMetaObject.subscription_id.closure := Unit
 
+/-- [rmcp::model::ResultType]
+    Source: 'crates/rmcp/src/model.rs', lines 1032:0-1032:41
+    Visibility: public -/
+@[reducible]
+def model.ResultType := alloc.borrow.Cow Str String
+
+/-- [rmcp::model::CallToolResult]
+    Source: 'crates/rmcp/src/model.rs', lines 4141:0-4168:1
+    Visibility: public -/
+structure model.CallToolResult where
+  result_type : Option model.ResultType
+  content : alloc.vec.Vec model.content.ContentBlock
+  structured_content : Option serde_json.value.Value
+  is_error : Option Bool
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::task::TaskStatus]
+    Source: 'crates/rmcp/src/model/task.rs', lines 21:0-34:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.task.TaskStatus where
+| Working : model.task.TaskStatus
+| InputRequired : model.task.TaskStatus
+| Completed : model.task.TaskStatus
+| Failed : model.task.TaskStatus
+| Cancelled : model.task.TaskStatus
+
+/-- [rmcp::model::task::Task]
+    Source: 'crates/rmcp/src/model/task.rs', lines 48:0-70:1
+    Visibility: public -/
+structure model.task.Task where
+  task_id : String
+  status : model.task.TaskStatus
+  status_message : Option String
+  created_at : String
+  last_updated_at : String
+  ttl_ms : Option Std.U64
+  poll_interval_ms : Option Std.U64
+
+/-- [rmcp::model::task::CreateTaskResult]
+    Source: 'crates/rmcp/src/model/task.rs', lines 281:0-289:1
+    Visibility: public -/
+structure model.task.CreateTaskResult where
+  result_type : model.ResultType
+  task : model.task.Task
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::mrtr::InputRequiredResult]
+    Source: 'crates/rmcp/src/model/mrtr.rs', lines 229:0-246:1
+    Visibility: public -/
+structure model.mrtr.InputRequiredResult where
+  result_type : model.ResultType
+  input_requests : Option (alloc.collections.btree.map.BTreeMap String
+    model.mrtr.InputRequest alloc.alloc.Global)
+  request_state : Option String
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::mrtr::CallToolResponse]
+    Source: 'crates/rmcp/src/model/mrtr.rs', lines 105:0-113:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.mrtr.CallToolResponse where
+| Complete : model.CallToolResult → model.mrtr.CallToolResponse
+| InputRequired :
+  model.mrtr.InputRequiredResult →
+  model.mrtr.CallToolResponse
+| Task : model.task.CreateTaskResult → model.mrtr.CallToolResponse
+
+/-- [rmcp::model::CacheScope]
+    Source: 'crates/rmcp/src/model.rs', lines 1854:0-1860:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.CacheScope where
+| Public : model.CacheScope
+| Private : model.CacheScope
+
+/-- [rmcp::model::skill::SkillResource]
+    Source: 'crates/rmcp/src/model/skill.rs', lines 66:0-73:1
+    Visibility: public -/
+structure model.skill.SkillResource where
+  uri : String
+  digest : String
+  size : Std.U64
+
+/-- [rmcp::model::skill::SkillResources]
+    Source: 'crates/rmcp/src/model/skill.rs', lines 186:0-189:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.skill.SkillResources where
+| Files :
+  alloc.vec.Vec model.skill.SkillResource →
+  model.skill.SkillResources
+| Dynamic : model.skill.SkillResources
+
+/-- [rmcp::model::skill::SkillFrontmatter]
+    Source: 'crates/rmcp/src/model/skill.rs', lines 154:0-160:1
+    Visibility: public -/
+structure model.skill.SkillFrontmatter where
+  «name» : String
+  description : String
+  extra : serde_json.map.Map String serde_json.value.Value
+
+/-- [rmcp::model::skill::Skill]
+    Source: 'crates/rmcp/src/model/skill.rs', lines 239:0-246:1
+    Visibility: public -/
+structure model.skill.Skill where
+  uri : String
+  frontmatter : model.skill.SkillFrontmatter
+  resources : model.skill.SkillResources
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::ListSkillsResult]
+    Source: 'crates/rmcp/src/model.rs', lines 1904:8-1940:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4755:0-4757:2
+    Visibility: public -/
+structure model.ListSkillsResult where
+  result_type : Option model.ResultType
+  «meta» : Option model.meta.MetaObject
+  next_cursor : Option String
+  ttl_ms : Option Std.U64
+  cache_scope : Option model.CacheScope
+  skills : alloc.vec.Vec model.skill.Skill
+
+/-- [rmcp::model::prompt::PromptMessage]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 125:0-128:1
+    Visibility: public -/
+structure model.prompt.PromptMessage where
+  role : model.Role
+  content : model.content.ContentBlock
+
+/-- [rmcp::model::GetPromptResult]
+    Source: 'crates/rmcp/src/model.rs', lines 4541:0-4559:1
+    Visibility: public -/
+structure model.GetPromptResult where
+  result_type : Option model.ResultType
+  description : Option String
+  messages : alloc.vec.Vec model.prompt.PromptMessage
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::tool::ToolAnnotations]
+    Source: 'crates/rmcp/src/model/tool.rs', lines 54:0-92:1
+    Visibility: public -/
+structure model.tool.ToolAnnotations where
+  title : Option String
+  read_only_hint : Option Bool
+  destructive_hint : Option Bool
+  idempotent_hint : Option Bool
+  open_world_hint : Option Bool
+
+/-- [rmcp::model::tool::Tool]
+    Source: 'crates/rmcp/src/model/tool.rs', lines 17:0-40:1
+    Visibility: public -/
+structure model.tool.Tool where
+  «name» : alloc.borrow.Cow Str String
+  title : Option String
+  description : Option (alloc.borrow.Cow Str String)
+  input_schema : alloc.rcs.arc.Arc (serde_json.map.Map String
+    serde_json.value.Value)
+  output_schema : Option (alloc.rcs.arc.Arc (serde_json.map.Map String
+    serde_json.value.Value))
+  annotations : Option model.tool.ToolAnnotations
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::ListToolsResult]
+    Source: 'crates/rmcp/src/model.rs', lines 1904:8-1940:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4400:0-4404:1
+    Visibility: public -/
+structure model.ListToolsResult where
+  result_type : Option model.ResultType
+  «meta» : Option model.meta.MetaObject
+  next_cursor : Option String
+  ttl_ms : Option Std.U64
+  cache_scope : Option model.CacheScope
+  tools : alloc.vec.Vec model.tool.Tool
+
+/-- [rmcp::model::ElicitationAction]
+    Source: 'crates/rmcp/src/model.rs', lines 3914:0-3921:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.ElicitationAction where
+| Accept : model.ElicitationAction
+| Decline : model.ElicitationAction
+| Cancel : model.ElicitationAction
+
+/-- [rmcp::model::ElicitResult]
+    Source: 'crates/rmcp/src/model.rs', lines 4079:0-4092:1
+    Visibility: public -/
+structure model.ElicitResult where
+  action : model.ElicitationAction
+  content : Option serde_json.value.Value
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::CompletionInfo]
+    Source: 'crates/rmcp/src/model.rs', lines 3592:0-3598:1
+    Visibility: public -/
+structure model.CompletionInfo where
+  values : alloc.vec.Vec String
+  total : Option Std.U32
+  has_more : Option Bool
+
+/-- [rmcp::model::CompleteResult]
+    Source: 'crates/rmcp/src/model.rs', lines 3671:0-3687:1
+    Visibility: public -/
+structure model.CompleteResult where
+  result_type : Option model.ResultType
+  completion : model.CompletionInfo
+  «meta» : Option model.meta.MetaObject
+
 /-- [rmcp::model::prompt::PromptArgument]
     Source: 'crates/rmcp/src/model/prompt.rs', lines 83:0-91:1
     Visibility: public -/
@@ -910,6 +1150,209 @@ structure model.prompt.Prompt where
   icons : Option (alloc.vec.Vec model.Icon)
   «meta» : Option model.meta.MetaObject
 
+/-- [rmcp::model::ListPromptsResult]
+    Source: 'crates/rmcp/src/model.rs', lines 1904:8-1940:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2645:0-2647:2
+    Visibility: public -/
+structure model.ListPromptsResult where
+  result_type : Option model.ResultType
+  «meta» : Option model.meta.MetaObject
+  next_cursor : Option String
+  ttl_ms : Option Std.U64
+  cache_scope : Option model.CacheScope
+  prompts : alloc.vec.Vec model.prompt.Prompt
+
+/-- [rmcp::model::SubscriptionsListenResultMeta]
+    Source: 'crates/rmcp/src/model.rs', lines 2481:0-2481:53
+    Visibility: public -/
+@[reducible]
+def model.SubscriptionsListenResultMeta := model.meta.MetaObject
+
+/-- [rmcp::model::SubscriptionsListenResult]
+    Source: 'crates/rmcp/src/model.rs', lines 2577:0-2581:1
+    Visibility: public -/
+structure model.SubscriptionsListenResult where
+  result_type : model.ResultType
+  «meta» : model.SubscriptionsListenResultMeta
+
+/-- [rmcp::model::ReadResourceResult]
+    Source: 'crates/rmcp/src/model.rs', lines 2062:0-2097:1
+    Visibility: public -/
+structure model.ReadResourceResult where
+  result_type : Option model.ResultType
+  ttl_ms : Option Std.U64
+  cache_scope : Option model.CacheScope
+  contents : alloc.vec.Vec model.resource.ResourceContents
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::resource::ResourceTemplate]
+    Source: 'crates/rmcp/src/model/resource.rs', lines 96:0-119:1
+    Visibility: public -/
+structure model.resource.ResourceTemplate where
+  uri_template : String
+  «name» : String
+  title : Option String
+  description : Option String
+  mime_type : Option String
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::ListResourceTemplatesResult]
+    Source: 'crates/rmcp/src/model.rs', lines 1904:8-1940:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1993:0-1995:2
+    Visibility: public -/
+structure model.ListResourceTemplatesResult where
+  result_type : Option model.ResultType
+  «meta» : Option model.meta.MetaObject
+  next_cursor : Option String
+  ttl_ms : Option Std.U64
+  cache_scope : Option model.CacheScope
+  resource_templates : alloc.vec.Vec model.resource.ResourceTemplate
+
+/-- [rmcp::model::ListResourcesResult]
+    Source: 'crates/rmcp/src/model.rs', lines 1904:8-1940:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1984:0-1986:2
+    Visibility: public -/
+structure model.ListResourcesResult where
+  result_type : Option model.ResultType
+  «meta» : Option model.meta.MetaObject
+  next_cursor : Option String
+  ttl_ms : Option Std.U64
+  cache_scope : Option model.CacheScope
+  resources : alloc.vec.Vec model.resource.Resource
+
+/-- [rmcp::model::DiscoverResult]
+    Source: 'crates/rmcp/src/model.rs', lines 1478:0-1495:1
+    Visibility: public -/
+structure model.DiscoverResult where
+  result_type : model.ResultType
+  supported_versions : alloc.vec.Vec model.ProtocolVersion
+  capabilities : model.capabilities.ServerCapabilities
+  instructions : Option String
+  ttl_ms : Std.U64
+  cache_scope : model.CacheScope
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::InitializeResult]
+    Source: 'crates/rmcp/src/model.rs', lines 1284:0-1296:1
+    Visibility: public -/
+structure model.InitializeResult where
+  protocol_version : model.ProtocolVersion
+  capabilities : model.capabilities.ServerCapabilities
+  server_info : model.Implementation
+  instructions : Option String
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::CustomResult]
+    Source: 'crates/rmcp/src/model.rs', lines 1100:0-1100:35
+    Visibility: public -/
+@[reducible]
+def model.CustomResult := serde_json.value.Value
+
+/-- [rmcp::model::EmptyObject]
+    Source: 'crates/rmcp/src/model.rs', lines 78:0-78:25
+    Visibility: public -/
+@[reducible]
+def model.EmptyObject := Unit
+
+/-- [rmcp::model::task::TaskAckResult]
+    Source: 'crates/rmcp/src/model/task.rs', lines 380:0-385:1
+    Visibility: public -/
+structure model.task.TaskAckResult where
+  result_type : model.ResultType
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::task::TaskPayload]
+    Source: 'crates/rmcp/src/model/task.rs', lines 118:0-141:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.task.TaskPayload where
+| Working : model.task.TaskPayload
+| InputRequired :
+  alloc.collections.btree.map.BTreeMap String model.mrtr.InputRequest
+    alloc.alloc.Global →
+  model.task.TaskPayload
+| Completed :
+  serde_json.map.Map String serde_json.value.Value →
+  model.task.TaskPayload
+| Failed :
+  serde_json.map.Map String serde_json.value.Value →
+  model.task.TaskPayload
+| Cancelled : model.task.TaskPayload
+
+/-- [rmcp::model::task::DetailedTask]
+    Source: 'crates/rmcp/src/model/task.rs', lines 165:0-170:1
+    Visibility: public -/
+structure model.task.DetailedTask where
+  task : model.task.Task
+  payload : model.task.TaskPayload
+
+/-- [rmcp::model::task::GetTaskResult]
+    Source: 'crates/rmcp/src/model/task.rs', lines 349:0-359:1
+    Visibility: public -/
+structure model.task.GetTaskResult where
+  result_type : model.ResultType
+  «meta» : Option model.meta.MetaObject
+  task : model.task.DetailedTask
+
+/-- [rmcp::model::skill::GetSkillResult]
+    Source: 'crates/rmcp/src/model/skill.rs', lines 528:0-549:1
+    Visibility: public -/
+structure model.skill.GetSkillResult where
+  result_type : Option model.ResultType
+  ttl_ms : Option Std.U64
+  cache_scope : Option model.CacheScope
+  skill : model.skill.Skill
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::ServerResult]
+    Source: 'crates/rmcp/src/model.rs', lines 4882:8-4884:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5010:0-5036:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.ServerResult where
+| DiscoverResult : model.DiscoverResult → model.ServerResult
+| InitializeResult : model.InitializeResult → model.ServerResult
+| CompleteResult : model.CompleteResult → model.ServerResult
+| GetPromptResult : model.GetPromptResult → model.ServerResult
+| ListPromptsResult : model.ListPromptsResult → model.ServerResult
+| ListResourcesResult : model.ListResourcesResult → model.ServerResult
+| ListResourceTemplatesResult :
+  model.ListResourceTemplatesResult →
+  model.ServerResult
+| ReadResourceResult : model.ReadResourceResult → model.ServerResult
+| SubscriptionsListenResult :
+  model.SubscriptionsListenResult →
+  model.ServerResult
+| ListToolsResult : model.ListToolsResult → model.ServerResult
+| ListSkillsResult : model.ListSkillsResult → model.ServerResult
+| GetSkillResult : model.skill.GetSkillResult → model.ServerResult
+| ElicitResult : model.ElicitResult → model.ServerResult
+| CreateTaskResult : model.task.CreateTaskResult → model.ServerResult
+| GetTaskResult : model.task.GetTaskResult → model.ServerResult
+| CallToolResult : model.CallToolResult → model.ServerResult
+| InputRequiredResult : model.mrtr.InputRequiredResult → model.ServerResult
+| TaskAckResult : model.task.TaskAckResult → model.ServerResult
+| EmptyResult : model.EmptyObject → model.ServerResult
+| CustomResult : model.CustomResult → model.ServerResult
+
+/-- [rmcp::model::mrtr::GetPromptResponse]
+    Source: 'crates/rmcp/src/model/mrtr.rs', lines 146:0-151:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.mrtr.GetPromptResponse where
+| Complete : model.GetPromptResult → model.mrtr.GetPromptResponse
+| InputRequired :
+  model.mrtr.InputRequiredResult →
+  model.mrtr.GetPromptResponse
+
+/-- [rmcp::model::mrtr::ReadResourceResponse]
+    Source: 'crates/rmcp/src/model/mrtr.rs', lines 177:0-182:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.mrtr.ReadResourceResponse where
+| Complete : model.ReadResourceResult → model.mrtr.ReadResourceResponse
+| InputRequired :
+  model.mrtr.InputRequiredResult →
+  model.mrtr.ReadResourceResponse
+
 /-- [rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new::{closure}]
     Source: 'crates/rmcp/src/model/prompt.rs', lines 41:41-41:53 -/
 @[reducible]
@@ -919,13 +1362,6 @@ def model.prompt.Prompt.new.closure (N : Type _) (D : Type _) := Unit
     Source: 'crates/rmcp/src/model/prompt.rs', lines 56:41-56:53 -/
 @[reducible]
 def model.prompt.Prompt.from_raw.closure (T0 : Type _) (T1 : Type _) := Unit
-
-/-- [rmcp::model::prompt::PromptMessage]
-    Source: 'crates/rmcp/src/model/prompt.rs', lines 125:0-128:1
-    Visibility: public -/
-structure model.prompt.PromptMessage where
-  role : model.Role
-  content : model.content.ContentBlock
 
 /-- [rmcp::model::request_state::RequestStateError]
     Source: 'crates/rmcp/src/model/request_state.rs', lines 94:0-138:1
@@ -1042,32 +1478,11 @@ structure model.request_state_wire.Rs1Parts where
   body : Slice Std.U8
   tag : Slice Std.U8
 
-/-- [rmcp::model::resource::ResourceTemplate]
-    Source: 'crates/rmcp/src/model/resource.rs', lines 96:0-119:1
-    Visibility: public -/
-structure model.resource.ResourceTemplate where
-  uri_template : String
-  «name» : String
-  title : Option String
-  description : Option String
-  mime_type : Option String
-  icons : Option (alloc.vec.Vec model.Icon)
-  «meta» : Option model.meta.MetaObject
-  annotations : Option model.annotated.Annotations
-
 /-- [rmcp::model::skill::SkillsCapability]
     Source: 'crates/rmcp/src/model/skill.rs', lines 38:0-42:1
     Visibility: public -/
 structure model.skill.SkillsCapability where
   directory_read : Bool
-
-/-- [rmcp::model::skill::SkillResource]
-    Source: 'crates/rmcp/src/model/skill.rs', lines 66:0-73:1
-    Visibility: public -/
-structure model.skill.SkillResource where
-  uri : String
-  digest : String
-  size : Std.U64
 
 /-- [rmcp::model::skill::SkillIntegrityError]
     Source: 'crates/rmcp/src/model/skill.rs', lines 135:0-148:1
@@ -1076,33 +1491,6 @@ structure model.skill.SkillResource where
 inductive model.skill.SkillIntegrityError where
 | Size : String → Std.U64 → Std.U64 → model.skill.SkillIntegrityError
 | Digest : String → String → String → model.skill.SkillIntegrityError
-
-/-- [rmcp::model::skill::SkillFrontmatter]
-    Source: 'crates/rmcp/src/model/skill.rs', lines 154:0-160:1
-    Visibility: public -/
-structure model.skill.SkillFrontmatter where
-  «name» : String
-  description : String
-  extra : serde_json.map.Map String serde_json.value.Value
-
-/-- [rmcp::model::skill::SkillResources]
-    Source: 'crates/rmcp/src/model/skill.rs', lines 186:0-189:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.skill.SkillResources where
-| Files :
-  alloc.vec.Vec model.skill.SkillResource →
-  model.skill.SkillResources
-| Dynamic : model.skill.SkillResources
-
-/-- [rmcp::model::skill::Skill]
-    Source: 'crates/rmcp/src/model/skill.rs', lines 239:0-246:1
-    Visibility: public -/
-structure model.skill.Skill where
-  uri : String
-  frontmatter : model.skill.SkillFrontmatter
-  resources : model.skill.SkillResources
-  «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::skill::SkillValidationError]
     Source: 'crates/rmcp/src/model/skill.rs', lines 502:0-521:1
@@ -1127,78 +1515,6 @@ def model.skill.is_sha256_digest.closure.closure := Unit
     Source: 'crates/rmcp/src/model/skill.rs', lines 482:54-484:5 -/
 @[reducible]
 def model.skill.is_sha256_digest.closure := Unit
-
-/-- [rmcp::model::CacheScope]
-    Source: 'crates/rmcp/src/model.rs', lines 1854:0-1860:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.CacheScope where
-| Public : model.CacheScope
-| Private : model.CacheScope
-
-/-- [rmcp::model::ResultType]
-    Source: 'crates/rmcp/src/model.rs', lines 1032:0-1032:41
-    Visibility: public -/
-@[reducible]
-def model.ResultType := alloc.borrow.Cow Str String
-
-/-- [rmcp::model::skill::GetSkillResult]
-    Source: 'crates/rmcp/src/model/skill.rs', lines 528:0-549:1
-    Visibility: public -/
-structure model.skill.GetSkillResult where
-  result_type : Option model.ResultType
-  ttl_ms : Option Std.U64
-  cache_scope : Option model.CacheScope
-  skill : model.skill.Skill
-  «meta» : Option model.meta.MetaObject
-
-/-- [rmcp::model::task::TaskStatus]
-    Source: 'crates/rmcp/src/model/task.rs', lines 21:0-34:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.task.TaskStatus where
-| Working : model.task.TaskStatus
-| InputRequired : model.task.TaskStatus
-| Completed : model.task.TaskStatus
-| Failed : model.task.TaskStatus
-| Cancelled : model.task.TaskStatus
-
-/-- [rmcp::model::task::Task]
-    Source: 'crates/rmcp/src/model/task.rs', lines 48:0-70:1
-    Visibility: public -/
-structure model.task.Task where
-  task_id : String
-  status : model.task.TaskStatus
-  status_message : Option String
-  created_at : String
-  last_updated_at : String
-  ttl_ms : Option Std.U64
-  poll_interval_ms : Option Std.U64
-
-/-- [rmcp::model::task::TaskPayload]
-    Source: 'crates/rmcp/src/model/task.rs', lines 118:0-141:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.task.TaskPayload where
-| Working : model.task.TaskPayload
-| InputRequired :
-  alloc.collections.btree.map.BTreeMap String model.mrtr.InputRequest
-    alloc.alloc.Global →
-  model.task.TaskPayload
-| Completed :
-  serde_json.map.Map String serde_json.value.Value →
-  model.task.TaskPayload
-| Failed :
-  serde_json.map.Map String serde_json.value.Value →
-  model.task.TaskPayload
-| Cancelled : model.task.TaskPayload
-
-/-- [rmcp::model::task::DetailedTask]
-    Source: 'crates/rmcp/src/model/task.rs', lines 165:0-170:1
-    Visibility: public -/
-structure model.task.DetailedTask where
-  task : model.task.Task
-  payload : model.task.TaskPayload
 
 /-- [rmcp::model::task::DetailedTaskWire]
     Source: 'crates/rmcp/src/model/task.rs', lines 189:0-198:1 -/
@@ -1226,54 +1542,6 @@ Unit
 @[reducible]
 def model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure :=
 Unit
-
-/-- [rmcp::model::task::CreateTaskResult]
-    Source: 'crates/rmcp/src/model/task.rs', lines 281:0-289:1
-    Visibility: public -/
-structure model.task.CreateTaskResult where
-  result_type : model.ResultType
-  task : model.task.Task
-  «meta» : Option model.meta.MetaObject
-
-/-- [rmcp::model::task::GetTaskResult]
-    Source: 'crates/rmcp/src/model/task.rs', lines 349:0-359:1
-    Visibility: public -/
-structure model.task.GetTaskResult where
-  result_type : model.ResultType
-  «meta» : Option model.meta.MetaObject
-  task : model.task.DetailedTask
-
-/-- [rmcp::model::task::TaskAckResult]
-    Source: 'crates/rmcp/src/model/task.rs', lines 380:0-385:1
-    Visibility: public -/
-structure model.task.TaskAckResult where
-  result_type : model.ResultType
-  «meta» : Option model.meta.MetaObject
-
-/-- [rmcp::model::tool::ToolAnnotations]
-    Source: 'crates/rmcp/src/model/tool.rs', lines 54:0-92:1
-    Visibility: public -/
-structure model.tool.ToolAnnotations where
-  title : Option String
-  read_only_hint : Option Bool
-  destructive_hint : Option Bool
-  idempotent_hint : Option Bool
-  open_world_hint : Option Bool
-
-/-- [rmcp::model::tool::Tool]
-    Source: 'crates/rmcp/src/model/tool.rs', lines 17:0-40:1
-    Visibility: public -/
-structure model.tool.Tool where
-  «name» : alloc.borrow.Cow Str String
-  title : Option String
-  description : Option (alloc.borrow.Cow Str String)
-  input_schema : alloc.rcs.arc.Arc (serde_json.map.Map String
-    serde_json.value.Value)
-  output_schema : Option (alloc.rcs.arc.Arc (serde_json.map.Map String
-    serde_json.value.Value))
-  annotations : Option model.tool.ToolAnnotations
-  icons : Option (alloc.vec.Vec model.Icon)
-  «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::JsonRpcVersion2_0]
     Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 144:0-144:40

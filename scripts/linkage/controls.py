@@ -39,7 +39,9 @@ Three groups, each case with its expected outcome (exit status and a message):
     with arguments and for another method; the impl glob `{impl Trait for _}::method` (IMPL_MULTI,
     decision BD2; B30 of content.rs: no Charon pattern names the impl for `()`) passes for exactly
     its listed impls and fails with a further impl of the trait, with a listed impl missing or not
-    local, and for a `for _` pattern not listed in IMPL_MULTI.
+    local, and for a `for _` pattern not listed in IMPL_MULTI; an impl pattern with a type listed in
+    IMPL_MULTI (V01-V10 of mrtr.rs: Charon's --start-from refuses trait arguments) passes for
+    exactly its listed impls and fails with a further or a missing impl.
 Exit 0 iff every case has its expected outcome."""
 import json, os, re, shutil, subprocess, sys
 
@@ -448,6 +450,39 @@ impl_case("an IMPL_MULTI impl not local", [(ICS[0], False)] + [(n, True) for n i
           "(impl pattern) matches [")
 impl_case("a `for _` pattern not in IMPL_MULTI", [(FROM, True)],
           ["{impl core::convert::From for _}::from"], "matches no translated item")
+# IMPL_MULTI with a type (V01-V10 of mrtr.rs): `{impl Trait for Type}::method` names exactly the
+# listed impls of the trait for the type, which differ only in their trait arguments.
+GP = "rmcp::model::mrtr::{impl core::convert::From<%s> for rmcp::model::mrtr::GetPromptResponse}::from"
+PGP = "{impl core::convert::From for rmcp::model::mrtr::GetPromptResponse}::from"
+GPS = [GP % a for a in ("rmcp::model::GetPromptResult", "rmcp::model::mrtr::InputRequiredResult")]
+impl_case("the IMPL_MULTI impls of one type", [(n, True) for n in GPS], [PGP], None)
+impl_case("an IMPL_MULTI impl of one type more", [(n, True) for n in GPS]
+          + [(GP % "rmcp::model::CallToolResult", True)], [PGP], "(impl pattern) matches [")
+impl_case("an IMPL_MULTI impl of one type missing", [(GPS[0], True)], [PGP],
+          "(impl pattern) matches [")
+# The ServerResult entry lists impls of two modules (V03, V07, V10 in mrtr.rs, the 20 ts_union!
+# impls in model.rs): the module prefix of an impl is ignored when it is compared with the pattern,
+# but each listed name, module included, must match exactly (review finding VT1a-3).
+SR, MR = "rmcp::model::ServerResult", "rmcp::model::mrtr::"
+SRF = "%s::{impl core::convert::From<%s> for rmcp::model::ServerResult}::from"
+PSR = "{impl core::convert::From for rmcp::model::ServerResult}::from"
+SRS = ([SRF % ("rmcp::model::mrtr", MR + t) for t in
+        ("CallToolResponse", "GetPromptResponse", "ReadResourceResponse")]
+       + [SRF % ("rmcp::model", a) for a in (
+           "rmcp::model::DiscoverResult", "rmcp::model::InitializeResult",
+           "rmcp::model::CompleteResult", "rmcp::model::GetPromptResult",
+           "rmcp::model::ListPromptsResult", "rmcp::model::ListResourcesResult",
+           "rmcp::model::ListResourceTemplatesResult", "rmcp::model::ReadResourceResult",
+           "rmcp::model::SubscriptionsListenResult", "rmcp::model::ListToolsResult",
+           "rmcp::model::ListSkillsResult", "rmcp::model::skill::GetSkillResult",
+           "rmcp::model::ElicitResult", "rmcp::model::task::CreateTaskResult",
+           "rmcp::model::task::GetTaskResult", "rmcp::model::CallToolResult",
+           MR + "InputRequiredResult", "rmcp::model::task::TaskAckResult",
+           "rmcp::model::EmptyObject", "rmcp::model::CustomResult")])
+impl_case("the IMPL_MULTI impls of one type in two modules", [(n, True) for n in SRS], [PSR], None)
+impl_case("an IMPL_MULTI impl of one type in another module",
+          [(SRS[0].replace("rmcp::model::mrtr::{", "rmcp::model::{"), True)]
+          + [(n, True) for n in SRS[1:]], [PSR], "(impl pattern) matches [")
 
 n_ok = sum(results)
 print(f"[controls] {n_ok} of {len(results)} cases have their expected outcome")
