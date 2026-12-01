@@ -382,8 +382,9 @@ before a later step of the same job.
   the selective Mathlib cache fetch (below), `lake build --wfail` into `.lake/build.log`, a step
   that fails if any module of a cache-served package was compiled, then `.lake/build` and the log
   are uploaded as one tar file. Only this job restores the `.lake/packages` cache (key prefix
-  `lean-packages-imported-`; saved only by runs on `main`, so pull requests cannot evict it);
-  `.lake/build` is never cached.
+  `lean-packages-imported-`; saved only by runs on `main`, so pull requests cannot evict it;
+  GitHub drops a cache unused for 7 days, and a manual run (`workflow_dispatch`) on `main` refills
+  it); `.lake/build` is never cached.
 - `check` (`needs: build`): a fresh runner and checkout, so the scripts come from git; `fresh` and
   `sources` again before elan; pinned elan and the named toolchain installed afresh; Mathlib cache
   and the Aeneas release archive fetched afresh (the same selective fetch, `lake build
