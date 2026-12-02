@@ -109,7 +109,10 @@
 # ClientCapabilitiesBuilder::enable_tasks; the other J targets stay, ORIGINAL; patch 14 adds no
 # opaque entry); drop the four patch-15 start points of model.rs (F07-F09 and F12
 # CompletionInfo::{new, with_all_values, with_pagination, validate}; the other F targets stay,
-# ORIGINAL) and the opaque entry rmcp::model::prim;
+# ORIGINAL) and the opaque entry rmcp::model::prim; drop the three patch-16 start points of
+# model.rs (Z03 SubscriptionFilter::intersection, Z04 SubscriptionFilter::is_subset_of and Z09
+# SubscriptionFilterBuilder::resource_subscriptions; the other Z targets stay, ORIGINAL; patch 16
+# adds no opaque entry);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -304,11 +307,18 @@ patch15 = {"rmcp::model::CompletionInfo::new", "rmcp::model::CompletionInfo::wit
            "rmcp::model::CompletionInfo::with_pagination", "rmcp::model::CompletionInfo::validate"}
 if not patch15 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-15 start points {sorted(patch15 - set(meta['start_from']))}")
+# model.rs start points of translation patch 16 (Z03, Z04 and Z09 of the subscription filter API;
+# the other Z targets are ORIGINAL).
+patch16 = {"rmcp::model::SubscriptionFilter::intersection",
+           "rmcp::model::SubscriptionFilter::is_subset_of",
+           "rmcp::model::SubscriptionFilterBuilder::resource_subscriptions"}
+if not patch16 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-16 start points {sorted(patch16 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
-         and s not in patch15]
+         and s not in patch15 and s not in patch16]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (

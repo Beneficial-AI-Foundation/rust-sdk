@@ -466,6 +466,28 @@ start_from = [
   "rmcp::model::PromptReference::new",  # F19
   "rmcp::model::PromptReference::with_title",  # F20
   "rmcp::model::ArgumentInfo::new",  # F21
+  # The subscription filter API of model.rs, section "SUBSCRIPTIONS" (Z01-Z13 in Rust source
+  # order). All ORIGINAL except Z03 (SubscriptionFilter::intersection), Z04
+  # (SubscriptionFilter::is_subset_of) and Z09 (SubscriptionFilterBuilder::resource_subscriptions),
+  # which need formal/trusted/patches/16-subscriptions.patch (decision ZD1: hunks S1 and S3 replace
+  # iterator adapter chains by loops, S2 iterates the flag pairs with iter() and writes !(a == b);
+  # Aeneas stops on Iterator::cloned and on the function item Into::into, and the generated
+  # Iterator instances of Filter, Map and array::IntoIter use fields the library lacks). Not
+  # targets: the RequestParamsMeta impl of SubscriptionsListenRequestParams (as FD3), the schemars
+  # meta-schema function (feature not translated) and the derived impls.
+  "rmcp::model::SubscriptionFilter::new",  # Z01
+  "rmcp::model::SubscriptionFilter::builder",  # Z02
+  "rmcp::model::SubscriptionFilter::intersection",  # Z03 (patch 16)
+  "rmcp::model::SubscriptionFilter::is_subset_of",  # Z04 (patch 16)
+  "rmcp::model::SubscriptionFilter::supported_by",  # Z05
+  "rmcp::model::SubscriptionFilterBuilder::tools_list_changed",  # Z06
+  "rmcp::model::SubscriptionFilterBuilder::prompts_list_changed",  # Z07
+  "rmcp::model::SubscriptionFilterBuilder::resources_list_changed",  # Z08
+  "rmcp::model::SubscriptionFilterBuilder::resource_subscriptions",  # Z09 (patch 16)
+  "rmcp::model::SubscriptionFilterBuilder::resource_subscription",  # Z10
+  "rmcp::model::SubscriptionFilterBuilder::build",  # Z11
+  "rmcp::model::SubscriptionsListenRequestParams::new",  # Z12
+  "rmcp::model::SubscriptionsListenRequestParams::with_meta",  # Z13
 ]
 hide_marker_traits = true
 exclude = [

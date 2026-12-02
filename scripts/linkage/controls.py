@@ -98,15 +98,18 @@ def text_case(name, sides, old, new, expect):
         os.makedirs(os.path.join(d, side))
         for f in FILES:
             shutil.copy(os.path.join(src, f), os.path.join(d, side, f))
-    # SIDES: the sides edited with OLD -> NEW, or a dict {side: (old, new)} of per-side edits.
+    # SIDES: the sides edited with OLD -> NEW, or a dict {side: (old, new)} of per-side edits, or
+    # {side: [(old, new), ...]} of several edits of one side, applied in order.
     edits = sides if isinstance(sides, dict) else {side: (old, new) for side in sides}
-    for side, (o, w) in edits.items():
+    for side, pairs in edits.items():
         p = os.path.join(d, side, "Funs.lean")
         s = open(p, encoding="utf-8").read()
-        if s.count(o) != 1:
-            report("A", name, False, f"the edited text occurs {s.count(o)} times in the {side} Funs.lean")
-            return
-        open(p, "w", encoding="utf-8").write(s.replace(o, w))
+        for o, w in (pairs if isinstance(pairs, list) else [pairs]):
+            if s.count(o) != 1:
+                report("A", name, False, f"the edited text occurs {s.count(o)} times in the {side} Funs.lean")
+                return
+            s = s.replace(o, w)
+        open(p, "w", encoding="utf-8").write(s)
     r = subprocess.run([sys.executable, "-I", step4, os.path.join(d, "unmod"), os.path.join(d, "comm"),
                         os.path.join(d, "w.json")], capture_output=True, text=True)
     report("A", name, *outcome(r, expect))
@@ -211,9 +214,28 @@ ILIT = '"core::cmp::PartialOrd<alloc::string::String, alloc::string::String>"]\n
 text_case("b white space changed inside a string literal", ("comm",), ILIT,
           ILIT.replace("String, alloc", "String,  alloc"),
           "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
-text_case("b committed-only instance field naming another function", ("comm",),
-          "  clone := alloc.string.String.Insts.CoreCloneClone.clone\n",
-          "  clone := alloc.string.String.Insts.CoreCmpOrd.cmp\n",
+# A committed-only std trait instance whose field function an unmodified block names. Since the
+# ORIGINAL Z05 SubscriptionFilter::supported_by (which passes the Clone instance of String to the
+# Clone of Vec) that instance is translated on both sides; the cases restore the earlier situation:
+# the unmodified side loses the instance block, and both sides pass the instance built from its
+# function instead (the Z05 block stays equal), so unmodified blocks name only the function.
+SCLONE = """/-- Trait implementation: [alloc::string::{impl core::clone::Clone for alloc::string::String}]
+    Source: '/rustc/library/alloc/src/string.rs', lines 2432:0-2432:21
+    Name pattern: [core::clone::Clone<alloc::string::String>] -/
+@[reducible, rust_trait_impl "core::clone::Clone<alloc::string::String>"]
+def alloc.string.String.Insts.CoreCloneClone : core.clone.Clone String := {
+  clone := alloc.string.String.Insts.CoreCloneClone.clone
+}
+
+"""
+Z05REF = ("    alloc.string.String.Insts.CoreCloneClone) c.resource_subscriptions",
+          "    (core.clone.Clone.mk alloc.string.String.Insts.CoreCloneClone.clone))\n    c.resource_subscriptions")
+SFIELD = ("  clone := alloc.string.String.Insts.CoreCloneClone.clone\n}",
+          "  clone := alloc.string.String.Insts.CoreCmpOrd.cmp\n}")
+text_case("b committed-only instance field naming the same function",
+          {"unmod": [(SCLONE, ""), Z05REF], "comm": [Z05REF]}, None, None, None)
+text_case("b committed-only instance field naming another function",
+          {"unmod": [(SCLONE, ""), Z05REF], "comm": [Z05REF, SFIELD]}, None, None,
           "may resolve to the committed-only declaration `alloc.string.String.Insts.CoreCloneClone`")
 
 # ---------------------------------------------------------------------------------------------

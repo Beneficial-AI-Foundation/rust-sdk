@@ -1,0 +1,241 @@
+Translation patch: the kept URIs of `SubscriptionFilter::intersection`, the flag check of
+`SubscriptionFilter::is_subset_of` and the URI list of
+`SubscriptionFilterBuilder::resource_subscriptions` in crates/rmcp/src/model.rs, so that Z03, Z04
+and Z09 translate and build with exact external models (human decision ZD1, 2026-12-02: hunks S1-S3,
+no prim module; linkage patch-16 for Z03 SubscriptionFilter::intersection, Z04
+SubscriptionFilter::is_subset_of and Z09 SubscriptionFilterBuilder::resource_subscriptions; Z09 a
+target under caller-code premises, human decisions ZD2, ZD5, ZD5a, ZD5b and ZD5c, 2026-12-02; scope
+Z01-Z13, human decision ZD3, 2026-12-02). The other ten targets of the subscription filter API (Z01,
+Z02, Z05-Z08, Z10-Z13) translate unmodified and are not touched (linkage ORIGINAL, certified by
+scripts/check-original-linkage.sh).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-15 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model.rs only (blob 5a493d4 upstream; e597c1a
+after patches 01-15, where 01-request-state-wire.patch adds two lines at line 16,
+02-phase2-tests.patch appends test code at the end of the file and 15-completion.patch rewrites
+lines 3604-3669; no other patch touches the file; a1dba43 after this patch). The three diff
+hunks (lines 2275-2287, 2298-2312 and 2376-2386 of the patch-01..15 copy; upstream lines
+2273-2285, 2296-2310 and 2374-2384) lie before the hunks of patch 15 and before the test code of
+patch 02, so they apply at their recorded lines with or without patch 02's model.rs hunk; only
+the `index` line names the patch-01..15 blob. Generated with git diff from the patch-01..15 copy,
+formatted with rustfmt of nightly-2026-09-17 and the repository rustfmt.toml (the pinned
+nightly-2026-11-25 has no rustfmt component installed).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(13 start_from entries for Z01-Z13 in the `Type::method` form, each naming exactly one local
+function; no opaque entry), TARGETS and PATCH16_TARGETS of scripts/aeneas-translate.sh, the
+patch16 set of scripts/check-original-linkage.sh, the translation pin, and the external models of
+the section "`model.rs` subscription filter API" in formal/trusted/Rmcp/FunsExternal.lean.
+
+Change (non-test lines only; no test is added or changed):
+ S1  Z03 SubscriptionFilter::intersection: the inner closure
+     `|accepted| requested.iter().filter(|uri| accepted.contains(uri)).cloned().collect()`
+     becomes `|accepted| Self::accepted_uris(requested, accepted)`, and the new private
+     associated function `accepted_uris(requested: &[String], accepted: &[String]) ->
+     Vec<String>` (after `intersection`, with a four-line comment naming the hunk) is the loop
+     `let mut uris = Vec::new(); for uri in requested { if accepted.contains(uri) {
+     uris.push(uri.clone()); } } uris`. It is translated (not opaque) and reached from Z03 only.
+ S2  Z04 SubscriptionFilter::is_subset_of: the array of the three flag pairs is iterated with
+     `.iter()` instead of `.into_iter()`, the closure takes `&(accepted, requested)` instead of
+     `(accepted, requested)`, and `accepted != Some(true)` becomes `!(accepted == Some(true))`;
+     the function gets a three-line comment naming the hunk and
+     `#[allow(clippy::nonminimal_bool)]` (as decision AD3 for patch 06 hunk H9).
+ S3  Z09 SubscriptionFilterBuilder::resource_subscriptions:
+     `Some(uris.into_iter().map(Into::into).collect())` becomes the loop `let mut list =
+     Vec::new(); for uri in uris { list.push(uri.into()); }` and `Some(list)`; the function
+     gets a four-line comment naming the hunk.
+
+Why each hunk is needed (measured 2026-12-02 in a scratch clone; the forms tried are listed in
+formal/trusted/issues/aeneas-subscriptions.md):
+ S1  Unmodified, Aeneas stops on the signature of `Iterator::cloned` ("Internal error, please
+     file an issue" at core/src/iter/traits/iterator.rs lines 42:0-42:24, then "Fatal error:
+     exception Aeneas.Errors.CFailure" from SymbolicToPureTypes.translate_fun_sigs, exit 2; no
+     target is generated): Issue 2 of aeneas-elicitation-schema.md (reproducer elicit-2, worked
+     around by hunks E6, E7 of patch 08). With `.map(|uri| uri.clone())` instead of `.cloned()`,
+     Aeneas exits 0 but the generated `Iterator` instances of `Filter` and `Map` have the fields
+     `map`, `filter`, `collect`, `all`, `any`, which the `Iterator` structure of the Aeneas library
+     lacks, and lake build Rmcp fails ("`map` is not a field of structure
+     `core.iter.traits.iterator.Iterator`"): Issue 4 of aeneas-elicitation-schema.md (reproducer
+     elicit-4, worked around by the loop of hunk E8 of patch 08). The loop inside the closure
+     fails ("Joining region abstractions containing shared loans whose shared value contains
+     borrows is not supported yet", reproducer subscriptions-4); in a separate function it
+     translates.
+ S2  Unmodified, the generated `Iterator` instance of `core::array::iter::IntoIter` (passed to
+     the default `Iterator::all`) has the fields `all` and `any` the library structure lacks
+     (elicit-4 again); `<[T]>::iter` and the `slice::Iter` override of `all` (already modelled,
+     section "Elicitation schema builders") need no instance. The `!=` makes Aeneas add the
+     method `ne` to every translated `PartialEq` instance of the crate and generate the
+     instance of `Option`, whose universe-polymorphic signature does not match the existing
+     `Option` equality model ("Type mismatch ... of sort `Type`"), and it would change the
+     instance blocks of ORIGINAL items that scripts/check-original-linkage.sh compares; patch 06
+     hunk H9 avoids `!=` for the same reason.
+ S3  Unmodified, Aeneas reports "Unimplemented" at core/src/convert/mod.rs lines 455:4-455:23 and
+     "Could not translate the function signature of 'core::convert::Into::{impl
+     core::ops::function::FnOnce<(Self,), T> for TraitClause0::into}::call_once'" (Issue 1 of
+     aeneas-prompt.md, reproducer prompt-1, hunk P1 of patch 13; the iterator form is reproducer
+     subscriptions-5 of aeneas-subscriptions.md), then the fatal CFailure (exit 2). With the closure
+     `|uri| uri.into()` the generated `Iterator` instance of `Map` has fields the library lacks
+     (elicit-4, subscriptions-2).
+No upstream Aeneas issue has been filed.
+
+Why the behaviour is unchanged:
+ S1  The original collects, in order, a clone of each item `uri` of `requested` for which
+     `accepted.contains(uri)` is true (`Filter::next` is `self.iter.find(&mut self.predicate)`,
+     core/src/iter/adapters/filter.rs lines 97-99; `Cloned::next` is `self.it.next().cloned()`,
+     cloned.rs lines 41-43; `Vec::from_iter` of this non-TrustedLen iterator calls `next` until
+     `None`). The loop visits the same items in the same order, evaluates the same `contains`
+     (`<[String]>::contains`, the `&Vec<String>` arguments deref to slices) and pushes the same
+     clones. Only the capacity of the returned vector may differ (from_iter reserves from the size
+     hint), which no target result exposes (Vec equality ignores capacity). The size hints the
+     original reads (as in S3 below) are those of std adapters over a slice iterator
+     (`Cloned::size_hint` forwards to `Filter::size_hint`, which returns the lower bound 0;
+     cloned.rs lines 45-47, filter.rs lines 118-121): no side effect, no panic, so S1 is not
+     affected by the size-hint condition of S3.
+ S2  Copying an `(Option<bool>, Option<bool>)` out of the array by `&(a, r)` gives the same
+     values as moving it out by value; `slice::Iter::all` and the default `Iterator::all` of
+     `array::IntoIter` both call the closure on the items in order and stop at the first
+     `false` (core/src/slice/iter/macros.rs lines 304-315; core/src/iter/traits/iterator.rs lines
+     2848-2863). `Option` does not override `PartialEq::ne`, so `a != b` is the default
+     `!a.eq(b)` (core/src/cmp.rs lines 278-280), i.e. `!(a == b)`.
+ S3  The original calls `into_iter` of the caller's `IntoIterator` once, then (`Map::next`, map.rs
+     lines 106-108) `next` and `Into::into` of each item in order until `None`, and collects the
+     converted strings; the loop (`for` is `into_iter`, then `next` until `None`) calls `into_iter`,
+     `next` and `into` in the same order and pushes the same strings. The original also calls
+     `size_hint` of the caller's iterator (through `Map::size_hint`, map.rs lines 111-113), which
+     the loop does not: for an iterator that is not `TrustedLen` (on stable Rust, every iterator
+     whose `Iterator` impl is written outside the standard library; `TrustedLen` is an unstable
+     trait), `Vec::from_iter` calls it once after the first item and reserves its lower bound plus
+     one (`Vec::with_capacity(max(4, lower.saturating_add(1)))`,
+     alloc/src/vec/spec_from_iter_nested.rs lines 24-31), and `extend_desugared` calls it again
+     whenever the vector is full and reserves the lower bound plus one (alloc/src/vec/mod.rs lines
+     4341-4345). Std `TrustedLen` iterators take spec_from_iter_nested.rs lines 46-63 instead
+     (`size_hint().1` before any `next`, then `extend_trusted`, mod.rs lines 4361-4391, whose
+     `for_each` is a `fold`); their `size_hint` is exact. Std iterators (e.g. `vec::IntoIter<T0>`,
+     `binary_heap::IntoIter<T0>` and std adapters over them such as `Filter`, `Take`, `Skip`,
+     `Enumerate`, `Zip`) reach `from_iter_in_place` (alloc/src/vec/in_place_collect.rs lines
+     249-337, selected at lines 227-247) when the source item type `T0` and `String` meet the layout
+     condition of `in_place_collectible` (lines 168-190: the same alignment and, for a one-to-one
+     chain, `T0` at least as large as `String`). This path writes into the source buffer and does
+     not allocate from `size_hint` (which is not exact for `Filter`, filter.rs lines 118-121); it
+     calls `try_fold` (`collect_in_place`, lines 375-386) or, for a std
+     `TrustedRandomAccessNoCoerce` chain such as `vec::IntoIter<T0>` with `T0: Copy` (`NonDrop`,
+     alloc/src/vec/into_iter.rs lines 579-593), `__iterator_get_unchecked` for the indices `0..len`
+     (lines 389-413; `Map` applies the caller's `into` to each, map.rs lines 134-141). On each of
+     these paths the caller's `into` is called once per item, in order, so they agree with the loop,
+     except that a `TrustedLen` std iterator whose upper bound is `None` panics with "capacity
+     overflow" before any item (spec_from_iter_nested.rs lines 50-57). An impl, written outside the
+     standard library (possible on nightly, with `unsafe impl`), of an unstable std
+     iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`, `TrustedRandomAccess`,
+     `TrustedRandomAccessNoCoerce`, `TrustedStep`) could pair an honest `size_hint` with a `fold`
+     that yields other items than `next`, and `extend_trusted` collects through `for_each`, i.e.
+     `fold`; or a `size` and `__iterator_get_unchecked` that disagree with `next`, which the
+     in-place path uses (alloc/src/vec/in_place_collect.rs lines 389-413). Such an impl matters even
+     when it is not on the caller's outer type, since std adapters inherit these impls from the
+     iterators they wrap: `Map` and `Take` inherit `TrustedLen` (core/src/iter/adapters/map.rs lines
+     194-199, take.rs line 263), `Zip` inherits `TrustedRandomAccessNoCoerce` and `InPlaceIterable`
+     (zip.rs lines 421-424 and 471), and `Range<A>` is `TrustedLen` for every `A: TrustedStep`
+     (core/src/iter/range.rs line 1350; `TrustedStep` at core/src/iter/traits/marker.rs lines
+     116-118); so iterators built from it are outside the agreement class below. So the two differ
+     in these cases: a `size_hint` with a side effect or a panic, or one that never returns (the
+     original hangs, the loop returns); a lower bound above the remaining items, which can make the
+     original panic with "capacity overflow" (or fail to allocate) where the loop succeeds; an
+     unbounded std iterator such as `repeat`, where the original panics at once and the loop
+     converts items until memory runs out. The results are equal (agreement class, the caller-code
+     premise of Z09, human decisions ZD5, ZD5a, ZD5b and ZD5c, 2026-12-02) when the caller's
+     iterator is finite, no impl, written outside the standard library, of an unstable std
+     iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`, `TrustedRandomAccess`,
+     `TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to the caller's iterator or anything it
+     is built from (the std impls, e.g. of `vec::IntoIter`, `array::IntoIter`, `Map`, `Take`, are
+     allowed; ZD5c, amending ZD5b), and its `size_hint` returns, without side effect or panic, a
+     lower bound not exceeding the remaining items, except for a length whose vector would exceed
+     `isize::MAX` bytes (e.g. `repeat_n("a", usize::MAX)`), where the original panics with "capacity
+     overflow" before any item (`TrustedLen` path) or after the first item (general path,
+     spec_from_iter_nested.rs lines 24-30) and the loop converts until memory runs out, so both
+     fail, at different points; otherwise only the capacity of the vector may differ, as in S1.
+
+Warnings: none. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
+--features <the translated features>,macros --lib`, also with `--profile test`) reports the same
+warnings with and without this patch, none in the subscription code, and `cargo clippy
+--no-default-features --features request-state --lib -- -D warnings` passes.
+
+diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
+index e597c1a..a1dba43 100644
+--- a/crates/rmcp/src/model.rs
++++ b/crates/rmcp/src/model.rs
+@@ -2275,13 +2275,10 @@ impl SubscriptionFilter {
+             .resource_subscriptions
+             .as_ref()
+             .and_then(|requested| {
+-                other.resource_subscriptions.as_ref().map(|accepted| {
+-                    requested
+-                        .iter()
+-                        .filter(|uri| accepted.contains(uri))
+-                        .cloned()
+-                        .collect()
+-                })
++                other
++                    .resource_subscriptions
++                    .as_ref()
++                    .map(|accepted| Self::accepted_uris(requested, accepted))
+             })
+             .filter(|uris: &Vec<String>| !uris.is_empty());
+         Self {
+@@ -2298,15 +2295,33 @@ impl SubscriptionFilter {
+         }
+     }
+ 
++    // Translation patch 16, hunk S1: the URIs of `requested` that `accepted` contains, in order,
++    // by a loop instead of `iter().filter(..).cloned().collect()` (Aeneas: internal error on the
++    // signature of `Iterator::cloned`; the generated `Iterator` instances of `Filter` and `Map`
++    // use fields the library's `Iterator` structure lacks).
++    fn accepted_uris(requested: &[String], accepted: &[String]) -> Vec<String> {
++        let mut uris = Vec::new();
++        for uri in requested {
++            if accepted.contains(uri) {
++                uris.push(uri.clone());
++            }
++        }
++        uris
++    }
++
+     /// Return whether this filter accepts only notifications requested by `other`.
++    // Translation patch 16, hunk S2: `iter()` instead of `into_iter()` (the generated `Iterator`
++    // instance of `array::IntoIter` uses fields the library's `Iterator` structure lacks), and
++    // `!(a == b)` instead of `a != b` (no `ne` method in the translated `PartialEq` instances).
++    #[allow(clippy::nonminimal_bool)]
+     pub fn is_subset_of(&self, other: &Self) -> bool {
+         let booleans_are_subset = [
+             (self.tools_list_changed, other.tools_list_changed),
+             (self.prompts_list_changed, other.prompts_list_changed),
+             (self.resources_list_changed, other.resources_list_changed),
+         ]
+-        .into_iter()
+-        .all(|(accepted, requested)| accepted != Some(true) || requested == Some(true));
++        .iter()
++        .all(|&(accepted, requested)| !(accepted == Some(true)) || requested == Some(true));
+         let resources_are_subset = self.resource_subscriptions.as_ref().is_none_or(|accepted| {
+             accepted.iter().all(|uri| {
+                 other
+@@ -2376,11 +2391,19 @@ impl SubscriptionFilterBuilder {
+     }
+ 
+     /// Opt in to updates for all supplied resource URIs.
++    // Translation patch 16, hunk S3: a loop instead of `into_iter().map(Into::into).collect()`
++    // (Aeneas: "Unimplemented" on the `FnOnce` impl of the function item `Into::into`; the
++    // generated `Iterator` instance of `Map` uses fields the library's `Iterator` structure
++    // lacks).
+     pub fn resource_subscriptions(
+         mut self,
+         uris: impl IntoIterator<Item = impl Into<String>>,
+     ) -> Self {
+-        self.filter.resource_subscriptions = Some(uris.into_iter().map(Into::into).collect());
++        let mut list = Vec::new();
++        for uri in uris {
++            list.push(uri.into());
++        }
++        self.filter.resource_subscriptions = Some(list);
+         self
+     }
+ 

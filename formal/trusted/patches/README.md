@@ -90,9 +90,9 @@ To write a patch, follow [Adding a patch](#adding-a-patch) below.
   targets of one verification cycle need (01 request state, 03 `request_state.rs`, 04 `skill.rs`, 05
   the resolver, 06 `auth.rs`, 07 `mcp_headers.rs`, 08 `elicitation_schema.rs`, 09 `meta.rs`, 10
   `task.rs`, 11 `tool.rs`, 12 `content.rs`, 13 `prompt.rs`, 14 `capabilities.rs`, 15 the completion
-  API of `model.rs`). Boundary tests never go into the patch that rewrites the code: they go into
-  the test-only `02-phase2-tests.patch` (human decision H3; AD5, GD3, XD8, YD2, QD2, LD1, UD1, BD2;
-  PD1; JD1; FD1).
+  API of `model.rs`, 16 the subscription filter API of `model.rs`). Boundary tests never go into the
+  patch that rewrites the code: they go into the test-only `02-phase2-tests.patch` (human decision
+  H3; AD5, GD3, XD8, YD2, QD2, LD1, UD1, BD2; PD1; JD1; FD1; ZD1).
 - **Header fields.** The first line `Translation patch: <what>` with the targets and the human
   decisions that adopted it; `Applies to:` (the upstream commit, the patches before it, the
   files with their blob ids before and after, and how it was generated, formatted with rustfmt of
@@ -187,7 +187,7 @@ I/O that stays opaque).
 | Patch | Rust files | Targets (linkage) | Kind | Works around | Tests in 02 | Retire when |
 |---|---|---|---|---|---|---|
 | [`01-request-state-wire.patch`](01-request-state-wire.patch) | `model.rs`, `model/request_state.rs`, `model/request_state_wire.rs` (new) | W01–W15, E01–E04, E07–E11, E09a, R01–R08 (`patch-01`; base of R09–R15) | refactor (rule D2) | nothing: the reviewed `request_state_wire` refactor did not land in the SDK source | none (its own byte-identity regression tests are in the patch) | the refactor lands upstream (D2): delete the patch, the targets become `ORIGINAL` |
-| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 120 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
+| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 129 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
 | [`03-request-state-public.patch`](03-request-state-public.patch) | `model/request_state.rs` | R09–R15 (`patch-03`) | Aeneas workaround | hunk 1: "Unreachable" on a `match` of a field read through a shared reference; hunk 2: "Arrow types are not supported yet" for a variant constructor used as a function. No issue file (reproducers kept outside the repository) | 12 (R09–R12, R15) | Aeneas translates both forms: delete the hunk, re-translate, check the targets |
 | [`04-skill-public.patch`](04-skill-public.patch) | `model/skill.rs` | K05–K07, K13–K16 (`patch-04`) | `prim` wrappers + Aeneas workarounds | per hunk (header, "Why each hunk is needed"): H1 Charon "GATs cannot work with the `--lift-associated-types` option" on hybrid-array (`Sha256::digest`, iterating the hash); H2 early return inside a loop (`Skill::validate`); H3, H5–H7 "Unimplemented" on the `Pattern` trait (generic associated type: `strip_suffix`, `rsplit`, `next_back` of `Split`, `split_once`, `split`, `strip_prefix`); H8 a loan and its borrow in one region abstraction (`validate_skills`); H4, H9 not needed to translate, kept by human decision (2026-11-25) to keep the models small (no streaming NFKC iterator `Recompositions`; no `ne` externals). No issue file | none (upstream tests; differential review) | H1: Charon handles those GATs; H2: early returns in loops translate; H3, H5–H7: the `Pattern` trait translates; H8: that loan pattern translates. H4, H9 never retire by an upstream fix (kept by decision; only a new human decision removes them). The `prim` wrappers of SHA-256, NFKC and percent-encoding stay while those crates are modelled, not translated |
 | [`05-metadata-resolver.patch`](05-metadata-resolver.patch) | `transport/auth/metadata_resolver.rs`, `transport/auth.rs` | N03–N07, N09–N11 and the helpers `with_base_url`, `proxy_host`, `allowed_addresses` (`patch-05`) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): H1–H3, H6 dynamic trait types (`Arc<dyn Resolve>`, reqwest's `Resolving`); H2 also an internal error on a match guard and the unsized cast `Arc<[String; 0]> -> Arc<[String]>`; H3 also the environment read `std::env::var` (I/O); H6 also the async block and the unmodelled `Iterator::filter`; H4 the `Iterator::chain` internal error, `str::contains` (`Pattern`), `FnOnce` of the fn item `normalize_host`, and `format!` (replaced to keep the models small); H5 `chain`; H7 a local `url` shadowing the namespace in the Lean output (a build error); H8, H9 `Pattern` (`trim_end_matches`, `ends_with`); the closure of AU4 (a fn item breaks Aeneas). No issue file | none (differential tests) | H7: Aeneas qualifies names shadowed by locals (`_root_.url…`); H1, H2, H6: `dyn` trait types translate (and the H2 guard and cast, the H6 `filter`); H4, H5: `chain`, `Pattern` and fn items as closures translate; H8, H9: `Pattern` translates. H3 never retires: the environment read and the DNS lookup are I/O and stay in the opaque `prim::proxy_env_values`/`system_lookup` |
@@ -201,44 +201,48 @@ I/O that stays opaque).
 | [`13-prompt.patch`](13-prompt.patch) | `model/prompt.rs` | P01, P02 (`patch-13`; P03–P14 `ORIGINAL`) | Aeneas workaround (no `prim`) | [`aeneas-prompt.md`](../issues/aeneas-prompt.md): P1 Issue 1 ("Unimplemented" and an internal error on the `FnOnce` impl of the trait-method item `Into::into` passed to `Option::map`) | 3 | Issue 1 FIXED: delete the patch, P01 and P02 become `ORIGINAL`. The hunk lies before patch 02's `prompt.rs` hunk and applies with or without it (human decision PD1, 2026-11-30) |
 | [`14-capabilities.patch`](14-capabilities.patch) | `model/capabilities.rs` | J30, J44 (`patch-14`; J01–J29, J31–J43, J45–J47 `ORIGINAL`) | Aeneas workaround + library-gap workaround (no `prim`) | [`aeneas-capabilities.md`](../issues/aeneas-capabilities.md): C1 Issue 1 ("Arrow types are not supported yet" for the associated function item `ExtensionCapabilities::new` passed to `Option::get_or_insert_with`); C2 Issue 2 (`str::to_string` through `Display`, as `content-1`) | 6 | C1: Issue 1 FIXED; C2: Issue 2 and `content-1` FIXED; with both, delete the patch, J30 and J44 become `ORIGINAL`. The hunks lie before patch 02's `capabilities.rs` hunk and apply with or without it (human decisions JD1, JD2, 2026-12-01) |
 | [`15-completion.patch`](15-completion.patch) | `model.rs` | F07–F09, F12 (`patch-15`; F01–F06, F10, F11, F13–F21 `ORIGINAL`) | `prim` wrapper (library gap) | [`aeneas-completion.md`](../issues/aeneas-completion.md): F1 Issue 1 (`format!`: `core::fmt::Arguments` is `Unit` in the Aeneas library, so the message of `CompletionInfo::{new, validate}` has no exact model; F08 and F09 call F07); Issue 2 (`CompletionContext::argument_names`, "Can't end abstraction … non-endable") needs no hunk, the function is not a target | 9 | Issue 1 FIXED (the library models `Arguments` and `alloc::fmt::format` for `Display` of `usize`): delete the patch, F07–F09 and F12 become `ORIGINAL`. The hunks lie before patch 02's `model.rs` hunk and apply with or without its new test module (human decisions FD1, FD2, 2026-12-01; the `RequestParamsMeta` impl of `CompleteRequestParams` is not a target, FD3) |
+| [`16-subscriptions.patch`](16-subscriptions.patch) | `model.rs` | Z03, Z04, Z09 (`patch-16`; Z01, Z02, Z05–Z08, Z10–Z13 `ORIGINAL`) | Aeneas workaround + library-gap workaround (no `prim`) | [`aeneas-subscriptions.md`](../issues/aeneas-subscriptions.md): S1 Issue 1 (internal error on the signature of `Iterator::cloned`, as `elicit-2`) and Issue 2 (generated `Iterator` instances of `Filter`/`Map` with fields the library lacks, as `elicit-4`); S2 Issue 2 (the `array::IntoIter` instance with `all`) and the `ne` of `!=` (as patch 06 H9); S3 Issue 4 (`Into::into` as `FnOnce`, `subscriptions-5`; Issue 1 of `aeneas-prompt.md`, `prompt-1`) and Issue 2 (`Map`); Issue 3 (a loop inside the closure, `subscriptions-4`) is a form not adopted | 9 | S1: `subscriptions-1` and `subscriptions-2` FIXED; S2: `subscriptions-3` FIXED for `iter()` (the `!(a == b)` only by a new decision, as AD3); S3: `subscriptions-2`, `subscriptions-5` and `prompt-1` FIXED; with all three, delete the patch, Z03, Z04 and Z09 become `ORIGINAL`. The hunks lie before patch 15's and patch 02's `model.rs` hunks and apply with or without them (human decisions ZD1, ZD2, ZD3, ZD5, ZD5a, ZD5b, ZD5c, 2026-12-02: Z09 a target under caller-code premises, ZD2, ZD5, ZD5a, ZD5b and ZD5c; the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams` is not a target, ZD3) |
 
 **Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.11.28-b434e6e`
 (Charon `0.1.329`, Rust `nightly-2026-11-25`), 2026-11-30 for sixteen reproducers and 2026-12-01 for
-the two of patch 14 and the two of `aeneas-completion.md`: all twenty standalone reproducers STILL
-PRESENT (`capabilities-1`, `capabilities-2`, `completion-1`, `completion-2` (run 2026-12-01),
-`content-1`, `content-2`, `elicit-1`–`elicit-5`, `meta-1`–`meta-5`, `prompt-1`, `task-1`, `task-2`,
-`tool-1`; of these, `elicit-1` and `content-2` are manual checks (and `completion-1`, whose marker
-gained `check=manual` on 2026-12-01), `meta-3`, `task-2` show alternative forms not adopted,
-`content-2` the Charon pattern limit behind the B30 start point and `completion-2` the error on a
-function that is not a target, with `patch=none`); Issue 6 of `aeneas-elicitation-schema.md` and
-Issue 6 of `aeneas-meta.md` have no standalone reproducer (SKIPPED). Per hunk: keep for 08 E6, E7,
-E8, 09 M1, M2, M4, M5, M6, 10 T1, 11 L1, 12 C1, 13 P1 and 14 C1, C2 and 15 F1 (no retirement
-candidate). No patch can be retired. Patches 03–07 have no issue file; their reproducers were kept
-outside the repository, so an upgrade re-checks them by re-translating without the hunk; so are the
-hunks no reproducer names (08 E1–E5, 09 M3).
+the two of patch 14 and the two of `aeneas-completion.md`, and 2026-12-02 for the five of
+`aeneas-subscriptions.md`: all twenty-five standalone reproducers STILL PRESENT (`capabilities-1`,
+`capabilities-2`, `completion-1`, `completion-2` (run 2026-12-01), `content-1`, `content-2`,
+`elicit-1`–`elicit-5`, `meta-1`–`meta-5`, `prompt-1`, `subscriptions-1`–`subscriptions-5` (run
+2026-12-02), `task-1`, `task-2`, `tool-1`; of these, `elicit-1` and `content-2` are manual checks
+(and `completion-1`, whose marker gained `check=manual` on 2026-12-01), `meta-3`, `task-2`,
+`subscriptions-4` show alternative forms not adopted, `content-2` the Charon pattern limit behind
+the B30 start point and `completion-2` the error on a function that is not a target, with
+`patch=none`); Issue 6 of `aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` have no
+standalone reproducer (SKIPPED). Per hunk: keep for 08 E6, E7, E8, 09 M1, M2, M4, M5, M6, 10 T1, 11
+L1, 12 C1, 13 P1, 14 C1, C2, 15 F1 and 16 S1, S2, S3 (no retirement candidate). No patch can be
+retired. Patches 03–07 have no issue file; their reproducers were kept outside the repository, so an
+upgrade re-checks them by re-translating without the hunk; so are the hunks no reproducer names (08
+E1–E5, 09 M3).
 
 ### What each patch changes
 
 Moved here from [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches" and
 "Trust items by area"), which keep a summary. Each patch header explains every hunk: the error
 it avoids and why the computed values are unchanged. None is proved equivalent to the unpatched
-code. Patches 03–15 add and change no test; patch 02 holds the boundary tests of patches 06, 07,
-08, 09, 10, 11, 12, 13, 14 and 15, and of the `resource.rs` builders and their model (decision
+code. Patches 03–16 add and change no test; patch 02 holds the boundary tests of patches 06, 07,
+08, 09, 10, 11, 12, 13, 14, 15 and 16, and of the `resource.rs` builders and their model (decision
 UD1).
 
 - **01** (rule D2): the `request_state_wire` refactor of `RequestStateCodec` and its
   byte-identity regression tests (non-test lines equal those of the original refactor commit
   `f8fb6a7`), reviewed and signed off; its equivalence with the unpatched code is tested
   (regression tests, about 2.9M differential `open` calls).
-- **02** (test only, H3): 120 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
+- **02** (test only, H3): 129 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
   upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5 for patch 07, 7 for
   patch 08, 10 for patch 09, 7 for patch 10, 3 for patch 11, 4 for the `resource.rs` builders
   U01–U19 and their model, decision UD1, 7 for patch 12 and the `content.rs` targets B01–B30
   and their model, decision BD2, 3 for patch 13 and the `prompt.rs` targets P01–P14,
   decision PD1, and 6 for patch 14 and the `capabilities.rs` targets J01–J47 and their models,
   decisions JD1, JD2, and bug H45, JS2, and 9 for patch 15 and the `model.rs` completion targets
-  F01–F21 and its model, decision FD1). It changes no translated item (the re-translation is
-  byte-identical); 921 library tests pass on the patched copy.
+  F01–F21 and its model, decision FD1, and 9 for patch 16 and the `model.rs` subscription targets
+  Z01–Z13 and their models, decision ZD1). It changes no translated item (the re-translation is
+  byte-identical); 930 library tests pass on the patched copy.
 - **03** (+6/−2 lines of `request_state.rs`; reviewed and signed off 2026-11-24): `let ttl =
   options.ttl;` before the `match` in `seal_at` (matching on a field read through a shared
   reference stops Aeneas with "Unreachable"; the value is `Copy`), and an explicit `match` in
@@ -367,6 +371,63 @@ UD1).
   call F07, so their linkage is `patch-15` too; the other 17 targets are `ORIGINAL`.
   `CompletionContext::argument_names` (FD2) and the `RequestParamsMeta` impl of
   `CompleteRequestParams`, `meta` and `meta_mut` (FD3), are not targets (decisions of 2026-12-01).
+- **16** (hunks S1–S3 on `model.rs`, human decision ZD1, 2026-12-02): S1 replaces the chain
+  `requested.iter().filter(|uri| accepted.contains(uri)).cloned().collect()` of
+  `SubscriptionFilter::intersection` (Z03) by a call of the new private associated function
+  `accepted_uris`, a `for` loop over the slice that pushes a clone of each URI `accepted` contains;
+  S2 iterates the three flag pairs of `SubscriptionFilter::is_subset_of` (Z04) with `iter()` and
+  `|&(accepted, requested)|` instead of `into_iter()`, and writes `!(accepted == Some(true))` for
+  `accepted != Some(true)`, with `#[allow(clippy::nonminimal_bool)]`; S3 replaces
+  `Some(uris.into_iter().map(Into::into).collect())` of
+  `SubscriptionFilterBuilder::resource_subscriptions` (Z09) by a `for` loop pushing `uri.into()`.
+  The same items are visited, tested, cloned or converted in the same order; only the capacity of
+  the built vectors may differ, which no target result exposes. The original S3 chain also calls
+  `size_hint` of the caller's iterator (through `Map::size_hint`) once after the first item and
+  whenever the vector is full, and reserves its lower bound plus one; the loop does not. The results
+  are equal when the caller's iterator is finite, no impl, written outside the standard library, of
+  an unstable std iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`,
+  `TrustedRandomAccess`, `TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to the caller's
+  iterator or anything it is built from (the std impls, e.g. of `vec::IntoIter`, `array::IntoIter`,
+  `Map`, `Take`, are allowed; ZD5c, amending ZD5b), and its `size_hint` returns, without side effect
+  or panic, a lower bound not exceeding the remaining items (a `size_hint` that never returns makes
+  the original hang while the loop returns; a larger bound can make the original panic with
+  "capacity overflow" where the loop succeeds; an unbounded std iterator such as `repeat` makes it
+  panic at once while the loop converts until memory runs out; a finite length whose vector would
+  exceed `isize::MAX` bytes makes both fail, at different points, the original with "capacity
+  overflow" before any item on the `TrustedLen` path or after the first item on the general path,
+  `spec_from_iter_nested.rs` lines 24–30): the caller-code premise of Z09 (human decisions ZD2, ZD5,
+  ZD5a, ZD5b, ZD5c, 2026-12-02). Std `TrustedLen` iterators take `spec_from_iter_nested.rs` lines
+  46–63 (`size_hint().1` before any `next`, then `extend_trusted`, whose `for_each` is a `fold`;
+  their `size_hint` is exact). Std iterators (e.g. `vec::IntoIter<T0>`, `binary_heap::IntoIter<T0>`
+  and std adapters over them such as `Filter`, `Take`, `Skip`, `Enumerate`, `Zip`) reach
+  `from_iter_in_place` (`in_place_collect.rs` lines 249–337, selected at lines 227–247) when the
+  source item type `T0` and `String` meet the layout condition of `in_place_collectible` (lines
+  168–190: the same alignment and, for a one-to-one chain, `T0` at least as large as `String`); it
+  writes into the source buffer, does not allocate from `size_hint` (not exact for `Filter`), and
+  calls `try_fold` (`collect_in_place`, lines 375–386) or, for a std `TrustedRandomAccessNoCoerce`
+  chain such as `vec::IntoIter<T0>` with `T0: Copy` (`NonDrop`, `into_iter.rs` lines 579–593),
+  `__iterator_get_unchecked` for the indices `0..len` (lines 389–413; `Map` applies the caller's
+  `into` to each, `map.rs` lines 134–141), rust-src of `nightly-2026-11-25`. On each of these paths
+  the caller's `into` is called once per item, in order, so they agree with the loop. An impl of one
+  of these five traits written outside the standard library (possible on nightly, with `unsafe
+  impl`) could pair an honest `size_hint` with a `fold` yielding other items than `next`, which
+  `extend_trusted` would collect, or a `size` and `__iterator_get_unchecked` disagreeing with
+  `next`, which the in-place path uses (`in_place_collect.rs` lines 389–413); it matters even when
+  it is not on the caller's outer type, since std adapters inherit these impls from the iterators
+  they wrap: `Map` and `Take` inherit `TrustedLen` (`map.rs` lines 194–199, `take.rs` line 263),
+  `Zip` inherits `TrustedRandomAccessNoCoerce` and `InPlaceIterable`
+  (`core/src/iter/adapters/zip.rs` lines 421–424 and 471), and `Range<A>` is `TrustedLen` for every
+  `A: TrustedStep` (`core/src/iter/range.rs` line 1350; `TrustedStep` at
+  `core/src/iter/traits/marker.rs` lines 116–118); so it is outside the premise (ZD5c). S1 is not
+  affected: the size hint it reads is that of the std `Cloned<Filter<slice::Iter>>`, lower bound 0,
+  with no side effect. Aeneas stops on `Iterator::cloned` and on the function item `Into::into`, and
+  the `Iterator` instances it generates for `Filter`, `Map` and `array::IntoIter` have fields the
+  library's `Iterator` structure lacks; `!=` adds `ne` to every `PartialEq` instance (draft issues
+  in [`../issues/aeneas-subscriptions.md`](../issues/aeneas-subscriptions.md)). No `opaque` entry;
+  five exact `Option` models (`filter`, `is_none_or`, `flatten`, `Clone`, `get_or_insert_default`).
+  Backed by the patch-02 boundary tests. The other ten targets are `ORIGINAL`; the
+  `RequestParamsMeta` impl of `SubscriptionsListenRequestParams` is not a target (scope Z01–Z13,
+  human decision ZD3, 2026-12-02).
 
 ## Adding a patch
 
