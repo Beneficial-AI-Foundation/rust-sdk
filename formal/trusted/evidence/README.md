@@ -3306,6 +3306,166 @@ externals elaborated, 48 generated instances of committed-only types, 5 std trai
 Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-12-01): 70 of 70
 cases have their expected outcome (no new case: patch 15 adds no script rule).
 
+## Subscription filter externals (translation patch 16, targets Z01–Z13)
+
+Human decision ZD1, 2026-12-02 (hunks S1–S3 of `16-subscriptions.patch`, the models below and the ZD
+tests of `02-phase2-tests.patch`); Z09 is a target under caller-code premises (ZD2, with the
+`size_hint` condition of ZD5 and ZD5a and the iterator-specialisation-trait condition of ZD5b as
+amended by ZD5c, below); the scope is Z01–Z13 (ZD3); measured 2026-12-02.
+Targets of `crates/rmcp/src/model.rs`, section "SUBSCRIPTIONS" (Rust source order): Z01–Z05
+`SubscriptionFilter::{new, builder, intersection, is_subset_of, supported_by}`; Z06–Z11
+`SubscriptionFilterBuilder::{tools_list_changed, prompts_list_changed, resources_list_changed,
+resource_subscriptions, resource_subscription, build}`; Z12, Z13
+`SubscriptionsListenRequestParams::{new, with_meta}`. Z03, Z04 and Z09 translate through patch 16
+(linkage `patch-16`; Z03 calls the new private helper `accepted_uris`, which is translated); the
+other ten translate from the unmodified source (linkage `ORIGINAL`, certified by
+`scripts/check-original-linkage.sh`). New in `Types.lean` are `SubscriptionFilter`,
+`SubscriptionFilterBuilder`, `SubscriptionsListenRequestParams` and the closure types of Z03–Z05.
+Not covered: the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams` (`meta`, `meta_mut`;
+decision ZD3), the `schemars` meta-schema function (feature not translated), the derived impls
+(`Default` of `SubscriptionFilter` and `SubscriptionFilterBuilder` is reached by Z01, Z02 and
+translated), and the rest of the section (`SubscriptionsListenResultMeta`,
+`SubscriptionsListenResult`, `SubscriptionsAcknowledgedNotificationParams`; not in this cycle's
+scope, decision ZD3).
+
+The five new models are definitions in `formal/trusted/Rmcp/FunsExternal.lean` (section "`model.rs`
+subscription filter API"), each with its source cited in its docstring; all exact. No new type
+model, no `opaque` constant, no axiom; `axioms.lock` stays empty. The other functions the targets
+reach have reviewed models or come from the Aeneas library: `bool::then_some`, `Option::as_ref`,
+`Option::and_then`, `Option` equality, `Iterator::all` of `slice::Iter` (section "Elicitation schema
+builders"), `IntoIterator` of `&[T]`, `slice::Iter::next`, `<[T]>::contains`, `Vec::is_empty`,
+`Vec::new`, `Vec::push`, `Clone` of `Vec` and `String`, `bool::then`, `Option::is_some_and`,
+`Option::map`, the `Default` of `Option` and `Vec`, and the caller's `Into<String>` and
+`IntoIterator` instances (Z09, Z10). No model law is needed.
+
+| Model | Source and argument |
+|---|---|
+| `core.option.Option.filter`: `none ↦ none`; `some x ↦` `some x` if the predicate (`call_once`) returns `true`, else `none` | `core/src/option.rs` lines 1576–1587 (`if let Some(x) = self { if predicate(&x) { return Some(x); } } None`) |
+| `core.option.Option.is_none_or`: `none ↦ true`; `some x ↦ f x` | `option.rs` lines 708–713 |
+| `core.option.OptionOption.flatten`: `some inner ↦ inner`, `none ↦ none` | `option.rs` lines 2941–2947 |
+| `core.option.Option.Insts.CoreCloneClone.clone`: `some x ↦ some (clone x)` through the instance of `T`, `none ↦ none` | `option.rs` lines 2278–2283 |
+| `core.option.Option.get_or_insert_default`: the payload or `T::default()`, with the backward function storing `some` of the final value | `option.rs` lines 1780–1785 (`self.get_or_insert_with(T::default)`) and 1807–1834; as the reviewed `get_or_insert_with` model (decision JD2) |
+
+Hunks S1–S3 rely on: the loop of S1 visits the items of `requested` in order, tests the same
+`contains` and pushes the same clones as `filter(..).cloned().collect()`; S2's `iter()` with `|&(a,
+r)|` copies the same `Copy` pairs that `into_iter()` moved, `slice::Iter::all` stops at the same
+first `false` as the default `all`, and `Option` does not override `PartialEq::ne`, so `a != b` is
+`!(a == b)`; the loop of S3 calls `into_iter`, `next` and `into` of the caller's instances in the
+order `map(..).collect()` did, but not all its calls: the original also calls `size_hint` of the
+caller's iterator (through `Map::size_hint`, `core/src/iter/adapters/map.rs` lines 111–113) once
+after the first item and whenever the vector is full, and reserves its lower bound plus one
+(`alloc/src/vec/spec_from_iter_nested.rs` lines 24–31, `alloc/src/vec/mod.rs` lines 4341–4345,
+rust-src of `nightly-2026-11-25`); the loop does not. Std `TrustedLen` iterators take
+`spec_from_iter_nested.rs` lines 46–63 instead (`size_hint().1` before any `next`, then
+`extend_trusted`, `mod.rs` lines 4361–4391, whose `for_each` is a `fold`); their `size_hint` is
+exact. Std iterators (e.g. `vec::IntoIter<T0>`, `binary_heap::IntoIter<T0>` and std adapters over
+them such as `Filter`, `Take`, `Skip`, `Enumerate`, `Zip`) reach `from_iter_in_place`
+(`alloc/src/vec/in_place_collect.rs` lines 249–337, selected at lines 227–247) when the source item
+type `T0` and `String` meet the layout condition of `in_place_collectible` (lines 168–190: the same
+alignment and, for a one-to-one chain, `T0` at least as large as `String`). This path writes into
+the source buffer and does not allocate from `size_hint` (which is not exact for `Filter`,
+`core/src/iter/adapters/filter.rs` lines 118–121); it calls `try_fold` (`collect_in_place`, lines
+375–386) or, for a std `TrustedRandomAccessNoCoerce` chain such as `vec::IntoIter<T0>` with `T0:
+Copy` (`NonDrop`, `alloc/src/vec/into_iter.rs` lines 579–593), `__iterator_get_unchecked` for the
+indices `0..len` (lines 389–413; `Map` applies the caller's `into` to each, `map.rs` lines 134–141).
+On each of these paths the caller's `into` is called once per item, in order, so they agree with the
+loop. An impl, written outside the standard library (possible on nightly, with `unsafe impl`), of an
+unstable std iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`, `TrustedRandomAccess`,
+`TrustedRandomAccessNoCoerce`, `TrustedStep`) could pair an honest `size_hint` with a `fold`
+yielding other items than `next`, which `extend_trusted` (through `for_each`, i.e. `fold`) would
+collect, or a `size` and `__iterator_get_unchecked` disagreeing with `next`, which the in-place path
+uses (`in_place_collect.rs` lines 389–413); it matters even when it is not on the caller's outer
+type, since std adapters inherit these impls from the iterators they wrap: `Map` and `Take` inherit
+`TrustedLen` (`map.rs` lines 194–199, `core/src/iter/adapters/take.rs` line 263), `Zip` inherits
+`TrustedRandomAccessNoCoerce` and `InPlaceIterable` (`core/src/iter/adapters/zip.rs` lines 421–424
+and 471), and `Range<A>` is `TrustedLen` for every `A: TrustedStep` (`core/src/iter/range.rs` line
+1350; `TrustedStep` at `core/src/iter/traits/marker.rs` lines 116–118). A `TrustedLen` std iterator
+with upper bound `None` (such as `repeat`) makes the original panic with "capacity overflow" before
+any item (`spec_from_iter_nested.rs` lines 50–57) while the loop converts until memory runs out, and
+a lower bound above the remaining items can make the original panic with "capacity overflow" where
+the loop succeeds. A `size_hint` that never returns makes the original hang while the loop returns.
+The results are equal when the caller's iterator is finite, no impl, written outside the standard
+library, of an unstable std iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`,
+`TrustedRandomAccess`, `TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to the caller's
+iterator or anything it is built from (the std impls, e.g. of `vec::IntoIter`, `array::IntoIter`,
+`Map`, `Take`, are allowed; ZD5c, amending ZD5b), and its `size_hint` returns, without side effect
+or panic, a lower bound not exceeding the remaining items: this is part of Z09's caller-code premise
+(decisions ZD2, ZD5, ZD5a, ZD5b, ZD5c, 2026-12-02); a finite length whose vector would exceed
+`isize::MAX` bytes (e.g. `repeat_n("a", usize::MAX)`) makes both fail, at different points (the
+original with "capacity overflow" before any item on the `TrustedLen` path, or after the first item
+on the general path, `spec_from_iter_nested.rs` lines 24–30). S1 is not affected: the size hint it
+reads is that of the std `Cloned<Filter<slice::Iter>>` (lower bound 0, no side effect). Under these
+premises only the capacity of the built vectors may differ (not exposed by any target result).
+Stated exceptions: the Z09 caller-code premise above (ZD2, ZD5, ZD5a, ZD5b, ZD5c).
+
+Translation runs (2026-12-02, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone with this change and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0, twice, byte-identical (Charon settings applied: 1168
+translated items, none excluded, opaque items bodiless, 350 `start_from` patterns matched, 273 of
+273 `Type::method` patterns naming their expected methods; "all 398 targets defined in Funs.lean;
+no sorry"; `Funs.lean` sha256 `e9b3d2c5d5e1e47d38e729bb00dd08b0295b23dfd93b8295007740ecad7b4220`
+matching its new pin; the run without the ZD tests of patch 02 byte-identical); every target Z01–Z13
+has exactly one `def` with a body in `Funs.lean`. Measured first on the copy with patches 01–15
+with the 13 start points (no patch 16): Aeneas exit 2 (`aeneas-subscriptions.md`). With patch 16
+the template declares exactly five new externals, the five `Option` functions above. `lake build
+--wfail Defs Proofs Specs Rmcp RmcpExternal` exit 0 with the models; `scripts/lean-guard.sh`
+`sources`, `build-log`, `axioms` and `aeneas-archive` exit 0 (0 trusted and 0 native-code axioms,
+kernel replay of 14282 constants accepted).
+
+Blob ids of `crates/rmcp/src/model.rs` (`git hash-object`, abbreviated): upstream `5a493d4`; after
+patch 01 `315f83c`; after patches 01–14 `6802ec7` (patch 02 appends the S34 tests to `mod tests`
+and the new modules `completion_boundary_tests` and `subscriptions_boundary_tests` after it); after
+patch 15 `e597c1a`; after patch 16 `a1dba43`.
+
+Tests. No upstream library test (`mod tests` of `model.rs`) calls a subscription target. Patch 02
+appends `subscriptions_boundary_tests` with nine ZD tests `z16_*` (expected values computed from the
+upstream source, not from the Lean models). Recorded run (2026-12-02, toolchain
+`nightly-2026-11-25`, overflow checks and debug assertions on, the resolution checked by
+`scripts/aeneas-translate.sh --check-deps`): `cargo test --locked --no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros
+--lib`: 930 passed, 0 failed with patches 01–16 (921 before plus the nine ZD tests); the ZD tests
+also pass on the copy with patches 01–15 (upstream subscription code), 930 passed.
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| hunk S1, `Option::filter` (Z03) | `z16_intersection` (kept URIs in self's order with duplicates; empty result and empty lists `None`; either side `None`) |
+| hunk S2, `Option::is_none_or`, `slice::Iter::all` (Z04) | `z16_is_subset_of` (all nine flag pairs per flag; `None` and `Some(vec![])` self; `None` other) |
+| `Option::flatten`, `Option` `Clone` (Z05) | `z16_supported_by` (`subscribe` `Some(true)` keeps self's list, `Some(vec![])` too; otherwise `None`) |
+| hunk S3 (Z09; the caller's `IntoIterator`/`Into`) | `z16_resource_subscriptions` (order, duplicates, empty iterator `Some(vec![])`, replacement, a counting caller `From`) |
+| `Option::get_or_insert_default`, `Vec::push` (Z10) | `z16_resource_subscription`, `z16_external_models` |
+| Z01, Z02, Z06–Z08, Z11–Z13 (field selection) | `z16_new_builder_build`, `z16_builder_flags`, `z16_listen_params` |
+| the five `Option` models directly | `z16_external_models` (including no closure call on `None`) |
+
+Mutation check (2026-12-02, scratch copy with patches 01–16, the same `cargo test` filtered to
+`model::subscriptions_boundary_tests`, 9 tests; each mutant alone, non-test code only): all 8
+mutants killed (list in the header of `02-phase2-tests.patch`).
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile, on the patch-01..15 copy and on the patch-01..16 copy
+(2026-12-02, `nightly-2026-11-25`, aarch64-apple-darwin host): exit 0 on all four, 28 warnings with
+`dev` and 50 with `test` on both copies, none in `model.rs`; `cargo clippy --no-default-features
+--features request-state --lib -- -D warnings`: exit 0 on both copies (without the
+`#[allow(clippy::nonminimal_bool)]` of S2 it would report `!(a == b)`; a `.map(|uri| uri.clone())`
+form of S1, not adopted, fails it with `clippy::map_clone`).
+
+**Linkage of the subscription targets** (plan Section 19). Z01–Z13 are start points in the
+`Type::method` form, each naming exactly one local function. Z03, Z04 and Z09 are dropped from the
+unmodified-source run (`patch16` set of `scripts/check-original-linkage.sh`, `PATCH16_TARGETS`); no
+opaque entry, no opaque SDK type, no new template allowance, no new committed-only std instance
+(`Funs.lean` gains `alloc.vec.Vec.Insts.CoreDefaultDefault`, reached by the ORIGINAL Z10 and
+identical on both sides; the `Clone` instance block of `String` is now on the unmodified side too).
+Run (2026-12-02, scratch clone with these changes and the lead-owned changes committed):
+`scripts/check-original-linkage.sh` exit 0 (the unmodified-source run: 228 of 228 `Type::method`
+patterns, "all 286 targets defined", Z03, Z04 and Z09 not translated; Funs.lean 392 blocks: 386
+identical, 6 std trait instances equal up to committed-only fields; Types.lean 149, the templates 68
+and 15 identical (plus the one allowed SDK block); 2078 constants and 77 externals elaborated, 48
+generated instances of committed-only types, 5 std trait instances). Controls (`python3 -I
+scripts/linkage/controls.py <run> <controls-dir>`, 2026-12-02): with the unchanged script 69 of 70
+cases, the failing one "b committed-only instance field naming another function" (the `Clone`
+instance of `String` is no longer committed-only: the ORIGINAL Z05 passes it to the `Clone` of
+`Vec`); with the case rebuilt (lead decision ZD4, 2026-12-02: both sides drop the instance from the
+Z05 block, the unmodified side drops the instance block, and a positive twin case) 71 of 71.
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

@@ -162,19 +162,20 @@ K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers `with_base_url`, 
 `allowed_addresses`; X29, X32, X33, X35–X38, X40, X74, X75; the 24 patch-09 `meta.rs` targets; Q09;
 L18; B21, the patch-12 `content.rs` target; P01, P02, the patch-13 `prompt.rs` targets; J30, J44,
 the patch-14 `capabilities.rs` targets; F07–F09, F12, the patch-15 completion targets of `model.rs`;
-the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of
-V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and the opaque entries that exist
-only in the patched copy (`…::request_state_wire::prim`, `…::request_state::_::now_ms`,
-`rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`,
-`rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim`,
-`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`, `rmcp::transport::auth::prim`,
-`rmcp::transport::common::mcp_headers::prim`), and translates it with `aeneas-translate.sh` under
-`RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the
-translate script then also fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`,
-`PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`,
-`PATCH13_TARGETS`, `PATCH14_TARGETS` or `PATCH15_TARGETS` translates from the unmodified source,
-which would mean the patch list disagrees with the call graph). These switches are refused unless
-the output goes to a scratch directory outside the repository. Then:
+Z03, Z04, Z09, the patch-16 subscription targets of `model.rs`; the `IMPL_MULTI` start point of
+B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept,
+as these targets are `ORIGINAL`) and the opaque entries that exist only in the patched copy
+(`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
+`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
+`rmcp::model::tool::prim`, `rmcp::model::prim`, `rmcp::transport::auth::metadata_resolver::{Lookup,
+prim}`, `rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`; patch 16 adds
+none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+`RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
+fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
+`PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
+`PATCH15_TARGETS` or `PATCH16_TARGETS` translates from the unmodified source, which would mean the
+patch list disagrees with the call graph). These switches are refused unless the output goes to a
+scratch directory outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
@@ -204,33 +205,36 @@ the output goes to a scratch directory outside the repository. Then:
   two Lean environments the same way, `<scratch-dir>/env0` (unmodified-source translation) and
   `env1` (committed), each with its own generated External templates as externals
   (`scripts/linkage/repair_template.py` repairs the one known template printing bug, a fn item as
-  `FnOnce` printed `A → R → A → R`, identically on both sides), reusing `formal/.lake/packages`.
-  It fails unless `Aeneas.olean` and `Mathlib.olean` are already built there (run
-  `lake exe cache get && lake build Aeneas` in `formal` first), so it writes only inside
-  `<scratch-dir>`. `scripts/linkage/Dump.lean` and `compare_env.py` then require: every
-  non-auxiliary constant of `Rmcp.Types`/`Rmcp.Funs` of env0 exists in env1 with the same module,
-  kind, universe parameters, canonical type and canonical body (binder names, hygiene and metadata
-  dropped; auxiliary constants and theorems replaced by their content); every external of env0
-  has the same type in env1; instance and reducibility entries of env0 are unchanged (a new
-  instance only a generated `SizeOf` (`<T>._sizeOf_inst`) or `Aeneas.Std.Discriminant`
-  (`instDiscriminant…`) instance of a committed-only inductive, default priority, global, in
-  `Rmcp.Types`); no persistent environment extension grows except those measured to grow with new
-  declarations (`GROW_OK`, per module), so notation, macros, syntax, `export` and unification
-  hints may not; every constant only env1 declares is under `rmcp.` or is such an instance. Step 5
-  first runs `scripts/lean-guard.sh sources` and stops if it fails (it runs Lean on committed
-  code); the CI stale-translation check is its other gate. Stated limits: (1) the hand-written
-  `trusted/Rmcp/*.lean` (both sides use the templates); (2) attributes that committed code attaches
-  to existing constants (`simp`, `inline`, `grind`, `elab_as_elim`; `implemented_by` is banned),
-  which change proof automation or compilation hints, not what any constant is. Dependency
-  resolution beyond `PINNED_DEPS` is shared by both sides, not pinned by the check. A widened
-  standard-library instance (step 4) passes step 5 only if each committed-only field is
-  definitionally equal, with the hand-written models, to the value the unmodified side gets, or
-  is projected by no definition reachable from the unmodified-source translation or the models
-  (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`,
-  downstream users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (70 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2)
-  and five for its typed entries (VD1); patches 13, 14 and 15 add none, decisions PD1, JD1 and
-  FD1). Since decision JD4 the positive control (the run itself) expects 5 standard-library trait
+  `FnOnce` printed `A → R → A → R`, identically on both sides), reusing `formal/.lake/packages`. It
+  fails unless `Aeneas.olean` and `Mathlib.olean` are already built there (run `lake exe cache get
+  && lake build Aeneas` in `formal` first), so it writes only inside `<scratch-dir>`.
+  `scripts/linkage/Dump.lean` and `compare_env.py` then require: every non-auxiliary constant of
+  `Rmcp.Types`/`Rmcp.Funs` of env0 exists in env1 with the same module, kind, universe parameters,
+  canonical type and canonical body (binder names, hygiene and metadata dropped; auxiliary constants
+  and theorems replaced by their content); every external of env0 has the same type in env1;
+  instance and reducibility entries of env0 are unchanged (a new instance only a generated `SizeOf`
+  (`<T>._sizeOf_inst`) or `Aeneas.Std.Discriminant` (`instDiscriminant…`) instance of a
+  committed-only inductive, default priority, global, in `Rmcp.Types`); no persistent environment
+  extension grows except those measured to grow with new declarations (`GROW_OK`, per module), so
+  notation, macros, syntax, `export` and unification hints may not; every constant only env1
+  declares is under `rmcp.` or is such an instance. Step 5 first runs `scripts/lean-guard.sh
+  sources` and stops if it fails (it runs Lean on committed code); the CI stale-translation check is
+  its other gate. Stated limits: (1) the hand-written `trusted/Rmcp/*.lean` (both sides use the
+  templates); (2) attributes that committed code attaches to existing constants (`simp`, `inline`,
+  `grind`, `elab_as_elim`; `implemented_by` is banned), which change proof automation or compilation
+  hints, not what any constant is. Dependency resolution beyond `PINNED_DEPS` is shared by both
+  sides, not pinned by the check. A widened standard-library instance (step 4) passes step 5 only if
+  each committed-only field is definitionally equal, with the hand-written models, to the value the
+  unmodified side gets, or is projected by no definition reachable from the unmodified-source
+  translation or the models (`scripts/linkage/Widen.lean`); code outside both environments
+  (`specs/`, `proofs/`, downstream users) is not inspected. The controls of the elicitation-stage
+  rules run with `scripts/linkage/controls.py` (71 cases: 59 before decision BD2, six for
+  `IMPL_MULTI` (BD2), five for its typed entries (VD1) and one for decision ZD4; patches 13, 14 and
+  15 add none, decisions PD1, JD1 and FD1). Since decision ZD4 the case "b committed-only instance
+  field naming another function" is rebuilt, as the ORIGINAL Z05 makes the `Clone` instance of
+  `String` translated on both sides: the unmodified side drops that instance block, both sides drop
+  the instance from the Z05 block, and a positive twin ("… naming the same function") is added.
+  Since decision JD4 the positive control (the run itself) expects 5 standard-library trait
   instances equal up to committed-only fields (3 before: J07 and J08 reach the widened `str`
   instances `Ord`, `PartialOrd` and `Eq`, accepted as YD5 for `String`).
 

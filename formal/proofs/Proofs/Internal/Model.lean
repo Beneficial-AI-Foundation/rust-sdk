@@ -7,15 +7,17 @@ module
 public import Defs
 public import Proofs.Model.NumberOrString
 public import Proofs.Model.Completion
+public import Proofs.Model.Subscriptions
 
 @[expose] public section
 
 /-!
-# Internal spec file for crates/rmcp/src/model.rs (M06, M07; F07, F14)
+# Internal spec file for crates/rmcp/src/model.rs (M06, M07; F07, F14; Z03a)
 
 These are guarantees about crate-internal (`pub(crate)`) functions (M06, M07) and about the
 intermediate public functions F07 `CompletionInfo::new` and F14 `CompleteResult::new` (called by
-other verified functions) with the statements that mention them, kept out of `formal/specs/`, which
+other verified functions) with the statements that mention them, and about the private,
+patch-only helper Z03a `SubscriptionFilter::accepted_uris`, kept out of `formal/specs/`, which
 holds only the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level public
 functions of `model.rs` are in `formal/specs/Specs/Model.lean`. Index of all guarantees: `formal/specs/README.md`.
 
@@ -27,6 +29,7 @@ functions of `model.rs` are in `formal/specs/Specs/Model.lean`. Index of all gua
 | F07 | `…::new` at 100, 101 values | `Ok {values, None, None}`; `Err` (c) at 101 | length |
 | F14 | `CompleteResult::new` | `{Some(COMPLETE), completion, None}`, text `"complete"` (R11) | none |
 | F12 ∘ F07 | `new(v)?.validate()` | `Ok(())` for every `Ok` of F07 | successful call |
+| Z03a | `SubscriptionFilter::accepted_uris` (patch 16) | `requested` filtered by membership in `accepted` | none |
 
 Each row says that the call does not panic and that its result satisfies the guarantee. (a) the
 value of its bytes under `Defs.parseI64` (the grammar of `i64::from_str`: an optional `+` or `-`,
@@ -47,6 +50,17 @@ succeeds. The top-level statements, the premises in full, the external models (F
 `prim::too_many_values_message`, patch 15; F14: none) and the bugs and recorded behaviours (R11:
 nothing in the SDK calls `validate`; `new` wraps any `CompletionInfo`) are in
 `formal/specs/Specs/Model.lean`, section "Completion API (F01–F21)".
+
+The Z03a row is the statement of the subscription filter API (signed off 2026-12-02, decision
+ZS1; proved in `Proofs/Model/Subscriptions.lean`) about the private helper `accepted_uris`, which
+exists only in the patched copy (hunk S1 of translation patch 16, patched lines 2302–2310 of
+`.llbc/work/crates/rmcp/src/model.rs`; no upstream line) and is called by Z03
+`SubscriptionFilter::intersection` through the generated closure `intersection.closure.closure`.
+It is restated as `Theorems.model.SubscriptionFilter.accepted_uris`. It uses the models of
+`PartialEq` and `Clone` of `String` (`formal/trusted/Rmcp/FunsExternal.lean`) and, from the
+Aeneas library, `<[T]>::contains`, the slice iterator and `Vec::push`. The top-level statements,
+the premises, the external models and the recorded behaviours ZR1–ZR11 (decision ZS2; ZR1 is
+about Z03a) are in `formal/specs/Specs/Model.lean`, section "Subscription filter API (Z01–Z13)".
 
 Restated from `formal/specs/Specs/Model.lean` on 2026-11-24, when `formal/specs/` was restricted
 to the public API; the statements and their `#print axioms` checks are unchanged. Each is a
@@ -77,7 +91,7 @@ native-code assumption.
 
 Statements here, in Rust source order: M06 (line 322), M07 (330); then F07 `new_spec`,
 `new_of_length_eq_100`, `new_of_length_eq_101`, F14 `new_spec` and the composition `new_validate`
-(the order of the signed-off draft).
+(the order of the signed-off draft); then Z03a `accepted_uris_spec` (patched lines 2302–2310).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -214,3 +228,33 @@ info: 'Theorems.model.CompletionInfo.new_validate' depends on axioms: [propext, 
 #print axioms Theorems.model.CompletionInfo.new_validate
 
 end rmcp.model.CompletionInfo
+
+/-! ## Subscription filter API: the statement about Z03a -/
+
+namespace rmcp.model.SubscriptionFilter
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilter::accepted_uris`** (Z03a, private,
+patch-only)
+
+The URIs of `requested` that `accepted` contains, in `requested`'s order and with its duplicates
+(patched lines 2302–2310: a loop pushing `uri.clone()` for each `uri` of `requested` with
+`accepted.contains(uri)`; `<[String]>::contains` compares by string equality). It never fails: the
+result has at most as many elements as `requested`, a slice. URI membership is `String` equality,
+i.e. UTF-8 byte equality (a Lean `String` is a byte array with a validity proof; the model of
+`PartialEq for String` is `ok (decide (a = b))`, trusted
+`alloc.string.String.Insts.CoreCmpPartialEqString.eq`, `FunsExternal.lean` line 597;
+`<[String]>::contains` is the library `List.anyM (eq x)`, `Aeneas/Std/SliceIter.lean` lines 42–44).
+No premise. Placement: private, reached from Z03 only; `formal/proofs/Proofs/Internal/Model.lean`
+(patch-16, hunk S1). -/
+theorem _root_.Theorems.model.SubscriptionFilter.accepted_uris (requested accepted : Slice String) :
+    accepted_uris requested accepted ⦃ (result : alloc.vec.Vec String) =>
+      result.val = requested.val.filter (fun uri => decide (uri ∈ accepted.val)) ⦄ :=
+  rmcp.model.SubscriptionFilter.accepted_uris_spec requested accepted
+
+/--
+info: 'Theorems.model.SubscriptionFilter.accepted_uris' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.accepted_uris
+
+end rmcp.model.SubscriptionFilter

@@ -25,7 +25,8 @@ The section "Results" adds generic facts about `Result` and the Aeneas `Vec`, us
 `ok_not_vis`, `ok_not_div`); `bind_ok` for a `Str` computation that returns a byte
 slice (`bind_ok_str`) and after `into_iter` (`bind_into_iter`); `List.anyM` of a function that
 always returns `ok` (`anyM_eq_ok`); and `Vec.push` on success and on a full vector
-(`val_eq_of_push_eq_ok`, `push_eq_ok`, `push_eq_fail`).
+(`val_eq_of_push_eq_ok`, `push_eq_ok`, `push_eq_fail`), and the empty `Vec::new` (`vec_new_val`,
+2026-12-02, for the subscription filter API, `Proofs.Model.Subscriptions`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -119,5 +120,8 @@ theorem push_eq_fail {α : Type u} (v : alloc.vec.Vec α) (x : α)
   rw [dite_eq_right]
   rw [Bool.or_eq_true, decide_eq_true_eq, decide_eq_true_eq, not_or]
   omega
+
+/-- `Vec::new` has the empty list, for every element type. -/
+theorem vec_new_val (α : Type u) : (alloc.vec.Vec.new α).val = [] := rfl
 
 end Proofs.External.WP

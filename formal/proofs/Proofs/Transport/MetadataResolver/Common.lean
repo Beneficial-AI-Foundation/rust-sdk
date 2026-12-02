@@ -589,15 +589,8 @@ theorem contains_addressClass (s : Slice AddressClass) (c : AddressClass) :
 
 theorem contains_string (s : Slice String) (c : String) :
     core.slice.Slice.contains alloc.string.String.Insts.CoreCmpPartialEqString s c =
-      ok (decide (c ∈ s.val)) := by
-  unfold core.slice.Slice.contains
-  rw [anyM_eq_ok (alloc.string.String.Insts.CoreCmpPartialEqString.eq c) (fun x => decide (c = x))
-      (fun x => rfl)]
-  congr 1
-  rw [Bool.eq_iff_iff, List.any_eq_true, decide_eq_true_iff]
-  constructor
-  · rintro ⟨x, hx, hcx⟩; rw [decide_eq_true_iff] at hcx; subst hcx; exact hx
-  · intro hc; exact ⟨c, hc, decide_eq_true rfl⟩
+      ok (decide (c ∈ s.val)) :=
+  core.slice.Slice.contains_string_eq s c
 
 theorem is_allowed_eq («class» : AddressClass) (base_classes : Slice AddressClass) :
     MetadataAddressResolver.is_allowed «class» base_classes =

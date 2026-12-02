@@ -4569,3 +4569,105 @@ a `Nat`, as `model.elicitation_schema.prim.titles_mismatch_message`
 capacity panic. -/
 def model.prim.too_many_values_message (len : Std.Usize) (max : Std.Usize) : Result String :=
   ok ("Too many completion values: " ++ toString len.val ++ " (max: " ++ toString max.val ++ ")")
+
+/-! ## `model.rs` subscription filter API (Z01–Z13, translation patch 16)
+
+External functions reached by the targets Z01–Z13 of the section "SUBSCRIPTIONS" of
+`crates/rmcp/src/model.rs` (Z03 `SubscriptionFilter::intersection` with its new private helper
+`accepted_uris`, Z04 `SubscriptionFilter::is_subset_of` and Z09
+`SubscriptionFilterBuilder::resource_subscriptions` through hunks S1–S3 of translation patch 16,
+every other target `ORIGINAL`): five functions of `Option`, `filter` (Z03), `is_none_or` (Z04),
+`flatten` and `Clone` (Z05) and `get_or_insert_default` (Z10). The other functions they reach
+have models already or come from the Aeneas library: `bool::then_some` (Z03, Z05), `bool::then`
+(Z05; library), `Option::is_some_and` (Z04, Z05; library), `Option::as_ref`, `Option::and_then`,
+`Option::map` (library) and `Option` equality (Z03–Z05), `IntoIterator` of `&[T]` (Z03), the
+array-to-slice coercion and `<[T]>::iter` (Z04; library), `Iterator::next` of `slice::Iter` (Z03,
+in `accepted_uris`; library), `Iterator::all` of `slice::Iter` (Z04), `<[T]>::contains` (Z03, Z04;
+library) and `Vec::is_empty` (library), `Clone` of `String` and of `Vec` (Z03, Z05), `Vec::new`,
+`Vec::push` and `Default` of `Vec` (Z03, Z09, Z10), the `Default` of `Option` (Z01, Z02), and the
+caller's `Into<String>` and `IntoIterator` instances (Z09, Z10; the loop of hunk S3 calls their
+`into_iter`, `next` and `into`). Exact models, no `opaque` constant, no axiom. -/
+
+/-- [core::option::{core::option::Option<T>}::filter]:
+    Source: '/rustc/library/core/src/option.rs', lines 1576:4-1579:28
+    Name pattern: [core::option::{core::option::Option<@T>}::filter]
+    Visibility: public
+
+**Model:** `some x ↦ some x` if the predicate (`call_once` on `&x`) returns `true`, `none` if it
+returns `false`; `none ↦ none` without calling it (lines 1576–1587). The predicate's failure
+propagates. -/
+@[rust_fun "core::option::{core::option::Option<@T>}::filter"]
+def core.option.Option.filter {T : Type} {P : Type}
+    (opsfunctionFnOncePTupleSharedTBoolInst : core.ops.function.FnOnce P T Bool)
+    (self : Option T) (predicate : P) : Result (Option T) :=
+  match self with
+  | none => ok none
+  | some x => do
+    let b ← opsfunctionFnOncePTupleSharedTBoolInst.call_once predicate x
+    if b then ok (some x) else ok none
+
+/-- [core::option::{core::option::Option<T>}::is_none_or]:
+    Source: '/rustc/library/core/src/option.rs', lines 708:4-708:95
+    Name pattern: [core::option::{core::option::Option<@T>}::is_none_or]
+    Visibility: public
+
+**Model:** `none ↦ true` without calling `f`; `some x ↦ f x` (`call_once`, its failure
+propagates) (lines 708–713). -/
+@[rust_fun "core::option::{core::option::Option<@T>}::is_none_or"]
+def core.option.Option.is_none_or {T : Type} {T1 : Type}
+    (opsfunctionFnOnceT1TupleTBoolInst : core.ops.function.FnOnce T1 T Bool)
+    (self : Option T) (f : T1) : Result Bool :=
+  match self with
+  | none => ok true
+  | some x => opsfunctionFnOnceT1TupleTBoolInst.call_once f x
+
+/-- [core::option::{core::option::Option<core::option::Option<T>>}::flatten]:
+    Source: '/rustc/library/core/src/option.rs', lines 2941:4-2941:43
+    Name pattern: [core::option::{core::option::Option<core::option::Option<@T>>}::flatten]
+    Visibility: public
+
+**Model:** `some inner ↦ inner`, `none ↦ none` (lines 2941–2947). -/
+@[rust_fun
+  "core::option::{core::option::Option<core::option::Option<@T>>}::flatten"]
+def core.option.OptionOption.flatten {T : Type} (self : Option (Option T)) :
+    Result (Option T) :=
+  match self with
+  | some inner => ok inner
+  | none => ok none
+
+/-- [core::option::{impl core::clone::Clone for core::option::Option<T>}::clone]:
+    Source: '/rustc/library/core/src/option.rs', lines 2278:4-2278:27
+    Name pattern: [core::option::{core::clone::Clone<core::option::Option<@T>>}::clone]
+    Visibility: public
+
+**Model:** `some x ↦ some (x.clone())` through the `Clone` instance of `T` (its failure
+propagates), `none ↦ none` (lines 2278–2283). -/
+@[rust_fun
+  "core::option::{core::clone::Clone<core::option::Option<@T>>}::clone"]
+def core.option.Option.Insts.CoreCloneClone.clone {T : Type}
+    (cloneCloneInst : core.clone.Clone T) (self : Option T) : Result (Option T) :=
+  match self with
+  | some x => do
+    let y ← cloneCloneInst.clone x
+    ok (some y)
+  | none => ok none
+
+/-- [core::option::{core::option::Option<T>}::get_or_insert_default]:
+    Source: '/rustc/library/core/src/option.rs', lines 1780:4-1782:27
+    Name pattern: [core::option::{core::option::Option<@T>}::get_or_insert_default]
+    Visibility: public
+
+**Model:** as the `get_or_insert_with` model with `T::default` for the closure
+(`self.get_or_insert_with(T::default)`, lines 1780–1785, and `get_or_insert_with`, lines
+1807–1834): on `some x`, the payload `x`, without calling `default`; on `none`, the value of
+`T::default()` (its failure propagates); in both cases the backward function stores the final
+value of the returned mutable borrow as `some`. -/
+@[rust_fun "core::option::{core::option::Option<@T>}::get_or_insert_default"]
+def core.option.Option.get_or_insert_default {T : Type}
+    (defaultDefaultInst : core.default.Default T) (self : Option T) :
+    Result (T × (T → Option T)) :=
+  match self with
+  | some x => ok (x, fun x' => some x')
+  | none => do
+    let x ← defaultDefaultInst.default
+    ok (x, fun x' => some x')

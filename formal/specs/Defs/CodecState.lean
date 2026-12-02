@@ -423,12 +423,15 @@ def KeyringFits (codec : RequestStateCodec) : Prop :=
       rs1_fallbacks.val.length < Usize.max
 
 /-- The iterator `it` of the caller's `Iterator` instance (its `next`) yields the items `items` in
-order and then `None`. Used for the `keys: impl IntoIterator` argument of `new_with_keyring`
-(patched line 328: `for (kid, key) in keys`), whose iterator is caller code. It relies on the
-Aeneas translation of the trait, where `next` is a pure function of the iterator state; stated
-exception: a caller iterator with side effects outside its state (global or thread-local state,
-input/output) is not described. A finite list of items is assumed (an infinite iterator has no
-such list). Kept in `Defs.CodecState` because only the R15 statement uses it. -/
+order and then `None`. Used for caller iterators in two public statements: the `keys: impl
+IntoIterator` argument of R15 `RequestStateCodec::new_with_keyring` (patched line 328: `for (kid,
+key) in keys`) and the `uris: impl IntoIterator` argument of Z09
+`SubscriptionFilterBuilder::resource_subscriptions` (`model.rs`, patch 16 hunk S3: `for uri in
+uris`); both iterators are caller code. It relies on the Aeneas translation of the trait, where
+`next` is a pure function of the iterator state; stated exception: a caller iterator with side
+effects outside its state (global or thread-local state, input/output) is not described. A finite
+list of items is assumed (an infinite iterator has no such list). Defined here, where R15 first
+needed it; Z09 reuses it unchanged. -/
 def IterYields {I T : Type} (next : I → Result (Option T × I)) : I → List T → Prop
   | it, [] => ∃ it', next it = ok (none, it')
   | it, x :: xs => ∃ it', next it = ok (some x, it') ∧ IterYields next it' xs

@@ -41,7 +41,7 @@
 #     matches no opaque pattern, a start_from pattern that matches no translated item, or a
 #     `Type::method` start_from pattern naming other than exactly one local function (or the
 #     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged count,
-#     260 or 218 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     273 or 228 in the phase2 set, is a consistency check; these per-pattern checks are what
 #     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
 #     local function (decision QD2) or, for an IMPL_MULTI pattern `{impl Trait for _}::method` (B30,
 #     decision BD2) or `{impl Trait for Type}::method` (V01-V10 of mrtr.rs), other than exactly its
@@ -542,6 +542,21 @@ TARGETS=(
   model.PromptReference.new  # F19
   model.PromptReference.with_title  # F20
   model.ArgumentInfo.new  # F21
+  # model.rs subscription filter API (Z01-Z13 in Rust source order): Z03, Z04 and Z09 need
+  # formal/trusted/patches/16-subscriptions.patch, the others are ORIGINAL
+  model.SubscriptionFilter.new  # Z01
+  model.SubscriptionFilter.builder  # Z02
+  model.SubscriptionFilter.intersection  # Z03 (patch 16)
+  model.SubscriptionFilter.is_subset_of  # Z04 (patch 16)
+  model.SubscriptionFilter.supported_by  # Z05
+  model.SubscriptionFilterBuilder.tools_list_changed  # Z06
+  model.SubscriptionFilterBuilder.prompts_list_changed  # Z07
+  model.SubscriptionFilterBuilder.resources_list_changed  # Z08
+  model.SubscriptionFilterBuilder.resource_subscriptions  # Z09 (patch 16)
+  model.SubscriptionFilterBuilder.resource_subscription  # Z10
+  model.SubscriptionFilterBuilder.build  # Z11
+  model.SubscriptionsListenRequestParams.new  # Z12
+  model.SubscriptionsListenRequestParams.with_meta  # Z13
 )
 
 
@@ -626,12 +641,16 @@ PATCH14_TARGETS=" model.capabilities.ServerCapabilitiesBuilder.enable_tasks
 # F07; the other F targets are ORIGINAL).
 PATCH15_TARGETS=" model.CompletionInfo.new model.CompletionInfo.with_all_values
   model.CompletionInfo.with_pagination model.CompletionInfo.validate "
+# Likewise the model.rs subscription targets of translation patch 16 (Z03, Z04, Z09; the other Z
+# targets are ORIGINAL).
+PATCH16_TARGETS=" model.SubscriptionFilter.intersection model.SubscriptionFilter.is_subset_of
+  model.SubscriptionFilterBuilder.resource_subscriptions "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -663,9 +682,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -1302,7 +1321,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (260 for the full set, 218 for the phase2 set).
+# this form. The count is logged (273 for the full set, 228 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()

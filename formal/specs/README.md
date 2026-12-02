@@ -8,23 +8,25 @@
 > model of `task.rs` (Q01–Q16), the tool model of `tool.rs` (L01–L18), the resource model of
 > `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30), the prompt model of
 > `prompt.rs` (P01–P14), the MRTR model of `mrtr.rs` (V01–V14), the capability builders of
-> `capabilities.rs` (J01–J47) and the completion API of `model.rs` (F01–F21), that the translated
-> call does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions,
-> N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model
-> targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14
-> MRTR-model targets, 45 capability-builder targets and 17 completion targets are upstream `7caec76`
-> unmodified; the others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03
-> for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08
-> for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for
-> L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12). 428 guarantees are about
-> the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation
-> builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool model, 36 for the
-> resource model, 37 for the content model, 27 for the prompt model, 21 for the MRTR model, 45 for
-> the capability builders, 43 for the completion API; public functions that no other verified
-> function calls), 112 about the intermediate public functions that a top-level one calls (with
-> their corollaries and compositions) and the skills and elicitation models, 241 about private,
-> crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 898 restated theorems (the lemmas about the external models in
+> `capabilities.rs` (J01–J47), the completion API of `model.rs` (F01–F21) and the subscription
+> filter API of `model.rs` (Z01–Z13), that the translated call does not panic and returns what the
+> statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders,
+> Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19 resource-model targets, 29
+> content-model targets, 12 prompt-model targets, the 14 MRTR-model targets, 45 capability-builder
+> targets, 17 completion targets and 10 subscription targets are upstream `7caec76` unmodified; the
+> others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04
+> for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32,
+> X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for
+> B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12, 16 for Z03, Z04, Z09 and the
+> patch-only Z03a). 454 guarantees are about the top-level public API (`Specs/`: 31 before the
+> skills API, 21 for it, 86 for the elicitation builders, 28 for the `_meta` helpers, 19 for the
+> task model, 34 for the tool model, 36 for the resource model, 37 for the content model, 27 for the
+> prompt model, 21 for the MRTR model, 45 for the capability builders, 43 for the completion API, 26
+> for the subscription filter API; public functions that no other verified function calls), 112
+> about the intermediate public functions that a top-level one calls (with their corollaries and
+> compositions) and the skills and elicitation models, 242 about private, crate-internal or
+> patch-only functions and 117 are laws of the trusted models (these three in
+> `../proofs/Proofs/Internal/`): 925 restated theorems (the lemmas about the external models in
 > `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
 > is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
 > R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
@@ -46,16 +48,20 @@
 > functions, `enable_elicitation_schema_validation`, the serde and derived impls); the completion
 > API F01–F21, signed off and proved on 2026-12-01 (not covered:
 > `CompletionContext::argument_names`, the `RequestParamsMeta` impl of `CompleteRequestParams`, the
-> derived impls). Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01 and
-> 03–15, the hand-written models (including the one clock reading of `open`, `open_json` and `seal`,
-> and the opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains
-> (35 were locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the
-> spec owner 2026-11-24). Forty bugs found (H7–H20, H22–H47; `../docs/FINDINGS.md`, "Bugs found"),
-> four of them (H19, H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model,
-> one (H26) in the tool model, five (H27–H31) in the resource model, six (H32–H37) in the content
-> model, two (H38, H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in
-> the capability builders, two (H46, H47) in the completion API; none in the request-state codec,
-> `skill.rs` or `meta.rs`. H21 is a recorded behaviour, not a bug (decision XS7).
+> derived impls); the subscription filter API Z01–Z13, signed off and proved on 2026-12-02 (not
+> covered: the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the listen result and
+> acknowledgement types, the derived impls, and Z09 for caller iterators outside the Rust-level
+> condition of decisions ZD5–ZD5c). Main trust items: Charon/Aeneas/Lean, the translated
+> configuration, patches 01 and 03–16, the hand-written models (including the one clock reading of
+> `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category functions); no
+> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
+> reviewed and re-signed by the spec owner 2026-11-24). Forty bugs found (H7–H20, H22–H47;
+> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
+> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
+> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
+> (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46, H47) in the
+> completion API; none in the request-state codec, `skill.rs`, `meta.rs` or the subscription filter
+> API. H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -122,6 +128,7 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | MRTR model | V01–V14 (24 statements) | the `From` impls `From<CallToolResult>`, `From<InputRequiredResult>`, `From<CreateTaskResult> for CallToolResponse`, `From<GetPromptResult>`, `From<InputRequiredResult> for GetPromptResponse`, `From<ReadResourceResult>`, `From<InputRequiredResult> for ReadResourceResponse` and `From<CallToolResponse>`, `From<GetPromptResponse>`, `From<ReadResourceResponse> for ServerResult`, and `InputRequiredResult::{new, from_input_requests, from_request_state, with_meta}` of `model/mrtr.rs`, with the seven wrap-then-convert compositions into `ServerResult`, `from_input_requests` = `new(Some(m), None)` and `from_request_state` = `new(None, Some(s.into()))` | `ORIGINAL` |
 | Capability builders | J01–J47 (59 statements) | `FormElicitationCapability::{new, with_schema_validation}`, `UrlElicitationCapability::new`, `ElicitationCapability::{new, with_form, with_url}`, `ClientCapabilities::supports_tasks`, `ServerCapabilities::supports_tasks`, `ServerCapabilities::builder`, `ServerCapabilitiesBuilder::build`, `From<ServerCapabilitiesBuilder<S>> for ServerCapabilities`, `ServerCapabilitiesBuilder::{enable_experimental, enable_extensions, enable_logging, enable_completions, enable_prompts, enable_resources, enable_tools}` and their `_with` forms, `enable_tool_list_changed`, `enable_prompts_list_changed`, `enable_resources_list_changed`, `enable_resources_subscribe`, `enable_tasks`, `ClientCapabilities::builder`, `ClientCapabilitiesBuilder::build`, `From<ClientCapabilitiesBuilder<S>> for ClientCapabilities`, `ClientCapabilitiesBuilder::{enable_experimental, enable_extensions, enable_roots, enable_sampling, enable_elicitation}` and their `_with` forms, `enable_tasks`, `enable_roots_list_changed`, `enable_sampling_tools`, `enable_sampling_context` of `model/capabilities.rs`, with `From` = `build`, `builder().build()`, the two doc examples, `supports_tasks` after `enable_tasks` and after `enable_tasks` then `enable_extensions` | J30, J44 `patch-14`; others `ORIGINAL` |
 | Completion API | F01–F21 (48 statements) | `CompletionContext::{new, with_arguments, get_argument, has_arguments}`, `CompleteRequestParams::{new, with_context}`, `CompletionInfo::{new, with_all_values, with_pagination, has_more_results, total_available, validate}`, `Default for CompleteResult`, `CompleteResult::new`, `Reference::{for_prompt, for_resource, reference_type}`, `ResourceTemplateReference::new`, `PromptReference::{new, with_title}` and `ArgumentInfo::new` of `model.rs` (section "COMPLETION AND AUTOCOMPLETE"), with the boundaries at 100 and 101 values, `validate`, `has_more_results` and `total_available` after the constructors, `for_prompt` = `Prompt` of `PromptReference::new` and `for_resource` = `Resource` of `ResourceTemplateReference::new` | F07–F09, F12 `patch-15`; others `ORIGINAL` |
+| Subscription filter API | Z01–Z13, Z03a (27 statements) | `SubscriptionFilter::{new, builder, intersection, is_subset_of, supported_by}`, `SubscriptionFilterBuilder::{tools_list_changed, prompts_list_changed, resources_list_changed, resource_subscriptions, resource_subscription, build}` and `SubscriptionsListenRequestParams::{new, with_meta}` of `model.rs` (section "SUBSCRIPTIONS"), with the private patch-only helper `SubscriptionFilter::accepted_uris` (Z03a), `builder().build()` = `new()`, `is_subset_of` reflexive and transitive, `intersection` a subset of both arguments, `supported_by` a subset and idempotent, and the `subscriptions/listen` pipeline of `handler/server.rs` | Z03, Z03a, Z04, Z09 `patch-16`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
@@ -130,9 +137,9 @@ X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y
 Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B17 of `content.rs`, V11 of `mrtr.rs`, J10,
 J32 of `capabilities.rs` and F07, F14 of the completion API of `model.rs`, called by a top-level
 one), private, crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10,
-G01–G04 and the N group) and the laws of the external models are in `proofs/Proofs/Internal/` (see
-[`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are unassigned IDs (they belonged to
-`mac_v1`/`mac_v2`, which patch 01 deletes).
+G01–G04, the N group and Z03a) and the laws of the external models are in `proofs/Proofs/Internal/`
+(see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are unassigned IDs (they belonged
+to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
 ## Public guarantees
 
@@ -934,6 +941,68 @@ recorded behaviours, not bugs
 | F15 = F19 | `Reference::for_prompt(n)` and `Reference::Prompt(PromptReference::new(n))` | The same `Result` for every instance and argument, failure included (R4). | none | [`…Reference.for_prompt_eq_promptReference_new`](Specs/Model.lean) |
 | F16 = F18 | `Reference::for_resource(u)` and `Reference::Resource(ResourceTemplateReference::new(u))` | The same `Result` for every instance and argument, failure included. | none | [`…Reference.for_resource_eq_resourceTemplateReference_new`](Specs/Model.lean) |
 
+**Subscription filter API, top-level public API** — [`Specs/Model.lean`](Specs/Model.lean), section
+"Subscription filter API (Z01–Z13)" (`crates/rmcp/src/model.rs`, section "SUBSCRIPTIONS", upstream
+lines 2234–2471; the 13 targets Z01–Z13, all top-level as no target calls another, with 5 failure
+companions and 8 compositions: 26 theorems; the private patch-only helper Z03a `accepted_uris`,
+which Z03 calls, is under "Internal guarantees"). Z03, Z04 and Z09 are about the copy with
+translation patch 16
+([`../trusted/patches/16-subscriptions.patch`](../trusted/patches/16-subscriptions.patch): hunk S1
+moves the kept URIs of `intersection` into the loop `accepted_uris`, S2 iterates the flag pairs of
+`is_subset_of` with `iter()` and writes `!(a == b)`, S3 builds the list of `resource_subscriptions`
+with a `for` loop; decision ZD1), the other 10 targets about the **unmodified** source. Signed off
+by the spec owner on 2026-12-02 (decision ZS1). No new definition: `Defs.CodecState.IterYields` (of
+R15, reused unchanged). URI membership is `String` equality (byte equality). **Premises**: **caller
+code** — Z09: the caller's `uris.into_iter()` returns an iterator that yields a finite list of items
+and then `None` (`IterYields`), and each item converts by the caller's `into()` to the string at the
+same position; Z10: the caller's `uri.into()` returns the string named (as R15, `prompt.rs`,
+`resource.rs`; decision ZD2); **list size** — the result list has at most `usize::MAX` elements (the
+Lean `Vec::push` bound; every Rust value meets it); **successful calls** — `is_subset_of_trans`
+takes the two calls `= ok true` as hypotheses. **Rust-level condition** of Z09 (decisions ZD5–ZD5c;
+not a Lean hypothesis: the statements hold for the patched loop, the condition says when they also
+describe upstream's `collect`): the caller's iterator is finite, its `size_hint` returns without
+side effect or panic with a lower bound not exceeding the items left, and no impl, written outside
+the standard library, of an unstable std iterator-specialisation trait (`TrustedLen`,
+`InPlaceIterable`, `TrustedRandomAccess`, `TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to
+the caller's iterator or anything it is built from (ZD5c); a finite length whose `Vec<String>` would exceed
+`isize::MAX` bytes makes both forms fail at different points (not modelled). Not covered: the
+`RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the listen result and
+acknowledgement types (decision ZD3), the derived impls (so the wire forms of `None` and
+`Some(vec![])` are stated only as Lean values), the `schemars` meta-schema function, the
+`const_string!` marker `SubscriptionsListenRequestMethod` and the alias
+`SubscriptionsListenRequest`, allocation failure and capacity overflow, the capacity of the built
+vectors, and the drop of a replaced list or `_meta`. ZR1–ZR11 are recorded behaviours, not bugs
+(decision ZS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md#recorded-behaviours-not-bugs)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| Z01 | `SubscriptionFilter::new` | Every field `None` (the derived `Default`). | none | [`Theorems.model.SubscriptionFilter.new`](Specs/Model.lean) |
+| Z02 | `SubscriptionFilter::builder` | The builder holding the filter with every field `None`. | none | [`…SubscriptionFilter.builder`](Specs/Model.lean) |
+| Z03 | `SubscriptionFilter::intersection` | Each flag `Some(true)` exactly when it is `Some(true)` in both filters, else `None` (ZR6). URIs: if both lists are present, `self`'s list filtered by membership in `other`'s, in `self`'s order with its duplicates (ZR1), and `None` if nothing is kept (ZR2); `None` if either list is `None`. `patch-16`. | none | [`…SubscriptionFilter.intersection`](Specs/Model.lean) |
+| Z04 | `SubscriptionFilter::is_subset_of` | `true` exactly when each flag `Some(true)` in `self` is `Some(true)` in `other`, and, if `self` has a URI list, each of its URIs is in `other`'s list, which must be present; an absent or empty list of `self` passes (ZR5); membership only (ZR8). `patch-16`. | none | [`…SubscriptionFilter.is_subset_of`](Specs/Model.lean) |
+| Z05 | `SubscriptionFilter::supported_by` | Each flag `Some(true)` exactly when `self`'s flag is `Some(true)` and the matching capability is present with `list_changed = Some(true)`, else `None` (ZR6); the URI list `self`'s, unchanged, exactly when `resources.subscribe = Some(true)`, else `None` (ZR3, ZR7). | none | [`…SubscriptionFilter.supported_by`](Specs/Model.lean) |
+| Z06 | `SubscriptionFilterBuilder::tools_list_changed` | `tools_list_changed := Some(true)`, the other fields unchanged. | none | [`…SubscriptionFilterBuilder.tools_list_changed`](Specs/Model.lean) |
+| Z07 | `SubscriptionFilterBuilder::prompts_list_changed` | `prompts_list_changed := Some(true)`, the other fields unchanged. | none | [`…SubscriptionFilterBuilder.prompts_list_changed`](Specs/Model.lean) |
+| Z08 | `SubscriptionFilterBuilder::resources_list_changed` | `resources_list_changed := Some(true)`, the other fields unchanged. | none | [`…SubscriptionFilterBuilder.resources_list_changed`](Specs/Model.lean) |
+| Z09 | `SubscriptionFilterBuilder::resource_subscriptions` | `resource_subscriptions := Some(strings)`, the converted items in iteration order, duplicates kept; any previous list replaced; an empty iterator gives `Some(vec![])` (ZR4, ZR9); the other fields unchanged. `patch-16`. | caller code, list size; Rust-level condition (not a Lean hypothesis) | [`…SubscriptionFilterBuilder.resource_subscriptions`](Specs/Model.lean) |
+| Z09 | (failing `into_iter`) | The failure of the caller's `into_iter`, unchanged. | caller code | [`…resource_subscriptions_fail_into_iter`](Specs/Model.lean) |
+| Z09 | (failing `into`) | The first failing conversion; no later item is converted. | caller code, list size; Rust-level condition | [`…resource_subscriptions_fail_into`](Specs/Model.lean) |
+| Z09 | (too many items, Lean only) | `maximumSizeExceeded` when a push would exceed `usize::MAX` items (no Rust iterator gets there). | caller code; Rust-level condition | [`…resource_subscriptions_fail_size`](Specs/Model.lean) |
+| Z10 | `SubscriptionFilterBuilder::resource_subscription` | The converted URI appended to the list, an absent list read as empty, duplicates kept (ZR9); the other fields unchanged. | caller code, list size | [`…SubscriptionFilterBuilder.resource_subscription`](Specs/Model.lean) |
+| Z10 | (failing conversion) | That failure, unchanged. | caller code | [`…resource_subscription_fail_into`](Specs/Model.lean) |
+| Z10 | (full list, Lean only) | `maximumSizeExceeded` for a list of `usize::MAX` URIs (no Rust `Vec<String>` has that many). | caller code | [`…resource_subscription_fail_size`](Specs/Model.lean) |
+| Z11 | `SubscriptionFilterBuilder::build` | The stored filter, unchanged. | none | [`…SubscriptionFilterBuilder.build`](Specs/Model.lean) |
+| Z12 | `SubscriptionsListenRequestParams::new` | `{ meta: None, notifications }`: the `_meta` the wire schema requires is left unset (ZR10). | none | [`…SubscriptionsListenRequestParams.new`](Specs/Model.lean) |
+| Z13 | `SubscriptionsListenRequestParams::with_meta` | `meta := Some(meta)`, replacing a previous value; `notifications` unchanged. | none | [`…SubscriptionsListenRequestParams.with_meta`](Specs/Model.lean) |
+| Z11 ∘ Z02 = Z01 | `builder().build()` and `new()` | The same `Result`. | none | [`…SubscriptionFilter.builder_build_eq_new`](Specs/Model.lean) |
+| Z04 | `a.is_subset_of(&a)` | `true` (reflexive). | none | [`…SubscriptionFilter.is_subset_of_refl`](Specs/Model.lean) |
+| Z04 | `a.is_subset_of(&b)`, `b.is_subset_of(&c)` | Both `true` give `a.is_subset_of(&c)` `true` (transitive). | successful calls | [`…SubscriptionFilter.is_subset_of_trans`](Specs/Model.lean) |
+| Z04 ∘ Z03 | `a.intersection(&b).is_subset_of(&a)` | `true`, also for `Some(false)` flags and empty lists. | none | [`…SubscriptionFilter.intersection_is_subset_of_left`](Specs/Model.lean) |
+| Z04 ∘ Z03 | `a.intersection(&b).is_subset_of(&b)` | `true`, although the list follows `a`'s order and multiplicity (ZR1, ZR8). | none | [`…SubscriptionFilter.intersection_is_subset_of_right`](Specs/Model.lean) |
+| Z04 ∘ Z05 | `a.supported_by(&c).is_subset_of(&a)` | `true`. | none | [`…SubscriptionFilter.supported_by_is_subset_of`](Specs/Model.lean) |
+| Z05 ∘ Z05 | `a.supported_by(&c).supported_by(&c)` | `a.supported_by(&c)`, the same `Result` (idempotent). | none | [`…SubscriptionFilter.supported_by_supported_by`](Specs/Model.lean) |
+| Z03, Z04, Z05 | the `subscriptions/listen` pipeline (`handler/server.rs` lines 189–191) | The accepted filter `requested.intersection(&candidate).intersection(&requested.supported_by(&capabilities))` passes the client's check `is_subset_of(&requested)` (`service/client.rs` line 1349) and is a subset of the advertised filter, for every `requested`, `candidate` and `capabilities` (before serialization). | none | [`…SubscriptionFilter.listen_accepted_is_subset_of`](Specs/Model.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -1194,6 +1263,18 @@ source (`ORIGINAL`). Keys as in "Completion API, top-level public API" above.
 | M06 | `NumberOrString::numeric_string_value` | `None` for a numeric id; for a string id, the value that `Defs.parseI64` (the `i64::from_str` grammar: optional `+`/`-`, one or more ASCII digits, `i64` range) gives its bytes, `None` if rejected. | none | [`Theorems.model.NumberOrString.numeric_string_value`](../proofs/Proofs/Internal/Model.lean) | matching responses to pending requests in the service loop (`remove_pending_request`) and in the streamable HTTP client |
 | M07 | `NumberOrString::matches_response_id` | `true` exactly when the ids are equal, or `self` is `Number(n)` and the response id is a string that `Defs.parseI64` reads as `n`. | none | [`Theorems.model.NumberOrString.matches_response_id`](../proofs/Proofs/Internal/Model.lean) | the client's check of the `initialize` response id |
 
+**Subscription filter, private and patch-only (patch 16)** —
+[`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean) (`model.rs`; the private associated
+function `SubscriptionFilter::accepted_uris` that hunk S1 of
+[`../trusted/patches/16-subscriptions.patch`](../trusted/patches/16-subscriptions.patch) adds,
+patched lines 2302–2310; not upstream API; linkage `patch-16`). Signed off with the subscription
+filter API on 2026-12-02 (decision ZS1); keys as in "Subscription filter API, top-level public API"
+above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
+| --- | --- | --- | --- | --- | --- |
+| Z03a | `SubscriptionFilter::accepted_uris` | The URIs of `requested` that `accepted` contains, in `requested`'s order and with its duplicates (string equality); never fails. `patch-16`. | none | [`Theorems.model.SubscriptionFilter.accepted_uris`](../proofs/Proofs/Internal/Model.lean) | Z03 `SubscriptionFilter::intersection` (patched copy) |
+
 **SSE event-size limiter** — [`Internal/Transport/Common/ClientSideSse.lean`](../proofs/Proofs/Internal/Transport/Common/ClientSideSse.lean)
 (private struct `SseEventSizeLimiter`). `sat(a + b)` is addition saturating at `usize::MAX`;
 "the model" is `Defs.Sse` (line ends CR, LF or CR LF; comment lines start with `:`; an empty
@@ -1374,10 +1455,12 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–15 (registry:
->   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved,
->   to preserve behaviour. Phase 2 and every other `ORIGINAL` target use none (checked by
->   `scripts/check-original-linkage.sh`: passes locally, CI pending).
+> - **Translation patches** 01 and 03–16 (registry:
+>   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
+>   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
+>   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other
+>   `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes locally, CI
+>   pending).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 31 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated

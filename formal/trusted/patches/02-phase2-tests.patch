@@ -20,7 +20,9 @@ PD1, 2026-11-30), and boundary cases of the capabilities.rs targets J01-J47 and 
 JD1 and JD2, 2026-12-01), and the order dependence of enable_tasks (bug H45, human decision JS2,
 2026-12-01), and boundary cases of the model.rs completion targets F01-F21 and of the path that
 15-completion.patch rewrites, with the Rust evidence of its external model (human decision FD1,
-2026-12-01)
+2026-12-01), and boundary cases of the model.rs subscription targets Z01-Z13 and of the paths
+that 16-subscriptions.patch rewrites, with the Rust evidence of their external models (human
+decision ZD1, 2026-12-02)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -76,11 +78,13 @@ its upstream mod test, at the end of the file; capabilities.rs is blob f512f15 a
 (patches 01-13) and 26fd7bc after patch 14, whose hunks C1 and C2 (lines 445-454 and 499-508,
 two diff hunks) lie before this hunk, so it applies at its recorded lines with or without this
 hunk. model.rs (upstream blob 5a493d4; 315f83c after patch 01) is touched by no other patch but
-01-request-state-wire.patch and 15-completion.patch; this patch appends the S34 tests at the end
-of its mod tests and a new #[cfg(test)] mod completion_boundary_tests after that module, at the
-end of the file; model.rs is blob 7b6483a after this patch (patches 01-14) and 1b6a8ce after patch
-15, whose hunks (lines 3604-3613 and 3654-3669) lie before this hunk, so it applies at its
-recorded lines with or without this patch's completion_boundary_tests.
+01-request-state-wire.patch, 15-completion.patch and 16-subscriptions.patch; this patch appends
+the S34 tests at the end of its mod tests and two new modules after that module, #[cfg(test)] mod
+completion_boundary_tests and #[cfg(test)] mod subscriptions_boundary_tests, at the end of the
+file; model.rs is blob 6802ec7 after this patch (patches 01-14), e597c1a after patch 15, whose
+hunks (lines 3604-3613 and 3654-3669) lie before this hunk, and a1dba43 after patch 16, whose hunks
+(lines 2275-2386) lie before it too, so both apply at their recorded lines with or without this
+patch's two new modules.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -94,7 +98,8 @@ resource_boundary_tests at the end of model/resource.rs, after its upstream mod 
 tests, and a new #[cfg(test)] mod prompt_boundary_tests at the end of model/prompt.rs, after its
 upstream mod tests, and a new #[cfg(test)] mod capabilities_boundary_tests at the end of
 model/capabilities.rs, after its upstream mod test, and a new #[cfg(test)] mod
-completion_boundary_tests at the end of model.rs, after its mod tests (the added
+completion_boundary_tests and a new #[cfg(test)] mod subscriptions_boundary_tests at the end of
+model.rs, after its mod tests (the added
 lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module body,
 comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -730,6 +735,48 @@ validate off by one, has_more None in with_all_values, has_more_results defaulti
 has_arguments ignoring an empty map, reference_type of a prompt "ref/resource", with_title and
 with_context keeping an existing value, with_pagination ignoring its flag.
 
+ZD tests (9, model.rs, in the new mod subscriptions_boundary_tests at the end of the file, after
+mod completion_boundary_tests, ungated like the subscription types, with two helpers z16_uris (an
+Option<Vec<String>> of the given strings) and z16_filter (a SubscriptionFilter built field by
+field; the fields are public) and a caller type Z16Uri with its own From<Z16Uri> for String that
+counts its calls): named z16_<subject>; they back 16-subscriptions.patch (hunks S1-S3) and the
+targets Z01-Z13 (Z03, Z04 and Z09 through patch 16, the others ORIGINAL), and the five Option
+models of patch 16. Their expected values are computed from the upstream source at 7caec76
+(model.rs "SUBSCRIPTIONS"; rust-src core/src/option.rs of nightly-2026-11-25), not from the Lean
+models.
+- z16_new_builder_build (Z01, Z02, Z11: new, default and builder().build() are the filter with
+  every field None).
+- z16_builder_flags (Z06-Z08: each setter sets its own flag to Some(true) and keeps the others,
+  also after resource_subscription and when repeated).
+- z16_resource_subscriptions (Z09, hunk S3: the items converted in order, duplicates kept, from
+  &str, String and an array; an empty iterator gives Some(vec![]); a second call replaces the
+  list; a caller's Into instance is called once per item in order).
+- z16_resource_subscription (Z10: get_or_insert_default then push: creates, appends, keeps
+  duplicates and the list of resource_subscriptions, also an empty one).
+- z16_intersection (Z03, hunk S1: a flag is Some(true) exactly when both are Some(true), for all
+  nine pairs of None, Some(false), Some(true); the URIs of self that other contains in self's
+  order with self's duplicates; None when either side is None, when nothing is kept, also for an
+  empty list on either side; exact string match).
+- z16_is_subset_of (Z04, hunk S2: for each flag and all nine pairs, accepted != Some(true) ||
+  requested == Some(true); the flags together; self None or Some(vec![]) passes, a non-empty list
+  fails against None and Some(vec![]); duplicates ignored).
+- z16_supported_by (Z05: a flag needs self's Some(true) and the capability with list_changed
+  Some(true); the URIs are self's, cloned, Some(vec![]) kept, exactly when resources.subscribe is
+  Some(true), whatever resources.list_changed).
+- z16_listen_params (Z12, Z13: new sets meta None and keeps the filter; with_meta sets and
+  replaces the metadata and keeps the filter).
+- z16_external_models (Option::filter, is_none_or, flatten, clone and get_or_insert_default,
+  including that filter and is_none_or do not call the closure on None).
+They pass on the copy with patches 01-15 (upstream subscription code) and with patches 01-16;
+recorded run (2026-12-02), the cargo test command of the GD3 paragraph: 930 passed, 0 failed on
+both copies. Mutation check (2026-12-02, scratch copy with patches 01-16, the same command
+filtered to model::subscriptions_boundary_tests; each mutant alone, non-test code only): 8 mutants,
+all killed by a ZD test: accepted_uris ignoring contains, intersection keeping an empty list,
+is_subset_of treating Some(false) as accepted, supported_by reading list_changed instead of
+subscribe, resource_subscriptions dropping duplicates, resource_subscription replacing the list,
+the tools flag of intersection reading other's prompts flag, is_subset_of accepting a URI when
+other has no list.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -789,6 +836,11 @@ that message, the values of the four CompletionInfo constructors and the field s
 completion target, which no upstream library test checks (the upstream integration test
 tests/test_completion.rs, not run by the --lib command, checks the 101-value case only with
 is_err), and back the external model of patch 15.
+Patch 16 replaces the iterator chains of SubscriptionFilter::intersection and
+SubscriptionFilterBuilder::resource_subscriptions by loops (S1, S3) and iterates the flag pairs of
+SubscriptionFilter::is_subset_of by reference with !(a == b) (S2); the ZD tests pin the values of
+those three targets and the field selection of every subscription target, which no upstream
+library test checks, and back the five Option models of patch 16.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -843,16 +895,20 @@ capabilities.rs hunk): Funs.lean, Types.lean, the two External templates and tra
 byte-identical. The FD tests are a new module at the end of model.rs, after its mod tests; with
 all nine of them the check was run on 2026-12-01 (scripts/aeneas-translate.sh on a scratch clone
 with patches 01-15, exit 0, against the same run without the module): Funs.lean, Types.lean, the
-two External templates and translation.json are byte-identical.
+two External templates and translation.json are byte-identical. The ZD tests are a new module at
+the end of model.rs, after completion_boundary_tests; with all nine of them the check was run on
+2026-12-02 (scripts/aeneas-translate.sh on a scratch clone with patches 01-16, exit 0, against the
+same run without the module): Funs.lean, Types.lean, the two External templates and
+translation.json are byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..7b6483a 100644
+index 315f83c..6802ec7 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,508 @@ mod tests {
+@@ -6284,4 +6284,817 @@ mod tests {
              result
          );
      }
@@ -1067,7 +1123,7 @@ index 315f83c..7b6483a 100644
 +        assert_eq!(c.first(), Some(&10));
 +        assert_eq!(c.into_vec(), vec![10, 20]);
 +    }
- }
++}
 +
 +#[cfg(test)]
 +mod completion_boundary_tests {
@@ -1361,6 +1417,315 @@ index 315f83c..7b6483a 100644
 +        );
 +    }
 +}
++
++#[cfg(test)]
++mod subscriptions_boundary_tests {
++    // ---- Patch 02: boundary cases of the subscription filter API of model.rs (Z01-Z13) and of
++    // the paths that 16-subscriptions.patch rewrites (hunk S1: the kept URIs of
++    // SubscriptionFilter::intersection, by a loop; hunk S2: the flag check of
++    // SubscriptionFilter::is_subset_of over iter() with !(a == b); hunk S3: the URI list of
++    // SubscriptionFilterBuilder::resource_subscriptions, by a loop). Expected values from the
++    // upstream source at 7caec76 (model.rs "SUBSCRIPTIONS") and rust-src of nightly-2026-11-25
++    // (Option), not from the Lean models. ----
++    use std::cell::Cell;
++
++    use super::*;
++
++    fn z16_uris(uris: &[&str]) -> Option<Vec<String>> {
++        Some(uris.iter().map(|u| (*u).to_owned()).collect())
++    }
++
++    fn z16_filter(
++        tools: Option<bool>,
++        prompts: Option<bool>,
++        resources: Option<bool>,
++        uris: Option<Vec<String>>,
++    ) -> SubscriptionFilter {
++        SubscriptionFilter {
++            tools_list_changed: tools,
++            prompts_list_changed: prompts,
++            resources_list_changed: resources,
++            resource_subscriptions: uris,
++        }
++    }
++
++    // A caller type with its own Into<String>, counting its conversions.
++    struct Z16Uri<'a>(&'a str, &'a Cell<usize>);
++
++    impl From<Z16Uri<'_>> for String {
++        fn from(uri: Z16Uri<'_>) -> String {
++            uri.1.set(uri.1.get() + 1);
++            format!("{}#{}", uri.0, uri.1.get())
++        }
++    }
++
++    // Z01, Z02, Z11: new is the filter with every field None (the default); builder().build()
++    // is the same filter.
++    #[test]
++    fn z16_new_builder_build() {
++        let empty = z16_filter(None, None, None, None);
++        assert_eq!(SubscriptionFilter::new(), empty);
++        assert_eq!(SubscriptionFilter::default(), empty);
++        assert_eq!(SubscriptionFilter::builder().build(), empty);
++    }
++
++    // Z06-Z08: each flag setter sets its own field to Some(true) and keeps the others.
++    #[test]
++    fn z16_builder_flags() {
++        let b = SubscriptionFilter::builder();
++        assert_eq!(
++            b.tools_list_changed().build(),
++            z16_filter(Some(true), None, None, None)
++        );
++        let b = SubscriptionFilter::builder();
++        assert_eq!(
++            b.prompts_list_changed().build(),
++            z16_filter(None, Some(true), None, None)
++        );
++        let b = SubscriptionFilter::builder();
++        assert_eq!(
++            b.resources_list_changed().build(),
++            z16_filter(None, None, Some(true), None)
++        );
++        let all = SubscriptionFilter::builder()
++            .resource_subscription("a")
++            .resources_list_changed()
++            .tools_list_changed()
++            .prompts_list_changed()
++            .tools_list_changed()
++            .build();
++        assert_eq!(
++            all,
++            z16_filter(Some(true), Some(true), Some(true), z16_uris(&["a"]))
++        );
++    }
++
++    // Z09, hunk S3: the list is every item converted with Into<String>, in order, duplicates
++    // kept; an empty iterator gives Some(vec![]) (not None); a second call replaces the list;
++    // a caller's own Into instance is called once per item, in iteration order.
++    #[test]
++    fn z16_resource_subscriptions() {
++        let b = SubscriptionFilter::builder().resource_subscriptions(vec!["b", "a", "b"]);
++        assert_eq!(b.build().resource_subscriptions, z16_uris(&["b", "a", "b"]));
++        let b = SubscriptionFilter::builder()
++            .resource_subscriptions([String::from("x"), String::new()]);
++        assert_eq!(b.build().resource_subscriptions, z16_uris(&["x", ""]));
++        let b = SubscriptionFilter::builder().resource_subscriptions(Vec::<String>::new());
++        assert_eq!(b.build().resource_subscriptions, Some(vec![]));
++        let b = SubscriptionFilter::builder()
++            .resource_subscription("old")
++            .resource_subscriptions(["new"]);
++        assert_eq!(b.build().resource_subscriptions, z16_uris(&["new"]));
++        let calls = Cell::new(0);
++        let b = SubscriptionFilter::builder()
++            .resource_subscriptions([Z16Uri("p", &calls), Z16Uri("q", &calls)]);
++        assert_eq!(b.build().resource_subscriptions, z16_uris(&["p#1", "q#2"]));
++        assert_eq!(calls.get(), 2);
++        let b = SubscriptionFilter::builder()
++            .tools_list_changed()
++            .resource_subscriptions(["u"]);
++        assert_eq!(
++            b.build(),
++            z16_filter(Some(true), None, None, z16_uris(&["u"]))
++        );
++    }
++
++    // Z10: get_or_insert_default then push: the first call creates the list, later calls
++    // append, duplicates kept, after resource_subscriptions too.
++    #[test]
++    fn z16_resource_subscription() {
++        let b = SubscriptionFilter::builder().resource_subscription("a");
++        assert_eq!(b.build().resource_subscriptions, z16_uris(&["a"]));
++        let b = SubscriptionFilter::builder()
++            .resource_subscription(String::from("a"))
++            .resource_subscription("a")
++            .resource_subscription("");
++        assert_eq!(b.build().resource_subscriptions, z16_uris(&["a", "a", ""]));
++        let b = SubscriptionFilter::builder()
++            .resource_subscriptions(Vec::<&str>::new())
++            .resource_subscription("c");
++        assert_eq!(b.build().resource_subscriptions, z16_uris(&["c"]));
++        let b = SubscriptionFilter::builder()
++            .resource_subscriptions(["x", "y"])
++            .resource_subscription("x");
++        assert_eq!(b.build().resource_subscriptions, z16_uris(&["x", "y", "x"]));
++    }
++
++    // Z03, hunk S1: a flag is Some(true) exactly when it is Some(true) in both, otherwise None
++    // (Some(false) included); the URIs are those of self that other contains, in self's order
++    // with self's duplicates, None when either side is None or nothing is kept.
++    #[test]
++    fn z16_intersection() {
++        let values = [None, Some(false), Some(true)];
++        for a in values {
++            for b in values {
++                let expected = (a == Some(true) && b == Some(true)).then_some(true);
++                let x = z16_filter(a, b, a, None);
++                let y = z16_filter(b, a, b, None);
++                assert_eq!(
++                    x.intersection(&y),
++                    z16_filter(expected, expected, expected, None)
++                );
++            }
++        }
++        let with = |uris: Option<Vec<String>>| z16_filter(None, None, None, uris);
++        let i = with(z16_uris(&["c", "a", "b", "a"])).intersection(&with(z16_uris(&["a", "c"])));
++        assert_eq!(i.resource_subscriptions, z16_uris(&["c", "a", "a"]));
++        let i = with(z16_uris(&["a"])).intersection(&with(z16_uris(&["a", "a"])));
++        assert_eq!(i.resource_subscriptions, z16_uris(&["a"]));
++        let i = with(z16_uris(&["a"])).intersection(&with(z16_uris(&["A", "a "])));
++        assert_eq!(i.resource_subscriptions, None);
++        let i = with(z16_uris(&["a"])).intersection(&with(Some(vec![])));
++        assert_eq!(i.resource_subscriptions, None);
++        let i = with(z16_uris(&["a"])).intersection(&with(None));
++        assert_eq!(i.resource_subscriptions, None);
++        let i = with(None).intersection(&with(z16_uris(&["a"])));
++        assert_eq!(i.resource_subscriptions, None);
++        let i = with(Some(vec![])).intersection(&with(Some(vec![])));
++        assert_eq!(i.resource_subscriptions, None);
++        let i = with(z16_uris(&[""])).intersection(&with(z16_uris(&[""])));
++        assert_eq!(i.resource_subscriptions, z16_uris(&[""]));
++    }
++
++    // Z04, hunk S2: each flag of self that is Some(true) must be Some(true) in other (Some(false) and
++    // None of self accept nothing); every URI of self must be in other's list (self None or
++    // Some(vec![]) always passes, other None fails a non-empty self list); duplicates ignored.
++    #[test]
++    fn z16_is_subset_of() {
++        let values = [None, Some(false), Some(true)];
++        for a in values {
++            for b in values {
++                let expected = a != Some(true) || b == Some(true);
++                assert_eq!(
++                    z16_filter(a, None, None, None).is_subset_of(&z16_filter(b, None, None, None)),
++                    expected
++                );
++                assert_eq!(
++                    z16_filter(None, a, None, None).is_subset_of(&z16_filter(None, b, None, None)),
++                    expected
++                );
++                assert_eq!(
++                    z16_filter(None, None, a, None).is_subset_of(&z16_filter(None, None, b, None)),
++                    expected
++                );
++            }
++        }
++        let x = z16_filter(Some(true), Some(true), None, None);
++        assert!(!x.is_subset_of(&z16_filter(Some(true), None, Some(true), None)));
++        let with = |uris: Option<Vec<String>>| z16_filter(None, None, None, uris);
++        assert!(with(None).is_subset_of(&with(None)));
++        assert!(with(Some(vec![])).is_subset_of(&with(None)));
++        assert!(!with(z16_uris(&["a"])).is_subset_of(&with(None)));
++        assert!(!with(z16_uris(&["a"])).is_subset_of(&with(Some(vec![]))));
++        assert!(with(z16_uris(&["a", "a"])).is_subset_of(&with(z16_uris(&["b", "a"]))));
++        assert!(!with(z16_uris(&["a", "c"])).is_subset_of(&with(z16_uris(&["a"]))));
++        assert!(with(None).is_subset_of(&with(z16_uris(&["a"]))));
++        let full = z16_filter(Some(true), Some(true), Some(true), z16_uris(&["a"]));
++        assert!(full.is_subset_of(&full));
++        assert!(!full.is_subset_of(&z16_filter(Some(true), Some(true), Some(true), None)));
++    }
++
++    // Z05: a flag is Some(true) exactly when self's flag is Some(true) and the capability is
++    // present with list_changed Some(true); the URIs are self's (cloned, Some(vec![]) kept)
++    // exactly when resources.subscribe is Some(true), whatever resources.list_changed is.
++    #[test]
++    fn z16_supported_by() {
++        let caps = |tools: Option<Option<bool>>,
++                    prompts: Option<Option<bool>>,
++                    resources: Option<(Option<bool>, Option<bool>)>| {
++            ServerCapabilities {
++                tools: tools.map(|list_changed| ToolsCapability { list_changed }),
++                prompts: prompts.map(|list_changed| PromptsCapability { list_changed }),
++                resources: resources.map(|(subscribe, list_changed)| ResourcesCapability {
++                    subscribe,
++                    list_changed,
++                }),
++                ..Default::default()
++            }
++        };
++        let all = z16_filter(Some(true), Some(true), Some(true), z16_uris(&["a", "a"]));
++        let full = caps(
++            Some(Some(true)),
++            Some(Some(true)),
++            Some((Some(true), Some(true))),
++        );
++        assert_eq!(all.supported_by(&full), all);
++        assert_eq!(
++            all.supported_by(&ServerCapabilities::default()),
++            z16_filter(None, None, None, None)
++        );
++        let partial = caps(
++            Some(Some(false)),
++            Some(None),
++            Some((Some(true), Some(false))),
++        );
++        assert_eq!(
++            all.supported_by(&partial),
++            z16_filter(None, None, None, z16_uris(&["a", "a"]))
++        );
++        let list_only = caps(None, Some(Some(true)), Some((Some(false), Some(true))));
++        assert_eq!(
++            all.supported_by(&list_only),
++            z16_filter(None, Some(true), Some(true), None)
++        );
++        let no_subscribe = caps(Some(Some(true)), None, Some((None, Some(true))));
++        assert_eq!(
++            all.supported_by(&no_subscribe),
++            z16_filter(Some(true), None, Some(true), None)
++        );
++        let requested_none = z16_filter(Some(false), None, Some(false), Some(vec![]));
++        assert_eq!(
++            requested_none.supported_by(&full),
++            z16_filter(None, None, None, Some(vec![]))
++        );
++        assert_eq!(
++            z16_filter(None, None, None, None).supported_by(&full),
++            z16_filter(None, None, None, None)
++        );
++    }
++
++    // Z12, Z13: new sets meta to None and keeps the filter; with_meta sets the metadata
++    // (replacing one set before) and keeps the filter.
++    #[test]
++    fn z16_listen_params() {
++        let filter = z16_filter(Some(true), None, Some(false), z16_uris(&["a"]));
++        let params = SubscriptionsListenRequestParams::new(filter.clone());
++        assert_eq!(params.meta, None);
++        assert_eq!(params.notifications, filter);
++        let m1 = RequestMetaObject::with_progress_token(ProgressToken(NumberOrString::Number(1)));
++        let m2 = RequestMetaObject::with_progress_token(ProgressToken(NumberOrString::Number(2)));
++        let with = params.with_meta(m1.clone());
++        assert_eq!(with.meta, Some(m1));
++        assert_eq!(with.notifications, filter);
++        let replaced = with.with_meta(m2.clone());
++        assert_eq!(replaced.meta, Some(m2));
++        assert_eq!(replaced.notifications, filter);
++    }
++
++    // External models: Option::filter, is_none_or, flatten, clone and get_or_insert_default.
++    #[test]
++    fn z16_external_models() {
++        assert_eq!(Some(3).filter(|x| *x > 2), Some(3));
++        assert_eq!(Some(1).filter(|x| *x > 2), None);
++        assert_eq!(None::<i32>.filter(|_| panic!("not called")), None);
++        assert!(None::<i32>.is_none_or(|_| panic!("not called")));
++        assert!(Some(1).is_none_or(|x| x == 1));
++        assert!(!Some(1).is_none_or(|x| x == 2));
++        assert_eq!(Some(Some(1)).flatten(), Some(1));
++        assert_eq!(Some(None::<i32>).flatten(), None);
++        assert_eq!(None::<Option<i32>>.flatten(), None);
++        let v = Some(vec![String::from("a")]);
++        assert_eq!(v.clone(), v);
++        assert_eq!(None::<Vec<String>>.clone(), None);
++        let mut o: Option<Vec<String>> = None;
++        o.get_or_insert_default().push("a".to_owned());
++        o.get_or_insert_default().push("b".to_owned());
++        assert_eq!(o, z16_uris(&["a", "b"]));
++        let mut p = Some(vec![String::from("x")]);
++        p.get_or_insert_default().push("y".to_owned());
++        assert_eq!(p, z16_uris(&["x", "y"]));
++    }
+ }
 diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs
 index 4efb7a5..f512f15 100644
 --- a/crates/rmcp/src/model/capabilities.rs
