@@ -286,17 +286,17 @@ off and proved on 2026-12-01 (`specs/Specs/Model.lean`).
 
 ## Recorded behaviours, not bugs
 
-No bug was found in the request-state codec, `skill.rs` or `meta.rs`. Recorded behaviours, not bugs:
-a single-key codec built with `new_unchecked` or the deprecated `new` accepts a key of any length
-(only `try_new` checks it); `rs1_fallbacks_verify` panics (`expect`) if an rs1 fallback id is not a
-key, which the keyring constructors prevent; `ElicitationSchema::with_required` stores any names,
-also ones that are not properties, and turns an empty list into `Some([])`, and
-`required_enum_schema`/`optional_enum_schema` store an `EnumSchema` without checking it (decision
-XS4); and (H21, not a bug, decision XS7: it does not contradict the "Set …" documentation of these
-setters) `StringSchema::{min_length, max_length, with_default}` and `IntegerSchema::{minimum,
-maximum, with_default}` (lines 209–230, 427–454) set the field without checking it against the other
-bound or the default, so they accept `min > max` and a default outside the range, while
-`with_length`/`with_range` reject `min > max` (`StringSchema.min_length`, …,
+No bug was found in the request-state codec, `skill.rs`, `meta.rs` or the subscription filter API of
+`model.rs`. Recorded behaviours, not bugs: a single-key codec built with `new_unchecked` or the
+deprecated `new` accepts a key of any length (only `try_new` checks it); `rs1_fallbacks_verify`
+panics (`expect`) if an rs1 fallback id is not a key, which the keyring constructors prevent;
+`ElicitationSchema::with_required` stores any names, also ones that are not properties, and turns an
+empty list into `Some([])`, and `required_enum_schema`/`optional_enum_schema` store an `EnumSchema`
+without checking it (decision XS4); and (H21, not a bug, decision XS7: it does not contradict the
+"Set …" documentation of these setters) `StringSchema::{min_length, max_length, with_default}` and
+`IntegerSchema::{minimum, maximum, with_default}` (lines 209–230, 427–454) set the field without
+checking it against the other bound or the default, so they accept `min > max` and a default outside
+the range, while `with_length`/`with_range` reject `min > max` (`StringSchema.min_length`, …,
 `IntegerSchema.with_default`; also `required_integer_with`, whose closure may do the same). In
 `meta.rs` (decision YS2, 2026-11-29: they do not contradict the documentation "absent or … does not
 decode into the expected type" of `missing_required_keys`): the version test is a byte-string `<`
@@ -359,8 +359,8 @@ its settings: the key in `experimental` does not count, an empty `extensions` ma
 the comparison is byte-exact (no case folding, no prefix match) (R5;
 `ClientCapabilities.supports_tasks`, `ServerCapabilities.supports_tasks`; JD test
 `j14_supports_tasks`). In the completion API of `model.rs` (decision FS2): `has_more_results` (line
-3644) is `has_more.unwrap_or(false)`, so an absent `hasMore`, as `CompletionInfo::new` and
-`Default` leave it, reads as "no more results" (R3; `CompletionInfo.has_more_results`);
+3644) is `has_more.unwrap_or(false)`, so an absent `hasMore`, as `CompletionInfo::new` and `Default`
+leave it, reads as "no more results" (R3; `CompletionInfo.has_more_results`);
 `Reference::for_prompt` sets `title` to `None` and offers no way to pass one, as the code comment
 (lines 3718–3720) says (R4; `Reference.for_prompt`, `for_prompt_eq_promptReference_new`);
 `get_argument` (line 3524) returns `None` both without a map and for a name that is not a key, and
@@ -382,4 +382,41 @@ test `crates/rmcp/tests/test_completion.rs` line 79 does): the default `ServerHa
 `complete_prompt_argument` and `complete_resource_argument` (`service/client.rs` lines 2049–2068,
 2080–2099) return the server's `result.completion` unvalidated, and `CompleteResult::new` (lines
 3695–3701) wraps any `CompletionInfo`, so the 100-value bound is enforced only by the constructors
-F07–F09 (R11; `CompleteResult.new`, `CompletionInfo.validate`).
+F07–F09 (R11; `CompleteResult.new`, `CompletionInfo.validate`). In the subscription filter API of
+`model.rs` (decision ZS2; the spec owner classified every behaviour the statements record as a
+recorded behaviour, none as a bug): `intersection` is a list filter, not a set intersection: the
+kept URIs are `self`'s list filtered by membership in `other`'s (lines 2276–2282), in `self`'s order
+and with `self`'s duplicates, so `a.intersection(b)` and `b.intersection(a)` can differ in their URI
+list while the flags are symmetric; matching is exact string equality (ZR1;
+`SubscriptionFilter.intersection`, `accepted_uris`); `intersection` turns an empty URI result into
+`None` (line 2284), so it never returns `Some(vec![])`, and with ZR6 it is not idempotent for a
+filter with a `Some(false)` flag or the list `Some(vec![])` (ZR2); `supported_by` does not
+normalise: it keeps `Some(vec![])` when `resources.subscribe = Some(true)` (line 2344) (ZR3;
+`SubscriptionFilter.supported_by`); `resource_subscriptions` of an empty iterator stores
+`Some(vec![])` (line 2381), which differs from `new()` and serializes as `"resourceSubscriptions":
+[]`, although the delivery checks of `service/server.rs` lines 199–204 and `service/client.rs` lines
+634–638 reject every URI for both (ZR4; `SubscriptionFilterBuilder.resource_subscriptions`);
+`is_subset_of` treats a URI list `Some(vec![])` like `None` (vacuous `all`, lines 2308–2315), while
+the flags are still checked (ZR5; `SubscriptionFilter.is_subset_of`); `intersection` and
+`supported_by` produce `Some(true)` or `None` for each flag (`.then_some(true)`), so an explicit
+`Some(false)` is not kept, and `is_subset_of` treats `Some(false)` like `None` (ZR6); `supported_by`
+keeps the URI list exactly when `capabilities.resources` is `Some(r)` with `r.subscribe =
+Some(true)` (lines 2340–2345), whatever `list_changed`, and does not check the URIs against any
+resource list (ZR7); `is_subset_of` checks membership only, ignoring order and multiplicity (line
+2313) (ZR8); `resource_subscriptions` replaces any previous list (line 2381), also one built by
+`resource_subscription`, which appends and creates the list if absent (lines 2387–2390); neither
+removes duplicates or validates the strings as URIs (ZR9;
+`SubscriptionFilterBuilder.resource_subscription`); `SubscriptionsListenRequestParams::new` leaves
+`_meta` `None` (line 2447) although the field's doc says it is "Required by the 2026-07-28 wire
+schema" (line 2432) and the schema marks it `required` (line 2436); `with_meta` sets it (line 2454),
+and the SDK's own send path (`Peer::listen`, `service/client.rs` lines 1288–1327, through
+`send_request_with_option_and_subscription`, `service.rs` line 889) writes the request metadata into
+the request extensions, which `Request::serialize` (`model/serde_impl.rs` line 187) merges into
+`params._meta`; a hand-serialized `SubscriptionsListenRequestParams::new(..)` lacks `_meta` (ZR10;
+`SubscriptionsListenRequestParams.new`, `with_meta`); and no builder setter clears a flag or the
+list (lines 2359–2391; the builder's one field `filter` is private, line 2354), so a filter built
+through the builder never has a flag `Some(false)` and, once a list is set, keeps one (ZR11;
+Z06–Z10). The `subscriptions/listen` pipeline the SDK relies on holds: the accepted filter computed
+by `handler/server.rs` lines 189–191 passes the client's `is_subset_of` check (`service/client.rs`
+line 1349) and is a subset of the advertised filter
+(`SubscriptionFilter.listen_accepted_is_subset_of`).

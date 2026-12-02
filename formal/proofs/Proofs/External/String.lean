@@ -32,6 +32,13 @@ and `Arc` (`deref`, `eq`), and `alloc.rcs.arc.Arc.data_val_inj` (an `Arc<str>` i
 bytes it shares). The spec theorems `alloc.string.String.Insts.CoreCmpPartialEqStr.eq_spec` and
 `alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq_spec` (for every instance) were added on 2026-11-25
 (human decision: every external reached by the translation has a `_spec` theorem). It needs `Rmcp.Funs` for the instance `Str.Insts.CoreCmpPartialEqStr`.
+
+Section "Slices and vectors of `String`" (2026-12-02, subscription filter API,
+`Proofs.Model.Subscriptions`): `<[String]>::contains` decides membership
+(`core.slice.Slice.contains_string_eq`) and `<Vec<String> as Clone>::clone` returns the same
+vector (`alloc.vec.CloneVec.clone_string_eq`), and so does the `Clone` of `Option<Vec<String>>`
+(`core.option.Option.Insts.CoreCloneClone.clone_vec_string_eq`), from the models of `PartialEq`
+and `Clone` of `String` and `Option`.
 -/
 
 open Aeneas Aeneas.Std
@@ -363,3 +370,34 @@ theorem alloc.rcs.arc.Arc.data_val_inj {a b : alloc.rcs.arc.Arc Str} :
   obtain ⟨x⟩ := a
   obtain ⟨y⟩ := b
   exact ⟨fun h => congrArg alloc.rcs.arc.Arc.mk (Slice.ext _ _ h), fun h => by cases h; rfl⟩
+
+/-! ## Slices and vectors of `String` -/
+
+/-- `<[String]>::contains` decides membership: `String` equality is `ok (decide (a = b))`. -/
+theorem core.slice.Slice.contains_string_eq (s : Slice String) (x : String) :
+    core.slice.Slice.contains alloc.string.String.Insts.CoreCmpPartialEqString s x =
+      ok (decide (x ∈ s.val)) := by
+  rw [core.slice.Slice.contains,
+    Proofs.External.WP.anyM_eq_ok (alloc.string.String.Insts.CoreCmpPartialEqString.eq x)
+      (fun y => decide (x = y)) (fun y => rfl), ok.injEq, Bool.eq_iff_iff]
+  simp only [List.any_eq_true, decide_eq_true_eq]
+  exact ⟨fun ⟨y, hy, he⟩ => he ▸ hy, fun h => ⟨x, h, rfl⟩⟩
+
+/-- `<Vec<String> as Clone>::clone` returns the same vector (the `Clone` of `String` is
+`ok self`). -/
+theorem alloc.vec.CloneVec.clone_string_eq (v : alloc.vec.Vec String) :
+    alloc.vec.CloneVec.clone alloc.string.String.Insts.CoreCloneClone v = ok v := by
+  obtain ⟨s, hs, rfl⟩ := Proofs.External.WP.exists_ok_of_spec
+    (Slice.clone_spec (clone := alloc.string.String.Insts.CoreCloneClone.clone) (s := v.slice)
+      (fun _ _ => rfl))
+  rw [alloc.vec.CloneVec.clone, hs, bind_tc_ok]
+
+/-- `<Option<Vec<String>> as Clone>::clone` returns the same value. -/
+theorem core.option.Option.Insts.CoreCloneClone.clone_vec_string_eq
+    (s : Option (alloc.vec.Vec String)) :
+    core.option.Option.Insts.CoreCloneClone.clone
+      (core.clone.CloneallocvecVec alloc.string.String.Insts.CoreCloneClone) s = ok s := by
+  rcases s with _ | v
+  · rfl
+  · rw [core.option.Option.Insts.CoreCloneClone.clone]
+    simp only [alloc.vec.CloneVec.clone_string_eq, bind_ok]

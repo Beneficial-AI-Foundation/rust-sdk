@@ -10,11 +10,12 @@ import Proofs.Model.JsonRpcMessage
 import Proofs.Model.SamplingContent
 import Proofs.Model.Reference
 import Proofs.Model.Completion
+import Proofs.Model.Subscriptions
 
 @[expose] public section
 
 /-!
-# Spec file for crates/rmcp/src/model.rs (public API: M01–M05, M09–M14, C03; completion API)
+# Spec file for crates/rmcp/src/model.rs (M01–M05, M09–M14, C03; completion, subscription API)
 
 Summary (one row per theorem below; index of all guarantees: `formal/specs/README.md`). A row
 about a call `f x ⦃ r => P r ⦄` says that the call does not panic and that its result satisfies
@@ -83,18 +84,22 @@ From the Aeneas library (`Aeneas/Std/Vec.lean`; definitions, not trusted models)
 `Vec::deref` (`alloc.vec.Vec.deref`).
 
 Statements here, in Rust source order: M01 (819), M02 (825), M03 (831), M04 (837), M05 (843),
-M09 (2926), M10 (2934), M11 (2942), M12 (2958), M13 (3741, with `as_prompt_name_fail`), M14
-(3749, with `as_resource_uri_fail`), with the 35 non-composition statements of the completion API
-(section "Completion API (F01–F21)" below) at their place in the source: F01–F17 (lines
-3511–3733, each with its failure companions, corollaries and boundary statements) between M12 and
-M13, and F18–F21 (lines 3765–3806) after M14. The compositions come last: the joint lemmas of plan
-Section 16.1 (`SamplingContent.is_empty_eq_len_eq_zero`, `SamplingContent.first_eq_head?_into_vec`,
-`SamplingContent.len_eq_len_into_vec`, `JsonRpcMessage.exactly_one_some`), the composition theorem
-C03 `into_result_eq` (plan Section 16.4, proved in `Proofs/Model/JsonRpcMessage.lean`) and the 8
-top-level compositions of the completion API.
+the 18 non-composition statements of the subscription filter API (section "Subscription filter
+API (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each followed by their failure
+companions), M09 (2926), M10 (2934), M11 (2942), M12 (2958), M13 (3741, with
+`as_prompt_name_fail`), M14 (3749, with `as_resource_uri_fail`), with the 35 non-composition
+statements of the completion API (section "Completion API (F01–F21)" below) at their place in the
+source: F01–F17 (lines 3511–3733, each with its failure companions, corollaries and boundary
+statements) between M12 and M13, and F18–F21 (lines 3765–3806) after M14. The compositions come
+last: the joint lemmas of plan Section 16.1 (`SamplingContent.is_empty_eq_len_eq_zero`,
+`SamplingContent.first_eq_head?_into_vec`, `SamplingContent.len_eq_len_into_vec`,
+`JsonRpcMessage.exactly_one_some`), the composition theorem C03 `into_result_eq` (plan Section
+16.4, proved in `Proofs/Model/JsonRpcMessage.lean`), the 8 top-level compositions of the
+completion API and the 8 compositions of the subscription filter API.
 
 Not translated (outside the Phase 2 scope, plan Section 13, "Not claimed"): every other item of
-`model.rs` except the completion API (F01–F21, below). Besides the thirteen `model.rs` targets
+`model.rs` except the completion API (F01–F21, below) and the subscription filter API (Z01–Z13,
+Z03a, below). Besides the thirteen `model.rs` targets
 (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the translation contains the derived
 `PartialEq` of `NumberOrString` (line 304), which M07 calls; no statement is about it.
 
@@ -312,11 +317,363 @@ bounds 0/100/101/1000/12345 and the message), `f15_completion_info_validate` (F1
 F06), `f15_complete_result` (F13, F14, R7), `f15_references_and_argument_info` (F15–F21, R4).
 Upstream `tests/test_completion.rs` (not run by the `--lib` command) checks the 101-value case of
 F07 only with `is_err`.
+
+## Subscription filter API (Z01–Z13)
+
+The 13 targets of the section "SUBSCRIPTIONS" of `model.rs` (upstream lines 2234–2471, up to the
+type alias `SubscriptionsListenRequest`; the section continues with the `subscriptions/listen`
+result types from line 2473 and the acknowledgement notification, lines 2596–2632, up to line
+2633, none of them covered, decision ZD3): `SubscriptionFilter` (Z01 `new`, Z02 `builder`, Z03
+`intersection`, Z04 `is_subset_of`, Z05 `supported_by`), `SubscriptionFilterBuilder` (Z06
+`tools_list_changed`, Z07 `prompts_list_changed`, Z08 `resources_list_changed`, Z09
+`resource_subscriptions`, Z10 `resource_subscription`, Z11 `build`) and
+`SubscriptionsListenRequestParams` (Z12 `new`, Z13 `with_meta`), plus the private helper Z03a
+`accepted_uris` that hunk S1 of translation patch 16 adds. Signed off by the spec owner on
+2026-12-02 (decision ZS1) and proved in `formal/proofs/Proofs/Model/Subscriptions.lean`; the
+theorem docstrings below are the signed-off text. No target calls another target (each body calls
+only the derived `Default` impls, the external models and its own generated closures), so Z01–Z13
+are all top-level, and every composition combines top-level functions only: the 26 top-level
+statements are restated below (in source order, see "Statements here", the compositions last),
+each as `Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`.
+Z03a, private and patch-only, called by Z03 through the generated closure
+`intersection.closure.closure`, is in `formal/proofs/Proofs/Internal/Model.lean`. Definitions
+used: `Defs.CodecState.IterYields` (Z09). Z03, Z03a, Z04 and Z09 are translated through hunks
+S1–S3 of translation patch 16 (linkage `patch-16`), the other targets from the unmodified source
+(`ORIGINAL`); line numbers are upstream `7caec76` unless marked "patched" (see "Source lines").
+
+| ID | Function | Statement | Guarantee | Premises | Place |
+|---|---|---|---|---|---|
+| Z01 | `SubscriptionFilter::new` | `SubscriptionFilter.new_spec` | every field `None` | none | Specs |
+| Z02 | `SubscriptionFilter::builder` | `SubscriptionFilter.builder_spec` | the builder of the filter with every field `None` | none | Specs |
+| Z03 | `SubscriptionFilter::intersection` | `SubscriptionFilter.intersection_spec` | flag `Some(true)` iff both `Some(true)`, else `None` (ZR6); URIs: self's list filtered by membership in other's, self's order and duplicates (ZR1), `None` if either side is `None` or nothing is kept (ZR2) | none | Specs |
+| Z03a | `SubscriptionFilter::accepted_uris` (patch 16) | `SubscriptionFilter.accepted_uris_spec` | `requested` filtered by membership in `accepted` | none | Internal |
+| Z04 | `SubscriptionFilter::is_subset_of` | `SubscriptionFilter.is_subset_of_spec` | `true` iff each flag `Some(true)` in self is `Some(true)` in other, and each URI of self's list is in other's list (ZR5, ZR8) | none | Specs |
+| Z05 | `SubscriptionFilter::supported_by` | `SubscriptionFilter.supported_by_spec` | flag `Some(true)` iff self's flag and the capability's `list_changed` are `Some(true)`, else `None` (ZR6); URIs: self's, unchanged, iff `resources.subscribe = Some(true)`, else `None` (ZR3, ZR7) | none | Specs |
+| Z06 | `SubscriptionFilterBuilder::tools_list_changed` | `SubscriptionFilterBuilder.tools_list_changed_spec` | `tools_list_changed := Some(true)`, others unchanged | none | Specs |
+| Z07 | `SubscriptionFilterBuilder::prompts_list_changed` | `SubscriptionFilterBuilder.prompts_list_changed_spec` | `prompts_list_changed := Some(true)`, others unchanged | none | Specs |
+| Z08 | `SubscriptionFilterBuilder::resources_list_changed` | `SubscriptionFilterBuilder.resources_list_changed_spec` | `resources_list_changed := Some(true)`, others unchanged | none | Specs |
+| Z09 | `SubscriptionFilterBuilder::resource_subscriptions` | `SubscriptionFilterBuilder.resource_subscriptions_spec` | `resource_subscriptions := Some(the converted items, in order)`, replacing any list (ZR4, ZR9) | caller code (Rust-level condition ZD5/ZD5a/ZD5b/ZD5c, not a Lean hypothesis), list size | Specs |
+| Z09 | `SubscriptionFilterBuilder::resource_subscriptions` | `…resource_subscriptions_fail_into_iter`, `…_fail_into`, `…_fail_size` | the failing `into_iter`, the first failing `into`, or more than `usize::MAX` items (Lean only) is the outcome | caller code (`_fail_into`, `_fail_size`: Rust-level condition ZD5/ZD5a/ZD5b/ZD5c, not a Lean hypothesis) | Specs |
+| Z10 | `SubscriptionFilterBuilder::resource_subscription` | `SubscriptionFilterBuilder.resource_subscription_spec` | the converted URI appended to the list (an absent list read as empty), duplicates kept (ZR9) | caller code, list size | Specs |
+| Z10 | `SubscriptionFilterBuilder::resource_subscription` | `…resource_subscription_fail_into`, `…_fail_size` | a failing conversion, or a list of `usize::MAX` URIs (Lean only), is the outcome | caller code | Specs |
+| Z11 | `SubscriptionFilterBuilder::build` | `SubscriptionFilterBuilder.build_spec` | the stored filter | none | Specs |
+| Z12 | `SubscriptionsListenRequestParams::new` | `SubscriptionsListenRequestParams.new_spec` | `{meta: None, notifications}` (ZR10) | none | Specs |
+| Z13 | `SubscriptionsListenRequestParams::with_meta` | `SubscriptionsListenRequestParams.with_meta_spec` | `meta := Some(meta)`, `notifications` unchanged | none | Specs |
+| Z11 ∘ Z02 | `builder().build()` vs `new()` | `SubscriptionFilter.builder_build_eq_new` | the same `Result` | none | Specs |
+| Z04 | `a.is_subset_of(a)` | `SubscriptionFilter.is_subset_of_refl` | `true` | none | Specs |
+| Z04 | `is_subset_of` transitive | `SubscriptionFilter.is_subset_of_trans` | `a ⊆ b` and `b ⊆ c` give `a ⊆ c` | successful calls | Specs |
+| Z04 ∘ Z03 | `a.intersection(b).is_subset_of(a)` | `SubscriptionFilter.intersection_is_subset_of_left` | `true` | none | Specs |
+| Z04 ∘ Z03 | `a.intersection(b).is_subset_of(b)` | `SubscriptionFilter.intersection_is_subset_of_right` | `true` | none | Specs |
+| Z04 ∘ Z05 | `a.supported_by(c).is_subset_of(a)` | `SubscriptionFilter.supported_by_is_subset_of` | `true` | none | Specs |
+| Z05 ∘ Z05 | `a.supported_by(c).supported_by(c)` | `SubscriptionFilter.supported_by_supported_by` | `a.supported_by(c)` (idempotent) | none | Specs |
+| Z03, Z04, Z05 | the `subscriptions/listen` pipeline of `handler/server.rs` | `SubscriptionFilter.listen_accepted_is_subset_of` | the accepted filter is a subset of the requested and of the advertised filter | none | Specs |
+
+So 13 targets and one patch-only helper, the 5 failure companions (Z09 three, Z10 two) and 8
+compositions: 27 statements, 26 for `Specs`, 1 (Z03a) for `Internal`.
+
+### What the statements promise
+
+`f x ⦃ (result : T) => P result ⦄` says that `f x` terminates without panicking in the Lean model
+and that `result` satisfies `P` (plan Section 3). No target returns a Rust `Result`. Every
+postcondition determines the result: a whole-structure equality, a conjunction fixing each of the
+four fields of a `SubscriptionFilter`, an `↔` on a `Bool` (Z04), or the list of a `Vec` (a
+`Vec` is determined by its list, Aeneas `Vec.eq_iff`; Z03 and Z03a state `Option.map (·.val)`,
+resp. `.val`, of the result; Z09 and Z10 an `∃ v` with `v.val` fixed).
+Z01–Z08, Z11–Z13 and Z03a cannot fail in the Lean model (no premise). The only failures are those
+of caller code (Z09, Z10: the caller's `Into<String>` and, for Z09, `IntoIterator`/`Iterator`
+instances) and the Lean `Vec::push` bound (Z09, Z10: the model fails when a vector would exceed
+`Usize.max` elements; no Rust `Vec<String>` gets near it, as `isize::MAX` bytes bound it first).
+The `_fail` companions state these cases in Rust's order of evaluation, for Z09 under the
+Rust-level condition ZD5/ZD5a/ZD5b/ZD5c (see "Premises"; not a Lean hypothesis): upstream `collect`
+also calls the iterator's `size_hint`, which the patched loop never calls, and may consume the
+iterator through `fold`/`try_fold` instead of `next`.
+
+### Premises (caller must ensure)
+
+* **caller code** (Z09, Z10), following lead decision QR4 (`task.rs` Q01/Q02) and human decision
+  ZD2, as `prompt.rs`/`resource.rs` (model UD1) and, for the iterator, R15
+  `RequestStateCodec::new_with_keyring` (`Specs/Model/RequestState.lean`):
+  * Z10 `h_into`: the caller's `uri.into()` returns `uri_string`.
+  * Z09 `h_into_iter`: `uris.into_iter()` (caller code) returns the iterator `it`; `h_yields`:
+    `it` yields the items `items` and then `None` (`Defs.CodecState.IterYields`, the existing
+    definition of R15, reused unchanged; a finite list is assumed, an infinite iterator has no such
+    list); `h_into`: each item converts by the caller's `into()` to the string at the same position
+    of `strings` (`List.Forall₂`). The instances are quantified over; no model of a `From` impl is
+    used. Side effects of caller code outside its arguments or state are not described (stated
+    exception of `IterYields`). As for R15 (lead decision 2026-11-25), the premises are
+    unconditional: in `resource_subscriptions_fail_into` and `_fail_size` the iterator must also
+    yield (finitely) the items after the failing one, which Rust never requests; if that `next`
+    would panic or diverge the companion says nothing. So the `_fail` companions require the
+    iterator to yield the remaining items and then stop; a failing or diverging `next` is not
+    stated (lead decision, kept as for R15; `IterYields` definition unchanged, docstring extended
+    to name Z09).
+  * Z09, Rust-level condition (human decision ZD5, 2026-12-02, tightened by human decisions ZD5a,
+    ZD5b and ZD5c, 2026-12-02; not expressible in a Lean statement about the patched code, and not a
+    hypothesis of any Lean theorem: the theorems hold for the patched code without it, the condition
+    only says when they also describe upstream): the caller's iterator is finite; its `size_hint`
+    returns, without side effect or panic, with a lower bound not exceeding the number of items
+    still to be yielded; and (ZD5b, amended by ZD5c) no impl, written outside the standard library,
+    of an unstable std iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`,
+    `TrustedRandomAccess`, `TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to the caller's
+    iterator or anything it is built from (the std impls, e.g. of `vec::IntoIter`,
+    `array::IntoIter`, `Map`, `Take`, are allowed). The whole trait family (ZD5c), because std
+    adapters such as `Map`, `Take`, `Zip` and `Range<A: TrustedStep>` inherit these impls
+    (`core/src/iter/traits/marker.rs` lines 116–118 for `TrustedStep`, `core/src/iter/range.rs` line
+    1350), and the in-place `TrustedRandomAccess` path uses `size` and `__iterator_get_unchecked`
+    (`alloc/src/vec/in_place_collect.rs` lines 389–413). Why: upstream
+    `uris.into_iter().map(Into::into).collect()` (line 2381) calls `size_hint` (forwarded by `Map`,
+    rust-src `nightly-2026-11-25` `core/src/iter/adapters/map.rs` lines 111–113); on the general
+    path after the first item, then `Vec::with_capacity(max(MIN_NON_ZERO_CAP,
+    lower.saturating_add(1)))` (`alloc/src/vec/spec_from_iter_nested.rs` lines 18–43, the first item
+    lines 24–30), and again whenever the vector is full, then
+    `self.reserve(lower.saturating_add(1))` (`extend_desugared`, `alloc/src/vec/mod.rs` lines
+    4333–4356, line 4345); a larger lower bound can make it panic with "capacity overflow", a
+    diverging `size_hint` makes it diverge. Hunk S3's loop never calls `size_hint`, so the Lean
+    statements are about upstream only under this condition, apart from capacity overflow and
+    allocation failure (not modelled). Exception (ZD5a, ZD5b): a finite length whose `Vec<String>`
+    would exceed `isize::MAX` bytes, announced by `size_hint` (e.g. `std::iter::repeat_n("a",
+    usize::MAX)`), makes both forms fail, at different points: upstream with "capacity overflow"
+    before any item (`TrustedLen` path) or after the first item (general path,
+    `spec_from_iter_nested.rs` lines 24–30), the loop when memory runs out; not modelled (capacity,
+    allocation). The specialised paths: for a `TrustedLen` iterator upstream takes
+    `spec_from_iter_nested.rs` lines 46–63 (`size_hint().1` before any `next`, then
+    `Vec::with_capacity(upper)` and `extend_trusted`, `alloc/src/vec/spec_extend.rs` lines 22–29 and
+    `mod.rs` lines 4361–4391, whose loop is `for_each`, i.e. `fold`). For a std `InPlaceIterable`
+    source or chain (`vec::IntoIter` or `binary_heap::IntoIter`, `alloc/src/vec/into_iter.rs` lines
+    633–650, `alloc/src/collections/binary_heap/mod.rs` lines 1774–1791, possibly under std adapters
+    such as `Filter`, `Take`, `Skip`, `Enumerate`, `Zip`) whose source item type has the alignment
+    of `String` and at least its size (`in_place_collectible`, `alloc/src/vec/in_place_collect.rs`
+    lines 168–190) upstream takes the in-place path (lines 227–247 select `from_iter_in_place`,
+    lines 249–337), which does not allocate from `size_hint`: `collect_in_place` calls `try_fold`
+    (lines 375–386) or, for a `TrustedRandomAccessNoCoerce` chain such as `vec::IntoIter<T0>` with
+    `T0: Copy` (`NonDrop`, `alloc/src/vec/into_iter.rs` lines 579–593), `__iterator_get_unchecked`
+    for the indices `0..len` (lines 389–413; `Map` applies the caller's `into`, `map.rs` lines
+    134–141). `TrustedLen` and `InPlaceIterable` are unstable (`core/src/iter/traits/marker.rs`
+    lines 64–67 and 89–92). Under ZD5c only std iterators reach these paths: std `TrustedLen`
+    iterators (e.g. `vec::IntoIter`, `array::IntoIter`, under `Map` or `Take`), whose `size_hint` is
+    exact, and std `InPlaceIterable` chains (e.g. `vec::IntoIter`, `binary_heap::IntoIter`, under
+    `Filter`, `Take`, `Skip`, `Enumerate`, `Zip`), whose `size_hint` need not be exact (`Filter`)
+    but is not used for allocation there; they yield the same items in order as `next`, and on each
+    path the caller's `into` is called once per item, in order, so the agreement holds there too.
+    ZD5b also covers the iterators the caller's iterator is built from because std adapters such as
+    `Map` and `Take` inherit `TrustedLen` from the iterator they wrap (`map.rs` line 194,
+    `core/src/iter/adapters/take.rs` line 263), so a caller's own impl reaches `extend_trusted` →
+    `fold` through them. Without ZD5b a nightly caller could implement `TrustedLen` with an honest
+    `size_hint` but a `fold` yielding other items than `next`; upstream's `extend_trusted` →
+    `for_each` → `fold` would then collect those items, while hunk S3 collects those of `next`.
+* **list size** (Z09 `h_len`, Z10 `h_len`): the result list has at most `Usize.max` elements
+  (Z09: `strings.length ≤ Usize.max`; Z10: an existing list has fewer than `Usize.max`
+  elements). Why: the Aeneas `Vec::push` (`Aeneas/Std/Alloc/Vec.lean` lines 166–173) fails with
+  `maximumSizeExceeded` when the new length exceeds `Usize.max`. This is exactly the success
+  condition of the pushes (Z09 pushes at lengths 1 … `strings.length`; Z10 once, at the old length
+  plus one); the `_fail_size` companions state the other case. Lean only: every Rust value meets
+  it (a `Vec<String>` has at most `isize::MAX / 24` elements; earlier, a Rust `push` panics on
+  capacity overflow or aborts on allocation failure, which is not modelled).
+* **successful calls** (`is_subset_of_trans` only): the statement takes `is_subset_of a b = ok
+  true` and `is_subset_of b c = ok true` as hypotheses (`is_subset_of_spec` shows every call
+  succeeds).
+* No other premise. Z03 needs none: the pushes of `accepted_uris` stay within the length of
+  `requested`, a `Vec`, so at most `Usize.max`.
+
+### External models used
+
+`formal/trusted/Rmcp/FunsExternal.lean`, section "`model.rs` subscription filter API (Z01–Z13,
+translation patch 16)" (drafted in the same cycle, decision ZD1):
+`core.option.Option.filter` (Z03), `core.option.Option.is_none_or` (Z04),
+`core.option.OptionOption.flatten` and `core.option.Option.Insts.CoreCloneClone.clone` (Z05),
+`core.option.Option.get_or_insert_default` (Z10). Earlier sections: `core.bool.Bool.then_some`
+(Z03, Z05), `core.option.Option.as_ref`, `core.option.Option.and_then`, the `Option` equality
+`core.option.Option.Insts.CoreCmpPartialEqOption.eq` (Z03–Z05), the `String` equality
+`alloc.string.String.Insts.CoreCmpPartialEqString.eq` (`ok (decide (self = other))`, through
+`<[String]>::contains`; Z03a, Z04) and `Clone` (`ok self`; Z03a, Z05), the `slice::Iter` override
+of `Iterator::all` with `ExtModel.sliceIterAll` (Z04), the `Default` of `Option` (Z01, Z02) and of
+`Vec` (Z10). From the Aeneas library (`nightly-2026.11.28-b434e6e`; definitions, not trusted
+models): `core.option.Option.map`, `core.option.Option.is_some_and`, `core.bool.Bool.then`
+(`Aeneas/Std/Core/CoreOption.lean`), `core.slice.Slice.contains`, `core.slice.Slice.iter`,
+`core.slice.iter.IteratorSliceIter.next`, the `IntoIterator` of `&[T]`
+(`Aeneas/Std/SliceIter.lean`), `alloc.vec.Vec.new`, `alloc.vec.Vec.push`, `alloc.vec.Vec.deref`,
+`alloc.vec.Vec.is_empty`, the `Clone` of `Vec` (`alloc.vec.CloneVec.clone` through `Slice.clone`;
+Z05), `Array.to_slice` and the `PartialEq` of `bool`. No `opaque` constant is reached; no
+statement reaches a native-code assumption.
+
+### Not covered
+
+Allocation failure and capacity overflow of `Vec::push` / `collect`; the drop glue of a replaced
+list (Z09, which drops the previous `Option<Vec<String>>`) and of a replaced `_meta` (Z13, a
+`RequestMetaObject` map of `Value`s, which recurses and may overflow the stack, as for B02/P05: drop
+glue is not modelled); after a panic in caller code, the unwinding drop of `self`, the iterator, the
+items not yet consumed and the strings already converted (the Lean result is already `fail`); a
+caller iterator violating ZD5/ZD5a/ZD5b/ZD5c (Z09: an infinite iterator, or a `size_hint` that
+panics, diverges, has a side effect or a lower bound above the number of items left, upstream may
+then panic with capacity overflow or diverge where the patched loop returns; or a caller iterator
+to which, or to anything it is built from, an impl written outside the standard library of an
+unstable std iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`,
+`TrustedRandomAccess`, `TrustedRandomAccessNoCoerce`, `TrustedStep`; ZD5c) applies, whose
+`fold`/`try_fold`, or `size` and `__iterator_get_unchecked` (the in-place `TrustedRandomAccess`
+path), upstream may use instead of `next`); the ZD5a exception, a finite length whose `Vec<String>`
+would exceed `isize::MAX` bytes, announced by `size_hint` (e.g. `repeat_n("a", usize::MAX)`:
+upstream panics with capacity overflow before any item on the `TrustedLen` path or after the first
+item on the general path, the loop fails when memory runs out, while the Lean statement, which
+models neither, gives success up to `Usize.max` items);
+a caller `next` that fails or diverges (Z09; `IterYields` describes only successful calls)
+and a diverging `into` or `into_iter`; side effects of caller code; the capacity of the produced
+vectors (patch 16 may change it, Vec equality ignores it); the derived `Default`, `Debug`, `Clone`,
+`PartialEq`, `Eq`, `Serialize`, `Deserialize` (and, with feature `schemars`, `JsonSchema`) impls of
+the three types (lines 2240–2243, 2351–2352, 2427–2430) except the `Default` of `SubscriptionFilter`
+and `SubscriptionFilterBuilder` as called by Z01, Z02, with the `camelCase`/`_meta` renames and the
+`skip_serializing_if` attributes (so the different wire forms of `None` and `Some(vec![])`, ZR2–ZR4,
+are stated only in the Lean values); the `RequestParamsMeta` impl of
+`SubscriptionsListenRequestParams` (lines 2459–2467), the `subscriptions_listen_request_meta_schema`
+function (feature `schemars`, lines 2402–2424), the `ListenResult` and `Acknowledged` types and
+their impls (lines 2473–2632, after the targets' part of the section), the marker type
+`const_string!(SubscriptionsListenRequestMethod = "subscriptions/listen")` (line 2400) and the
+type alias `SubscriptionsListenRequest` (lines 2470–2471) (decision ZD3); the callers in
+`handler/server.rs` and `service/client.rs` (only the pipeline of `listen_accepted_is_subset_of` is
+restated from them, as a composition of the targets).
+
+### Recorded behaviours (decision ZS2)
+
+Each is stated exactly by the statements cited; none is weakened. The spec owner classified all of
+them as recorded behaviours, none as a bug (decision ZS2, 2026-12-02); ZR10 is kept as a recorded
+behaviour: the required `_meta` is left `None` by `new()`, and the SDK send paths fill it through
+the request extensions. (The prefix `ZR` avoids a clash with the completion behaviours R1–R11 of
+the section "Completion API (F01–F21)" above.)
+
+* **ZR1** (`intersection` is a list filter, not a set intersection): the kept URIs are
+  `requested.filter (· ∈ accepted)` (lines 2276–2282; patched `accepted_uris`, lines 2302–2310), in
+  `self`'s order and with `self`'s duplicates; `other`'s order and multiplicity are ignored. So
+  `a.intersection(b)` and `b.intersection(a)` can differ in their URI list (`[x, x, y]` with
+  `[y, x]` gives `[x, x, y]`, the other way `[y, x]`), while the flags are symmetric. Matching is
+  exact string equality (no URI normalisation). `intersection_spec`, `accepted_uris_spec`.
+* **ZR2** (`intersection` normalises an empty list to `None`): `.filter(|uris| !uris.is_empty())`
+  (line 2284) turns an empty result into `None`, so `Some(vec![])` on either side, two disjoint
+  lists, and `None` on either side all give `None`; `intersection` never returns `Some(vec![])`.
+  `intersection_spec`.
+* **ZR2/ZR6 consequence** (`intersection` is not idempotent): `a.intersection(&a) ≠ a` when `a` has
+  a flag `Some(false)` (it becomes `None`, ZR6) or the URI list `Some(vec![])` (it becomes `None`,
+  ZR2); otherwise `a.intersection(&a)` equals `a`. `intersection_spec`.
+* **ZR3** (`supported_by` does not normalise): the URI list is `self.resource_subscriptions.clone()`
+  (line 2344), so `Some(vec![])` is kept when `resources.subscribe = Some(true)`, unlike ZR2.
+  `supported_by_spec`.
+* **ZR4** (builder: empty iterator gives `Some(vec![])`): `resource_subscriptions` of an empty
+  iterator stores `Some(vec![])` (line 2381), while `new()`/`builder().build()` have `None`; the two
+  filters are not equal and serialize differently (`"resourceSubscriptions": []` against no field,
+  `skip_serializing_if = "Option::is_none"`, line 2254), although they let through the same
+  resource-update notifications: the delivery checks `resource_subscriptions.as_ref()
+  .is_some_and(|uris| uris.contains(&update.params.uri))` (`service/server.rs` lines 199–204,
+  `service/client.rs` lines 634–638) reject every URI for both `None` and `Some(vec![])` (cf. ZR5
+  for `is_subset_of`). `resource_subscriptions_spec`, `new_spec`.
+* **ZR5** (`is_subset_of` treats `Some(vec![])` like `None`): `is_none_or(|accepted|
+  accepted.iter().all(…))` (lines 2308–2315) is vacuously `true` for an empty list, so a URI
+  list `Some(vec![])` or `None` passes the URI part of the check against every filter (the flags
+  are still checked: `{tools: Some(true), uris: Some([])}.is_subset_of(new())` is `false`); a
+  non-empty list fails the URI part against a filter whose list is `None` or `Some(vec![])`.
+  `is_subset_of_spec`.
+* **ZR6** (`Some(false)` is not kept): `intersection` and `supported_by` produce `Some(true)` or
+  `None` for each flag (`.then_some(true)`, lines 2288, 2291, 2294, 2327, 2333, 2339), so an
+  explicit `Some(false)` becomes `None`; `is_subset_of` treats `Some(false)` like `None` (line
+  2307). `intersection_spec`, `supported_by_spec`, `is_subset_of_spec`.
+* **ZR7** (`supported_by`: URIs follow `resources.subscribe` only): the URI list is kept exactly
+  when `capabilities.resources` is `Some(r)` with `r.subscribe = Some(true)` (lines 2340–2345),
+  whatever `r.list_changed` and `self.resources_list_changed`; the `resources_list_changed` flag
+  needs `r.list_changed = Some(true)` (lines 2334–2339), whatever `r.subscribe`. The URIs are not
+  checked against any resource list. `supported_by_spec`.
+* **ZR8** (`is_subset_of` ignores order and multiplicity): it checks membership only (line 2313,
+  `requested.contains(uri)`), so a URI list `[x, x]` passes the URI part of the check against
+  `[x]` (the whole result also needs the flag part). `is_subset_of_spec`.
+* **ZR9** (the two URI setters differ): `resource_subscriptions` replaces any previous list (line
+  2381: `= Some(…)`), also one built by `resource_subscription`, so
+  `resource_subscription("a").resource_subscriptions(["b"])` gives `["b"]` while the other order
+  gives `["b", "a"]`; `resource_subscription` appends (lines 2387–2390, `get_or_insert_default`
+  then `push`), creating the list if absent. Neither removes duplicates; neither validates the
+  strings as URIs. `resource_subscriptions_spec`, `resource_subscription_spec`.
+* **ZR10** (`SubscriptionsListenRequestParams::new` leaves `_meta` unset): `meta` is `None` (line
+  2447) although the field's doc says it is "Required by the 2026-07-28 wire schema" (line 2432)
+  and the schema marks it `required` (line 2436); `with_meta` sets it (line 2454). On the SDK's
+  own send path the wire still carries `_meta`: `Peer::listen` (`service/client.rs` lines
+  1288–1297) delegates to `listen_with_channel_capacity_inner` (lines 1317–1327; also used by
+  `listen_with_capacity`, lines 1308–1315), which builds `SubscriptionsListenRequestParams::new(..)`
+  (lines 1322–1324) and calls `send_subscription_request` (lines 1325–1327; `service.rs` lines
+  960–975), which calls
+  `send_request_with_option_and_subscription` (`service.rs` line 889); that writes, when
+  `client_request_metadata` is set, the protocol version, client info and capabilities (lines
+  903–908) and always the progress token (lines 912–914) into the request *extensions* through
+  `GetMeta::get_meta_mut` (`model/meta.rs` lines 161–165, `ClientRequest: RequestMetaObject`,
+  lines 173–174), and `Request::serialize` (`model/serde_impl.rs` lines 173–193, line 187:
+  `_meta: request_meta(&self.extensions)`) merges the extension meta into `params._meta`
+  (`WithMeta::serialize`, lines 58–103, the merge lines 75–84). A hand-serialized
+  `SubscriptionsListenRequestParams::new(..)` lacks `_meta`. Kept for the owner. `new_spec`
+  (Z12), `with_meta_spec`.
+* **ZR11** (no builder setter clears a flag or the list): the builder setters only set `Some(true)`
+  or set or extend the URI list (lines 2359–2391), and the builder's one field `filter` is private
+  (line 2354), so a filter built by `builder()`, setters and `build()` never has a flag
+  `Some(false)` and, once a list is set, keeps a list. Outside the builder, a filter with
+  `Some(false)` comes only from the `pub` fields or `Deserialize`, while a filter whose list (or a
+  `Some(true)` flag) is dropped to `None` also comes from `intersection` (ZR2, ZR6) and
+  `supported_by` (ZR6, ZR7). Z06–Z10.
+
+Behaviour that the SDK relies on and that holds (compositions): the `subscriptions/listen` handler
+(`handler/server.rs` lines 189–191) computes `accepted = requested.intersection(candidate)
+.intersection(requested.supported_by(capabilities))`, documented as "Categories that were not
+requested or advertised are always removed" (lines 518–521); the client rejects an
+acknowledgement unless `accepted.is_subset_of(requested)` (`service/client.rs` line 1349).
+`listen_accepted_is_subset_of` states that this check passes for the accepted filter as computed
+(before serialization) for every `requested`, `candidate` and `capabilities`, and that the accepted
+filter is also a subset of the advertised one.
+
+### Rust tests
+
+The ZD tests of translation patch 02 (`mod subscriptions_boundary_tests` at the end of `model.rs`,
+expected values from the upstream source, not from the Lean models): `z16_new_builder_build` (Z01,
+Z02, Z11, `builder_build_eq_new`), `z16_builder_flags` (Z06–Z08), `z16_resource_subscriptions`
+(Z09, hunk S3, ZR4, ZR9; the caller type `Z16Uri` counts the `into` calls, in order),
+`z16_resource_subscription` (Z10, ZR9), `z16_intersection` (Z03, hunk S1, ZR1, ZR2, ZR6; all
+nine flag pairs), `z16_is_subset_of` (Z04, hunk S2, ZR5, ZR6, ZR8), `z16_supported_by` (Z05, ZR3,
+ZR7), `z16_listen_params` (Z12, Z13, ZR10), `z16_external_models` (the five `Option` models of
+patch 16).
+One upstream `mod tests` test calls a target directly: `crates/rmcp/src/service/client.rs`
+(`mod tests`, lines 2429–2430; test `server_cancellation_retires_subscription_responder`, line
+2434, through `check_subscription_cancellation`, line 2453) builds
+`SubscriptionsListenRequestParams::new(SubscriptionFilter::default())` (Z12) at line 2632, as the
+payload of a raw listen request; it checks that a cancelled request is retired, not the value of
+Z12. The upstream integration tests in `crates/rmcp/tests/test_subscriptions.rs` also call targets
+directly (e.g. `supported_by` at lines 61, 98, 136; `builder().…_list_changed().build()` at lines
+281, 408–411, 417, 476), as part of end-to-end listen scenarios, not as checks of their values.
+
+### Source lines
+
+Line numbers in the docstrings are upstream `7caec76` unless marked "patched". The patched copy
+is the copy after patches 01–16 (`scripts/apply-patches.sh`); its lines are the ones the generated
+`Source:` comments of `Rmcp/Funs.lean` give. Patch 01 adds two lines near the top and hunks S1–S3
+of patch 16 rewrite parts of lines 2276–2381, so a patched line is the upstream line plus 2 up to
+line 2275, plus 17 for lines 2320–2374 (Z05–Z08) and plus 25 from line 2384 on (Z10–Z13). The
+patched lines below were measured on a copy of `.llbc/work/crates/rmcp/src/model.rs` (patches
+01–15) with patch 16 applied (`patch -p1 -F 0`), and agree with the `Source:` comments of
+`Rmcp/Funs.lean`. Z03, Z03a, Z04 and Z09 are translated through patch 16 (linkage `patch-16`); the
+other targets from the unmodified source (`ORIGINAL`).
+
+| ID | Function | Upstream lines | Patched lines |
+|---|---|---|---|
+| Z01 | `SubscriptionFilter::new` | 2261–2263 | 2263–2265 |
+| Z02 | `SubscriptionFilter::builder` | 2266–2268 | 2268–2270 |
+| Z03 | `SubscriptionFilter::intersection` | 2271–2297 | 2273–2296 (hunk S1) |
+| Z03a | `SubscriptionFilter::accepted_uris` | none (patch-only) | 2302–2310 (hunk S1) |
+| Z04 | `SubscriptionFilter::is_subset_of` | 2300–2317 | 2317–2334 (hunk S2) |
+| Z05 | `SubscriptionFilter::supported_by` | 2320–2347 | 2337–2364 |
+| Z06 | `SubscriptionFilterBuilder::tools_list_changed` | 2359–2362 | 2376–2379 |
+| Z07 | `SubscriptionFilterBuilder::prompts_list_changed` | 2365–2368 | 2382–2385 |
+| Z08 | `SubscriptionFilterBuilder::resources_list_changed` | 2371–2374 | 2388–2391 |
+| Z09 | `SubscriptionFilterBuilder::resource_subscriptions` | 2377–2383 | 2398–2408 (hunk S3) |
+| Z10 | `SubscriptionFilterBuilder::resource_subscription` | 2386–2392 | 2411–2417 |
+| Z11 | `SubscriptionFilterBuilder::build` | 2395–2397 | 2420–2422 |
+| Z12 | `SubscriptionsListenRequestParams::new` | 2445–2450 | 2470–2475 |
+| Z13 | `SubscriptionsListenRequestParams::with_meta` | 2453–2456 | 2478–2481 |
 -/
 
 open Aeneas Aeneas.Std Result
 open rmcp  -- for `model.…` in the statements; theorems named in full
 open Defs.JsonRpc
+open Defs.CodecState (IterYields)
 
 /-- M01 `into_request`: `Some (request, id)` exactly for the request with that payload and id. -/
 theorem Theorems.model.JsonRpcMessage.into_request
@@ -400,6 +757,577 @@ info: 'Theorems.model.JsonRpcMessage.into_result' depends on axioms: [propext, C
 -/
 #guard_msgs in
 #print axioms Theorems.model.JsonRpcMessage.into_result
+
+/-! ## Subscription filter API (Z01–Z13), in source order -/
+
+namespace rmcp.model.SubscriptionFilter
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilter::new`** (Z01)
+
+The filter with every field `None` (`Self::default()`, line 2262; the derived `Default`, line
+2240, gives `None` for the four `Option` fields, lines 2247–2256). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilter.new :
+    new ⦃ (result : model.SubscriptionFilter) =>
+      result =
+        { tools_list_changed := none, prompts_list_changed := none,
+          resources_list_changed := none, resource_subscriptions := none } ⦄ :=
+  rmcp.model.SubscriptionFilter.new_spec
+
+/--
+info: 'Theorems.model.SubscriptionFilter.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.new
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilter::builder`** (Z02)
+
+The builder holding the filter with every field `None` (`SubscriptionFilterBuilder::default()`,
+line 2267; the derived `Default`, line 2351, defaults the one field `filter`, line 2354, through
+the derived `Default` of `SubscriptionFilter`, line 2240). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilter.builder :
+    builder ⦃ (result : model.SubscriptionFilterBuilder) =>
+      result =
+        { filter :=
+            { tools_list_changed := none, prompts_list_changed := none,
+              resources_list_changed := none, resource_subscriptions := none } } ⦄ :=
+  rmcp.model.SubscriptionFilter.builder_spec
+
+/--
+info: 'Theorems.model.SubscriptionFilter.builder' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.builder
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilter::intersection`** (Z03)
+
+Each flag is `Some(true)` exactly when it is `Some(true)` in both `self` and `other`, otherwise
+`None` (lines 2286–2294: `(a == Some(true) && b == Some(true)).then_some(true)`; ZR6). The URI list
+(lines 2272–2284): if both lists are present, the URIs of `self`'s list that `other`'s list
+contains, in `self`'s order and with `self`'s duplicates (patched line 2281, `accepted_uris`
+(Z03a), patched lines 2302–2310; upstream lines 2277–2281, `filter(contains).cloned().collect()`;
+ZR1), and `None` if that list is empty (line 2284; ZR2); `None` if either list is `None`
+(`and_then`/`map`, lines 2275–2276). The list is stated through `Option.map (·.val)`, which
+determines a `Vec`. URI membership is `String` equality, i.e. UTF-8 byte equality (a Lean `String`
+is a byte array with a validity proof; the model of `PartialEq for String` is `ok (decide (a = b))`,
+trusted `alloc.string.String.Insts.CoreCmpPartialEqString.eq`, `FunsExternal.lean` line 597;
+`<[String]>::contains` is the library `List.anyM (eq x)`, `Aeneas/Std/SliceIter.lean` lines 42–44).
+No premise. Placement: top-level, `Specs` (patch-16, hunk S1). -/
+theorem _root_.Theorems.model.SubscriptionFilter.intersection
+    (self other : model.SubscriptionFilter) :
+    intersection self other ⦃ (result : model.SubscriptionFilter) =>
+      result.tools_list_changed =
+        (if self.tools_list_changed = some true ∧ other.tools_list_changed = some true
+          then some true else none) ∧
+      result.prompts_list_changed =
+        (if self.prompts_list_changed = some true ∧ other.prompts_list_changed = some true
+          then some true else none) ∧
+      result.resources_list_changed =
+        (if self.resources_list_changed = some true ∧ other.resources_list_changed = some true
+          then some true else none) ∧
+      result.resource_subscriptions.map (·.val) =
+        (match self.resource_subscriptions, other.resource_subscriptions with
+          | some requested, some accepted =>
+            let uris := requested.val.filter (fun uri => decide (uri ∈ accepted.val))
+            if uris = [] then none else some uris
+          | _, _ => none) ⦄ :=
+  rmcp.model.SubscriptionFilter.intersection_spec self other
+
+/--
+info: 'Theorems.model.SubscriptionFilter.intersection' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.intersection
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilter::is_subset_of`** (Z04)
+
+`true` exactly when (1) for each of the three flags, `self`'s flag is `Some(true)` only if
+`other`'s is `Some(true)` (lines 2301–2307; patched 2318–2324, hunk S2: `!(accepted ==
+Some(true)) || requested == Some(true)`; `None` and `Some(false)` alike, ZR6), and (2) if `self`'s
+URI list is present, each of its URIs is in `other`'s list, which must then be present (lines
+2308–2315: `is_none_or(|accepted| accepted.iter().all(|uri| other…is_some_and(|requested|
+requested.contains(uri))))`; an absent or empty list of `self` passes, ZR5; membership only, ZR8)
+(line 2316: `booleans_are_subset && resources_are_subset`). URI membership is `String` equality,
+i.e. UTF-8 byte equality (a Lean `String` is a byte array with a validity proof; the model of
+`PartialEq for String` is `ok (decide (a = b))`, trusted
+`alloc.string.String.Insts.CoreCmpPartialEqString.eq`, `FunsExternal.lean` line 597;
+`<[String]>::contains` is the library `List.anyM (eq x)`, `Aeneas/Std/SliceIter.lean` lines 42–44).
+No premise. Placement: top-level, `Specs` (patch-16, hunk S2). -/
+theorem _root_.Theorems.model.SubscriptionFilter.is_subset_of
+    (self other : model.SubscriptionFilter) :
+    is_subset_of self other ⦃ (result : Bool) =>
+      (result = true ↔
+        (self.tools_list_changed = some true → other.tools_list_changed = some true) ∧
+        (self.prompts_list_changed = some true → other.prompts_list_changed = some true) ∧
+        (self.resources_list_changed = some true → other.resources_list_changed = some true) ∧
+        ∀ accepted, self.resource_subscriptions = some accepted →
+          ∀ uri ∈ accepted.val, ∃ requested, other.resource_subscriptions = some requested ∧
+            uri ∈ requested.val) ⦄ :=
+  rmcp.model.SubscriptionFilter.is_subset_of_spec self other
+
+/--
+info: 'Theorems.model.SubscriptionFilter.is_subset_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.is_subset_of
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilter::supported_by`** (Z05)
+
+Each flag is `Some(true)` exactly when `self`'s flag is `Some(true)` and the matching capability
+is present with `list_changed = Some(true)`, otherwise `None` (lines 2322–2339; `tools`,
+`prompts`, `resources` respectively; `x.bind (·.list_changed) = some true` says "`x` is
+`Some(c)` with `c.list_changed = Some(true)`"; ZR6). The URI list is `self`'s list, unchanged
+(`Clone` of `Option<Vec<String>>`), exactly when `capabilities.resources` is `Some(r)` with
+`r.subscribe = Some(true)`, otherwise `None` (lines 2340–2345: `is_some_and(…subscribe ==
+Some(true)).then(|| self.resource_subscriptions.clone()).flatten()`; ZR3, ZR7). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilter.supported_by (self : model.SubscriptionFilter)
+    (capabilities : model.capabilities.ServerCapabilities) :
+    supported_by self capabilities ⦃ (result : model.SubscriptionFilter) =>
+      result.tools_list_changed =
+        (if self.tools_list_changed = some true ∧
+            capabilities.tools.bind (·.list_changed) = some true
+          then some true else none) ∧
+      result.prompts_list_changed =
+        (if self.prompts_list_changed = some true ∧
+            capabilities.prompts.bind (·.list_changed) = some true
+          then some true else none) ∧
+      result.resources_list_changed =
+        (if self.resources_list_changed = some true ∧
+            capabilities.resources.bind (·.list_changed) = some true
+          then some true else none) ∧
+      result.resource_subscriptions =
+        (if capabilities.resources.bind (·.subscribe) = some true
+          then self.resource_subscriptions else none) ⦄ :=
+  rmcp.model.SubscriptionFilter.supported_by_spec self capabilities
+
+/--
+info: 'Theorems.model.SubscriptionFilter.supported_by' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.supported_by
+
+end rmcp.model.SubscriptionFilter
+
+namespace rmcp.model.SubscriptionFilterBuilder
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilterBuilder::tools_list_changed`** (Z06)
+
+The builder with `filter.tools_list_changed := Some(true)`, every other field of the filter
+unchanged (line 2360). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.tools_list_changed
+    (self : model.SubscriptionFilterBuilder) :
+    tools_list_changed self ⦃ (result : model.SubscriptionFilterBuilder) =>
+      result = { filter := { self.filter with tools_list_changed := some true } } ⦄ :=
+  rmcp.model.SubscriptionFilterBuilder.tools_list_changed_spec self
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.tools_list_changed' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.tools_list_changed
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilterBuilder::prompts_list_changed`** (Z07)
+
+The builder with `filter.prompts_list_changed := Some(true)`, every other field of the filter
+unchanged (line 2366). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.prompts_list_changed
+    (self : model.SubscriptionFilterBuilder) :
+    prompts_list_changed self ⦃ (result : model.SubscriptionFilterBuilder) =>
+      result = { filter := { self.filter with prompts_list_changed := some true } } ⦄ :=
+  rmcp.model.SubscriptionFilterBuilder.prompts_list_changed_spec self
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.prompts_list_changed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.prompts_list_changed
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilterBuilder::resources_list_changed`** (Z08)
+
+The builder with `filter.resources_list_changed := Some(true)`, every other field of the filter
+unchanged (line 2372). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.resources_list_changed
+    (self : model.SubscriptionFilterBuilder) :
+    resources_list_changed self ⦃ (result : model.SubscriptionFilterBuilder) =>
+      result = { filter := { self.filter with resources_list_changed := some true } } ⦄ :=
+  rmcp.model.SubscriptionFilterBuilder.resources_list_changed_spec self
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.resources_list_changed' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.resources_list_changed
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilterBuilder::resource_subscriptions`** (Z09)
+
+The builder with `filter.resource_subscriptions := Some(strings)`, where `strings` are the items
+of `uris` converted by the caller's `into()`, in iteration order, duplicates kept; any previous
+list (also one built by `resource_subscription`) is replaced, and an empty iterator gives
+`Some(vec![])` (line 2381: `Some(uris.into_iter().map(Into::into).collect())`; patched lines
+2402–2406, hunk S3: `into_iter`, then `next` and `into` and `push` per item until `None`; ZR4, ZR9).
+Every other field of the filter is unchanged.
+
+Premises (caller code, human decision ZD2): `h_into_iter` (`uris.into_iter()` returns `it`),
+`h_yields` (`it` yields `items` then `None`, `Defs.CodecState.IterYields`), `h_into` (each item
+converts to the string at the same position). List size: `h_len` (`strings.length ≤ Usize.max`;
+the Lean `Vec::push` bound, exactly the success condition of the pushes; every Rust value meets
+it); the companions `resource_subscriptions_fail_into_iter`, `_fail_into`, `_fail_size` state the
+failing cases.
+
+Rust-level condition (human decisions ZD5, ZD5a, ZD5b and ZD5c, 2026-12-02), **not** a hypothesis
+of this theorem: the theorem holds for the patched code (hunk S3) without it; the condition only
+says when it also describes upstream, whose `collect` (line 2381), unlike hunk S3, calls the
+iterator's `size_hint` (rust-src `nightly-2026-11-25` `alloc/src/vec/spec_from_iter_nested.rs`
+lines 18–43 and 46–63, `alloc/src/vec/mod.rs` line 4345) and may consume it through
+`fold`/`try_fold`. The condition: the caller's iterator is finite; its `size_hint` returns,
+without side effect or panic, with a lower bound not exceeding the number of items still to be
+yielded; and (ZD5b, amended by ZD5c) no impl, written outside the standard library, of an
+unstable std iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`, `TrustedRandomAccess`,
+`TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to the caller's iterator or anything it is
+built from (the std impls, e.g. of `vec::IntoIter`, `array::IntoIter`, `Map`, `Take`, are
+allowed): std adapters such as `Map`, `Take`, `Zip` and `Range<A: TrustedStep>` inherit these
+impls (`core/src/iter/traits/marker.rs` lines 116–118, `core/src/iter/range.rs` line 1350), and
+the in-place `TrustedRandomAccess` path uses `size` and `__iterator_get_unchecked`
+(`alloc/src/vec/in_place_collect.rs` lines 389–413).
+Exception: a finite length whose `Vec<String>` would exceed `isize::MAX` bytes, announced by
+`size_hint` (e.g. `repeat_n("a", usize::MAX)`), makes both forms fail, at different points
+(upstream with "capacity overflow" before any item, `TrustedLen` path, or after the first item,
+general path, `spec_from_iter_nested.rs` lines 24–30; the loop when memory runs out); capacity and
+allocation are not modelled. Under ZD5c the specialised paths are reached only through std
+iterators: a std `TrustedLen` iterator (e.g. `vec::IntoIter`, `array::IntoIter`, under `Map` or
+`Take`; `fold`, exact `size_hint`), or a std `InPlaceIterable` chain (e.g. `vec::IntoIter`,
+`binary_heap::IntoIter`, under `Filter`, `Take`, `Skip`, `Enumerate`, `Zip`) whose source item
+type has the alignment of `String` and at least its size (in-place path, which does not allocate
+from `size_hint`, `try_fold`, or for a `TrustedRandomAccessNoCoerce` chain such as
+`vec::IntoIter<T0>` with `T0: Copy` `__iterator_get_unchecked` over `0..len`;
+`alloc/src/vec/in_place_collect.rs` lines 168–190, 249–337, 375–386, 389–413). There the items
+are those of `next`, in order, and the caller's `into` is called once per item, in order, so the
+agreement holds there too.
+Placement: top-level, `Specs` (patch-16, hunk S3). -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.resource_subscriptions
+    {T0 T1 Clause1_IntoIter : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreitertraitscollectIntoIteratorInst :
+      core.iter.traits.collect.IntoIterator T1 T0 Clause1_IntoIter)
+    (self : model.SubscriptionFilterBuilder) (uris : T1)
+    (it : Clause1_IntoIter) (items : List T0) (strings : List String)
+    (h_into_iter : coreitertraitscollectIntoIteratorInst.into_iter uris = ok it)
+    (h_yields : IterYields coreitertraitscollectIntoIteratorInst.iteratorInst.next it items)
+    (h_into :
+      List.Forall₂ (fun item str => coreconvertIntoT0StringInst.into item = ok str) items strings)
+    (h_len : strings.length ≤ Usize.max) :
+    resource_subscriptions coreconvertIntoT0StringInst coreitertraitscollectIntoIteratorInst self
+      uris ⦃ (result : model.SubscriptionFilterBuilder) =>
+      ∃ v : alloc.vec.Vec String,
+        result = { filter := { self.filter with resource_subscriptions := some v } } ∧
+        v.val = strings ⦄ :=
+  rmcp.model.SubscriptionFilterBuilder.resource_subscriptions_spec coreconvertIntoT0StringInst
+    coreitertraitscollectIntoIteratorInst self uris it items strings h_into_iter h_yields h_into
+    h_len
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.resource_subscriptions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.resource_subscriptions
+
+/-- **Z09, failing `into_iter`**: if the caller's `uris.into_iter()` fails with `e`,
+`resource_subscriptions` fails with `e` (line 2381; patched line 2403, the `for` loop's
+`into_iter`, called first). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into_iter
+    {T0 T1 Clause1_IntoIter : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreitertraitscollectIntoIteratorInst :
+      core.iter.traits.collect.IntoIterator T1 T0 Clause1_IntoIter)
+    (self : model.SubscriptionFilterBuilder) (uris : T1) (e : Error)
+    (h_into_iter : coreitertraitscollectIntoIteratorInst.into_iter uris = fail e) :
+    resource_subscriptions coreconvertIntoT0StringInst coreitertraitscollectIntoIteratorInst self
+      uris = fail e :=
+  rmcp.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into_iter
+    coreconvertIntoT0StringInst coreitertraitscollectIntoIteratorInst self uris e h_into_iter
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into_iter' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into_iter
+
+/-- **Z09, failing `into`**: if the iterator yields `pre ++ x :: post` (then `None`), the items
+of `pre` convert to `pre_strings`, at most `Usize.max` of them, and the conversion of `x` fails
+with `e`, then `resource_subscriptions` fails with `e`: the items are converted in order, each
+before it is pushed (patched lines 2403–2405), so no item after `x` is converted. The iterator
+premise covers the whole list, also the items after `x`, which Rust never requests
+(unconditional caller-code premises, as for R15, lead decision 2026-11-25; a failing or diverging
+`next` there is not covered).
+
+Rust-level condition (human decisions ZD5, ZD5a, ZD5b and ZD5c, 2026-12-02), **not** a hypothesis
+of this theorem: the theorem holds for the patched code (hunk S3) without it; the condition only
+says when it also describes upstream, whose `collect` (line 2381), unlike hunk S3, calls the
+iterator's `size_hint` (rust-src `nightly-2026-11-25` `alloc/src/vec/spec_from_iter_nested.rs`
+lines 18–43 and 46–63, `alloc/src/vec/mod.rs` line 4345) and may consume it through
+`fold`/`try_fold`. The condition: the caller's iterator is finite; its `size_hint` returns,
+without side effect or panic, with a lower bound not exceeding the number of items still to be
+yielded; and (ZD5b, amended by ZD5c) no impl, written outside the standard library, of an
+unstable std iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`, `TrustedRandomAccess`,
+`TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to the caller's iterator or anything it is
+built from (the std impls, e.g. of `vec::IntoIter`, `array::IntoIter`, `Map`, `Take`, are
+allowed): std adapters such as `Map`, `Take`, `Zip` and `Range<A: TrustedStep>` inherit these
+impls (`core/src/iter/traits/marker.rs` lines 116–118, `core/src/iter/range.rs` line 1350), and
+the in-place `TrustedRandomAccess` path uses `size` and `__iterator_get_unchecked`
+(`alloc/src/vec/in_place_collect.rs` lines 389–413).
+Exception: a finite length whose `Vec<String>` would exceed `isize::MAX` bytes, announced by
+`size_hint` (e.g. `repeat_n("a", usize::MAX)`), makes both forms fail, at different points
+(upstream with "capacity overflow" before any item, `TrustedLen` path, or after the first item,
+general path, `spec_from_iter_nested.rs` lines 24–30; the loop when memory runs out); capacity and
+allocation are not modelled. Under ZD5c the specialised paths are reached only through std
+iterators: a std `TrustedLen` iterator (e.g. `vec::IntoIter`, `array::IntoIter`, under `Map` or
+`Take`; `fold`, exact `size_hint`), or a std `InPlaceIterable` chain (e.g. `vec::IntoIter`,
+`binary_heap::IntoIter`, under `Filter`, `Take`, `Skip`, `Enumerate`, `Zip`) whose source item
+type has the alignment of `String` and at least its size (in-place path, which does not allocate
+from `size_hint`, `try_fold`, or for a `TrustedRandomAccessNoCoerce` chain such as
+`vec::IntoIter<T0>` with `T0: Copy` `__iterator_get_unchecked` over `0..len`;
+`alloc/src/vec/in_place_collect.rs` lines 168–190, 249–337, 375–386, 389–413). There the items
+are those of `next`, in order, and the caller's `into` is called once per item, in order, so the
+agreement holds there too.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into
+    {T0 T1 Clause1_IntoIter : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreitertraitscollectIntoIteratorInst :
+      core.iter.traits.collect.IntoIterator T1 T0 Clause1_IntoIter)
+    (self : model.SubscriptionFilterBuilder) (uris : T1)
+    (it : Clause1_IntoIter) (pre : List T0) (x : T0) (post : List T0)
+    (pre_strings : List String) (e : Error)
+    (h_into_iter : coreitertraitscollectIntoIteratorInst.into_iter uris = ok it)
+    (h_yields :
+      IterYields coreitertraitscollectIntoIteratorInst.iteratorInst.next it (pre ++ x :: post))
+    (h_into_pre :
+      List.Forall₂ (fun item str => coreconvertIntoT0StringInst.into item = ok str) pre
+        pre_strings)
+    (h_len : pre_strings.length ≤ Usize.max)
+    (h_into_x : coreconvertIntoT0StringInst.into x = fail e) :
+    resource_subscriptions coreconvertIntoT0StringInst coreitertraitscollectIntoIteratorInst self
+      uris = fail e :=
+  rmcp.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into coreconvertIntoT0StringInst
+    coreitertraitscollectIntoIteratorInst self uris it pre x post pre_strings e h_into_iter h_yields
+    h_into_pre h_len h_into_x
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into
+
+/-- **Z09, too many items (Lean only)**: if the iterator yields `pre ++ x :: post` (then `None`),
+the items of `pre` convert to `pre_strings` with exactly `Usize.max` elements, and `x` converts,
+then the push of `x` fails with `maximumSizeExceeded` (the Aeneas `Vec::push` bound; patched line
+2404). No Rust iterator yields that many strings into a `Vec` (capacity overflow comes first, not
+modelled). The iterator premise covers the whole list, also the items after `x`
+(unconditional caller-code premises, as for R15, lead decision 2026-11-25).
+
+Rust-level condition (human decisions ZD5, ZD5a, ZD5b and ZD5c, 2026-12-02), **not** a hypothesis
+of this theorem: the theorem holds for the patched code (hunk S3) without it; the condition only
+says when it also describes upstream, whose `collect` (line 2381), unlike hunk S3, calls the
+iterator's `size_hint` (rust-src `nightly-2026-11-25` `alloc/src/vec/spec_from_iter_nested.rs`
+lines 18–43 and 46–63, `alloc/src/vec/mod.rs` line 4345) and may consume it through
+`fold`/`try_fold`. The condition: the caller's iterator is finite; its `size_hint` returns,
+without side effect or panic, with a lower bound not exceeding the number of items still to be
+yielded; and (ZD5b, amended by ZD5c) no impl, written outside the standard library, of an
+unstable std iterator-specialisation trait (`TrustedLen`, `InPlaceIterable`, `TrustedRandomAccess`,
+`TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to the caller's iterator or anything it is
+built from (the std impls, e.g. of `vec::IntoIter`, `array::IntoIter`, `Map`, `Take`, are
+allowed): std adapters such as `Map`, `Take`, `Zip` and `Range<A: TrustedStep>` inherit these
+impls (`core/src/iter/traits/marker.rs` lines 116–118, `core/src/iter/range.rs` line 1350), and
+the in-place `TrustedRandomAccess` path uses `size` and `__iterator_get_unchecked`
+(`alloc/src/vec/in_place_collect.rs` lines 389–413).
+Exception: a finite length whose `Vec<String>` would exceed `isize::MAX` bytes, announced by
+`size_hint` (e.g. `repeat_n("a", usize::MAX)`), makes both forms fail, at different points
+(upstream with "capacity overflow" before any item, `TrustedLen` path, or after the first item,
+general path, `spec_from_iter_nested.rs` lines 24–30; the loop when memory runs out); capacity and
+allocation are not modelled. Under ZD5c the specialised paths are reached only through std
+iterators: a std `TrustedLen` iterator (e.g. `vec::IntoIter`, `array::IntoIter`, under `Map` or
+`Take`; `fold`, exact `size_hint`), or a std `InPlaceIterable` chain (e.g. `vec::IntoIter`,
+`binary_heap::IntoIter`, under `Filter`, `Take`, `Skip`, `Enumerate`, `Zip`) whose source item
+type has the alignment of `String` and at least its size (in-place path, which does not allocate
+from `size_hint`, `try_fold`, or for a `TrustedRandomAccessNoCoerce` chain such as
+`vec::IntoIter<T0>` with `T0: Copy` `__iterator_get_unchecked` over `0..len`;
+`alloc/src/vec/in_place_collect.rs` lines 168–190, 249–337, 375–386, 389–413). There the items
+are those of `next`, in order, and the caller's `into` is called once per item, in order, so the
+agreement holds there too.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_size
+    {T0 T1 Clause1_IntoIter : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreitertraitscollectIntoIteratorInst :
+      core.iter.traits.collect.IntoIterator T1 T0 Clause1_IntoIter)
+    (self : model.SubscriptionFilterBuilder) (uris : T1)
+    (it : Clause1_IntoIter) (pre : List T0) (x : T0) (post : List T0)
+    (pre_strings : List String) (s : String)
+    (h_into_iter : coreitertraitscollectIntoIteratorInst.into_iter uris = ok it)
+    (h_yields :
+      IterYields coreitertraitscollectIntoIteratorInst.iteratorInst.next it (pre ++ x :: post))
+    (h_into_pre :
+      List.Forall₂ (fun item str => coreconvertIntoT0StringInst.into item = ok str) pre
+        pre_strings)
+    (h_len : pre_strings.length = Usize.max)
+    (h_into_x : coreconvertIntoT0StringInst.into x = ok s) :
+    resource_subscriptions coreconvertIntoT0StringInst coreitertraitscollectIntoIteratorInst self
+      uris = fail .maximumSizeExceeded :=
+  rmcp.model.SubscriptionFilterBuilder.resource_subscriptions_fail_size coreconvertIntoT0StringInst
+    coreitertraitscollectIntoIteratorInst self uris it pre x post pre_strings s h_into_iter h_yields
+    h_into_pre h_len h_into_x
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_size' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_size
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilterBuilder::resource_subscription`** (Z10)
+
+The builder whose URI list is the previous list (an absent list read as empty,
+`get_or_insert_default`, line 2389) with `uri.into()` appended (`push`, line 2390), as
+`Some(…)`; duplicates kept (ZR9); every other field of the filter unchanged. Order: the list is
+created first (line 2389), then `uri` is converted, then pushed.
+
+Premises: caller code (`h_into`: `uri.into()` returns `uri_string`), list size (`h_len`: an
+existing list has fewer than `Usize.max` URIs; the Lean `Vec::push` bound, exactly the success
+condition; every Rust value meets it). Companions `resource_subscription_fail_into`, `_fail_size`.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.resource_subscription {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.SubscriptionFilterBuilder) (uri : T0) (uri_string : String)
+    (h_into : coreconvertIntoT0StringInst.into uri = ok uri_string)
+    (h_len : ∀ v, self.filter.resource_subscriptions = some v → v.val.length < Usize.max) :
+    resource_subscription coreconvertIntoT0StringInst self uri ⦃
+      (result : model.SubscriptionFilterBuilder) =>
+      ∃ v : alloc.vec.Vec String,
+        result = { filter := { self.filter with resource_subscriptions := some v } } ∧
+        v.val =
+          (match self.filter.resource_subscriptions with
+            | none => []
+            | some old => old.val) ++ [uri_string] ⦄ :=
+  rmcp.model.SubscriptionFilterBuilder.resource_subscription_spec coreconvertIntoT0StringInst self
+    uri uri_string h_into h_len
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.resource_subscription' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.resource_subscription
+
+/-- **Z10, failing conversion**: if the caller's `uri.into()` fails with `e`,
+`resource_subscription` fails with `e` (line 2390; `get_or_insert_default` before it cannot fail
+in the model). No other premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.resource_subscription_fail_into {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.SubscriptionFilterBuilder) (uri : T0) (e : Error)
+    (h_into : coreconvertIntoT0StringInst.into uri = fail e) :
+    resource_subscription coreconvertIntoT0StringInst self uri = fail e :=
+  rmcp.model.SubscriptionFilterBuilder.resource_subscription_fail_into coreconvertIntoT0StringInst
+    self uri e h_into
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.resource_subscription_fail_into' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.resource_subscription_fail_into
+
+/-- **Z10, full list (Lean only)**: if the list already has `Usize.max` URIs and `uri` converts,
+the push fails with `maximumSizeExceeded` (the Aeneas `Vec::push` bound, line 2390). No Rust
+`Vec<String>` has that many elements. With `resource_subscription_spec` and
+`resource_subscription_fail_into` this covers every input whose conversion returns. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.resource_subscription_fail_size {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.SubscriptionFilterBuilder) (uri : T0) (uri_string : String)
+    (v : alloc.vec.Vec String)
+    (h_list : self.filter.resource_subscriptions = some v)
+    (h_len : v.val.length = Usize.max)
+    (h_into : coreconvertIntoT0StringInst.into uri = ok uri_string) :
+    resource_subscription coreconvertIntoT0StringInst self uri = fail .maximumSizeExceeded :=
+  rmcp.model.SubscriptionFilterBuilder.resource_subscription_fail_size coreconvertIntoT0StringInst
+    self uri uri_string v h_list h_len h_into
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.resource_subscription_fail_size' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.resource_subscription_fail_size
+
+/-- **Spec theorem for `rmcp::model::SubscriptionFilterBuilder::build`** (Z11)
+
+The stored filter, unchanged (line 2396). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionFilterBuilder.build
+    (self : model.SubscriptionFilterBuilder) :
+    build self ⦃ (result : model.SubscriptionFilter) =>
+      result = self.filter ⦄ :=
+  rmcp.model.SubscriptionFilterBuilder.build_spec self
+
+/--
+info: 'Theorems.model.SubscriptionFilterBuilder.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilterBuilder.build
+
+end rmcp.model.SubscriptionFilterBuilder
+
+namespace rmcp.model.SubscriptionsListenRequestParams
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenRequestParams::new`** (Z12)
+
+`{meta: None, notifications}`, the filter unchanged (lines 2446–2449; ZR10). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionsListenRequestParams.new
+    (notifications : model.SubscriptionFilter) :
+    new notifications ⦃ (result : model.SubscriptionsListenRequestParams) =>
+      result = { «meta» := none, notifications } ⦄ :=
+  rmcp.model.SubscriptionsListenRequestParams.new_spec notifications
+
+/--
+info: 'Theorems.model.SubscriptionsListenRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenRequestParams.new
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenRequestParams::with_meta`** (Z13)
+
+`meta := Some(meta)`, replacing a previous value, `notifications` unchanged (line 2454). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionsListenRequestParams.with_meta
+    (self : model.SubscriptionsListenRequestParams)
+    («meta» : model.meta.RequestMetaObject) :
+    with_meta self «meta» ⦃ (result : model.SubscriptionsListenRequestParams) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.SubscriptionsListenRequestParams.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.SubscriptionsListenRequestParams.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenRequestParams.with_meta
+
+end rmcp.model.SubscriptionsListenRequestParams
 
 /-- M09 `into_vec`: `Single x` gives `[x]`, `Multiple v` gives `v`. -/
 theorem Theorems.model.SamplingContent.into_vec {T : Type} (self : model.SamplingContent T) :
@@ -1200,7 +2128,8 @@ info: 'Theorems.model.ArgumentInfo.new_fail_value' depends on axioms: [propext, 
 
 end rmcp.model.ArgumentInfo
 
-/-! ## Compositions: the joint lemmas, C03 and the completion API compositions -/
+/-! ## Compositions: the joint lemmas, C03, the completion API and the subscription filter API
+compositions -/
 
 /-- Joint lemma (plan Section 16.1) M10 `= (M11 = 0)`: `is_empty` is `len = 0`, as computations. -/
 theorem Theorems.model.SamplingContent.is_empty_eq_len_eq_zero
@@ -1438,3 +2367,138 @@ info: 'Theorems.model.Reference.for_resource_eq_resourceTemplateReference_new' d
 #print axioms Theorems.model.Reference.for_resource_eq_resourceTemplateReference_new
 
 end rmcp.model.Reference
+
+namespace rmcp.model.SubscriptionFilter
+
+/-- **`builder().build()` is `new()`** (Z11 ∘ Z02 against Z01): the same `Result`, the filter
+with every field `None` (lines 2262, 2267, 2396; both through the derived `Default`, lines 2240,
+2351). No premise. -/
+theorem _root_.Theorems.model.SubscriptionFilter.builder_build_eq_new :
+    (do let b ← builder; SubscriptionFilterBuilder.build b) = new :=
+  rmcp.model.SubscriptionFilter.builder_build_eq_new
+
+/--
+info: 'Theorems.model.SubscriptionFilter.builder_build_eq_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.builder_build_eq_new
+
+/-- **`is_subset_of` is reflexive** (Z04): `a.is_subset_of(&a)` is `true` for every filter `a`
+(each `Some(true)` flag of `a` is one of `a`; each URI of `a`'s list is in `a`'s list). No
+premise. -/
+theorem _root_.Theorems.model.SubscriptionFilter.is_subset_of_refl (a : model.SubscriptionFilter) :
+    is_subset_of a a = ok true :=
+  rmcp.model.SubscriptionFilter.is_subset_of_refl a
+
+/--
+info: 'Theorems.model.SubscriptionFilter.is_subset_of_refl' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.is_subset_of_refl
+
+/-- **`is_subset_of` is transitive** (Z04): if `a.is_subset_of(&b)` and `b.is_subset_of(&c)` are
+`true`, so is `a.is_subset_of(&c)`. Premise: the two successful calls (the statement covers only
+those; `is_subset_of_spec` shows that every call succeeds). -/
+theorem _root_.Theorems.model.SubscriptionFilter.is_subset_of_trans
+    (a b c : model.SubscriptionFilter)
+    (h_ab : is_subset_of a b = ok true) (h_bc : is_subset_of b c = ok true) :
+    is_subset_of a c = ok true :=
+  rmcp.model.SubscriptionFilter.is_subset_of_trans a b c h_ab h_bc
+
+/--
+info: 'Theorems.model.SubscriptionFilter.is_subset_of_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.is_subset_of_trans
+
+/-- **The intersection is a subset of its left argument** (Z04 ∘ Z03): for all filters `a`, `b`,
+`a.intersection(&b).is_subset_of(&a)` is `true`, also for `Some(false)` flags and empty lists
+(ZR2, ZR6). No premise. -/
+theorem _root_.Theorems.model.SubscriptionFilter.intersection_is_subset_of_left
+    (a b : model.SubscriptionFilter) :
+    (do let r ← intersection a b; is_subset_of r a) = ok true :=
+  rmcp.model.SubscriptionFilter.intersection_is_subset_of_left a b
+
+/--
+info: 'Theorems.model.SubscriptionFilter.intersection_is_subset_of_left' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.intersection_is_subset_of_left
+
+/-- **The intersection is a subset of its right argument** (Z04 ∘ Z03): for all filters `a`, `b`,
+`a.intersection(&b).is_subset_of(&b)` is `true` (although the URI list follows `a`'s order and
+multiplicity, ZR1, ZR8). No premise. -/
+theorem _root_.Theorems.model.SubscriptionFilter.intersection_is_subset_of_right
+    (a b : model.SubscriptionFilter) :
+    (do let r ← intersection a b; is_subset_of r b) = ok true :=
+  rmcp.model.SubscriptionFilter.intersection_is_subset_of_right a b
+
+/--
+info: 'Theorems.model.SubscriptionFilter.intersection_is_subset_of_right' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.intersection_is_subset_of_right
+
+/-- **`supported_by` gives a subset** (Z04 ∘ Z05): for every filter `a` and capabilities `c`,
+`a.supported_by(&c).is_subset_of(&a)` is `true`. No premise. -/
+theorem _root_.Theorems.model.SubscriptionFilter.supported_by_is_subset_of
+    (a : model.SubscriptionFilter)
+    (capabilities : model.capabilities.ServerCapabilities) :
+    (do let r ← supported_by a capabilities; is_subset_of r a) = ok true :=
+  rmcp.model.SubscriptionFilter.supported_by_is_subset_of a capabilities
+
+/--
+info: 'Theorems.model.SubscriptionFilter.supported_by_is_subset_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.supported_by_is_subset_of
+
+/-- **`supported_by` is idempotent** (Z05 ∘ Z05): `a.supported_by(&c).supported_by(&c)` is
+`a.supported_by(&c)`, the same `Result`, for every filter `a` and capabilities `c`. No
+premise. -/
+theorem _root_.Theorems.model.SubscriptionFilter.supported_by_supported_by
+    (a : model.SubscriptionFilter)
+    (capabilities : model.capabilities.ServerCapabilities) :
+    (do let r ← supported_by a capabilities; supported_by r capabilities) =
+      supported_by a capabilities :=
+  rmcp.model.SubscriptionFilter.supported_by_supported_by a capabilities
+
+/--
+info: 'Theorems.model.SubscriptionFilter.supported_by_supported_by' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.supported_by_supported_by
+
+/-- **The `subscriptions/listen` pipeline accepts only requested and advertised categories**
+(Z03, Z04, Z05): with `advertised = requested.supported_by(&capabilities)`, `handler_accepted =
+requested.intersection(&candidate)` and `accepted = handler_accepted.intersection(&advertised)`
+(the computation of `handler/server.rs` lines 189–191), both `accepted.is_subset_of(&requested)`
+(the client's check, `service/client.rs` line 1349) and `accepted.is_subset_of(&advertised)` are
+`true`, for every `requested`, `candidate` (the handler's `accepted_subscription_filter` result)
+and `capabilities`. It does not cover the serialization of `accepted` between server and client.
+No premise. -/
+theorem _root_.Theorems.model.SubscriptionFilter.listen_accepted_is_subset_of
+    (requested candidate : model.SubscriptionFilter)
+    (capabilities : model.capabilities.ServerCapabilities) :
+    (do
+      let advertised ← supported_by requested capabilities
+      let handler_accepted ← intersection requested candidate
+      let accepted ← intersection handler_accepted advertised
+      let to_requested ← is_subset_of accepted requested
+      let to_advertised ← is_subset_of accepted advertised
+      ok (to_requested, to_advertised)) = ok (true, true) :=
+  rmcp.model.SubscriptionFilter.listen_accepted_is_subset_of requested candidate capabilities
+
+/--
+info: 'Theorems.model.SubscriptionFilter.listen_accepted_is_subset_of' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionFilter.listen_accepted_is_subset_of
+
+end rmcp.model.SubscriptionFilter

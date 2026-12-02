@@ -370,7 +370,7 @@ theorem metaObject_new_eq : model.meta.MetaObject.new = ok ⟨[]⟩ := by
   simp only [model.meta.MetaObject.new, serde_json.map.MapStringValue.new, bind_ok]
 
 /-- `Vec::new` is empty. -/
-theorem vec_new_val : (alloc.vec.Vec.new Str).val = [] := rfl
+theorem vec_new_val : (alloc.vec.Vec.new Str).val = [] := Proofs.External.WP.vec_new_val Str
 
 /-- The keys of the empty map fit. -/
 theorem keysFit_nil : KeysFit (⟨[]⟩ : JsonObject) := fun _ h => by cases h

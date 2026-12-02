@@ -16,6 +16,11 @@ restated in `formal/proofs/Proofs/Internal/External.lean` (Phase 2 part), the pr
 file that holds them. For this group (spec owner sign-off 2026-11-23). Filled in by the stage-6 prover.
 `core.option.Option.or_else_spec` was added on 2026-11-25 (human decision: every external reached
 by the translation has a `_spec` theorem).
+
+Section "Rewrites for flag tests" (2026-12-02, subscription filter API,
+`Proofs.Model.Subscriptions`): equations for `Option<bool> == Some(true)`
+(`CoreCmpPartialEqOption.eq_some_true`), `Option::is_some_and` with such a test, `bool::then` with
+a closure that returns, and `Option::flatten` of `if c then Some(x) else None`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -115,3 +120,35 @@ theorem core.result.Result.ok_spec {T : Type} {E : Type} (self : core.result.Res
   match self with
   | core.result.Result.Ok _ => simp only [core.result.Result.ok, WP.spec_ok]
   | core.result.Result.Err _ => simp only [core.result.Result.ok, WP.spec_ok]
+
+/-! ## Rewrites for flag tests -/
+
+/-- `<Option<bool> as PartialEq>::eq` against `Some(true)` decides `o = some true`. -/
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_some_true (o : Option Bool) :
+    core.option.Option.Insts.CoreCmpPartialEqOption.eq core.cmp.PartialEqBool o (some true) =
+      ok (decide (o = some true)) := by
+  rcases o with _ | (_ | _) <;> rfl
+
+/-- `Option::is_some_and` with a predicate that tests a field for `Some(true)`. -/
+theorem core.option.Option.is_some_and_eq_some_true {T F : Type}
+    (inst : core.ops.function.FnOnce F T Bool) (o : Option T) (f : F) (g : T → Option Bool)
+    (h : ∀ x, inst.call_once f x = ok (decide (g x = some true))) :
+    core.option.Option.is_some_and inst o f = ok (decide (o.bind g = some true)) := by
+  rcases o with _ | x
+  · rfl
+  · rw [core.option.Option.is_some_and, h x, Option.bind_some]
+
+/-- `bool::then(f)` with a closure that returns `x`. -/
+theorem core.bool.Bool.then_eq {T F : Type} (inst : core.ops.function.FnOnce F Unit T) (b : Bool)
+    (f : F) (x : T) (h : inst.call_once f () = ok x) :
+    core.bool.Bool.then inst b f = ok (if b = true then some x else none) := by
+  cases b
+  · rfl
+  · simp only [core.bool.Bool.then, ↓reduceIte, h, bind_tc_ok]
+
+/-- `Option::flatten` of `if c then Some(x) else None`. -/
+theorem core.option.OptionOption.flatten_ite_some {α : Type} (c : Prop) [Decidable c]
+    (x : Option α) :
+    core.option.OptionOption.flatten (if c then some x else none) =
+      ok (if c then x else none) := by
+  split <;> rfl

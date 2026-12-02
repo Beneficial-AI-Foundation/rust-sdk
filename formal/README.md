@@ -18,13 +18,13 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for seventeen areas of `rmcp` (the request-state codec, the JSON-RPC model,
-transports and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
-resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
-`_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
-model, the MRTR model, the capability builders and the completion API), that each translated call
-does not panic and returns what its statement says: 898 restated theorems. The project declares no
-trusted axiom and no native-code axiom; what it trusts is listed in
+Lean proves, for eighteen areas of `rmcp` (the request-state codec, the JSON-RPC model, transports
+and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata resolver and
+issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the `_meta` helpers,
+the task model, the tool model, the resource model, the content model, the prompt model, the MRTR
+model, the capability builders, the completion API and the subscription filter API), that each
+translated call does not panic and returns what its statement says: 925 restated theorems. The
+project declares no trusted axiom and no native-code axiom; what it trusts is listed in
 [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Forty upstream bugs were found on the way (below).
 
 ## The contract
@@ -59,10 +59,11 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | MRTR model (`mrtr.rs`) | V01–V14 | 24 | 14 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Capability builders (`capabilities.rs`) | J01–J47 | 59 | J30, J44 `patch-14`; 45 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Completion API (`model.rs`) | F01–F21 | 48 | F07–F09, F12 `patch-15`; 17 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
+| Subscription filter API (`model.rs`) | Z01–Z13 (internal Z03a) | 27 | Z03, Z04, Z09 `patch-16` (Z03a patch-only); 10 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (898 in all: 428 about the top-level public API, 112
-about intermediate public functions and the skills and elicitation models, 241 about private,
+The statement counts are restated theorems (925 in all: 454 about the top-level public API, 112
+about intermediate public functions and the skills and elicitation models, 242 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and
 which in `proofs/Proofs/Internal/`: [`specs/README.md`, "Functions by
@@ -174,7 +175,14 @@ Recorded behaviours, not bugs (details in
   a map and for a missing name; `with_arguments` of an empty map differs from `new()` but has no
   arguments; `CompleteResult::default()` sets `result_type` to `complete`; the `as u32` cast of
   `with_all_values` never truncates; `with_context` and `with_title` replace; no builder validates
-  its strings; nothing in the SDK calls `validate`.
+  its strings; nothing in the SDK calls `validate`;
+- subscription filter API of `model.rs` (decision ZS2): `intersection` filters `self`'s URI list
+  (order, duplicates) and turns an empty result into `None`, `supported_by` keeps `Some(vec![])`; an
+  empty iterator gives `Some(vec![])`, unlike `new()`; `is_subset_of` treats `Some(vec![])` like
+  `None` and ignores order and multiplicity; `Some(false)` flags are not kept; `supported_by` keeps
+  the URIs exactly when `resources.subscribe` is `Some(true)`; `resource_subscriptions` replaces,
+  `resource_subscription` appends; `SubscriptionsListenRequestParams::new` leaves the required
+  `_meta` unset (the SDK send path fills it); no builder setter clears a flag or the list.
 
 ## Quick start
 
@@ -204,8 +212,9 @@ did not land in the SDK source, so it is a translation patch applied only to the
 The link between the patched and the unpatched code is tested, not proved: the patch's byte-identity
 regression tests run on the patched copy (`patched-tests.yml`), and a differential run of upstream
 against the patched copy found no difference. If the refactor lands upstream, patch 01 can be
-deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08, 09, 10, 11, 12,
-13, 14 and 15 are small behaviour-preserving rewrites (each hunk is explained in the patch header).
+deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13,
+14, 15 and 16 are small behaviour-preserving rewrites (each hunk is explained in the patch header;
+for patch 16 hunk S3, under the Rust-level iterator condition of decisions ZD5–ZD5c).
 
 **Toolchain.** Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust `nightly-2026-11-25`,
 Lean `v4.36.0` (human decisions AU1–AU3); the history of the toolchain and what the upgrade of
@@ -225,7 +234,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 | `CONTRIBUTING.md` | — | how to contribute: workflow, style, PR format |
 | `docs/` | — | `TRUSTED_BASE.md`, `FINDINGS.md`, `TOOLCHAIN.md`, `REVIEW_CHECKLIST.md`, `DECISIONS.md` |
 | `translation/` | `Rmcp` | generated by Aeneas, never edited by hand |
-| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–15 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
+| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–16 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
 | `specs/` | `Defs`, `Specs` | the top-level public API only (public functions called by no other verified function): `README.md` (index of every guarantee), the definitions used by public statements (`Defs/`), the public spec files (`Specs/`); `Drafts/` is in no library |
 | `proofs/` | `Proofs` | proofs; laws of the external models (`Proofs/External/`); internal spec files for intermediate public functions (called by a top-level one), private, crate-internal and patch-only functions and the model laws (`Proofs/Internal/`, same format as `specs/Specs/`); definitions used only by them (`Proofs/Defs/`) |
 
@@ -301,6 +310,20 @@ of `lakefile.toml` by the lead; nothing blocks it.
   "completion/complete")` (line 3795, with the impls `const_string!` generates; not translated) and
   the type alias `CompleteRequest` (line 3584); the full list is in the module docstring of
   `specs/Specs/Model.lean`, section "Completion API (F01–F21)".
+- In the subscription filter API of `model.rs`: the `RequestParamsMeta` impl of
+  `SubscriptionsListenRequestParams` (lines 2459–2467), `SubscriptionsListenResultMeta`,
+  `SubscriptionsListenResult` and `SubscriptionsAcknowledgedNotificationParams` with their impls
+  (lines 2473–2632; decision ZD3), the derived `Default` (except as called by Z01, Z02), `Debug`,
+  `Clone`, `PartialEq`, `Eq`, `Serialize`, `Deserialize` (and `JsonSchema`) impls of the three
+  types, the `schemars` function `subscriptions_listen_request_meta_schema` (lines 2402–2424), the
+  marker type `const_string!(SubscriptionsListenRequestMethod = "subscriptions/listen")` (line 2400)
+  and the type alias `SubscriptionsListenRequest` (lines 2470–2471); Z09 for caller iterators
+  outside the Rust-level condition of decisions ZD5, ZD5a, ZD5b and ZD5c (an infinite iterator, a
+  `size_hint` with a side effect, a panic, divergence or a lower bound above the remaining items, or
+  an impl, written outside the standard library, of an unstable std iterator-specialisation trait
+  applying to the iterator or anything it is built from, decision ZD5c), where upstream's
+  `collect` may differ from the patched loop; the full list is in the module docstring of
+  `specs/Specs/Model.lean`, section "Subscription filter API (Z01–Z13)".
 - `seal_json`, `seal_json_with` (R16–R17): excluded, blocked upstream (Aeneas does not support the
   mutually recursive `serde_core::ser` traits; they would also need the variant-constructor
   workaround of patch 03 hunk 2). Also excluded: `Error` for `RequestStateError`, the
@@ -366,6 +389,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   statements, signed off 2026-12-01, decision FS1) and proved; bugs H46, H47 and recorded behaviours
   (FS2). Still open: the draft upstream Aeneas issues in `trusted/issues/aeneas-completion.md`, not
   filed.
+- **Subscription filter API of `model.rs` (Z01–Z13)**: translated (patch 16, hunks S1–S3; Z03, Z04,
+  Z09 `patch-16`, the other 10 `ORIGINAL`, the private patch-only helper Z03a `accepted_uris`; five
+  exact `Option` models; Z09 a target under caller-code premises with the Rust-level condition of
+  ZD5–ZD5c; ZD1–ZD5c), specified (27 statements, signed off 2026-12-02, decision ZS1) and
+  proved; recorded behaviours ZR1–ZR11 (ZS2), no bug. Still open: the draft upstream Aeneas issues
+  in `trusted/issues/aeneas-subscriptions.md`, not filed.
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
@@ -373,12 +402,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   not filed; its issue 6 (an internal error on the original `with_default` loop) is not reduced to
   a small reproducer.
 - **CI has not run on GitHub** (nothing pushed yet). The three workflows (`lean-build.yml`,
-  `aeneas-translation.yml`, `patched-tests.yml`) were checked locally only. Every `ORIGINAL`
-  linkage (Phase 2, the 13 ORIGINAL `skill.rs` targets, N01, N08, the 65 ORIGINAL elicitation
-  targets, Y01, Y09, Y24, the 15 ORIGINAL `task.rs` targets, the 17 ORIGINAL `tool.rs` targets,
-  the 19 ORIGINAL `resource.rs` targets, the 29 ORIGINAL `content.rs` targets, the 12 ORIGINAL
-  `prompt.rs` targets, the 14 ORIGINAL `mrtr.rs` targets, the 45 ORIGINAL `capabilities.rs`
-  targets, the 17 ORIGINAL completion targets) rests on local runs of
+  `aeneas-translation.yml`, `patched-tests.yml`) were checked locally only. Every `ORIGINAL` linkage
+  (Phase 2, the 13 ORIGINAL `skill.rs` targets, N01, N08, the 65 ORIGINAL elicitation targets, Y01,
+  Y09, Y24, the 15 ORIGINAL `task.rs` targets, the 17 ORIGINAL `tool.rs` targets, the 19 ORIGINAL
+  `resource.rs` targets, the 29 ORIGINAL `content.rs` targets, the 12 ORIGINAL `prompt.rs` targets,
+  the 14 ORIGINAL `mrtr.rs` targets, the 45 ORIGINAL `capabilities.rs` targets, the 17 ORIGINAL
+  completion targets, the 10 ORIGINAL subscription targets) rests on local runs of
   `scripts/check-original-linkage.sh` until its first CI run. Still to do after the push: show each
   CI check failing once on a throwaway branch, and reproduce the results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
