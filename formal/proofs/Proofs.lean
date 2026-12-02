@@ -85,6 +85,7 @@ public import Proofs.Model.Content
 public import Proofs.Model.Prompt
 public import Proofs.Model.Mrtr
 public import Proofs.Model.Capabilities
+public import Proofs.Model.Completion
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower

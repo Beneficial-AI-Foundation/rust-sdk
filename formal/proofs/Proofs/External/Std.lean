@@ -455,6 +455,86 @@ theorem find_borrowStr_eq {V : Type} (q : Str) : ∀ entries : List (String × V
       exact ih
 
 open rmcp in
+/-- **Lookup with a `&str` query, reached keys only** (`HashMap::get` at `K = String`, `Q = str`,
+used by `CompletionContext::get_argument`): as `find_borrowStr_eq`, under the weakest premise. The
+model borrows the keys in entry order until one has the query's bytes, so only the keys before the
+first match (the entries of `takeWhile`) need at most `Usize.max` bytes; a matching key has the
+bytes of the query, which fit. `find_borrowStr_eq_fail_of_takeWhile` is the other case. -/
+theorem find_borrowStr_eq_of_takeWhile {V : Type} (q : Str) : ∀ entries : List (String × V),
+    (∀ e ∈ entries.takeWhile (fun e => !decide (utf8 e.1 = q.val)),
+      e.1.utf8ByteSize ≤ Usize.max) →
+    ExtModel.HashMap.find alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpEq q
+      entries = ok ((entries.find? (fun e => decide (utf8 e.1 = q.val))).map Prod.snd)
+  | [], _ => rfl
+  | (k, v) :: rest, h => by
+    by_cases hq : utf8 k = q.val
+    · have hk : k.utf8ByteSize ≤ Usize.max := by rw [← length_utf8, hq]; exact q.property
+      obtain ⟨kb, hkb, hkbv⟩ := Proofs.External.WP.exists_ok_of_spec
+        (alloc.string.String.Insts.CoreOpsDerefDerefStr.deref_spec k hk)
+      have hb : alloc.string.String.Insts.CoreBorrowBorrowStr.borrow k = ok kb := hkb
+      rw [ExtModel.HashMap.find]
+      simp only [alloc.string.String.Insts.CoreBorrowBorrowStr, hb, bind_ok, Str.Insts.CoreCmpEq,
+        Str.Insts.CoreCmpPartialEqStr, Str.Insts.CoreCmpPartialEqStr.eq, hkbv, hq, decide_true,
+        ↓reduceIte, List.find?_cons, Option.map_some]
+    · have hmem : ∀ e ∈ rest.takeWhile (fun e => !decide (utf8 e.1 = q.val)),
+          e ∈ ((k, v) :: rest).takeWhile (fun e => !decide (utf8 e.1 = q.val)) := by
+        intro e he
+        simp only [List.takeWhile_cons, hq, decide_false, Bool.not_false, ↓reduceIte,
+          List.mem_cons]
+        exact Or.inr he
+      have hk : k.utf8ByteSize ≤ Usize.max := h (k, v) (by
+        simp only [List.takeWhile_cons, hq, decide_false, Bool.not_false, ↓reduceIte,
+          List.mem_cons, true_or])
+      have ih := find_borrowStr_eq_of_takeWhile q rest (fun e he => h e (hmem e he))
+      obtain ⟨kb, hkb, hkbv⟩ := Proofs.External.WP.exists_ok_of_spec
+        (alloc.string.String.Insts.CoreOpsDerefDerefStr.deref_spec k hk)
+      have hb : alloc.string.String.Insts.CoreBorrowBorrowStr.borrow k = ok kb := hkb
+      have hq' : ¬ q.val = utf8 k := fun e => hq e.symm
+      rw [ExtModel.HashMap.find]
+      simp only [alloc.string.String.Insts.CoreBorrowBorrowStr, hb, bind_ok, Str.Insts.CoreCmpEq,
+        Str.Insts.CoreCmpPartialEqStr, Str.Insts.CoreCmpPartialEqStr.eq, hkbv, hq, hq',
+        decide_false, Bool.false_eq_true, ↓reduceIte, List.find?_cons]
+      exact ih
+
+open rmcp in
+/-- **Lookup with a `&str` query fails** on a key over `Usize.max` bytes borrowed before the first
+match (an entry of `takeWhile`): `fail maximumSizeExceeded`, the `Borrow<str>` model of that key
+(Lean only; no Rust `String` is that long). With `find_borrowStr_eq_of_takeWhile` this covers every
+list of entries. -/
+theorem find_borrowStr_eq_fail_of_takeWhile {V : Type} (q : Str) :
+    ∀ entries : List (String × V),
+    (∃ e ∈ entries.takeWhile (fun e => !decide (utf8 e.1 = q.val)),
+      Usize.max < e.1.utf8ByteSize) →
+    ExtModel.HashMap.find alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpEq q
+      entries = fail Error.maximumSizeExceeded
+  | [], ⟨_, he, _⟩ => by simp only [List.takeWhile_nil, List.not_mem_nil] at he
+  | (k, v) :: rest, ⟨e, he, hbig⟩ => by
+    by_cases hq : utf8 k = q.val
+    · simp only [List.takeWhile_cons, hq, decide_true, Bool.not_true, Bool.false_eq_true,
+        ↓reduceIte, List.not_mem_nil] at he
+    · simp only [List.takeWhile_cons, hq, decide_false, Bool.not_false, ↓reduceIte,
+        List.mem_cons] at he
+      by_cases hk : k.utf8ByteSize ≤ Usize.max
+      · obtain ⟨kb, hkb, hkbv⟩ := Proofs.External.WP.exists_ok_of_spec
+          (alloc.string.String.Insts.CoreOpsDerefDerefStr.deref_spec k hk)
+        have hb : alloc.string.String.Insts.CoreBorrowBorrowStr.borrow k = ok kb := hkb
+        have hq' : ¬ q.val = utf8 k := fun e => hq e.symm
+        have hrest : e ∈ rest.takeWhile (fun e => !decide (utf8 e.1 = q.val)) := by
+          rcases he with rfl | he
+          · exact absurd hbig (Nat.not_lt.2 hk)
+          · exact he
+        rw [ExtModel.HashMap.find]
+        simp only [alloc.string.String.Insts.CoreBorrowBorrowStr, hb, bind_ok,
+          Str.Insts.CoreCmpEq, Str.Insts.CoreCmpPartialEqStr, Str.Insts.CoreCmpPartialEqStr.eq,
+          hkbv, hq', decide_false, Bool.false_eq_true, ↓reduceIte]
+        exact find_borrowStr_eq_fail_of_takeWhile q rest ⟨e, hrest, hbig⟩
+      · have hb : alloc.string.String.Insts.CoreBorrowBorrowStr.borrow k =
+            fail Error.maximumSizeExceeded :=
+          alloc.string.String.Insts.CoreOpsDerefDerefStr.deref_fail k (Nat.lt_of_not_le hk)
+        rw [ExtModel.HashMap.find]
+        simp only [alloc.string.String.Insts.CoreBorrowBorrowStr, hb, bind_fail]
+
+open rmcp in
 /-- The slot lookup of `HashMap::entry` with the `String` equality of the translation is
 `List.find?` by key equality. -/
 theorem lookupEntry_string_eq {V : Type} (q : String) :

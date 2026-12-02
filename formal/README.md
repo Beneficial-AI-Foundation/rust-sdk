@@ -18,14 +18,14 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for sixteen areas of `rmcp` (the request-state codec, the JSON-RPC model,
+Lean proves, for seventeen areas of `rmcp` (the request-state codec, the JSON-RPC model,
 transports and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
 resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
 `_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
-model, the MRTR model and the capability builders), that each translated call does not panic and
-returns what its statement says: 850 restated theorems. The project declares no trusted axiom and
-no native-code axiom; what it trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md).
-Thirty-eight upstream bugs were found on the way (below).
+model, the MRTR model, the capability builders and the completion API), that each translated call
+does not panic and returns what its statement says: 898 restated theorems. The project declares no
+trusted axiom and no native-code axiom; what it trusts is listed in
+[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Forty upstream bugs were found on the way (below).
 
 ## The contract
 
@@ -58,9 +58,10 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Prompt model (`prompt.rs`) | P01–P14 | 28 | P01, P02 `patch-13`; 12 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | MRTR model (`mrtr.rs`) | V01–V14 | 24 | 14 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Capability builders (`capabilities.rs`) | J01–J47 | 59 | J30, J44 `patch-14`; 45 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
+| Completion API (`model.rs`) | F01–F21 | 48 | F07–F09, F12 `patch-15`; 17 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (850 in all: 385 about the top-level public API, 107
+The statement counts are restated theorems (898 in all: 428 about the top-level public API, 112
 about intermediate public functions and the skills and elicitation models, 241 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and
@@ -69,7 +70,7 @@ group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
-Thirty-eight bugs (H7–H20, H22–H45), all in upstream `7caec76`, none **reported upstream yet**
+Forty bugs (H7–H20, H22–H47), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The
 statements describe the code as it is. Each bug, its source lines, the statements that show it
 and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
@@ -131,6 +132,11 @@ and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **H44:** `enable_tasks` replaces settings already declared for the tasks extension by `{}`.
 - **H45:** `enable_tasks` does not set the `EXTENSIONS` flag, so a later `enable_extensions` or
   `enable_extensions_with` replaces the map and silently drops the tasks declaration.
+- **H46:** `CompletionInfo::with_pagination` stores `total` and `has_more` unchecked: e.g.
+  `total = Some(0)` with 5 values, or `has_more = false` with `total` above the number of values.
+- **H47:** `CompletionInfo::validate` checks only `values.len() ≤ 100`, not the consistency of
+  `total` and `has_more`; the fields are `pub`, so `Default` and mutation, or `Deserialize`, can
+  produce inconsistent values that pass it.
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -162,7 +168,13 @@ Recorded behaviours, not bugs (details in
   `From` wrappers do not check the payload's `result_type`;
 - `capabilities.rs` (decision JS2): `enable_<field>` and `enable_<field>_with` replace a value
   already in the field (set through the `pub` fields); `supports_tasks` tests only the presence of
-  the exact tasks key in `extensions`, whatever its settings.
+  the exact tasks key in `extensions`, whatever its settings;
+- completion API of `model.rs` (decision FS2): `has_more_results` reads an absent `has_more` as
+  "no more results"; `Reference::for_prompt` sets no title; `get_argument` gives `None` both without
+  a map and for a missing name; `with_arguments` of an empty map differs from `new()` but has no
+  arguments; `CompleteResult::default()` sets `result_type` to `complete`; the `as u32` cast of
+  `with_all_values` never truncates; `with_context` and `with_title` replace; no builder validates
+  its strings; nothing in the SDK calls `validate`.
 
 ## Quick start
 
@@ -193,7 +205,7 @@ The link between the patched and the unpatched code is tested, not proved: the p
 regression tests run on the patched copy (`patched-tests.yml`), and a differential run of upstream
 against the patched copy found no difference. If the refactor lands upstream, patch 01 can be
 deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08, 09, 10, 11, 12,
-13 and 14 are small behaviour-preserving rewrites (each hunk is explained in the patch header).
+13, 14 and 15 are small behaviour-preserving rewrites (each hunk is explained in the patch header).
 
 **Toolchain.** Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust `nightly-2026-11-25`,
 Lean `v4.36.0` (human decisions AU1–AU3); the history of the toolchain and what the upgrade of
@@ -213,7 +225,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 | `CONTRIBUTING.md` | — | how to contribute: workflow, style, PR format |
 | `docs/` | — | `TRUSTED_BASE.md`, `FINDINGS.md`, `TOOLCHAIN.md`, `REVIEW_CHECKLIST.md`, `DECISIONS.md` |
 | `translation/` | `Rmcp` | generated by Aeneas, never edited by hand |
-| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–14 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
+| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–15 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
 | `specs/` | `Defs`, `Specs` | the top-level public API only (public functions called by no other verified function): `README.md` (index of every guarantee), the definitions used by public statements (`Defs/`), the public spec files (`Specs/`); `Drafts/` is in no library |
 | `proofs/` | `Proofs` | proofs; laws of the external models (`Proofs/External/`); internal spec files for intermediate public functions (called by a top-level one), private, crate-internal and patch-only functions and the model laws (`Proofs/Internal/`, same format as `specs/Specs/`); definitions used only by them (`Proofs/Defs/`) |
 
@@ -280,6 +292,15 @@ of `lakefile.toml` by the lead; nothing blocks it.
   derived impls of the builder types (the derived `Default` only inside the targets that call it),
   hence the serde encoding of the capabilities; and upstream's `mod test` (lines 572–778); the full
   list is in the module docstring of the `capabilities.rs` spec file.
+- In the completion API of `model.rs`: `CompletionContext::argument_names` (lines 3532–3539, not
+  translated: an Aeneas internal error on its closures, and the order of `HashMap` keys depends on
+  `RandomState`; decision FD2), the `RequestParamsMeta` impl of `CompleteRequestParams` (lines
+  3575–3582; decision FD3), the derived `Debug`, `Clone`, `PartialEq`, `Serialize`, `Deserialize`
+  (and `JsonSchema`) impls of the completion types (so deserialization accepts more than 100 values
+  without validation), the marker type `const_string!(CompleteRequestMethod =
+  "completion/complete")` (line 3795, with the impls `const_string!` generates; not translated) and
+  the type alias `CompleteRequest` (line 3584); the full list is in the module docstring of
+  `specs/Specs/Model.lean`, section "Completion API (F01–F21)".
 - `seal_json`, `seal_json_with` (R16–R17): excluded, blocked upstream (Aeneas does not support the
   mutually recursive `serde_core::ser` traits; they would also need the variant-constructor
   workaround of patch 03 hunk 2). Also excluded: `Error` for `RequestStateError`, the
@@ -339,6 +360,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   targets, the widened `str` instances accepted, JD1–JD5), specified (59 statements, signed off
   2026-12-01, decision JS1) and proved; bugs H43–H45 and recorded behaviours (JS2). Still open: the
   draft upstream Aeneas issues in `trusted/issues/aeneas-capabilities.md`, not filed.
+- **Completion API of `model.rs` (F01–F21)**: translated (patch 15; F07–F09, F12 `patch-15`, the
+  other 17 `ORIGINAL`; the `format!` of the error message in the opaque `prim` module with an exact
+  model, `argument_names` and the `RequestParamsMeta` impl not targets, FD1–FD3), specified (48
+  statements, signed off 2026-12-01, decision FS1) and proved; bugs H46, H47 and recorded behaviours
+  (FS2). Still open: the draft upstream Aeneas issues in `trusted/issues/aeneas-completion.md`, not
+  filed.
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
@@ -351,11 +378,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   targets, Y01, Y09, Y24, the 15 ORIGINAL `task.rs` targets, the 17 ORIGINAL `tool.rs` targets,
   the 19 ORIGINAL `resource.rs` targets, the 29 ORIGINAL `content.rs` targets, the 12 ORIGINAL
   `prompt.rs` targets, the 14 ORIGINAL `mrtr.rs` targets, the 45 ORIGINAL `capabilities.rs`
-  targets) rests on local runs of `scripts/check-original-linkage.sh` until its first CI run. Still
-  to do after the push: show each CI check failing once on a throwaway branch, and reproduce the
-  results from a fresh clone.
+  targets, the 17 ORIGINAL completion targets) rests on local runs of
+  `scripts/check-original-linkage.sh` until its first CI run. Still to do after the push: show each
+  CI check failing once on a throwaway branch, and reproduce the results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22–H45**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H47**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human

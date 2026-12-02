@@ -18,6 +18,8 @@ prompt.rs targets P01-P14 and of the path that 13-prompt.patch rewrites (human d
 PD1, 2026-11-30), and boundary cases of the capabilities.rs targets J01-J47 and of the path that
 14-capabilities.patch rewrites, with the Rust evidence of their external models (human decisions
 JD1 and JD2, 2026-12-01), and the order dependence of enable_tasks (bug H45, human decision JS2,
+2026-12-01), and boundary cases of the model.rs completion targets F01-F21 and of the path that
+15-completion.patch rewrites, with the Rust evidence of its external model (human decision FD1,
 2026-12-01)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
@@ -73,7 +75,12 @@ hunk. capabilities.rs (upstream blob 4efb7a5) is touched by no other patch but
 its upstream mod test, at the end of the file; capabilities.rs is blob f512f15 after this patch
 (patches 01-13) and 26fd7bc after patch 14, whose hunks C1 and C2 (lines 445-454 and 499-508,
 two diff hunks) lie before this hunk, so it applies at its recorded lines with or without this
-hunk.
+hunk. model.rs (upstream blob 5a493d4; 315f83c after patch 01) is touched by no other patch but
+01-request-state-wire.patch and 15-completion.patch; this patch appends the S34 tests at the end
+of its mod tests and a new #[cfg(test)] mod completion_boundary_tests after that module, at the
+end of the file; model.rs is blob 7b6483a after this patch (patches 01-14) and 1b6a8ce after patch
+15, whose hunks (lines 3604-3613 and 3654-3669) lie before this hunk, so it applies at its
+recorded lines with or without this patch's completion_boundary_tests.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -86,7 +93,8 @@ resource_boundary_tests at the end of model/resource.rs, after its upstream mod 
 #[cfg(test)] mod content_boundary_tests at the end of model/content.rs, after its upstream mod
 tests, and a new #[cfg(test)] mod prompt_boundary_tests at the end of model/prompt.rs, after its
 upstream mod tests, and a new #[cfg(test)] mod capabilities_boundary_tests at the end of
-model/capabilities.rs, after its upstream mod test (the added
+model/capabilities.rs, after its upstream mod test, and a new #[cfg(test)] mod
+completion_boundary_tests at the end of model.rs, after its mod tests (the added
 lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module body,
 comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -681,6 +689,47 @@ enable_<field> dropping the fields before or after it, enable_<field>_with ignor
 enable_<field> setting None, enable_tool_list_changed setting false) are killed by JD and
 upstream tests.
 
+FD tests (9, model.rs, in the new mod completion_boundary_tests at the end of the file, after mod
+tests, ungated like the completion types, with two helpers f15_values (n distinct strings) and
+f15_info (a CompletionInfo built field by field; the fields are public)): named f15_<subject>;
+they back 15-completion.patch (hunk F1 and its prim::too_many_values_message) and the targets
+F01-F21 (F07-F09 and F12 through patch 15, the others ORIGINAL), and the external model of
+prim::too_many_values_message (the decimal text of Display for usize). Their expected values are
+computed from the upstream source at 7caec76 (model.rs "COMPLETION AND AUTOCOMPLETE"; rust-src
+core/src/fmt/num.rs and std/src/collections/hash/map.rs of nightly-2026-11-25), not from the Lean
+models.
+- f15_completion_info_new (F07, hunk F1: MAX_VALUES is 100; 0 and 100 values are accepted with
+  total and has_more None; 101, 1000 and 12345 values give exactly "Too many completion values:
+  <n> (max: 100)").
+- f15_completion_info_validate (F12, hunk F1: 0 and 100 values give Ok(()) whatever total and
+  has_more are; 101 and 12345 the exact message).
+- f15_completion_info_with_all_values (F08: total is the number of values (0, 3, 100), has_more
+  Some(false); 101 values the exact message of new).
+- f15_completion_info_with_pagination (F09: total as given, also None and u32::MAX and not checked
+  against the values, has_more Some(flag); 101 values the exact message of new).
+- f15_completion_info_getters (F10, F11: has_more_results is false for None and Some(false), true
+  for Some(true); total_available returns total).
+- f15_completion_context (F01-F04: new is the context without arguments and the default;
+  with_arguments stores the map, the empty map too; get_argument finds "a" and the empty value of
+  "b", not "A", "a ", "" or a missing name, and None without a map; has_arguments is false
+  without a map and for the empty map, true otherwise).
+- f15_complete_request_params (F05, F06 with F15, F21: new sets meta and context to None;
+  with_context sets the context, replaces one set before, and keeps meta, ref and argument).
+- f15_complete_result (F13, F14: default is result_type Some(ResultType::COMPLETE), the default
+  CompletionInfo and meta None; new keeps the completion).
+- f15_references_and_argument_info (F15-F21: for_prompt and for_resource from &str and String,
+  title None; reference_type "ref/prompt" and "ref/resource"; ResourceTemplateReference::new,
+  PromptReference::new with title None, with_title setting and replacing the title and keeping
+  the name; ArgumentInfo::new, also with empty strings).
+They pass on the copy with patches 01-14 (upstream completion code) and with patches 01-15;
+recorded run (2026-12-01), the cargo test command of the GD3 paragraph: 921 passed, 0 failed on
+both copies. Mutation check (2026-12-01, scratch copy with patches 01-15, the same command
+filtered to model::completion_boundary_tests; each mutant alone, non-test code only): 10 mutants,
+all killed by an FD test: the prim format arguments swapped, `>=` for `>` in new, the bound of
+validate off by one, has_more None in with_all_values, has_more_results defaulting to true,
+has_arguments ignoring an empty map, reference_type of a prompt "ref/resource", with_title and
+with_context keeping an existing value, with_pagination ignoring its flag.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -734,6 +783,12 @@ Patch 14 replaces the function item `ExtensionCapabilities::new` passed to
 the map those produce and the field selection of every capabilities.rs target, which the upstream
 tests check only on fresh builders or through serialization, and back the six external models
 that the targets reach.
+Patch 15 moves the `format!` of the error message of CompletionInfo::new and
+CompletionInfo::validate into the opaque prim::too_many_values_message (F1); the FD tests pin
+that message, the values of the four CompletionInfo constructors and the field selection of every
+completion target, which no upstream library test checks (the upstream integration test
+tests/test_completion.rs, not run by the --lib command, checks the 101-value case only with
+is_err), and back the external model of patch 15.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -785,16 +840,19 @@ byte-identical. The JD tests are a new module at the end of capabilities.rs, aft
 mod test; with all six of them the check was run on 2026-12-01 (scripts/aeneas-translate.sh on a
 scratch clone with patches 01-14, exit 0, against the same run without this patch's
 capabilities.rs hunk): Funs.lean, Types.lean, the two External templates and translation.json are
-byte-identical.
+byte-identical. The FD tests are a new module at the end of model.rs, after its mod tests; with
+all nine of them the check was run on 2026-12-01 (scripts/aeneas-translate.sh on a scratch clone
+with patches 01-15, exit 0, against the same run without the module): Funs.lean, Types.lean, the
+two External templates and translation.json are byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..f491161 100644
+index 315f83c..7b6483a 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,215 @@ mod tests {
+@@ -6284,4 +6284,508 @@ mod tests {
              result
          );
      }
@@ -1010,6 +1068,299 @@ index 315f83c..f491161 100644
 +        assert_eq!(c.into_vec(), vec![10, 20]);
 +    }
  }
++
++#[cfg(test)]
++mod completion_boundary_tests {
++    // ---- Patch 02: boundary cases of the completion API of model.rs (F01-F21) and of the path
++    // that 15-completion.patch rewrites (hunk F1: the error message of CompletionInfo::new and
++    // CompletionInfo::validate, built by prim::too_many_values_message). Expected values from
++    // the upstream source at 7caec76 (model.rs) and rust-src of nightly-2026-11-25 (Display of
++    // usize, HashMap::get), not from the Lean models. ----
++    use std::collections::HashMap;
++
++    use super::*;
++
++    fn f15_values(n: usize) -> Vec<String> {
++        (0..n).map(|i| format!("v{i}")).collect()
++    }
++
++    fn f15_info(values: Vec<String>, total: Option<u32>, has_more: Option<bool>) -> CompletionInfo {
++        CompletionInfo {
++            values,
++            total,
++            has_more,
++        }
++    }
++
++    // F07, hunk F1: at most MAX_VALUES = 100 values are accepted with total and has_more None;
++    // more give the exact message, the length in decimal.
++    #[test]
++    fn f15_completion_info_new() {
++        assert_eq!(CompletionInfo::MAX_VALUES, 100);
++        assert_eq!(
++            CompletionInfo::new(vec![]),
++            Ok(f15_info(vec![], None, None))
++        );
++        assert_eq!(
++            CompletionInfo::new(f15_values(100)),
++            Ok(f15_info(f15_values(100), None, None))
++        );
++        assert_eq!(
++            CompletionInfo::new(f15_values(101)),
++            Err("Too many completion values: 101 (max: 100)".to_owned())
++        );
++        assert_eq!(
++            CompletionInfo::new(f15_values(1000)),
++            Err("Too many completion values: 1000 (max: 100)".to_owned())
++        );
++        assert_eq!(
++            CompletionInfo::new(f15_values(12345)),
++            Err("Too many completion values: 12345 (max: 100)".to_owned())
++        );
++    }
++
++    // F12, hunk F1: the same bound and message on the values of an existing value; total and
++    // has_more are not checked.
++    #[test]
++    fn f15_completion_info_validate() {
++        assert_eq!(f15_info(vec![], None, None).validate(), Ok(()));
++        assert_eq!(
++            f15_info(f15_values(100), Some(0), Some(true)).validate(),
++            Ok(())
++        );
++        assert_eq!(
++            f15_info(f15_values(101), None, None).validate(),
++            Err("Too many completion values: 101 (max: 100)".to_owned())
++        );
++        assert_eq!(
++            f15_info(f15_values(12345), Some(3), Some(false)).validate(),
++            Err("Too many completion values: 12345 (max: 100)".to_owned())
++        );
++    }
++
++    // F08 (calls F07): total is the number of values, has_more Some(false); the error of new.
++    #[test]
++    fn f15_completion_info_with_all_values() {
++        assert_eq!(
++            CompletionInfo::with_all_values(vec![]),
++            Ok(f15_info(vec![], Some(0), Some(false)))
++        );
++        assert_eq!(
++            CompletionInfo::with_all_values(f15_values(3)),
++            Ok(f15_info(f15_values(3), Some(3), Some(false)))
++        );
++        assert_eq!(
++            CompletionInfo::with_all_values(f15_values(100)),
++            Ok(f15_info(f15_values(100), Some(100), Some(false)))
++        );
++        assert_eq!(
++            CompletionInfo::with_all_values(f15_values(101)),
++            Err("Too many completion values: 101 (max: 100)".to_owned())
++        );
++    }
++
++    // F09 (calls F07): total as given (not checked against the values), has_more Some(flag);
++    // the error of new.
++    #[test]
++    fn f15_completion_info_with_pagination() {
++        assert_eq!(
++            CompletionInfo::with_pagination(f15_values(2), Some(50), true),
++            Ok(f15_info(f15_values(2), Some(50), Some(true)))
++        );
++        assert_eq!(
++            CompletionInfo::with_pagination(f15_values(2), None, false),
++            Ok(f15_info(f15_values(2), None, Some(false)))
++        );
++        assert_eq!(
++            CompletionInfo::with_pagination(f15_values(100), Some(1), true),
++            Ok(f15_info(f15_values(100), Some(1), Some(true)))
++        );
++        assert_eq!(
++            CompletionInfo::with_pagination(vec![], Some(u32::MAX), false),
++            Ok(f15_info(vec![], Some(u32::MAX), Some(false)))
++        );
++        assert_eq!(
++            CompletionInfo::with_pagination(f15_values(101), Some(101), false),
++            Err("Too many completion values: 101 (max: 100)".to_owned())
++        );
++    }
++
++    // F10, F11: has_more_results is has_more with None as false; total_available is total.
++    #[test]
++    fn f15_completion_info_getters() {
++        assert!(!f15_info(vec![], None, None).has_more_results());
++        assert!(!f15_info(vec![], None, Some(false)).has_more_results());
++        assert!(f15_info(vec![], None, Some(true)).has_more_results());
++        assert_eq!(f15_info(vec![], None, None).total_available(), None);
++        assert_eq!(f15_info(vec![], Some(0), None).total_available(), Some(0));
++        assert_eq!(
++            f15_info(f15_values(1), Some(u32::MAX), Some(true)).total_available(),
++            Some(u32::MAX)
++        );
++    }
++
++    // F01-F04: new is the context without arguments; with_arguments stores the map; get_argument
++    // looks a name up exactly (case and empty name included); has_arguments is false without a
++    // map and for the empty map.
++    #[test]
++    fn f15_completion_context() {
++        let empty = CompletionContext::new();
++        assert_eq!(empty, CompletionContext { arguments: None });
++        assert_eq!(empty, CompletionContext::default());
++        assert_eq!(empty.get_argument("a"), None);
++        assert!(!empty.has_arguments());
++
++        let none = CompletionContext::with_arguments(HashMap::new());
++        assert_eq!(none.arguments, Some(HashMap::new()));
++        assert_eq!(none.get_argument("a"), None);
++        assert!(!none.has_arguments());
++
++        let mut map = HashMap::new();
++        map.insert("a".to_owned(), "1".to_owned());
++        map.insert("b".to_owned(), String::new());
++        let context = CompletionContext::with_arguments(map.clone());
++        assert_eq!(context.arguments, Some(map));
++        assert_eq!(context.get_argument("a"), Some(&"1".to_owned()));
++        assert_eq!(context.get_argument("b"), Some(&String::new()));
++        assert_eq!(context.get_argument("A"), None);
++        assert_eq!(context.get_argument("a "), None);
++        assert_eq!(context.get_argument(""), None);
++        assert_eq!(context.get_argument("c"), None);
++        assert!(context.has_arguments());
++    }
++
++    // F05, F06 (with F15, F21): new sets meta and context to None; with_context sets the context
++    // (replacing one set before) and keeps the other fields.
++    #[test]
++    fn f15_complete_request_params() {
++        let params =
++            CompleteRequestParams::new(Reference::for_prompt("p"), ArgumentInfo::new("n", "v"));
++        assert_eq!(
++            params,
++            CompleteRequestParams {
++                meta: None,
++                r#ref: Reference::Prompt(PromptReference {
++                    name: "p".to_owned(),
++                    title: None,
++                }),
++                argument: ArgumentInfo {
++                    name: "n".to_owned(),
++                    value: "v".to_owned(),
++                },
++                context: None,
++            }
++        );
++
++        let mut map = HashMap::new();
++        map.insert("k".to_owned(), "x".to_owned());
++        let context = CompletionContext::with_arguments(map);
++        let mut with_meta = params.clone();
++        with_meta.meta = Some(RequestMetaObject::with_progress_token(ProgressToken(
++            NumberOrString::Number(7),
++        )));
++        let updated = with_meta.clone().with_context(context.clone());
++        assert_eq!(updated.context, Some(context.clone()));
++        assert_eq!(updated.meta, with_meta.meta);
++        assert_eq!(updated.r#ref, params.r#ref);
++        assert_eq!(updated.argument, params.argument);
++        let replaced = updated.with_context(CompletionContext::new());
++        assert_eq!(replaced.context, Some(CompletionContext::new()));
++        assert_eq!(replaced.meta, with_meta.meta);
++    }
++
++    // F13, F14: new sets result_type to Some(ResultType::COMPLETE) and meta to None and keeps
++    // the completion; default is new of the default CompletionInfo.
++    #[test]
++    fn f15_complete_result() {
++        let default = CompleteResult::default();
++        assert_eq!(
++            default,
++            CompleteResult {
++                result_type: Some(ResultType::COMPLETE),
++                completion: f15_info(vec![], None, None),
++                meta: None,
++            }
++        );
++        let info = f15_info(f15_values(2), Some(9), Some(true));
++        assert_eq!(
++            CompleteResult::new(info.clone()),
++            CompleteResult {
++                result_type: Some(ResultType::COMPLETE),
++                completion: info,
++                meta: None,
++            }
++        );
++    }
++
++    // F15-F21: the reference constructors and reference_type, the PromptReference and
++    // ResourceTemplateReference builders and ArgumentInfo::new, from &str and from String.
++    #[test]
++    fn f15_references_and_argument_info() {
++        let prompt = Reference::for_prompt("p");
++        assert_eq!(
++            prompt,
++            Reference::Prompt(PromptReference {
++                name: "p".to_owned(),
++                title: None,
++            })
++        );
++        assert_eq!(prompt.reference_type(), "ref/prompt");
++        let resource = Reference::for_resource(String::from("file:///{x}"));
++        assert_eq!(
++            resource,
++            Reference::Resource(ResourceTemplateReference {
++                uri: "file:///{x}".to_owned(),
++            })
++        );
++        assert_eq!(resource.reference_type(), "ref/resource");
++        assert_eq!(Reference::for_prompt("").reference_type(), "ref/prompt");
++
++        assert_eq!(
++            ResourceTemplateReference::new("u"),
++            ResourceTemplateReference {
++                uri: "u".to_owned(),
++            }
++        );
++        let named = PromptReference::new(String::from("n"));
++        assert_eq!(
++            named,
++            PromptReference {
++                name: "n".to_owned(),
++                title: None,
++            }
++        );
++        let titled = named.with_title("t");
++        assert_eq!(
++            titled,
++            PromptReference {
++                name: "n".to_owned(),
++                title: Some("t".to_owned()),
++            }
++        );
++        assert_eq!(
++            titled.with_title(String::new()),
++            PromptReference {
++                name: "n".to_owned(),
++                title: Some(String::new()),
++            }
++        );
++
++        assert_eq!(
++            ArgumentInfo::new("n", String::from("v")),
++            ArgumentInfo {
++                name: "n".to_owned(),
++                value: "v".to_owned(),
++            }
++        );
++        assert_eq!(
++            ArgumentInfo::new("", ""),
++            ArgumentInfo {
++                name: String::new(),
++                value: String::new(),
++            }
++        );
++    }
++}
 diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs
 index 4efb7a5..f512f15 100644
 --- a/crates/rmcp/src/model/capabilities.rs

@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Thirty-eight bugs (H7–H20, H22–H45), all in upstream `7caec76`, none **reported upstream yet**
+Forty bugs (H7–H20, H22–H47), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -35,7 +35,9 @@ statements were signed off and proved on 2026-12-01 (`specs/Specs/Model/Mrtr.lea
 `proofs/Proofs/Internal/Model/Mrtr.lean`). H43–H45 (low severity) were found in the
 `model/capabilities.rs` cycle (decision JS2, 2026-12-01); their statements were signed off and
 proved on 2026-12-01 (`specs/Specs/Model/Capabilities.lean`,
-`proofs/Proofs/Internal/Model/Capabilities.lean`).
+`proofs/Proofs/Internal/Model/Capabilities.lean`). H46 and H47 (low severity) were found in the
+cycle of the completion API of `model.rs` (decision FS2, 2026-12-01); their statements were signed
+off and proved on 2026-12-01 (`specs/Specs/Model.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -268,6 +270,19 @@ proved on 2026-12-01 (`specs/Specs/Model/Capabilities.lean`,
   (`ServerCapabilities.builder_enable_tasks_enable_extensions_supports_tasks`,
   `ClientCapabilities.builder_enable_tasks_enable_extensions_supports_tasks`, both `ok false`; J14,
   J15, J36, J37 with J30, J44; JD test `j14_enable_tasks_then_enable_extensions_drops_tasks`).
+- **H46: `CompletionInfo::with_pagination` stores `total` and `has_more` unchecked.**
+  `with_pagination` (`model.rs` lines 3629–3640) checks only the number of values (through `new`)
+  and stores `total` and `has_more` as given: `total < values.len()` (e.g. `Some(0)` with 5 values),
+  `total = Some(n)` with `has_more = true` and `n = values.len()`, `has_more = false` with `total >
+  values.len()` (e.g. `Some(10)` with 5 values and no more results), `total = None` are all
+  accepted, and `Some(u32::MAX)` too; `validate` then accepts the result (H47)
+  (`CompletionInfo.with_pagination`, `CompletionInfo.with_pagination_validate`; FD test
+  `f15_completion_info_with_pagination`).
+- **H47: `CompletionInfo::validate` checks only the number of values.** `validate` (lines
+  3653–3662) checks only `values.len() ≤ 100`, not the consistency of `total` and `has_more` with
+  the values. The fields are `pub`, so a value built by `Default` and mutation, or by `Deserialize`,
+  may hold more than 100 values or inconsistent pagination, and only the first is caught by
+  `validate` (`CompletionInfo.validate`; FD test `f15_completion_info_validate`).
 
 ## Recorded behaviours, not bugs
 
@@ -343,4 +358,28 @@ J34–J43); and `supports_tasks` of both capability types is `true` exactly when
 its settings: the key in `experimental` does not count, an empty `extensions` map is `false`, and
 the comparison is byte-exact (no case folding, no prefix match) (R5;
 `ClientCapabilities.supports_tasks`, `ServerCapabilities.supports_tasks`; JD test
-`j14_supports_tasks`).
+`j14_supports_tasks`). In the completion API of `model.rs` (decision FS2): `has_more_results` (line
+3644) is `has_more.unwrap_or(false)`, so an absent `hasMore`, as `CompletionInfo::new` and
+`Default` leave it, reads as "no more results" (R3; `CompletionInfo.has_more_results`);
+`Reference::for_prompt` sets `title` to `None` and offers no way to pass one, as the code comment
+(lines 3718–3720) says (R4; `Reference.for_prompt`, `for_prompt_eq_promptReference_new`);
+`get_argument` (line 3524) returns `None` both without a map and for a name that is not a key, and
+matches the name byte for byte (case-sensitive, no trimming) (R5; `CompletionContext.get_argument`);
+`with_arguments(HashMap::new())` stores `Some` of the empty map (line 3518), which `has_arguments`
+reports as `false` (line 3529), as for `new()`, yet the two contexts are not equal and serialize
+differently (`"arguments": {}` against no field, line 3505) (R6; `CompletionContext.with_arguments`,
+`has_arguments`); `CompleteResult::default()` (lines 3687–3691) is not field-wise default: its
+`result_type` is `Some(ResultType::COMPLETE)` (through `new`, line 3697), as the type's doc (lines
+3670–3678) says of the constructors (R7; `CompleteResult.Insts.CoreDefaultDefault.default`); the `as
+u32` cast of `with_all_values` (line 3622) never truncates, since at most 100 values reach it (R8;
+`CompletionInfo.with_all_values`); `with_context` (line 3570) and `with_title` (line 3790) replace a
+previous value, they do not merge (R9; `CompleteRequestParams.with_context`,
+`PromptReference.with_title`); no builder validates its strings: names, URIs, values and titles may
+be empty or arbitrary, and `for_resource` does not check that `uri` is a URI or a URI template (R10;
+F15, F16, F18–F21); and nothing in the SDK calls `CompletionInfo::validate` (at `7caec76` only the
+test `crates/rmcp/tests/test_completion.rs` line 79 does): the default `ServerHandler::complete`
+(`handler/server.rs` lines 463–469) returns `CompleteResult::default()`, the client's
+`complete_prompt_argument` and `complete_resource_argument` (`service/client.rs` lines 2049–2068,
+2080–2099) return the server's `result.completion` unvalidated, and `CompleteResult::new` (lines
+3695–3701) wraps any `CompletionInfo`, so the 100-value bound is enforced only by the constructors
+F07–F09 (R11; `CompleteResult.new`, `CompletionInfo.validate`).
