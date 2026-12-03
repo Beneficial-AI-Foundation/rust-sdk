@@ -41,7 +41,7 @@
 #     matches no opaque pattern, a start_from pattern that matches no translated item, or a
 #     `Type::method` start_from pattern naming other than exactly one local function (or the
 #     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged count,
-#     273 or 228 in the phase2 set, is a consistency check; these per-pattern checks are what
+#     303 or 252 in the phase2 set, is a consistency check; these per-pattern checks are what
 #     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
 #     local function (decision QD2) or, for an IMPL_MULTI pattern `{impl Trait for _}::method` (B30,
 #     decision BD2) or `{impl Trait for Type}::method` (V01-V10 of mrtr.rs), other than exactly its
@@ -557,6 +557,43 @@ TARGETS=(
   model.SubscriptionFilterBuilder.build  # Z11
   model.SubscriptionsListenRequestParams.new  # Z12
   model.SubscriptionsListenRequestParams.with_meta  # Z13
+  # model.rs initialization and discovery API (I01-I35 in Rust source order): I04, I16-I19 and
+  # I22 need formal/trusted/patches/17-initialization.patch, the others are ORIGINAL
+  model.ProtocolVersion.Insts.CoreDefaultDefault.default  # I01
+  model.ProtocolVersion.as_str  # I02
+  model.ProtocolVersion.has_initialize  # I03
+  model.ProtocolVersion.known_up_to  # I04 (patch 17)
+  model.InitializeRequestParams.new  # I05
+  model.InitializeRequestParams.with_protocol_version  # I06
+  model.InitializeResult.new  # I07
+  model.InitializeResult.with_instructions  # I08
+  model.InitializeResult.with_server_info  # I09
+  model.InitializeResult.with_protocol_version  # I10
+  model.ServerPeerInfo.new  # I11
+  model.ServerPeerInfo.with_server_info  # I12
+  model.ServerPeerInfo.with_instructions  # I13
+  model.ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from  # I14
+  model.DiscoverResult.new  # I15
+  model.DiscoverResult.server_info  # I16 (patch 17)
+  model.DiscoverResult.set_server_info  # I17 (patch 17)
+  model.DiscoverResult.with_server_info  # I18 (patch 17)
+  model.DiscoverResult.from_server_info  # I19 (patch 17)
+  model.DiscoverResult.with_ttl_ms  # I20
+  model.DiscoverResult.with_cache_scope  # I21
+  model.ServerPeerInfo.from_discover_result  # I22 (patch 17)
+  model.InitializeResult.Insts.CoreDefaultDefault.default  # I23
+  model.InitializeRequestParams.Insts.CoreDefaultDefault.default  # I24
+  model.Icon.new  # I25
+  model.Icon.with_mime_type  # I26
+  model.Icon.with_sizes  # I27
+  model.Icon.with_theme  # I28
+  model.Implementation.Insts.CoreDefaultDefault.default  # I29
+  model.Implementation.new  # I30
+  model.Implementation.from_build_env  # I31
+  model.Implementation.with_title  # I32
+  model.Implementation.with_description  # I33
+  model.Implementation.with_icons  # I34
+  model.Implementation.with_website_url  # I35
 )
 
 
@@ -645,12 +682,17 @@ PATCH15_TARGETS=" model.CompletionInfo.new model.CompletionInfo.with_all_values
 # targets are ORIGINAL).
 PATCH16_TARGETS=" model.SubscriptionFilter.intersection model.SubscriptionFilter.is_subset_of
   model.SubscriptionFilterBuilder.resource_subscriptions "
+# Likewise the model.rs initialization and discovery targets of translation patch 17 (I04, I16-I19,
+# I22; the other I targets are ORIGINAL).
+PATCH17_TARGETS=" model.ProtocolVersion.known_up_to model.DiscoverResult.server_info
+  model.DiscoverResult.set_server_info model.DiscoverResult.with_server_info
+  model.DiscoverResult.from_server_info model.ServerPeerInfo.from_discover_result "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -682,9 +724,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -1321,7 +1363,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (273 for the full set, 228 for the phase2 set).
+# this form. The count is logged (303 for the full set, 252 for the phase2 set).
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()

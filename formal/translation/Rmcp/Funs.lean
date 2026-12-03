@@ -126,6 +126,7 @@ impl_def Str.Insts.CoreCmpPartialOrdStr : core.cmp.PartialOrd Str Str := {
   partialEqInst := Str.Insts.CoreCmpPartialEqStr
   partial_cmp := Str.Insts.CoreCmpPartialOrdStr.partial_cmp
   lt := core.cmp.PartialOrd.lt.trait_default Str.Insts.CoreCmpPartialOrdStr
+  le := core.cmp.PartialOrd.le.trait_default Str.Insts.CoreCmpPartialOrdStr
 }
 
 /-- Trait implementation: [core::str::traits::{impl core::cmp::Eq for str}]
@@ -265,6 +266,8 @@ impl_def alloc.string.String.Insts.CoreCmpPartialOrdString :
   partialEqInst := alloc.string.String.Insts.CoreCmpPartialEqString
   partial_cmp := alloc.string.String.Insts.CoreCmpPartialOrdString.partial_cmp
   lt := core.cmp.PartialOrd.lt.trait_default
+    alloc.string.String.Insts.CoreCmpPartialOrdString
+  le := core.cmp.PartialOrd.le.trait_default
     alloc.string.String.Insts.CoreCmpPartialOrdString
 }
 
@@ -513,6 +516,33 @@ def model.capabilities.SamplingCapability.Insts.CoreDefaultDefault.default
       String serde_json.value.Value)
   ok { tools := o, context := o }
 
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ClientCapabilities}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 175:58-175:65
+    Visibility: public -/
+def model.capabilities.ClientCapabilities.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.ClientCapabilities := do
+  let o ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map String
+      serde_json.value.Value) alloc.alloc.Global)
+  let o1 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.RootsCapabilities
+  let o2 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.SamplingCapability
+  let o3 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.ElicitationCapability
+  ok
+    {
+      experimental := o,
+      extensions := o,
+      roots := o1,
+      sampling := o2,
+      elicitation := o3
+    }
+
 /-- [rmcp::model::task::TASKS_EXTENSION_ID]
     Source: 'crates/rmcp/src/model/task.rs', lines 14:0-14:69
     Visibility: public -/
@@ -557,6 +587,38 @@ def model.capabilities.ClientCapabilities.supports_tasks
   core.option.Option.is_some_and
     model.capabilities.ClientCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool
     o ()
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ServerCapabilities}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 220:58-220:65
+    Visibility: public -/
+def model.capabilities.ServerCapabilities.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.ServerCapabilities := do
+  let o ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      (alloc.collections.btree.map.BTreeMap String (serde_json.map.Map String
+      serde_json.value.Value) alloc.alloc.Global)
+  let o1 ←
+    core.option.Option.Insts.CoreDefaultDefault.default (serde_json.map.Map
+      String serde_json.value.Value)
+  let o2 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.PromptsCapability
+  let o3 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.ResourcesCapability
+  let o4 ←
+    core.option.Option.Insts.CoreDefaultDefault.default
+      model.capabilities.ToolsCapability
+  ok
+    {
+      experimental := o,
+      extensions := o,
+      logging := o1,
+      completions := o1,
+      prompts := o2,
+      resources := o3,
+      tools := o4
+    }
 
 /-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{impl core::ops::function::FnOnce<(&'_1 alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>,), bool> for rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{closure}<'_0, '_1>}::call_once]:
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 252:25-252:70 -/
@@ -3555,6 +3617,14 @@ def model.meta.MetaObject.Insts.CoreDefaultDefault.default
   let m ← serde_json.map.MapStringValue.Insts.CoreDefaultDefault.default
   ok m
 
+/-- Trait implementation: [rmcp::model::meta::{impl core::default::Default for rmcp::model::meta::MetaObject}]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 244:47-244:54 -/
+@[reducible]
+def model.meta.MetaObject.Insts.CoreDefaultDefault : core.default.Default
+  model.meta.MetaObject := {
+  default := model.meta.MetaObject.Insts.CoreDefaultDefault.default
+}
+
 /-- [rmcp::model::meta::{rmcp::model::meta::MetaObject}::TRACEPARENT_FIELD]
     Source: 'crates/rmcp/src/model/meta.rs', lines 251:4-251:50 -/
 @[global_simps, irreducible]
@@ -3691,6 +3761,27 @@ def model.meta.MetaObject.insert_serialized
   let s ← Str.Insts.AllocBorrowToOwnedString.to_owned key
   let (_, m) ← serde_json.map.MapStringValue.insert self s value
   ok m
+
+/-- [rmcp::model::meta::{impl core::ops::deref::Deref<serde_json::map::Map<alloc::string::String, serde_json::value::Value>> for rmcp::model::meta::MetaObject}::deref]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 334:4-336:5
+    Visibility: public -/
+def model.meta.MetaObject.Insts.CoreOpsDerefDerefMapStringValue.deref
+  (self : model.meta.MetaObject) :
+  Result (serde_json.map.Map String serde_json.value.Value)
+  := do
+  ok self
+
+/-- [rmcp::model::meta::{impl core::ops::deref::DerefMut<serde_json::map::Map<alloc::string::String, serde_json::value::Value>> for rmcp::model::meta::MetaObject}::deref_mut]:
+    Source: 'crates/rmcp/src/model/meta.rs', lines 340:4-342:5
+    Visibility: public -/
+def model.meta.MetaObject.Insts.CoreOpsDerefDerefMutMapStringValue.deref_mut
+  (self : model.meta.MetaObject) :
+  Result ((serde_json.map.Map String serde_json.value.Value) ×
+    (serde_json.map.Map String serde_json.value.Value →
+    model.meta.MetaObject))
+  := do
+  let back := fun m => m
+  ok (self, back)
 
 /-- [rmcp::model::meta::{impl core::default::Default for rmcp::model::meta::RequestMetaObject}::default]:
     Source: 'crates/rmcp/src/model/meta.rs', lines 385:47-385:54
@@ -4237,7 +4328,7 @@ def model.ServerResult.Insts.CoreConvertFromReadResourceResponse.from
     ok (model.ServerResult.InputRequiredResult irr)
 
 /-- [rmcp::model::{rmcp::model::ResultType}::INPUT_REQUIRED]
-    Source: 'crates/rmcp/src/model.rs', lines 1036:4-1036:75
+    Source: 'crates/rmcp/src/model.rs', lines 1049:4-1049:75
     Visibility: public -/
 @[global_simps, irreducible]
 def model.ResultType.INPUT_REQUIRED : model.ResultType :=
@@ -7925,7 +8016,7 @@ def model.skill.validate_skills
   model.skill.validate_skills_loop iter seen
 
 /-- [rmcp::model::{rmcp::model::ResultType}::COMPLETE]
-    Source: 'crates/rmcp/src/model.rs', lines 1035:4-1035:63
+    Source: 'crates/rmcp/src/model.rs', lines 1048:4-1048:63
     Visibility: public -/
 @[global_simps, irreducible]
 def model.ResultType.COMPLETE : model.ResultType :=
@@ -8239,7 +8330,7 @@ def
       { task := wire.task, payload := model.task.TaskPayload.Cancelled })
 
 /-- [rmcp::model::{rmcp::model::ResultType}::TASK]
-    Source: 'crates/rmcp/src/model.rs', lines 1038:4-1038:55
+    Source: 'crates/rmcp/src/model.rs', lines 1051:4-1051:55
     Visibility: public -/
 @[global_simps, irreducible]
 def model.ResultType.TASK : model.ResultType :=
@@ -8501,8 +8592,132 @@ def model.tool.Tool.schema_as_json_value
   let m1 ← serde_json.map.MapStringValue.Insts.CoreCloneClone.clone m
   model.tool.prim.object_value m1
 
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::LATEST]
+    Source: 'crates/rmcp/src/model.rs', lines 178:4-178:48
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.LATEST : model.ProtocolVersion :=
+  model.ProtocolVersion.V_2026_07_28
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ProtocolVersion}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 159:4-161:5
+    Visibility: public -/
+def model.ProtocolVersion.Insts.CoreDefaultDefault.default
+  : Result model.ProtocolVersion := do
+  ok model.ProtocolVersion.LATEST
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::V_2025_11_25]
+    Source: 'crates/rmcp/src/model.rs', lines 172:4-172:69
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.V_2025_11_25 : model.ProtocolVersion :=
+  alloc.borrow.Cow.Borrowed (toStr "2025-11-25")
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::V_2025_06_18]
+    Source: 'crates/rmcp/src/model.rs', lines 173:4-173:69
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.V_2025_06_18 : model.ProtocolVersion :=
+  alloc.borrow.Cow.Borrowed (toStr "2025-06-18")
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::V_2025_03_26]
+    Source: 'crates/rmcp/src/model.rs', lines 174:4-174:69
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.V_2025_03_26 : model.ProtocolVersion :=
+  alloc.borrow.Cow.Borrowed (toStr "2025-03-26")
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::V_2024_11_05]
+    Source: 'crates/rmcp/src/model.rs', lines 175:4-175:69
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.V_2024_11_05 : model.ProtocolVersion :=
+  alloc.borrow.Cow.Borrowed (toStr "2024-11-05")
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::NO_INITIALIZE]
+    Source: 'crates/rmcp/src/model.rs', lines 185:4-185:55
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.NO_INITIALIZE : model.ProtocolVersion :=
+  model.ProtocolVersion.V_2026_07_28
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::KNOWN_VERSIONS]
+    Source: 'crates/rmcp/src/model.rs', lines 206:4-212:6
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.KNOWN_VERSIONS : Slice model.ProtocolVersion :=
+  Array.to_slice
+    (Array.make 5#usize [
+      model.ProtocolVersion.V_2024_11_05, model.ProtocolVersion.V_2025_03_26,
+      model.ProtocolVersion.V_2025_06_18, model.ProtocolVersion.V_2025_11_25,
+      model.ProtocolVersion.V_2026_07_28
+      ])
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::has_initialize]:
+    Source: 'crates/rmcp/src/model.rs', lines 232:4-234:5
+    Visibility: public -/
+def model.ProtocolVersion.has_initialize
+  (self : model.ProtocolVersion) : Result Bool := do
+  let s ← model.ProtocolVersion.as_str self
+  let c := model.ProtocolVersion.NO_INITIALIZE
+  let s1 ← model.ProtocolVersion.as_str c
+  core.cmp.impls.PartialOrdShared.lt Str.Insts.CoreCmpPartialOrdStr s s1
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::known_at_most]:
+    Source: 'crates/rmcp/src/model.rs', lines 282:4-284:5 -/
+def model.ProtocolVersion.known_at_most
+  (index : Std.Usize) (max : Str) : Result Bool := do
+  let i := Slice.len model.ProtocolVersion.KNOWN_VERSIONS
+  if index < i
+  then
+    let pv ← Slice.index_usize model.ProtocolVersion.KNOWN_VERSIONS index
+    let s ← model.ProtocolVersion.as_str pv
+    core.cmp.impls.PartialOrdShared.le Str.Insts.CoreCmpPartialOrdStr s max
+  else ok false
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::count_known_up_to]: loop body 0:
+    Source: 'crates/rmcp/src/model.rs', lines 276:8-278:9 -/
+@[rust_loop_body]
+def model.ProtocolVersion.count_known_up_to_loop.body
+  (max : Str) (count : Std.Usize) :
+  Result (ControlFlow Std.Usize Std.Usize)
+  := do
+  let b ← model.ProtocolVersion.known_at_most count max
+  if b
+  then let count1 ← count + 1#usize
+       ok (cont count1)
+  else ok (done count)
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::count_known_up_to]: loop 0:
+    Source: 'crates/rmcp/src/model.rs', lines 276:8-278:9 -/
+@[rust_loop]
+def model.ProtocolVersion.count_known_up_to_loop
+  (max : Str) (count : Std.Usize) : Result Std.Usize := do
+  loop
+    (fun count1 => model.ProtocolVersion.count_known_up_to_loop.body max
+      count1)
+    count
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::count_known_up_to]:
+    Source: 'crates/rmcp/src/model.rs', lines 274:4-280:5 -/
+@[reducible]
+def model.ProtocolVersion.count_known_up_to
+  (max : Str) : Result Std.Usize := do
+  model.ProtocolVersion.count_known_up_to_loop max 0#usize
+
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::known_up_to]:
+    Source: 'crates/rmcp/src/model.rs', lines 265:4-268:5
+    Visibility: public -/
+def model.ProtocolVersion.known_up_to
+  (max : model.ProtocolVersion) : Result (Slice model.ProtocolVersion) := do
+  let s ← model.ProtocolVersion.as_str max
+  let count ← model.ProtocolVersion.count_known_up_to s
+  core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice
+    model.ProtocolVersion) model.ProtocolVersion.KNOWN_VERSIONS
+    { «end» := count }
+
 /-- [rmcp::model::{impl core::cmp::PartialEq<rmcp::model::NumberOrString> for rmcp::model::NumberOrString}::eq]:
-    Source: 'crates/rmcp/src/model.rs', lines 306:27-306:36
+    Source: 'crates/rmcp/src/model.rs', lines 319:27-319:36
     Visibility: public -/
 def model.NumberOrString.Insts.CoreCmpPartialEqNumberOrString.eq
   (self : model.NumberOrString) (other : model.NumberOrString) :
@@ -8527,7 +8742,7 @@ def model.NumberOrString.Insts.CoreCmpPartialEqNumberOrString.eq
   else ok false
 
 /-- Trait implementation: [rmcp::model::{impl core::cmp::PartialEq<rmcp::model::NumberOrString> for rmcp::model::NumberOrString}]
-    Source: 'crates/rmcp/src/model.rs', lines 306:27-306:36 -/
+    Source: 'crates/rmcp/src/model.rs', lines 319:27-319:36 -/
 @[reducible]
 def model.NumberOrString.Insts.CoreCmpPartialEqNumberOrString :
   core.cmp.PartialEq model.NumberOrString model.NumberOrString := {
@@ -8535,7 +8750,7 @@ def model.NumberOrString.Insts.CoreCmpPartialEqNumberOrString :
 }
 
 /-- [rmcp::model::{rmcp::model::NumberOrString}::numeric_string_value]:
-    Source: 'crates/rmcp/src/model.rs', lines 324:4-329:5 -/
+    Source: 'crates/rmcp/src/model.rs', lines 337:4-342:5 -/
 def model.NumberOrString.numeric_string_value
   (self : model.NumberOrString) : Result (Option Std.I64) := do
   match self with
@@ -8547,7 +8762,7 @@ def model.NumberOrString.numeric_string_value
     core.result.Result.ok r
 
 /-- [rmcp::model::{rmcp::model::NumberOrString}::matches_response_id]:
-    Source: 'crates/rmcp/src/model.rs', lines 332:4-339:5 -/
+    Source: 'crates/rmcp/src/model.rs', lines 345:4-352:5 -/
 def model.NumberOrString.matches_response_id
   (self : model.NumberOrString) (response_id : model.NumberOrString) :
   Result Bool
@@ -8570,7 +8785,7 @@ def model.NumberOrString.matches_response_id
     | model.NumberOrString.String _ => ok false
 
 /-- [rmcp::model::{rmcp::model::JsonRpcMessage<Req, Resp, Not>}::into_request]:
-    Source: 'crates/rmcp/src/model.rs', lines 821:4-826:5
+    Source: 'crates/rmcp/src/model.rs', lines 834:4-839:5
     Visibility: public -/
 def model.JsonRpcMessage.into_request
   {Req : Type _} {Resp : Type _} {Not : Type _}
@@ -8584,7 +8799,7 @@ def model.JsonRpcMessage.into_request
   | model.JsonRpcMessage.Error _ => ok none
 
 /-- [rmcp::model::{rmcp::model::JsonRpcMessage<Req, Resp, Not>}::into_response]:
-    Source: 'crates/rmcp/src/model.rs', lines 827:4-832:5
+    Source: 'crates/rmcp/src/model.rs', lines 840:4-845:5
     Visibility: public -/
 def model.JsonRpcMessage.into_response
   {Req : Type _} {Resp : Type _} {Not : Type _}
@@ -8598,7 +8813,7 @@ def model.JsonRpcMessage.into_response
   | model.JsonRpcMessage.Error _ => ok none
 
 /-- [rmcp::model::{rmcp::model::JsonRpcMessage<Req, Resp, Not>}::into_notification]:
-    Source: 'crates/rmcp/src/model.rs', lines 833:4-838:5
+    Source: 'crates/rmcp/src/model.rs', lines 846:4-851:5
     Visibility: public -/
 def model.JsonRpcMessage.into_notification
   {Req : Type _} {Resp : Type _} {Not : Type _}
@@ -8612,7 +8827,7 @@ def model.JsonRpcMessage.into_notification
   | model.JsonRpcMessage.Error _ => ok none
 
 /-- [rmcp::model::{rmcp::model::JsonRpcMessage<Req, Resp, Not>}::into_error]:
-    Source: 'crates/rmcp/src/model.rs', lines 839:4-844:5
+    Source: 'crates/rmcp/src/model.rs', lines 852:4-857:5
     Visibility: public -/
 def model.JsonRpcMessage.into_error
   {Req : Type _} {Resp : Type _} {Not : Type _}
@@ -8626,7 +8841,7 @@ def model.JsonRpcMessage.into_error
   | model.JsonRpcMessage.Error jre => ok (some (jre.error, jre.id))
 
 /-- [rmcp::model::{rmcp::model::JsonRpcMessage<Req, Resp, Not>}::into_result]:
-    Source: 'crates/rmcp/src/model.rs', lines 845:4-852:5
+    Source: 'crates/rmcp/src/model.rs', lines 858:4-865:5
     Visibility: public -/
 def model.JsonRpcMessage.into_result
   {Req : Type _} {Resp : Type _} {Not : Type _}
@@ -8643,21 +8858,465 @@ def model.JsonRpcMessage.into_result
     ok (some (core.result.Result.Err jre.error, jre.id))
 
 /-- [rmcp::model::{rmcp::model::ResultType}::is_complete]:
-    Source: 'crates/rmcp/src/model.rs', lines 1050:4-1052:5
+    Source: 'crates/rmcp/src/model.rs', lines 1063:4-1065:5
     Visibility: public -/
 def model.ResultType.is_complete (self : model.ResultType) : Result Bool := do
   alloc.borrow.Cow1StrString.Insts.CoreCmpPartialEqShared0Str.eq self (toStr
     "complete")
 
 /-- [rmcp::model::{rmcp::model::ResultType}::is_task]:
-    Source: 'crates/rmcp/src/model.rs', lines 1055:4-1057:5
+    Source: 'crates/rmcp/src/model.rs', lines 1068:4-1070:5
     Visibility: public -/
 def model.ResultType.is_task (self : model.ResultType) : Result Bool := do
   alloc.borrow.Cow1StrString.Insts.CoreCmpPartialEqShared0Str.eq self (toStr
     "task")
 
+/-- [rmcp::model::{rmcp::model::InitializeRequestParams}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 1265:4-1272:5
+    Visibility: public -/
+def model.InitializeRequestParams.new
+  (capabilities : model.capabilities.ClientCapabilities)
+  (client_info : model.Implementation) :
+  Result model.InitializeRequestParams
+  := do
+  let pv ← model.ProtocolVersion.Insts.CoreDefaultDefault.default
+  ok { «meta» := none, protocol_version := pv, capabilities, client_info }
+
+/-- [rmcp::model::{rmcp::model::InitializeRequestParams}::with_protocol_version]:
+    Source: 'crates/rmcp/src/model.rs', lines 1274:4-1277:5
+    Visibility: public -/
+def model.InitializeRequestParams.with_protocol_version
+  (self : model.InitializeRequestParams)
+  (protocol_version : model.ProtocolVersion) :
+  Result model.InitializeRequestParams
+  := do
+  ok { self with protocol_version := protocol_version }
+
+/-- [rmcp::model::{rmcp::model::Implementation}::from_build_env]:
+    Source: 'crates/rmcp/src/model.rs', lines 1739:4-1748:5
+    Visibility: public -/
+def model.Implementation.from_build_env : Result model.Implementation := do
+  let s ← Str.Insts.AllocBorrowToOwnedString.to_owned (toStr "rmcp")
+  let s1 ← Str.Insts.AllocBorrowToOwnedString.to_owned (toStr "3.10.0")
+  ok
+    {
+      «name» := s,
+      title := none,
+      version := s1,
+      description := none,
+      icons := none,
+      website_url := none
+    }
+
+/-- [rmcp::model::{rmcp::model::InitializeResult}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 1313:4-1321:5
+    Visibility: public -/
+def model.InitializeResult.new
+  (capabilities : model.capabilities.ServerCapabilities) :
+  Result model.InitializeResult
+  := do
+  let pv ← model.ProtocolVersion.Insts.CoreDefaultDefault.default
+  let i ← model.Implementation.from_build_env
+  ok
+    {
+      protocol_version := pv,
+      capabilities,
+      server_info := i,
+      instructions := none,
+      «meta» := none
+    }
+
+/-- [rmcp::model::{rmcp::model::InitializeResult}::with_instructions]:
+    Source: 'crates/rmcp/src/model.rs', lines 1324:4-1327:5
+    Visibility: public -/
+def model.InitializeResult.with_instructions
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.InitializeResult) (instructions : T0) :
+  Result model.InitializeResult
+  := do
+  let s ← coreconvertIntoT0StringInst.into instructions
+  ok { self with instructions := (some s) }
+
+/-- [rmcp::model::{rmcp::model::InitializeResult}::with_server_info]:
+    Source: 'crates/rmcp/src/model.rs', lines 1330:4-1333:5
+    Visibility: public -/
+def model.InitializeResult.with_server_info
+  (self : model.InitializeResult) (server_info : model.Implementation) :
+  Result model.InitializeResult
+  := do
+  ok { self with server_info }
+
+/-- [rmcp::model::{rmcp::model::InitializeResult}::with_protocol_version]:
+    Source: 'crates/rmcp/src/model.rs', lines 1336:4-1339:5
+    Visibility: public -/
+def model.InitializeResult.with_protocol_version
+  (self : model.InitializeResult) (protocol_version : model.ProtocolVersion) :
+  Result model.InitializeResult
+  := do
+  ok { self with protocol_version := protocol_version }
+
+/-- [rmcp::model::{rmcp::model::ServerPeerInfo}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 1421:4-1429:5
+    Visibility: public -/
+def model.ServerPeerInfo.new
+  (protocol_version : model.ProtocolVersion)
+  (capabilities : model.capabilities.ServerCapabilities) :
+  Result model.ServerPeerInfo
+  := do
+  ok
+    {
+      protocol_version := protocol_version,
+      capabilities,
+      server_info := none,
+      instructions := none,
+      «meta» := none
+    }
+
+/-- [rmcp::model::{rmcp::model::ServerPeerInfo}::with_server_info]:
+    Source: 'crates/rmcp/src/model.rs', lines 1432:4-1435:5
+    Visibility: public -/
+def model.ServerPeerInfo.with_server_info
+  (self : model.ServerPeerInfo) (server_info : model.Implementation) :
+  Result model.ServerPeerInfo
+  := do
+  ok { self with server_info := (some server_info) }
+
+/-- [rmcp::model::{rmcp::model::ServerPeerInfo}::with_instructions]:
+    Source: 'crates/rmcp/src/model.rs', lines 1438:4-1441:5
+    Visibility: public -/
+def model.ServerPeerInfo.with_instructions
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.ServerPeerInfo) (instructions : T0) :
+  Result model.ServerPeerInfo
+  := do
+  let s ← coreconvertIntoT0StringInst.into instructions
+  ok { self with instructions := (some s) }
+
+/-- [rmcp::model::{impl core::convert::From<rmcp::model::InitializeResult> for rmcp::model::ServerPeerInfo}::from]:
+    Source: 'crates/rmcp/src/model.rs', lines 1445:4-1453:5
+    Visibility: public -/
+def model.ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from
+  (result : model.InitializeResult) : Result model.ServerPeerInfo := do
+  ok
+    {
+      protocol_version := result.protocol_version,
+      capabilities := result.capabilities,
+      server_info := (some result.server_info),
+      instructions := result.instructions,
+      «meta» := result.meta
+    }
+
+/-- [rmcp::model::SERVER_INFO_META_KEY]
+    Source: 'crates/rmcp/src/model.rs', lines 1510:0-1510:72 -/
+@[global_simps, irreducible]
+def model.SERVER_INFO_META_KEY : Str :=
+  toStr "io.modelcontextprotocol/serverInfo"
+
+/-- [rmcp::model::server_info_from_meta::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::server_info_from_meta::{closure}<'_0, '_1>}::call_once]:
+    Source: 'crates/rmcp/src/model.rs', lines 1518:18-1518:64 -/
+def
+  model.server_info_from_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation.call_once
+  (c : model.server_info_from_meta.closure)
+  (tupled_args : serde_json.value.Value) :
+  Result (Option model.Implementation)
+  := do
+  model.prim.implementation_from_value tupled_args
+
+/-- Trait implementation: [rmcp::model::server_info_from_meta::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::server_info_from_meta::{closure}<'_0, '_1>}]
+    Source: 'crates/rmcp/src/model.rs', lines 1518:18-1518:64 -/
+@[reducible]
+def
+  model.server_info_from_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation
+  : core.ops.function.FnOnce model.server_info_from_meta.closure
+  serde_json.value.Value (Option model.Implementation) := {
+  call_once :=
+    model.server_info_from_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation.call_once
+}
+
+/-- [rmcp::model::server_info_from_meta]:
+    Source: 'crates/rmcp/src/model.rs', lines 1516:0-1519:1 -/
+def model.server_info_from_meta
+  («meta» : model.meta.MetaObject) :
+  Result (Option model.Implementation)
+  := do
+  let m ←
+    model.meta.MetaObject.Insts.CoreOpsDerefDerefMapStringValue.deref «meta»
+  let o ←
+    serde_json.map.MapStringValue.get
+      alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpOrd
+      Str.Insts.CoreCmpEq Str.Insts.CoreHashHash m model.SERVER_INFO_META_KEY
+  core.option.Option.and_then
+    model.server_info_from_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation
+    o ()
+
+/-- [rmcp::model::set_server_info_on_meta]:
+    Source: 'crates/rmcp/src/model.rs', lines 1521:0-1524:1 -/
+def model.set_server_info_on_meta
+  («meta» : model.meta.MetaObject) (server_info : model.Implementation) :
+  Result model.meta.MetaObject
+  := do
+  let server_info1 ← model.prim.implementation_to_value server_info
+  let (m, deref_mut_back) ←
+    model.meta.MetaObject.Insts.CoreOpsDerefDerefMutMapStringValue.deref_mut
+      «meta»
+  let s ←
+    Str.Insts.AllocBorrowToOwnedString.to_owned model.SERVER_INFO_META_KEY
+  let (_, m1) ← serde_json.map.MapStringValue.insert m s server_info1
+  ok (deref_mut_back m1)
+
+/-- [rmcp::model::{rmcp::model::DiscoverResult}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 1528:4-1538:5
+    Visibility: public -/
+def model.DiscoverResult.new
+  (supported_versions : alloc.vec.Vec model.ProtocolVersion)
+  (capabilities : model.capabilities.ServerCapabilities) :
+  Result model.DiscoverResult
+  := do
+  ok
+    {
+      result_type := model.ResultType.COMPLETE,
+      supported_versions,
+      capabilities,
+      instructions := none,
+      ttl_ms := 0#u64,
+      cache_scope := model.CacheScope.Private,
+      «meta» := none
+    }
+
+/-- [rmcp::model::{rmcp::model::DiscoverResult}::server_info]:
+    Source: 'crates/rmcp/src/model.rs', lines 1541:4-1543:5
+    Visibility: public -/
+def model.DiscoverResult.server_info
+  (self : model.DiscoverResult) : Result (Option model.Implementation) := do
+  let o ← core.option.Option.as_ref self.meta
+  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    model.server_info_from_meta val
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+      model.Implementation residual
+
+/-- [rmcp::model::{rmcp::model::DiscoverResult}::set_server_info]:
+    Source: 'crates/rmcp/src/model.rs', lines 1546:4-1548:5
+    Visibility: public -/
+def model.DiscoverResult.set_server_info
+  (self : model.DiscoverResult) (server_info : model.Implementation) :
+  Result model.DiscoverResult
+  := do
+  let (mo, get_or_insert_default_back) ←
+    core.option.Option.get_or_insert_default
+      model.meta.MetaObject.Insts.CoreDefaultDefault self.meta
+  let mo1 ← model.set_server_info_on_meta mo server_info
+  let o := get_or_insert_default_back mo1
+  ok { self with «meta» := o }
+
+/-- [rmcp::model::{rmcp::model::DiscoverResult}::with_server_info]:
+    Source: 'crates/rmcp/src/model.rs', lines 1551:4-1554:5
+    Visibility: public -/
+def model.DiscoverResult.with_server_info
+  (self : model.DiscoverResult) (server_info : model.Implementation) :
+  Result model.DiscoverResult
+  := do
+  model.DiscoverResult.set_server_info self server_info
+
+/-- [rmcp::model::{rmcp::model::DiscoverResult}::from_server_info]:
+    Source: 'crates/rmcp/src/model.rs', lines 1557:4-1579:5
+    Visibility: public -/
+def model.DiscoverResult.from_server_info
+  (supported_versions : alloc.vec.Vec model.ProtocolVersion)
+  (server_config : model.InitializeResult) :
+  Result model.DiscoverResult
+  := do
+  model.DiscoverResult.set_server_info
+    {
+      result_type := model.ResultType.COMPLETE,
+      supported_versions,
+      capabilities := server_config.capabilities,
+      instructions := server_config.instructions,
+      ttl_ms := 0#u64,
+      cache_scope := model.CacheScope.Private,
+      «meta» := server_config.meta
+    } server_config.server_info
+
+/-- [rmcp::model::{rmcp::model::DiscoverResult}::with_ttl_ms]:
+    Source: 'crates/rmcp/src/model.rs', lines 1582:4-1585:5
+    Visibility: public -/
+def model.DiscoverResult.with_ttl_ms
+  (self : model.DiscoverResult) (ttl_ms : Std.U64) :
+  Result model.DiscoverResult
+  := do
+  ok { self with ttl_ms }
+
+/-- [rmcp::model::{rmcp::model::DiscoverResult}::with_cache_scope]:
+    Source: 'crates/rmcp/src/model.rs', lines 1588:4-1591:5
+    Visibility: public -/
+def model.DiscoverResult.with_cache_scope
+  (self : model.DiscoverResult) (cache_scope : model.CacheScope) :
+  Result model.DiscoverResult
+  := do
+  ok { self with cache_scope }
+
+/-- [rmcp::model::{rmcp::model::ServerPeerInfo}::from_discover_result]:
+    Source: 'crates/rmcp/src/model.rs', lines 1596:4-1605:5
+    Visibility: public -/
+def model.ServerPeerInfo.from_discover_result
+  (protocol_version : model.ProtocolVersion) (result : model.DiscoverResult) :
+  Result model.ServerPeerInfo
+  := do
+  let server_info ← model.DiscoverResult.server_info result
+  ok
+    {
+      protocol_version := protocol_version,
+      capabilities := result.capabilities,
+      server_info,
+      instructions := result.instructions,
+      «meta» := result.meta
+    }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::InitializeResult}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 1610:4-1618:5
+    Visibility: public -/
+def model.InitializeResult.Insts.CoreDefaultDefault.default
+  : Result model.InitializeResult := do
+  let pv ← model.ProtocolVersion.Insts.CoreDefaultDefault.default
+  let sc ←
+    model.capabilities.ServerCapabilities.Insts.CoreDefaultDefault.default
+  let i ← model.Implementation.from_build_env
+  ok
+    {
+      protocol_version := pv,
+      capabilities := sc,
+      server_info := i,
+      instructions := none,
+      «meta» := none
+    }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::InitializeRequestParams}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 1623:4-1630:5
+    Visibility: public -/
+def model.InitializeRequestParams.Insts.CoreDefaultDefault.default
+  : Result model.InitializeRequestParams := do
+  let pv ← model.ProtocolVersion.Insts.CoreDefaultDefault.default
+  let cc ←
+    model.capabilities.ClientCapabilities.Insts.CoreDefaultDefault.default
+  let i ← model.Implementation.from_build_env
+  ok
+    {
+      «meta» := none,
+      protocol_version := pv,
+      capabilities := cc,
+      client_info := i
+    }
+
+/-- [rmcp::model::{rmcp::model::Icon}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 1675:4-1682:5
+    Visibility: public -/
+def model.Icon.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (src : T0) :
+  Result model.Icon
+  := do
+  let s ← coreconvertIntoT0StringInst.into src
+  ok { src := s, mime_type := none, sizes := none, theme := none }
+
+/-- [rmcp::model::{rmcp::model::Icon}::with_mime_type]:
+    Source: 'crates/rmcp/src/model.rs', lines 1685:4-1688:5
+    Visibility: public -/
+def model.Icon.with_mime_type
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.Icon) (mime_type : T0) :
+  Result model.Icon
+  := do
+  let s ← coreconvertIntoT0StringInst.into mime_type
+  ok { self with mime_type := (some s) }
+
+/-- [rmcp::model::{rmcp::model::Icon}::with_sizes]:
+    Source: 'crates/rmcp/src/model.rs', lines 1691:4-1694:5
+    Visibility: public -/
+def model.Icon.with_sizes
+  (self : model.Icon) (sizes : alloc.vec.Vec String) : Result model.Icon := do
+  ok { self with sizes := (some sizes) }
+
+/-- [rmcp::model::{rmcp::model::Icon}::with_theme]:
+    Source: 'crates/rmcp/src/model.rs', lines 1697:4-1700:5
+    Visibility: public -/
+def model.Icon.with_theme
+  (self : model.Icon) (theme : model.IconTheme) : Result model.Icon := do
+  ok { self with theme := (some theme) }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::Implementation}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 1721:4-1723:5
+    Visibility: public -/
+def model.Implementation.Insts.CoreDefaultDefault.default
+  : Result model.Implementation := do
+  model.Implementation.from_build_env
+
+/-- [rmcp::model::{rmcp::model::Implementation}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 1728:4-1737:5
+    Visibility: public -/
+def model.Implementation.new
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  («name» : T0) (version : T1) :
+  Result model.Implementation
+  := do
+  let s ← coreconvertIntoT0StringInst.into «name»
+  let s1 ← coreconvertIntoT1StringInst.into version
+  ok
+    {
+      «name» := s,
+      title := none,
+      version := s1,
+      description := none,
+      icons := none,
+      website_url := none
+    }
+
+/-- [rmcp::model::{rmcp::model::Implementation}::with_title]:
+    Source: 'crates/rmcp/src/model.rs', lines 1751:4-1754:5
+    Visibility: public -/
+def model.Implementation.with_title
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.Implementation) (title : T0) :
+  Result model.Implementation
+  := do
+  let s ← coreconvertIntoT0StringInst.into title
+  ok { self with title := (some s) }
+
+/-- [rmcp::model::{rmcp::model::Implementation}::with_description]:
+    Source: 'crates/rmcp/src/model.rs', lines 1757:4-1760:5
+    Visibility: public -/
+def model.Implementation.with_description
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.Implementation) (description : T0) :
+  Result model.Implementation
+  := do
+  let s ← coreconvertIntoT0StringInst.into description
+  ok { self with description := (some s) }
+
+/-- [rmcp::model::{rmcp::model::Implementation}::with_icons]:
+    Source: 'crates/rmcp/src/model.rs', lines 1763:4-1766:5
+    Visibility: public -/
+def model.Implementation.with_icons
+  (self : model.Implementation) (icons : alloc.vec.Vec model.Icon) :
+  Result model.Implementation
+  := do
+  ok { self with icons := (some icons) }
+
+/-- [rmcp::model::{rmcp::model::Implementation}::with_website_url]:
+    Source: 'crates/rmcp/src/model.rs', lines 1769:4-1772:5
+    Visibility: public -/
+def model.Implementation.with_website_url
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.Implementation) (website_url : T0) :
+  Result model.Implementation
+  := do
+  let s ← coreconvertIntoT0StringInst.into website_url
+  ok { self with website_url := (some s) }
+
 /-- [rmcp::model::{impl core::default::Default for rmcp::model::SubscriptionFilter}::default]:
-    Source: 'crates/rmcp/src/model.rs', lines 2242:16-2242:23
+    Source: 'crates/rmcp/src/model.rs', lines 2258:16-2258:23
     Visibility: public -/
 def model.SubscriptionFilter.Insts.CoreDefaultDefault.default
   : Result model.SubscriptionFilter := do
@@ -8673,13 +9332,13 @@ def model.SubscriptionFilter.Insts.CoreDefaultDefault.default
     }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 2263:4-2265:5
+    Source: 'crates/rmcp/src/model.rs', lines 2279:4-2281:5
     Visibility: public -/
 def model.SubscriptionFilter.new : Result model.SubscriptionFilter := do
   model.SubscriptionFilter.Insts.CoreDefaultDefault.default
 
 /-- [rmcp::model::{impl core::default::Default for rmcp::model::SubscriptionFilterBuilder}::default]:
-    Source: 'crates/rmcp/src/model.rs', lines 2368:16-2368:23
+    Source: 'crates/rmcp/src/model.rs', lines 2384:16-2384:23
     Visibility: public -/
 def model.SubscriptionFilterBuilder.Insts.CoreDefaultDefault.default
   : Result model.SubscriptionFilterBuilder := do
@@ -8687,14 +9346,14 @@ def model.SubscriptionFilterBuilder.Insts.CoreDefaultDefault.default
   ok { filter := sf }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::builder]:
-    Source: 'crates/rmcp/src/model.rs', lines 2268:4-2270:5
+    Source: 'crates/rmcp/src/model.rs', lines 2284:4-2286:5
     Visibility: public -/
 def model.SubscriptionFilter.builder
   : Result model.SubscriptionFilterBuilder := do
   model.SubscriptionFilterBuilder.Insts.CoreDefaultDefault.default
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure#1}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2283:20-2283:57 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2299:20-2299:57 -/
 def
   model.SubscriptionFilter.intersection.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringBool.call_once
   (c : model.SubscriptionFilter.intersection.closure_1)
@@ -8705,7 +9364,7 @@ def
   ok (¬ b)
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure#1}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2283:20-2283:57 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2299:20-2299:57 -/
 @[reducible]
 def
   model.SubscriptionFilter.intersection.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringBool
@@ -8716,7 +9375,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::accepted_uris]: loop body 0:
-    Source: 'crates/rmcp/src/model.rs', lines 2304:8-2308:9 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2320:8-2324:9 -/
 @[rust_loop_body]
 def model.SubscriptionFilter.accepted_uris_loop.body
   (accepted : Slice String) (iter : core.slice.iter.Iter String)
@@ -8739,7 +9398,7 @@ def model.SubscriptionFilter.accepted_uris_loop.body
     else ok (cont (iter1, uris))
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::accepted_uris]: loop 0:
-    Source: 'crates/rmcp/src/model.rs', lines 2304:8-2308:9 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2320:8-2324:9 -/
 @[rust_loop]
 def model.SubscriptionFilter.accepted_uris_loop
   (iter : core.slice.iter.Iter String) (accepted : Slice String)
@@ -8752,7 +9411,7 @@ def model.SubscriptionFilter.accepted_uris_loop
     (iter, uris)
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::accepted_uris]:
-    Source: 'crates/rmcp/src/model.rs', lines 2302:4-2310:5 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2318:4-2326:5 -/
 def model.SubscriptionFilter.accepted_uris
   (requested : Slice String) (accepted : Slice String) :
   Result (alloc.vec.Vec String)
@@ -8764,7 +9423,7 @@ def model.SubscriptionFilter.accepted_uris
     String)
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}::{impl core::ops::function::FnOnce<(&'_4 alloc::vec::Vec<alloc::string::String>,), alloc::vec::Vec<alloc::string::String>> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2281:25-2281:76 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2297:25-2297:76 -/
 def
   model.SubscriptionFilter.intersection.closure.closure.Insts.CoreOpsFunctionFnOnceTupleShared4VecStringVecString.call_once
   (c : model.SubscriptionFilter.intersection.closure.closure)
@@ -8776,7 +9435,7 @@ def
   model.SubscriptionFilter.accepted_uris s s1
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}::{impl core::ops::function::FnOnce<(&'_4 alloc::vec::Vec<alloc::string::String>,), alloc::vec::Vec<alloc::string::String>> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2281:25-2281:76 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2297:25-2297:76 -/
 @[reducible]
 def
   model.SubscriptionFilter.intersection.closure.closure.Insts.CoreOpsFunctionFnOnceTupleShared4VecStringVecString
@@ -8788,7 +9447,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), core::option::Option<alloc::vec::Vec<alloc::string::String>>> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2277:22-2282:13 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2293:22-2298:13 -/
 def
   model.SubscriptionFilter.intersection.closure.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringOptionVecString.call_once
   (c : model.SubscriptionFilter.intersection.closure)
@@ -8801,7 +9460,7 @@ def
     o tupled_args
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), core::option::Option<alloc::vec::Vec<alloc::string::String>>> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2277:22-2282:13 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2293:22-2298:13 -/
 @[reducible]
 def
   model.SubscriptionFilter.intersection.closure.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringOptionVecString
@@ -8812,7 +9471,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection]:
-    Source: 'crates/rmcp/src/model.rs', lines 2273:4-2296:5
+    Source: 'crates/rmcp/src/model.rs', lines 2289:4-2312:5
     Visibility: public -/
 def model.SubscriptionFilter.intersection
   (self : model.SubscriptionFilter) (other : model.SubscriptionFilter) :
@@ -8872,7 +9531,7 @@ def model.SubscriptionFilter.intersection
     }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(&'_6 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2330:33-2330:68 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2346:33-2346:68 -/
 def
   model.SubscriptionFilter.is_subset_of.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleShared6VecStringBool.call_once
   (c : model.SubscriptionFilter.is_subset_of.closure_1.closure.closure)
@@ -8884,7 +9543,7 @@ def
     c
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(&'_6 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2330:33-2330:68 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2346:33-2346:68 -/
 @[reducible]
 def
   model.SubscriptionFilter.is_subset_of.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleShared6VecStringBool
@@ -8896,7 +9555,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{impl core::ops::function::FnMut<(&'_4 alloc::string::String,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_mut]:
-    Source: 'crates/rmcp/src/model.rs', lines 2326:32-2331:13 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2342:32-2347:13 -/
 def
   model.SubscriptionFilter.is_subset_of.closure_1.closure.Insts.CoreOpsFunctionFnMutTupleShared4StringBool.call_mut
   (c : model.SubscriptionFilter.is_subset_of.closure_1.closure)
@@ -8911,7 +9570,7 @@ def
   ok (b, c)
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{impl core::ops::function::FnOnce<(&'_4 alloc::string::String,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2326:32-2331:13 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2342:32-2347:13 -/
 def
   model.SubscriptionFilter.is_subset_of.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleShared4StringBool.call_once
   (c : model.SubscriptionFilter.is_subset_of.closure_1.closure) (s : String) :
@@ -8923,7 +9582,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{impl core::ops::function::FnOnce<(&'_4 alloc::string::String,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2326:32-2331:13 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2342:32-2347:13 -/
 @[reducible]
 def
   model.SubscriptionFilter.is_subset_of.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleShared4StringBool
@@ -8934,7 +9593,7 @@ def
 }
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{impl core::ops::function::FnMut<(&'_4 alloc::string::String,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2326:32-2331:13 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2342:32-2347:13 -/
 @[reducible]
 def
   model.SubscriptionFilter.is_subset_of.closure_1.closure.Insts.CoreOpsFunctionFnMutTupleShared4StringBool
@@ -8947,7 +9606,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2325:83-2332:9 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2341:83-2348:9 -/
 def
   model.SubscriptionFilter.is_subset_of.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringBool.call_once
   (c : model.SubscriptionFilter.is_subset_of.closure_1)
@@ -8963,7 +9622,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2325:83-2332:9 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2341:83-2348:9 -/
 @[reducible]
 def
   model.SubscriptionFilter.is_subset_of.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringBool
@@ -8974,7 +9633,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnMut<(&'_2 (core::option::Option<bool>, core::option::Option<bool>),), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure}<'_0, '_1, '_2>}::call_mut]:
-    Source: 'crates/rmcp/src/model.rs', lines 2324:13-2324:90 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2340:13-2340:90 -/
 def
   model.SubscriptionFilter.is_subset_of.closure.Insts.CoreOpsFunctionFnMutTupleShared2PairOptionBoolOptionBoolBool.call_mut
   (c : model.SubscriptionFilter.is_subset_of.closure)
@@ -8994,7 +9653,7 @@ def
   else ok (true, ())
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnOnce<(&'_2 (core::option::Option<bool>, core::option::Option<bool>),), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2324:13-2324:90 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2340:13-2340:90 -/
 def
   model.SubscriptionFilter.is_subset_of.closure.Insts.CoreOpsFunctionFnOnceTupleShared2PairOptionBoolOptionBoolBool.call_once
   (c : model.SubscriptionFilter.is_subset_of.closure)
@@ -9007,7 +9666,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnOnce<(&'_2 (core::option::Option<bool>, core::option::Option<bool>),), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2324:13-2324:90 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2340:13-2340:90 -/
 @[reducible]
 def
   model.SubscriptionFilter.is_subset_of.closure.Insts.CoreOpsFunctionFnOnceTupleShared2PairOptionBoolOptionBoolBool
@@ -9018,7 +9677,7 @@ def
 }
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnMut<(&'_2 (core::option::Option<bool>, core::option::Option<bool>),), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2324:13-2324:90 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2340:13-2340:90 -/
 @[reducible]
 def
   model.SubscriptionFilter.is_subset_of.closure.Insts.CoreOpsFunctionFnMutTupleShared2PairOptionBoolOptionBoolBool
@@ -9031,7 +9690,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of]:
-    Source: 'crates/rmcp/src/model.rs', lines 2317:4-2334:5
+    Source: 'crates/rmcp/src/model.rs', lines 2333:4-2350:5
     Visibility: public -/
 def model.SubscriptionFilter.is_subset_of
   (self : model.SubscriptionFilter) (other : model.SubscriptionFilter) :
@@ -9059,7 +9718,7 @@ def model.SubscriptionFilter.is_subset_of
   else ok false
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(), core::option::Option<alloc::vec::Vec<alloc::string::String>>> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#4}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2361:22-2361:60 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2377:22-2377:60 -/
 def
   model.SubscriptionFilter.supported_by.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionVecString.call_once
   (c : model.SubscriptionFilter.supported_by.closure_4) (_ : Unit) :
@@ -9069,7 +9728,7 @@ def
     alloc.string.String.Insts.CoreCloneClone) c.resource_subscriptions
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(), core::option::Option<alloc::vec::Vec<alloc::string::String>>> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#4}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2361:22-2361:60 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2377:22-2377:60 -/
 @[reducible]
 def
   model.SubscriptionFilter.supported_by.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionVecString
@@ -9080,7 +9739,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ResourcesCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#3}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2360:29-2360:74 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2376:29-2376:74 -/
 def
   model.SubscriptionFilter.supported_by.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ResourcesCapabilityBool.call_once
   (c : model.SubscriptionFilter.supported_by.closure_3)
@@ -9091,7 +9750,7 @@ def
     tupled_args.subscribe (some true)
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ResourcesCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#3}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2360:29-2360:74 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2376:29-2376:74 -/
 @[reducible]
 def
   model.SubscriptionFilter.supported_by.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ResourcesCapabilityBool
@@ -9102,7 +9761,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ResourcesCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#2}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2355:33-2355:81 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2371:33-2371:81 -/
 def
   model.SubscriptionFilter.supported_by.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ResourcesCapabilityBool.call_once
   (c : model.SubscriptionFilter.supported_by.closure_2)
@@ -9113,7 +9772,7 @@ def
     tupled_args.list_changed (some true)
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ResourcesCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#2}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2355:33-2355:81 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2371:33-2371:81 -/
 @[reducible]
 def
   model.SubscriptionFilter.supported_by.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ResourcesCapabilityBool
@@ -9124,7 +9783,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::PromptsCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#1}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2349:33-2349:77 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2365:33-2365:77 -/
 def
   model.SubscriptionFilter.supported_by.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2PromptsCapabilityBool.call_once
   (c : model.SubscriptionFilter.supported_by.closure_1)
@@ -9135,7 +9794,7 @@ def
     tupled_args.list_changed (some true)
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::PromptsCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#1}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2349:33-2349:77 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2365:33-2365:77 -/
 @[reducible]
 def
   model.SubscriptionFilter.supported_by.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2PromptsCapabilityBool
@@ -9146,7 +9805,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ToolsCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 2343:33-2343:73 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2359:33-2359:73 -/
 def
   model.SubscriptionFilter.supported_by.closure.Insts.CoreOpsFunctionFnOnceTupleShared2ToolsCapabilityBool.call_once
   (c : model.SubscriptionFilter.supported_by.closure)
@@ -9157,7 +9816,7 @@ def
     tupled_args.list_changed (some true)
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ToolsCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/model.rs', lines 2343:33-2343:73 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2359:33-2359:73 -/
 @[reducible]
 def
   model.SubscriptionFilter.supported_by.closure.Insts.CoreOpsFunctionFnOnceTupleShared2ToolsCapabilityBool
@@ -9168,7 +9827,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by]:
-    Source: 'crates/rmcp/src/model.rs', lines 2337:4-2364:5
+    Source: 'crates/rmcp/src/model.rs', lines 2353:4-2380:5
     Visibility: public -/
 def model.SubscriptionFilter.supported_by
   (self : model.SubscriptionFilter)
@@ -9239,7 +9898,7 @@ def model.SubscriptionFilter.supported_by
     }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilterBuilder}::tools_list_changed]:
-    Source: 'crates/rmcp/src/model.rs', lines 2376:4-2379:5
+    Source: 'crates/rmcp/src/model.rs', lines 2392:4-2395:5
     Visibility: public -/
 def model.SubscriptionFilterBuilder.tools_list_changed
   (self : model.SubscriptionFilterBuilder) :
@@ -9248,7 +9907,7 @@ def model.SubscriptionFilterBuilder.tools_list_changed
   ok { filter := { self.filter with tools_list_changed := (some true) } }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilterBuilder}::prompts_list_changed]:
-    Source: 'crates/rmcp/src/model.rs', lines 2382:4-2385:5
+    Source: 'crates/rmcp/src/model.rs', lines 2398:4-2401:5
     Visibility: public -/
 def model.SubscriptionFilterBuilder.prompts_list_changed
   (self : model.SubscriptionFilterBuilder) :
@@ -9257,7 +9916,7 @@ def model.SubscriptionFilterBuilder.prompts_list_changed
   ok { filter := { self.filter with prompts_list_changed := (some true) } }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilterBuilder}::resources_list_changed]:
-    Source: 'crates/rmcp/src/model.rs', lines 2388:4-2391:5
+    Source: 'crates/rmcp/src/model.rs', lines 2404:4-2407:5
     Visibility: public -/
 def model.SubscriptionFilterBuilder.resources_list_changed
   (self : model.SubscriptionFilterBuilder) :
@@ -9266,7 +9925,7 @@ def model.SubscriptionFilterBuilder.resources_list_changed
   ok { filter := { self.filter with resources_list_changed := (some true) } }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilterBuilder}::resource_subscriptions]: loop body 0:
-    Source: 'crates/rmcp/src/model.rs', lines 2403:8-2405:9
+    Source: 'crates/rmcp/src/model.rs', lines 2419:8-2421:9
     Visibility: public -/
 @[rust_loop_body]
 def model.SubscriptionFilterBuilder.resource_subscriptions_loop.body
@@ -9288,7 +9947,7 @@ def model.SubscriptionFilterBuilder.resource_subscriptions_loop.body
     ok (cont (iter1, list1))
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilterBuilder}::resource_subscriptions]: loop 0:
-    Source: 'crates/rmcp/src/model.rs', lines 2403:8-2405:9
+    Source: 'crates/rmcp/src/model.rs', lines 2419:8-2421:9
     Visibility: public -/
 @[rust_loop]
 def model.SubscriptionFilterBuilder.resource_subscriptions_loop
@@ -9307,7 +9966,7 @@ def model.SubscriptionFilterBuilder.resource_subscriptions_loop
     (iter, list)
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilterBuilder}::resource_subscriptions]:
-    Source: 'crates/rmcp/src/model.rs', lines 2398:4-2408:5
+    Source: 'crates/rmcp/src/model.rs', lines 2414:4-2424:5
     Visibility: public -/
 def model.SubscriptionFilterBuilder.resource_subscriptions
   {T0 : Type _} {T1 : Type _} {Clause1_IntoIter : Type _}
@@ -9325,7 +9984,7 @@ def model.SubscriptionFilterBuilder.resource_subscriptions
   ok { filter := { self.filter with resource_subscriptions := (some list) } }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilterBuilder}::resource_subscription]:
-    Source: 'crates/rmcp/src/model.rs', lines 2411:4-2417:5
+    Source: 'crates/rmcp/src/model.rs', lines 2427:4-2433:5
     Visibility: public -/
 def model.SubscriptionFilterBuilder.resource_subscription
   {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -9342,7 +10001,7 @@ def model.SubscriptionFilterBuilder.resource_subscription
   ok { filter := { self.filter with resource_subscriptions := o } }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilterBuilder}::build]:
-    Source: 'crates/rmcp/src/model.rs', lines 2420:4-2422:5
+    Source: 'crates/rmcp/src/model.rs', lines 2436:4-2438:5
     Visibility: public -/
 def model.SubscriptionFilterBuilder.build
   (self : model.SubscriptionFilterBuilder) :
@@ -9351,7 +10010,7 @@ def model.SubscriptionFilterBuilder.build
   ok self.filter
 
 /-- [rmcp::model::{rmcp::model::SubscriptionsListenRequestParams}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 2470:4-2475:5
+    Source: 'crates/rmcp/src/model.rs', lines 2486:4-2491:5
     Visibility: public -/
 def model.SubscriptionsListenRequestParams.new
   (notifications : model.SubscriptionFilter) :
@@ -9360,7 +10019,7 @@ def model.SubscriptionsListenRequestParams.new
   ok { «meta» := none, notifications }
 
 /-- [rmcp::model::{rmcp::model::SubscriptionsListenRequestParams}::with_meta]:
-    Source: 'crates/rmcp/src/model.rs', lines 2478:4-2481:5
+    Source: 'crates/rmcp/src/model.rs', lines 2494:4-2497:5
     Visibility: public -/
 def model.SubscriptionsListenRequestParams.with_meta
   (self : model.SubscriptionsListenRequestParams)
@@ -9370,7 +10029,7 @@ def model.SubscriptionsListenRequestParams.with_meta
   ok { self with «meta» := (some «meta») }
 
 /-- [rmcp::model::{rmcp::model::SamplingContent<T>}::into_vec]:
-    Source: 'crates/rmcp/src/model.rs', lines 2951:4-2956:5
+    Source: 'crates/rmcp/src/model.rs', lines 2967:4-2972:5
     Visibility: public -/
 def model.SamplingContent.into_vec
   {T : Type _} (self : model.SamplingContent T) :
@@ -9384,7 +10043,7 @@ def model.SamplingContent.into_vec
   | model.SamplingContent.Multiple items => ok items
 
 /-- [rmcp::model::{rmcp::model::SamplingContent<T>}::is_empty]:
-    Source: 'crates/rmcp/src/model.rs', lines 2959:4-2964:5
+    Source: 'crates/rmcp/src/model.rs', lines 2975:4-2980:5
     Visibility: public -/
 def model.SamplingContent.is_empty
   {T : Type _} (self : model.SamplingContent T) : Result Bool := do
@@ -9393,7 +10052,7 @@ def model.SamplingContent.is_empty
   | model.SamplingContent.Multiple items => alloc.vec.Vec.is_empty items
 
 /-- [rmcp::model::{rmcp::model::SamplingContent<T>}::len]:
-    Source: 'crates/rmcp/src/model.rs', lines 2967:4-2972:5
+    Source: 'crates/rmcp/src/model.rs', lines 2983:4-2988:5
     Visibility: public -/
 def model.SamplingContent.len
   {T : Type _} (self : model.SamplingContent T) : Result Std.Usize := do
@@ -9402,7 +10061,7 @@ def model.SamplingContent.len
   | model.SamplingContent.Multiple items => ok (alloc.vec.Vec.len items)
 
 /-- [rmcp::model::{rmcp::model::SamplingContent<T>}::first]:
-    Source: 'crates/rmcp/src/model.rs', lines 2983:4-2988:5
+    Source: 'crates/rmcp/src/model.rs', lines 2999:4-3004:5
     Visibility: public -/
 def model.SamplingContent.first
   {T : Type _} (self : model.SamplingContent T) : Result (Option T) := do
@@ -9413,7 +10072,7 @@ def model.SamplingContent.first
     core.slice.Slice.first s
 
 /-- [rmcp::model::{impl core::default::Default for rmcp::model::CompletionContext}::default]:
-    Source: 'crates/rmcp/src/model.rs', lines 3524:58-3524:65
+    Source: 'crates/rmcp/src/model.rs', lines 3540:58-3540:65
     Visibility: public -/
 def model.CompletionContext.Insts.CoreDefaultDefault.default
   : Result model.CompletionContext := do
@@ -9424,13 +10083,13 @@ def model.CompletionContext.Insts.CoreDefaultDefault.default
   ok { arguments := o }
 
 /-- [rmcp::model::{rmcp::model::CompletionContext}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 3536:4-3538:5
+    Source: 'crates/rmcp/src/model.rs', lines 3552:4-3554:5
     Visibility: public -/
 def model.CompletionContext.new : Result model.CompletionContext := do
   model.CompletionContext.Insts.CoreDefaultDefault.default
 
 /-- [rmcp::model::{rmcp::model::CompletionContext}::with_arguments]:
-    Source: 'crates/rmcp/src/model.rs', lines 3541:4-3545:5
+    Source: 'crates/rmcp/src/model.rs', lines 3557:4-3561:5
     Visibility: public -/
 def model.CompletionContext.with_arguments
   (arguments : std.collections.hash.map.HashMap String String
@@ -9440,7 +10099,7 @@ def model.CompletionContext.with_arguments
   ok { arguments := (some arguments) }
 
 /-- [rmcp::model::{rmcp::model::CompletionContext}::get_argument]:
-    Source: 'crates/rmcp/src/model.rs', lines 3548:4-3550:5
+    Source: 'crates/rmcp/src/model.rs', lines 3564:4-3566:5
     Visibility: public -/
 def model.CompletionContext.get_argument
   (self : model.CompletionContext) («name» : Str) :
@@ -9460,7 +10119,7 @@ def model.CompletionContext.get_argument
       String residual
 
 /-- [rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{impl core::ops::function::FnOnce<(&'_1 std::collections::hash::map::HashMap<alloc::string::String, alloc::string::String, std::hash::random::RandomState, alloc::alloc::Global>,), bool> for rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{closure}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/model.rs', lines 3554:44-3554:67 -/
+    Source: 'crates/rmcp/src/model.rs', lines 3570:44-3570:67 -/
 def
   model.CompletionContext.has_arguments.closure.Insts.CoreOpsFunctionFnOnceTupleShared1HashMapStringStringRandomStateGlobalBool.call_once
   (c : model.CompletionContext.has_arguments.closure)
@@ -9472,7 +10131,7 @@ def
   ok (¬ b)
 
 /-- Trait implementation: [rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{impl core::ops::function::FnOnce<(&'_1 std::collections::hash::map::HashMap<alloc::string::String, alloc::string::String, std::hash::random::RandomState, alloc::alloc::Global>,), bool> for rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{closure}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/model.rs', lines 3554:44-3554:67 -/
+    Source: 'crates/rmcp/src/model.rs', lines 3570:44-3570:67 -/
 @[reducible]
 def
   model.CompletionContext.has_arguments.closure.Insts.CoreOpsFunctionFnOnceTupleShared1HashMapStringStringRandomStateGlobalBool
@@ -9484,7 +10143,7 @@ def
 }
 
 /-- [rmcp::model::{rmcp::model::CompletionContext}::has_arguments]:
-    Source: 'crates/rmcp/src/model.rs', lines 3553:4-3555:5
+    Source: 'crates/rmcp/src/model.rs', lines 3569:4-3571:5
     Visibility: public -/
 def model.CompletionContext.has_arguments
   (self : model.CompletionContext) : Result Bool := do
@@ -9494,7 +10153,7 @@ def model.CompletionContext.has_arguments
     o ()
 
 /-- [rmcp::model::{rmcp::model::CompleteRequestParams}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 3584:4-3591:5
+    Source: 'crates/rmcp/src/model.rs', lines 3600:4-3607:5
     Visibility: public -/
 def model.CompleteRequestParams.new
   (ref : model.Reference) (argument : model.ArgumentInfo) :
@@ -9503,7 +10162,7 @@ def model.CompleteRequestParams.new
   ok { «meta» := none, ref, argument, context := none }
 
 /-- [rmcp::model::{rmcp::model::CompleteRequestParams}::with_context]:
-    Source: 'crates/rmcp/src/model.rs', lines 3594:4-3597:5
+    Source: 'crates/rmcp/src/model.rs', lines 3610:4-3613:5
     Visibility: public -/
 def model.CompleteRequestParams.with_context
   (self : model.CompleteRequestParams) (context : model.CompletionContext) :
@@ -9512,7 +10171,7 @@ def model.CompleteRequestParams.with_context
   ok { self with context := (some context) }
 
 /-- [rmcp::model::{impl core::default::Default for rmcp::model::CompletionInfo}::default]:
-    Source: 'crates/rmcp/src/model.rs', lines 3611:58-3611:65
+    Source: 'crates/rmcp/src/model.rs', lines 3627:58-3627:65
     Visibility: public -/
 def model.CompletionInfo.Insts.CoreDefaultDefault.default
   : Result model.CompletionInfo := do
@@ -9522,13 +10181,13 @@ def model.CompletionInfo.Insts.CoreDefaultDefault.default
   ok { values := v, total := o, has_more := o1 }
 
 /-- [rmcp::model::{rmcp::model::CompletionInfo}::MAX_VALUES]
-    Source: 'crates/rmcp/src/model.rs', lines 3625:4-3625:38
+    Source: 'crates/rmcp/src/model.rs', lines 3641:4-3641:38
     Visibility: public -/
 @[global_simps, irreducible]
 def model.CompletionInfo.MAX_VALUES : Std.Usize := 100#usize
 
 /-- [rmcp::model::{rmcp::model::CompletionInfo}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 3628:4-3640:5
+    Source: 'crates/rmcp/src/model.rs', lines 3644:4-3656:5
     Visibility: public -/
 def model.CompletionInfo.new
   (values : alloc.vec.Vec String) :
@@ -9544,7 +10203,7 @@ def model.CompletionInfo.new
   else ok (core.result.Result.Ok { values, total := none, has_more := none })
 
 /-- [rmcp::model::{rmcp::model::CompletionInfo}::with_all_values]:
-    Source: 'crates/rmcp/src/model.rs', lines 3643:4-3650:5
+    Source: 'crates/rmcp/src/model.rs', lines 3659:4-3666:5
     Visibility: public -/
 def model.CompletionInfo.with_all_values
   (values : alloc.vec.Vec String) :
@@ -9563,7 +10222,7 @@ def model.CompletionInfo.with_all_values
       model.CompletionInfo (core.convert.FromSame String) residual
 
 /-- [rmcp::model::{rmcp::model::CompletionInfo}::with_pagination]:
-    Source: 'crates/rmcp/src/model.rs', lines 3653:4-3664:5
+    Source: 'crates/rmcp/src/model.rs', lines 3669:4-3680:5
     Visibility: public -/
 def model.CompletionInfo.with_pagination
   (values : alloc.vec.Vec String) (total : Option Std.U32) (has_more : Bool) :
@@ -9579,21 +10238,21 @@ def model.CompletionInfo.with_pagination
       model.CompletionInfo (core.convert.FromSame String) residual
 
 /-- [rmcp::model::{rmcp::model::CompletionInfo}::has_more_results]:
-    Source: 'crates/rmcp/src/model.rs', lines 3667:4-3669:5
+    Source: 'crates/rmcp/src/model.rs', lines 3683:4-3685:5
     Visibility: public -/
 def model.CompletionInfo.has_more_results
   (self : model.CompletionInfo) : Result Bool := do
   ok (core.option.Option.unwrap_or self.has_more false)
 
 /-- [rmcp::model::{rmcp::model::CompletionInfo}::total_available]:
-    Source: 'crates/rmcp/src/model.rs', lines 3672:4-3674:5
+    Source: 'crates/rmcp/src/model.rs', lines 3688:4-3690:5
     Visibility: public -/
 def model.CompletionInfo.total_available
   (self : model.CompletionInfo) : Result (Option Std.U32) := do
   ok self.total
 
 /-- [rmcp::model::{rmcp::model::CompletionInfo}::validate]:
-    Source: 'crates/rmcp/src/model.rs', lines 3677:4-3685:5
+    Source: 'crates/rmcp/src/model.rs', lines 3693:4-3701:5
     Visibility: public -/
 def model.CompletionInfo.validate
   (self : model.CompletionInfo) : Result (core.result.Result Unit String) := do
@@ -9607,7 +10266,7 @@ def model.CompletionInfo.validate
   else ok (core.result.Result.Ok ())
 
 /-- [rmcp::model::{rmcp::model::CompleteResult}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 3726:4-3732:5
+    Source: 'crates/rmcp/src/model.rs', lines 3752:4-3758:5
     Visibility: public -/
 def model.CompleteResult.new
   (completion : model.CompletionInfo) : Result model.CompleteResult := do
@@ -9619,7 +10278,7 @@ def model.CompleteResult.new
     }
 
 /-- [rmcp::model::{impl core::default::Default for rmcp::model::CompleteResult}::default]:
-    Source: 'crates/rmcp/src/model.rs', lines 3719:4-3721:5
+    Source: 'crates/rmcp/src/model.rs', lines 3745:4-3747:5
     Visibility: public -/
 def model.CompleteResult.Insts.CoreDefaultDefault.default
   : Result model.CompleteResult := do
@@ -9627,7 +10286,7 @@ def model.CompleteResult.Insts.CoreDefaultDefault.default
   model.CompleteResult.new ci
 
 /-- [rmcp::model::{rmcp::model::Reference}::for_prompt]:
-    Source: 'crates/rmcp/src/model.rs', lines 3748:4-3756:5
+    Source: 'crates/rmcp/src/model.rs', lines 3774:4-3782:5
     Visibility: public -/
 def model.Reference.for_prompt
   {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -9638,7 +10297,7 @@ def model.Reference.for_prompt
   ok (model.Reference.Prompt { «name» := s, title := none })
 
 /-- [rmcp::model::{rmcp::model::Reference}::for_resource]:
-    Source: 'crates/rmcp/src/model.rs', lines 3759:4-3761:5
+    Source: 'crates/rmcp/src/model.rs', lines 3785:4-3787:5
     Visibility: public -/
 def model.Reference.for_resource
   {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -9649,7 +10308,7 @@ def model.Reference.for_resource
   ok (model.Reference.Resource { uri := s })
 
 /-- [rmcp::model::{rmcp::model::Reference}::reference_type]:
-    Source: 'crates/rmcp/src/model.rs', lines 3764:4-3769:5
+    Source: 'crates/rmcp/src/model.rs', lines 3790:4-3795:5
     Visibility: public -/
 def model.Reference.reference_type (self : model.Reference) : Result Str := do
   match self with
@@ -9657,7 +10316,7 @@ def model.Reference.reference_type (self : model.Reference) : Result Str := do
   | model.Reference.Prompt _ => ok (toStr "ref/prompt")
 
 /-- [rmcp::model::{rmcp::model::Reference}::as_prompt_name]:
-    Source: 'crates/rmcp/src/model.rs', lines 3772:4-3777:5
+    Source: 'crates/rmcp/src/model.rs', lines 3798:4-3803:5
     Visibility: public -/
 def model.Reference.as_prompt_name
   (self : model.Reference) : Result (Option Str) := do
@@ -9669,7 +10328,7 @@ def model.Reference.as_prompt_name
     ok (some s)
 
 /-- [rmcp::model::{rmcp::model::Reference}::as_resource_uri]:
-    Source: 'crates/rmcp/src/model.rs', lines 3780:4-3785:5
+    Source: 'crates/rmcp/src/model.rs', lines 3806:4-3811:5
     Visibility: public -/
 def model.Reference.as_resource_uri
   (self : model.Reference) : Result (Option Str) := do
@@ -9681,7 +10340,7 @@ def model.Reference.as_resource_uri
   | model.Reference.Prompt _ => ok none
 
 /-- [rmcp::model::{rmcp::model::ResourceTemplateReference}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 3796:4-3798:5
+    Source: 'crates/rmcp/src/model.rs', lines 3822:4-3824:5
     Visibility: public -/
 def model.ResourceTemplateReference.new
   {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -9692,7 +10351,7 @@ def model.ResourceTemplateReference.new
   ok { uri := s }
 
 /-- [rmcp::model::{rmcp::model::PromptReference}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 3812:4-3817:5
+    Source: 'crates/rmcp/src/model.rs', lines 3838:4-3843:5
     Visibility: public -/
 def model.PromptReference.new
   {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -9703,7 +10362,7 @@ def model.PromptReference.new
   ok { «name» := s, title := none }
 
 /-- [rmcp::model::{rmcp::model::PromptReference}::with_title]:
-    Source: 'crates/rmcp/src/model.rs', lines 3820:4-3823:5
+    Source: 'crates/rmcp/src/model.rs', lines 3846:4-3849:5
     Visibility: public -/
 def model.PromptReference.with_title
   {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -9714,7 +10373,7 @@ def model.PromptReference.with_title
   ok { self with title := (some s) }
 
 /-- [rmcp::model::{rmcp::model::ArgumentInfo}::new]:
-    Source: 'crates/rmcp/src/model.rs', lines 3837:4-3842:5
+    Source: 'crates/rmcp/src/model.rs', lines 3863:4-3868:5
     Visibility: public -/
 def model.ArgumentInfo.new
   {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
@@ -9727,140 +10386,140 @@ def model.ArgumentInfo.new
   ok { «name» := s, value := s1 }
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::DiscoverResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromDiscoverResult.from
   (value : model.DiscoverResult) : Result model.ServerResult := do
   ok (model.ServerResult.DiscoverResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::InitializeResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromInitializeResult.from
   (value : model.InitializeResult) : Result model.ServerResult := do
   ok (model.ServerResult.InitializeResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::CompleteResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromCompleteResult.from
   (value : model.CompleteResult) : Result model.ServerResult := do
   ok (model.ServerResult.CompleteResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::GetPromptResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromGetPromptResult.from
   (value : model.GetPromptResult) : Result model.ServerResult := do
   ok (model.ServerResult.GetPromptResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListPromptsResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListPromptsResult.from
   (value : model.ListPromptsResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListPromptsResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListResourcesResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListResourcesResult.from
   (value : model.ListResourcesResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListResourcesResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListResourceTemplatesResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListResourceTemplatesResult.from
   (value : model.ListResourceTemplatesResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListResourceTemplatesResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ReadResourceResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromReadResourceResult.from
   (value : model.ReadResourceResult) : Result model.ServerResult := do
   ok (model.ServerResult.ReadResourceResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::SubscriptionsListenResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromSubscriptionsListenResult.from
   (value : model.SubscriptionsListenResult) : Result model.ServerResult := do
   ok (model.ServerResult.SubscriptionsListenResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListToolsResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListToolsResult.from
   (value : model.ListToolsResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListToolsResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ListSkillsResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromListSkillsResult.from
   (value : model.ListSkillsResult) : Result model.ServerResult := do
   ok (model.ServerResult.ListSkillsResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::skill::GetSkillResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromGetSkillResult.from
   (value : model.skill.GetSkillResult) : Result model.ServerResult := do
   ok (model.ServerResult.GetSkillResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::ElicitResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromElicitResult.from
   (value : model.ElicitResult) : Result model.ServerResult := do
   ok (model.ServerResult.ElicitResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::task::CreateTaskResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromCreateTaskResult.from
   (value : model.task.CreateTaskResult) : Result model.ServerResult := do
   ok (model.ServerResult.CreateTaskResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::task::GetTaskResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromGetTaskResult.from
   (value : model.task.GetTaskResult) : Result model.ServerResult := do
   ok (model.ServerResult.GetTaskResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::CallToolResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromCallToolResult.from
   (value : model.CallToolResult) : Result model.ServerResult := do
   ok (model.ServerResult.CallToolResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::mrtr::InputRequiredResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromInputRequiredResult.from
   (value : model.mrtr.InputRequiredResult) : Result model.ServerResult := do
   ok (model.ServerResult.InputRequiredResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::task::TaskAckResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromTaskAckResult.from
   (value : model.task.TaskAckResult) : Result model.ServerResult := do
   ok (model.ServerResult.TaskAckResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::EmptyObject> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromEmptyObject.from
   (value : model.EmptyObject) : Result model.ServerResult := do
   ok (model.ServerResult.EmptyResult value)
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::CustomResult> for rmcp::model::ServerResult}::from]:
-    Source: 'crates/rmcp/src/model.rs', lines 4925:12-4927:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5039:0-5065:1
+    Source: 'crates/rmcp/src/model.rs', lines 4951:12-4953:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5065:0-5091:1
     Visibility: public -/
 def model.ServerResult.Insts.CoreConvertFromCustomResult.from
   (value : model.CustomResult) : Result model.ServerResult := do

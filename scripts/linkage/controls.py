@@ -42,6 +42,10 @@ Three groups, each case with its expected outcome (exit status and a message):
     local, and for a `for _` pattern not listed in IMPL_MULTI; an impl pattern with a type listed in
     IMPL_MULTI (V01-V10 of mrtr.rs: Charon's --start-from refuses trait arguments) passes for
     exactly its listed impls and fails with a further or a missing impl.
+Since human decision ID2 (2026-12-02), group A also holds eight negative cases of the SDK
+forwarding-instance rule of step 4 (a committed-only SDK trait instance, every field `f := P.f`,
+`@[reducible]` the only line between docstring and `def`, the docstring closed only at the end of
+its last line and with no nested `/-`; reviews IT1, K10); the unedited run is its positive case.
 Exit 0 iff every case has its expected outcome."""
 import json, os, re, shutil, subprocess, sys
 
@@ -199,16 +203,20 @@ text_case("b rewrapped head that stays def", ("comm",),
           "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpEq")
 # MR1: comments are dropped and string literals compared exactly. The same head text up to white
 # space, but the comment boundary moved so that a type argument falls into the comment, fails; so
-# does white space changed inside the `rust_trait_impl` string.
-UHEAD = "def alloc.string.String.Insts.CoreCmpPartialOrdString : core.cmp.PartialOrd\n  String String := {"
-CHEAD = "impl_def alloc.string.String.Insts.CoreCmpPartialOrdString :\n  core.cmp.PartialOrd String String := {"
+# does white space changed inside the `rust_trait_impl` string. Since the ORIGINAL I03
+# ProtocolVersion::has_initialize (its `<` adds `lt` to the PartialOrd instances), the PartialOrd
+# instance of String is `impl_def` on both sides, so the two comment cases use the Ord instance of
+# String, `def` on the unmodified side and `impl_def` on the committed side (decision ID2,
+# 2026-12-02).
+UHEAD = "def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {"
+CHEAD = "impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {"
 text_case("b comment moved across a token boundary", {
-              "unmod": (UHEAD, UHEAD.replace("PartialOrd\n  String", "PartialOrd -- c\n  String")),
-              "comm": (CHEAD, CHEAD.replace("PartialOrd String String", "PartialOrd -- c String\n  String"))},
-          None, None, "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
+              "unmod": (UHEAD, UHEAD.replace("core.cmp.Ord String", "core.cmp.Ord -- c\n  String")),
+              "comm": (CHEAD, CHEAD.replace("core.cmp.Ord String", "core.cmp.Ord -- c String\n "))},
+          None, None, "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpOrd")
 text_case("b comment kept at its token boundary", {
-              "unmod": (UHEAD, UHEAD.replace("PartialOrd\n  String", "PartialOrd -- c\n  String")),
-              "comm": (CHEAD, CHEAD.replace("PartialOrd String String", "PartialOrd -- c\n  String String"))},
+              "unmod": (UHEAD, UHEAD.replace("core.cmp.Ord String", "core.cmp.Ord -- c\n  String")),
+              "comm": (CHEAD, CHEAD.replace("core.cmp.Ord String", "core.cmp.Ord -- c\n  String"))},
           None, None, None)
 ILIT = '"core::cmp::PartialOrd<alloc::string::String, alloc::string::String>"]\nimpl_def'
 text_case("b white space changed inside a string literal", ("comm",), ILIT,
@@ -237,6 +245,46 @@ text_case("b committed-only instance field naming the same function",
 text_case("b committed-only instance field naming another function",
           {"unmod": [(SCLONE, ""), Z05REF], "comm": [Z05REF, SFIELD]}, None, None,
           "may resolve to the committed-only declaration `alloc.string.String.Insts.CoreCloneClone`")
+# A committed-only SDK trait instance whose every field forwards to its own function (human
+# decision ID2, 2026-12-02): since patch 17 (I17 passes the derived `Default` instance of
+# `MetaObject` to `Option::get_or_insert_default`) that instance block is in the committed
+# translation only, while the ORIGINAL `Default` of `RequestMetaObject` and `NotificationMetaObject`
+# name its function. The unedited run is the positive case; each edit below makes the instance no
+# longer forward exactly or leaves the Aeneas layout (a stacked attribute line: review IT1).
+MINST = """@[reducible]
+def model.meta.MetaObject.Insts.CoreDefaultDefault : core.default.Default
+  model.meta.MetaObject := {
+  default := model.meta.MetaObject.Insts.CoreDefaultDefault.default
+}"""
+MSHADOW = "may resolve to the committed-only declaration `model.meta.MetaObject.Insts.CoreDefaultDefault`"
+text_case("b SDK instance field naming another function", ("comm",), MINST,
+          MINST.replace("  default := model.meta.MetaObject.Insts.CoreDefaultDefault.default",
+                        "  default := model.meta.RequestMetaObject.Insts.CoreDefaultDefault.default"),
+          MSHADOW)
+text_case("b SDK instance with another attribute", ("comm",), MINST,
+          MINST.replace("@[reducible]\n", "@[reducible, simp]\n"), MSHADOW)
+text_case("b SDK instance with a stacked attribute line", ("comm",), MINST,
+          MINST.replace("@[reducible]\n", "@[instance]\n@[reducible]\n"), MSHADOW)
+text_case("b SDK instance with a field that does not forward", ("comm",), MINST,
+          MINST.replace("CoreDefaultDefault.default\n}", "CoreDefaultDefault.default\n  extra := 0\n}"),
+          MSHADOW)
+text_case("b SDK instance field naming a longer name", ("comm",), MINST,
+          MINST.replace("  default := model.meta.MetaObject.Insts.CoreDefaultDefault.default",
+                        "  default := model.meta.MetaObject.Insts.CoreDefaultDefault.default.x"),
+          MSHADOW)
+# The docstring must close at the end of the line before `@[reducible]` and nowhere before, and
+# open no nested `/-` (review K10). Each case below is refused by exactly one clause of
+# sdk_forwarding_instance (only the last adds a `/-`): an attribute line after the
+# docstring that ends in ` -/` (a `-/` on an earlier line), a `-/` inside the last docstring line
+# (a line comment after the docstring on its line), and a nested `/-` in the docstring.
+MDOC = ("rmcp::model::meta::MetaObject}]\n    Source: 'crates/rmcp/src/model/meta.rs', "
+        "lines 244:47-244:54 -/\n@[reducible]\n")
+text_case("b SDK instance with a line ending in -/ after its docstring", ("comm",), MDOC,
+          MDOC.replace(" -/\n@[reducible]\n", " -/\n@[instance] -- x -/\n@[reducible]\n"), MSHADOW)
+text_case("b SDK instance docstring closed inside its last line", ("comm",), MDOC,
+          MDOC.replace(" -/\n@[reducible]\n", " -/ -- x -/\n@[reducible]\n"), MSHADOW)
+text_case("b SDK instance docstring with a nested comment", ("comm",), MDOC,
+          MDOC.replace("MetaObject}]\n", "MetaObject}] /- x\n"), MSHADOW)
 
 # ---------------------------------------------------------------------------------------------
 # B. compare_env.py on the run's dumps and Widen.lean results.

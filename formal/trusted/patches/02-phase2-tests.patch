@@ -22,7 +22,9 @@ JD1 and JD2, 2026-12-01), and the order dependence of enable_tasks (bug H45, hum
 15-completion.patch rewrites, with the Rust evidence of its external model (human decision FD1,
 2026-12-01), and boundary cases of the model.rs subscription targets Z01-Z13 and of the paths
 that 16-subscriptions.patch rewrites, with the Rust evidence of their external models (human
-decision ZD1, 2026-12-02)
+decision ZD1, 2026-12-02), and boundary cases of the model.rs initialization and discovery targets
+I01-I35 and of the paths that 17-initialization.patch rewrites, with the Rust evidence of their
+external models (human decision ID1, 2026-12-02)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -78,13 +80,15 @@ its upstream mod test, at the end of the file; capabilities.rs is blob f512f15 a
 (patches 01-13) and 26fd7bc after patch 14, whose hunks C1 and C2 (lines 445-454 and 499-508,
 two diff hunks) lie before this hunk, so it applies at its recorded lines with or without this
 hunk. model.rs (upstream blob 5a493d4; 315f83c after patch 01) is touched by no other patch but
-01-request-state-wire.patch, 15-completion.patch and 16-subscriptions.patch; this patch appends
-the S34 tests at the end of its mod tests and two new modules after that module, #[cfg(test)] mod
-completion_boundary_tests and #[cfg(test)] mod subscriptions_boundary_tests, at the end of the
-file; model.rs is blob 6802ec7 after this patch (patches 01-14), e597c1a after patch 15, whose
-hunks (lines 3604-3613 and 3654-3669) lie before this hunk, and a1dba43 after patch 16, whose hunks
-(lines 2275-2386) lie before it too, so both apply at their recorded lines with or without this
-patch's two new modules.
+01-request-state-wire.patch, 15-completion.patch, 16-subscriptions.patch and
+17-initialization.patch; this patch appends the S34 tests at the end of its mod tests and three
+new modules after that module, #[cfg(test)] mod completion_boundary_tests, #[cfg(test)] mod
+subscriptions_boundary_tests and #[cfg(test)] mod initialization_boundary_tests, at the end of the
+file; model.rs is blob b15e6e0 after this patch (patches 01-14), 56a381a after patch 15, whose
+hunks (lines 3604-3613 and 3654-3669) lie before this hunk, 10646a4 after patch 16, whose hunks
+(lines 2275-2386) lie before it too, and dca556f after patch 17, whose hunks (lines 263-274,
+1496-1509 and 3688-3696 of the patch-01..16 copy) lie before it too, so all three apply at their
+recorded lines with or without this patch's three new modules.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -98,10 +102,10 @@ resource_boundary_tests at the end of model/resource.rs, after its upstream mod 
 tests, and a new #[cfg(test)] mod prompt_boundary_tests at the end of model/prompt.rs, after its
 upstream mod tests, and a new #[cfg(test)] mod capabilities_boundary_tests at the end of
 model/capabilities.rs, after its upstream mod test, and a new #[cfg(test)] mod
-completion_boundary_tests and a new #[cfg(test)] mod subscriptions_boundary_tests at the end of
-model.rs, after its mod tests (the added
-lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module body,
-comments included).
+completion_boundary_tests, a new #[cfg(test)] mod subscriptions_boundary_tests and a new
+#[cfg(test)] mod initialization_boundary_tests at the end of model.rs, after its mod tests (the
+added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
+body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
 
 S34 tests (34, all files but request_state.rs): named s34_<id>_<case>; each cites its plan
@@ -777,6 +781,47 @@ subscribe, resource_subscriptions dropping duplicates, resource_subscription rep
 the tools flag of intersection reading other's prompts flag, is_subset_of accepting a URI when
 other has no list.
 
+ID tests (10, model.rs, in the new mod initialization_boundary_tests at the end of the file, after
+mod subscriptions_boundary_tests, ungated like the initialization types, with three helpers
+i17_version (a ProtocolVersion of a static string), i17_meta (a MetaObject of a JSON object) and
+i17_full_implementation (an Implementation with every optional field and one Icon with every
+optional field)): named i17_<subject>; they back 17-initialization.patch (hunks K1, D1, D2) and the
+targets I01-I35 (I04, I16-I19 and I22 through patch 17, the others ORIGINAL), and the two prim
+models of patch 17. They use only the upstream API (no prim function), so they compile and run
+with and without patch 17. Their expected values are computed from the upstream source at 7caec76
+(model.rs, the initialization and discovery types; serde_json 1.0.154), not from the Lean models.
+- i17_protocol_version (I01-I03: Default is V_2026_07_28 and LATEST; as_str; has_initialize is
+  the lexical comparison with "2026-07-28", also for "", "10000-01-01" (true), "2026-07-28-draft",
+  "DRAFT-2026", "draft" and the non-ASCII "é" and "２０２５" (fullwidth digits) (false)).
+- i17_known_up_to (I04, hunk K1: each known version gives the prefix up to it; empty, below,
+  between, above (also "9") and lexically odd ceilings ("10000-01-01" gives none); a non-ASCII
+  ceiling ("2025-06-18é" gives the first three, byte order); an owned Cow).
+- i17_initialize_request_params (I05, I06, I24: field selection of new, with_protocol_version and
+  Default with from_build_env).
+- i17_initialize_result (I07-I10, I23: new and Default; each setter replaces its own field only).
+- i17_server_peer_info (I11-I14: new, the setters, From<InitializeResult> moving every field).
+- i17_discover_result_builders (I15, I20, I21: new is complete, private, ttl 0; the setters).
+- i17_discover_result_server_info (I16-I19, I22, hunks D1, D2: server_info None without meta, key
+  or a valid encoding, unknown fields ignored; set_server_info creates the meta, keeps other keys,
+  replaces an earlier value, writes the exact JSON of an Implementation with an icon;
+  with_server_info; from_server_info keeps the config's meta keys and its instructions and drops
+  its protocol version; from_discover_result takes the given version and decodes the server info).
+- i17_icon_builders (I25-I28) and i17_implementation_builders (I29-I35: from_build_env and
+  Default are name "rmcp", version "3.10.0", the optional fields None; new; the setters).
+- i17_external_models (to_value of an Implementation is Ok and from_value of it gives it back;
+  serde_json::from_value(v.clone()).ok() and Implementation::deserialize(&v).ok() agree on eleven
+  values: three encoded Implementations and null, a string, two arrays, an empty object, a null
+  title, a wrong icon theme and unknown nested fields).
+They pass on the copy with patches 01-16 (upstream initialization code) and with patches 01-17;
+recorded run (2026-12-02), the cargo test command of the GD3 paragraph: 940 passed, 0 failed on
+both copies. Mutation check (2026-12-02, scratch copy with patches 01-17, the same command
+filtered to model::initialization_boundary_tests; each mutant alone, non-test code only): 10
+mutants, all killed by an ID test: known_at_most with < instead of <=, known_at_most dropping the
+last version, the decoder of D1 always None, set_server_info_on_meta writing another key,
+from_server_info dropping the config's meta, has_initialize with <= instead of <,
+From<InitializeResult> dropping the instructions, from_discover_result dropping the meta,
+Icon::with_theme ignoring its argument, Implementation::with_website_url setting the description.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -841,6 +886,12 @@ SubscriptionFilterBuilder::resource_subscriptions by loops (S1, S3) and iterates
 SubscriptionFilter::is_subset_of by reference with !(a == b) (S2); the ZD tests pin the values of
 those three targets and the field selection of every subscription target, which no upstream
 library test checks, and back the five Option models of patch 16.
+Patch 17 replaces the take_while(..).count() of ProtocolVersion::known_up_to by a loop in two
+private helpers (K1) and moves the serde_json calls of server_info_from_meta and
+set_server_info_on_meta into the opaque prim module (D1, D2); the ID tests pin known_up_to beyond
+the four upstream tests (lexically odd ceilings), the server-info encoding and decoding through
+DiscoverResult and ServerPeerInfo, and the field selection of every initialization target, which
+no upstream library test checks, and back the two prim models of patch 17.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -899,16 +950,20 @@ two External templates and translation.json are byte-identical. The ZD tests are
 the end of model.rs, after completion_boundary_tests; with all nine of them the check was run on
 2026-12-02 (scripts/aeneas-translate.sh on a scratch clone with patches 01-16, exit 0, against the
 same run without the module): Funs.lean, Types.lean, the two External templates and
-translation.json are byte-identical.
+translation.json are byte-identical. The ID tests are a new module at the end of model.rs, after
+subscriptions_boundary_tests; with all ten of them the check was run on 2026-12-02
+(scripts/aeneas-translate.sh on a scratch clone with patches 01-17, exit 0, against the same run
+without the module): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..6802ec7 100644
+index 315f83c..b15e6e0 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,817 @@ mod tests {
+@@ -6284,4 +6284,1219 @@ mod tests {
              result
          );
      }
@@ -1724,6 +1779,408 @@ index 315f83c..6802ec7 100644
 +        let mut p = Some(vec![String::from("x")]);
 +        p.get_or_insert_default().push("y".to_owned());
 +        assert_eq!(p, z16_uris(&["x", "y"]));
++    }
++}
++
++#[cfg(test)]
++mod initialization_boundary_tests {
++    // ---- Patch 02 (human decision ID1): boundary cases of the model.rs initialization and
++    // discovery targets I01-I35 and of the paths that 17-initialization.patch rewrites (hunk K1:
++    // the take_while(..).count() of ProtocolVersion::known_up_to, by a loop in two private
++    // helpers; hunks D1, D2: the serde_json calls of server_info_from_meta and
++    // set_server_info_on_meta, moved unchanged into the opaque module prim). Expected values from
++    // the upstream source at 7caec76 (model.rs "CORE PROTOCOL TYPES" and the initialization and
++    // discovery types; serde_json 1.0.154), not from the Lean models. ----
++    use std::borrow::Cow;
++
++    use serde_json::json;
++
++    use super::*;
++
++    fn i17_version(s: &'static str) -> ProtocolVersion {
++        ProtocolVersion(Cow::Borrowed(s))
++    }
++
++    fn i17_meta(value: Value) -> MetaObject {
++        match value {
++            Value::Object(map) => MetaObject(map),
++            _ => panic!("not an object"),
++        }
++    }
++
++    fn i17_full_implementation() -> Implementation {
++        Implementation::new("srv", "1.2.3")
++            .with_title("Server")
++            .with_description("A server")
++            .with_icons(vec![
++                Icon::new("https://example.com/a.png")
++                    .with_mime_type("image/png")
++                    .with_sizes(vec!["48x48".to_owned(), "any".to_owned()])
++                    .with_theme(IconTheme::Dark),
++            ])
++            .with_website_url("https://example.com")
++    }
++
++    // I01-I03: Default is LATEST (2026-07-28); as_str is the inner string; has_initialize is the
++    // lexical comparison with "2026-07-28", also for unknown strings.
++    #[test]
++    fn i17_protocol_version() {
++        assert_eq!(ProtocolVersion::default(), ProtocolVersion::V_2026_07_28);
++        assert_eq!(ProtocolVersion::default(), ProtocolVersion::LATEST);
++        assert_eq!(ProtocolVersion::V_2024_11_05.as_str(), "2024-11-05");
++        assert_eq!(ProtocolVersion::V_2026_07_28.as_str(), "2026-07-28");
++        assert_eq!(
++            ProtocolVersion(Cow::Owned("x y".to_owned())).as_str(),
++            "x y"
++        );
++        let has = |s: &'static str| i17_version(s).has_initialize();
++        assert!(has("2024-11-05"));
++        assert!(has("2025-11-25"));
++        assert!(has("2026-07-27"));
++        assert!(has(""));
++        assert!(has("10000-01-01"));
++        assert!(!has("2026-07-28"));
++        assert!(!has("2026-07-28-draft"));
++        assert!(!has("2026-08-01"));
++        assert!(!has("DRAFT-2026"));
++        assert!(!has("draft"));
++        assert!(!has("é"));
++        assert!(!has("２０２５"));
++    }
++
++    // I04, hunk K1: the known versions, oldest first, up to the first one above max (lexical
++    // order), also for unknown and empty ceilings.
++    #[test]
++    fn i17_known_up_to() {
++        let known = ProtocolVersion::KNOWN_VERSIONS;
++        assert_eq!(known.len(), 5);
++        for (i, v) in known.iter().enumerate() {
++            assert_eq!(ProtocolVersion::known_up_to(v), &known[..=i]);
++        }
++        assert!(ProtocolVersion::known_up_to(&i17_version("")).is_empty());
++        assert!(ProtocolVersion::known_up_to(&i17_version("2024-11-04")).is_empty());
++        assert_eq!(
++            ProtocolVersion::known_up_to(&i17_version("2024-11-05a")),
++            &known[..1]
++        );
++        assert_eq!(
++            ProtocolVersion::known_up_to(&i17_version("2025-12-31")),
++            &known[..4]
++        );
++        assert_eq!(
++            ProtocolVersion::known_up_to(&i17_version("2026-07-28-draft")),
++            known
++        );
++        assert_eq!(ProtocolVersion::known_up_to(&i17_version("9")), known);
++        assert!(ProtocolVersion::known_up_to(&i17_version("10000-01-01")).is_empty());
++        assert_eq!(
++            ProtocolVersion::known_up_to(&i17_version("2025-06-18é")),
++            &known[..3]
++        );
++        assert_eq!(
++            ProtocolVersion::known_up_to(&ProtocolVersion(Cow::Owned("2025-06-18".to_owned()))),
++            &known[..3]
++        );
++    }
++
++    // I05, I06, I24: new keeps the capabilities and client info, meta None, the default
++    // version; with_protocol_version replaces only the version; Default uses the default
++    // capabilities and from_build_env.
++    #[test]
++    fn i17_initialize_request_params() {
++        let caps = ClientCapabilities::builder().enable_elicitation().build();
++        let info = Implementation::new("cli", "0.1");
++        let p = InitializeRequestParams::new(caps.clone(), info.clone());
++        assert_eq!(p.meta, None);
++        assert_eq!(p.protocol_version, ProtocolVersion::V_2026_07_28);
++        assert_eq!(p.capabilities, caps);
++        assert_eq!(p.client_info, info);
++        let q = p
++            .clone()
++            .with_protocol_version(ProtocolVersion::V_2024_11_05);
++        assert_eq!(q.protocol_version, ProtocolVersion::V_2024_11_05);
++        assert_eq!(q.meta, p.meta);
++        assert_eq!(q.capabilities, p.capabilities);
++        assert_eq!(q.client_info, p.client_info);
++        let d = InitializeRequestParams::default();
++        assert_eq!(d.meta, None);
++        assert_eq!(d.protocol_version, ProtocolVersion::V_2026_07_28);
++        assert_eq!(d.capabilities, ClientCapabilities::default());
++        assert_eq!(d.client_info, Implementation::from_build_env());
++    }
++
++    // I07-I10, I23: new and Default (default version, from_build_env, no instructions, no meta);
++    // each setter replaces its own field only.
++    #[test]
++    fn i17_initialize_result() {
++        let caps = ServerCapabilities::builder().enable_tools().build();
++        let r = InitializeResult::new(caps.clone());
++        assert_eq!(r.protocol_version, ProtocolVersion::V_2026_07_28);
++        assert_eq!(r.capabilities, caps);
++        assert_eq!(r.server_info, Implementation::from_build_env());
++        assert_eq!(r.instructions, None);
++        assert_eq!(r.meta, None);
++        let d = InitializeResult::default();
++        assert_eq!(d, InitializeResult::new(ServerCapabilities::default()));
++        let r2 = r.clone().with_instructions("use it");
++        assert_eq!(r2.instructions.as_deref(), Some("use it"));
++        assert_eq!(
++            r2.clone()
++                .with_instructions(String::new())
++                .instructions
++                .as_deref(),
++            Some("")
++        );
++        let info = i17_full_implementation();
++        let r3 = r2.clone().with_server_info(info.clone());
++        assert_eq!(r3.server_info, info);
++        assert_eq!(r3.instructions, r2.instructions);
++        let r4 = r3
++            .clone()
++            .with_protocol_version(ProtocolVersion::V_2025_03_26);
++        assert_eq!(r4.protocol_version, ProtocolVersion::V_2025_03_26);
++        assert_eq!(r4.server_info, info);
++        assert_eq!(r4.capabilities, caps);
++        assert_eq!(r4.meta, None);
++    }
++
++    // I11-I14: new (no server info, instructions or meta); the setters; From<InitializeResult>
++    // moves every field and wraps the server info in Some.
++    #[test]
++    fn i17_server_peer_info() {
++        let caps = ServerCapabilities::builder().enable_prompts().build();
++        let p = ServerPeerInfo::new(ProtocolVersion::V_2025_06_18, caps.clone());
++        assert_eq!(p.protocol_version, ProtocolVersion::V_2025_06_18);
++        assert_eq!(p.capabilities, caps);
++        assert_eq!(p.server_info, None);
++        assert_eq!(p.instructions, None);
++        assert_eq!(p.meta, None);
++        let info = Implementation::new("s", "2");
++        let p2 = p
++            .clone()
++            .with_server_info(info.clone())
++            .with_instructions("hi");
++        assert_eq!(p2.server_info, Some(info.clone()));
++        assert_eq!(p2.instructions.as_deref(), Some("hi"));
++        assert_eq!(p2.protocol_version, p.protocol_version);
++        let mut result = InitializeResult::new(caps.clone())
++            .with_server_info(info.clone())
++            .with_instructions("text")
++            .with_protocol_version(ProtocolVersion::V_2024_11_05);
++        let meta = i17_meta(json!({"k": 1}));
++        result.meta = Some(meta.clone());
++        let from = ServerPeerInfo::from(result);
++        assert_eq!(from.protocol_version, ProtocolVersion::V_2024_11_05);
++        assert_eq!(from.capabilities, caps);
++        assert_eq!(from.server_info, Some(info));
++        assert_eq!(from.instructions.as_deref(), Some("text"));
++        assert_eq!(from.meta, Some(meta));
++    }
++
++    // I15, I20, I21: new is complete, private, ttl 0, no instructions or meta; with_ttl_ms and
++    // with_cache_scope replace their own field only.
++    #[test]
++    fn i17_discover_result_builders() {
++        let caps = ServerCapabilities::builder().enable_tools().build();
++        let versions = vec![ProtocolVersion::V_2025_11_25, ProtocolVersion::V_2025_11_25];
++        let r = DiscoverResult::new(versions.clone(), caps.clone());
++        assert_eq!(r.result_type, ResultType::COMPLETE);
++        assert_eq!(r.supported_versions, versions);
++        assert_eq!(r.capabilities, caps);
++        assert_eq!(r.instructions, None);
++        assert_eq!(r.ttl_ms, 0);
++        assert_eq!(r.cache_scope, CacheScope::Private);
++        assert_eq!(r.meta, None);
++        let r2 = r
++            .clone()
++            .with_ttl_ms(u64::MAX)
++            .with_cache_scope(CacheScope::Public);
++        assert_eq!(r2.ttl_ms, u64::MAX);
++        assert_eq!(r2.cache_scope, CacheScope::Public);
++        assert_eq!(r2.supported_versions, versions);
++        assert_eq!(r2.meta, None);
++        assert_eq!(r2.clone().with_ttl_ms(0).ttl_ms, 0);
++        assert!(
++            DiscoverResult::new(vec![], caps)
++                .supported_versions
++                .is_empty()
++        );
++    }
++
++    // I16-I19, I22, hunks D1, D2: the server info is the serde_json encoding of the
++    // Implementation under "io.modelcontextprotocol/serverInfo" of the result meta (created
++    // when None, other keys kept, an earlier value replaced); server_info decodes it, None when
++    // meta, the key or a valid encoding is missing; unknown fields are ignored.
++    #[test]
++    fn i17_discover_result_server_info() {
++        const KEY: &str = "io.modelcontextprotocol/serverInfo";
++        let caps = ServerCapabilities::default();
++        let mut r = DiscoverResult::new(vec![ProtocolVersion::V_2025_11_25], caps.clone());
++        assert_eq!(r.server_info(), None);
++        r.meta = Some(MetaObject::new());
++        assert_eq!(r.server_info(), None);
++        r.meta = Some(i17_meta(json!({KEY: "not an object", "other": true})));
++        assert_eq!(r.server_info(), None);
++        r.meta = Some(i17_meta(json!({KEY: {"name": "n"}})));
++        assert_eq!(r.server_info(), None);
++        r.meta = Some(i17_meta(
++            json!({KEY: {"name": "n", "version": "1", "extra": [1, 2]}}),
++        ));
++        assert_eq!(r.server_info(), Some(Implementation::new("n", "1")));
++        r.meta = Some(i17_meta(json!({KEY: {"name": "n", "version": 1}})));
++        assert_eq!(r.server_info(), None);
++
++        let info = i17_full_implementation();
++        let mut s = DiscoverResult::new(vec![], caps.clone());
++        s.set_server_info(Implementation::new("a", "1"));
++        assert_eq!(
++            s.meta,
++            Some(i17_meta(json!({KEY: {"name": "a", "version": "1"}})))
++        );
++        s.meta
++            .as_mut()
++            .unwrap()
++            .0
++            .insert("other".to_owned(), json!(5));
++        s.set_server_info(info.clone());
++        assert_eq!(s.server_info(), Some(info.clone()));
++        assert_eq!(s.meta.as_ref().unwrap().0.len(), 2);
++        assert_eq!(s.meta.as_ref().unwrap().0.get("other"), Some(&json!(5)));
++        assert_eq!(
++            s.meta.as_ref().unwrap().0.get(KEY),
++            Some(&json!({
++                "name": "srv",
++                "title": "Server",
++                "version": "1.2.3",
++                "description": "A server",
++                "icons": [{
++                    "src": "https://example.com/a.png",
++                    "mimeType": "image/png",
++                    "sizes": ["48x48", "any"],
++                    "theme": "dark"
++                }],
++                "websiteUrl": "https://example.com"
++            }))
++        );
++        let w = DiscoverResult::new(vec![], caps.clone()).with_server_info(info.clone());
++        assert_eq!(w.server_info(), Some(info.clone()));
++        assert_eq!(w.ttl_ms, 0);
++
++        let mut config =
++            InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
++                .with_server_info(info.clone())
++                .with_instructions("go")
++                .with_protocol_version(ProtocolVersion::V_2024_11_05);
++        config.meta = Some(i17_meta(json!({"keep": "me", KEY: "old"})));
++        let versions = vec![ProtocolVersion::V_2025_06_18];
++        let f = DiscoverResult::from_server_info(versions.clone(), config.clone());
++        assert_eq!(f.result_type, ResultType::COMPLETE);
++        assert_eq!(f.supported_versions, versions);
++        assert_eq!(f.capabilities, config.capabilities);
++        assert_eq!(f.instructions.as_deref(), Some("go"));
++        assert_eq!(f.ttl_ms, 0);
++        assert_eq!(f.cache_scope, CacheScope::Private);
++        assert_eq!(f.server_info(), Some(info.clone()));
++        assert_eq!(f.meta.as_ref().unwrap().0.get("keep"), Some(&json!("me")));
++        assert_eq!(f.meta.as_ref().unwrap().0.len(), 2);
++        let g = DiscoverResult::from_server_info(vec![], InitializeResult::default());
++        assert_eq!(g.server_info(), Some(Implementation::from_build_env()));
++        assert_eq!(g.meta.as_ref().unwrap().0.len(), 1);
++
++        let peer = ServerPeerInfo::from_discover_result(ProtocolVersion::V_2025_03_26, f.clone());
++        assert_eq!(peer.protocol_version, ProtocolVersion::V_2025_03_26);
++        assert_eq!(peer.capabilities, f.capabilities);
++        assert_eq!(peer.server_info, Some(info));
++        assert_eq!(peer.instructions, f.instructions);
++        assert_eq!(peer.meta, f.meta);
++        let bare = DiscoverResult::new(vec![], caps);
++        let peer2 = ServerPeerInfo::from_discover_result(ProtocolVersion::V_2025_11_25, bare);
++        assert_eq!(peer2.server_info, None);
++        assert_eq!(peer2.meta, None);
++    }
++
++    // I25-I28: Icon::new (no MIME type, sizes or theme) and its setters.
++    #[test]
++    fn i17_icon_builders() {
++        let icon = Icon::new("data:image/png;base64,AA==");
++        assert_eq!(icon.src, "data:image/png;base64,AA==");
++        assert_eq!(icon.mime_type, None);
++        assert_eq!(icon.sizes, None);
++        assert_eq!(icon.theme, None);
++        let full = icon
++            .clone()
++            .with_mime_type(String::from("image/png"))
++            .with_sizes(vec![])
++            .with_theme(IconTheme::Light);
++        assert_eq!(full.src, icon.src);
++        assert_eq!(full.mime_type.as_deref(), Some("image/png"));
++        assert_eq!(full.sizes, Some(vec![]));
++        assert_eq!(full.theme, Some(IconTheme::Light));
++        let again = full.with_theme(IconTheme::Dark).with_mime_type("");
++        assert_eq!(again.theme, Some(IconTheme::Dark));
++        assert_eq!(again.mime_type.as_deref(), Some(""));
++    }
++
++    // I29-I35: from_build_env and Default are name "rmcp" and the package version 3.10.0 of the
++    // translated build, every optional field None; new; each setter its own field.
++    #[test]
++    fn i17_implementation_builders() {
++        let env = Implementation::from_build_env();
++        assert_eq!(env.name, "rmcp");
++        assert_eq!(env.version, "3.10.0");
++        assert_eq!(env.title, None);
++        assert_eq!(env.description, None);
++        assert_eq!(env.icons, None);
++        assert_eq!(env.website_url, None);
++        assert_eq!(Implementation::default(), env);
++        let n = Implementation::new("x", String::from("y"));
++        assert_eq!(n.name, "x");
++        assert_eq!(n.version, "y");
++        assert_eq!(n.title, None);
++        assert_eq!(n.description, None);
++        assert_eq!(n.icons, None);
++        assert_eq!(n.website_url, None);
++        let full = i17_full_implementation();
++        assert_eq!(full.name, "srv");
++        assert_eq!(full.version, "1.2.3");
++        assert_eq!(full.title.as_deref(), Some("Server"));
++        assert_eq!(full.description.as_deref(), Some("A server"));
++        assert_eq!(full.icons.as_ref().map(Vec::len), Some(1));
++        assert_eq!(full.website_url.as_deref(), Some("https://example.com"));
++        let replaced = full.with_title("T").with_icons(vec![]);
++        assert_eq!(replaced.title.as_deref(), Some("T"));
++        assert_eq!(replaced.icons, Some(vec![]));
++        assert_eq!(replaced.description.as_deref(), Some("A server"));
++    }
++
++    // External models of patch 17 (the prim expressions): serde_json::to_value of an
++    // Implementation is Ok, and serde_json::from_value of a clone, then ok(), agrees on these
++    // values with the &Value decoder of patch 09 (Implementation::deserialize(&v).ok()).
++    #[test]
++    fn i17_external_models() {
++        for info in [
++            Implementation::new("", ""),
++            Implementation::from_build_env(),
++            i17_full_implementation(),
++        ] {
++            let v = serde_json::to_value(info.clone()).expect("Ok");
++            let owned: Option<Implementation> = serde_json::from_value(v.clone()).ok();
++            assert_eq!(owned, Some(info));
++            assert_eq!(owned, Implementation::deserialize(&v).ok());
++        }
++        for v in [
++            json!(null),
++            json!("s"),
++            json!([]),
++            json!(["n", "1"]),
++            json!({}),
++            json!({"name": "n", "version": "1", "title": null}),
++            json!({"name": "n", "version": "1", "icons": [{"src": "s", "theme": "other"}]}),
++            json!({"name": "n", "version": "1", "unknown": {"a": [1, {"b": null}]}}),
++        ] {
++            let owned: Option<Implementation> = serde_json::from_value(v.clone()).ok();
++            assert_eq!(owned, Implementation::deserialize(&v).ok(), "{v}");
++        }
 +    }
  }
 diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs
