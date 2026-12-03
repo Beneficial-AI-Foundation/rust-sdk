@@ -87,6 +87,7 @@ public import Proofs.Model.Mrtr
 public import Proofs.Model.Capabilities
 public import Proofs.Model.Completion
 public import Proofs.Model.Subscriptions
+public import Proofs.Model.Initialization
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower

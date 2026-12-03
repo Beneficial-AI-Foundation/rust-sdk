@@ -11,11 +11,13 @@ import Proofs.Model.SamplingContent
 import Proofs.Model.Reference
 import Proofs.Model.Completion
 import Proofs.Model.Subscriptions
+import Proofs.Model.Initialization
 
 @[expose] public section
 
 /-!
-# Spec file for crates/rmcp/src/model.rs (M01–M05, M09–M14, C03; completion, subscription API)
+# Spec file for crates/rmcp/src/model.rs (M01–M05, M09–M14, C03; completion, subscription,
+initialization API)
 
 Summary (one row per theorem below; index of all guarantees: `formal/specs/README.md`). A row
 about a call `f x ⦃ r => P r ⦄` says that the call does not panic and that its result satisfies
@@ -83,25 +85,29 @@ From the Aeneas library (`Aeneas/Std/Vec.lean`; definitions, not trusted models)
 `<[T]>::into_vec` (`alloc.slice.Slice.into_vec`), M11 `Vec::len` (`alloc.vec.Vec.len`) and M12
 `Vec::deref` (`alloc.vec.Vec.deref`).
 
-Statements here, in Rust source order: M01 (819), M02 (825), M03 (831), M04 (837), M05 (843),
-the 18 non-composition statements of the subscription filter API (section "Subscription filter
-API (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each followed by their failure
-companions), M09 (2926), M10 (2934), M11 (2942), M12 (2958), M13 (3741, with
-`as_prompt_name_fail`), M14 (3749, with `as_resource_uri_fail`), with the 35 non-composition
-statements of the completion API (section "Completion API (F01–F21)" below) at their place in the
-source: F01–F17 (lines 3511–3733, each with its failure companions, corollaries and boundary
-statements) between M12 and M13, and F18–F21 (lines 3765–3806) after M14. The compositions come
-last: the joint lemmas of plan Section 16.1 (`SamplingContent.is_empty_eq_len_eq_zero`,
-`SamplingContent.first_eq_head?_into_vec`, `SamplingContent.len_eq_len_into_vec`,
-`JsonRpcMessage.exactly_one_some`), the composition theorem C03 `into_result_eq` (plan Section
-16.4, proved in `Proofs/Model/JsonRpcMessage.lean`), the 8 top-level compositions of the
-completion API and the 8 compositions of the subscription filter API.
+Statements here, in Rust source order: the 4 `ProtocolVersion` statements of the initialization and
+discovery API (I03, I04, each with its failure companion, lines 230–269; section "Initialization and
+discovery API (I01–I35)" below), M01 (819), M02 (825), M03 (831), M04 (837), M05 (843), the 39
+non-composition statements of I05–I35 (lines 1250–1754, in the order of that section's table), the
+18 non-composition statements of the subscription filter API (section "Subscription filter API
+(Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each followed by their failure companions),
+M09 (2926), M10 (2934), M11 (2942), M12 (2958), M13 (3741, with `as_prompt_name_fail`), M14 (3749,
+with `as_resource_uri_fail`), with the 35 non-composition statements of the completion API (section
+"Completion API (F01–F21)" below) at their place in the source: F01–F17 (lines 3511–3733, each with
+its failure companions, corollaries and boundary statements) between M12 and M13, and F18–F21 (lines
+3765–3806) after M14. The compositions come last: the joint lemmas of plan Section 16.1
+(`SamplingContent.is_empty_eq_len_eq_zero`, `SamplingContent.first_eq_head?_into_vec`,
+`SamplingContent.len_eq_len_into_vec`, `JsonRpcMessage.exactly_one_some`), the composition theorem
+C03 `into_result_eq` (plan Section 16.4, proved in `Proofs/Model/JsonRpcMessage.lean`), the 8
+top-level compositions of the completion API, the 8 compositions of the subscription filter API and
+the 9 top-level compositions of the initialization and discovery API.
 
 Not translated (outside the Phase 2 scope, plan Section 13, "Not claimed"): every other item of
-`model.rs` except the completion API (F01–F21, below) and the subscription filter API (Z01–Z13,
-Z03a, below). Besides the thirteen `model.rs` targets
-(M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the translation contains the derived
-`PartialEq` of `NumberOrString` (line 304), which M07 calls; no statement is about it.
+`model.rs` except the completion API (F01–F21, below), the subscription filter API (Z01–Z13, Z03a,
+below) and the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below). Besides
+the thirteen `model.rs` targets (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the
+translation contains the derived `PartialEq` of `NumberOrString` (line 304), which M07 calls; no
+statement is about it.
 
 ## Completion API (F01–F21)
 
@@ -668,12 +674,490 @@ other targets from the unmodified source (`ORIGINAL`).
 | Z11 | `SubscriptionFilterBuilder::build` | 2395–2397 | 2420–2422 |
 | Z12 | `SubscriptionsListenRequestParams::new` | 2445–2450 | 2470–2475 |
 | Z13 | `SubscriptionsListenRequestParams::with_meta` | 2453–2456 | 2478–2481 |
+
+## Initialization and discovery API (I01–I35)
+
+The 35 targets of the initialization and discovery API of `model.rs` (upstream lines 156–1754):
+`ProtocolVersion` (I01 `Default`, I02 `as_str`, I03 `has_initialize`, I04 `known_up_to`),
+`InitializeRequestParams` (I05 `new`, I06 `with_protocol_version`, I24 `Default`),
+`InitializeResult` (I07 `new`, I08 `with_instructions`, I09 `with_server_info`, I10
+`with_protocol_version`, I23 `Default`), `ServerPeerInfo` (I11 `new`, I12 `with_server_info`, I13
+`with_instructions`, I14 `From<InitializeResult>`, I22 `from_discover_result`), `DiscoverResult`
+(I15 `new`, I16 `server_info`, I17 `set_server_info`, I18 `with_server_info`, I19
+`from_server_info`, I20 `with_ttl_ms`, I21 `with_cache_scope`), `Icon` (I25 `new`, I26
+`with_mime_type`, I27 `with_sizes`, I28 `with_theme`) and `Implementation` (I29 `Default`, I30
+`new`, I31 `from_build_env`, I32 `with_title`, I33 `with_description`, I34 `with_icons`, I35
+`with_website_url`), plus four helpers: the patch-only `count_known_up_to` (I04a) and
+`known_at_most` (I04b) of hunk K1 of translation patch 17, and the private upstream
+`server_info_from_meta` (I16a) and `set_server_info_on_meta` (I17a), whose serde calls hunks D1 and
+D2 move into `model::prim`. Not targets (decision ID4): the `RequestParamsMeta` impl of
+`InitializeRequestParams`, `Display for ProtocolVersion`, and the derived and serde/schemars impls.
+Signed off by the spec owner on 2026-12-02 (decision IS1) and proved in
+`formal/proofs/Proofs/Model/Initialization.lean`; the theorem docstrings below are the signed-off
+text, with the bug numbers of decision IS2 added. The 52 top-level statements are restated below
+(in source order, see "Statements here", the compositions last), each as
+`Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
+(`server_info_spec_of_keys_fit` becomes `server_info_of_keys_fit`); the 15 about intermediate,
+private or patch-only functions are in `formal/proofs/Proofs/Internal/Model.lean`. I04 and the
+patch-only I04a, I04b are translated through hunk K1, I16a through hunk D1 and I17a through hunk D2
+of translation patch 17; linkage `patch-17` for I04, I16–I19 and I22 (which reach the changed
+code), `ORIGINAL` for I01–I03, I05–I15, I20, I21 and I23–I35; line numbers are upstream `7caec76`
+unless marked "patched" (see "Source lines"). Definitions used:
+`Defs.utf8Bytes`, `Defs.Meta.versionBytes`, `Defs.Meta.VersionFits`, `Defs.Meta.KeysFit`,
+`Defs.Meta.Inserted`, `Defs.Skill.mapLookup`, `Defs.Skill.UsizeFits`.
+
+| ID | Function | Statement | Guarantee | Premises | Place |
+|---|---|---|---|---|---|
+| I01 | `Default for ProtocolVersion` | `ProtocolVersion.Insts.CoreDefaultDefault.default_spec` | `V_2026_07_28` (`LATEST`), text `"2026-07-28"` (IR4, bug H49) | none | Internal |
+| I02 | `ProtocolVersion::as_str` | `ProtocolVersion.as_str_spec` | the version's bytes | (P) | Internal |
+| I02 | `…::as_str` (`_fail`) | `ProtocolVersion.as_str_fail` | owned text over `usize::MAX` bytes: fails (Lean only) | (P̄) | Internal |
+| I03 | `ProtocolVersion::has_initialize` | `ProtocolVersion.has_initialize_spec` | bytes `< "2026-07-28"` (IR1) | (P) | Specs |
+| I03 | `…::has_initialize` (`_fail`) | `ProtocolVersion.has_initialize_fail` | as I02 `_fail` | (P̄) | Specs |
+| I04 | `ProtocolVersion::known_up_to` (patch 17) | `ProtocolVersion.known_up_to_spec` | a prefix of `KNOWN_VERSIONS`, the known texts `≤` the bytes of `max` (IR2) | (P) | Specs |
+| I04 | `…::known_up_to` (`_fail`) | `ProtocolVersion.known_up_to_fail` | as I02 `_fail` | (P̄) | Specs |
+| I04a | `ProtocolVersion::count_known_up_to` (patch-only) | `ProtocolVersion.count_known_up_to_spec` | the number of known texts `≤ max` | none | Internal |
+| I04b | `ProtocolVersion::known_at_most` (patch-only) | `ProtocolVersion.known_at_most_spec` | `true` iff `index < 5` and the `index`-th known text `≤ max` | none | Internal |
+| I05 | `InitializeRequestParams::new` | `InitializeRequestParams.new_spec` | `{meta: None, version: V_2026_07_28, capabilities, client_info}` (IR4, bug H49) | none | Specs |
+| I06 | `InitializeRequestParams::with_protocol_version` | `InitializeRequestParams.with_protocol_version_spec` | the version replaced | none | Specs |
+| I07 | `InitializeResult::new` | `InitializeResult.new_spec` | `V_2026_07_28`, `capabilities`, server info `rmcp 3.10.0` (IR3, bug H48), no instructions, no meta | none | Specs |
+| I08 | `InitializeResult::with_instructions` | `InitializeResult.with_instructions_spec`, `_fail` | `instructions := Some(s)`; a failing `into` is the outcome | caller code | Specs |
+| I09 | `InitializeResult::with_server_info` | `InitializeResult.with_server_info_spec` | the server info replaced | none | Specs |
+| I10 | `InitializeResult::with_protocol_version` | `InitializeResult.with_protocol_version_spec` | the version replaced | none | Specs |
+| I11 | `ServerPeerInfo::new` | `ServerPeerInfo.new_spec` | `{version, capabilities, None, None, None}` | none | Specs |
+| I12 | `ServerPeerInfo::with_server_info` | `ServerPeerInfo.with_server_info_spec` | `server_info := Some(info)` | none | Specs |
+| I13 | `ServerPeerInfo::with_instructions` | `ServerPeerInfo.with_instructions_spec`, `_fail` | `instructions := Some(s)`; a failing `into` is the outcome | caller code | Specs |
+| I14 | `From<InitializeResult> for ServerPeerInfo` | `ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from_spec` | every field moved, server info wrapped in `Some` | none | Specs |
+| I16a | `server_info_from_meta` (private) | `server_info_from_meta_spec` | `decodeImplementationOwned` of the value under the key, `None` if absent (IR5) | (K) | Internal |
+| I16a | `server_info_from_meta` (`_fail`) | `server_info_from_meta_fail` | a reached key over `usize::MAX` bytes: fails (Lean only) | (K̄) | Internal |
+| I16a | `server_info_from_meta` (all keys fit) | `server_info_from_meta_spec_of_keys_fit` | as I16a | (KF) | Internal |
+| I17a | `set_server_info_on_meta` (private) | `set_server_info_on_meta_spec` | the key set to `encodeImplementation info` | none | Internal |
+| I15 | `DiscoverResult::new` | `DiscoverResult.new_spec` | `COMPLETE`, versions, capabilities, no instructions, ttl 0, `Private`, no meta | none | Specs |
+| I16 | `DiscoverResult::server_info` | `DiscoverResult.server_info_spec` | `None` without meta, else as I16a (IR5) | (K) | Internal |
+| I16 | `…::server_info` (`_fail`) | `DiscoverResult.server_info_fail` | as I16a `_fail` | (K̄) | Internal |
+| I16 | `…::server_info` (all keys fit) | `DiscoverResult.server_info_spec_of_keys_fit` | as I16 | (KF) | Internal |
+| I17 | `DiscoverResult::set_server_info` | `DiscoverResult.set_server_info_spec` | meta created if absent, the key set to `encodeImplementation info` | none | Internal |
+| I18 | `DiscoverResult::with_server_info` | `DiscoverResult.with_server_info_spec` | as I17 | none | Specs |
+| I19 | `DiscoverResult::from_server_info` | `DiscoverResult.from_server_info_spec` | the config's capabilities, instructions and meta, its server info under the key; version dropped (IR6) | none | Specs |
+| I20 | `DiscoverResult::with_ttl_ms` | `DiscoverResult.with_ttl_ms_spec` | `ttl_ms` replaced | none | Specs |
+| I21 | `DiscoverResult::with_cache_scope` | `DiscoverResult.with_cache_scope_spec` | `cache_scope` replaced | none | Specs |
+| I22 | `ServerPeerInfo::from_discover_result` | `ServerPeerInfo.from_discover_result_spec` | the given version, the result's capabilities, instructions, meta, and its decoded server info (IR5, IR7) | (K) | Specs |
+| I22 | `…::from_discover_result` (`_fail`) | `ServerPeerInfo.from_discover_result_fail` | as I16a `_fail` | (K̄) | Specs |
+| I22 | `…::from_discover_result` (all keys fit) | `ServerPeerInfo.from_discover_result_spec_of_keys_fit` | as I22 | (KF) | Specs |
+| I23 | `Default for InitializeResult` | `InitializeResult.Insts.CoreDefaultDefault.default_spec` | as I07 with the all-`None` capabilities (IR3, bug H48, IR4, bug H49) | none | Specs |
+| I24 | `Default for InitializeRequestParams` | `InitializeRequestParams.Insts.CoreDefaultDefault.default_spec` | no meta, `V_2026_07_28`, all-`None` capabilities, `rmcp 3.10.0` (IR3, bug H48, IR4, bug H49) | none | Specs |
+| I25 | `Icon::new` | `Icon.new_spec`, `_fail` | `{src, None, None, None}`; a failing `into` is the outcome | caller code | Specs |
+| I26 | `Icon::with_mime_type` | `Icon.with_mime_type_spec`, `_fail` | `mime_type := Some(s)` | caller code | Specs |
+| I27 | `Icon::with_sizes` | `Icon.with_sizes_spec` | `sizes := Some(sizes)` (IR9) | none | Specs |
+| I28 | `Icon::with_theme` | `Icon.with_theme_spec` | `theme := Some(theme)` | none | Specs |
+| I29 | `Default for Implementation` | `Implementation.Insts.CoreDefaultDefault.default_spec` | `rmcp 3.10.0`, the optional fields `None` (IR3, bug H48) | none | Specs |
+| I30 | `Implementation::new` | `Implementation.new_spec`, `_fail_name`, `_fail_version` | `{name, None, version, None, None, None}`; the first failing `into` is the outcome | caller code | Specs |
+| I31 | `Implementation::from_build_env` | `Implementation.from_build_env_spec` | `rmcp 3.10.0`, the optional fields `None` (IR3, bug H48) | none | Internal |
+| I32 | `Implementation::with_title` | `Implementation.with_title_spec`, `_fail` | `title := Some(s)` | caller code | Specs |
+| I33 | `Implementation::with_description` | `Implementation.with_description_spec`, `_fail` | `description := Some(s)` | caller code | Specs |
+| I34 | `Implementation::with_icons` | `Implementation.with_icons_spec` | `icons := Some(icons)` | none | Specs |
+| I35 | `Implementation::with_website_url` | `Implementation.with_website_url_spec`, `_fail` | `website_url := Some(s)` | caller code | Specs |
+| I03 | monotone | `ProtocolVersion.has_initialize_of_le` | `a ≤ b` (bytes) and `b` has the handshake: `a` has it | (P), successful call | Specs |
+| I03 | the five known versions | `ProtocolVersion.mapM_has_initialize_known_versions` | `[true, true, true, true, false]` | none | Specs |
+| I04 | monotone | `ProtocolVersion.known_up_to_prefix_of_le` | `a ≤ b` (bytes): `known_up_to a` is a prefix of `known_up_to b` | successful calls | Specs |
+| I04 | at a known version | `ProtocolVersion.known_up_to_getElem_known_versions` | the `i`-th known version gives the first `i + 1` | none | Specs |
+| I23 = I07 | `InitializeResult::default()` | `InitializeResult.default_eq_new` | `= new(ServerCapabilities::default())` | none | Specs |
+| I24 = I05 | `InitializeRequestParams::default()` | `InitializeRequestParams.default_eq_new` | `= new(ClientCapabilities::default(), Implementation::default())` | none | Specs |
+| I16 ∘ I17 | `set_server_info`, then `server_info` | `DiscoverResult.server_info_set_server_info` | `decodeImplementationOwned (encodeImplementation info)` (unopened, IR8) | (KF) | Internal |
+| I16 ∘ I18 | `with_server_info`, then `server_info`, for an `info` that round-trips | `DiscoverResult.server_info_with_server_info_of_decode_encode` | `Some(info)` (IR8) | (KF), (RT) | Specs |
+| I22 ∘ I19 | `from_server_info`, then `from_discover_result` | `ServerPeerInfo.from_discover_result_from_server_info` | the given version, the config's capabilities and instructions, `decodeImplementationOwned (encodeImplementation config.server_info)` (IR8) | (KF) | Specs |
+| I22 ∘ I19 | the same, for a server info that round-trips | `ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode` | as above with server info `Some(config.server_info)` (IR8) | (KF), (RT) | Specs |
+
+So 35 targets and 4 helpers (39 function statements), 15 failure companions (I02, I03, I04,
+I08, I13, I16a, I16, I22, I25, I26, I30 two, I32, I33, I35), 3 corollaries under "every key fits"
+(I16a, I16, I22) and 10 compositions: 67 statements, 52 for `Specs` and 15 for `Internal` (I01,
+I02 with its `_fail`, I04a, I04b, I16a and I16 each with `_fail` and corollary, I17a, I17, I31 and
+the composition I16 ∘ I17).
+
+### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`)
+
+Intermediate (called by another target), statements in `proofs/Proofs/Internal/Model.lean`: I01
+`Default for ProtocolVersion` (called by I05, I07, I23, I24), I02 `as_str` (I03, I04, I04b; also
+by the verified `meta.rs` Y15 `set_protocol_version` and Y22 `missing_required_keys`), I16
+`server_info` (I22), I17 `set_server_info` (I18, I19), I31 `from_build_env` (I07, I23, I24, I29).
+Private or patch-only, also `Internal`: I04a, I04b (hunk K1; reached from I04 only), I16a (I16;
+also the non-target `SubscriptionsListenResultMeta::server_info`), I17a (I17; also
+`SubscriptionsListenResultMeta::set_server_info`); their `_fail` companions and `_of_keys_fit`
+corollaries go with them. The composition I16 ∘ I17 mentions intermediate functions only, so it is
+`Internal`; its round-trip variant I16 ∘ I18 starts from the top-level `with_server_info`, so it
+is in `Specs`. Everything else is top-level (no target calls it; I11
+`ServerPeerInfo::new` is not called by I14 or I22, which build the struct directly; I07 is not
+called by I23, which builds the struct directly, lines 1591–1601; I29 is called by no target):
+`Specs/Model.lean`.
+
+### What the statements promise
+
+`f x ⦃ (result : T) => P result ⦄` says that `f x` terminates without panicking in the Lean model
+and that `result` satisfies `P` (plan Section 3). No target returns a Rust `Result`. Every
+postcondition determines the result: a whole-structure equality, or (I04) the slice's list through
+two clauses (a prefix of the constant, and its texts), or (I17, I17a, I18, I19, I22 ∘ I19 meta) a
+map through `Inserted`, which determines the entries of a sorted map (every Rust `BTreeMap`; the
+entry order of an unsorted map, which exists only in Lean, is not stated; the stored map of a
+fresh `_meta` is given entry by entry), or (I16, I16a) an `Option` equal to a term in the opaque
+decoder. The only failures of the Lean model are the caller's `Into<String>` conversions (`_fail`
+companions, in Rust's order of evaluation), the `usize::MAX` size bound of an owned protocol
+version text (`_fail` companions of I02–I04; Lean only) and the same bound on a `_meta` key that
+the lookup of the server-information key borrows (`_fail` companions of I16a, I16, I22; Lean
+only): for each reader the premise and its `_fail` companion cover every input.
+
+### Premises (caller must ensure)
+
+* **caller code** (I08, I13, I25, I26, I30, I32, I33, I35): the caller's `into()` returns the
+  string the hypothesis names (as `resource.rs` U01–U08, `prompt.rs`; side effects not described).
+  The `_fail` companions take the failing conversion instead.
+* **(P)** `Defs.Meta.VersionFits v` for the version read through `as_str` (I02 `self`, I03 `self`,
+  I04 `max`; `has_initialize_of_le` both): an owned text has at most `usize::MAX` UTF-8 bytes, the
+  exact success condition of the model of `String::borrow` (`fail maximumSizeExceeded` otherwise);
+  a borrowed text needs nothing. Every Rust `String` meets it. **(P̄)** its negation, in the `_fail`
+  companions.
+* **(K) reached keys fit** (I16a, I16, I22; on the `_meta` map `m` that is read, for I16/I22 only
+  when the meta is present): every key of `m` that the lookup borrows before it reaches the first
+  key equal to `"io.modelcontextprotocol/serverInfo"` (the entries of
+  `m.entries.takeWhile (fun e => !decide (e.1 = "io.modelcontextprotocol/serverInfo"))`) has at most
+  `usize::MAX` UTF-8 bytes (`Defs.Skill.UsizeFits`, i.e. `e.1.utf8ByteSize ≤ Usize.max`). Why: the
+  model of `Map::get` (`serde_json.map.MapStringValue.get`, i.e. `ExtModel.HashMap.find` with the
+  `Borrow<str>` of `String` and the `Eq` of `str`) borrows each key as `&str`, in entry order, and
+  compares its bytes with those of the query until they are equal; the `Borrow<str>` model of
+  `String` fails (`maximumSizeExceeded`) for a Lean `String` of more than `Usize.max` bytes, which
+  no Rust `String` is. The model compares bytes (`utf8 e.1 = q.val`); as `Defs.utf8Bytes` is
+  injective, that is `e.1 = "io.modelcontextprotocol/serverInfo"`. The premise is exactly the
+  success condition: the matching key has the bytes of the literal, so it fits, and the keys after
+  it are never borrowed. **(K̄)** its negation (some such key does not fit), in the `_fail`
+  companions (`fail maximumSizeExceeded`). The `takeWhile` order is the entry-list order of the Lean
+  model, with no meaning in Rust (where `BTreeMap::get` searches by `Ord`); the premise is a
+  Lean-only size condition, met by every Rust map (precedent: F03 `get_argument`, `completion`
+  section).
+* **(KF) every key fits**: `Defs.Meta.KeysFit m` (every key of `m` has at most `usize::MAX` UTF-8
+  bytes), which implies (K) (the `takeWhile` entries are entries of `m`). The `_of_keys_fit`
+  corollaries restate I16a, I16, I22 under it, and the compositions take it (their read map is the
+  written one, whose entry order `Inserted` does not state). Every Rust map meets it. Writers (I17,
+  I17a, I18, I19) need no premise (`Map::insert` compares keys through `ExtModel.utf8`, which never
+  fails).
+* **(RT) round trip of the given value** (the two `_of_decode_encode` compositions only):
+  `ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation info) = some info` for the
+  specific server information `info` stored; not assumed for every value
+  (`formal/docs/TRUSTED_BASE.md`, "Serde outcomes", decision YD1). Both sides are opaque
+  constants, so no Lean proof can discharge it; it is backed only by the Rust tests
+  `i17_external_models` and `i17_discover_result_server_info`.
+* **successful calls** (`has_initialize_of_le` takes `has_initialize b = ok true`;
+  `known_up_to_prefix_of_le` takes `known_up_to a = ok ra` and `known_up_to b = ok rb`): they cover
+  only successful calls; I03/I04 show when calls succeed.
+* No other premise: the text comparisons of I03/I04 never fail (`ExtModel.bytesCmp`), the count of
+  I04a is at most 5 (`count + 1` cannot overflow, the index is checked before
+  `KNOWN_VERSIONS[index]`), the `to_owned` of the literal key and of `"rmcp"`/`"3.10.0"` is of
+  UTF-8 literals, and `implementation_to_value`/`implementation_from_value` are `ok` of opaque
+  outcomes.
+
+### External models used
+
+`formal/trusted/Rmcp/FunsExternal.lean`: section "`model.rs` initialization and discovery API
+(I01–I35, translation patch 17)" (drafted in this cycle): `model.prim.implementation_from_value`
+(`ok (ExtModel.decodeImplementationOwned value)`, new opaque constant; I16a, I16, I22) and
+`model.prim.implementation_to_value` (`ok (ExtModel.encodeImplementation server_info)`, the
+reviewed opaque outcome of patch 09; I17a, I17, I18, I19). Earlier sections: `Cow`'s `Deref` (I02),
+`String::borrow`/`String::deref`/`String::as_bytes` (I02, owned versions), the `PartialOrd` of
+`str` through `partial_cmp` and `ExtModel.bytesCmp` (I03, I04b), `str::to_owned` (I17a, I31),
+`Map::get` with `Q = str` (`ExtModel.HashMap.find`; I16a) and `Map::insert` (`ExtModel.mapInsert`;
+I17a), the `Default` of `Map` (I17, through the derived `Default` of `MetaObject`),
+`Option::as_ref`, `Option`'s `Try::branch`/`FromResidual::from_residual` (I16),
+`Option::and_then` (I16a), `Option::get_or_insert_default` (I17), the `Default` of `Option` (I23,
+I24, through the derived `Default` of `ServerCapabilities`/`ClientCapabilities`). From the Aeneas
+library: `Slice.len`, `Slice.index_usize`, the `RangeTo` index of a slice (I04, I04b), `loop`
+(I04a). No statement opens `decodeImplementationOwned` or `encodeImplementation`
+(`formal/docs/TRUSTED_BASE.md`, "Serde outcomes", decision YD1); their round trip is assumed for
+no value: the two `_of_decode_encode` compositions take it as the premise (RT) on the specific
+value stored.
+
+### Not covered
+
+Allocation failure; the `env!` expansion itself (Charon records `CARGO_CRATE_NAME` and
+`CARGO_PKG_VERSION` of the translated build as the literals `"rmcp"` and `"3.10.0"`; a build of
+another crate version would give another literal, IR3, bug H48); the derived `Default` of
+`ServerCapabilities`/`ClientCapabilities` beyond the values they produce (I23, I24); the serde
+(de)serialization of the types (wire forms, `camelCase`, `_meta`, `skip_serializing_if`) and the
+derived `Clone`/`PartialEq`/`Debug`/`Hash`/`PartialOrd`; `Display for ProtocolVersion`; the
+`RequestParamsMeta` impl of `InitializeRequestParams` (lines 1265–1272); the constants
+`LATEST_WITH_INITIALIZE` and `STANDARD_HEADERS` (not translated); a stack overflow of the recursive
+`Value` clone, decode or drop under the server-info key (stated exception of the patch-17 models);
+the `serde_json` feature `preserve_order` (the `Inserted` sortedness clause; off in the translated
+configuration); drop glue of replaced fields; caller `Into` side effects; the callers in
+`service/server.rs` (`negotiate_protocol_version`, lines 478–509; its callers `handler/server.rs`
+lines 431–436, `service/server.rs` line 699, `transport/streamable_http_server/tower.rs` line 497)
+and `service/client.rs` (lines 306–318, 996–1006, 1071–1089; `select_protocol_version`, lines
+281–292), described only in IR1, IR4, bug H49, IR7 and IR10, bug H50.
+
+### Bugs and recorded behaviours (decision IS2)
+
+Stated exactly; signed off 2026-12-02 (decision IS1). Classified on 2026-12-02 (decision IS2): IR3
+is bug **H48**, IR4 is bug **H49** and IR10 is bug **H50**, all of low severity
+(`formal/docs/FINDINGS.md`, "Bugs found"; IR10 concerns `negotiate_protocol_version`, which is not
+a target); IR1, IR2 and IR5–IR9 are recorded behaviours, not bugs. (The prefix `IR` avoids a clash
+with R1–R11, ZR1–ZR11.)
+
+* **IR1** (`has_initialize` is a byte comparison with `"2026-07-28"`): `as_str() <
+  NO_INITIALIZE.as_str()` (lines 230–232), the lexicographic order of the UTF-8 bytes, for every
+  string, not a date comparison. The doc (lines 221–223) says unknown versions "are compared
+  lexically, which orders correctly because every revision is dated YYYY-MM-DD"; outside that form
+  the result is the byte order: `""`, `"10000-01-01"` (a later date with a five-digit year) and
+  `"1.0"` have the handshake; `"2026-07-28-draft"`, `"draft"`, `"DRAFT-2026"` and `"2026-7-1"` do
+  not. `has_initialize_spec`; patch-02 test `i17_protocol_version` checks `""`, `"10000-01-01"`,
+  `"2026-07-28-draft"`, `"draft"`, `"DRAFT-2026"`, `"é"` and `"２０２５"` (`"1.0"` and `"2026-7-1"`
+  follow from the statement and are not tested). The server's `negotiate_protocol_version`
+  (`service/server.rs` lines 478–509, at 483 and 486) and the client (`service/client.rs` lines 310,
+  1000) branch on it.
+* **IR2** (`known_up_to` is the same byte order): the known versions whose text is `≤` the bytes of
+  `max` (lines 263–269), so `"10000-01-01"` gives `[]`, `"9"`, `"draft"` and `"2026-07-28-draft"`
+  give all five, `"2024-11-05a"` the first; `max` need not be a known version (documented, lines
+  238–239). `known_up_to_spec`; patch-02 test `i17_known_up_to` checks `"10000-01-01"`, `"9"`,
+  `"2026-07-28-draft"`, `"2024-11-05a"` and `"2025-06-18é"` (`"draft"` follows from the statement
+  and is not tested).
+* **IR3** (bug H48, low severity; the SDK's own identity): `Implementation::from_build_env` (lines
+  1721–1730) is `env!("CARGO_CRATE_NAME")`/`env!("CARGO_PKG_VERSION")`, expanded when rmcp itself is
+  compiled, so it is always `"rmcp"`/`"3.10.0"` (at `7caec76`), never the application's name.
+  Through it `Implementation::default()` (I29), `InitializeResult::new` (I07, the documented
+  `ServerConfig::new`), `InitializeResult::default()` (I23) and `InitializeRequestParams::default()`
+  (I24) identify the application to its peer as `rmcp 3.10.0` unless `with_server_info` (or the
+  field) replaces it; `InitializeRequestParams::new` (I05) takes the client info as an argument.
+  Statements I07, I23, I24, I29, I31.
+* **IR4** (bug H49, low severity; the default version has no handshake):
+  `ProtocolVersion::default()` is `LATEST` = `V_2026_07_28` = `NO_INITIALIZE` (lines 156–160, 176,
+  183), for which `has_initialize` is `false`; so `InitializeRequestParams::new`/`default()` and
+  `InitializeResult::new`/`default()` carry a version that, by the doc of `LATEST_WITH_INITIALIZE`
+  (lines 185–201), a server replying to the handshake "can never name". The SDK's negotiation
+  compensates (`negotiate_protocol_version`, `service/server.rs` lines 478–509): when the requested
+  version is a supported version with the handshake (line 483) it is answered as is; otherwise the
+  `preferred_fallback` is used if it has the handshake, and else the newest supported version that
+  has one (lines 486–490); when there is none it returns `UNSUPPORTED_PROTOCOL_VERSION` (lines
+  491–500). The `preferred_fallback` is the version of the handler's `InitializeResult`:
+  `get_info().protocol_version` in `ServerHandler::negotiate_initialize` (`handler/server.rs` lines
+  431–436), and the version of the handler's response at `service/server.rs` line 699 and
+  `transport/streamable_http_server/tower.rs` line 497 (the fallback is not checked against the
+  supported list, IR10, bug H50). Statements I01, I05, I07, I23, I24.
+* **IR5** (`server_info` conflates three cases): `DiscoverResult::server_info` (lines 1523–1525,
+  `server_info_from_meta`, lines 1497–1500) returns `None` when `_meta` is absent, when the key is
+  absent, and when the stored value does not decode (`from_value(..).ok()`); the caller cannot tell
+  them apart. Unknown fields inside the value are ignored by the derived decoder (Rust test
+  `i17_discover_result_server_info`; only through the opaque decoder here). I16, I16a, I22.
+* **IR6** (`from_server_info` drops the configured version and overwrites the key):
+  `DiscoverResult::from_server_info` (lines 1539–1561) destructures the config with `..`, so its
+  `protocol_version` is dropped (the result carries `supported_versions` instead), and stores the
+  server info into the config's own `_meta` under `"io.modelcontextprotocol/serverInfo"`, replacing
+  any value the config had there; `ttl_ms` 0 and `Private`. I19.
+* **IR7** (`from_discover_result` does not check the version):
+  `ServerPeerInfo::from_discover_result` (lines 1578–1587) takes `protocol_version` as given,
+  without checking it against `result.supported_versions`; it drops `supported_versions`, `ttl_ms`,
+  `cache_scope` and `result_type`, and keeps the whole `_meta`, including the server-info key, so
+  the server info is present twice (decoded in `server_info`, encoded in `meta`). The one SDK
+  caller selects the version first: `service/client.rs` lines 1072–1083,
+  `select_protocol_version(&preferred_versions, &result.supported_versions)` (the first
+  client-preferred version the server supports, lines 281–292; none is the error
+  `NoCompatibleProtocolVersion`), then `from_discover_result(selected.clone(), result)`. I22.
+* **IR8** (the discovery path round-trips the server info through serde): unlike
+  `From<InitializeResult>` (I14, `Some(result.server_info)` directly), the discovery path stores
+  `serde_json::to_value(info)` and reads back `serde_json::from_value(..).ok()`; the Lean statements
+  give `decodeImplementationOwned (encodeImplementation info)` unopened. That this is `some info` is
+  tested in Rust (`i17_external_models`, `i17_discover_result_server_info`) and not assumed in Lean
+  for every value; the `_of_decode_encode` variants give `Some(info)` under the premise (RT) on the
+  specific `info`. (RT) concerns opaque constants, so no Lean proof can discharge it; it is backed
+  only by those two Rust tests. `server_info_set_server_info`,
+  `from_discover_result_from_server_info`, `server_info_with_server_info_of_decode_encode`,
+  `from_discover_result_from_server_info_of_decode_encode`.
+* **IR9** (setters do not validate or normalise): `with_instructions("")` gives `Some("")`;
+  `with_sizes(vec![])` gives `Some(vec![])`; `Icon::new` does not check that `src` is a URI or
+  data URI, `with_sizes` that each size is `WxH` or `"any"` (the field doc, line 1646, says
+  "should"), `with_mime_type` a MIME type, `with_website_url` a URL; `Implementation::new` accepts
+  any `name` and `version`, the empty string included (lines 1710–1719); no setter clears a field.
+  I08, I13, I25–I28, I30, I32–I35.
+* **IR10** (bug H50, low severity; the negotiated version is not checked against the supported list;
+  not a target, recorded as context for IR4, bug H49): `negotiate_protocol_version`
+  (`service/server.rs` lines 478–509) returns `preferred_fallback` whenever it has the handshake
+  (lines 486–488), without checking it against `server_supported`. In
+  `ServerHandler::negotiate_initialize` (`handler/server.rs` lines 431–436) `preferred_fallback` is
+  `get_info().protocol_version`, and the list is `supported_protocol_versions()`, whose doc (lines
+  439–445) says that it bounds what the negotiation of the initialization request may agree to;
+  the doc of `negotiate_protocol_version` (lines 460–462) says that a server that narrows the list
+  is never made to answer the initialization request with a version it cannot serve (both
+  paraphrased). Example: `protocol_version = V_2025_11_25` in
+  `get_info()`, `supported_protocol_versions()` = `known_up_to(&V_2025_06_18)` (the first three
+  known versions), the client requests `"2025-11-25"`: line 483 fails (not in the list), line 486
+  succeeds, and the server answers `2025-11-25`, a version it does not support. The same holds on
+  the paths at `service/server.rs` line 699 and `transport/streamable_http_server/tower.rs` line
+  497, which pass the handler response's version as `preferred_fallback`. No Lean statement covers
+  it.
+
+### Rust tests
+
+Upstream `mod tests` of `model.rs` (from line 5171): `known_versions_are_ordered_oldest_first`
+(5177–5185, the sortedness that makes I04's prefix a filter),
+`latest_with_initialize_is_the_newest_known_version_that_has_one` (5190–5202),
+`has_initialize_splits_known_versions_at_no_initialize` (5204–5213, each known version's
+`has_initialize` agrees with `< NO_INITIALIZE`; `mapM_has_initialize_known_versions`),
+`known_up_to_includes_the_ceiling_itself`,
+`known_up_to_the_newest_version_yields_every_known_version`,
+`known_up_to_an_unknown_ceiling_stops_at_the_versions_below_it`,
+`known_up_to_a_ceiling_below_every_known_version_is_empty` (5215–5248; I04,
+`known_up_to_getElem_known_versions`); doc tests of `has_initialize` (lines 225–228) and
+`known_up_to` (lines 253–261). Patch-02 module `initialization_boundary_tests` (ID tests, expected
+values from the upstream source): `i17_protocol_version` (I01–I03, IR1), `i17_known_up_to` (I04,
+IR2), `i17_initialize_request_params` (I05, I06, I24), `i17_initialize_result` (I07–I10, I23,
+`default_eq_new`), `i17_server_peer_info` (I11–I14), `i17_discover_result_builders` (I15, I20,
+I21), `i17_discover_result_server_info` (I16–I19, I22, IR5–IR8), `i17_icon_builders` (I25–I28),
+`i17_implementation_builders` (I29–I35, IR3, bug H48), `i17_external_models` (the two prim models).
+
+### Source lines
+
+Line numbers in the docstrings are upstream `7caec76` unless marked "patched". The patched copy is
+`.llbc/work/crates/rmcp/src/model.rs` (patches 01–16) with patch 17 applied (`patch -p1 -F 0`);
+its lines are those of the generated `Source:` comments of `Rmcp/Funs.lean`. Patch 01 adds two
+lines near the top; hunk K1 adds 13 lines after upstream line 262; hunk D1 adds four comment/
+attribute lines before `server_info_from_meta` and hunk D2 removes one line inside
+`set_server_info_on_meta`. So a patched line is upstream + 2 up to line 262, + 15 for lines
+263–1496 (except inside K1), + 19 for lines 1497–1504, and + 18 for lines 1505–1755 (every target
+line). Later lines are also shifted by patches 15 and 16 (e.g. upstream 2479 is patched 2520,
+upstream 3598 patched 3639); the module `prim`, which hunks D1 and D2 extend, is patched lines
+3706–3720 (`mod prim {` at 3706).
+
+| ID | Function | Upstream lines | Patched lines |
+|---|---|---|---|
+| I01 | `Default for ProtocolVersion` | 156–160 | 158–162 |
+| I02 | `ProtocolVersion::as_str` | 213–215 | 215–217 |
+| I03 | `ProtocolVersion::has_initialize` | 230–232 | 232–234 |
+| I04 | `ProtocolVersion::known_up_to` | 263–269 | 265–268 (hunk K1) |
+| I04a | `ProtocolVersion::count_known_up_to` | none (patch-only) | 274–280 (hunk K1) |
+| I04b | `ProtocolVersion::known_at_most` | none (patch-only) | 282–284 (hunk K1) |
+| I05 | `InitializeRequestParams::new` | 1250–1257 | 1265–1272 |
+| I06 | `InitializeRequestParams::with_protocol_version` | 1259–1262 | 1274–1277 |
+| I07 | `InitializeResult::new` | 1298–1306 | 1313–1321 |
+| I08 | `InitializeResult::with_instructions` | 1309–1312 | 1324–1327 |
+| I09 | `InitializeResult::with_server_info` | 1315–1318 | 1330–1333 |
+| I10 | `InitializeResult::with_protocol_version` | 1321–1324 | 1336–1339 |
+| I11 | `ServerPeerInfo::new` | 1406–1414 | 1421–1429 |
+| I12 | `ServerPeerInfo::with_server_info` | 1417–1420 | 1432–1435 |
+| I13 | `ServerPeerInfo::with_instructions` | 1423–1426 | 1438–1441 |
+| I14 | `From<InitializeResult> for ServerPeerInfo` | 1430–1438 | 1445–1453 |
+| I16a | `server_info_from_meta` | 1497–1500 | 1516–1519 (hunk D1) |
+| I17a | `set_server_info_on_meta` | 1502–1506 | 1521–1524 (hunk D2) |
+| I15 | `DiscoverResult::new` | 1510–1520 | 1528–1538 |
+| I16 | `DiscoverResult::server_info` | 1523–1525 | 1541–1543 |
+| I17 | `DiscoverResult::set_server_info` | 1528–1530 | 1546–1548 |
+| I18 | `DiscoverResult::with_server_info` | 1533–1536 | 1551–1554 |
+| I19 | `DiscoverResult::from_server_info` | 1539–1561 | 1557–1579 |
+| I20 | `DiscoverResult::with_ttl_ms` | 1564–1567 | 1582–1585 |
+| I21 | `DiscoverResult::with_cache_scope` | 1570–1573 | 1588–1591 |
+| I22 | `ServerPeerInfo::from_discover_result` | 1578–1587 | 1596–1605 |
+| I23 | `Default for InitializeResult` | 1592–1600 | 1610–1618 |
+| I24 | `Default for InitializeRequestParams` | 1605–1612 | 1623–1630 |
+| I25 | `Icon::new` | 1657–1664 | 1675–1682 |
+| I26 | `Icon::with_mime_type` | 1667–1670 | 1685–1688 |
+| I27 | `Icon::with_sizes` | 1673–1676 | 1691–1694 |
+| I28 | `Icon::with_theme` | 1679–1682 | 1697–1700 |
+| I29 | `Default for Implementation` | 1703–1705 | 1721–1723 |
+| I30 | `Implementation::new` | 1710–1719 | 1728–1737 |
+| I31 | `Implementation::from_build_env` | 1721–1730 | 1739–1748 |
+| I32 | `Implementation::with_title` | 1733–1736 | 1751–1754 |
+| I33 | `Implementation::with_description` | 1739–1742 | 1757–1760 |
+| I34 | `Implementation::with_icons` | 1745–1748 | 1763–1766 |
+| I35 | `Implementation::with_website_url` | 1751–1754 | 1769–1772 |
+
+Definitions used (no new definition): `Defs.utf8Bytes`, `Defs.Meta.versionBytes`,
+`Defs.Meta.VersionFits`, `Defs.Meta.KeysFit`, `Defs.Meta.Inserted`, `Defs.Skill.mapLookup`,
+`Defs.Skill.UsizeFits`.
 -/
 
 open Aeneas Aeneas.Std Result
 open rmcp  -- for `model.…` in the statements; theorems named in full
 open Defs.JsonRpc
 open Defs.CodecState (IterYields)
+open Defs (utf8Bytes)
+open Defs.Skill (mapLookup UsizeFits)
+open Defs.Meta (versionBytes VersionFits KeysFit Inserted)
+
+/-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I03, I04), in source order -/
+
+namespace rmcp.model.ProtocolVersion
+
+/-- **Spec theorem for `rmcp::model::ProtocolVersion::has_initialize`** (I03)
+
+`true` exactly when the UTF-8 bytes of the version's text are lexicographically less than those of
+`"2026-07-28"` (`self.as_str() < Self::NO_INITIALIZE.as_str()`, upstream lines 230–232; the
+`PartialOrd` of `str` is the byte order; `NO_INITIALIZE` is `V_2026_07_28`, lines 169, 183). The
+comparison is of bytes for every string, not of dates: `""`, `"10000-01-01"` and `"1.0"` give
+`true`; `"2026-07-28-draft"`, `"draft"` and `"DRAFT-2026"` give `false` (recorded behaviour IR1).
+Premise: `VersionFits self` (as `as_str`). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.has_initialize
+    (self : model.ProtocolVersion) (h_fits : VersionFits self) :
+    has_initialize self ⦃ (result : Bool) =>
+      result = decide (versionBytes self < utf8Bytes "2026-07-28") ⦄ :=
+  rmcp.model.ProtocolVersion.has_initialize_spec self h_fits
+
+/--
+info: 'Theorems.model.ProtocolVersion.has_initialize' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.has_initialize
+
+/-- **I03 failure companion (Lean only)**: an owned text of more than `usize::MAX` UTF-8 bytes
+makes `has_initialize` fail with `maximumSizeExceeded` (`self.as_str()`, line 231, evaluated
+first; no Rust `String` reaches the bound). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.has_initialize_fail
+    (self : model.ProtocolVersion) (h_fits : ¬ VersionFits self) :
+    has_initialize self = fail .maximumSizeExceeded :=
+  rmcp.model.ProtocolVersion.has_initialize_fail self h_fits
+
+/--
+info: 'Theorems.model.ProtocolVersion.has_initialize_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.has_initialize_fail
+
+/-- **Spec theorem for `rmcp::model::ProtocolVersion::known_up_to`** (I04)
+
+The known versions up to `max`, oldest first, as a prefix of `KNOWN_VERSIONS` (the same constants,
+borrowed from the static list): the result is the first `n` entries of `KNOWN_VERSIONS`, and their
+texts are exactly the known texts `"2024-11-05"`, `"2025-03-26"`, `"2025-06-18"`, `"2025-11-25"`,
+`"2026-07-28"` (lines 204–210, oldest first) whose UTF-8 bytes are lexicographically `≤` the bytes
+of `max` (upstream lines 263–269: `take_while(version.as_str() <= max.as_str()).count()`, then
+`&KNOWN_VERSIONS[..count]`; patched lines 265–284, hunk K1, the same count by a loop). As the list
+is strictly ascending in byte order, the `take_while` prefix is this filter. `max` need not be
+known; the comparison is of bytes, not dates (`"10000-01-01"` gives `[]`, `"9"` and `"draft"` give
+all five; recorded behaviour IR2). Premise: `VersionFits max` (as `as_str`). Placement: top-level,
+`Specs` (patch-17, hunk K1). -/
+theorem _root_.Theorems.model.ProtocolVersion.known_up_to
+    (max : model.ProtocolVersion) (h_fits : VersionFits max) :
+    known_up_to max ⦃ (result : Slice model.ProtocolVersion) =>
+      result.val = KNOWN_VERSIONS.val.take result.val.length ∧
+      result.val.map versionBytes =
+        (["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"].filter
+          (fun t => decide (utf8Bytes t ≤ versionBytes max))).map utf8Bytes ⦄ :=
+  rmcp.model.ProtocolVersion.known_up_to_spec max h_fits
+
+/--
+info: 'Theorems.model.ProtocolVersion.known_up_to' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.known_up_to
+
+/-- **I04 failure companion (Lean only)**: an owned `max` of more than `usize::MAX` UTF-8 bytes
+makes `known_up_to` fail with `maximumSizeExceeded` (`max.as_str()`, patched line 266, before
+any comparison; upstream line 266 evaluates `max.as_str()` inside each comparison, after the
+`version.as_str()` of a borrowed constant, which never fails, so the outcome is the same; no Rust
+`String` reaches the bound). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.known_up_to_fail
+    (max : model.ProtocolVersion) (h_fits : ¬ VersionFits max) :
+    known_up_to max = fail .maximumSizeExceeded :=
+  rmcp.model.ProtocolVersion.known_up_to_fail max h_fits
+
+/--
+info: 'Theorems.model.ProtocolVersion.known_up_to_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.known_up_to_fail
+
+end rmcp.model.ProtocolVersion
 
 /-- M01 `into_request`: `Some (request, id)` exactly for the request with that payload and id. -/
 theorem Theorems.model.JsonRpcMessage.into_request
@@ -757,6 +1241,854 @@ info: 'Theorems.model.JsonRpcMessage.into_result' depends on axioms: [propext, C
 -/
 #guard_msgs in
 #print axioms Theorems.model.JsonRpcMessage.into_result
+
+/-! ## Initialization and discovery API (I01–I35): I05–I35, in source order -/
+
+namespace rmcp.model.InitializeRequestParams
+
+/-- **Spec theorem for `rmcp::model::InitializeRequestParams::new`** (I05)
+
+Exactly the struct of upstream lines 1250–1257: `meta` is `None`, `protocol_version` is
+`ProtocolVersion::default()`, i.e. `V_2026_07_28` (lines 156–160, 176; a version without the
+handshake, IR4, bug H49), and `capabilities` and `client_info` are the
+arguments, unchanged. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeRequestParams.new
+    (capabilities : model.capabilities.ClientCapabilities)
+    (client_info : model.Implementation) :
+    new capabilities client_info ⦃ (result : model.InitializeRequestParams) =>
+      result =
+        { «meta» := none, protocol_version := model.ProtocolVersion.V_2026_07_28, capabilities,
+          client_info } ⦄ :=
+  rmcp.model.InitializeRequestParams.new_spec capabilities client_info
+
+/--
+info: 'Theorems.model.InitializeRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeRequestParams.new
+
+/-- **Spec theorem for `rmcp::model::InitializeRequestParams::with_protocol_version`** (I06)
+
+`self` with `protocol_version` replaced by the argument, every other field unchanged (upstream
+lines 1259–1262). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeRequestParams.with_protocol_version
+    (self : model.InitializeRequestParams)
+    (protocol_version : model.ProtocolVersion) :
+    with_protocol_version self protocol_version ⦃ (result : model.InitializeRequestParams) =>
+      result = { self with protocol_version := protocol_version } ⦄ :=
+  rmcp.model.InitializeRequestParams.with_protocol_version_spec self protocol_version
+
+/--
+info: 'Theorems.model.InitializeRequestParams.with_protocol_version' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeRequestParams.with_protocol_version
+
+end rmcp.model.InitializeRequestParams
+
+namespace rmcp.model.InitializeResult
+
+/-- **Spec theorem for `rmcp::model::InitializeResult::new`** (I07)
+
+Exactly the struct of upstream lines 1298–1306: `protocol_version` is `ProtocolVersion::default()`,
+i.e. `V_2026_07_28` (lines 156–160, 176; IR4, bug H49), `capabilities` the argument,
+`server_info` is `Implementation::from_build_env()` (lines 1721–1730), i.e. name `"rmcp"` and
+version `"3.10.0"` (the crate name and version of rmcp itself at `7caec76`, not the application's,
+IR3, bug H48) with every optional field `None`, and `instructions` and `meta` are
+`None`. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeResult.new
+    (capabilities : model.capabilities.ServerCapabilities) :
+    new capabilities ⦃ (result : model.InitializeResult) =>
+      result =
+        { protocol_version := model.ProtocolVersion.V_2026_07_28, capabilities,
+          server_info :=
+            { «name» := "rmcp", title := none, version := "3.10.0", description := none,
+              icons := none, website_url := none },
+          instructions := none, «meta» := none } ⦄ :=
+  rmcp.model.InitializeResult.new_spec capabilities
+
+/--
+info: 'Theorems.model.InitializeResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeResult.new
+
+/-- **Spec theorem for `rmcp::model::InitializeResult::with_instructions`** (I08)
+
+`self` with `instructions := Some(instructions.into())`, every other field unchanged (upstream
+lines 1309–1312); an empty string gives `Some("")` (recorded behaviour IR9). Premise: the caller's
+conversion returns `instructions_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeResult.with_instructions {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.InitializeResult) (instructions : T0) (instructions_string : String)
+    (h_instructions_into : coreconvertIntoT0StringInst.into instructions = ok instructions_string) :
+    with_instructions coreconvertIntoT0StringInst self instructions ⦃
+      (result : model.InitializeResult) =>
+      result = { self with instructions := some instructions_string } ⦄ :=
+  rmcp.model.InitializeResult.with_instructions_spec coreconvertIntoT0StringInst self instructions
+    instructions_string h_instructions_into
+
+/--
+info: 'Theorems.model.InitializeResult.with_instructions' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeResult.with_instructions
+
+/-- **I08 failure companion**: if the caller's conversion fails with `e`, `with_instructions`
+fails with `e` (line 1310, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeResult.with_instructions_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.InitializeResult) (instructions : T0) (e : Error)
+    (h_instructions_into : coreconvertIntoT0StringInst.into instructions = fail e) :
+    with_instructions coreconvertIntoT0StringInst self instructions = fail e :=
+  rmcp.model.InitializeResult.with_instructions_fail coreconvertIntoT0StringInst self instructions e
+    h_instructions_into
+
+/--
+info: 'Theorems.model.InitializeResult.with_instructions_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeResult.with_instructions_fail
+
+/-- **Spec theorem for `rmcp::model::InitializeResult::with_server_info`** (I09)
+
+`self` with `server_info` replaced by the argument, every other field unchanged (upstream lines
+1315–1318). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeResult.with_server_info (self : model.InitializeResult)
+    (server_info : model.Implementation) :
+    with_server_info self server_info ⦃ (result : model.InitializeResult) =>
+      result = { self with server_info } ⦄ :=
+  rmcp.model.InitializeResult.with_server_info_spec self server_info
+
+/--
+info: 'Theorems.model.InitializeResult.with_server_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeResult.with_server_info
+
+/-- **Spec theorem for `rmcp::model::InitializeResult::with_protocol_version`** (I10)
+
+`self` with `protocol_version` replaced by the argument, every other field unchanged (upstream
+lines 1321–1324). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeResult.with_protocol_version (self : model.InitializeResult)
+    (protocol_version : model.ProtocolVersion) :
+    with_protocol_version self protocol_version ⦃ (result : model.InitializeResult) =>
+      result = { self with protocol_version := protocol_version } ⦄ :=
+  rmcp.model.InitializeResult.with_protocol_version_spec self protocol_version
+
+/--
+info: 'Theorems.model.InitializeResult.with_protocol_version' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeResult.with_protocol_version
+
+end rmcp.model.InitializeResult
+
+namespace rmcp.model.ServerPeerInfo
+
+/-- **Spec theorem for `rmcp::model::ServerPeerInfo::new`** (I11)
+
+Exactly the struct of upstream lines 1406–1414: `protocol_version` and `capabilities` are the
+arguments; `server_info`, `instructions` and `meta` are `None`. No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ServerPeerInfo.new (protocol_version : model.ProtocolVersion)
+    (capabilities : model.capabilities.ServerCapabilities) :
+    new protocol_version capabilities ⦃ (result : model.ServerPeerInfo) =>
+      result =
+        { protocol_version := protocol_version, capabilities, server_info := none,
+          instructions := none, «meta» := none } ⦄ :=
+  rmcp.model.ServerPeerInfo.new_spec protocol_version capabilities
+
+/--
+info: 'Theorems.model.ServerPeerInfo.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.new
+
+/-- **Spec theorem for `rmcp::model::ServerPeerInfo::with_server_info`** (I12)
+
+`self` with `server_info := Some(server_info)`, every other field unchanged (upstream lines
+1417–1420). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerPeerInfo.with_server_info (self : model.ServerPeerInfo)
+    (server_info : model.Implementation) :
+    with_server_info self server_info ⦃ (result : model.ServerPeerInfo) =>
+      result = { self with server_info := some server_info } ⦄ :=
+  rmcp.model.ServerPeerInfo.with_server_info_spec self server_info
+
+/--
+info: 'Theorems.model.ServerPeerInfo.with_server_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.with_server_info
+
+/-- **Spec theorem for `rmcp::model::ServerPeerInfo::with_instructions`** (I13)
+
+`self` with `instructions := Some(instructions.into())`, every other field unchanged (upstream
+lines 1423–1426); an empty string gives `Some("")` (recorded behaviour IR9). Premise: the caller's
+conversion returns `instructions_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerPeerInfo.with_instructions {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.ServerPeerInfo) (instructions : T0) (instructions_string : String)
+    (h_instructions_into : coreconvertIntoT0StringInst.into instructions = ok instructions_string) :
+    with_instructions coreconvertIntoT0StringInst self instructions ⦃
+      (result : model.ServerPeerInfo) =>
+      result = { self with instructions := some instructions_string } ⦄ :=
+  rmcp.model.ServerPeerInfo.with_instructions_spec coreconvertIntoT0StringInst self instructions
+    instructions_string h_instructions_into
+
+/--
+info: 'Theorems.model.ServerPeerInfo.with_instructions' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.with_instructions
+
+/-- **I13 failure companion**: if the caller's conversion fails with `e`, `with_instructions`
+fails with `e` (line 1424, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerPeerInfo.with_instructions_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.ServerPeerInfo) (instructions : T0) (e : Error)
+    (h_instructions_into : coreconvertIntoT0StringInst.into instructions = fail e) :
+    with_instructions coreconvertIntoT0StringInst self instructions = fail e :=
+  rmcp.model.ServerPeerInfo.with_instructions_fail coreconvertIntoT0StringInst self instructions e
+    h_instructions_into
+
+/--
+info: 'Theorems.model.ServerPeerInfo.with_instructions_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.with_instructions_fail
+
+/-- **Spec theorem for `rmcp::model::ServerPeerInfo::from`** (I14, `From<InitializeResult>`)
+
+Every field of the `InitializeResult` moved to the field of the same name, the server info
+wrapped in `Some` (upstream lines 1429–1439): `protocol_version`, `capabilities`, `instructions`
+and `meta` unchanged, `server_info := Some(result.server_info)`. The Rust parameter is named
+`result`; the postcondition's binder is `peer_info`. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from
+    (result : model.InitializeResult) :
+    Insts.CoreConvertFromInitializeResult.from result ⦃ (peer_info : model.ServerPeerInfo) =>
+      peer_info =
+        { protocol_version := result.protocol_version, capabilities := result.capabilities,
+          server_info := some result.server_info, instructions := result.instructions,
+          «meta» := result.meta } ⦄ :=
+  rmcp.model.ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from_spec result
+
+/--
+info: 'Theorems.model.ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from
+
+end rmcp.model.ServerPeerInfo
+
+namespace rmcp.model.DiscoverResult
+
+/-- **Spec theorem for `rmcp::model::DiscoverResult::new`** (I15)
+
+Exactly the struct of upstream lines 1510–1520 ("a non-cacheable private discovery result"):
+`result_type` is `ResultType::COMPLETE` (the borrowed text `"complete"`), `supported_versions` and
+`capabilities` are the arguments, unchanged (duplicates and order kept), `instructions` is `None`,
+`ttl_ms` is 0, `cache_scope` is `Private`, `meta` is `None`. No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.DiscoverResult.new
+    (supported_versions : alloc.vec.Vec model.ProtocolVersion)
+    (capabilities : model.capabilities.ServerCapabilities) :
+    new supported_versions capabilities ⦃ (result : model.DiscoverResult) =>
+      result =
+        { result_type := model.ResultType.COMPLETE, supported_versions, capabilities,
+          instructions := none, ttl_ms := 0#u64, cache_scope := .Private, «meta» := none } ⦄ :=
+  rmcp.model.DiscoverResult.new_spec supported_versions capabilities
+
+/--
+info: 'Theorems.model.DiscoverResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.DiscoverResult.new
+
+/-- **Spec theorem for `rmcp::model::DiscoverResult::with_server_info`** (I18)
+
+As `set_server_info` on the moved `self` (upstream lines 1533–1536): `self` with `meta := Some(m)`,
+every other field unchanged, where `m` is the one-entry map `"io.modelcontextprotocol/serverInfo"` ↦
+`ExtModel.encodeImplementation server_info` if `self.meta` is `None`, and otherwise the old map with
+that key set to that value (an earlier value replaced, every other key unchanged, sorted if the old
+map was; `Inserted`). The encoding is the opaque outcome of `serde_json::to_value` (lines
+1502–1506), unopened. `Inserted` determines the entries for a sorted map (every Rust `BTreeMap`);
+the entry order of an unsorted map, which exists only in Lean, is not stated. No premise. Placement:
+top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.DiscoverResult.with_server_info
+    (self : model.DiscoverResult) (server_info : model.Implementation) :
+    with_server_info self server_info ⦃ (result : model.DiscoverResult) =>
+      ∃ m : model.meta.MetaObject, result = { self with «meta» := some m } ∧
+        match self.meta with
+        | none =>
+          m.entries =
+            [("io.modelcontextprotocol/serverInfo", ExtModel.encodeImplementation server_info)]
+        | some old =>
+          Inserted old "io.modelcontextprotocol/serverInfo"
+            (ExtModel.encodeImplementation server_info) m ⦄ :=
+  rmcp.model.DiscoverResult.with_server_info_spec self server_info
+
+/--
+info: 'Theorems.model.DiscoverResult.with_server_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.DiscoverResult.with_server_info
+
+/-- **Spec theorem for `rmcp::model::DiscoverResult::from_server_info`** (I19)
+
+The discovery result built from a server configuration (upstream lines 1539–1561): `result_type`
+`COMPLETE`, `supported_versions` the argument, `capabilities` and `instructions` those of
+`server_config`, `ttl_ms` 0, `cache_scope` `Private`, and `meta := Some(m)`, where `m` is the
+configuration's `meta` with the key `"io.modelcontextprotocol/serverInfo"` set to
+`ExtModel.encodeImplementation server_config.server_info` (the one-entry map if the configuration
+has no meta; otherwise an earlier value under the key replaced, every other key unchanged, sorted if
+the old map was; `Inserted`), through `set_server_info` (lines 1528–1530, 1502–1506; patched through
+hunk D2). `server_config.protocol_version` is dropped (the `..` of line 1548; recorded behaviour
+IR6). The encoding is the opaque outcome of `serde_json::to_value`, unopened. `Inserted` determines
+the entries for a sorted map (every Rust `BTreeMap`); the entry order of an unsorted map, which
+exists only in Lean, is not stated. No premise. Placement: top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.DiscoverResult.from_server_info
+    (supported_versions : alloc.vec.Vec model.ProtocolVersion)
+    (server_config : model.InitializeResult) :
+    from_server_info supported_versions server_config ⦃ (result : model.DiscoverResult) =>
+      ∃ m : model.meta.MetaObject,
+        result =
+          { result_type := model.ResultType.COMPLETE, supported_versions,
+            capabilities := server_config.capabilities,
+            instructions := server_config.instructions, ttl_ms := 0#u64,
+            cache_scope := .Private, «meta» := some m } ∧
+        match server_config.meta with
+        | none =>
+          m.entries =
+            [("io.modelcontextprotocol/serverInfo",
+              ExtModel.encodeImplementation server_config.server_info)]
+        | some old =>
+          Inserted old "io.modelcontextprotocol/serverInfo"
+            (ExtModel.encodeImplementation server_config.server_info) m ⦄ :=
+  rmcp.model.DiscoverResult.from_server_info_spec supported_versions server_config
+
+/--
+info: 'Theorems.model.DiscoverResult.from_server_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.DiscoverResult.from_server_info
+
+/-- **Spec theorem for `rmcp::model::DiscoverResult::with_ttl_ms`** (I20)
+
+`self` with `ttl_ms` replaced by the argument (any `u64`, also `u64::MAX`), every other field
+unchanged (upstream lines 1564–1567). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.DiscoverResult.with_ttl_ms
+    (self : model.DiscoverResult) (ttl_ms : Std.U64) :
+    with_ttl_ms self ttl_ms ⦃ (result : model.DiscoverResult) =>
+      result = { self with ttl_ms } ⦄ :=
+  rmcp.model.DiscoverResult.with_ttl_ms_spec self ttl_ms
+
+/--
+info: 'Theorems.model.DiscoverResult.with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.DiscoverResult.with_ttl_ms
+
+/-- **Spec theorem for `rmcp::model::DiscoverResult::with_cache_scope`** (I21)
+
+`self` with `cache_scope` replaced by the argument, every other field unchanged (upstream lines
+1570–1573). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.DiscoverResult.with_cache_scope
+    (self : model.DiscoverResult) (cache_scope : model.CacheScope) :
+    with_cache_scope self cache_scope ⦃ (result : model.DiscoverResult) =>
+      result = { self with cache_scope } ⦄ :=
+  rmcp.model.DiscoverResult.with_cache_scope_spec self cache_scope
+
+/--
+info: 'Theorems.model.DiscoverResult.with_cache_scope' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.DiscoverResult.with_cache_scope
+
+end rmcp.model.DiscoverResult
+
+namespace rmcp.model.ServerPeerInfo
+
+/-- **Spec theorem for `rmcp::model::ServerPeerInfo::from_discover_result`** (I22)
+
+The peer information of a discovery result (upstream lines 1576–1588): `protocol_version` is the
+argument, unchecked against `result.supported_versions` (recorded behaviour IR7); `capabilities`,
+`instructions` and `meta` are those of `result` (the whole meta, also the server-information key);
+`server_info` is `result.server_info()`: `None` if `result.meta` is `None` or has no key
+`"io.modelcontextprotocol/serverInfo"`, else the opaque outcome
+`ExtModel.decodeImplementationOwned v` of the stored value `v`, unopened (lines 1523–1525,
+1497–1500; patched through hunk D1; an undecodable value also gives `None`, IR5).
+`supported_versions`, `ttl_ms`, `cache_scope` and `result_type` are dropped. The Rust parameter is
+named `result`; the postcondition's binder is `peer_info`. Premise (K), reached keys fit, on
+`result.meta = Some(m)` only: every key of `m` that the lookup borrows before the first key equal to
+`"io.modelcontextprotocol/serverInfo"` has at most `usize::MAX` UTF-8 bytes (the model of
+`Map::get`, `ExtModel.HashMap.find`, borrows each key as `&str` in entry order until one has the
+bytes of the literal; the `Borrow<str>` model of `String` fails above `Usize.max` bytes). It is
+exactly the success condition; `from_discover_result_fail` is the other case, and
+`from_discover_result_spec_of_keys_fit` restates this under "every key fits". The `takeWhile` order
+is the entry-list order of the Lean model `ExtModel.HashMap.find`, with no meaning in Rust (where
+`Map::get` is a `BTreeMap` search); the premise is a Lean-only size condition, met by every Rust map
+(no Rust `String` exceeds `usize::MAX` bytes). Placement: top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.ServerPeerInfo.from_discover_result
+    (protocol_version : model.ProtocolVersion)
+    (result : model.DiscoverResult)
+    (h_keys : ∀ m, result.meta = some m →
+      ∀ e ∈ m.entries.takeWhile
+        (fun e => !decide (e.1 = "io.modelcontextprotocol/serverInfo")), UsizeFits e.1) :
+    from_discover_result protocol_version result ⦃ (peer_info : model.ServerPeerInfo) =>
+      peer_info =
+        { protocol_version := protocol_version, capabilities := result.capabilities,
+          server_info :=
+            (result.meta.bind fun m => mapLookup m "io.modelcontextprotocol/serverInfo").bind
+              ExtModel.decodeImplementationOwned,
+          instructions := result.instructions, «meta» := result.meta } ⦄ :=
+  rmcp.model.ServerPeerInfo.from_discover_result_spec protocol_version result h_keys
+
+/--
+info: 'Theorems.model.ServerPeerInfo.from_discover_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.from_discover_result
+
+/-- **I22 failure companion (Lean only)**: if `result.meta` is `Some(m)` and a key of `m` that the
+lookup borrows before the first key equal to `"io.modelcontextprotocol/serverInfo"` has more than
+`usize::MAX` UTF-8 bytes, `from_discover_result` fails with `maximumSizeExceeded` (in
+`result.server_info()`, upstream line 1579, the only fallible step; lines 1523–1525, 1497–1500).
+With `from_discover_result_spec` this covers every input. The `takeWhile` order is the entry-list
+order of the Lean model `ExtModel.HashMap.find`, with no meaning in Rust (where `Map::get` is a
+`BTreeMap` search); the premise is a Lean-only size condition, met by every Rust map (no Rust
+`String` exceeds `usize::MAX` bytes). Placement: top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.ServerPeerInfo.from_discover_result_fail
+    (protocol_version : model.ProtocolVersion)
+    (result : model.DiscoverResult) (m : model.meta.MetaObject) (h_meta : result.meta = some m)
+    (h_big : ∃ e ∈ m.entries.takeWhile
+      (fun e => !decide (e.1 = "io.modelcontextprotocol/serverInfo")), ¬ UsizeFits e.1) :
+    from_discover_result protocol_version result = fail .maximumSizeExceeded :=
+  rmcp.model.ServerPeerInfo.from_discover_result_fail protocol_version result m h_meta h_big
+
+/--
+info: 'Theorems.model.ServerPeerInfo.from_discover_result_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.from_discover_result_fail
+
+/-- **I22 under "every key fits"**: when the meta of `result`, if present, has every key of at
+most `usize::MAX` UTF-8 bytes (`KeysFit`, met by every Rust map), `from_discover_result` returns
+the struct with `protocol_version` the argument (unchecked against `result.supported_versions`,
+recorded behaviour IR7), `capabilities`, `instructions` and `meta` those of `result` (the whole
+meta, also the server-information key), and `server_info` equal to `None` if `result.meta` is
+`None` or has no key `"io.modelcontextprotocol/serverInfo"`, else the opaque outcome
+`ExtModel.decodeImplementationOwned v` of the stored value `v`, unopened (an undecodable value
+also gives `None`, IR5); `supported_versions`, `ttl_ms`, `cache_scope` and `result_type` are
+dropped (upstream lines 1576–1588, 1523–1525, 1497–1500; patched through hunk D1). The Rust
+parameter is named `result`; the postcondition's binder is `peer_info`. A corollary of
+`from_discover_result_spec`: the premise implies its premise (the `takeWhile` entries are entries
+of the map). Placement: top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.ServerPeerInfo.from_discover_result_of_keys_fit
+    (protocol_version : model.ProtocolVersion)
+    (result : model.DiscoverResult) (h_keys : ∀ m, result.meta = some m → KeysFit m) :
+    from_discover_result protocol_version result ⦃ (peer_info : model.ServerPeerInfo) =>
+      peer_info =
+        { protocol_version := protocol_version, capabilities := result.capabilities,
+          server_info :=
+            (result.meta.bind fun m => mapLookup m "io.modelcontextprotocol/serverInfo").bind
+              ExtModel.decodeImplementationOwned,
+          instructions := result.instructions, «meta» := result.meta } ⦄ :=
+  rmcp.model.ServerPeerInfo.from_discover_result_spec_of_keys_fit protocol_version result h_keys
+
+/--
+info: 'Theorems.model.ServerPeerInfo.from_discover_result_of_keys_fit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.from_discover_result_of_keys_fit
+
+end rmcp.model.ServerPeerInfo
+
+namespace rmcp.model.InitializeResult
+
+/-- **Spec theorem for `rmcp::model::InitializeResult::default`** (I23, `Default`)
+
+Exactly the struct of upstream lines 1592–1600: `protocol_version` `V_2026_07_28`
+(`ProtocolVersion::default()`, IR4, bug H49), `capabilities` the derived
+`ServerCapabilities::default()` (every field `None`; `capabilities.rs`), `server_info`
+`Implementation::from_build_env()`, i.e. name `"rmcp"`, version `"3.10.0"`, every optional field
+`None` (IR3, bug H48), `instructions` and `meta` `None`. No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeResult.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.InitializeResult) =>
+      result =
+        { protocol_version := model.ProtocolVersion.V_2026_07_28,
+          capabilities :=
+            { experimental := none, extensions := none, logging := none, completions := none,
+              prompts := none, resources := none, tools := none },
+          server_info :=
+            { «name» := "rmcp", title := none, version := "3.10.0", description := none,
+              icons := none, website_url := none },
+          instructions := none, «meta» := none } ⦄ :=
+  rmcp.model.InitializeResult.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.InitializeResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeResult.Insts.CoreDefaultDefault.default
+
+end rmcp.model.InitializeResult
+
+namespace rmcp.model.InitializeRequestParams
+
+/-- **Spec theorem for `rmcp::model::InitializeRequestParams::default`** (I24, `Default`)
+
+Exactly the struct of upstream lines 1605–1612: `meta` `None`, `protocol_version` `V_2026_07_28`
+(`ProtocolVersion::default()`, IR4, bug H49), `capabilities` the derived
+`ClientCapabilities::default()` (every field `None`; `capabilities.rs`), `client_info`
+`Implementation::from_build_env()`, i.e. name `"rmcp"`, version `"3.10.0"`, every optional field
+`None` (IR3, bug H48). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.InitializeRequestParams.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.InitializeRequestParams) =>
+      result =
+        { «meta» := none, protocol_version := model.ProtocolVersion.V_2026_07_28,
+          capabilities :=
+            { experimental := none, extensions := none, roots := none, sampling := none,
+              elicitation := none },
+          client_info :=
+            { «name» := "rmcp", title := none, version := "3.10.0", description := none,
+              icons := none, website_url := none } } ⦄ :=
+  rmcp.model.InitializeRequestParams.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.InitializeRequestParams.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeRequestParams.Insts.CoreDefaultDefault.default
+
+end rmcp.model.InitializeRequestParams
+
+namespace rmcp.model.Icon
+
+/-- **Spec theorem for `rmcp::model::Icon::new`** (I25)
+
+Exactly the struct of upstream lines 1657–1664: `src` is the result of the caller's conversion
+(not checked to be a URI, recorded behaviour IR9); `mime_type`, `sizes` and `theme` are `None`.
+Premise: the caller's conversion returns `src_string` (caller code). Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.Icon.new
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (src : T0) (src_string : String)
+    (h_src_into : coreconvertIntoT0StringInst.into src = ok src_string) :
+    new coreconvertIntoT0StringInst src ⦃ (result : model.Icon) =>
+      result = { src := src_string, mime_type := none, sizes := none, theme := none } ⦄ :=
+  rmcp.model.Icon.new_spec coreconvertIntoT0StringInst src src_string h_src_into
+
+/--
+info: 'Theorems.model.Icon.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Icon.new
+
+/-- **I25 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 1659, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Icon.new_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (src : T0) (e : Error) (h_src_into : coreconvertIntoT0StringInst.into src = fail e) :
+    new coreconvertIntoT0StringInst src = fail e :=
+  rmcp.model.Icon.new_fail coreconvertIntoT0StringInst src e h_src_into
+
+/--
+info: 'Theorems.model.Icon.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Icon.new_fail
+
+/-- **Spec theorem for `rmcp::model::Icon::with_mime_type`** (I26)
+
+`self` with `mime_type := Some(mime_type.into())`, every other field unchanged (upstream lines
+1667–1670; not checked to be a MIME type, IR9). Premise: the caller's conversion returns
+`mime_type_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Icon.with_mime_type {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Icon) (mime_type : T0) (mime_type_string : String)
+    (h_mime_type_into : coreconvertIntoT0StringInst.into mime_type = ok mime_type_string) :
+    with_mime_type coreconvertIntoT0StringInst self mime_type ⦃ (result : model.Icon) =>
+      result = { self with mime_type := some mime_type_string } ⦄ :=
+  rmcp.model.Icon.with_mime_type_spec coreconvertIntoT0StringInst self mime_type mime_type_string
+    h_mime_type_into
+
+/--
+info: 'Theorems.model.Icon.with_mime_type' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Icon.with_mime_type
+
+/-- **I26 failure companion**: if the caller's conversion fails with `e`, `with_mime_type` fails
+with `e` (line 1668, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Icon.with_mime_type_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Icon) (mime_type : T0) (e : Error)
+    (h_mime_type_into : coreconvertIntoT0StringInst.into mime_type = fail e) :
+    with_mime_type coreconvertIntoT0StringInst self mime_type = fail e :=
+  rmcp.model.Icon.with_mime_type_fail coreconvertIntoT0StringInst self mime_type e h_mime_type_into
+
+/--
+info: 'Theorems.model.Icon.with_mime_type_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Icon.with_mime_type_fail
+
+/-- **Spec theorem for `rmcp::model::Icon::with_sizes`** (I27)
+
+`self` with `sizes := Some(sizes)`, every other field unchanged (upstream lines 1673–1676); an
+empty vector gives `Some(vec![])`, and the strings are not checked against the `WxH`/`"any"` form
+of the field doc (line 1646; recorded behaviour IR9). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Icon.with_sizes (self : model.Icon) (sizes : alloc.vec.Vec String) :
+    with_sizes self sizes ⦃ (result : model.Icon) =>
+      result = { self with sizes := some sizes } ⦄ :=
+  rmcp.model.Icon.with_sizes_spec self sizes
+
+/--
+info: 'Theorems.model.Icon.with_sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Icon.with_sizes
+
+/-- **Spec theorem for `rmcp::model::Icon::with_theme`** (I28)
+
+`self` with `theme := Some(theme)`, every other field unchanged (upstream lines 1679–1682). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Icon.with_theme (self : model.Icon) (theme : model.IconTheme) :
+    with_theme self theme ⦃ (result : model.Icon) =>
+      result = { self with theme := some theme } ⦄ :=
+  rmcp.model.Icon.with_theme_spec self theme
+
+/--
+info: 'Theorems.model.Icon.with_theme' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Icon.with_theme
+
+end rmcp.model.Icon
+
+namespace rmcp.model.Implementation
+
+/-- **Spec theorem for `rmcp::model::Implementation::default`** (I29, `Default`)
+
+`Self::from_build_env()` (upstream lines 1702–1706; lines 1721–1730): name `"rmcp"` and version
+`"3.10.0"`, the crate name and version of rmcp itself at `7caec76` (`env!("CARGO_CRATE_NAME")`,
+`env!("CARGO_PKG_VERSION")`, expanded when rmcp is compiled, not the application's; IR3,
+bug H48), every optional field `None`. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.Implementation) =>
+      result =
+        { «name» := "rmcp", title := none, version := "3.10.0", description := none,
+          icons := none, website_url := none } ⦄ :=
+  rmcp.model.Implementation.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.Implementation.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.Insts.CoreDefaultDefault.default
+
+/-- **Spec theorem for `rmcp::model::Implementation::new`** (I30)
+
+Exactly the struct of upstream lines 1710–1719: `name` and `version` are the results of the
+caller's two conversions (evaluated in this order, lines 1712, 1714); `title`, `description`,
+`icons` and `website_url` are `None`. Premise: the caller's conversions return `name_string` and
+`version_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.new
+    {T0 T1 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String) («name» : T0) (version : T1)
+    (name_string version_string : String)
+    (h_name_into : coreconvertIntoT0StringInst.into «name» = ok name_string)
+    (h_version_into : coreconvertIntoT1StringInst.into version = ok version_string) :
+    new coreconvertIntoT0StringInst coreconvertIntoT1StringInst «name» version ⦃
+      (result : model.Implementation) =>
+      result =
+        { «name» := name_string, title := none, version := version_string, description := none,
+          icons := none, website_url := none } ⦄ :=
+  rmcp.model.Implementation.new_spec coreconvertIntoT0StringInst coreconvertIntoT1StringInst «name»
+    version name_string version_string h_name_into h_version_into
+
+/--
+info: 'Theorems.model.Implementation.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.new
+
+/-- **I30 failure companion (`name`)**: if the conversion of `name` fails with `e`, `new` fails
+with `e` (line 1712 is evaluated first; `version` is not converted). Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.Implementation.new_fail_name
+    {T0 T1 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String) («name» : T0) (version : T1)
+    (e : Error) (h_name_into : coreconvertIntoT0StringInst.into «name» = fail e) :
+    new coreconvertIntoT0StringInst coreconvertIntoT1StringInst «name» version = fail e :=
+  rmcp.model.Implementation.new_fail_name coreconvertIntoT0StringInst coreconvertIntoT1StringInst
+    «name» version e h_name_into
+
+/--
+info: 'Theorems.model.Implementation.new_fail_name' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.new_fail_name
+
+/-- **I30 failure companion (`version`)**: if `name` converts and the conversion of `version`
+fails with `e`, `new` fails with `e` (line 1714 after line 1712). Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.Implementation.new_fail_version {T0 T1 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String) («name» : T0) (version : T1)
+    (name_string : String) (e : Error)
+    (h_name_into : coreconvertIntoT0StringInst.into «name» = ok name_string)
+    (h_version_into : coreconvertIntoT1StringInst.into version = fail e) :
+    new coreconvertIntoT0StringInst coreconvertIntoT1StringInst «name» version = fail e :=
+  rmcp.model.Implementation.new_fail_version coreconvertIntoT0StringInst coreconvertIntoT1StringInst
+    «name» version name_string e h_name_into h_version_into
+
+/--
+info: 'Theorems.model.Implementation.new_fail_version' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.new_fail_version
+
+/-- **Spec theorem for `rmcp::model::Implementation::with_title`** (I32)
+
+`self` with `title := Some(title.into())`, every other field unchanged (upstream lines
+1733–1736). Premise: the caller's conversion returns `title_string` (caller code). Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.with_title
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Implementation) (title : T0) (title_string : String)
+    (h_title_into : coreconvertIntoT0StringInst.into title = ok title_string) :
+    with_title coreconvertIntoT0StringInst self title ⦃ (result : model.Implementation) =>
+      result = { self with title := some title_string } ⦄ :=
+  rmcp.model.Implementation.with_title_spec coreconvertIntoT0StringInst self title title_string
+    h_title_into
+
+/--
+info: 'Theorems.model.Implementation.with_title' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.with_title
+
+/-- **I32 failure companion**: if the caller's conversion fails with `e`, `with_title` fails with
+`e` (line 1734, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.with_title_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Implementation) (title : T0) (e : Error)
+    (h_title_into : coreconvertIntoT0StringInst.into title = fail e) :
+    with_title coreconvertIntoT0StringInst self title = fail e :=
+  rmcp.model.Implementation.with_title_fail coreconvertIntoT0StringInst self title e h_title_into
+
+/--
+info: 'Theorems.model.Implementation.with_title_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.with_title_fail
+
+/-- **Spec theorem for `rmcp::model::Implementation::with_description`** (I33)
+
+`self` with `description := Some(description.into())`, every other field unchanged (upstream
+lines 1739–1742). Premise: the caller's conversion returns `description_string` (caller code).
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.with_description {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Implementation) (description : T0) (description_string : String)
+    (h_description_into : coreconvertIntoT0StringInst.into description = ok description_string) :
+    with_description coreconvertIntoT0StringInst self description ⦃
+      (result : model.Implementation) =>
+      result = { self with description := some description_string } ⦄ :=
+  rmcp.model.Implementation.with_description_spec coreconvertIntoT0StringInst self description
+    description_string h_description_into
+
+/--
+info: 'Theorems.model.Implementation.with_description' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.with_description
+
+/-- **I33 failure companion**: if the caller's conversion fails with `e`, `with_description`
+fails with `e` (line 1740, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.with_description_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Implementation) (description : T0) (e : Error)
+    (h_description_into : coreconvertIntoT0StringInst.into description = fail e) :
+    with_description coreconvertIntoT0StringInst self description = fail e :=
+  rmcp.model.Implementation.with_description_fail coreconvertIntoT0StringInst self description e
+    h_description_into
+
+/--
+info: 'Theorems.model.Implementation.with_description_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.with_description_fail
+
+/-- **Spec theorem for `rmcp::model::Implementation::with_icons`** (I34)
+
+`self` with `icons := Some(icons)`, every other field unchanged (upstream lines 1745–1748); an
+empty vector gives `Some(vec![])`. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.with_icons
+    (self : model.Implementation) (icons : alloc.vec.Vec model.Icon) :
+    with_icons self icons ⦃ (result : model.Implementation) =>
+      result = { self with icons := some icons } ⦄ :=
+  rmcp.model.Implementation.with_icons_spec self icons
+
+/--
+info: 'Theorems.model.Implementation.with_icons' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.with_icons
+
+/-- **Spec theorem for `rmcp::model::Implementation::with_website_url`** (I35)
+
+`self` with `website_url := Some(website_url.into())`, every other field unchanged (upstream lines
+1751–1754; not checked to be a URL, recorded behaviour IR9). Premise: the caller's conversion
+returns `website_url_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.with_website_url {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Implementation) (website_url : T0) (website_url_string : String)
+    (h_website_url_into : coreconvertIntoT0StringInst.into website_url = ok website_url_string) :
+    with_website_url coreconvertIntoT0StringInst self website_url ⦃
+      (result : model.Implementation) =>
+      result = { self with website_url := some website_url_string } ⦄ :=
+  rmcp.model.Implementation.with_website_url_spec coreconvertIntoT0StringInst self website_url
+    website_url_string h_website_url_into
+
+/--
+info: 'Theorems.model.Implementation.with_website_url' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.with_website_url
+
+/-- **I35 failure companion**: if the caller's conversion fails with `e`, `with_website_url`
+fails with `e` (line 1752, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Implementation.with_website_url_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Implementation) (website_url : T0) (e : Error)
+    (h_website_url_into : coreconvertIntoT0StringInst.into website_url = fail e) :
+    with_website_url coreconvertIntoT0StringInst self website_url = fail e :=
+  rmcp.model.Implementation.with_website_url_fail coreconvertIntoT0StringInst self website_url e
+    h_website_url_into
+
+/--
+info: 'Theorems.model.Implementation.with_website_url_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Implementation.with_website_url_fail
+
+end rmcp.model.Implementation
 
 /-! ## Subscription filter API (Z01–Z13), in source order -/
 
@@ -2502,3 +3834,263 @@ info: 'Theorems.model.SubscriptionFilter.listen_accepted_is_subset_of' depends o
 #print axioms Theorems.model.SubscriptionFilter.listen_accepted_is_subset_of
 
 end rmcp.model.SubscriptionFilter
+
+/-! ## Compositions of the initialization and discovery API (I01–I35) -/
+
+namespace rmcp.model.ProtocolVersion
+
+/-- **`has_initialize` is downward closed** (I03): if `b` has the handshake and the
+UTF-8 bytes of `a` are lexicographically `≤` those of `b`, then `a` has it too (both are the
+byte comparison `< "2026-07-28"`, upstream lines 230–232). About the translated
+`has_initialize`; takes the successful call `has_initialize b = ok true` as a hypothesis (it covers
+only that case; `has_initialize_spec` shows when calls succeed). Premise: `VersionFits a` (`a` is
+read through `as_str`). Placement: top-level composition, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.has_initialize_of_le
+    (a b : model.ProtocolVersion) (h_fits : VersionFits a)
+    (h_le : versionBytes a ≤ versionBytes b) (h_b : has_initialize b = ok true) :
+    has_initialize a ⦃ (result : Bool) =>
+      result = true ⦄ :=
+  rmcp.model.ProtocolVersion.has_initialize_of_le a b h_fits h_le h_b
+
+/--
+info: 'Theorems.model.ProtocolVersion.has_initialize_of_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.has_initialize_of_le
+
+/-- **`has_initialize` on the five known versions** (I03; upstream test
+`has_initialize_splits_known_versions_at_no_initialize`, lines 5204–5213, and the doc test, lines
+225–228): over `KNOWN_VERSIONS` (`2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`,
+`2026-07-28`, lines 204–210) the results are `true, true, true, true, false`, so
+`NO_INITIALIZE` = `V_2026_07_28` is the first known version without the handshake and
+`V_2025_11_25` (`LATEST_WITH_INITIALIZE`, line 201) the newest with it. No premise. Placement:
+top-level composition, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions :
+    KNOWN_VERSIONS.val.mapM has_initialize = ok [true, true, true, true, false] :=
+  rmcp.model.ProtocolVersion.mapM_has_initialize_known_versions
+
+/--
+info: 'Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions
+
+/-- **`known_up_to` is monotone** (I04): if the UTF-8 bytes of `a` are lexicographically `≤` those
+of `b`, the versions known up to `a` are a prefix of those known up to `b` (both are prefixes of
+`KNOWN_VERSIONS` selected by `≤ max`, upstream lines 263–269; patched through hunk K1). About the
+translated `known_up_to`; takes the successful calls `known_up_to a = ok ra` and
+`known_up_to b = ok rb` as hypotheses (it covers only that case; `known_up_to_spec` shows when calls
+succeed). Placement: top-level composition, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.known_up_to_prefix_of_le (a b : model.ProtocolVersion)
+    (ra rb : Slice model.ProtocolVersion) (h_le : versionBytes a ≤ versionBytes b)
+    (h_a : known_up_to a = ok ra) (h_b : known_up_to b = ok rb) :
+    ra.val <+: rb.val :=
+  rmcp.model.ProtocolVersion.known_up_to_prefix_of_le a b ra rb h_le h_a h_b
+
+/--
+info: 'Theorems.model.ProtocolVersion.known_up_to_prefix_of_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.known_up_to_prefix_of_le
+
+/-- **`known_up_to` at a known version** (I04; upstream tests
+`known_up_to_includes_the_ceiling_itself` and
+`known_up_to_the_newest_version_yields_every_known_version`, lines 5215–5229, and the doc test,
+lines 253–261): for the `i`-th entry of `KNOWN_VERSIONS` (lines 204–210), `known_up_to` returns the
+first `i + 1` entries (the ceiling itself included). No premise (the entries are borrowed).
+Placement: top-level composition, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.ProtocolVersion.known_up_to_getElem_known_versions
+    (i : Nat) (h_i : i < KNOWN_VERSIONS.val.length) :
+    known_up_to KNOWN_VERSIONS.val[i] ⦃ (result : Slice model.ProtocolVersion) =>
+      result.val = KNOWN_VERSIONS.val.take (i + 1) ⦄ :=
+  rmcp.model.ProtocolVersion.known_up_to_getElem_known_versions i h_i
+
+/--
+info: 'Theorems.model.ProtocolVersion.known_up_to_getElem_known_versions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.known_up_to_getElem_known_versions
+
+end rmcp.model.ProtocolVersion
+
+namespace rmcp.model.InitializeResult
+
+/-- **`InitializeResult::default()` is `InitializeResult::new(ServerCapabilities::default())`**
+(I23, I07; patch-02 test `i17_initialize_result`): the two computations of the translated code
+are equal (upstream lines 1591–1601 and 1298–1306: both use `ProtocolVersion::default()`,
+`Implementation::from_build_env()`, `None`, `None`). No premise. Placement: top-level composition
+(both top-level; `ServerCapabilities::default` is the derived impl), `Specs`. -/
+theorem _root_.Theorems.model.InitializeResult.default_eq_new :
+    Insts.CoreDefaultDefault.default =
+      (do
+        let capabilities ← model.capabilities.ServerCapabilities.Insts.CoreDefaultDefault.default
+        new capabilities) :=
+  rmcp.model.InitializeResult.default_eq_new
+
+/--
+info: 'Theorems.model.InitializeResult.default_eq_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeResult.default_eq_new
+
+end rmcp.model.InitializeResult
+
+namespace rmcp.model.InitializeRequestParams
+
+/-- **`InitializeRequestParams::default()` is
+`InitializeRequestParams::new(ClientCapabilities::default(), Implementation::default())`** (I24,
+I05, I29): the two computations of the translated code are equal (upstream lines 1604–1613,
+1250–1257, 1702–1706: both give no meta, `ProtocolVersion::default()`, and
+`Implementation::default()` is `from_build_env()`). No premise. Placement: top-level composition
+(all three top-level; `ClientCapabilities::default` is the derived impl), `Specs`. -/
+theorem _root_.Theorems.model.InitializeRequestParams.default_eq_new :
+    Insts.CoreDefaultDefault.default =
+      (do
+        let capabilities ← model.capabilities.ClientCapabilities.Insts.CoreDefaultDefault.default
+        let client_info ← model.Implementation.Insts.CoreDefaultDefault.default
+        new capabilities client_info) :=
+  rmcp.model.InitializeRequestParams.default_eq_new
+
+/--
+info: 'Theorems.model.InitializeRequestParams.default_eq_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.InitializeRequestParams.default_eq_new
+
+end rmcp.model.InitializeRequestParams
+
+namespace rmcp.model.DiscoverResult
+
+/-- **`with_server_info`, then `server_info`, for a value that round-trips** (I18, I16; patch-02
+test `i17_discover_result_server_info`): if the server information `server_info` itself survives
+the opaque serde round trip (premise (RT) `h_rt` on this value only; no round trip is assumed for
+other values, `formal/docs/TRUSTED_BASE.md`, "Serde outcomes", decision YD1), reading it back
+after `with_server_info` gives `Some(server_info)` (upstream lines 1533–1536, 1528–1530,
+1523–1525, 1497–1506; patched through hunks D1, D2; recorded behaviour IR8). (RT) concerns opaque
+constants, so no Lean proof can discharge it; it is backed only by the Rust tests
+`i17_external_models` and `i17_discover_result_server_info`. Premise (KF): the meta of `self`, if
+present, satisfies `KeysFit` (met by every Rust map). Placement: top-level composition
+(`with_server_info` is top-level), `Specs` (patch-17). -/
+theorem _root_.Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode
+    (self : model.DiscoverResult)
+    (server_info : model.Implementation) (h_keys : ∀ m, self.meta = some m → KeysFit m)
+    (h_rt : ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation server_info) =
+      some server_info) :
+    (do
+      let r ← with_server_info self server_info
+      DiscoverResult.server_info r) ⦃ (result : Option model.Implementation) =>
+      result = some server_info ⦄ :=
+  rmcp.model.DiscoverResult.server_info_with_server_info_of_decode_encode self server_info h_keys
+    h_rt
+
+/--
+info: 'Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode
+
+end rmcp.model.DiscoverResult
+
+namespace rmcp.model.ServerPeerInfo
+
+/-- **Discovery round trip: `DiscoverResult::from_server_info`, then
+`ServerPeerInfo::from_discover_result`** (I19, I22; patch-02 test
+`i17_discover_result_server_info`): the peer information a client builds from the discovery
+result of a server configuration has the protocol version the client passes (the configuration's
+own version is dropped, IR6), the configuration's capabilities and instructions, the server
+information
+`ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation server_config.server_info)`
+(opaque round trip, unopened; that it is `Some(server_info)` is tested in Rust, not stated, IR8),
+and as meta the configuration's meta with the server-information key
+set to the encoding (the one-entry map if the configuration had none; `Inserted`) (upstream lines
+1539–1561, 1576–1588). `Inserted` determines the entries for a sorted map (every Rust
+`BTreeMap`); the entry order of an unsorted map, which exists only in Lean, is not stated. Premise
+(KF): the configuration's meta, if present, satisfies `KeysFit` (every key at most `usize::MAX`
+UTF-8 bytes, met by every Rust map). Placement: top-level composition, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.ServerPeerInfo.from_discover_result_from_server_info
+    (supported_versions : alloc.vec.Vec model.ProtocolVersion)
+    (server_config : model.InitializeResult) (protocol_version : model.ProtocolVersion)
+    (h_keys : ∀ m, server_config.meta = some m → KeysFit m) :
+    (do
+      let d ← model.DiscoverResult.from_server_info supported_versions server_config
+      from_discover_result protocol_version d) ⦃ (peer_info : model.ServerPeerInfo) =>
+      peer_info.protocol_version = protocol_version ∧
+      peer_info.capabilities = server_config.capabilities ∧
+      peer_info.server_info =
+        ExtModel.decodeImplementationOwned
+          (ExtModel.encodeImplementation server_config.server_info) ∧
+      peer_info.instructions = server_config.instructions ∧
+      ∃ m : model.meta.MetaObject, peer_info.meta = some m ∧
+        match server_config.meta with
+        | none =>
+          m.entries =
+            [("io.modelcontextprotocol/serverInfo",
+              ExtModel.encodeImplementation server_config.server_info)]
+        | some old =>
+          Inserted old "io.modelcontextprotocol/serverInfo"
+            (ExtModel.encodeImplementation server_config.server_info) m ⦄ :=
+  rmcp.model.ServerPeerInfo.from_discover_result_from_server_info supported_versions server_config
+    protocol_version h_keys
+
+/--
+info: 'Theorems.model.ServerPeerInfo.from_discover_result_from_server_info' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.from_discover_result_from_server_info
+
+/-- **Discovery round trip for a server information that round-trips** (I19, I22; patch-02 test
+`i17_discover_result_server_info`): as `from_discover_result_from_server_info`, and if
+`server_config.server_info` itself survives the opaque serde round trip (premise (RT) `h_rt` on this
+value only; no round trip is assumed for other values, `formal/docs/TRUSTED_BASE.md`, "Serde
+outcomes", decision YD1), the peer information's server information is
+`Some(server_config.server_info)` (recorded behaviour IR8; (RT) concerns opaque constants, so no
+Lean proof can discharge it; it is backed only by the Rust tests `i17_external_models` and
+`i17_discover_result_server_info`): the protocol version the client passes (IR6, IR7), the
+configuration's capabilities and instructions, and as meta the configuration's meta with the
+server-information key set to the encoding (upstream lines 1539–1561, 1576–1588). `Inserted`
+determines the entries for a sorted map (every Rust `BTreeMap`); the entry order of an unsorted map,
+which exists only in Lean, is not stated. Premise (KF): the configuration's meta, if present,
+satisfies `KeysFit` (met by every Rust map). Placement: top-level composition, `Specs`
+(patch-17). -/
+theorem _root_.Theorems.model.ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode
+    (supported_versions : alloc.vec.Vec model.ProtocolVersion)
+    (server_config : model.InitializeResult) (protocol_version : model.ProtocolVersion)
+    (h_keys : ∀ m, server_config.meta = some m → KeysFit m)
+    (h_rt : ExtModel.decodeImplementationOwned
+      (ExtModel.encodeImplementation server_config.server_info) = some server_config.server_info) :
+    (do
+      let d ← model.DiscoverResult.from_server_info supported_versions server_config
+      from_discover_result protocol_version d) ⦃ (peer_info : model.ServerPeerInfo) =>
+      peer_info.protocol_version = protocol_version ∧
+      peer_info.capabilities = server_config.capabilities ∧
+      peer_info.server_info = some server_config.server_info ∧
+      peer_info.instructions = server_config.instructions ∧
+      ∃ m : model.meta.MetaObject, peer_info.meta = some m ∧
+        match server_config.meta with
+        | none =>
+          m.entries =
+            [("io.modelcontextprotocol/serverInfo",
+              ExtModel.encodeImplementation server_config.server_info)]
+        | some old =>
+          Inserted old "io.modelcontextprotocol/serverInfo"
+            (ExtModel.encodeImplementation server_config.server_info) m ⦄ :=
+  rmcp.model.ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode
+    supported_versions server_config protocol_version h_keys h_rt
+
+/--
+info: 'Theorems.model.ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode
+
+end rmcp.model.ServerPeerInfo

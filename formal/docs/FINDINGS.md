@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Forty bugs (H7–H20, H22–H47), all in upstream `7caec76`, none **reported upstream yet**
+Forty-three bugs (H7–H20, H22–H50), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -27,17 +27,21 @@ signed off and proved on 2026-11-30 (`specs/Specs/Model/Tool.lean`). H27–H31 (
 found in the `model/resource.rs` cycle (decision US2, 2026-11-30); their statements were signed off
 and proved on 2026-11-30 (`specs/Specs/Model/Resource.lean`). H32–H37 (low severity) were found in
 the `model/content.rs` cycle (decision BS2, 2026-11-30); their statements were signed off and proved
-on 2026-11-30 (`specs/Specs/Model/Content.lean`, `proofs/Proofs/Internal/Model/Content.lean`).
-H38 and H39 (low severity) were found in the `model/prompt.rs` cycle (decision PS2, 2026-11-30);
-their statements were signed off and proved on 2026-11-30 (`specs/Specs/Model/Prompt.lean`).
-H40–H42 (low severity) were found in the `model/mrtr.rs` cycle (decision VS2, 2026-12-01); their
-statements were signed off and proved on 2026-12-01 (`specs/Specs/Model/Mrtr.lean`,
+on 2026-11-30 (`specs/Specs/Model/Content.lean`, `proofs/Proofs/Internal/Model/Content.lean`). H38
+and H39 (low severity) were found in the `model/prompt.rs` cycle (decision PS2, 2026-11-30); their
+statements were signed off and proved on 2026-11-30 (`specs/Specs/Model/Prompt.lean`). H40–H42 (low
+severity) were found in the `model/mrtr.rs` cycle (decision VS2, 2026-12-01); their statements were
+signed off and proved on 2026-12-01 (`specs/Specs/Model/Mrtr.lean`,
 `proofs/Proofs/Internal/Model/Mrtr.lean`). H43–H45 (low severity) were found in the
 `model/capabilities.rs` cycle (decision JS2, 2026-12-01); their statements were signed off and
 proved on 2026-12-01 (`specs/Specs/Model/Capabilities.lean`,
 `proofs/Proofs/Internal/Model/Capabilities.lean`). H46 and H47 (low severity) were found in the
 cycle of the completion API of `model.rs` (decision FS2, 2026-12-01); their statements were signed
-off and proved on 2026-12-01 (`specs/Specs/Model.lean`).
+off and proved on 2026-12-01 (`specs/Specs/Model.lean`). H48–H50 (low severity) were found in the
+cycle of the initialization and discovery API of `model.rs` (decision IS2, 2026-12-02); the
+statements of H48 and H49 were signed off and proved on 2026-12-02 (`specs/Specs/Model.lean`,
+`proofs/Proofs/Internal/Model.lean`); H50 concerns `negotiate_protocol_version` of
+`service/server.rs`, which is not a target, and was found while specifying (no statement).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -283,6 +287,47 @@ off and proved on 2026-12-01 (`specs/Specs/Model.lean`).
   the values. The fields are `pub`, so a value built by `Default` and mutation, or by `Deserialize`,
   may hold more than 100 values or inconsistent pagination, and only the first is caught by
   `validate` (`CompletionInfo.validate`; FD test `f15_completion_info_validate`).
+- **H48: the defaults report the SDK's own name and version.** `Implementation::from_build_env`
+  (`model.rs` lines 1721–1730) is `env!("CARGO_CRATE_NAME")`/`env!("CARGO_PKG_VERSION")`, expanded
+  when rmcp itself is compiled, so it is always `"rmcp"`/`"3.10.0"` (at `7caec76`), never the
+  application's name. Through it `Implementation::default()` (lines 1703–1705),
+  `InitializeResult::new` (lines 1298–1306, the documented `ServerConfig::new`),
+  `InitializeResult::default()` (lines 1592–1600) and `InitializeRequestParams::default()` (lines
+  1605–1612) identify the application to its peer as `rmcp 3.10.0` unless `with_server_info` (or the
+  field) replaces it; `InitializeRequestParams::new` takes the client info as an argument (IR3;
+  `Implementation.from_build_env`, `Implementation.Insts.CoreDefaultDefault.default`,
+  `InitializeResult.new`, `InitializeResult.Insts.CoreDefaultDefault.default`,
+  `InitializeRequestParams.Insts.CoreDefaultDefault.default`; ID test
+  `i17_implementation_builders`).
+- **H49: the default protocol version has no initialize handshake, yet the initialize types'
+  defaults carry it.** `ProtocolVersion::default()` is `LATEST` = `V_2026_07_28` = `NO_INITIALIZE`
+  (lines 156–160, 176, 183), for which `has_initialize` is `false`; so
+  `InitializeRequestParams::new`/`default()` and `InitializeResult::new`/`default()` carry a version
+  that, by the doc of `LATEST_WITH_INITIALIZE` (lines 185–201), a server replying to the handshake
+  "can never name". The SDK's negotiation compensates in some cases (`negotiate_protocol_version`,
+  `service/server.rs` lines 478–509): a requested version that is supported and has the handshake is
+  answered as is (line 483); otherwise the `preferred_fallback` is used if it has the handshake, and
+  else the newest supported version that has one (lines 486–490); when there is none it returns
+  `UNSUPPORTED_PROTOCOL_VERSION` (lines 491–500). The `preferred_fallback` is the version of the
+  handler's `InitializeResult` (`handler/server.rs` lines 431–436; `service/server.rs` line 699;
+  `transport/streamable_http_server/tower.rs` line 497) (IR4;
+  `ProtocolVersion.Insts.CoreDefaultDefault.default`, `InitializeRequestParams.new`,
+  `InitializeResult.new` and the two `Default` statements; ID test `i17_protocol_version`).
+- **H50: `negotiate_protocol_version` does not check the fallback against the supported list.**
+  `negotiate_protocol_version` (`service/server.rs` lines 478–509; not a verified target) returns
+  `preferred_fallback` whenever it has the handshake (lines 486–488), without checking it against
+  `server_supported`. In `ServerHandler::negotiate_initialize` (`handler/server.rs` lines 431–436)
+  `preferred_fallback` is `get_info().protocol_version` and the list is
+  `supported_protocol_versions()`, whose doc (lines 439–445) says that the list bounds what the
+  negotiation of `initialize` may agree to; the doc of `negotiate_protocol_version` (lines 460–462)
+  says that a server that narrows the list is never made to answer `initialize` with a version it
+  cannot serve. Example: `protocol_version = V_2025_11_25` in `get_info()`,
+  `supported_protocol_versions()` = `known_up_to(&V_2025_06_18)` (the first three known versions),
+  and the client requests `"2025-11-25"`: line 483 fails (not in the list), line 486 succeeds, and
+  the server answers `2025-11-25`, a version it does not support. The same holds on the paths at
+  `service/server.rs` line 699 and `transport/streamable_http_server/tower.rs` line 497, which pass
+  the handler response's version as `preferred_fallback` (IR10; found while specifying I01–I35; no
+  Lean statement covers it).
 
 ## Recorded behaviours, not bugs
 
@@ -420,3 +465,42 @@ Z06–Z10). The `subscriptions/listen` pipeline the SDK relies on holds: the acc
 by `handler/server.rs` lines 189–191 passes the client's `is_subset_of` check (`service/client.rs`
 line 1349) and is a subset of the advertised filter
 (`SubscriptionFilter.listen_accepted_is_subset_of`).
+
+In the initialization and discovery API of `model.rs` (decision IS2; the spec owner classified IR3,
+IR4 and IR10 as bugs H48–H50 and the others as recorded behaviours):
+`ProtocolVersion::has_initialize` (lines 230–232) is `as_str() < NO_INITIALIZE.as_str()`, the
+lexicographic order of the UTF-8 bytes, for every string, not a date comparison; the doc (lines
+221–223) says unknown versions "are compared lexically, which orders correctly because every
+revision is dated YYYY-MM-DD", and outside that form the result is the byte order: `""`,
+`"10000-01-01"` and `"1.0"` have the handshake, `"2026-07-28-draft"`, `"draft"`, `"DRAFT-2026"` and
+`"2026-7-1"` do not (IR1; `ProtocolVersion.has_initialize`; ID test `i17_protocol_version`);
+`known_up_to` (lines 263–269) uses the same byte order, so `"10000-01-01"` gives `[]`, `"9"`,
+`"draft"` and `"2026-07-28-draft"` give all five known versions and `"2024-11-05a"` the first; `max`
+need not be a known version, as documented (lines 238–239) (IR2; `ProtocolVersion.known_up_to`; ID
+test `i17_known_up_to`); `DiscoverResult::server_info` (lines 1523–1525, through
+`server_info_from_meta`, lines 1497–1500) returns `None` when `_meta` is absent, when the key
+`"io.modelcontextprotocol/serverInfo"` is absent and when the stored value does not decode
+(`from_value(..).ok()`), so the caller cannot tell them apart; unknown fields inside the value are
+ignored by the derived decoder (IR5; `DiscoverResult.server_info`,
+`ServerPeerInfo.from_discover_result`; ID test `i17_discover_result_server_info`);
+`DiscoverResult::from_server_info` (lines 1539–1561) destructures the config with `..`, so its
+`protocol_version` is dropped (the result carries `supported_versions` instead), and stores the
+server info into the config's own `_meta`, replacing any value the config had under the key (IR6;
+`DiscoverResult.from_server_info`); `ServerPeerInfo::from_discover_result` (lines 1578–1587) takes
+`protocol_version` as given, without checking it against `result.supported_versions`, drops
+`supported_versions`, `ttl_ms`, `cache_scope` and `result_type`, and keeps the whole `_meta`, so the
+server info is present twice (decoded in `server_info`, encoded in `meta`); its one SDK caller
+selects the version first (`service/client.rs` lines 1072–1083, `select_protocol_version`, lines
+281–292) (IR7; `ServerPeerInfo.from_discover_result`); unlike `From<InitializeResult>`
+(`Some(result.server_info)` directly), the discovery path stores `serde_json::to_value(info)` and
+reads back `serde_json::from_value(..).ok()`: the statements give
+`decodeImplementationOwned (encodeImplementation info)` unopened, and `Some(info)` only under the
+premise that this round trip holds for the specific `info`, which is tested in Rust and not assumed
+in Lean (IR8; `DiscoverResult.server_info_set_server_info`,
+`ServerPeerInfo.from_discover_result_from_server_info` and the two `_of_decode_encode` variants; ID
+tests `i17_external_models`, `i17_discover_result_server_info`); and the setters validate and
+normalise nothing: `with_instructions("")` gives `Some("")`, `with_sizes(vec![])` gives
+`Some(vec![])`, `Icon::new` does not check that `src` is a URI or data URI, `with_sizes` that each
+size is `WxH` or `"any"` (the field doc, line 1646, says "should"), `with_mime_type` a MIME type,
+`with_website_url` a URL; `Implementation::new` accepts any `name` and `version`, the empty string
+included (lines 1710–1719); no setter clears a field (IR9; I08, I13, I25–I28, I30, I32–I35).

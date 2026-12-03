@@ -74,6 +74,24 @@ theorem lt_str_eq (a b : Str) :
   · have h' : bytesCmp a.val b.val ≠ .lt := fun h' => h ((bytesCmp_eq_lt_iff _ _).1 h')
     simp [h, h']
 
+/-- `a <= b` on `&str` at the generated instance (the default `le` of `PartialOrd`) is the negation
+of the byte order `bytesLt` in the other direction. -/
+theorem le_str_eq (a b : Str) :
+    core.cmp.impls.PartialOrdShared.le rmcp.Str.Insts.CoreCmpPartialOrdStr a b =
+      ok (!bytesLt b.val a.val) := by
+  simp only [core.cmp.impls.PartialOrdShared.le, core.cmp.PartialOrd.le.default,
+    core.cmp.PartialOrd.le_body, Str.Insts.CoreCmpPartialOrdStr.partial_cmp, bind_tc_ok,
+    ok.injEq, Option.some.injEq]
+  rcases h : bytesCmp a.val b.val with _ | _ | _
+  · rw [bytesCmp_eq_lt_iff] at h
+    have h' : bytesLt b.val a.val = false := Bool.eq_false_iff.2 fun h' =>
+      absurd (bytesLt_trans h h') (by rw [bytesLt_self]; decide)
+    simp only [true_or, h', Bool.not_false, decide_true]
+  · rw [bytesCmp_eq_eq_iff] at h
+    simp only [h, bytesLt_self, or_true, Bool.not_false, decide_true]
+  · rw [bytesCmp_eq_gt_iff] at h
+    simp only [h, reduceCtorEq, or_self, Bool.not_true, decide_false]
+
 /-- `Option::and_then` of `None` is `None`. -/
 theorem core.option.Option.and_then_none {T U F : Type}
     (inst : core.ops.function.FnOnce F T (Option U)) (f : F) :

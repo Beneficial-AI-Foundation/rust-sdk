@@ -657,7 +657,7 @@ For Rust-side changes:
 
 ```bash
 cargo test -p rmcp --no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib   # macros: upstream tests need it
-cargo clippy -p rmcp --no-default-features --features request-state --lib -- -D warnings   # clippy stays on request-state: with the widened features, upstream helpers are unused (dead_code)
+cargo +nightly-2026-11-25 clippy -p rmcp --no-default-features --features request-state --lib -- -D warnings   # the pinned nightly of the translation (rust-toolchain.toml, also in the work copy, selects 1.96, whose clippy reports nonminimal_bool in the z16 tests with --tests); clippy stays on request-state: with the widened features, upstream helpers are unused (dead_code)
 cargo +nightly fmt --check
 just fix                   # fmt and clippy fixes, see CONTRIBUTE.MD
 ```
