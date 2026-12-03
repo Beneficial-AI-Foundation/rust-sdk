@@ -9,26 +9,28 @@
 > `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30), the prompt model of
 > `prompt.rs` (P01–P14), the MRTR model of `mrtr.rs` (V01–V14), the capability builders of
 > `capabilities.rs` (J01–J47), the completion API of `model.rs` (F01–F21), the subscription filter
-> API of `model.rs` (Z01–Z13) and the initialization and discovery API of `model.rs` (I01–I35), that
-> the translated call does not panic and returns what the statement says. Phase 2, 13 of the
-> `skill.rs` functions, N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model
-> targets, 17 tool-model targets, 19 resource-model targets, 29 content-model targets, 12
-> prompt-model targets, the 14 MRTR-model targets, 45 capability-builder targets, 17 completion
-> targets, 10 subscription targets and 29 initialization targets are upstream `7caec76` unmodified;
-> the others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15,
-> 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32,
-> X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for
-> B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12, 16 for Z03, Z04, Z09 and the
-> patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a and the patch-only I04a, I04b). 506
+> API of `model.rs` (Z01–Z13), the initialization and discovery API of `model.rs` (I01–I35) and the
+> sampling API of `model.rs` (O01–O45), that the translated call does not panic and returns what the
+> statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders,
+> Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19 resource-model targets, 29
+> content-model targets, 12 prompt-model targets, the 14 MRTR-model targets, 45 capability-builder
+> targets, 17 completion targets, 10 subscription targets, 29 initialization targets and 39 sampling
+> targets are upstream `7caec76` unmodified; the others are about a copy with translation patches
+> (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06
+> for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24
+> `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15 for
+> F07–F09, F12, 16 for Z03, Z04, Z09 and the patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a
+> and the patch-only I04a, I04b, 18 for O05, O34, O42–O45, O34a and the patch-only O34b–O34f). 572
 > guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86
 > for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool
-> model, 36 for the resource model, 37 for the content model, 27 for the prompt model, 21 for the
+> model, 36 for the resource model, 32 for the content model, 27 for the prompt model, 21 for the
 > MRTR model, 45 for the capability builders, 43 for the completion API, 26 for the subscription
-> filter API, 52 for the initialization and discovery API; public functions that no other verified
-> function calls), 121 about the intermediate public functions that a top-level one calls (with
-> their corollaries and compositions) and the skills and elicitation models, 248 about private,
-> crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 992 restated theorems (the lemmas about the external models in
+> filter API, 52 for the initialization and discovery API, 71 for the sampling API; public functions
+> that no other verified function calls), 139 about the intermediate public functions that a
+> top-level one calls (with their corollaries and compositions) and the skills and elicitation
+> models, 264 about private, crate-internal or patch-only functions and 117 are laws of the trusted
+> models (these three in `../proofs/Proofs/Internal/`): 1092 restated theorems (the lemmas about the
+> external models in
 > `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
 > is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
 > R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
@@ -55,19 +57,23 @@
 > acknowledgement types, the derived impls, and Z09 for caller iterators outside the Rust-level
 > condition of decisions ZD5–ZD5c); the initialization and discovery API I01–I35, signed off and
 > proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of `InitializeRequestParams`,
-> `Display for ProtocolVersion`, the derived, serde and `schemars` impls). Main trust items:
-> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–17, the hand-written models
+> `Display for ProtocolVersion`, the derived, serde and `schemars` impls); the sampling API
+> O01–O45, signed off and proved on 2026-12-03 (not covered: the `RequestParamsMeta` impl of
+> `CreateMessageRequestParams`, the derived, serde and `schemars` impls, the `STOP_REASON_*`
+> constants and the float values of the `f32` setters). Main trust items: Charon/Aeneas/Lean, the
+> translated configuration, patches 01 and 03–18, the hand-written models
 > (including the one clock reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC
 > and General_Category functions); no native-code assumption remains (35 were locked until the
 > Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
-> Forty-three bugs found (H7–H20, H22–H50; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
+> Forty-six bugs found (H7–H20, H22–H53; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
 > H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the
 > tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38,
 > H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability
 > builders, two (H46, H47) in the completion API, three (H48–H50) found with the initialization and
-> discovery API (H50 in `negotiate_protocol_version` of `service/server.rs`, not a target); none in
-> the request-state codec, `skill.rs`, `meta.rs` or the subscription filter API. H21 is a recorded
-> behaviour, not a bug (decision XS7).
+> discovery API (H50 in `negotiate_protocol_version` of `service/server.rs`, not a target), three
+> (H51–H53) found with the sampling API (H53 in the SDK callers of the two `validate` functions, not
+> targets); none in the request-state codec, `skill.rs`, `meta.rs` or the subscription filter API.
+> H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -136,16 +142,18 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Completion API | F01–F21 (48 statements) | `CompletionContext::{new, with_arguments, get_argument, has_arguments}`, `CompleteRequestParams::{new, with_context}`, `CompletionInfo::{new, with_all_values, with_pagination, has_more_results, total_available, validate}`, `Default for CompleteResult`, `CompleteResult::new`, `Reference::{for_prompt, for_resource, reference_type}`, `ResourceTemplateReference::new`, `PromptReference::{new, with_title}` and `ArgumentInfo::new` of `model.rs` (section "COMPLETION AND AUTOCOMPLETE"), with the boundaries at 100 and 101 values, `validate`, `has_more_results` and `total_available` after the constructors, `for_prompt` = `Prompt` of `PromptReference::new` and `for_resource` = `Resource` of `ResourceTemplateReference::new` | F07–F09, F12 `patch-15`; others `ORIGINAL` |
 | Subscription filter API | Z01–Z13, Z03a (27 statements) | `SubscriptionFilter::{new, builder, intersection, is_subset_of, supported_by}`, `SubscriptionFilterBuilder::{tools_list_changed, prompts_list_changed, resources_list_changed, resource_subscriptions, resource_subscription, build}` and `SubscriptionsListenRequestParams::{new, with_meta}` of `model.rs` (section "SUBSCRIPTIONS"), with the private patch-only helper `SubscriptionFilter::accepted_uris` (Z03a), `builder().build()` = `new()`, `is_subset_of` reflexive and transitive, `intersection` a subset of both arguments, `supported_by` a subset and idempotent, and the `subscriptions/listen` pipeline of `handler/server.rs` | Z03, Z03a, Z04, Z09 `patch-16`; others `ORIGINAL` |
 | Initialization and discovery API | I01–I35, I04a, I04b, I16a, I17a (67 statements) | `Default for ProtocolVersion`, `ProtocolVersion::{as_str, has_initialize, known_up_to}`, `InitializeRequestParams::{new, with_protocol_version}`, `InitializeResult::{new, with_instructions, with_server_info, with_protocol_version}`, `ServerPeerInfo::{new, with_server_info, with_instructions, from_discover_result}`, `From<InitializeResult> for ServerPeerInfo`, `DiscoverResult::{new, server_info, set_server_info, with_server_info, from_server_info, with_ttl_ms, with_cache_scope}`, `Default for InitializeResult` and `for InitializeRequestParams`, `Icon::{new, with_mime_type, with_sizes, with_theme}`, `Default for Implementation` and `Implementation::{new, from_build_env, with_title, with_description, with_icons, with_website_url}` of `model.rs`, with the patch-only helpers `ProtocolVersion::{count_known_up_to, known_at_most}` (I04a, I04b) and the private `server_info_from_meta` (I16a) and `set_server_info_on_meta` (I17a), `has_initialize` and `known_up_to` monotone, `has_initialize` on the five known versions, `known_up_to` at a known version, `default()` = `new(..)` for `InitializeResult` and `InitializeRequestParams`, and the server-info round trips of the discovery path | I04, I16–I19, I22, I16a, I17a `patch-17` (I04a, I04b patch-only); others `ORIGINAL` |
+| Sampling API | O01–O45, O34a–O34f (100 statements) | `ToolChoice::{auto, required, none}`, `Default for SamplingContent<T>`, `SamplingContent::iter`, `SamplingMessageContentBlock::{as_text, as_tool_use, as_tool_result}`, `From<T>` and `From<Vec<T>>` for `SamplingContent<T>`, `SamplingMessageContentBlock::{text, tool_use, tool_result}`, `SamplingMessage::{new, new_multiple, user_text, assistant_text, user_tool_result, assistant_tool_use}`, `From<TextContent>`, `From<String>`, `From<&str>` and `TryFrom<ContentBlock>` for `SamplingMessageContentBlock`, `TryFrom<ContentBlock> for SamplingContent<SamplingMessageContentBlock>`, `CreateMessageRequestParams::{new, with_model_preferences, with_system_prompt, with_include_context, with_temperature, with_stop_sequences, with_metadata, with_tools, with_tool_choice, validate}`, `ModelPreferences::{new, with_hints, with_cost_priority, with_speed_priority, with_intelligence_priority}`, `Default for ModelPreferences`, `ModelHint::new` and `CreateMessageResult::{new, with_stop_reason, with_model, validate}` of `model.rs`, with the private `validate_tool_use_result_balance` (O34a) and the patch-only helpers `validate_messages`, `validate_message`, `collect_pending`, `push_tool_use_ids`, `take_tool_result_ids` (O34b–O34f), `validate` without tool items, 12 concrete vectors of `validate`, `validate` after the builders, `CreateMessageResult::validate` after `new` and `ModelPreferences::default()` = `new()` | O05, O34, O34a, O42–O45 `patch-18` (O34b–O34f patch-only); others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
-Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B17 of `content.rs`, V11 of `mrtr.rs`, J10,
-J32 of `capabilities.rs`, F07, F14 of the completion API of `model.rs` and I01, I02, I16, I17, I31
-of the initialization and discovery API of `model.rs`, called by a top-level one), private,
-crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04, the N group,
-Z03a, I04a, I04b, I16a and I17a) and the laws of the external models are in
+Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B14, B15, B17 of `content.rs`, V11 of
+`mrtr.rs`, J10, J32 of `capabilities.rs`, F07, F14 of the completion API of `model.rs`, I01, I02,
+I16, I17, I31 of the initialization and discovery API of `model.rs` and O05, O11–O14, O23, O35 of
+the sampling API of `model.rs`, called by a top-level one), private, crate-internal and patch-only
+functions (including M06, M07, T01–T08, A01–A10, G01–G04, the N group, Z03a, I04a, I04b, I16a, I17a
+and O34a–O34f) and the laws of the external models are in
 `proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
 unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
@@ -651,12 +659,13 @@ few.
 | U17+U18 | `blob(b, u)`, then `with_mime_type(m)` | `BlobResourceContents` with MIME type `Some(m)` and `_meta` `None`. | caller code | [`…ResourceContents.with_mime_type_blob`](Specs/Model/Resource.lean) |
 
 **Content model, top-level public API** — [`Specs/Model/Content.lean`](Specs/Model/Content.lean)
-(`crates/rmcp/src/model/content.rs`; of the 30 targets B01–B30, the 25 top-level ones, their 10
-failing cases (B14, B18, B19, B21 two each; B15, B16 one each) and the 2 compositions of top-level
-functions: 37 theorems; B01 `TextContent::new`, B04 `ImageContent::new`, B07 `AudioContent::new`,
-B10 `EmbeddedResource::new` and B17 `ContentBlock::text`, called by B17, B18, B19, B20/B21 and B29,
-with their 6 failing cases and `as_text_text` are under "Internal guarantees"). B21 is about the
-copy with translation patch 12
+(`crates/rmcp/src/model/content.rs`; of the 30 targets B01–B30, the 23 top-level ones, their 7
+failing cases (B18, B19, B21 two each; B16 one) and the 2 compositions of top-level functions: 32
+theorems; B01 `TextContent::new`, B04 `ImageContent::new`, B07 `AudioContent::new`, B10
+`EmbeddedResource::new` and B17 `ContentBlock::text`, called by B17, B18, B19, B20/B21 and B29, and,
+since the sampling API (decision OD8, 2026-12-03), B14 `ToolUseContent::new` and B15
+`ToolResultContent::new`, called by O12 and O13 of `model.rs`, with their 9 failing cases and
+`as_text_text` are under "Internal guarantees"). B21 is about the copy with translation patch 12
 ([`../trusted/patches/12-content.patch`](../trusted/patches/12-content.patch), hunk C1:
 `"text/plain".to_owned()` in place of `.to_string()`; decision BD1), the other 29 targets about the
 **unmodified** source; B30, the impl for `()`, is reached through the `IMPL_MULTI` start point
@@ -684,11 +693,6 @@ accepted) concerns every constructor row, and is marked only in a few.
 | B11 | `EmbeddedResource::get_text` | The text of a text resource; `""` for a blob resource, the same as an empty text; there is no blob getter (H32). | none | [`…EmbeddedResource.get_text`](Specs/Model/Content.lean) |
 | B12 | `EmbeddedResource::with_meta` | As B02 (H34). | none | [`…EmbeddedResource.with_meta`](Specs/Model/Content.lean) |
 | B13 | `EmbeddedResource::with_annotations` | As B03 (H34). | none | [`…EmbeddedResource.with_annotations`](Specs/Model/Content.lean) |
-| B14 | `ToolUseContent::new` | Exactly the struct with the two `into` results as id and name, the input unchanged, `_meta` `None` (H36); nothing is checked (H35). | caller code | [`…ToolUseContent.new`](Specs/Model/Content.lean) |
-| B14 | `ToolUseContent::new` (failing cases) | The first failing `into` conversion, in the order id, name, is the result. | caller code (the earlier conversion succeeds) | [`…ToolUseContent.new_fail_id`](Specs/Model/Content.lean) |
-| B14 |  | (the second conversion) |  | [`…ToolUseContent.new_fail_name`](Specs/Model/Content.lean) |
-| B15 | `ToolResultContent::new` | Exactly the struct with the `into` result as tool-use id, the blocks unchanged, `_meta`, `structured_content` and `is_error` `None`, not `Some(false)` (H36). | caller code | [`…ToolResultContent.new`](Specs/Model/Content.lean) |
-| B15 | `ToolResultContent::new` (failing case) | A failing `into` conversion is the result. | caller code | [`…ToolResultContent.new_fail`](Specs/Model/Content.lean) |
 | B16 | `ToolResultContent::error` | As B15, but `is_error` `Some(true)`; an empty block list is accepted (H36). | caller code | [`…ToolResultContent.error`](Specs/Model/Content.lean) |
 | B16 | `ToolResultContent::error` (failing case) | A failing `into` conversion is the result. | caller code | [`…ToolResultContent.error_fail`](Specs/Model/Content.lean) |
 | B18 | `ContentBlock::image` | `Image` of the B04 struct: the two `into` results as data and MIME type, not checked to be Base64 or an image type (H35). | caller code | [`…ContentBlock.image`](Specs/Model/Content.lean) |
@@ -1101,6 +1105,111 @@ recorded behaviours, not bugs (decision IS2; [`../docs/FINDINGS.md`](../docs/FIN
 | I22 ∘ I19 | `from_server_info`, then `from_discover_result` | The given version, the config's capabilities and instructions, server info `decodeImplementationOwned (encodeImplementation config.server_info)`, unopened (IR8). | (KF) | [`…ServerPeerInfo.from_discover_result_from_server_info`](Specs/Model.lean) |
 | I22 ∘ I19 | the same, for a server info that round-trips | As above with server info `Some(config.server_info)` (IR8). | (KF), (RT) | [`…ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode`](Specs/Model.lean) |
 
+**Sampling API, top-level public API** — [`Specs/Model.lean`](Specs/Model.lean), section
+"Sampling API (O01–O45)" (`crates/rmcp/src/model.rs`, upstream lines 2894–3489 and 4499–4533; the
+38 top-level targets O01–O04, O06–O10, O15–O22, O24–O34, O36–O45 with 14 failure companions, the
+`Ok`-iff corollary and the general corollary of O34, its 12 concrete vectors and 5 compositions: 71
+theorems; O05 `SamplingContent::iter`, O11 `text`, O12 `tool_use`, O13 `tool_result`, O14
+`SamplingMessage::new`, O23 `TryFrom<ContentBlock> for SamplingMessageContentBlock` and O35
+`ModelPreferences::new`, which other targets call, the private O34a
+`validate_tool_use_result_balance` and the patch-only helpers O34b–O34f, with their companions and
+the composition `ModelPreferences.default_eq_new`, are under "Internal guarantees"). O05, O34 and
+O42–O45 are about the copy with translation patch 18
+([`../trusted/patches/18-sampling.patch`](../trusted/patches/18-sampling.patch): hunk E1 builds the
+one-item vector of `iter` with `Vec::new()` and `push`; V1 and V2 move the loops of `validate` and
+of its private balance check into patch-only helpers and the two `format!` texts, unchanged, into
+`prim::unmatched_tool_result_message` and `prim::unbalanced_tool_use_message` of the module `prim`
+of patch 15; R1 renames the field `model` of `CreateMessageResult` to `model_id` for Lean only, R2
+the parameters `model`, R3 writes `!(a == b)`; decision OD1), the other 39 targets about the
+**unmodified** source. Signed off by the spec owner on 2026-12-03 (decision OS1). Definitions:
+`Defs.Sampling` ([`Defs/Sampling.lean`](Defs/Sampling.lean), signed off with the statements:
+`validateResult` and the definitions it uses list the checks of `validate` in the Rust order with
+their lines), `Defs.utf8Bytes`, `Defs.Skill.UsizeFits`. The balance error lists the ids through
+`ExtModel.stringsDebug` (the `{:?}` of `Vec<String>`), unopened, exact and computable for ASCII ids;
+every non-ASCII character goes through the opaque predicate `ExtModel.nonAsciiDebugEscaped`
+(decisions OD2, OD2a). **Premises**: **caller code** — the caller's `into()` returns the value
+named (`_fail` companions: the failing conversion, in Rust's order of evaluation, `id` before
+`name`); **(U)** — the bytes of the `&str` of O22 are the UTF-8 encoding of a string (every Rust
+`&str`); **(Ū)** its negation (Lean only); **(V)** — `Defs.Sampling.ValidateFits`: when no message
+has a role or mixing error, the pending-id vector fits in `usize::MAX` entries (Lean only) and the
+error text of the balance pass, if any, has at most `isize::MAX` UTF-8 bytes (which also bounds an
+unmatched id by `usize::MAX` bytes); every Rust value meets the first, and the second fails only
+for an unmatched id of nearly `isize::MAX` bytes or balance ids totalling at least about
+`isize::MAX / 6` bytes, far beyond the `2^57`-byte address space of `x86_64`; **(V̄)** each way to
+violate (V), one `_fail` companion each (`maximumSizeExceeded`, `maximumSizeExceeded`, `panic`,
+`panic`); **(M)** — the balance text of `[i]` has at most `isize::MAX` bytes; **successful calls**
+— the compositions take the calls `= ok …` as hypotheses. The four `f32` setters O29, O37–O39 state
+the field that is set, with the value unchanged, and nothing about the float (decision OD5, float
+rule). Not covered (decision OD4 and the section's "Not covered"): `SamplingContent::{into_vec,
+is_empty, len, first}` as sampling targets (M09–M12 above), the `RequestParamsMeta` impl of
+`CreateMessageRequestParams`, the derived, serde and `schemars` impls (so the wire forms,
+including the wire name `model` of the Lean field `model_id`), the `STOP_REASON_*` constants, the
+float values, the `impl Iterator` type and the capacity of O05, drop glue, allocation failure and
+the SDK callers of the two `validate` functions (OR12). OR1, OR4 and OR12 are bugs H51, H52 and H53
+(OR12 concerns the non-target callers and has no statement); OR2, OR3 and OR5–OR11 are recorded
+behaviours, not bugs (decision OS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| O01 | `ToolChoice::auto` | `{ mode: Some(Auto) }`. | none | [`Theorems.model.ToolChoice.auto`](Specs/Model.lean) |
+| O02 | `ToolChoice::required` | `{ mode: Some(Required) }`. | none | [`…ToolChoice.required`](Specs/Model.lean) |
+| O03 | `ToolChoice::none` | `{ mode: Some(None) }`, not the derived default `{ mode: None }` (OR10). | none | [`…ToolChoice.none`](Specs/Model.lean) |
+| O04 | `Default for SamplingContent<T>` | `Multiple(vec![])`, the empty content (OR11). | none | [`…SamplingContent.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| O06 | `SamplingMessageContentBlock::as_text` | `Some(t)` for `Text(t)`, else `None`. | none | [`…SamplingMessageContentBlock.as_text`](Specs/Model.lean) |
+| O07 | `SamplingMessageContentBlock::as_tool_use` | `Some(u)` for `ToolUse(u)`, else `None`. | none | [`…SamplingMessageContentBlock.as_tool_use`](Specs/Model.lean) |
+| O08 | `SamplingMessageContentBlock::as_tool_result` | `Some(r)` for `ToolResult(r)`, else `None`. | none | [`…SamplingMessageContentBlock.as_tool_result`](Specs/Model.lean) |
+| O09 | `From<T> for SamplingContent<T>` | `Single(item)`. | none | [`…SamplingContent.Insts.CoreConvertFrom.from`](Specs/Model.lean) |
+| O10 | `From<Vec<T>> for SamplingContent<T>` | `Multiple(items)`. | none | [`…SamplingContent.Insts.CoreConvertFromVec.from`](Specs/Model.lean) |
+| O15 | `SamplingMessage::new_multiple` | `{ role, content: Multiple(contents), meta: None }`. | none | [`…SamplingMessage.new_multiple`](Specs/Model.lean) |
+| O16 | `SamplingMessage::user_text` | `{ User, Single(Text { s, None, None }), None }`; a failing `into` is the outcome (`_fail`). | caller code | [`…SamplingMessage.user_text`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| O17 | `SamplingMessage::assistant_text` | As O16 with the role `Assistant`. | caller code | [`…SamplingMessage.assistant_text`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| O18 | `SamplingMessage::user_tool_result` | `{ User, Single(ToolResult(r)), None }`, `r` with the converted `tool_use_id` and the `content` given, the other fields `None` (the struct of B15); `_fail` as O16. | caller code | [`…SamplingMessage.user_tool_result`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| O19 | `SamplingMessage::assistant_tool_use` | `{ Assistant, Single(ToolUse(u)), None }`, `u` with the converted `id` and `name`, the `input` given and `meta` `None` (the struct of B14); the first failing `into`, `id` before `name`, is the outcome. | caller code | [`…SamplingMessage.assistant_tool_use`](Specs/Model.lean), [`…_fail_id`](Specs/Model.lean), [`…_fail_name`](Specs/Model.lean) |
+| O20 | `From<TextContent> for SamplingMessageContentBlock` | `Text(text)`. | none | [`…SamplingMessageContentBlock.Insts.CoreConvertFromTextContent.from`](Specs/Model.lean) |
+| O21 | `From<String> for SamplingMessageContentBlock` | `Text { text, None, None }`. | none | [`…SamplingMessageContentBlock.Insts.CoreConvertFromString.from`](Specs/Model.lean) |
+| O22 | `From<&str> for SamplingMessageContentBlock` | `Text { s, None, None }` for the string `s` whose UTF-8 bytes the `&str` holds; `undef` when no string has these bytes (`_fail`, Lean only). | (U); `_fail`: (Ū) | [`…SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| O24 | `TryFrom<ContentBlock> for SamplingContent<SamplingMessageContentBlock>` | As O23, the `Ok` wrapped in `Single`: `Text`, `Image`, `Audio` moved unchanged; `Resource` and `ResourceLink` give `Err` of the exact text, e.g. `"Resource content is not supported in sampling messages"` (OR9). | none | [`…SamplingContentSamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from`](Specs/Model.lean) |
+| O25 | `CreateMessageRequestParams::new` | `messages` and `max_tokens` as given, every other field `None`. | none | [`…CreateMessageRequestParams.new`](Specs/Model.lean) |
+| O26 | `CreateMessageRequestParams::with_model_preferences` | `model_preferences := Some(p)`, replacing (OR7). | none | [`…CreateMessageRequestParams.with_model_preferences`](Specs/Model.lean) |
+| O27 | `CreateMessageRequestParams::with_system_prompt` | `system_prompt := Some(s)`; `_fail` as O16. | caller code | [`…CreateMessageRequestParams.with_system_prompt`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| O28 | `CreateMessageRequestParams::with_include_context` | `include_context := Some(c)`. | none | [`…CreateMessageRequestParams.with_include_context`](Specs/Model.lean) |
+| O29 | `CreateMessageRequestParams::with_temperature` | `temperature := Some(t)`, `t` unchanged and unchecked (NaN, negative, above 1; OR7). | none | [`…CreateMessageRequestParams.with_temperature`](Specs/Model.lean) |
+| O30 | `CreateMessageRequestParams::with_stop_sequences` | `stop_sequences := Some(v)`, also `Some([])` (OR7). | none | [`…CreateMessageRequestParams.with_stop_sequences`](Specs/Model.lean) |
+| O31 | `CreateMessageRequestParams::with_metadata` | `metadata := Some(m)`. | none | [`…CreateMessageRequestParams.with_metadata`](Specs/Model.lean) |
+| O32 | `CreateMessageRequestParams::with_tools` | `tools := Some(v)`, also `Some([])` (OR7). | none | [`…CreateMessageRequestParams.with_tools`](Specs/Model.lean) |
+| O33 | `CreateMessageRequestParams::with_tool_choice` | `tool_choice := Some(c)`. | none | [`…CreateMessageRequestParams.with_tool_choice`](Specs/Model.lean) |
+| O34 | `CreateMessageRequestParams::validate` | `Defs.Sampling.validateResult self.messages`: the first message's role or mixing error (every item's role check before the message's mixing check, messages in order), else the balance result: the first ToolResult whose id is not pending gives the unmatched error with the id verbatim, a ToolResult removes every pending copy of its id, and ids left pending give the unbalanced error in `Debug` form; reads only `messages` (OR1–OR6; H51, H52). `patch-18`. | (V) | [`…CreateMessageRequestParams.validate`](Specs/Model.lean) |
+| O34 | `validate` (`Ok` iff) | `Ok(())` exactly when no message has a role or mixing error and the balance pass leaves no id unmatched or pending. | (V) | [`…CreateMessageRequestParams.validate_eq_ok_iff`](Specs/Model.lean) |
+| O34 | `validate` (outside (V), Lean only or above `isize::MAX` bytes) | Exactly: `maximumSizeExceeded` for a pending vector over `usize::MAX` entries, `maximumSizeExceeded` for an unmatched id over `usize::MAX` bytes, `panic` for an unmatched or unbalanced text over `isize::MAX` bytes. | (V̄), one case each | [`…validate_fail_pending`](Specs/Model.lean), [`…validate_fail_unmatched_id`](Specs/Model.lean), [`…validate_fail_unmatched_message`](Specs/Model.lean), [`…validate_fail_unbalanced_message`](Specs/Model.lean) |
+| O36 | `ModelPreferences::with_hints` | `hints := Some(v)`. | none | [`…ModelPreferences.with_hints`](Specs/Model.lean) |
+| O37 | `ModelPreferences::with_cost_priority` | `cost_priority := Some(p)`, `p` unchanged and unchecked, although the field doc says 0.0 to 1.0 (OR7). | none | [`…ModelPreferences.with_cost_priority`](Specs/Model.lean) |
+| O38 | `ModelPreferences::with_speed_priority` | `speed_priority := Some(p)`, likewise (OR7). | none | [`…ModelPreferences.with_speed_priority`](Specs/Model.lean) |
+| O39 | `ModelPreferences::with_intelligence_priority` | `intelligence_priority := Some(p)`, likewise (OR7). | none | [`…ModelPreferences.with_intelligence_priority`](Specs/Model.lean) |
+| O40 | `Default for ModelPreferences` | Every field `None`. | none | [`…ModelPreferences.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| O41 | `ModelHint::new` | `{ name: Some(s) }`; `_fail` as O16. | caller code | [`…ModelHint.new`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| O42 | `CreateMessageResult::new` | `{ model_id, stop_reason: None, message }` with the given model text and message, the role of the message not checked (OR8). `patch-18`. | none | [`…CreateMessageResult.new`](Specs/Model.lean) |
+| O43 | `CreateMessageResult::with_stop_reason` | `stop_reason := Some(s)`, any text, not only the `STOP_REASON_*` constants (OR7); `_fail` as O16. `patch-18`. | caller code | [`…CreateMessageResult.with_stop_reason`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| O44 | `CreateMessageResult::with_model` | `model_id := s` (the Rust field `model`); `_fail` as O16. `patch-18`. | caller code | [`…CreateMessageResult.with_model`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| O45 | `CreateMessageResult::validate` | `Ok(())` exactly when the message's role is `Assistant`, else `Err("CreateMessageResult role must be 'assistant'")`; the content is not read (OR8). `patch-18`. | none | [`…CreateMessageResult.validate`](Specs/Model.lean) |
+| O34 | no tool items | `Ok(())` when no message holds a ToolUse or ToolResult. | none | [`…CreateMessageRequestParams.validate_eq_ok_of_no_tool_items`](Specs/Model.lean) |
+| O34 | vector (OR1, H51) | `[use a, use a, result a]`: `Ok(())`. | none | [`…validate_duplicate_tool_use_ids`](Specs/Model.lean) |
+| O34 | vector (OR1, H51) | One assistant message `[use a, use a]`, then `result a`: `Ok(())`. | none | [`…validate_duplicate_tool_use_ids_multiple`](Specs/Model.lean) |
+| O34 | vector (OR2) | `[result a, use a]`: the unmatched error for `a`. | none | [`…validate_tool_result_before_tool_use`](Specs/Model.lean) |
+| O34 | vector (OR2) | `[use a, result a, result a]`: the unmatched error for `a`. | none | [`…validate_repeated_tool_result`](Specs/Model.lean) |
+| O34 | vector (OR3) | A user message `[result a, text, use b]`: the ToolUse role error, not the mixing error. | none | [`…validate_role_error_before_mixed_content`](Specs/Model.lean) |
+| O34 | vector | A user message `[result a, text]`: the mixing error. | none | [`…validate_mixed_tool_result_content`](Specs/Model.lean) |
+| O34 | vector | An assistant message with `result a`: the ToolResult role error. | none | [`…validate_tool_result_in_assistant_message`](Specs/Model.lean) |
+| O34 | vector (OR3) | `[use a, user use b]`: the role error, not the balance error. | none | [`…validate_role_error_before_balance`](Specs/Model.lean) |
+| O34 | vector (OR4, H52) | `[use a, use b"c, use a]`: `ToolUse with id(s) ["a", "b\"c", "a"] not balanced with ToolResult`. | none | [`…validate_unbalanced_tool_uses`](Specs/Model.lean) |
+| O34 | vector (OR4, H52) | `[use a, result it's]`: `ToolResult with toolUseId 'it's' has no matching ToolUse`, the id unescaped. | none | [`…validate_unmatched_id_verbatim`](Specs/Model.lean) |
+| O34 | vector (OR5) | No messages: `Ok(())`. | none | [`…validate_empty_messages`](Specs/Model.lean) |
+| O34 | vector (OR5) | One message with `Multiple(vec![])`: `Ok(())`. | none | [`…validate_empty_content`](Specs/Model.lean) |
+| O34 ∘ O25 ∘ O16/O17 | text messages | `Ok(())` for messages built by `user_text` and `assistant_text`. | successful calls | [`…CreateMessageRequestParams.validate_new_of_text_messages`](Specs/Model.lean) |
+| O34 ∘ O25 ∘ O19, O18 | a tool round trip | `[assistant_tool_use(i, …), user_tool_result(i, …)]`: `Ok(())`. | caller code (`id`, `tool_use_id`), successful calls | [`…CreateMessageRequestParams.validate_new_tool_round_trip`](Specs/Model.lean) |
+| O34 ∘ O25 ∘ O19 | a tool use without result | `Err` of the unbalanced text of `[i]`. | caller code (`id`), successful calls, (M) | [`…CreateMessageRequestParams.validate_new_assistant_tool_use`](Specs/Model.lean) |
+| O45 ∘ O42 ∘ O17 | `assistant_text`, `new`, `validate` | `Ok(())`. | successful calls | [`…CreateMessageResult.validate_new_assistant_text`](Specs/Model.lean) |
+| O45 ∘ O42 ∘ O16 | `user_text`, `new`, `validate` | `Err("CreateMessageResult role must be 'assistant'")`: `new` accepts a user message (OR8). | successful calls | [`…CreateMessageResult.validate_new_user_text`](Specs/Model.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -1273,9 +1382,13 @@ compositions and 2 corollaries: 9 theorems. Keys as in "Task model, top-level pu
 (`content.rs`). Called by: B01 `TextContent::new` by B17 `ContentBlock::text`; B04
 `ImageContent::new` by B18 `ContentBlock::image`; B07 `AudioContent::new` by B19
 `ContentBlock::audio`; B10 `EmbeddedResource::new` by B20 `ContentBlock::resource` and B21
-`ContentBlock::embedded_text`; B17 `ContentBlock::text` by B29 `IntoContents for String`. With
-their 6 failing cases and the composition `as_text_text`: 12 theorems. All five are `ORIGINAL`.
-Keys as in "Content model, top-level public API" above.
+`ContentBlock::embedded_text`; B17 `ContentBlock::text` by B29 `IntoContents for String`; B14
+`ToolUseContent::new` by O12 `SamplingMessageContentBlock::tool_use` and B15
+`ToolResultContent::new` by O13 `SamplingMessageContentBlock::tool_result` of `model.rs` (reached
+from the top-level O19 and O18; their five signed-off statements moved here unchanged from
+`Specs/Model/Content.lean` on 2026-12-03, decision OD8). With their 9 failing cases and the
+composition `as_text_text`: 17 theorems. All seven are `ORIGINAL`. Keys as in "Content model,
+top-level public API" above.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
@@ -1288,6 +1401,11 @@ Keys as in "Content model, top-level public API" above.
 | B07 | `AudioContent::new` (failing cases) | The first failing `into` conversion, in the order data, MIME type, is the result. | caller code (the earlier conversion succeeds) | [`…AudioContent.new_fail_data`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B07 |  | (the second conversion) |  | [`…AudioContent.new_fail_mime_type`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B10 | `EmbeddedResource::new` | Exactly the struct with the resource unchanged, `_meta` and annotations `None`. | none | [`…EmbeddedResource.new`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B14 | `ToolUseContent::new` | Exactly the struct with the two `into` results as id and name, the input unchanged, `_meta` `None` (H36); nothing is checked (H35). | caller code | [`…ToolUseContent.new`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B14 | `ToolUseContent::new` (failing cases) | The first failing `into` conversion, in the order id, name, is the result. | caller code (the earlier conversion succeeds) | [`…ToolUseContent.new_fail_id`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B14 |  | (the second conversion) |  | [`…ToolUseContent.new_fail_name`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B15 | `ToolResultContent::new` | Exactly the struct with the `into` result as tool-use id, the blocks unchanged, `_meta`, `structured_content` and `is_error` `None`, not `Some(false)` (H36). | caller code | [`…ToolResultContent.new`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B15 | `ToolResultContent::new` (failing case) | A failing `into` conversion is the result. | caller code | [`…ToolResultContent.new_fail`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B17 | `ContentBlock::text` | `Text` of the B01 struct. | caller code | [`…ContentBlock.text`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B17 | `ContentBlock::text` (failing case) | A failing `into` conversion is the result. | caller code | [`…ContentBlock.text_fail`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B17+B23 | `text(t)`, then `as_text` | `Some` of the B01 struct. | caller code | [`…ContentBlock.as_text_text`](../proofs/Proofs/Internal/Model/Content.lean) |
@@ -1377,6 +1495,27 @@ intermediate functions: 9 theorems. I16 and I17 are about the copy with translat
 | I31 | `Implementation::from_build_env` | `{ name: "rmcp", version: "3.10.0" }` with the optional fields `None`: the SDK's own `env!` values, never the application's (IR3, H48). | none | [`…Implementation.from_build_env`](../proofs/Proofs/Internal/Model.lean) |
 | I16 ∘ I17 | `set_server_info(info)`, then `server_info()` | `decodeImplementationOwned (encodeImplementation info)`, unopened (IR8). | (KF) | [`…DiscoverResult.server_info_set_server_info`](../proofs/Proofs/Internal/Model.lean) |
 
+*Sampling API* — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean) (`model.rs`). Called
+by: O05 `SamplingContent::iter` by the helpers `validate_message`, `push_tool_use_ids` and
+`take_tool_result_ids` of O34; O11 `SamplingMessageContentBlock::text` by O16, O17, O21 and O22; O12
+`tool_use` by O19; O13 `tool_result` by O18; O14 `SamplingMessage::new` by O16–O19; O23
+`TryFrom<ContentBlock> for SamplingMessageContentBlock` by O24; O35 `ModelPreferences::new` by O40.
+With the failure companions of O11, O12 (two), O13 and O14 and the composition
+`ModelPreferences.default_eq_new`, which mentions the intermediate O35: 13 theorems. O05 is about
+the copy with translation patch 18 (`patch-18`, hunk E1), the other six about the unmodified source
+(`ORIGINAL`). Keys as in "Sampling API, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| O05 | `SamplingContent::iter` | The items as a `vec::IntoIter`: `[x]` for `Single(x)`, `v` for `Multiple(v)`, nothing for the default (OR11). `patch-18`. | none | [`Theorems.model.SamplingContent.iter`](../proofs/Proofs/Internal/Model.lean) |
+| O11 | `SamplingMessageContentBlock::text` | `Text { text, None, None }` with the converted text; a failing `into` is the outcome (`_fail`). | caller code | [`…SamplingMessageContentBlock.text`](../proofs/Proofs/Internal/Model.lean), [`…_fail`](../proofs/Proofs/Internal/Model.lean) |
+| O12 | `SamplingMessageContentBlock::tool_use` | `ToolUse` of B14's struct: the converted `id` and `name`, the `input` given, `meta` `None`; the first failing `into`, `id` before `name`, is the outcome. | caller code | [`…SamplingMessageContentBlock.tool_use`](../proofs/Proofs/Internal/Model.lean), [`…_fail_id`](../proofs/Proofs/Internal/Model.lean), [`…_fail_name`](../proofs/Proofs/Internal/Model.lean) |
+| O13 | `SamplingMessageContentBlock::tool_result` | `ToolResult` of B15's struct: the converted `tool_use_id`, the `content` given, the other fields `None`; `_fail` as O11. | caller code | [`…SamplingMessageContentBlock.tool_result`](../proofs/Proofs/Internal/Model.lean), [`…_fail`](../proofs/Proofs/Internal/Model.lean) |
+| O14 | `SamplingMessage::new` | `{ role, content: Single(block), meta: None }` with the block the caller's `Into<SamplingMessageContentBlock>` returns (the SDK's callers pass the identity); `_fail` as O11. | caller code | [`…SamplingMessage.new`](../proofs/Proofs/Internal/Model.lean), [`…_fail`](../proofs/Proofs/Internal/Model.lean) |
+| O23 | `TryFrom<ContentBlock> for SamplingMessageContentBlock` | `Text`, `Image`, `Audio` moved unchanged, with their `meta` and annotations; `Resource` gives `Err("Resource content is not supported in sampling messages")`, `ResourceLink` `Err("ResourceLink content is not supported in sampling messages")`; nothing converts to `ToolUse` or `ToolResult` (OR9). | none | [`…SamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from`](../proofs/Proofs/Internal/Model.lean) |
+| O35 | `ModelPreferences::new` | Every field `None`. | none | [`…ModelPreferences.new`](../proofs/Proofs/Internal/Model.lean) |
+| O40 = O35 | `ModelPreferences::default()` | `ModelPreferences::new()` (axioms `propext`, `Quot.sound`). | none | [`…ModelPreferences.default_eq_new`](../proofs/Proofs/Internal/Model.lean) |
+
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
 
@@ -1414,6 +1553,32 @@ patched lines 274–284, not upstream API; the private upstream `server_info_fro
 | I16a | (a reached key too long, Lean only) | `maximumSizeExceeded`. | negation of (K) | [`…server_info_from_meta_fail`](../proofs/Proofs/Internal/Model.lean) | — |
 | I16a | (every key fits) | As I16a. | (KF) | [`…server_info_from_meta_of_keys_fit`](../proofs/Proofs/Internal/Model.lean) | — |
 | I17a | `set_server_info_on_meta` | The key set to `encodeImplementation info` (`Inserted`); the `expect` never panics. `patch-17`. | none | [`…set_server_info_on_meta`](../proofs/Proofs/Internal/Model.lean) | I17 (and the non-target `SubscriptionsListenResultMeta::set_server_info`) |
+
+**Sampling, private and patch-only (patch 18)** —
+[`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean) (`model.rs`; the private upstream
+`CreateMessageRequestParams::validate_tool_use_result_balance`, upstream lines 3350–3380, whose
+loops hunk V2 moves into helpers, and the patch-only private associated functions
+`validate_messages`, `validate_message` (hunk V1, patched lines 3376–3427) and `collect_pending`,
+`push_tool_use_ids`, `take_tool_result_ids` (hunk V2, patched lines 3429–3465) that
+[`../trusted/patches/18-sampling.patch`](../trusted/patches/18-sampling.patch) adds, not upstream
+API; linkage `patch-18`). Signed off with the sampling API on 2026-12-03 (decision OS1); keys as in
+"Sampling API, top-level public API" above, with **(B)** (`Defs.Sampling.BalanceFits`: the
+balance part of (V)), **(C)** (O34d: the same from the given pending ids), **(T)** (O34f: the
+unmatched text fits) and **(E)** (O34e: the pending ids and the message's ToolUse ids fit in
+`usize::MAX` entries); **(B̄)**, **(C̄)**, **(T̄)**, **(Ē)** their violations, one `_fail` companion
+per way.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
+| --- | --- | --- | --- | --- | --- |
+| O34a | `validate_tool_use_result_balance` | `Defs.Sampling.balanceResult self.messages`: the unmatched error (id verbatim) for the first ToolResult whose id is not pending, else the unbalanced error listing the ids left pending in `Debug` form, else `Ok(())` (OR4, H52). `patch-18`. | (B) | [`Theorems.model.CreateMessageRequestParams.validate_tool_use_result_balance`](../proofs/Proofs/Internal/Model.lean) | O34 `validate` |
+| O34a | (outside (B)) | As the four `_fail` companions of O34. | (B̄), one case each | [`…validate_tool_use_result_balance_fail_pending`](../proofs/Proofs/Internal/Model.lean), [`…_fail_unmatched_id`](../proofs/Proofs/Internal/Model.lean), [`…_fail_unmatched_message`](../proofs/Proofs/Internal/Model.lean), [`…_fail_unbalanced_message`](../proofs/Proofs/Internal/Model.lean) | — |
+| O34b | `validate_messages` | `Defs.Sampling.messagesError`: the first message's error, in order, else `Ok(())`. `patch-18`. | none | [`…CreateMessageRequestParams.validate_messages`](../proofs/Proofs/Internal/Model.lean) | O34 |
+| O34c | `validate_message` | `Defs.Sampling.messageError`: the first item's role error, else the mixing error (a ToolResult with any other item), else `Ok(())`. `patch-18`. | none | [`…CreateMessageRequestParams.validate_message`](../proofs/Proofs/Internal/Model.lean) | O34b |
+| O34d | `collect_pending` | `Defs.Sampling.collectPending`: the ids left pending, or the first unmatched id with the pending ids at that point; assistant messages push, user messages take (OR6). `patch-18`. | (C) | [`…CreateMessageRequestParams.collect_pending`](../proofs/Proofs/Internal/Model.lean) | O34a |
+| O34d | (outside (C)) | `maximumSizeExceeded` (pending vector), `maximumSizeExceeded` (id over `usize::MAX` bytes), `panic` (text over `isize::MAX` bytes). | (C̄), one case each | [`…collect_pending_fail_pending`](../proofs/Proofs/Internal/Model.lean), [`…_fail_unmatched_id`](../proofs/Proofs/Internal/Model.lean), [`…_fail_unmatched_message`](../proofs/Proofs/Internal/Model.lean) | — |
+| O34e | `push_tool_use_ids` | The message's ToolUse ids appended in order; `maximumSizeExceeded` past `usize::MAX` entries (`_fail`). `patch-18`. | (E); `_fail`: (Ē) | [`…CreateMessageRequestParams.push_tool_use_ids`](../proofs/Proofs/Internal/Model.lean), [`…_fail`](../proofs/Proofs/Internal/Model.lean) | O34d |
+| O34f | `take_tool_result_ids` | `Defs.Sampling.takeToolResults`: each ToolResult id must be pending (else the unmatched error) and removes every pending copy of it (`retain`; OR1, H51). `patch-18`. | (T) | [`…CreateMessageRequestParams.take_tool_result_ids`](../proofs/Proofs/Internal/Model.lean) | O34d |
+| O34f | (outside (T)) | `maximumSizeExceeded` (id over `usize::MAX` bytes), `panic` (text over `isize::MAX` bytes). | (T̄), one case each | [`…take_tool_result_ids_fail_unmatched_id`](../proofs/Proofs/Internal/Model.lean), [`…_fail_unmatched_message`](../proofs/Proofs/Internal/Model.lean) | — |
 
 **SSE event-size limiter** — [`Internal/Transport/Common/ClientSideSse.lean`](../proofs/Proofs/Internal/Transport/Common/ClientSideSse.lean)
 (private struct `SseEventSizeLimiter`). `sat(a + b)` is addition saturating at `usize::MAX`;
@@ -1595,13 +1760,13 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–17 (registry:
+> - **Translation patches** 01 and 03–18 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other
 >   `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes locally, CI
 >   pending).
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 32 `opaque`
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 33 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
 >   exceptions.
@@ -1665,7 +1830,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H50:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H53:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1698,5 +1863,10 @@ the statements describe the code as it is):
   the SDK's own name and version `rmcp 3.10.0` through `Implementation::from_build_env`; the default
   protocol version `2026-07-28` has no initialize handshake, yet the initialize types' defaults
   carry it; H50, in `service/server.rs`, not a target: `negotiate_protocol_version` falls back to
-  the server's own version without checking it against its supported list). H21 (unchecked single
-  bounds and defaults) is a recorded behaviour, not a bug (decision XS7).
+  the server's own version without checking it against its supported list), H51–H53 with the
+  sampling API (`model.rs`: one ToolResult answers every pending copy of its id in
+  `CreateMessageRequestParams::validate`; its unmatched-id error inserts the id verbatim while the
+  unbalanced error uses `Debug` form; H53, in the SDK callers, not targets: no SDK code calls
+  `CreateMessageResult::validate`, and a client does not validate the received
+  `CreateMessageRequestParams`). H21 (unchecked single bounds and defaults) is a recorded behaviour,
+  not a bug (decision XS7).

@@ -133,6 +133,10 @@ so the ten `From` impls of `mrtr.rs` (V01–V10) are reached through four entrie
 `{impl core::convert::From for T}::from`, for `CallToolResponse`, `GetPromptResponse`,
 `ReadResourceResponse` and `ServerResult`. The `ServerResult` entry also lists the 20 `From` impls
 that `ts_union!` generates in `model.rs`; they are translated but are not targets (decision VD2).
+Since decision OD6 (patch 18), the self type of an impl pattern may spell its type arguments, as
+Charon accepts and the settings check compares: O04 and O09/O10 start from
+`SamplingContent<T>`, O24 from `SamplingContent<rmcp::model::SamplingMessageContentBlock>`; two
+typed `IMPL_MULTI` entries reach O09/O10 and O20–O22.
 
 ## Commands
 
@@ -163,21 +167,23 @@ K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers `with_base_url`, 
 L18; B21, the patch-12 `content.rs` target; P01, P02, the patch-13 `prompt.rs` targets; J30, J44,
 the patch-14 `capabilities.rs` targets; F07–F09, F12, the patch-15 completion targets of `model.rs`;
 Z03, Z04, Z09, the patch-16 subscription targets of `model.rs`; I04, I16–I19, I22, the patch-17
-initialization targets of `model.rs`; the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the
+initialization targets of `model.rs`; O05, O34, O42–O45, the patch-18 sampling targets of
+`model.rs`; the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the
 four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`)
 and the opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
 `…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
 `rmcp::model::meta::prim`, `rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim`
 (patch 15; since patch 17 it also holds the serde wrappers `implementation_from_value` and
-`implementation_to_value`), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
-`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`; patches 16 and 17 add
-none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+`implementation_to_value`, since patch 18 the error texts `unmatched_tool_result_message` and
+`unbalanced_tool_use_message`), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
+`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`; patches 16, 17 and 18
+add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
-`PATCH15_TARGETS`, `PATCH16_TARGETS` or `PATCH17_TARGETS` translates from the unmodified source,
-which would mean the patch list disagrees with the call graph). These switches are refused unless
-the output goes to a scratch directory outside the repository. Then:
+`PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS` or `PATCH18_TARGETS` translates from the
+unmodified source, which would mean the patch list disagrees with the call graph). These switches
+are refused unless the output goes to a scratch directory outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
@@ -215,7 +221,11 @@ the output goes to a scratch directory outside the repository. Then:
   `FnOnce` printed `A → R → A → R`, identically on both sides), reusing `formal/.lake/packages`. It
   fails unless `Aeneas.olean` and `Mathlib.olean` are already built there (run
   `lake exe cache get && lake build Aeneas` in `formal` first), so it writes only inside
-  `<scratch-dir>`. `scripts/linkage/Dump.lean` and `compare_env.py` then require: every
+  `<scratch-dir>`. Since decision OD3 (patch 18) both environments set `autoImplicit = false`, as
+  `formal/lakefile.toml` does for `Rmcp`, and declare the root types `F32` and `F64`, which the
+  generated templates do not declare, as `opaque … : Type` (no axiom; the same two declarations on
+  both sides); without them an undeclared `F32` became an implicit variable per declaration and
+  neither environment built. `scripts/linkage/Dump.lean` and `compare_env.py` then require: every
   non-auxiliary constant of `Rmcp.Types`/`Rmcp.Funs` of env0 exists in env1 with the same module,
   kind, universe parameters, canonical type and canonical body (binder names, hygiene and metadata
   dropped; auxiliary constants and theorems replaced by their content); every external of env0 has
@@ -236,9 +246,10 @@ the output goes to a scratch directory outside the repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (79 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
-  for its typed entries (VD1), one for decision ZD4 and eight negative cases of the SDK
-  forwarding-instance rule of decision ID2; patches 13, 14 and 15 add none, decisions PD1, JD1 and
+  `scripts/linkage/controls.py` (81 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
+  forwarding-instance rule of decision ID2 and two for the linkage environment of decision OD3;
+  patches 13, 14 and 15 add none, decisions PD1, JD1 and
   FD1). Since decision ZD4 the case "b committed-only instance field naming another function" is
   rebuilt, as the ORIGINAL Z05 makes the `Clone` instance of `String` translated on both sides: the
   unmodified side drops that instance block, both sides drop the instance from the Z05 block, and a
@@ -388,7 +399,10 @@ commit, which catches a Rust change, a patch, a Charon setting or an Aeneas bump
 without regenerating `formal/translation/`, and any hand edit to it; then runs the linkage
 check); `patched-tests.yml` (applies the patches with `aeneas-translate.sh --check-deps` and runs
 the crate's library tests on the patched copy, then the translated-configuration probe
-`formal/trusted/evidence/meta-probe/` of the patch-09 models, decision YD6).
+`formal/trusted/evidence/meta-probe/` of the patch-09 models, decision YD6). The patched copy
+builds only on nightly since patch 18 (hunk R1, `#![feature(register_tool)]`, human decision
+OD1): the workflow sets `RUSTUP_TOOLCHAIN=nightly-2026-11-25`, and a local run needs the same
+(`formal/CONTRIBUTING.md`, "Building and checking").
 
 `lean-build.yml` has two jobs, because `lake build` elaborates the project, and elaboration can
 run code that rewrites files of the runner (a `#eval` writing `scripts/lean-guard.sh`, say)

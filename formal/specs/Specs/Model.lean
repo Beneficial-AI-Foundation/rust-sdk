@@ -12,12 +12,13 @@ import Proofs.Model.Reference
 import Proofs.Model.Completion
 import Proofs.Model.Subscriptions
 import Proofs.Model.Initialization
+import Proofs.Model.Sampling
 
 @[expose] public section
 
 /-!
 # Spec file for crates/rmcp/src/model.rs (M01–M05, M09–M14, C03; completion, subscription,
-initialization API)
+initialization, sampling API)
 
 Summary (one row per theorem below; index of all guarantees: `formal/specs/README.md`). A row
 about a call `f x ⦃ r => P r ⦄` says that the call does not panic and that its result satisfies
@@ -91,20 +92,28 @@ discovery API (I01–I35)" below), M01 (819), M02 (825), M03 (831), M04 (837), M
 non-composition statements of I05–I35 (lines 1250–1754, in the order of that section's table), the
 18 non-composition statements of the subscription filter API (section "Subscription filter API
 (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each followed by their failure companions),
-M09 (2926), M10 (2934), M11 (2942), M12 (2958), M13 (3741, with `as_prompt_name_fail`), M14 (3749,
-with `as_resource_uri_fail`), with the 35 non-composition statements of the completion API (section
-"Completion API (F01–F21)" below) at their place in the source: F01–F17 (lines 3511–3733, each with
-its failure companions, corollaries and boundary statements) between M12 and M13, and F18–F21 (lines
-3765–3806) after M14. The compositions come last: the joint lemmas of plan Section 16.1
-(`SamplingContent.is_empty_eq_len_eq_zero`, `SamplingContent.first_eq_head?_into_vec`,
-`SamplingContent.len_eq_len_into_vec`, `JsonRpcMessage.exactly_one_some`), the composition theorem
-C03 `into_result_eq` (plan Section 16.4, proved in `Proofs/Model/JsonRpcMessage.lean`), the 8
-top-level compositions of the completion API, the 8 compositions of the subscription filter API and
-the 9 top-level compositions of the initialization and discovery API.
+the 3 `ToolChoice` statements of the sampling API (O01–O03, lines 2895–2911; section "Sampling API
+(O01–O45)" below), M09 (2926), M10 (2934), M11 (2942), the sampling API's O04 (2951), M12 (2958),
+the 43 non-composition statements of O06–O41 (lines 2977–3488, in the order of that section's table:
+each function with its failure companions, O34 also with its `Ok` corollary), M13 (3741, with
+`as_prompt_name_fail`), M14 (3749, with `as_resource_uri_fail`), with the 35 non-composition
+statements of the completion API (section "Completion API (F01–F21)" below) at their place in the
+source: F01–F17 (lines 3511–3733, each with its failure companions, corollaries and boundary
+statements) between O41 and M13, and F18–F21 (lines 3765–3806) after M14, and then the 6 statements
+of the sampling API's O42–O45 (lines 4501–4532). The compositions come last: the joint lemmas of
+plan Section 16.1 (`SamplingContent.is_empty_eq_len_eq_zero`,
+`SamplingContent.first_eq_head?_into_vec`, `SamplingContent.len_eq_len_into_vec`,
+`JsonRpcMessage.exactly_one_some`), the composition theorem C03 `into_result_eq` (plan Section 16.4,
+proved in `Proofs/Model/JsonRpcMessage.lean`), the 8 top-level compositions of the completion API,
+the 8 compositions of the subscription filter API, the 9 top-level compositions of the
+initialization and discovery API and the 18 top-level corollaries, concrete vectors and compositions
+of the sampling API (O34's corollary `validate_eq_ok_of_no_tool_items`, the 12 vectors of O34 and 5
+compositions, in the order of that section's table).
 
 Not translated (outside the Phase 2 scope, plan Section 13, "Not claimed"): every other item of
 `model.rs` except the completion API (F01–F21, below), the subscription filter API (Z01–Z13, Z03a,
-below) and the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below). Besides
+below), the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below) and the
+sampling API (O01–O45, O34a–O34f, below). Besides
 the thirteen `model.rs` targets (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the
 translation contains the derived `PartialEq` of `NumberOrString` (line 304), which M07 calls; no
 statement is about it.
@@ -1066,6 +1075,439 @@ upstream 3598 patched 3639); the module `prim`, which hunks D1 and D2 extend, is
 Definitions used (no new definition): `Defs.utf8Bytes`, `Defs.Meta.versionBytes`,
 `Defs.Meta.VersionFits`, `Defs.Meta.KeysFit`, `Defs.Meta.Inserted`, `Defs.Skill.mapLookup`,
 `Defs.Skill.UsizeFits`.
+## Sampling API (O01–O45)
+
+The 45 targets of the sampling API of `model.rs` (upstream lines 2894–3489 and 4499–4533):
+`ToolChoice` (O01 `auto`, O02 `required`, O03 `none`), `SamplingContent` (O04 `Default`, O05
+`iter`, O09 `From<T>`, O10 `From<Vec<T>>`, O24 `TryFrom<ContentBlock>`),
+`SamplingMessageContentBlock` (O06 `as_text`, O07 `as_tool_use`, O08 `as_tool_result`, O11
+`text`, O12 `tool_use`, O13 `tool_result`, O20 `From<TextContent>`, O21 `From<String>`, O22
+`From<&str>`, O23 `TryFrom<ContentBlock>`), `SamplingMessage` (O14 `new`, O15 `new_multiple`, O16
+`user_text`, O17 `assistant_text`, O18 `user_tool_result`, O19 `assistant_tool_use`),
+`CreateMessageRequestParams` (O25 `new`, O26–O33 the eight setters, O34 `validate`),
+`ModelPreferences` (O35 `new`, O36–O39 the four setters, O40 `Default`), `ModelHint` (O41 `new`)
+and `CreateMessageResult` (O42 `new`, O43 `with_stop_reason`, O44 `with_model`, O45 `validate`),
+plus the helpers of O34: the private upstream `validate_tool_use_result_balance` (O34a) and the
+patch-only `validate_messages` (O34b), `validate_message` (O34c), `collect_pending` (O34d),
+`push_tool_use_ids` (O34e) and `take_tool_result_ids` (O34f) of hunks V1 and V2 of translation
+patch 18. Not targets (decision OD4): `SamplingContent::{into_vec, is_empty, len, first}` (M09–M12,
+above), the `RequestParamsMeta` impl of `CreateMessageRequestParams` (lines 3230–3237), the
+derived, serde and schemars impls and the `STOP_REASON_*` constants (lines 4509–4512). The four
+`f32` setters (O29, O37–O39) are targets; `F32` stays abstract (decisions OD5, XD3): their
+statements state the field that is set, with the value unchanged, and nothing about the float.
+Signed off by the spec owner on 2026-12-03 (decision OS1) and proved in
+`formal/proofs/Proofs/Model/Sampling.lean`; the theorem docstrings below are the signed-off text,
+with the bug numbers of decision OS2 added. The 71 top-level statements are restated below (in
+source order, see "Statements here", the concrete vectors and compositions last), each as
+`Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
+(`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`); the 29 about
+intermediate, private or patch-only functions are in `formal/proofs/Proofs/Internal/Model.lean`.
+Linkage (decision OD1): `patch-18` for O05 (hunk E1), O34 with its helpers (hunks V1, V2), O42–O45
+(hunks R1–R3; O43 only through the type of hunk R1); `ORIGINAL` for the other 39 targets; line
+numbers are upstream `7caec76` unless marked "patched" (see "Source lines"). Definitions used: the
+definitions of `formal/specs/Defs/Sampling.lean` (namespace `Defs.Sampling`, signed off with the
+statements, decision OS1; see the end of this section), `Defs.utf8Bytes`, `Defs.Skill.UsizeFits`.
+
+| ID | Function | Statement | Guarantee | Premises | Place |
+|---|---|---|---|---|---|
+| O01 | `ToolChoice::auto` | `ToolChoice.auto_spec` | `{mode: Some(Auto)}` | none | Specs |
+| O02 | `ToolChoice::required` | `ToolChoice.required_spec` | `{mode: Some(Required)}` | none | Specs |
+| O03 | `ToolChoice::none` | `ToolChoice.none_spec` | `{mode: Some(None)}` (OR10) | none | Specs |
+| O04 | `Default for SamplingContent<T>` | `SamplingContent.Insts.CoreDefaultDefault.default_spec` | `Multiple(vec![])` (OR11) | none | Specs |
+| O05 | `SamplingContent::iter` (patch 18) | `SamplingContent.iter_spec` | the items: `[x]` for `Single(x)`, `v` for `Multiple(v)` | none | Internal |
+| O06 | `SamplingMessageContentBlock::as_text` | `SamplingMessageContentBlock.as_text_spec` | `Some(t)` for `Text(t)`, else `None` | none | Specs |
+| O07 | `…::as_tool_use` | `SamplingMessageContentBlock.as_tool_use_spec` | `Some(u)` for `ToolUse(u)`, else `None` | none | Specs |
+| O08 | `…::as_tool_result` | `SamplingMessageContentBlock.as_tool_result_spec` | `Some(r)` for `ToolResult(r)`, else `None` | none | Specs |
+| O09 | `From<T> for SamplingContent<T>` | `SamplingContent.Insts.CoreConvertFrom.from_spec` | `Single(item)` | none | Specs |
+| O10 | `From<Vec<T>> for SamplingContent<T>` | `SamplingContent.Insts.CoreConvertFromVec.from_spec` | `Multiple(items)` | none | Specs |
+| O11 | `SamplingMessageContentBlock::text` | `SamplingMessageContentBlock.text_spec`, `_fail` | `Text {text, None, None}` | caller code | Internal |
+| O12 | `…::tool_use` | `SamplingMessageContentBlock.tool_use_spec`, `_fail_id`, `_fail_name` | `ToolUse {id, name, input, None}`; the first failing `into`, `id` first | caller code | Internal |
+| O13 | `…::tool_result` | `SamplingMessageContentBlock.tool_result_spec`, `_fail` | `ToolResult {None, id, content, None, None}` | caller code | Internal |
+| O14 | `SamplingMessage::new` | `SamplingMessage.new_spec`, `_fail` | `{role, Single(block), None}` | caller code (`Into<Block>`) | Internal |
+| O15 | `SamplingMessage::new_multiple` | `SamplingMessage.new_multiple_spec` | `{role, Multiple(contents), None}` | none | Specs |
+| O16 | `SamplingMessage::user_text` | `SamplingMessage.user_text_spec`, `_fail` | `{User, Single(Text {s, None, None}), None}` | caller code | Specs |
+| O17 | `SamplingMessage::assistant_text` | `SamplingMessage.assistant_text_spec`, `_fail` | `{Assistant, Single(Text …), None}` | caller code | Specs |
+| O18 | `SamplingMessage::user_tool_result` | `SamplingMessage.user_tool_result_spec`, `_fail` | `{User, Single(ToolResult …), None}` | caller code | Specs |
+| O19 | `SamplingMessage::assistant_tool_use` | `SamplingMessage.assistant_tool_use_spec`, `_fail_id`, `_fail_name` | `{Assistant, Single(ToolUse …), None}` | caller code | Specs |
+| O20 | `From<TextContent> for SamplingMessageContentBlock` | `SamplingMessageContentBlock.Insts.CoreConvertFromTextContent.from_spec` | `Text(text)` | none | Specs |
+| O21 | `From<String> for SamplingMessageContentBlock` | `SamplingMessageContentBlock.Insts.CoreConvertFromString.from_spec` | `Text {text, None, None}` | none | Specs |
+| O22 | `From<&str> for SamplingMessageContentBlock` | `SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from_spec`, `_fail` | `Text {s, None, None}` for the string `s` of the bytes | (U); `_fail`: (Ū) | Specs |
+| O23 | `TryFrom<ContentBlock> for SamplingMessageContentBlock` | `SamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from_spec` | text, image, audio moved; resource, resource link: `Err` of the exact text (OR9) | none | Internal |
+| O24 | `TryFrom<ContentBlock> for SamplingContent<Block>` | `SamplingContentSamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from_spec` | as O23 wrapped in `Single` | none | Specs |
+| O25 | `CreateMessageRequestParams::new` | `CreateMessageRequestParams.new_spec` | `messages`, `max_tokens`, every other field `None` | none | Specs |
+| O26 | `…::with_model_preferences` | `CreateMessageRequestParams.with_model_preferences_spec` | `model_preferences := Some(p)` (OR7) | none | Specs |
+| O27 | `…::with_system_prompt` | `CreateMessageRequestParams.with_system_prompt_spec`, `_fail` | `system_prompt := Some(s)` | caller code | Specs |
+| O28 | `…::with_include_context` | `CreateMessageRequestParams.with_include_context_spec` | `include_context := Some(c)` | none | Specs |
+| O29 | `…::with_temperature` | `CreateMessageRequestParams.with_temperature_spec` | `temperature := Some(t)`, `t` unchanged, unchecked (OR7) | none | Specs |
+| O30 | `…::with_stop_sequences` | `CreateMessageRequestParams.with_stop_sequences_spec` | `stop_sequences := Some(v)` (OR7) | none | Specs |
+| O31 | `…::with_metadata` | `CreateMessageRequestParams.with_metadata_spec` | `metadata := Some(m)` | none | Specs |
+| O32 | `…::with_tools` | `CreateMessageRequestParams.with_tools_spec` | `tools := Some(v)` (OR7) | none | Specs |
+| O33 | `…::with_tool_choice` | `CreateMessageRequestParams.with_tool_choice_spec` | `tool_choice := Some(c)` | none | Specs |
+| O34 | `CreateMessageRequestParams::validate` (patch 18) | `CreateMessageRequestParams.validate_spec` | `validateResult`: the first message error, else the balance result (OR1–OR6; bugs H51, H52) | (V) | Specs |
+| O34 | `…::validate` (`Ok` iff) | `CreateMessageRequestParams.validate_eq_ok_iff` | `Ok(())` iff no message error and no id pending or unmatched | (V) | Specs |
+| O34 | `…::validate` (`_fail`, four) | `CreateMessageRequestParams.validate_fail_pending`, `_fail_unmatched_id`, `_fail_unmatched_message`, `_fail_unbalanced_message` | the Lean-only and size failures, exactly (complement of (V)) | (V̄) cases | Specs |
+| O34c | `validate_message` (patch-only) | `CreateMessageRequestParams.validate_message_spec` | `messageError`: the first role error of an item, else the mixing error | none | Internal |
+| O34a | `validate_tool_use_result_balance` (private) | `CreateMessageRequestParams.validate_tool_use_result_balance_spec` | `balanceResult`: unmatched id (verbatim), or the remaining ids in `Debug` form, or `Ok` (OR4, bug H52) | (B) | Internal |
+| O34a | `…_balance` (`_fail`, four) | `CreateMessageRequestParams.validate_tool_use_result_balance_fail_pending`, `_fail_unmatched_id`, `_fail_unmatched_message`, `_fail_unbalanced_message` | as the four of O34 (complement of (B)) | (B̄) cases | Internal |
+| O34b | `validate_messages` (patch-only) | `CreateMessageRequestParams.validate_messages_spec` | `messagesError`: the first message's error, in order | none | Internal |
+| O34d | `collect_pending` (patch-only) | `CreateMessageRequestParams.collect_pending_spec` | `collectPending`: the pending ids, or the first unmatched id with the pending ids at that point | (C) | Internal |
+| O34d | `collect_pending` (`_fail`, three) | `CreateMessageRequestParams.collect_pending_fail_pending`, `_fail_unmatched_id`, `_fail_unmatched_message` | `maximumSizeExceeded`, `maximumSizeExceeded`, `panic` (complement of (C)) | (C̄) cases | Internal |
+| O34e | `push_tool_use_ids` (patch-only) | `CreateMessageRequestParams.push_tool_use_ids_spec`, `_fail` | the message's ToolUse ids appended in order | (E); `_fail`: (Ē) | Internal |
+| O34f | `take_tool_result_ids` (patch-only) | `CreateMessageRequestParams.take_tool_result_ids_spec` | `takeToolResults`: each ToolResult id must be pending and removes every pending copy (OR1, bug H51) | (T) | Internal |
+| O34f | `take_tool_result_ids` (`_fail`, two) | `CreateMessageRequestParams.take_tool_result_ids_fail_unmatched_id`, `_fail_unmatched_message` | `maximumSizeExceeded`, `panic` (complement of (T)) | (T̄) cases | Internal |
+| O35 | `ModelPreferences::new` | `ModelPreferences.new_spec` | every field `None` | none | Internal |
+| O36 | `ModelPreferences::with_hints` | `ModelPreferences.with_hints_spec` | `hints := Some(v)` | none | Specs |
+| O37 | `…::with_cost_priority` | `ModelPreferences.with_cost_priority_spec` | `cost_priority := Some(p)`, unchecked (OR7) | none | Specs |
+| O38 | `…::with_speed_priority` | `ModelPreferences.with_speed_priority_spec` | `speed_priority := Some(p)`, unchecked (OR7) | none | Specs |
+| O39 | `…::with_intelligence_priority` | `ModelPreferences.with_intelligence_priority_spec` | `intelligence_priority := Some(p)`, unchecked (OR7) | none | Specs |
+| O40 | `Default for ModelPreferences` | `ModelPreferences.Insts.CoreDefaultDefault.default_spec` | every field `None` | none | Specs |
+| O41 | `ModelHint::new` | `ModelHint.new_spec`, `_fail` | `{name: Some(s)}` | caller code | Specs |
+| O42 | `CreateMessageResult::new` (patch 18) | `CreateMessageResult.new_spec` | `{model_id, None, message}`, role not checked (OR8) | none | Specs |
+| O43 | `CreateMessageResult::with_stop_reason` (patch 18) | `CreateMessageResult.with_stop_reason_spec`, `_fail` | `stop_reason := Some(s)`, any text (OR7) | caller code | Specs |
+| O44 | `CreateMessageResult::with_model` (patch 18) | `CreateMessageResult.with_model_spec`, `_fail` | `model_id := s` | caller code | Specs |
+| O45 | `CreateMessageResult::validate` (patch 18) | `CreateMessageResult.validate_spec` | `Ok` iff the role is `Assistant`, else `Err` of the exact text; content not read (OR8) | none | Specs |
+| O34 | no tool items | `CreateMessageRequestParams.validate_eq_ok_of_no_tool_items` | `Ok(())` when no message holds a ToolUse or ToolResult | none | Specs |
+| O34 | vector (OR1, bug H51) | `CreateMessageRequestParams.validate_duplicate_tool_use_ids` | `[use a, use a, result a]`: `Ok(())` | none | Specs |
+| O34 | vector (OR1, bug H51) | `CreateMessageRequestParams.validate_duplicate_tool_use_ids_multiple` | one assistant message `[use a, use a]`, then `result a`: `Ok(())` | none | Specs |
+| O34 | vector (OR2) | `CreateMessageRequestParams.validate_tool_result_before_tool_use` | `[result a, use a]`: unmatched `a` | none | Specs |
+| O34 | vector (OR2) | `CreateMessageRequestParams.validate_repeated_tool_result` | `[use a, result a, result a]`: unmatched `a` | none | Specs |
+| O34 | vector (OR3) | `CreateMessageRequestParams.validate_role_error_before_mixed_content` | user `[result a, text, use b]`: the ToolUse role error | none | Specs |
+| O34 | vector | `CreateMessageRequestParams.validate_mixed_tool_result_content` | user `[result a, text]`: the mixing error | none | Specs |
+| O34 | vector | `CreateMessageRequestParams.validate_tool_result_in_assistant_message` | assistant `result a`: the ToolResult role error | none | Specs |
+| O34 | vector (OR3) | `CreateMessageRequestParams.validate_role_error_before_balance` | `[use a, user use b]`: the role error, not the balance error | none | Specs |
+| O34 | vector (OR4, bug H52) | `CreateMessageRequestParams.validate_unbalanced_tool_uses` | `[use a, use b"c, use a]`: `ToolUse with id(s) ["a", "b\"c", "a"] not balanced with ToolResult` | none | Specs |
+| O34 | vector (OR4, bug H52) | `CreateMessageRequestParams.validate_unmatched_id_verbatim` | `[use a, result it's]`: `ToolResult with toolUseId 'it's' has no matching ToolUse` | none | Specs |
+| O34 | vector (OR5) | `CreateMessageRequestParams.validate_empty_messages` | no messages: `Ok(())` | none | Specs |
+| O34 | vector (OR5) | `CreateMessageRequestParams.validate_empty_content` | one message with `Multiple(vec![])`: `Ok(())` | none | Specs |
+| O34 ∘ O25 ∘ O16/O17 | text messages | `CreateMessageRequestParams.validate_new_of_text_messages` | `Ok(())` for messages built by `user_text`/`assistant_text` | successful calls | Specs |
+| O34 ∘ O25 ∘ O19, O18 | a tool round trip | `CreateMessageRequestParams.validate_new_tool_round_trip` | `[assistant_tool_use(i, …), user_tool_result(i, …)]`: `Ok(())` | caller code (`id`, `tool_use_id`), successful calls | Specs |
+| O34 ∘ O25 ∘ O19 | a tool use without result | `CreateMessageRequestParams.validate_new_assistant_tool_use` | `Err` of the balance text of `[i]` | caller code (`id`), successful calls, (M) | Specs |
+| O45 ∘ O42 ∘ O17 | `assistant_text`, `new`, `validate` | `CreateMessageResult.validate_new_assistant_text` | `Ok(())` | successful calls | Specs |
+| O45 ∘ O42 ∘ O16 | `user_text`, `new`, `validate` | `CreateMessageResult.validate_new_user_text` | `Err("CreateMessageResult role must be 'assistant'")` (OR8) | successful calls | Specs |
+| O40 = O35 | `ModelPreferences::default()` | `ModelPreferences.default_eq_new` | `= ModelPreferences::new()` | none | Internal |
+
+So 45 targets and 6 helpers (51 function statements), 29 failure companions for 18 functions
+(O11, O12 two, O13, O14, O16, O17, O18, O19 two, O22, O27, O34 four, O34a four, O34d three, O34e,
+O34f two, O41, O43, O44), one `Ok`-iff corollary and one general corollary of O34, 12 concrete
+vectors of O34 and 6 compositions: 100 statements, 71 for `Specs` and 29 for `Internal` (O05, O11
+with `_fail`, O12 with two `_fail`, O13 with `_fail`, O14 with `_fail`, O23, O35, the six helpers
+with their 10 `_fail` companions, and `default_eq_new`).
+
+### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`)
+
+Intermediate (called by another target), statements in `proofs/Proofs/Internal/Model.lean`: O05
+`SamplingContent::iter` (called by the helpers `validate_message`, `push_tool_use_ids`,
+`take_tool_result_ids` of O34; `Rmcp/Funs.lean` lines 10612, 10680, 10843, 10895), O11
+`SamplingMessageContentBlock::text` (O16, O17, O21, O22; lines 10262, 10275, 10323, 10331), O12
+`tool_use` (O19; line 10304), O13 `tool_result` (O18; line 10288), O14 `SamplingMessage::new`
+(O16–O19, lines 10263, 10276, 10290, 10306, with the identity `Into` of
+`SamplingMessageContentBlock`), O23 `TryFrom<ContentBlock> for SamplingMessageContentBlock` (O24;
+line 10377), O35 `ModelPreferences::new` (O40; line 11068). Private or patch-only, also `Internal`:
+`validate_tool_use_result_balance` (private upstream, reached from O34 only), `validate_messages`,
+`validate_message`, `collect_pending`, `push_tool_use_ids`, `take_tool_result_ids` (patch-only,
+hunks V1, V2; reached from O34 only); their companions go with them. The composition
+`ModelPreferences.default_eq_new` mentions the intermediate O35, so it is `Internal`. Everything
+else is top-level (no target calls it; O20–O22 are not called by O14, whose callers pass the
+identity `Into` (`core.convert.IntoFrom (core.convert.FromSame _)`), and no target calls O01–O04,
+O06–O10, O15–O19, O24–O34, O36–O45): `Specs/Model.lean`. The two `model::prim` functions of
+hunk V2 are trusted models (`formal/trusted/Rmcp/FunsExternal.lean`), not targets, and get no
+statement here.
+
+Effect on earlier statements (decision OD8, 2026-12-03): the sampling API makes the `content.rs`
+constructors B14 `ToolUseContent::new` (called by O12 `tool_use`, reached from O19
+`assistant_tool_use`) and B15 `ToolResultContent::new` (called by O13 `tool_result`, reached from
+O18 `user_tool_result`) intermediate; their five signed-off statements (`ToolUseContent.new`,
+`new_fail_id`, `new_fail_name`, `ToolResultContent.new`, `new_fail`) and their restatements moved
+unchanged from `formal/specs/Specs/Model/Content.lean` to
+`formal/proofs/Proofs/Internal/Model/Content.lean` (32 top-level and 17 internal statements of
+`content.rs`, previously 37 and 12). B01 `TextContent::new`, called by O11, was already
+intermediate (called by B17) and restated there.
+
+### What the statements promise
+
+`f x ⦃ (result : T) => P result ⦄` says that `f x` terminates without panicking in the Lean model
+and that `result` satisfies `P` (plan Section 3). The postcondition of every `_spec` statement,
+failure companion and vector determines the result (the corollary `validate_eq_ok_iff` states only
+the `Ok` case exactly; the compositions take successful calls): a whole-structure equality, a
+`match` whose arms each fix one value, the list of a vector (O05, O34d–O34f: a Lean `Vec` is
+determined by its list), or an equality with a `Defs.Sampling` definition that computes the value
+(O34 and its helpers). For the functions that return a Rust `Result` (O23, O24, O34, O34a–O34d,
+O34f, O45) the statement gives the `Ok` case and every `Err` case, in the Rust order of checks:
+through the `match` of the statement (O23, O24, O45) or the order of the definition
+(`Defs.Sampling.validateResult` and the definitions it uses, whose docstrings list the checks in the
+Rust order with their lines). The failures of the Lean model are the caller's conversions (`_fail`
+companions, in Rust's order of evaluation), the UTF-8 of a `&str` (O22, Lean only), and for O34: a
+pending-id vector longer than `usize::MAX` (Lean only), an unmatched id of more than `usize::MAX`
+bytes (Lean only) and an error text of more than `isize::MAX` bytes (`panic`); for each the premise
+and its `_fail` companions cover every input.
+
+The `panic` of the error texts is the models' `ExtModel.growString`, which panics when the text
+would exceed `isize::MAX` bytes (`ExtModel.maxStringBytes`). The unmatched text reaches that with an
+id of nearly `isize::MAX` bytes, the balance text (about `4n + 6b + c` bytes for `n` ids of `b`
+bytes in all, since `Debug` escapes a byte into up to 6, e.g. `\u{1f}`) with ids totalling at least
+about `isize::MAX / 6` bytes (≈ `2^60.4`) or about `isize::MAX / 4` ids, far beyond the `2^57`-byte
+address space of `x86_64-unknown-linux-gnu`. Rust's amortized growth (`RawVec::grow_amortized`,
+`alloc/src/raw_vec/mod.rs` lines 540–550 of nightly-2026-11-25) may already panic with "capacity
+overflow" earlier (an unmatched id above about `isize::MAX / 2` bytes), which is not modelled. As in
+every model (`formal/trusted/Rmcp/FunsExternal.lean`, conventions "Memory" and "Size convention",
+lines 95–112), `ok` means that the call returns, or aborts or panics for memory reasons; an input
+that reaches the unmatched-text panic is at least about `2^63` bytes long, outside the size
+convention, where the models make no claim; the balance-text panic is stated by the models for
+inputs inside the size convention, but only for ids totalling at least about `isize::MAX / 6` bytes
+(≈ `2^60.4`) or about `isize::MAX / 4` ids, far beyond the `2^57`-byte address space of
+`x86_64-unknown-linux-gnu`.
+
+### Premises (caller must ensure)
+
+* **caller code** (O11–O14, O16–O19, O27, O41, O43, O44): the caller's `into()` returns the value
+  the hypothesis names (as `resource.rs` U01–U08, `prompt.rs`, the initialization API; side
+  effects not described). The `_fail` companions take the failing conversion instead, in Rust's
+  order of evaluation (O12, O19: `id` before `name`, `model/content.rs` lines 218–219 of
+  `ToolUseContent::new`;
+  a diverging conversion is not stated). O14 takes the caller's `Into<SamplingMessageContentBlock>`
+  (any instance; the SDK's own callers O16–O19 pass the identity).
+* **(U)** (O22): the bytes of the `&str` are the UTF-8 encoding of a string `s`
+  (`text.val = Defs.utf8Bytes s`); every Rust `&str` is. **(Ū)** no string has these bytes: the
+  model of `From<&str> for String` fails with `undef` (Lean only).
+* **(V)** (O34; `Defs.Sampling.ValidateFits self.messages.val`): when no message has a role or
+  mixing error, **(B)** holds. **(B)** (O34a; `Defs.Sampling.BalanceFits`): (i) the pending-id
+  vector never needs more than `usize::MAX` entries before the pass stops
+  (`Defs.Sampling.PendingFits`, Lean only: `Vec::push` fails with `maximumSizeExceeded` past
+  `usize::MAX` entries in the Aeneas library; a Rust vector of `String`s cannot get there), and (ii)
+  the error text of the balance pass, if any, has at most `isize::MAX` UTF-8 bytes
+  (`Defs.Sampling.MessageFits`, the bound of `ExtModel.growString` in the models of the two `prim`
+  texts; it implies that an unmatched id has at most `usize::MAX` bytes, the bound of the `String`
+  deref model). Every Rust value of the parameters meets (i), and (ii) fails only for an unmatched
+  id of nearly `isize::MAX` bytes or balance ids totalling at least about `isize::MAX / 6` bytes (≈
+  `2^60.4`) or about `isize::MAX / 4` ids, far beyond the `2^57`-byte address space of
+  `x86_64-unknown-linux-gnu` (see "What the statements promise"). The `_fail` companions of O34 take
+  each way to violate (V), exactly: (i) violated (`maximumSizeExceeded`), the unmatched id over
+  `usize::MAX` bytes (`maximumSizeExceeded`), the unmatched text over `isize::MAX` bytes with the id
+  within `usize::MAX` (`panic`), the balance text over `isize::MAX` bytes (`panic`); the four
+  `_fail` companions of O34a do the same for (B). **(C)** (O34d): (i) from the given pending ids,
+  and (ii) for an unmatched id; its three `_fail` companions take (i) violated, the id over
+  `usize::MAX` bytes, the text over `isize::MAX` bytes. **(T)** (O34f): (ii) for an unmatched id;
+  its two `_fail` companions take the id over `usize::MAX` bytes and the text over `isize::MAX`
+  bytes. **(E)** (O34e): the pending ids and the message's ToolUse ids together fit in `usize::MAX`
+  entries; **(Ē)** its negation.
+* **(M)** (`validate_new_assistant_tool_use`): the balance text of `[i]` has at most `isize::MAX`
+  bytes (`Defs.Sampling.MessageFits`).
+* **successful calls** (compositions): the statement takes `f … = ok r` as hypotheses; it covers
+  only successful calls and does not show that any call succeeds (the `_spec` statements of the
+  builders say when one does).
+* No other premise: the role comparisons (the derived `PartialEq` of `Role`), `String` equality,
+  `<[String]>::contains`, `Vec::retain` with its closure, `Iterator::any`, `Vec::is_empty`, the
+  `?` of `Result`, the `Into<String>` of the error literals (`From<&str> for String` of a UTF-8
+  literal) and the iterators over slices and vectors never fail in their models.
+
+### External models used
+
+`formal/trusted/Rmcp/FunsExternal.lean`, section "`model.rs` sampling API (O01–O45, translation
+patch 18)" (decision OD2): `alloc.vec.Vec.retain` (`ExtModel.retainDecisions`,
+`ExtModel.keptElements`; O34f, O34d, O34a, O34), `model.prim.unmatched_tool_result_message`
+(`"ToolResult with toolUseId '" ++ id ++ "' has no matching ToolUse"`, `fail undef` on non-UTF-8
+bytes, `ExtModel.growString`; O34f, O34d, O34a, O34), `model.prim.unbalanced_tool_use_message`
+(`"ToolUse with id(s) " ++ ExtModel.stringsDebug ids ++ " not balanced with ToolResult"`,
+`ExtModel.growString`; O34a, O34), with `ExtModel.stringsDebug`, `ExtModel.strDebug`,
+`ExtModel.strDebugChar` and the opaque `ExtModel.nonAsciiDebugEscaped`. Earlier sections:
+`String`'s `PartialEq`, `Clone` and `Deref` (`String::as_bytes`: `maximumSizeExceeded` over
+`usize::MAX` bytes), `From<&str> for String` (`ExtModel.strOfBytes?`; O22 and the error
+literals), `ExtModel.growString`, `ExtModel.maxStringBytes`. From the Aeneas library: `Vec::new`,
+`Vec::push` (`maximumSizeExceeded` past `usize::MAX` entries), `Vec::is_empty`, `Vec::deref`, the
+`IntoIterator` of `Vec` and `vec::IntoIter::next`, `slice::iter`, `Iterator::collect` into a
+`Vec`, the `IntoIterator` of `&[T]` and `slice::Iter::next`, `<[T]>::contains`, the default
+`Iterator::any` (a reviewed model), `Result`'s `Try::branch`/`FromResidual::from_residual`,
+`core.convert.IntoFrom`, `core.convert.FromSame`, `loop`. No statement opens
+`ExtModel.nonAsciiDebugEscaped`: the balance text is stated through `ExtModel.stringsDebug`
+unopened, exact for every id; for ASCII ids it is computable and the same text on Rust 1.96 and
+the pinned nightly (the vector `validate_unbalanced_tool_uses`); every non-ASCII character,
+`U+FF9E` and `U+FF9F` included (decision OD2a, 2026-12-03), goes through the opaque
+`ExtModel.nonAsciiDebugEscaped`. The `toStr` literals of O23, O24 are discharged by the
+kernel-checked default argument of `toStr`; no native-code assumption.
+
+### Not covered
+
+Allocation failure (also of the extra vectors of hunks E1 and V1, which the patched code allocates
+and the upstream code does not); the capacity of the vector of O05 (1 upstream, 4 patched; not
+observable through the returned iterator); the `impl Iterator` return type of O05 (stated as the
+`vec::IntoIter` it is); the float values of O29, O37–O39 (`F32` abstract); the serde
+(de)serialization of the types (wire forms, `camelCase`, `_meta`, `#[serde(flatten)]` of
+`CreateMessageResult::message`, the wire name `model` of the field renamed `model_id` in Lean by
+hunk R1, `#[serde(untagged)]` of `SamplingContent`, `json_float::option_f32`) and the derived
+`Default`, `Clone`, `PartialEq`, `Debug`; the non-targets of decision OD4; the `#[deprecated]`
+attributes; drop glue of replaced fields and of the ids removed by `retain`; caller `Into` side
+effects; the SDK callers (`Peer<RoleServer>::create_message`, `service/server.rs` lines 895–923,
+calls `CreateMessageRequestParams::validate` at lines 909–911; no SDK code calls
+`CreateMessageResult::validate`), described only in OR12 (bug H53).
+
+### Bugs and recorded behaviours (decision OS2)
+
+Stated exactly; signed off 2026-12-03 (decision OS1). Classified on 2026-12-03 (decision OS2): OR1
+is bug **H51**, OR4 is bug **H52** and OR12 is bug **H53**, all of low severity
+(`formal/docs/FINDINGS.md`, "Bugs found"; OR12 concerns the SDK's callers of the two `validate`
+functions, which are not targets); OR2, OR3 and OR5–OR11 are recorded behaviours, not bugs. (The
+prefix `OR` avoids a clash with R1–R11, ZR1–ZR11, IR1–IR10.)
+
+* **OR1** (bug H51, low severity; one ToolResult answers every pending copy of its id):
+  `take_tool_result_ids` (upstream line 3368, `pending_tool_use_ids.retain(|id| id !=
+  &tr.tool_use_id)`) removes every pending copy, so `[assistant use a, assistant use a, user result
+  a]` validates, and so does one assistant message `[use a, use a]` followed by `result a`.
+  Statements `validate_duplicate_tool_use_ids`, `validate_duplicate_tool_use_ids_multiple`,
+  `take_tool_result_ids_spec`. Rust test `o18_validate_balance`.
+* **OR2** (order-sensitive, one-shot matching): a ToolResult before its ToolUse is unmatched (line
+  3362, checked against the ids pushed so far), and a second ToolResult for an id already answered
+  is unmatched too (the first removed every copy, OR1): `[use a, result a, result a]` is an error
+  although `[use a, use a, result a]` is not. Statements `validate_tool_result_before_tool_use`,
+  `validate_repeated_tool_result`. Rust test `o18_validate_balance`.
+* **OR3** (error precedence): within a message, every item's role check runs before the mixing
+  check (lines 3314–3325 before 3327–3341), so a later item's role error wins over the message's
+  mixing error (`[result a, text, use b]` in a user message gives the ToolUse role error);
+  messages are checked in order (an earlier message's mixing error wins over a later message's
+  role error); and the role and mixing pass over all messages runs before the balance pass (line
+  3345), so a role error anywhere wins over an unmatched or unbalanced id anywhere. Statements
+  `validate_role_error_before_mixed_content`, `validate_role_error_before_balance`,
+  `validate_spec`. Rust test `o18_validate_roles_and_mixing`.
+* **OR4** (bug H52, low severity; two quoting conventions in the error texts): the balance error
+  lists the remaining ids in `Debug` form (`{:?}` of the `Vec<String>`, lines 3374–3377): each id
+  quoted and escaped, in push order with duplicates repeated (`["a", "b\"c", "a"]`); exact for ASCII
+  ids (the same text on Rust 1.96 and the pinned nightly), and for every non-ASCII character,
+  `U+FF9E` and `U+FF9F` included (decision OD2a), through the opaque
+  `ExtModel.nonAsciiDebugEscaped`. The unmatched error inserts the id verbatim between single quotes
+  (`{}`, lines 3363–3366), unescaped: an id containing `'`, a newline or a NUL gives a text in which
+  the id cannot be delimited (`'it's'`). Statements `validate_unbalanced_tool_uses`,
+  `validate_unmatched_id_verbatim`. Rust tests `o18_validate_balance`, `o18_external_models_debug`,
+  `o18_review_unpinned`.
+* **OR5** (what `validate` does not check): an empty `messages` list validates; a message with
+  empty content (`Multiple(vec![])`, e.g. `SamplingContent::default()`) validates; ids are not
+  checked (the empty id is an id like any other); ToolUse names are not checked against `tools`;
+  `tool_choice` is not read (e.g. `ToolChoice::none()` with ToolUse messages validates); the
+  other fields (`max_tokens` 0, `temperature`, `system_prompt`, …) are not read. Statements
+  `validate_empty_messages`, `validate_empty_content`, `validate_spec` (`validateResult` reads
+  only `messages`). Rust test `o18_validate_roles_and_mixing`.
+* **OR6** (no adjacency): a ToolResult may answer a ToolUse of any earlier assistant message, with
+  any messages between (text messages do not touch the pending ids, and an assistant message
+  without ToolUse neither); one user message may answer ToolUses of several assistant messages;
+  ToolUses need not be answered before the next assistant message. Statement `validate_spec`
+  (`collectPending`). Rust test `o18_validate_balance`.
+* **OR7** (setters do not validate): `with_temperature`, `with_cost_priority`,
+  `with_speed_priority`, `with_intelligence_priority` store any `f32` (NaN, negative, above 1),
+  although the field docs (lines 3207, 3400, 3407, 3414) say "0.0 to 1.0"; `with_stop_sequences`
+  and `with_tools` store an empty vector as `Some([])`; `with_stop_reason` stores any text, not
+  only the `STOP_REASON_*` constants (lines 4509–4512); every setter replaces the previous value.
+  Statements O26–O33, O36–O39, O43. Rust test `o18_request_params_builders` (NaN, -0.0, infinity
+  stored bit for bit).
+* **OR8** (`CreateMessageResult` checks only the role): `new` (O42) accepts a message of any role;
+  `validate` (O45, lines 4527–4532) checks only that the role is `Assistant`: a result whose
+  content holds a ToolResult, mixes content, or holds a ToolUse without the stop reason
+  `"toolUse"` passes. Statements `CreateMessageResult.new_spec`,
+  `CreateMessageResult.validate_spec`, `validate_new_user_text`. Rust test
+  `o18_create_message_result`. See also OR12, bug H53 (the SDK never calls this `validate`).
+* **OR9** (`TryFrom<ContentBlock>` drops no data but rejects two kinds): `Text`, `Image`, `Audio`
+  are moved unchanged (with their `meta` and `annotations`); `Resource` and `ResourceLink` give a
+  `&'static str` error; no `ContentBlock` converts to `ToolUse` or `ToolResult`. Statements O23,
+  O24. Rust test `o18_try_from_content_block`.
+* **OR10** (`ToolChoice::none()` is not "no choice"): it is `{mode: Some(ToolChoiceMode::None)}`
+  ("Model must not use tools", line 2876), distinct from the derived `ToolChoice::default()`
+  `{mode: None}` (line 2881), whose serialized `mode` is absent. Statement `none_spec`. Rust test
+  `o18_tool_choice`.
+* **OR11** (`SamplingContent::default()` is empty): `Multiple(vec![])` (lines 2950–2954), for
+  which `iter` yields nothing, `is_empty()` is `true` (M10) and `first()` is `None` (M12); a
+  message with it validates (OR5). Statements O04, O05, `validate_empty_content`. Rust test
+  `o18_sampling_content`.
+* **OR12** (bug H53, low severity; where the SDK validates; not a target):
+  `Peer<RoleServer>::create_message` (`service/server.rs` lines 895–923) checks the tools capability
+  (lines 899–907) and then `params.validate()` (lines 909–911, the error mapped to `invalid_params`)
+  before sending, but returns the client's `CreateMessageResult` without calling
+  `CreateMessageResult::validate` (line 920); on the client side, `ClientHandler` dispatch
+  (`handler/client.rs` lines 22–26) passes the received parameters to `create_message` without
+  calling `validate`. A search of `crates/rmcp/src` at `7caec76` finds no call of
+  `CreateMessageResult::validate` outside the tests. No Lean statement covers it.
+
+### Rust tests
+
+Patch-02 module `sampling_boundary_tests` (OD tests, expected values from the upstream source and
+the rust-src of the pinned nightly): `o18_tool_choice` (O01–O03), `o18_sampling_content` (O04,
+O05, O09, O10), `o18_content_block_builders` (O06–O08, O11–O13, O20–O22),
+`o18_sampling_message_builders` (O14–O19), `o18_try_from_content_block` (O23, O24),
+`o18_request_params_builders` (O25–O33, O35–O41), `o18_validate_roles_and_mixing` (O34, hunk
+V1), `o18_validate_balance` (O34, hunk V2), `o18_external_models_debug`,
+`o18_external_models_retain` (the models), `o18_create_message_result` (O42–O45),
+`o18_review_unpinned` (O34). Upstream `crates/rmcp/tests/test_sampling.rs` (36 tests; not run by
+the `--lib` command).
+
+### Source lines
+
+Line numbers in the docstrings are upstream `7caec76` unless marked "patched". The patched copy is
+`.llbc/work/crates/rmcp/src/model.rs` with patches 01–18 (`patch -p1 -F 0`); its lines are those
+of the generated `Source:` comments of `Rmcp/Funs.lean`. A patched line is upstream + 41 for lines
+2894–2965 (O01–O04), + 44 for O05 (hunk E1 adds 3 lines before the function and 4 in it), + 48
+for lines 2974–3311 (O06–O33), + 85 for lines 3383–3489 (O35–O41), + 118 for lines 4499–4500, +
+120 for lines 4501–4524 (O42–O44; hunk R1 adds 3 lines in the struct, R2 2 before `new`), + 123
+for O45 (R3).
+
+| ID | Function | Upstream lines | Patched lines |
+|---|---|---|---|
+| O01 | `ToolChoice::auto` | 2895–2899 | 2936–2940 |
+| O02 | `ToolChoice::required` | 2901–2905 | 2942–2946 |
+| O03 | `ToolChoice::none` | 2907–2911 | 2948–2952 |
+| O04 | `Default for SamplingContent<T>` | 2951–2953 | 2992–2994 |
+| O05 | `SamplingContent::iter` | 2966–2972 | 3010–3020 (hunk E1) |
+| O06 | `SamplingMessageContentBlock::as_text` | 2977–2982 | 3025–3030 |
+| O07 | `…::as_tool_use` | 2985–2990 | 3033–3038 |
+| O08 | `…::as_tool_result` | 2993–2998 | 3041–3046 |
+| O09 | `From<T> for SamplingContent<T>` | 3002–3004 | 3050–3052 |
+| O10 | `From<Vec<T>> for SamplingContent<T>` | 3008–3010 | 3056–3058 |
+| O11 | `SamplingMessageContentBlock::text` | 3055–3057 | 3103–3105 |
+| O12 | `…::tool_use` | 3059–3061 | 3107–3109 |
+| O13 | `…::tool_result` | 3063–3065 | 3111–3113 |
+| O14 | `SamplingMessage::new` | 3069–3075 | 3117–3123 |
+| O15 | `SamplingMessage::new_multiple` | 3077–3083 | 3125–3131 |
+| O16 | `SamplingMessage::user_text` | 3085–3087 | 3133–3135 |
+| O17 | `SamplingMessage::assistant_text` | 3089–3091 | 3137–3139 |
+| O18 | `SamplingMessage::user_tool_result` | 3093–3098 | 3141–3146 |
+| O19 | `SamplingMessage::assistant_tool_use` | 3100–3109 | 3148–3157 |
+| O20 | `From<TextContent> for SamplingMessageContentBlock` | 3113–3115 | 3161–3163 |
+| O21 | `From<String> for SamplingMessageContentBlock` | 3120–3122 | 3168–3170 |
+| O22 | `From<&str> for SamplingMessageContentBlock` | 3126–3128 | 3174–3176 |
+| O23 | `TryFrom<ContentBlock> for SamplingMessageContentBlock` | 3134–3146 | 3182–3194 |
+| O24 | `TryFrom<ContentBlock> for SamplingContent<Block>` | 3152–3154 | 3200–3202 |
+| O25 | `CreateMessageRequestParams::new` | 3241–3255 | 3289–3303 |
+| O26 | `…::with_model_preferences` | 3258–3261 | 3306–3309 |
+| O27 | `…::with_system_prompt` | 3264–3267 | 3312–3315 |
+| O28 | `…::with_include_context` | 3270–3273 | 3318–3321 |
+| O29 | `…::with_temperature` | 3276–3279 | 3324–3327 |
+| O30 | `…::with_stop_sequences` | 3282–3285 | 3330–3333 |
+| O31 | `…::with_metadata` | 3288–3291 | 3336–3339 |
+| O32 | `…::with_tools` | 3294–3297 | 3342–3345 |
+| O33 | `…::with_tool_choice` | 3300–3303 | 3348–3351 |
+| O34 | `…::validate` | 3312–3348 | 3360–3367 (hunk V1) |
+| O34c | `validate_message` | 3314–3341 (loop body) | 3376–3407 (hunk V1) |
+| O34a | `validate_tool_use_result_balance` | 3350–3380 | 3413–3420 (hunk V2) |
+| O34b | `validate_messages` | 3313 (the loop) | 3422–3427 (hunk V1) |
+| O34d | `collect_pending` | 3352–3372 (the loop) | 3429–3441 (hunk V2) |
+| O34e | `push_tool_use_ids` | 3354–3358 | 3443–3449 (hunk V2) |
+| O34f | `take_tool_result_ids` | 3360–3370 | 3452–3465 (hunk V2) |
+| prim | `unmatched_tool_result_message` (model) | 3363–3366 (`format!`) | 3765–3770 (hunk V2) |
+| prim | `unbalanced_tool_use_message` (model) | 3374–3377 (`format!`) | 3772–3777 (hunk V2) |
+| O35 | `ModelPreferences::new` | 3425–3432 | 3510–3517 |
+| O36 | `ModelPreferences::with_hints` | 3435–3438 | 3520–3523 |
+| O37 | `…::with_cost_priority` | 3441–3444 | 3526–3529 |
+| O38 | `…::with_speed_priority` | 3447–3450 | 3532–3535 |
+| O39 | `…::with_intelligence_priority` | 3453–3456 | 3538–3541 |
+| O40 | `Default for ModelPreferences` | 3460–3462 | 3545–3547 |
+| O41 | `ModelHint::new` | 3484–3488 | 3569–3573 |
+| O42 | `CreateMessageResult::new` | 4501–4507 | 4621–4627 (hunk R2) |
+| O43 | `CreateMessageResult::with_stop_reason` | 4515–4518 | 4635–4638 |
+| O44 | `CreateMessageResult::with_model` | 4521–4524 | 4641–4644 (hunk R2) |
+| O45 | `CreateMessageResult::validate` | 4527–4532 | 4650–4655 (hunk R3) |
+
+Definitions used (`formal/specs/Defs/Sampling.lean`, namespace `Defs.Sampling`; drafted with the
+statements and signed off with them, decision OS1): `contentItems`, `isToolUse`, `isToolResult`,
+`toolUseRoleMessage`, `toolResultRoleMessage`, `mixedContentMessage`, `roleError`,
+`messageError`, `messagesError`, `toolUseIds`, `takeToolResults`, `collectPending`,
+`unmatchedMessage`, `unbalancedMessage`, `balanceResult`, `validateResult`, `MessageFits`,
+`PendingFits`, `BalanceFits`, `ValidateFits`. Used besides: `Defs.utf8Bytes` (`Defs.Bytes`),
+`Defs.Skill.UsizeFits`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -1075,6 +1517,7 @@ open Defs.CodecState (IterYields)
 open Defs (utf8Bytes)
 open Defs.Skill (mapLookup UsizeFits)
 open Defs.Meta (versionBytes VersionFits KeysFit Inserted)
+open Defs.Sampling
 
 /-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I03, I04), in source order -/
 
@@ -2661,6 +3104,58 @@ info: 'Theorems.model.SubscriptionsListenRequestParams.with_meta' depends on axi
 
 end rmcp.model.SubscriptionsListenRequestParams
 
+/-! ## Sampling API (O01–O45): `ToolChoice` (O01–O03), in source order -/
+
+namespace rmcp.model.ToolChoice
+
+/-- **Spec theorem for `rmcp::model::ToolChoice::auto`** (O01)
+
+`ToolChoice { mode: Some(ToolChoiceMode::Auto) }` (upstream lines 2895–2899). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ToolChoice.auto :
+    auto ⦃ (result : model.ToolChoice) =>
+      result = { mode := some model.ToolChoiceMode.Auto } ⦄ :=
+  rmcp.model.ToolChoice.auto_spec
+
+/--
+info: 'Theorems.model.ToolChoice.auto' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ToolChoice.auto
+
+/-- **Spec theorem for `rmcp::model::ToolChoice::required`** (O02)
+
+`ToolChoice { mode: Some(ToolChoiceMode::Required) }` (upstream lines 2901–2905). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ToolChoice.required :
+    required ⦃ (result : model.ToolChoice) =>
+      result = { mode := some model.ToolChoiceMode.Required } ⦄ :=
+  rmcp.model.ToolChoice.required_spec
+
+/--
+info: 'Theorems.model.ToolChoice.required' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ToolChoice.required
+
+/-- **Spec theorem for `rmcp::model::ToolChoice::none`** (O03)
+
+`ToolChoice { mode: Some(ToolChoiceMode::None) }` (upstream lines 2907–2911): the mode "must not
+use tools" (line 2876), not the absent mode `{ mode: None }` of the derived `Default` (line 2881;
+recorded behaviour OR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ToolChoice.none :
+    model.ToolChoice.none ⦃ (result : model.ToolChoice) =>
+      result = { mode := some model.ToolChoiceMode.None } ⦄ :=
+  rmcp.model.ToolChoice.none_spec
+
+/--
+info: 'Theorems.model.ToolChoice.none' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ToolChoice.none
+
+end rmcp.model.ToolChoice
+
 /-- M09 `into_vec`: `Single x` gives `[x]`, `Multiple v` gives `v`. -/
 theorem Theorems.model.SamplingContent.into_vec {T : Type} (self : model.SamplingContent T) :
     rmcp.model.SamplingContent.into_vec self ⦃ (result : alloc.vec.Vec T) =>
@@ -2703,6 +3198,29 @@ info: 'Theorems.model.SamplingContent.len' depends on axioms: [propext, Classica
 #guard_msgs in
 #print axioms Theorems.model.SamplingContent.len
 
+/-! ## Sampling API (O01–O45): `Default for SamplingContent` (O04) -/
+
+namespace rmcp.model.SamplingContent
+
+/-- **Spec theorem for `rmcp::model::SamplingContent::default`** (O04)
+
+`SamplingContent::Multiple(Vec::new())`, the empty content (upstream lines 2950–2954; recorded
+behaviour OR11). Generic in `T`. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingContent.Insts.CoreDefaultDefault.default (T : Type) :
+    Insts.CoreDefaultDefault.default T ⦃ (result : model.SamplingContent T) =>
+      result = .Multiple (alloc.vec.Vec.new T) ⦄ :=
+  rmcp.model.SamplingContent.Insts.CoreDefaultDefault.default_spec T
+
+/--
+info: 'Theorems.model.SamplingContent.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingContent.Insts.CoreDefaultDefault.default
+
+end rmcp.model.SamplingContent
+
 /-- M12 `first`: `some x` for `Single x`, the head of `v` for `Multiple v`. -/
 theorem Theorems.model.SamplingContent.first {T : Type} (self : model.SamplingContent T) :
     rmcp.model.SamplingContent.first self ⦃ (result : Option T) =>
@@ -2716,6 +3234,906 @@ info: 'Theorems.model.SamplingContent.first' depends on axioms: [propext, Classi
 -/
 #guard_msgs in
 #print axioms Theorems.model.SamplingContent.first
+
+/-! ## Sampling API (O01–O45): O06–O41, in source order -/
+
+namespace rmcp.model.SamplingMessageContentBlock
+
+/-- **Spec theorem for `rmcp::model::SamplingMessageContentBlock::as_text`** (O06)
+
+`Some(text)` for `Text(text)`, `None` for every other variant (upstream lines 2977–2982). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessageContentBlock.as_text
+    (self : model.SamplingMessageContentBlock) :
+    as_text self ⦃ (result : Option model.content.TextContent) =>
+      result =
+        match self with
+        | .Text text => some text
+        | _ => none ⦄ :=
+  rmcp.model.SamplingMessageContentBlock.as_text_spec self
+
+/--
+info: 'Theorems.model.SamplingMessageContentBlock.as_text' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessageContentBlock.as_text
+
+/-- **Spec theorem for `rmcp::model::SamplingMessageContentBlock::as_tool_use`** (O07)
+
+`Some(tool_use)` for `ToolUse(tool_use)`, `None` for every other variant (upstream lines
+2985–2990). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessageContentBlock.as_tool_use
+    (self : model.SamplingMessageContentBlock) :
+    as_tool_use self ⦃ (result : Option model.content.ToolUseContent) =>
+      result =
+        match self with
+        | .ToolUse tool_use => some tool_use
+        | _ => none ⦄ :=
+  rmcp.model.SamplingMessageContentBlock.as_tool_use_spec self
+
+/--
+info: 'Theorems.model.SamplingMessageContentBlock.as_tool_use' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessageContentBlock.as_tool_use
+
+/-- **Spec theorem for `rmcp::model::SamplingMessageContentBlock::as_tool_result`** (O08)
+
+`Some(tool_result)` for `ToolResult(tool_result)`, `None` for every other variant (upstream lines
+2993–2998). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessageContentBlock.as_tool_result
+    (self : model.SamplingMessageContentBlock) :
+    as_tool_result self ⦃ (result : Option model.content.ToolResultContent) =>
+      result =
+        match self with
+        | .ToolResult tool_result => some tool_result
+        | _ => none ⦄ :=
+  rmcp.model.SamplingMessageContentBlock.as_tool_result_spec self
+
+/--
+info: 'Theorems.model.SamplingMessageContentBlock.as_tool_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessageContentBlock.as_tool_result
+
+end rmcp.model.SamplingMessageContentBlock
+
+namespace rmcp.model.SamplingContent
+
+/-- **Spec theorem for `rmcp::model::SamplingContent::from`** (`From<T>`, O09)
+
+`SamplingContent::Single(item)` (upstream lines 3001–3005). Generic in `T`: for `T` a vector
+type, `From<T>` (not `From<Vec<T>>`) gives a `Single` holding the vector when the caller names
+this impl. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingContent.Insts.CoreConvertFrom.from {T : Type} (item : T) :
+    Insts.CoreConvertFrom.from item ⦃ (result : model.SamplingContent T) =>
+      result = .Single item ⦄ :=
+  rmcp.model.SamplingContent.Insts.CoreConvertFrom.from_spec item
+
+/--
+info: 'Theorems.model.SamplingContent.Insts.CoreConvertFrom.from' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingContent.Insts.CoreConvertFrom.from
+
+/-- **Spec theorem for `rmcp::model::SamplingContent::from`** (`From<Vec<T>>`, O10)
+
+`SamplingContent::Multiple(items)`, the vector unchanged (upstream lines 3007–3011). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingContent.Insts.CoreConvertFromVec.from
+    {T : Type} (items : alloc.vec.Vec T) :
+    Insts.CoreConvertFromVec.from items ⦃ (result : model.SamplingContent T) =>
+      result = .Multiple items ⦄ :=
+  rmcp.model.SamplingContent.Insts.CoreConvertFromVec.from_spec items
+
+/--
+info: 'Theorems.model.SamplingContent.Insts.CoreConvertFromVec.from' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingContent.Insts.CoreConvertFromVec.from
+
+end rmcp.model.SamplingContent
+
+namespace rmcp.model.SamplingMessage
+
+/-- **Spec theorem for `rmcp::model::SamplingMessage::new_multiple`** (O15)
+
+`SamplingMessage { role, content: SamplingContent::Multiple(contents), meta: None }` (upstream
+lines 3077–3083), the vector unchanged (also empty, OR5). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.new_multiple (role : model.Role)
+    (contents : alloc.vec.Vec model.SamplingMessageContentBlock) :
+    new_multiple role contents ⦃ (result : model.SamplingMessage) =>
+      result = { role, content := .Multiple contents, «meta» := none } ⦄ :=
+  rmcp.model.SamplingMessage.new_multiple_spec role contents
+
+/--
+info: 'Theorems.model.SamplingMessage.new_multiple' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.new_multiple
+
+/-- **Spec theorem for `rmcp::model::SamplingMessage::user_text`** (O16)
+
+`SamplingMessage::new(Role::User, SamplingMessageContentBlock::text(text))` (upstream lines
+3085–3087): role `User`, one item `Text { text: text_string, meta: None, annotations: None }`
+(`TextContent::new`, `model/content.rs` lines 38–44), no meta. Premise: the caller's conversion
+returns `text_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.user_text
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (text : T0) (text_string : String)
+    (h_text_into : coreconvertIntoT0StringInst.into text = ok text_string) :
+    user_text coreconvertIntoT0StringInst text ⦃ (result : model.SamplingMessage) =>
+      result =
+        { role := .User,
+          content := .Single (.Text { text := text_string, «meta» := none, annotations := none }),
+          «meta» := none } ⦄ :=
+  rmcp.model.SamplingMessage.user_text_spec coreconvertIntoT0StringInst text text_string h_text_into
+
+/--
+info: 'Theorems.model.SamplingMessage.user_text' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.user_text
+
+/-- **O16 failure companion**: if the caller's conversion fails with `e`, `user_text` fails with
+`e`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.user_text_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (text : T0) (e : Error) (h_text_into : coreconvertIntoT0StringInst.into text = fail e) :
+    user_text coreconvertIntoT0StringInst text = fail e :=
+  rmcp.model.SamplingMessage.user_text_fail coreconvertIntoT0StringInst text e h_text_into
+
+/--
+info: 'Theorems.model.SamplingMessage.user_text_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.user_text_fail
+
+/-- **Spec theorem for `rmcp::model::SamplingMessage::assistant_text`** (O17)
+
+`SamplingMessage::new(Role::Assistant, SamplingMessageContentBlock::text(text))` (upstream lines
+3089–3091): role `Assistant`, one item `Text { text: text_string, meta: None, annotations: None }`
+(`TextContent::new`, `model/content.rs` lines 38–44), no meta. Premise: the caller's conversion
+returns `text_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.assistant_text {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (text : T0) (text_string : String)
+    (h_text_into : coreconvertIntoT0StringInst.into text = ok text_string) :
+    assistant_text coreconvertIntoT0StringInst text ⦃ (result : model.SamplingMessage) =>
+      result =
+        { role := .Assistant,
+          content := .Single (.Text { text := text_string, «meta» := none, annotations := none }),
+          «meta» := none } ⦄ :=
+  rmcp.model.SamplingMessage.assistant_text_spec coreconvertIntoT0StringInst text text_string
+    h_text_into
+
+/--
+info: 'Theorems.model.SamplingMessage.assistant_text' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.assistant_text
+
+/-- **O17 failure companion**: if the caller's conversion fails with `e`, `assistant_text` fails
+with `e`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.assistant_text_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (text : T0) (e : Error)
+    (h_text_into : coreconvertIntoT0StringInst.into text = fail e) :
+    assistant_text coreconvertIntoT0StringInst text = fail e :=
+  rmcp.model.SamplingMessage.assistant_text_fail coreconvertIntoT0StringInst text e h_text_into
+
+/--
+info: 'Theorems.model.SamplingMessage.assistant_text_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.assistant_text_fail
+
+/-- **Spec theorem for `rmcp::model::SamplingMessage::user_tool_result`** (O18)
+
+`SamplingMessage::new(Role::User, SamplingMessageContentBlock::tool_result(tool_use_id, content))`
+(upstream lines 3093–3098): role `User`, one item `ToolResult { meta: None, tool_use_id:
+tool_use_id_string, content, structured_content: None, is_error: None }` (`ToolResultContent::new`,
+`model/content.rs` lines 227–235), no meta. Premise: the conversion returns `tool_use_id_string`
+(caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.user_tool_result {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (tool_use_id : T0)
+    (content : alloc.vec.Vec model.content.ContentBlock) (tool_use_id_string : String)
+    (h_tool_use_id_into : coreconvertIntoT0StringInst.into tool_use_id = ok tool_use_id_string) :
+    user_tool_result coreconvertIntoT0StringInst tool_use_id content ⦃
+      (result : model.SamplingMessage) =>
+      result =
+        { role := .User,
+          content :=
+            .Single
+              (.ToolResult
+                { «meta» := none, tool_use_id := tool_use_id_string, content,
+                  structured_content := none, is_error := none }),
+          «meta» := none } ⦄ :=
+  rmcp.model.SamplingMessage.user_tool_result_spec coreconvertIntoT0StringInst tool_use_id content
+    tool_use_id_string h_tool_use_id_into
+
+/--
+info: 'Theorems.model.SamplingMessage.user_tool_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.user_tool_result
+
+/-- **O18 failure companion**: if the conversion of `tool_use_id` fails with `e`,
+`user_tool_result` fails with `e`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.user_tool_result_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (tool_use_id : T0)
+    (content : alloc.vec.Vec model.content.ContentBlock) (e : Error)
+    (h_tool_use_id_into : coreconvertIntoT0StringInst.into tool_use_id = fail e) :
+    user_tool_result coreconvertIntoT0StringInst tool_use_id content = fail e :=
+  rmcp.model.SamplingMessage.user_tool_result_fail coreconvertIntoT0StringInst tool_use_id content e
+    h_tool_use_id_into
+
+/--
+info: 'Theorems.model.SamplingMessage.user_tool_result_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.user_tool_result_fail
+
+/-- **Spec theorem for `rmcp::model::SamplingMessage::assistant_tool_use`** (O19)
+
+`SamplingMessage::new(Role::Assistant, SamplingMessageContentBlock::tool_use(id, name, input))`
+(upstream lines 3100–3109): role `Assistant`, one item `ToolUse { id: id_string, name:
+name_string, input, meta: None }` (`ToolUseContent::new`, `model/content.rs` lines 216–223, `id`
+converted before `name`), no meta. Premises: the two conversions return `id_string`,
+`name_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.assistant_tool_use {T0 T1 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (id : T0) («name» : T1)
+    (input : serde_json.map.Map String serde_json.value.Value) (id_string name_string : String)
+    (h_id_into : coreconvertIntoT0StringInst.into id = ok id_string)
+    (h_name_into : coreconvertIntoT1StringInst.into «name» = ok name_string) :
+    assistant_tool_use coreconvertIntoT0StringInst coreconvertIntoT1StringInst id «name» input ⦃
+      (result : model.SamplingMessage) =>
+      result =
+        { role := .Assistant,
+          content :=
+            .Single (.ToolUse { id := id_string, «name» := name_string, input, «meta» := none }),
+          «meta» := none } ⦄ :=
+  rmcp.model.SamplingMessage.assistant_tool_use_spec coreconvertIntoT0StringInst
+    coreconvertIntoT1StringInst id «name» input id_string name_string h_id_into h_name_into
+
+/--
+info: 'Theorems.model.SamplingMessage.assistant_tool_use' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.assistant_tool_use
+
+/-- **O19 failure companion (`id`)**: if the conversion of `id` fails with `e`,
+`assistant_tool_use` fails with `e` (`id` first; `name` is not converted). Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.assistant_tool_use_fail_id {T0 T1 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (id : T0) («name» : T1)
+    (input : serde_json.map.Map String serde_json.value.Value) (e : Error)
+    (h_id_into : coreconvertIntoT0StringInst.into id = fail e) :
+    assistant_tool_use coreconvertIntoT0StringInst coreconvertIntoT1StringInst id «name» input =
+      fail e :=
+  rmcp.model.SamplingMessage.assistant_tool_use_fail_id coreconvertIntoT0StringInst
+    coreconvertIntoT1StringInst id «name» input e h_id_into
+
+/--
+info: 'Theorems.model.SamplingMessage.assistant_tool_use_fail_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.assistant_tool_use_fail_id
+
+/-- **O19 failure companion (`name`)**: if `id` converts and the conversion of `name` fails with
+`e`, `assistant_tool_use` fails with `e`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessage.assistant_tool_use_fail_name {T0 T1 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (id : T0) («name» : T1)
+    (input : serde_json.map.Map String serde_json.value.Value) (id_string : String) (e : Error)
+    (h_id_into : coreconvertIntoT0StringInst.into id = ok id_string)
+    (h_name_into : coreconvertIntoT1StringInst.into «name» = fail e) :
+    assistant_tool_use coreconvertIntoT0StringInst coreconvertIntoT1StringInst id «name» input =
+      fail e :=
+  rmcp.model.SamplingMessage.assistant_tool_use_fail_name coreconvertIntoT0StringInst
+    coreconvertIntoT1StringInst id «name» input id_string e h_id_into h_name_into
+
+/--
+info: 'Theorems.model.SamplingMessage.assistant_tool_use_fail_name' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessage.assistant_tool_use_fail_name
+
+end rmcp.model.SamplingMessage
+
+namespace rmcp.model.SamplingMessageContentBlock
+
+/-- **Spec theorem for `rmcp::model::SamplingMessageContentBlock::from`** (`From<TextContent>`,
+O20)
+
+`SamplingMessageContentBlock::Text(text)`, the content unchanged (upstream lines 3112–3116). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromTextContent.from
+    (text : model.content.TextContent) :
+    Insts.CoreConvertFromTextContent.from text ⦃ (result : model.SamplingMessageContentBlock) =>
+      result = .Text text ⦄ :=
+  rmcp.model.SamplingMessageContentBlock.Insts.CoreConvertFromTextContent.from_spec text
+
+/--
+info: 'Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromTextContent.from' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromTextContent.from
+
+/-- **Spec theorem for `rmcp::model::SamplingMessageContentBlock::from`** (`From<String>`, O21)
+
+`SamplingMessageContentBlock::text(text)` (upstream lines 3119–3123), with the identity
+`Into<String>` of `String`: `Text { text, meta: None, annotations: None }`. No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromString.from
+    (text : String) :
+    Insts.CoreConvertFromString.from text ⦃ (result : model.SamplingMessageContentBlock) =>
+      result = .Text { text, «meta» := none, annotations := none } ⦄ :=
+  rmcp.model.SamplingMessageContentBlock.Insts.CoreConvertFromString.from_spec text
+
+/--
+info: 'Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromString.from' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromString.from
+
+/-- **Spec theorem for `rmcp::model::SamplingMessageContentBlock::from`** (`From<&str>`, O22)
+
+`SamplingMessageContentBlock::text(text)` (upstream lines 3125–3129), with the `Into<String>` of
+`&str` (`From<&str> for String`): `Text { text: text_string, meta: None, annotations: None }` for
+the string `text_string` whose UTF-8 bytes `text` holds. Premise (U): `text.val = utf8Bytes
+text_string` (every Rust `&str` is UTF-8). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from
+    (text : Str) (text_string : String)
+    (h_utf8 : text.val = utf8Bytes text_string) :
+    Insts.CoreConvertFromShared0Str.from text ⦃ (result : model.SamplingMessageContentBlock) =>
+      result = .Text { text := text_string, «meta» := none, annotations := none } ⦄ :=
+  rmcp.model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from_spec text text_string
+    h_utf8
+
+/--
+info: 'Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from
+
+/-- **O22 failure companion (Lean only)**: if the bytes of `text` are the UTF-8 encoding of no
+string (no Rust `&str` is like that), the model of `From<&str> for String` fails with `undef`, so
+`from` does. Premise (Ū). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from_fail
+    (text : Str)
+    (h_utf8 : ∀ s : String, text.val ≠ utf8Bytes s) :
+    Insts.CoreConvertFromShared0Str.from text = fail .undef :=
+  rmcp.model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from_fail text h_utf8
+
+/--
+info: 'Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from_fail
+
+end rmcp.model.SamplingMessageContentBlock
+
+namespace rmcp.model.SamplingContentSamplingMessageContentBlock
+
+/-- **Spec theorem for `rmcp::model::SamplingContent::try_from`** (`TryFrom<ContentBlock> for
+SamplingContent<SamplingMessageContentBlock>`, O24)
+
+`Ok(SamplingContent::Single(content.try_into()?))` (upstream lines 3149–3155): the result of O23
+wrapped in `Single`, its error passed on unchanged: `Text`, `Image`, `Audio` become a one-item
+content; `Resource` and `ResourceLink` give O23's errors (recorded behaviour OR9). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SamplingContentSamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from
+    
+    (content : model.content.ContentBlock) :
+    Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from content ⦃
+      (result : core.result.Result (model.SamplingContent model.SamplingMessageContentBlock) Str) =>
+      result =
+        match content with
+        | .Text text => .Ok (.Single (.Text text))
+        | .Image image => .Ok (.Single (.Image image))
+        | .Audio audio => .Ok (.Single (.Audio audio))
+        | .Resource _ => .Err (toStr "Resource content is not supported in sampling messages")
+        | .ResourceLink _ =>
+          .Err (toStr "ResourceLink content is not supported in sampling messages") ⦄ :=
+  rmcp.model.SamplingContentSamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from_spec
+    content
+
+/--
+info: 'Theorems.model.SamplingContentSamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SamplingContentSamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from
+
+end rmcp.model.SamplingContentSamplingMessageContentBlock
+
+namespace rmcp.model.CreateMessageRequestParams
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::new`** (O25)
+
+Exactly the struct of upstream lines 3241–3255: `messages` and `max_tokens` the arguments,
+unchanged (not checked: no messages, `max_tokens` 0 are accepted, OR5), every other field
+(`meta`, `model_preferences`, `system_prompt`, `include_context`, `temperature`,
+`stop_sequences`, `metadata`, `tools`, `tool_choice`) `None`. No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.new
+    (messages : alloc.vec.Vec model.SamplingMessage) (max_tokens : Std.U32) :
+    new messages max_tokens ⦃ (result : model.CreateMessageRequestParams) =>
+      result =
+        { «meta» := none, messages, model_preferences := none, system_prompt := none,
+          include_context := none, temperature := none, max_tokens, stop_sequences := none,
+          metadata := none, tools := none, tool_choice := none } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.new_spec messages max_tokens
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.new
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::with_model_preferences`** (O26)
+
+`self` with `model_preferences := Some(model_preferences)`, every other field unchanged (upstream
+lines 3258–3261; replaces a previous value, OR7). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_model_preferences
+    (self : model.CreateMessageRequestParams)
+    (model_preferences : model.ModelPreferences) :
+    with_model_preferences self model_preferences ⦃
+      (result : model.CreateMessageRequestParams) =>
+      result = { self with model_preferences := some model_preferences } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.with_model_preferences_spec self model_preferences
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_model_preferences' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_model_preferences
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::with_system_prompt`** (O27)
+
+`self` with `system_prompt := Some(system_prompt.into())`, every other field unchanged (upstream
+lines 3264–3267). Premise: the caller's conversion returns `system_prompt_string` (caller code).
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_system_prompt {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.CreateMessageRequestParams) (system_prompt : T0) (system_prompt_string : String)
+    (h_system_prompt_into :
+      coreconvertIntoT0StringInst.into system_prompt = ok system_prompt_string) :
+    with_system_prompt coreconvertIntoT0StringInst self system_prompt ⦃
+      (result : model.CreateMessageRequestParams) =>
+      result = { self with system_prompt := some system_prompt_string } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.with_system_prompt_spec coreconvertIntoT0StringInst self
+    system_prompt system_prompt_string h_system_prompt_into
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_system_prompt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_system_prompt
+
+/-- **O27 failure companion**: if the caller's conversion fails with `e`, `with_system_prompt`
+fails with `e` (line 3265, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_system_prompt_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.CreateMessageRequestParams) (system_prompt : T0) (e : Error)
+    (h_system_prompt_into : coreconvertIntoT0StringInst.into system_prompt = fail e) :
+    with_system_prompt coreconvertIntoT0StringInst self system_prompt = fail e :=
+  rmcp.model.CreateMessageRequestParams.with_system_prompt_fail coreconvertIntoT0StringInst self
+    system_prompt e h_system_prompt_into
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_system_prompt_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_system_prompt_fail
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::with_include_context`** (O28)
+
+`self` with `include_context := Some(include_context)`, every other field unchanged (upstream
+lines 3270–3273). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_include_context
+    (self : model.CreateMessageRequestParams)
+    (include_context : model.ContextInclusion) :
+    with_include_context self include_context ⦃ (result : model.CreateMessageRequestParams) =>
+      result = { self with include_context := some include_context } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.with_include_context_spec self include_context
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_include_context' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_include_context
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::with_temperature`** (O29)
+
+`self` with `temperature := Some(temperature)`, the `f32` stored unchanged and unchecked (any
+value, also NaN or outside the documented 0.0 to 1.0 of line 3207; recorded behaviour OR7), every
+other field unchanged (upstream lines 3276–3279). `F32` is abstract (decisions OD5, XD3): the
+statement says which field is set to which value, nothing about the float. No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_temperature
+    (self : model.CreateMessageRequestParams) (temperature : F32) :
+    with_temperature self temperature ⦃ (result : model.CreateMessageRequestParams) =>
+      result = { self with temperature := some temperature } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.with_temperature_spec self temperature
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_temperature' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_temperature
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::with_stop_sequences`** (O30)
+
+`self` with `stop_sequences := Some(stop_sequences)`, the vector unchanged (an empty one gives
+`Some([])`, OR7), every other field unchanged (upstream lines 3282–3285). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_stop_sequences
+    (self : model.CreateMessageRequestParams)
+    (stop_sequences : alloc.vec.Vec String) :
+    with_stop_sequences self stop_sequences ⦃ (result : model.CreateMessageRequestParams) =>
+      result = { self with stop_sequences := some stop_sequences } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.with_stop_sequences_spec self stop_sequences
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_stop_sequences' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_stop_sequences
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::with_metadata`** (O31)
+
+`self` with `metadata := Some(metadata)`, every other field unchanged (upstream lines
+3288–3291). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_metadata
+    (self : model.CreateMessageRequestParams)
+    (metadata : serde_json.value.Value) :
+    with_metadata self metadata ⦃ (result : model.CreateMessageRequestParams) =>
+      result = { self with metadata := some metadata } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.with_metadata_spec self metadata
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_metadata' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_metadata
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::with_tools`** (O32)
+
+`self` with `tools := Some(tools)`, the vector unchanged (an empty one gives `Some([])`, OR7),
+every other field unchanged (upstream lines 3294–3297). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_tools
+    (self : model.CreateMessageRequestParams)
+    (tools : alloc.vec.Vec model.tool.Tool) :
+    with_tools self tools ⦃ (result : model.CreateMessageRequestParams) =>
+      result = { self with tools := some tools } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.with_tools_spec self tools
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_tools' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_tools
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::with_tool_choice`** (O33)
+
+`self` with `tool_choice := Some(tool_choice)`, every other field unchanged (upstream lines
+3300–3303). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.with_tool_choice
+    (self : model.CreateMessageRequestParams)
+    (tool_choice : model.ToolChoice) :
+    with_tool_choice self tool_choice ⦃ (result : model.CreateMessageRequestParams) =>
+      result = { self with tool_choice := some tool_choice } ⦄ :=
+  rmcp.model.CreateMessageRequestParams.with_tool_choice_spec self tool_choice
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.with_tool_choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.with_tool_choice
+
+/-- **Spec theorem for `rmcp::model::CreateMessageRequestParams::validate`** (O34, patch 18)
+
+`validateResult self.messages` (upstream lines 3312–3348; patched lines 3360–3367 with the helpers
+of hunks V1, V2), the checks in the Rust order:
+1. message by message, in order (lines 3313–3342): each item's role, in order (a `ToolUse` in a
+   non-`Assistant` message: `Err("ToolUse content is only allowed in assistant messages")`, line
+   3318; a `ToolResult` in a non-`User` message: `Err("ToolResult content is only allowed in user
+   messages")`, line 3321), then, if the message holds a `ToolResult` and an item that is not one,
+   `Err("SamplingMessage with tool result content MUST NOT contain other content types")` (lines
+   3327–3341); the first error wins, so a later item's role error beats the mixing error and every
+   such error beats the balance errors (OR3);
+2. then the balance pass (line 3345, `balanceResult`): assistant tool-use ids become pending in
+   order; a user `ToolResult` whose id is not pending gives `Err("ToolResult with toolUseId '<id>'
+   has no matching ToolUse")`, the id verbatim (a result before its use, or a second result for an
+   answered id, OR2), one whose id is pending removes every pending copy (OR1, bug H51); remaining
+   ids give `Err("ToolUse with id(s) <ids> not balanced with ToolResult")`, `<ids>` the `Debug` form
+   of the remaining ids in pending order (OR4, bug H52); a tool result may answer any earlier tool
+   use (OR6);
+3. otherwise `Ok(())` (line 3347).
+Only `messages` is read (OR5). Premise (V): `ValidateFits self.messages` (when no message has a role
+or mixing error: the pending ids fit, Lean only, and the balance error text fits in `isize::MAX`
+bytes). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate
+    (self : model.CreateMessageRequestParams)
+    (h_fits : ValidateFits self.messages.val) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result = validateResult self.messages.val ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_spec self h_fits
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate
+
+/-- **O34, the `Ok` case**: `validate` returns `Ok(())` exactly when no message has a role or
+mixing error and the balance pass from no pending id neither stops at an unmatched id nor leaves
+an id pending. Premise (V), as `validate_spec`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_eq_ok_iff
+    (self : model.CreateMessageRequestParams)
+    (h_fits : ValidateFits self.messages.val) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      (result = .Ok () ↔
+        messagesError self.messages.val = none ∧
+          collectPending [] self.messages.val = ([], none)) ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_eq_ok_iff self h_fits
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_eq_ok_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_eq_ok_iff
+
+/-- **O34 failure companion (pending ids, Lean only)**: if no message has a role or mixing error
+and the pending ids do not fit (`¬ PendingFits`: some `Assistant` message's pushes, before the
+pass stops, take the pending vector past `usize::MAX` entries), `validate` fails with
+`maximumSizeExceeded` (the `Vec::push` of the Aeneas library; no Rust value gets there).
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_fail_pending
+    (self : model.CreateMessageRequestParams)
+    (h_messages : messagesError self.messages.val = none)
+    (h_pending : ¬ PendingFits [] self.messages.val) :
+    validate self = fail .maximumSizeExceeded :=
+  rmcp.model.CreateMessageRequestParams.validate_fail_pending self h_messages h_pending
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_fail_pending' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_fail_pending
+
+/-- **O34 failure companion (unmatched id over `usize::MAX` bytes, Lean only)**: if no message has
+a role or mixing error, the pending ids fit, and the balance pass stops at an unmatched id of more
+than `usize::MAX` UTF-8 bytes, `validate` fails with `maximumSizeExceeded` (the `String` deref of
+`&tr.tool_use_id`; no Rust `String` gets there). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_fail_unmatched_id
+    (self : model.CreateMessageRequestParams) (id : String)
+    (h_messages : messagesError self.messages.val = none)
+    (h_pending : PendingFits [] self.messages.val)
+    (h_unmatched : (collectPending [] self.messages.val).2 = some id)
+    (h_id : ¬ UsizeFits id) :
+    validate self = fail .maximumSizeExceeded :=
+  rmcp.model.CreateMessageRequestParams.validate_fail_unmatched_id self id h_messages h_pending
+    h_unmatched h_id
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_fail_unmatched_id' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_fail_unmatched_id
+
+/-- **O34 failure companion (unmatched text over `isize::MAX` bytes)**: as
+`validate_fail_unmatched_id`, but with an id of at most `usize::MAX` bytes whose unmatched text has
+more than `isize::MAX` bytes: `validate` fails with `panic` (the models' `ExtModel.growString`,
+which panics when the text would exceed `isize::MAX` bytes; Rust's amortized growth may panic
+earlier, which is not modelled; such an id has at least `2^61` bytes, outside the size convention of
+the models). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_fail_unmatched_message
+    (self : model.CreateMessageRequestParams) (id : String)
+    (h_messages : messagesError self.messages.val = none)
+    (h_pending : PendingFits [] self.messages.val)
+    (h_unmatched : (collectPending [] self.messages.val).2 = some id)
+    (h_id : UsizeFits id) (h_message : ¬ MessageFits (unmatchedMessage id)) :
+    validate self = fail .panic :=
+  rmcp.model.CreateMessageRequestParams.validate_fail_unmatched_message self id h_messages h_pending
+    h_unmatched h_id h_message
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_fail_unmatched_message' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_fail_unmatched_message
+
+/-- **O34 failure companion (balance text over `isize::MAX` bytes)**: if no message has a role or
+mixing error, the pending ids fit, and the balance pass ends without an unmatched id with the ids
+`ids` pending, whose balance text has more than `isize::MAX` bytes (so `ids ≠ []`: the text of no id
+is short), `validate` fails with `panic` (the models' `ExtModel.growString`, which panics when the
+text would exceed `isize::MAX` bytes, reachable only with ids totalling at least about
+`isize::MAX / 6` bytes (≈ `2^60.4`) or about `isize::MAX / 4` ids, far beyond the `2^57`-byte
+address space of `x86_64-unknown-linux-gnu`, since `Debug` escapes a byte into up to 6; Rust's
+amortized growth may panic earlier, which is not modelled). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_fail_unbalanced_message
+    (self : model.CreateMessageRequestParams)
+    (ids : List String)
+    (h_messages : messagesError self.messages.val = none)
+    (h_pending : PendingFits [] self.messages.val)
+    (h_unbalanced : collectPending [] self.messages.val = (ids, none))
+    (h_message : ¬ MessageFits (unbalancedMessage ids)) :
+    validate self = fail .panic :=
+  rmcp.model.CreateMessageRequestParams.validate_fail_unbalanced_message self ids h_messages
+    h_pending h_unbalanced h_message
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_fail_unbalanced_message' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_fail_unbalanced_message
+
+end rmcp.model.CreateMessageRequestParams
+
+namespace rmcp.model.ModelPreferences
+
+/-- **Spec theorem for `rmcp::model::ModelPreferences::with_hints`** (O36)
+
+`self` with `hints := Some(hints)`, every other field unchanged (upstream lines 3435–3438). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ModelPreferences.with_hints
+    (self : model.ModelPreferences) (hints : alloc.vec.Vec model.ModelHint) :
+    with_hints self hints ⦃ (result : model.ModelPreferences) =>
+      result = { self with hints := some hints } ⦄ :=
+  rmcp.model.ModelPreferences.with_hints_spec self hints
+
+/--
+info: 'Theorems.model.ModelPreferences.with_hints' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ModelPreferences.with_hints
+
+/-- **Spec theorem for `rmcp::model::ModelPreferences::with_cost_priority`** (O37)
+
+`self` with `cost_priority := Some(cost_priority)`, the `f32` stored unchanged and unchecked (the
+documented range 0.0 to 1.0, lines 3400, 3440, is not checked; OR7), every other field unchanged
+(upstream lines 3441–3444). `F32` abstract (OD5): field selection only. No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ModelPreferences.with_cost_priority
+    (self : model.ModelPreferences) (cost_priority : F32) :
+    with_cost_priority self cost_priority ⦃ (result : model.ModelPreferences) =>
+      result = { self with cost_priority := some cost_priority } ⦄ :=
+  rmcp.model.ModelPreferences.with_cost_priority_spec self cost_priority
+
+/--
+info: 'Theorems.model.ModelPreferences.with_cost_priority' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ModelPreferences.with_cost_priority
+
+/-- **Spec theorem for `rmcp::model::ModelPreferences::with_speed_priority`** (O38)
+
+`self` with `speed_priority := Some(speed_priority)`, unchanged and unchecked (lines 3407, 3446;
+OR7), every other field unchanged (upstream lines 3447–3450). `F32` abstract (OD5). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ModelPreferences.with_speed_priority
+    (self : model.ModelPreferences) (speed_priority : F32) :
+    with_speed_priority self speed_priority ⦃ (result : model.ModelPreferences) =>
+      result = { self with speed_priority := some speed_priority } ⦄ :=
+  rmcp.model.ModelPreferences.with_speed_priority_spec self speed_priority
+
+/--
+info: 'Theorems.model.ModelPreferences.with_speed_priority' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ModelPreferences.with_speed_priority
+
+/-- **Spec theorem for `rmcp::model::ModelPreferences::with_intelligence_priority`** (O39)
+
+`self` with `intelligence_priority := Some(intelligence_priority)`, unchanged and unchecked
+(lines 3414, 3452; OR7), every other field unchanged (upstream lines 3453–3456). `F32` abstract
+(OD5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ModelPreferences.with_intelligence_priority
+    (self : model.ModelPreferences)
+    (intelligence_priority : F32) :
+    with_intelligence_priority self intelligence_priority ⦃ (result : model.ModelPreferences) =>
+      result = { self with intelligence_priority := some intelligence_priority } ⦄ :=
+  rmcp.model.ModelPreferences.with_intelligence_priority_spec self intelligence_priority
+
+/--
+info: 'Theorems.model.ModelPreferences.with_intelligence_priority' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ModelPreferences.with_intelligence_priority
+
+/-- **Spec theorem for `rmcp::model::ModelPreferences::default`** (O40)
+
+`Self::new()` (upstream lines 3459–3463): every field `None`. No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ModelPreferences.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.ModelPreferences) =>
+      result =
+        { hints := none, cost_priority := none, speed_priority := none,
+          intelligence_priority := none } ⦄ :=
+  rmcp.model.ModelPreferences.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.ModelPreferences.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ModelPreferences.Insts.CoreDefaultDefault.default
+
+end rmcp.model.ModelPreferences
+
+namespace rmcp.model.ModelHint
+
+/-- **Spec theorem for `rmcp::model::ModelHint::new`** (O41)
+
+`ModelHint { name: Some(name.into()) }` (upstream lines 3484–3488; any text, also empty).
+Premise: the caller's conversion returns `name_string` (caller code). Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ModelHint.new
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    («name» : T0) (name_string : String)
+    (h_name_into : coreconvertIntoT0StringInst.into «name» = ok name_string) :
+    new coreconvertIntoT0StringInst «name» ⦃ (result : model.ModelHint) =>
+      result = { «name» := some name_string } ⦄ :=
+  rmcp.model.ModelHint.new_spec coreconvertIntoT0StringInst «name» name_string h_name_into
+
+/--
+info: 'Theorems.model.ModelHint.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ModelHint.new
+
+/-- **O41 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ModelHint.new_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    («name» : T0) (e : Error) (h_name_into : coreconvertIntoT0StringInst.into «name» = fail e) :
+    new coreconvertIntoT0StringInst «name» = fail e :=
+  rmcp.model.ModelHint.new_fail coreconvertIntoT0StringInst «name» e h_name_into
+
+/--
+info: 'Theorems.model.ModelHint.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ModelHint.new_fail
+
+end rmcp.model.ModelHint
 
 namespace rmcp.model.CompletionContext
 
@@ -3460,6 +4878,125 @@ info: 'Theorems.model.ArgumentInfo.new_fail_value' depends on axioms: [propext, 
 
 end rmcp.model.ArgumentInfo
 
+/-! ## Sampling API (O01–O45): `CreateMessageResult` (O42–O45) -/
+
+namespace rmcp.model.CreateMessageResult
+
+/-- **Spec theorem for `rmcp::model::CreateMessageResult::new`** (O42, patch 18)
+
+`CreateMessageResult { message, model: model_id, stop_reason: None }` (upstream lines 4501–4507;
+patched lines 4621–4627, hunk R2 renames the parameter `model` to `model_id`, and hunk R1 names
+the field `model` `model_id` in Lean only): the message is not checked (any role, OR8). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageResult.new
+    (message : model.SamplingMessage) (model_id : String) :
+    new message model_id ⦃ (result : model.CreateMessageResult) =>
+      result = { model_id, stop_reason := none, message } ⦄ :=
+  rmcp.model.CreateMessageResult.new_spec message model_id
+
+/--
+info: 'Theorems.model.CreateMessageResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageResult.new
+
+/-- **Spec theorem for `rmcp::model::CreateMessageResult::with_stop_reason`** (O43, patch 18)
+
+`self` with `stop_reason := Some(stop_reason.into())`, every other field unchanged (upstream lines
+4515–4518; any text, not only the `STOP_REASON_*` constants of lines 4509–4512, OR7). Premise: the
+caller's conversion returns `stop_reason_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageResult.with_stop_reason {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (self : model.CreateMessageResult)
+    (stop_reason : T0) (stop_reason_string : String)
+    (h_stop_reason_into : coreconvertIntoT0StringInst.into stop_reason = ok stop_reason_string) :
+    with_stop_reason coreconvertIntoT0StringInst self stop_reason ⦃
+      (result : model.CreateMessageResult) =>
+      result = { self with stop_reason := some stop_reason_string } ⦄ :=
+  rmcp.model.CreateMessageResult.with_stop_reason_spec coreconvertIntoT0StringInst self stop_reason
+    stop_reason_string h_stop_reason_into
+
+/--
+info: 'Theorems.model.CreateMessageResult.with_stop_reason' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageResult.with_stop_reason
+
+/-- **O43 failure companion**: if the caller's conversion fails with `e`, `with_stop_reason` fails
+with `e` (line 4516). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageResult.with_stop_reason_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (self : model.CreateMessageResult)
+    (stop_reason : T0) (e : Error)
+    (h_stop_reason_into : coreconvertIntoT0StringInst.into stop_reason = fail e) :
+    with_stop_reason coreconvertIntoT0StringInst self stop_reason = fail e :=
+  rmcp.model.CreateMessageResult.with_stop_reason_fail coreconvertIntoT0StringInst self stop_reason
+    e h_stop_reason_into
+
+/--
+info: 'Theorems.model.CreateMessageResult.with_stop_reason_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageResult.with_stop_reason_fail
+
+/-- **Spec theorem for `rmcp::model::CreateMessageResult::with_model`** (O44, patch 18)
+
+`self` with the model identifier (Rust field `model`, Lean `model_id`, hunk R1) set to
+`model_id.into()`, every other field unchanged (upstream lines 4521–4524; patched lines
+4641–4644, hunk R2 renames the parameter). Premise: the caller's conversion returns
+`model_id_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageResult.with_model {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (self : model.CreateMessageResult)
+    (model_id : T0) (model_id_string : String)
+    (h_model_id_into : coreconvertIntoT0StringInst.into model_id = ok model_id_string) :
+    with_model coreconvertIntoT0StringInst self model_id ⦃
+      (result : model.CreateMessageResult) =>
+      result = { self with model_id := model_id_string } ⦄ :=
+  rmcp.model.CreateMessageResult.with_model_spec coreconvertIntoT0StringInst self model_id
+    model_id_string h_model_id_into
+
+/--
+info: 'Theorems.model.CreateMessageResult.with_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageResult.with_model
+
+/-- **O44 failure companion**: if the caller's conversion fails with `e`, `with_model` fails with
+`e` (line 4522). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageResult.with_model_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (self : model.CreateMessageResult)
+    (model_id : T0) (e : Error)
+    (h_model_id_into : coreconvertIntoT0StringInst.into model_id = fail e) :
+    with_model coreconvertIntoT0StringInst self model_id = fail e :=
+  rmcp.model.CreateMessageResult.with_model_fail coreconvertIntoT0StringInst self model_id e
+    h_model_id_into
+
+/--
+info: 'Theorems.model.CreateMessageResult.with_model_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageResult.with_model_fail
+
+/-- **Spec theorem for `rmcp::model::CreateMessageResult::validate`** (O45, patch 18)
+
+`Ok(())` when the message's role is `Assistant`, `Err("CreateMessageResult role must be
+'assistant'")` when it is `User` (upstream lines 4527–4532; patched lines 4650–4655, hunk R3:
+`!(a == b)` for `a != b`); the content, the model identifier and the stop reason are not read
+(OR8). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageResult.validate (self : model.CreateMessageResult) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result =
+        match self.message.role with
+        | .Assistant => .Ok ()
+        | .User => .Err "CreateMessageResult role must be 'assistant'" ⦄ :=
+  rmcp.model.CreateMessageResult.validate_spec self
+
+/--
+info: 'Theorems.model.CreateMessageResult.validate' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageResult.validate
+
+end rmcp.model.CreateMessageResult
+
 /-! ## Compositions: the joint lemmas, C03, the completion API and the subscription filter API
 compositions -/
 
@@ -4094,3 +5631,451 @@ info: 'Theorems.model.ServerPeerInfo.from_discover_result_from_server_info_of_de
 #print axioms Theorems.model.ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode
 
 end rmcp.model.ServerPeerInfo
+
+/-! ## Vectors and compositions of the sampling API (O01–O45) -/
+
+namespace rmcp.model.CreateMessageRequestParams
+
+/-- **O34 without tool items**: if no item of any message is a `ToolUse` or a `ToolResult`
+(only text, image and audio, or no item), `validate` returns `Ok(())`: no role or mixing rule
+applies and nothing becomes pending. No premise (nothing is pushed, no error text is built).
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_eq_ok_of_no_tool_items
+    (self : model.CreateMessageRequestParams)
+    (h_items : ∀ msg ∈ self.messages.val, ∀ item ∈ contentItems msg.content,
+      isToolUse item = false ∧ isToolResult item = false) :
+    validate self ⦃ (result : core.result.Result Unit String) => result = .Ok () ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_eq_ok_of_no_tool_items self h_items
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_eq_ok_of_no_tool_items' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_eq_ok_of_no_tool_items
+
+/-- **O34 vector (OR1, bug H51)**: messages `[assistant use a, assistant use a, user result a]`
+(each a `Single` item; every other field of the items and messages arbitrary): `Ok(())`, the one
+result removes both pending copies of `a` (upstream line 3368). Rust test `o18_validate_balance`.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_duplicate_tool_use_ids
+    (self : model.CreateMessageRequestParams)
+    (tu₁ tu₂ : model.content.ToolUseContent) (tr : model.content.ToolResultContent)
+    (meta₁ meta₂ meta₃ : Option model.meta.MetaObject)
+    (h_tu₁ : tu₁.id = "a") (h_tu₂ : tu₂.id = "a") (h_tr : tr.tool_use_id = "a")
+    (h_messages : self.messages.val =
+      [{ role := .Assistant, content := .Single (.ToolUse tu₁), «meta» := meta₁ },
+       { role := .Assistant, content := .Single (.ToolUse tu₂), «meta» := meta₂ },
+       { role := .User, content := .Single (.ToolResult tr), «meta» := meta₃ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) => result = .Ok () ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_duplicate_tool_use_ids self tu₁ tu₂ tr meta₁ meta₂
+    meta₃ h_tu₁ h_tu₂ h_tr h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_duplicate_tool_use_ids' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_duplicate_tool_use_ids
+
+/-- **O34 vector (OR1, bug H51, one message)**: messages `[assistant [use a, use a], user result
+a]`: `Ok(())`. Rust test `o18_validate_balance`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_duplicate_tool_use_ids_multiple
+    (self : model.CreateMessageRequestParams)
+    (tu₁ tu₂ : model.content.ToolUseContent) (tr : model.content.ToolResultContent)
+    (items : alloc.vec.Vec model.SamplingMessageContentBlock)
+    (meta₁ meta₂ : Option model.meta.MetaObject)
+    (h_tu₁ : tu₁.id = "a") (h_tu₂ : tu₂.id = "a") (h_tr : tr.tool_use_id = "a")
+    (h_items : items.val = [.ToolUse tu₁, .ToolUse tu₂])
+    (h_messages : self.messages.val =
+      [{ role := .Assistant, content := .Multiple items, «meta» := meta₁ },
+       { role := .User, content := .Single (.ToolResult tr), «meta» := meta₂ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) => result = .Ok () ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_duplicate_tool_use_ids_multiple self tu₁ tu₂ tr
+    items meta₁ meta₂ h_tu₁ h_tu₂ h_tr h_items h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_duplicate_tool_use_ids_multiple' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_duplicate_tool_use_ids_multiple
+
+/-- **O34 vector (OR2, result before use)**: messages `[user result a, assistant use a]`:
+`Err("ToolResult with toolUseId 'a' has no matching ToolUse")` (line 3362: `a` is not yet
+pending; the pass stops at the first message, so the later tool use, whatever its id, is never
+read). Rust test `o18_validate_balance`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_tool_result_before_tool_use
+    (self : model.CreateMessageRequestParams)
+    (tu : model.content.ToolUseContent) (tr : model.content.ToolResultContent)
+    (meta₁ meta₂ : Option model.meta.MetaObject)
+    (h_tr : tr.tool_use_id = "a")
+    (h_messages : self.messages.val =
+      [{ role := .User, content := .Single (.ToolResult tr), «meta» := meta₁ },
+       { role := .Assistant, content := .Single (.ToolUse tu), «meta» := meta₂ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result = .Err "ToolResult with toolUseId 'a' has no matching ToolUse" ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_tool_result_before_tool_use self tu tr meta₁ meta₂
+    h_tr h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_tool_result_before_tool_use' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_tool_result_before_tool_use
+
+/-- **O34 vector (OR2, repeated result)**: messages `[assistant use a, user result a, user result
+a]`: `Err("ToolResult with toolUseId 'a' has no matching ToolUse")` (the first result removed `a`).
+Rust test `o18_validate_balance`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_repeated_tool_result
+    (self : model.CreateMessageRequestParams)
+    (tu : model.content.ToolUseContent) (tr₁ tr₂ : model.content.ToolResultContent)
+    (meta₁ meta₂ meta₃ : Option model.meta.MetaObject)
+    (h_tu : tu.id = "a") (h_tr₁ : tr₁.tool_use_id = "a") (h_tr₂ : tr₂.tool_use_id = "a")
+    (h_messages : self.messages.val =
+      [{ role := .Assistant, content := .Single (.ToolUse tu), «meta» := meta₁ },
+       { role := .User, content := .Single (.ToolResult tr₁), «meta» := meta₂ },
+       { role := .User, content := .Single (.ToolResult tr₂), «meta» := meta₃ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result = .Err "ToolResult with toolUseId 'a' has no matching ToolUse" ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_repeated_tool_result self tu tr₁ tr₂ meta₁ meta₂
+    meta₃ h_tu h_tr₁ h_tr₂ h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_repeated_tool_result' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_repeated_tool_result
+
+/-- **O34 vector (OR3, role error before mixing error)**: one user message `[result, text, use]`:
+`Err("ToolUse content is only allowed in assistant messages")`, the third item's role error,
+although the message also mixes a tool result with text (lines 3314–3325 before 3327–3341). Rust
+test `o18_validate_roles_and_mixing`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_role_error_before_mixed_content
+    (self : model.CreateMessageRequestParams)
+    (tr : model.content.ToolResultContent) (text : model.content.TextContent)
+    (tu : model.content.ToolUseContent) (items : alloc.vec.Vec model.SamplingMessageContentBlock)
+    (meta₁ : Option model.meta.MetaObject)
+    (h_items : items.val = [.ToolResult tr, .Text text, .ToolUse tu])
+    (h_messages : self.messages.val =
+      [{ role := .User, content := .Multiple items, «meta» := meta₁ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result = .Err "ToolUse content is only allowed in assistant messages" ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_role_error_before_mixed_content self tr text tu
+    items meta₁ h_items h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_role_error_before_mixed_content' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_role_error_before_mixed_content
+
+/-- **O34 vector (mixing error)**: one user message `[result, text]`: `Err("SamplingMessage with
+tool result content MUST NOT contain other content types")` (lines 3327–3341), whatever the ids.
+Rust test `o18_validate_roles_and_mixing`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_mixed_tool_result_content
+    (self : model.CreateMessageRequestParams)
+    (tr : model.content.ToolResultContent) (text : model.content.TextContent)
+    (items : alloc.vec.Vec model.SamplingMessageContentBlock)
+    (meta₁ : Option model.meta.MetaObject)
+    (h_items : items.val = [.ToolResult tr, .Text text])
+    (h_messages : self.messages.val =
+      [{ role := .User, content := .Multiple items, «meta» := meta₁ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result =
+        .Err "SamplingMessage with tool result content MUST NOT contain other content types" ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_mixed_tool_result_content self tr text items meta₁
+    h_items h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_mixed_tool_result_content' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_mixed_tool_result_content
+
+/-- **O34 vector (ToolResult role)**: one assistant message holding a tool result:
+`Err("ToolResult content is only allowed in user messages")` (line 3321), whatever the id. Rust
+test `o18_validate_roles_and_mixing`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_tool_result_in_assistant_message
+    (self : model.CreateMessageRequestParams)
+    (tr : model.content.ToolResultContent) (meta₁ : Option model.meta.MetaObject)
+    (h_messages : self.messages.val =
+      [{ role := .Assistant, content := .Single (.ToolResult tr), «meta» := meta₁ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result = .Err "ToolResult content is only allowed in user messages" ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_tool_result_in_assistant_message self tr meta₁
+    h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_tool_result_in_assistant_message' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_tool_result_in_assistant_message
+
+/-- **O34 vector (OR3, role error before balance error)**: messages `[assistant use a, user use
+b]`: `Err("ToolUse content is only allowed in assistant messages")` (the role pass, lines
+3313–3342, before the balance pass, line 3345, which would report `a` pending), whatever the ids.
+Rust test `o18_validate_roles_and_mixing`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_role_error_before_balance
+    (self : model.CreateMessageRequestParams)
+    (tu₁ tu₂ : model.content.ToolUseContent) (meta₁ meta₂ : Option model.meta.MetaObject)
+    (h_messages : self.messages.val =
+      [{ role := .Assistant, content := .Single (.ToolUse tu₁), «meta» := meta₁ },
+       { role := .User, content := .Single (.ToolUse tu₂), «meta» := meta₂ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result = .Err "ToolUse content is only allowed in assistant messages" ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_role_error_before_balance self tu₁ tu₂ meta₁ meta₂
+    h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_role_error_before_balance' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_role_error_before_balance
+
+/-- **O34 vector (OR4, bug H52, the balance text)**: messages `[assistant use a, assistant use b"c,
+assistant use a]` (the second id is the three characters `b`, `"`, `c`): `Err("ToolUse with id(s)
+[\"a\", \"b\\\"c\", \"a\"] not balanced with ToolResult")`, i.e. the Rust text `ToolUse with id(s)
+["a", "b\"c", "a"] not balanced with ToolResult`: the ids in push order, duplicates repeated, each
+quoted, `"` escaped (lines 3374–3377; `ExtModel.stringsDebug` on ASCII ids, which does not reach the
+opaque `nonAsciiDebugEscaped`). Rust tests `o18_validate_balance`, `o18_review_unpinned`. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_unbalanced_tool_uses
+    (self : model.CreateMessageRequestParams)
+    (tu₁ tu₂ tu₃ : model.content.ToolUseContent) (meta₁ meta₂ meta₃ : Option model.meta.MetaObject)
+    (h_tu₁ : tu₁.id = "a") (h_tu₂ : tu₂.id = "b\"c") (h_tu₃ : tu₃.id = "a")
+    (h_messages : self.messages.val =
+      [{ role := .Assistant, content := .Single (.ToolUse tu₁), «meta» := meta₁ },
+       { role := .Assistant, content := .Single (.ToolUse tu₂), «meta» := meta₂ },
+       { role := .Assistant, content := .Single (.ToolUse tu₃), «meta» := meta₃ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result =
+        .Err "ToolUse with id(s) [\"a\", \"b\\\"c\", \"a\"] not balanced with ToolResult" ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_unbalanced_tool_uses self tu₁ tu₂ tu₃ meta₁ meta₂
+    meta₃ h_tu₁ h_tu₂ h_tu₃ h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_unbalanced_tool_uses' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_unbalanced_tool_uses
+
+/-- **O34 vector (OR4, bug H52, the unmatched text)**: messages `[assistant use a, user result
+it's]`: `Err("ToolResult with toolUseId 'it's' has no matching ToolUse")`, the id inserted verbatim,
+its `'` not escaped (lines 3363–3366). Rust test `o18_validate_balance`. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_unmatched_id_verbatim
+    (self : model.CreateMessageRequestParams)
+    (tu : model.content.ToolUseContent) (tr : model.content.ToolResultContent)
+    (meta₁ meta₂ : Option model.meta.MetaObject)
+    (h_tu : tu.id = "a") (h_tr : tr.tool_use_id = "it's")
+    (h_messages : self.messages.val =
+      [{ role := .Assistant, content := .Single (.ToolUse tu), «meta» := meta₁ },
+       { role := .User, content := .Single (.ToolResult tr), «meta» := meta₂ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) =>
+      result = .Err "ToolResult with toolUseId 'it's' has no matching ToolUse" ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_unmatched_id_verbatim self tu tr meta₁ meta₂ h_tu
+    h_tr h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_unmatched_id_verbatim' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_unmatched_id_verbatim
+
+/-- **O34 vector (OR5, no messages)**: with no messages, `validate` returns `Ok(())`. Rust test
+`o18_validate_roles_and_mixing`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_empty_messages
+    (self : model.CreateMessageRequestParams)
+    (h_messages : self.messages.val = []) :
+    validate self ⦃ (result : core.result.Result Unit String) => result = .Ok () ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_empty_messages self h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_empty_messages' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_empty_messages
+
+/-- **O34 vector (OR5, OR11, empty content)**: one message of either role with content
+`Multiple(vec![])` (e.g. `SamplingContent::default()`): `Ok(())`. Rust test
+`o18_validate_roles_and_mixing`. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_empty_content
+    (self : model.CreateMessageRequestParams) (role : model.Role)
+    (items : alloc.vec.Vec model.SamplingMessageContentBlock)
+    (meta₁ : Option model.meta.MetaObject) (h_items : items.val = [])
+    (h_messages : self.messages.val =
+      [{ role, content := .Multiple items, «meta» := meta₁ }]) :
+    validate self ⦃ (result : core.result.Result Unit String) => result = .Ok () ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_empty_content self role items meta₁ h_items
+    h_messages
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_empty_content' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_empty_content
+
+/-- **O34 ∘ O25 ∘ O16/O17 (text messages validate)**: parameters built by `new` from messages
+each built by a successful `SamplingMessage::user_text` or `assistant_text` call (any
+conversion instance and argument) validate: `Ok(())`. Covers only successful calls (the
+hypotheses `… = ok …`). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_new_of_text_messages
+    (messages : alloc.vec.Vec model.SamplingMessage)
+    (max_tokens : Std.U32) (params : model.CreateMessageRequestParams)
+    (h_messages : ∀ msg ∈ messages.val, ∃ (T0 : Type) (inst : core.convert.Into T0 String)
+      (text : T0), model.SamplingMessage.user_text inst text = ok msg ∨
+        model.SamplingMessage.assistant_text inst text = ok msg)
+    (h_new : new messages max_tokens = ok params) :
+    validate params ⦃ (result : core.result.Result Unit String) => result = .Ok () ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_new_of_text_messages messages max_tokens params
+    h_messages h_new
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_new_of_text_messages' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_new_of_text_messages
+
+/-- **O34 ∘ O25 ∘ O19, O18 (a tool round trip validates)**: `new` of `[assistant_tool_use(id,
+name, input), user_tool_result(tool_use_id, content)]` where `id` and `tool_use_id` convert to
+the same string `s`: `Ok(())`. Premises: the conversions of `id` and `tool_use_id` return `s`
+(caller code; the name never reaches `validate`, and the success of `assistant_tool_use` covers
+its conversion); the calls succeed (successful calls). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_new_tool_round_trip
+    {T0 T1 T2 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+    (coreconvertIntoT2StringInst : core.convert.Into T2 String) (id : T0) («name» : T1)
+    (input : serde_json.map.Map String serde_json.value.Value) (tool_use_id : T2)
+    (content : alloc.vec.Vec model.content.ContentBlock) (s : String)
+    (h_id_into : coreconvertIntoT0StringInst.into id = ok s)
+    (h_tool_use_id_into : coreconvertIntoT2StringInst.into tool_use_id = ok s)
+    (tool_use_msg tool_result_msg : model.SamplingMessage)
+    (h_tool_use : model.SamplingMessage.assistant_tool_use coreconvertIntoT0StringInst
+      coreconvertIntoT1StringInst id «name» input = ok tool_use_msg)
+    (h_tool_result : model.SamplingMessage.user_tool_result coreconvertIntoT2StringInst
+      tool_use_id content = ok tool_result_msg)
+    (messages : alloc.vec.Vec model.SamplingMessage)
+    (h_messages : messages.val = [tool_use_msg, tool_result_msg])
+    (max_tokens : Std.U32) (params : model.CreateMessageRequestParams)
+    (h_new : new messages max_tokens = ok params) :
+    validate params ⦃ (result : core.result.Result Unit String) => result = .Ok () ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_new_tool_round_trip coreconvertIntoT0StringInst
+    coreconvertIntoT1StringInst coreconvertIntoT2StringInst id «name» input tool_use_id content s
+    h_id_into h_tool_use_id_into tool_use_msg tool_result_msg h_tool_use h_tool_result messages
+    h_messages max_tokens params h_new
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_new_tool_round_trip' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_new_tool_round_trip
+
+/-- **O34 ∘ O25 ∘ O19 (a tool use without result)**: `new` of `[assistant_tool_use(id, name,
+input)]` with `id` converting to `s`: `Err(unbalancedMessage [s])`, i.e. `ToolUse with id(s)
+[<Debug of s>] not balanced with ToolResult`. Premises: the conversion of `id` returns `s` (caller
+code; the name never reaches `validate`); the calls succeed; (M) the text fits in `isize::MAX`
+bytes. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageRequestParams.validate_new_assistant_tool_use
+    {T0 T1 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (id : T0) («name» : T1)
+    (input : serde_json.map.Map String serde_json.value.Value) (s : String)
+    (h_id_into : coreconvertIntoT0StringInst.into id = ok s)
+    (tool_use_msg : model.SamplingMessage)
+    (h_tool_use : model.SamplingMessage.assistant_tool_use coreconvertIntoT0StringInst
+      coreconvertIntoT1StringInst id «name» input = ok tool_use_msg)
+    (messages : alloc.vec.Vec model.SamplingMessage) (h_messages : messages.val = [tool_use_msg])
+    (max_tokens : Std.U32) (params : model.CreateMessageRequestParams)
+    (h_new : new messages max_tokens = ok params)
+    (h_fits : MessageFits (unbalancedMessage [s])) :
+    validate params ⦃ (result : core.result.Result Unit String) =>
+      result = .Err (unbalancedMessage [s]) ⦄ :=
+  rmcp.model.CreateMessageRequestParams.validate_new_assistant_tool_use coreconvertIntoT0StringInst
+    coreconvertIntoT1StringInst id «name» input s h_id_into tool_use_msg h_tool_use messages
+    h_messages max_tokens params h_new h_fits
+
+/--
+info: 'Theorems.model.CreateMessageRequestParams.validate_new_assistant_tool_use' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageRequestParams.validate_new_assistant_tool_use
+
+end rmcp.model.CreateMessageRequestParams
+
+namespace rmcp.model.CreateMessageResult
+
+/-- **O45 ∘ O42 ∘ O17**: a result built by `new` from a message built by a successful
+`SamplingMessage::assistant_text` call validates: `Ok(())`. Covers only successful calls.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageResult.validate_new_assistant_text {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (text : T0)
+    (message : model.SamplingMessage)
+    (h_message : model.SamplingMessage.assistant_text coreconvertIntoT0StringInst text =
+      ok message)
+    (model_id : String) (result_value : model.CreateMessageResult)
+    (h_new : new message model_id = ok result_value) :
+    validate result_value ⦃ (result : core.result.Result Unit String) => result = .Ok () ⦄ :=
+  rmcp.model.CreateMessageResult.validate_new_assistant_text coreconvertIntoT0StringInst text
+    message h_message model_id result_value h_new
+
+/--
+info: 'Theorems.model.CreateMessageResult.validate_new_assistant_text' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageResult.validate_new_assistant_text
+
+/-- **O45 ∘ O42 ∘ O16 (OR8)**: a result built by `new` from a message built by a successful
+`SamplingMessage::user_text` call is accepted by `new` but rejected by `validate`:
+`Err("CreateMessageResult role must be 'assistant'")`. Covers only successful calls. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.CreateMessageResult.validate_new_user_text {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (text : T0)
+    (message : model.SamplingMessage)
+    (h_message : model.SamplingMessage.user_text coreconvertIntoT0StringInst text = ok message)
+    (model_id : String) (result_value : model.CreateMessageResult)
+    (h_new : new message model_id = ok result_value) :
+    validate result_value ⦃ (result : core.result.Result Unit String) =>
+      result = .Err "CreateMessageResult role must be 'assistant'" ⦄ :=
+  rmcp.model.CreateMessageResult.validate_new_user_text coreconvertIntoT0StringInst text message
+    h_message model_id result_value h_new
+
+/--
+info: 'Theorems.model.CreateMessageResult.validate_new_user_text' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CreateMessageResult.validate_new_user_text
+
+end rmcp.model.CreateMessageResult

@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Forty-three bugs (H7–H20, H22–H50), all in upstream `7caec76`, none **reported upstream yet**
+Forty-six bugs (H7–H20, H22–H53), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -42,6 +42,11 @@ cycle of the initialization and discovery API of `model.rs` (decision IS2, 2026-
 statements of H48 and H49 were signed off and proved on 2026-12-02 (`specs/Specs/Model.lean`,
 `proofs/Proofs/Internal/Model.lean`); H50 concerns `negotiate_protocol_version` of
 `service/server.rs`, which is not a target, and was found while specifying (no statement).
+H51–H53 (low severity) were found in the cycle of the sampling API of `model.rs` (decision OS2,
+2026-12-03); the statements of H51 and H52 were signed off and proved on 2026-12-03
+(`specs/Specs/Model.lean`, `proofs/Proofs/Internal/Model.lean`); H53 concerns the SDK's callers of
+`CreateMessageRequestParams::validate` and `CreateMessageResult::validate`, which are not targets,
+and was found while specifying (no statement).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -328,6 +333,36 @@ statements of H48 and H49 were signed off and proved on 2026-12-02 (`specs/Specs
   `service/server.rs` line 699 and `transport/streamable_http_server/tower.rs` line 497, which pass
   the handler response's version as `preferred_fallback` (IR10; found while specifying I01–I35; no
   Lean statement covers it).
+- **H51: one ToolResult answers every pending copy of its id.** The balance check of
+  `CreateMessageRequestParams::validate` (`validate_tool_use_result_balance`, `model.rs` lines
+  3350–3380) pushes the id of each ToolUse of an assistant message, and for each ToolResult of a
+  user message removes every pending copy of its id (line 3368,
+  `pending_tool_use_ids.retain(|id| id != &tr.tool_use_id)`), so
+  `[assistant use a, assistant use a, user result a]` validates, and so does one assistant message
+  `[use a, use a]` followed by `result a`: two tool uses are answered by one result (OR1;
+  `CreateMessageRequestParams.validate_duplicate_tool_use_ids`,
+  `validate_duplicate_tool_use_ids_multiple`, `take_tool_result_ids`; OD test
+  `o18_validate_balance`).
+- **H52: the two balance errors quote ids by different conventions.** The unbalanced error lists the
+  remaining ids in `Debug` form (`{:?}` of the `Vec<String>`, lines 3374–3377): each id quoted and
+  escaped, in push order with duplicates repeated (`["a", "b\"c", "a"]`). The unmatched error
+  inserts the id verbatim between single quotes (`{}`, lines 3363–3366), unescaped: an id containing
+  `'`, a newline or a NUL gives a text in which the id cannot be delimited (`ToolResult with
+  toolUseId 'it's' has no matching ToolUse`). The `Debug` text is exact for ASCII ids (the same on
+  Rust 1.96 and the pinned nightly) and, for every non-ASCII character, `U+FF9E` and `U+FF9F`
+  included, goes through the opaque `ExtModel.nonAsciiDebugEscaped` (decision OD2a) (OR4;
+  `CreateMessageRequestParams.validate_unbalanced_tool_uses`, `validate_unmatched_id_verbatim`,
+  `validate_tool_use_result_balance`; OD tests `o18_validate_balance`, `o18_external_models_debug`,
+  `o18_review_unpinned`).
+- **H53: the SDK does not validate what it receives in sampling.**
+  `Peer<RoleServer>::create_message` (`service/server.rs` lines 895–923; not a verified target)
+  checks the tools capability (lines 899–907) and then `params.validate()` (lines 909–911, the error
+  mapped to `invalid_params`) before sending, but returns the client's `CreateMessageResult` without
+  calling `CreateMessageResult::validate` (line 920); on the client side, `ClientHandler` dispatch
+  (`handler/client.rs` lines 22–26) passes the received parameters to `create_message` without
+  calling `validate`. A search of `crates/rmcp/src` at `7caec76` finds no call of
+  `CreateMessageResult::validate` outside the tests (OR12; found while specifying O01–O45; no Lean
+  statement covers it).
 
 ## Recorded behaviours, not bugs
 
@@ -504,3 +539,45 @@ normalise nothing: `with_instructions("")` gives `Some("")`, `with_sizes(vec![])
 size is `WxH` or `"any"` (the field doc, line 1646, says "should"), `with_mime_type` a MIME type,
 `with_website_url` a URL; `Implementation::new` accepts any `name` and `version`, the empty string
 included (lines 1710–1719); no setter clears a field (IR9; I08, I13, I25–I28, I30, I32–I35).
+
+In the sampling API of `model.rs` (decision OS2; the spec owner classified OR1, OR4 and OR12 as bugs
+H51–H53 and the others as recorded behaviours): `CreateMessageRequestParams::validate` matches
+ToolResults in order and once: a ToolResult before its ToolUse is unmatched (line 3362, checked
+against the ids pushed so far), and a second ToolResult for an id already answered is unmatched too,
+as the first removed every copy (H51), so `[use a, result a, result a]` is an error although `[use
+a, use a, result a]` is not (OR2; `CreateMessageRequestParams.validate_tool_result_before_tool_use`,
+`validate_repeated_tool_result`; OD test `o18_validate_balance`); within a message every item's role
+check runs before the mixing check (lines 3314–3325 before 3327–3341), so a later item's role error
+wins over the message's mixing error (`[result a, text, use b]` in a user message gives the ToolUse
+role error), messages are checked in order, and the role and mixing pass over all messages runs
+before the balance pass (line 3345), so a role error anywhere wins over an unmatched or unbalanced
+id anywhere (OR3; `validate_role_error_before_mixed_content`, `validate_role_error_before_balance`,
+`validate`; OD test `o18_validate_roles_and_mixing`); `validate` accepts an empty `messages` list
+and a message with empty content (`Multiple(vec![])`, e.g. `SamplingContent::default()`), does not
+check ids (the empty id is an id like any other), does not check ToolUse names against `tools`, does
+not read `tool_choice` (`ToolChoice::none()` with ToolUse messages validates) and reads no other
+field (`max_tokens` 0, `temperature`, `system_prompt`, …) (OR5; `validate_empty_messages`,
+`validate_empty_content`, `validate`); a ToolResult may answer a ToolUse of any earlier assistant
+message, with any messages between, one user message may answer ToolUses of several assistant
+messages, and ToolUses need not be answered before the next assistant message (OR6; `validate`,
+through `Defs.Sampling.collectPending`; OD test `o18_validate_balance`); the setters validate
+nothing: `with_temperature`, `with_cost_priority`, `with_speed_priority` and
+`with_intelligence_priority` store any `f32` (NaN, negative, above 1), although the field docs
+(lines 3207, 3400, 3407, 3414) say "0.0 to 1.0", `with_stop_sequences` and `with_tools` store an
+empty vector as `Some([])`, `with_stop_reason` stores any text, not only the `STOP_REASON_*`
+constants (lines 4509–4512), and every setter replaces the previous value (OR7; O26–O33, O36–O39,
+O43; OD test `o18_request_params_builders`, NaN, -0.0 and infinity stored bit for bit);
+`CreateMessageResult::new` accepts a message of any role and `CreateMessageResult::validate` (lines
+4527–4532) checks only that the role is `Assistant`, so a result whose content holds a ToolResult,
+mixes content, or holds a ToolUse without the stop reason `"toolUse"` passes (OR8;
+`CreateMessageResult.new`, `CreateMessageResult.validate`, `validate_new_user_text`; OD test
+`o18_create_message_result`; the SDK never calls this `validate`, H53); `TryFrom<ContentBlock>`
+moves `Text`, `Image` and `Audio` unchanged (with their `meta` and `annotations`), gives a `&'static
+str` error for `Resource` and `ResourceLink`, and converts no `ContentBlock` to `ToolUse` or
+`ToolResult` (OR9; O23, O24; OD test `o18_try_from_content_block`); `ToolChoice::none()` is `{mode:
+Some(ToolChoiceMode::None)}` ("Model must not use tools", line 2876), distinct from the derived
+`ToolChoice::default()` `{mode: None}` (line 2881), whose serialized `mode` is absent (OR10;
+`ToolChoice.none`; OD test `o18_tool_choice`); and `SamplingContent::default()` is
+`Multiple(vec![])` (lines 2950–2954), for which `iter` yields nothing, `is_empty()` is `true` (M10)
+and `first()` is `None` (M12), and a message with it validates (OR11; O04, O05,
+`validate_empty_content`; OD test `o18_sampling_content`).
