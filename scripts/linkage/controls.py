@@ -10,7 +10,7 @@ Usage: python3 -I scripts/linkage/controls.py <linkage-dir> <controls-dir>
   <controls-dir>  outside the repository; new, empty, or an earlier run's (marker
                   .rmcp-linkage-controls). Every case writes only below it.
 
-Three groups, each case with its expected outcome (exit status and a message):
+Six groups, each case with its expected outcome (exit status and a message):
  A. the text step (step 4, the Python of check-original-linkage.sh, extracted from the script, so
     the controls test the code that runs), on copies of the unmodified-source and committed
     translations with one edit: the binder rule XD2(a) (`let`, `let mut`, `have`, named argument
@@ -42,6 +42,11 @@ Three groups, each case with its expected outcome (exit status and a message):
     local, and for a `for _` pattern not listed in IMPL_MULTI; an impl pattern with a type listed in
     IMPL_MULTI (V01-V10 of mrtr.rs: Charon's --start-from refuses trait arguments) passes for
     exactly its listed impls and fails with a further or a missing impl.
+ F. the linkage environment of make_env.py (human decision OD3, 2026-12-03: `autoImplicit =
+    false`, `opaque F32 : Type` and `opaque F64 : Type` in the template used as TypesExternal): the
+    committed translation with F32 swapped for F64 in the field `cost_priority` of
+    ModelPreferences and in its setter fails step 5, and with an undeclared type name in that field
+    fails to build.
 Since human decision ID2 (2026-12-02), group A also holds eight negative cases of the SDK
 forwarding-instance rule of step 4 (a committed-only SDK trait instance, every field `f := P.f`,
 `@[reducible]` the only line between docstring and `def`, the docstring closed only at the end of
@@ -553,6 +558,58 @@ impl_case("the IMPL_MULTI impls of one type in two modules", [(n, True) for n in
 impl_case("an IMPL_MULTI impl of one type in another module",
           [(SRS[0].replace("rmcp::model::mrtr::{", "rmcp::model::{"), True)]
           + [(n, True) for n in SRS[1:]], [PSR], "(impl pattern) matches [")
+
+# ---------------------------------------------------------------------------------------------
+# F. The linkage environment of make_env.py (human decision OD3, 2026-12-03): `autoImplicit =
+# false` and the root declarations `opaque F32 : Type`, `opaque F64 : Type` appended to the template
+# used as TypesExternal. The committed translation, edited, built as step 5 builds env1 and
+# compared with the run's env0 dump: F32 swapped for F64 in the field `cost_priority` of
+# ModelPreferences and in its setter must fail step 5; an undeclared type name in that field must
+# fail to build (it would be bound implicitly without `autoImplicit = false`).
+TR = os.path.join(ROOT, "formal", "translation", "Rmcp")
+def f32_case(name, edits, expect_build_failure, expect):
+    d = os.path.join(CTL, "f32-" + name)
+    if os.path.isdir(d):
+        shutil.rmtree(d)   # below CTL, which carries the marker
+    src = fresh("f32-src-" + name)
+    for fn in ("Types.lean", "Funs.lean", "TypesExternal_Template.lean", "FunsExternal_Template.lean"):
+        t = open(os.path.join(TR, fn), encoding="utf-8").read()
+        for f_, old, new in edits:
+            if f_ == fn:
+                if t.count(old) != 1:
+                    report("F", name, False, f"the edited text occurs {t.count(old)} times in {fn}")
+                    return
+                t = t.replace(old, new)
+        open(os.path.join(src, fn), "w", encoding="utf-8").write(t)
+    subprocess.run([sys.executable, "-I", os.path.join(LIN, "make_env.py"), ROOT, d] +
+                   [os.path.join(src, f) for f in ("Types.lean", "Funs.lean", "TypesExternal_Template.lean",
+                                                   "FunsExternal_Template.lean")], check=True)
+    subprocess.run([sys.executable, "-I", os.path.join(LIN, "repair_template.py"),
+                    os.path.join(d, "src", "Rmcp", "FunsExternal.lean")], check=True, capture_output=True)
+    b = subprocess.run(["lake", "build", "Rmcp"], cwd=d, capture_output=True, text=True)
+    if expect_build_failure is not None:
+        out = b.stdout + b.stderr
+        ok = b.returncode != 0 and expect_build_failure in out
+        report("F", name, ok, f"build exit {b.returncode}" + ("" if ok else f"; lacks {expect_build_failure!r}"))
+        return
+    if b.returncode != 0:
+        report("F", name, False, f"build exit {b.returncode}: {(b.stdout + b.stderr)[-300:]}")
+        return
+    dump = os.path.join(d, "dump.jsonl")
+    lean_run(d, "Dump.lean", dump)
+    r = subprocess.run([sys.executable, "-I", CMP, os.path.join(LK, "env0", "dump.jsonl"), dump,
+                        os.path.join(LK, "instance-fields.json"), os.path.join(LK, "widen-export.json"),
+                        os.path.join(LK, "widen-committed.json")], capture_output=True, text=True)
+    report("F", name, *outcome(r, expect))
+
+f32_case("F32 swapped for F64 in a field and its setter",
+         [("Types.lean", "  cost_priority : Option F32\n", "  cost_priority : Option F64\n"),
+          ("Funs.lean", "(self : model.ModelPreferences) (cost_priority : F32) :",
+           "(self : model.ModelPreferences) (cost_priority : F64) :")],
+         None, "elaborated difference")
+f32_case("an undeclared type name in a field",
+         [("Types.lean", "  cost_priority : Option F32\n", "  cost_priority : Option F16\n")],
+         "Unknown identifier `F16`", None)
 
 n_ok = sum(results)
 print(f"[controls] {n_ok} of {len(results)} cases have their expected outcome")

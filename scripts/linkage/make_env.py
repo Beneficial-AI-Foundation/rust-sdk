@@ -28,6 +28,18 @@ open(os.path.join(d, "lakefile.toml"), "w").write(
     f'[[require]]\nname = "aeneas"\ngit = {json.dumps(r["git"])}\nrev = {json.dumps(r["rev"])}\n'
     f'subDir = {json.dumps(r.get("subDir", "."))}\n'
     '[[lean_lib]]\nname = "Rmcp"\nsrcDir = "src"\n'
-    'roots = ["Rmcp.TypesExternal", "Rmcp.Types", "Rmcp.FunsExternal", "Rmcp.Funs"]\n')
+    'roots = ["Rmcp.TypesExternal", "Rmcp.Types", "Rmcp.FunsExternal", "Rmcp.Funs"]\n'
+    # As formal/lakefile.toml builds Rmcp (human decisions XD3 and OD3, 2026-12-03): an undeclared name is an error,
+    # not an automatically bound implicit variable.
+    'leanOptions = { autoImplicit = false }\n')
 for src, name in ((types, "Types"), (funs, "Funs"), (text, "TypesExternal"), (fext, "FunsExternal")):
     shutil.copy(src, os.path.join(d, "src", "Rmcp", name + ".lean"))
+# Rust's f32 and f64, which the pinned Aeneas prints as `F32` and `F64` in Types.lean and Funs.lean
+# but declares in no template (human decisions XD3 and OD3, 2026-12-03; formal/trusted/Rmcp/TypesExternal.lean defines
+# them over opaque carriers). Both environments get the same two root declarations, appended to
+# the template used as TypesExternal, so that a translation using them elaborates; generated code
+# never inspects a value of them.
+if os.path.basename(text).endswith("_Template.lean"):
+    with open(os.path.join(d, "src", "Rmcp", "TypesExternal.lean"), "a", encoding="utf-8") as f:
+        f.write("\n/-- Linkage environment: Rust's `f32` (human decision XD3). -/\nopaque F32 : Type\n"
+                "\n/-- Linkage environment: Rust's `f64` (human decision XD3). -/\nopaque F64 : Type\n")

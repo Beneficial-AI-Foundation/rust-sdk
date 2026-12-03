@@ -3609,6 +3609,111 @@ more after review K10, an attribute line ending in `-/` after the docstring, a `
 docstring line and a nested `/-` in the docstring, each refused by exactly one clause of the rule
 and accepted with that clause removed, checked by rerunning the controls on the edited script).
 
+## Sampling API externals (translation patch 18, targets O01–O45)
+
+Adopted by human decision OD1, 2026-12-03 (hunks E1, V1, V2, R1, R2, R3 of `18-sampling.patch`,
+R1's nightly-only patched copy accepted, the OD tests of `02-phase2-tests.patch`, scope O01–O45),
+with the models of human decision OD2, the linkage environment of OD3, the non-targets of OD4, the
+f32 setters of OD5, the impl patterns of OD6 and the `index` lines of OD7 (all 2026-12-03);
+measured 2026-12-03. Targets of `crates/rmcp/src/model.rs` (Rust source order,
+upstream lines 2894–3490 and 4499–4532): O01–O03 `ToolChoice::{auto, required, none}`; O04
+`Default for SamplingContent<T>`; O05 `SamplingContent::iter`; O06–O08
+`SamplingMessageContentBlock::{as_text, as_tool_use, as_tool_result}`; O09, O10 `From<T>`,
+`From<Vec<T>>` for `SamplingContent<T>`; O11–O13 `SamplingMessageContentBlock::{text, tool_use,
+tool_result}`; O14–O19 `SamplingMessage::{new, new_multiple, user_text, assistant_text,
+user_tool_result, assistant_tool_use}`; O20–O22 `From<TextContent>`, `From<String>`, `From<&str>`
+for `SamplingMessageContentBlock`; O23, O24 `TryFrom<ContentBlock>` for
+`SamplingMessageContentBlock` and for `SamplingContent<SamplingMessageContentBlock>`; O25–O34
+`CreateMessageRequestParams::{new, with_model_preferences, with_system_prompt,
+with_include_context, with_temperature, with_stop_sequences, with_metadata, with_tools,
+with_tool_choice, validate}` (O34 with the private `validate_tool_use_result_balance`); O35–O39
+`ModelPreferences::{new, with_hints, with_cost_priority, with_speed_priority,
+with_intelligence_priority}`, O40 `Default for ModelPreferences`, O41 `ModelHint::new`; O42–O45
+`CreateMessageResult::{new, with_stop_reason, with_model, validate}`. O05, O34 and O42–O45
+translate through patch 18 (linkage `patch-18`); the other 39 from the unmodified source (linkage
+`ORIGINAL`, checked by `scripts/check-original-linkage.sh` with the harness change below). The f32
+setters O29, O37–O39 only store their argument in an `Option` field: `F32` stays the abstract type
+of decision XD3 (no float operation is translated or modelled). Not covered:
+`SamplingContent::{into_vec, is_empty, len, first}` (M09–M12, verified earlier), the
+`RequestParamsMeta` impl of `CreateMessageRequestParams` (as FD3), the serde and schemars impls and
+the derived impls.
+
+The three new models are in `formal/trusted/Rmcp/FunsExternal.lean` (section "`model.rs` sampling
+API"), each with its `rust-src` citation; one new `opaque` constant
+(`ExtModel.nonAsciiDebugEscaped`, the Unicode classes of `char::escape_debug_ext` for every
+non-ASCII code point, `U+FF9E` and `U+FF9F` included, human decision OD2a, 2026-12-03: the pinned
+nightly writes these two verbatim, Rust 1.96, which upstream `7caec76` pins, escapes them), no new
+type model, no axiom.
+
+| Model | Source and argument |
+|---|---|
+| `alloc.vec.Vec.retain`: the closure on each element in order (`ExtModel.retainDecisions`), the kept elements in order (`ExtModel.keptElements`) | `alloc/src/vec/mod.rs` lines 2411–2416 (`retain` is `retain_mut`), 2437 ff. (`retain_mut`: each element once, in order, in its two loops, lines 2500–2512 and 2520–2538, `set_len` at line 2543 and the guard forgotten at line 2544; the SVE path needs `aarch64`+`sve` and 1/2/4/8-byte elements) |
+| `model.prim.unmatched_tool_result_message`: the literal with the id inserted verbatim | hunk V2, the original `format!` with `Display` of `str` (`f.pad(self)`, `core/src/fmt/mod.rs` 2965–2969; `Formatter::pad` fast path without width or precision, 1977–1981; `Display for String` is the `str` one, `alloc/src/string.rs` 2833–2838) |
+| `model.prim.unbalanced_tool_use_message`: the literal with `ExtModel.stringsDebug` of the ids | hunk V2, the original `format!` with `{:?}` of `Vec<String>`: `alloc/src/vec/mod.rs` 4622–4626, `core/src/fmt/mod.rs` 3127–3131 and 2917–2962, `core/src/fmt/builders.rs` 530–550, 808–811, 985, `core/src/char/methods.rs` 479–509, `EscapeDebug::unicode` `core/src/char/mod.rs` 324 → `EscapeIterInner::unicode` `core/src/escape.rs` 224 → `escape_unicode` `escape.rs` 137–159, `HEX_DIGITS` 9; exact for ASCII (the same on Rust 1.96 and the pinned nightly), over `ExtModel.nonAsciiDebugEscaped` for every other code point, U+FF9E and U+FF9F included (OD2a) |
+
+Stated exceptions: the drop of an element `retain` removes is not modelled (as every drop); the
+Unicode classes of `char::escape_debug_ext` above U+007F, U+FF9E and U+FF9F included, are the
+opaque `ExtModel.nonAsciiDebugEscaped` (OD2a; the ASCII cases are exact and the same on Rust 1.96
+and the pinned nightly); both messages use `ExtModel.growString` (size convention).
+
+Translation runs (2026-12-03, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone with this change and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0, twice, byte-identical (1318 translated items, 427
+`start_from` patterns matched, 339 of 339 `Type::method` patterns, 47 `_` globs; every target with
+a `def` and a body, no `sorry`; `Funs.lean` sha256
+`d11cf672a3865e4e0624e6da7b59ae485161acc5612749e7e6b35269c6933874`, its `initialize` line now
+11660; the run without the OD tests of patch 02 byte-identical). The template declares exactly
+three new externals, the three models above. `lake build --wfail Defs Proofs Specs Rmcp
+RmcpExternal` exit 0; `scripts/lean-guard.sh` `sources`, `build-log`, `axioms` (0 trusted, 0
+native-code axioms, kernel replay accepted) and `aeneas-archive` exit 0.
+
+Blob ids of `crates/rmcp/src/model.rs` with the OD tests in patch 02: after patch 01 `315f83c`;
+after patches 01–14 `2d973b9`; after patch 15 `9e9fe9d`; after patch 16 `e35833e`; after patch 17
+`726c8d2`; after patch 18 `d40c1ed` (named by the `index` line of patch 18). `lib.rs`: `3be6616`
+upstream, `633969c` after patch 18.
+
+Tests. Upstream covers `validate` only in the integration tests `tests/test_sampling.rs` (not run
+by `--lib`; 36 passed with and without patch 18, `cargo test --test test_sampling`). Patch 02 adds
+`sampling_boundary_tests` with twelve OD tests `o18_*` (expected values from the upstream source and
+`rust-src`, not from the Lean models; upstream API only). Recorded run (2026-12-03,
+`RUSTUP_TOOLCHAIN=nightly-2026-11-25`, the resolution of `--check-deps`): `cargo test --locked
+--no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros
+--lib`: 952 passed, 0 failed with patches 01–18 and with patches 01–17 (940 before plus the twelve
+OD tests). Patch 18 needs a nightly toolchain (hunk R1, `#![feature(register_tool)]`): on the
+work copy's `rust-toolchain.toml` channel 1.96 the patched copy fails with E0554.
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| hunk E1 (O05), O04, O09, O10 | `o18_sampling_content` (pointer equality with the stored items) |
+| hunks V1, V2 (O34), `Vec::retain`, both `prim` messages | `o18_validate_roles_and_mixing`, `o18_validate_balance`, `o18_external_models_debug` (no character whose escaping differs between Rust 1.96 and the pinned nightly, OD2a; also passes with `cargo +1.96`), `o18_external_models_retain`, `o18_review_unpinned` (repeated ids pending once per use; a tool result after or around other content; kills mutants M1, M2, M7 of review round 1) |
+| hunks R1–R3 (O42–O45) | `o18_create_message_result` |
+| field selection and literals of O01–O03, O06–O33, O35–O41 | `o18_tool_choice`, `o18_content_block_builders`, `o18_sampling_message_builders`, `o18_try_from_content_block`, `o18_request_params_builders` |
+
+**Clippy.** `--lib` with the `dev` and `test` profiles: the same warnings on the patch-01..17 and
+patch-01..18 copies (none new; `vec_init_then_push` on E1 and `nonminimal_bool` on V1, V2, R3 are
+allowed narrowly); `--features request-state --lib -- -D warnings` exit 0 on both.
+
+**Linkage.** O01–O45 are reached by 42 start points (36 `Type::method` patterns, six impl
+patterns: O04, O09/O10, O20–O22, O23, O24, O40; three of them spell the type arguments of the
+generic `SamplingContent`, O04 and O09/O10 `SamplingContent<T>` and O24
+`SamplingContent<rmcp::model::SamplingMessageContentBlock>`, as Charon accepts and the settings
+check compares, human decision OD6; two in IMPL_MULTI). O05, O34, O42–O45 are dropped from the unmodified-source run
+(`patch18`, `PATCH18_TARGETS`). `scripts/check-original-linkage.sh` exit 0 (2026-12-03, a
+throwaway committed copy; unmodified-source run 282 of 282 `Type::method` patterns, "all 354
+targets defined", Funs.lean 466 blocks: 460 identical and 6 std trait instances equal up to
+committed-only fields; Types.lean 159, templates 69 and 15 identical; 2304 constants and 80
+externals elaborated) only with the change of `scripts/linkage/make_env.py` of human decision OD3 (2026-12-03: the
+environment lakefile sets `autoImplicit = false` and the environments declare `opaque F32 : Type`
+and `opaque F64 : Type`):
+without it both environments of step 5 fail to build, because the template externals declare no
+`F32` and the environment lakefile does not set `autoImplicit = false`, so `F32` is bound as an
+implicit variable per declaration (the f32 setters then mismatch, and `TextContent` and
+`SamplingMessageContentBlock` land in `Type 1`). Controls (`scripts/linkage/controls.py`): 81 of 81
+(79 before, plus the two group-F cases of decision OD3: F32 swapped for F64 in
+`ModelPreferences.cost_priority` and its setter fails step 5; an undeclared type name in that field
+fails to build).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

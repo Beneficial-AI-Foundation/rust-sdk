@@ -331,11 +331,22 @@ patch17 = {"rmcp::model::ProtocolVersion::known_up_to",
            "rmcp::model::ServerPeerInfo::from_discover_result"}
 if not patch17 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-17 start points {sorted(patch17 - set(meta['start_from']))}")
+# model.rs start points of translation patch 18 (O05, O34 and O42-O45 of the sampling API; the
+# other O targets are ORIGINAL).
+patch18 = {"rmcp::model::SamplingContent::iter",
+           "rmcp::model::CreateMessageRequestParams::validate",
+           "rmcp::model::CreateMessageResult::new",
+           "rmcp::model::CreateMessageResult::with_stop_reason",
+           "rmcp::model::CreateMessageResult::with_model",
+           "rmcp::model::CreateMessageResult::validate"}
+if not patch18 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-18 start points {sorted(patch18 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
-         and s not in patch15 and s not in patch16 and s not in patch17]
+         and s not in patch15 and s not in patch16 and s not in patch17
+         and s not in patch18]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
