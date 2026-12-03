@@ -1,0 +1,194 @@
+Translation patch: the count of `ProtocolVersion::known_up_to` and the serde_json calls of the
+private `server_info_from_meta` and `set_server_info_on_meta` in crates/rmcp/src/model.rs, so that
+I04, I16-I19 and I22 translate and build with exact external models (human decision ID1,
+2026-12-02: hunks K1, D1 and D2, two functions added to the module prim of patch 15; scope I01-I35;
+linkage patch-17 for I04 ProtocolVersion::known_up_to, I16 DiscoverResult::server_info, I17
+DiscoverResult::set_server_info, I18 DiscoverResult::with_server_info, I19
+DiscoverResult::from_server_info and I22 ServerPeerInfo::from_discover_result; I18 and I19 call
+I17, I22 calls I16). The other 29 targets of the initialization and discovery API (I01-I03,
+I05-I15, I20, I21, I23-I35) translate unmodified and are not touched (linkage ORIGINAL, certified
+by scripts/check-original-linkage.sh, with the step-4 rule of human decision ID2, 2026-12-02, for
+the committed-only derived `Default` instance of MetaObject that I17 reaches). The separate opaque
+owned-value decoder of D1 is human decision ID3, 2026-12-02; not targets (human decision ID4,
+2026-12-02): the RequestParamsMeta impl of InitializeRequestParams, the Display impl of
+ProtocolVersion, and the derived, serde and schemars impls.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-16 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model.rs only (blob 5a493d4 upstream; 10646a4
+after patches 01-16, where 01-request-state-wire.patch adds two lines at line 16,
+02-phase2-tests.patch appends test code at the end of the file, 15-completion.patch rewrites
+lines 3604-3669 and adds the module prim, and 16-subscriptions.patch rewrites lines 2275-2386; no
+other patch touches the file; dca556f after this patch). The three diff hunks (lines 263-274,
+1496-1509 and 3688-3696 of the patch-01..16 copy; upstream lines 261-272 and 1494-1507 for K1 and
+D1/D2, and the module prim, which patch 15 created) lie before the test code of patch 02, so they
+apply at their recorded lines with or without patch 02's model.rs hunk; the third needs patch 15
+(its context is the module prim). Only the `index` line names the patch-01..16 blob. Generated
+with git diff from the patch-01..16 copy, formatted with rustfmt of nightly-2026-09-17 and the
+repository rustfmt.toml (the pinned nightly-2026-11-25 has no rustfmt component installed).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(35 start_from entries for I01-I35, 30 in the `Type::method` form, each naming exactly one local
+function, and five impl patterns `{impl Trait for Type}::method`; the comment of the opaque entry
+rmcp::model::prim, which patch 15 created and which this patch extends; no new opaque entry),
+TARGETS and PATCH17_TARGETS of scripts/aeneas-translate.sh, the patch17 set of
+scripts/check-original-linkage.sh, the translation pin, and the external models of the section
+"`model.rs` initialization and discovery API" in formal/trusted/Rmcp/FunsExternal.lean.
+
+Change (non-test lines only; no test is added or changed):
+ K1  I04 ProtocolVersion::known_up_to: `let count = Self::KNOWN_VERSIONS.iter().take_while(|version|
+     version.as_str() <= max.as_str()).count();` becomes `let count =
+     Self::count_known_up_to(max.as_str());`; the slice `&Self::KNOWN_VERSIONS[..count]` is
+     unchanged. Two new private associated functions follow `known_up_to` (with a four-line
+     comment naming the hunk): `count_known_up_to(max: &str) -> usize`, the loop `let mut count =
+     0; while Self::known_at_most(count, max) { count += 1; } count`, and `known_at_most(index:
+     usize, max: &str) -> bool`, `index < Self::KNOWN_VERSIONS.len() &&
+     Self::KNOWN_VERSIONS[index].as_str() <= max`. Both are translated (not opaque) and reached
+     from I04 only.
+ D1  server_info_from_meta (reached by I16 and I22, and by the non-target
+     SubscriptionsListenResultMeta::server_info): the closure `|value|
+     serde_json::from_value(value.clone()).ok()` becomes `|value|
+     prim::implementation_from_value(value)`, with `#[allow(clippy::redundant_closure)]` on the
+     function and a three-line comment naming hunks D1 and D2; the new
+     `prim::implementation_from_value(value: &Value) -> Option<Implementation>` is the original
+     expression `serde_json::from_value(value.clone()).ok()`.
+ D2  set_server_info_on_meta (reached by I17, I18, I19, and by the non-target
+     SubscriptionsListenResultMeta::set_server_info): `let server_info =
+     serde_json::to_value(server_info).expect("Implementation serialization cannot fail");` becomes
+     `let server_info = prim::implementation_to_value(server_info);`; the new
+     `prim::implementation_to_value(server_info: Implementation) -> Value` is the original
+     expression with the same `expect` message. The module prim gets `use super::{Implementation,
+     Value};`.
+
+Why each hunk is needed (measured 2026-12-02 in a scratch clone; the forms tried are listed in
+formal/trusted/issues/aeneas-initialization.md):
+ K1  Unmodified, Aeneas reports "Internal error, please file an issue" on the `FnMut::call_mut`
+     of the take_while closure (model.rs lines 268:24-268:66 of the patched copy) and on
+     known_up_to (Issue 1, reproducer initialization-1). A loop in known_up_to fails with "Found a
+     case of unsupported nested borrows" when it reads KNOWN_VERSIONS (a `&[ProtocolVersion]`, whose
+     items hold a `Cow<'static, str>`) or `max: &Self` (reproducer initialization-2, also with a
+     `for` loop and `break`), and with "Could not match the contexts" when its `&str` is borrowed
+     from `max` in the same function (initialization-3); with the loop in a helper whose state is
+     the index and a `&str` argument, and the constant read only in the loop-free helper, Aeneas
+     exits 0.
+ D1  Unmodified, `serde_json::from_value::<Implementation>` makes Charon translate the derived
+     Deserialize of Implementation, Icon and IconTheme, on whose visitors Aeneas reports "Internal
+     error", "Inconsistent projection" (a PtrMetadata of a `&[u8]`) and "Unimplemented", then stops
+     with the fatal Invalid_argument("Can't get the list of fields of this adt") on the opaque enum
+     serde_core::de::Unexpected, exit 2 (Issue 2, reproducer initialization-4); the generic
+     serde_json::from_value (opaque crate) would also need a model over an arbitrary Deserialize
+     instance, which the trusted base does not have. The closure is kept because the function item
+     `prim::implementation_from_value` breaks Aeneas ("Unimplemented" on its FnOnce impl, Issue 3,
+     reproducer initialization-5); clippy -D warnings reports the closure as redundant, hence the
+     allow (as decision QD2 for patch 10).
+ D2  Without D2 (with K1 and D1), Aeneas exits 0, but the derived Serialize of Implementation, Icon
+     and IconTheme are translated and the template declares six externals with no exact model:
+     the generic serde_json::to_value, the Serialize of String, Option and Vec, the default
+     SerializeStruct::skip_field and the Debug of serde_json::Error. With D2 the encoder is the
+     reviewed opaque outcome encodeImplementation of patch 09 (the same expression
+     `serde_json::to_value(value)` on the same type in meta::prim::encode_implementation).
+
+Why the behaviour is unchanged:
+ K1  take_while calls the predicate on the versions of KNOWN_VERSIONS in order and stops at the
+     first `false`; count counts the items before it. known_at_most(i, max) is `false` for `i`
+     past the end and otherwise the same predicate on the i-th version (`as_str() <= max`, the
+     `PartialOrd::le` of `&str`), so the loop counts the same prefix, calling as_str on the same
+     versions in the same order and stopping at the same item; `count += 1` cannot overflow (at
+     most 5). max.as_str() is evaluated once instead of once per predicate call: it is `&self.0`
+     through `Cow`'s Deref, which has no side effect and returns the same `&str` each time. No
+     allocation, no panic path is added (the index is checked before `KNOWN_VERSIONS[index]`). The
+     returned slice is the same expression on the same count.
+ D1  The closure returns `prim::implementation_from_value(value)`, which evaluates the original
+     expression on the same `&Value`, only when the key is present (inside `and_then`, as
+     before).
+ D2  The prim function evaluates the original expression with the same argument at the same point
+     (before `meta.insert`), with the same `expect` message.
+ The `use` line of the module prim imports names only. The doc comment of the module prim (a
+ context line of the third diff hunk) is the text of patch 15 and still names only the completion
+ `format!`; since this patch the module also holds the two serde wrappers of D1 and D2 (the
+ comment is left unchanged so that the translated Source lines do not move; review finding IT6).
+ Backed by the patch-02 boundary tests (ID tests i17_*, which also pass on the copy with patches
+ 01-16) and the upstream tests of known_up_to and has_initialize in model.rs mod tests.
+
+Warnings: clippy -D warnings (features request-state) reports `clippy::redundant_closure` on the
+closure of D1 without the allow; with it, `cargo clippy --locked --no-default-features --features
+<translated>,macros --lib`, with the dev and the test profile, gives the same warnings on the
+patch-01..16 and the patch-01..17 copy (none in model.rs), and the request-state clippy with -D
+warnings exits 0 on both.
+
+diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
+index 10646a4..dca556f 100644
+--- a/crates/rmcp/src/model.rs
++++ b/crates/rmcp/src/model.rs
+@@ -263,12 +263,25 @@ impl ProtocolVersion {
+     /// );
+     /// ```
+     pub fn known_up_to(max: &Self) -> &'static [Self] {
+-        let count = Self::KNOWN_VERSIONS
+-            .iter()
+-            .take_while(|version| version.as_str() <= max.as_str())
+-            .count();
++        let count = Self::count_known_up_to(max.as_str());
+         &Self::KNOWN_VERSIONS[..count]
+     }
++
++    // Translation patch 17, hunk K1: the take_while(..).count() of `known_up_to` as a loop over
++    // the same versions in the same order, stopping at the first one above `max` (Aeneas reports
++    // an internal error on the take_while closure, and nested borrows on a loop that reads
++    // KNOWN_VERSIONS or a `&Self`, so the loop keeps only the index and `max` as a `&str`).
++    fn count_known_up_to(max: &str) -> usize {
++        let mut count = 0;
++        while Self::known_at_most(count, max) {
++            count += 1;
++        }
++        count
++    }
++
++    fn known_at_most(index: usize, max: &str) -> bool {
++        index < Self::KNOWN_VERSIONS.len() && Self::KNOWN_VERSIONS[index].as_str() <= max
++    }
+ }
+ 
+ impl Serialize for ProtocolVersion {
+@@ -1496,14 +1509,17 @@ pub struct DiscoverResult {
+ 
+ const SERVER_INFO_META_KEY: &str = "io.modelcontextprotocol/serverInfo";
+ 
++// Translation patch 17, hunks D1 and D2: the serde_json calls on `Implementation` are the
++// original expressions in the opaque module `prim` (the derived serde impls do not translate);
++// the closure is kept because a function item breaks Aeneas.
++#[allow(clippy::redundant_closure)]
+ fn server_info_from_meta(meta: &MetaObject) -> Option<Implementation> {
+     meta.get(SERVER_INFO_META_KEY)
+-        .and_then(|value| serde_json::from_value(value.clone()).ok())
++        .and_then(|value| prim::implementation_from_value(value))
+ }
+ 
+ fn set_server_info_on_meta(meta: &mut MetaObject, server_info: Implementation) {
+-    let server_info =
+-        serde_json::to_value(server_info).expect("Implementation serialization cannot fail");
++    let server_info = prim::implementation_to_value(server_info);
+     meta.insert(SERVER_INFO_META_KEY.to_owned(), server_info);
+ }
+ 
+@@ -3688,9 +3704,19 @@ impl CompletionInfo {
+ /// The `format!` of the error message of `CompletionInfo::new` and `CompletionInfo::validate`
+ /// (the original expression), opaque in the translation and modelled in Lean.
+ mod prim {
++    use super::{Implementation, Value};
++
+     pub(super) fn too_many_values_message(len: usize, max: usize) -> String {
+         format!("Too many completion values: {} (max: {})", len, max)
+     }
++
++    pub(super) fn implementation_from_value(value: &Value) -> Option<Implementation> {
++        serde_json::from_value(value.clone()).ok()
++    }
++
++    pub(super) fn implementation_to_value(server_info: Implementation) -> Value {
++        serde_json::to_value(server_info).expect("Implementation serialization cannot fail")
++    }
+ }
+ 
+ #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]

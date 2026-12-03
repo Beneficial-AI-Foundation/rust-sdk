@@ -488,6 +488,55 @@ start_from = [
   "rmcp::model::SubscriptionFilterBuilder::build",  # Z11
   "rmcp::model::SubscriptionsListenRequestParams::new",  # Z12
   "rmcp::model::SubscriptionsListenRequestParams::with_meta",  # Z13
+  # The initialization and discovery API of model.rs (ProtocolVersion, InitializeRequestParams,
+  # InitializeResult, ServerPeerInfo, DiscoverResult, Icon, Implementation; I01-I35 in Rust source
+  # order). All ORIGINAL except I04 (ProtocolVersion::known_up_to), I16-I19
+  # (DiscoverResult::{server_info, set_server_info, with_server_info, from_server_info}) and I22
+  # (ServerPeerInfo::from_discover_result), which need
+  # formal/trusted/patches/17-initialization.patch (human decision ID1, 2026-12-02: hunk K1
+  # replaces the take_while(..).count() chain by a loop in two private helpers; hunks D1, D2
+  # move the serde_json calls on Implementation into the
+  # opaque module rmcp::model::prim; Aeneas reports an internal error on the take_while closure and
+  # nested borrows on the loop forms, and the derived serde impls do not translate).
+  # Implementation::from_build_env (I31) translates with the env! values of the translated build
+  # as literals. Not targets (human decision ID4, 2026-12-02): the RequestParamsMeta impl of
+  # InitializeRequestParams (as FD3), the Display impl of ProtocolVersion, the serde and schemars
+  # impls and the derived impls.
+  "{impl core::default::Default for rmcp::model::ProtocolVersion}::default",  # I01
+  "rmcp::model::ProtocolVersion::as_str",  # I02
+  "rmcp::model::ProtocolVersion::has_initialize",  # I03
+  "rmcp::model::ProtocolVersion::known_up_to",  # I04 (patch 17)
+  "rmcp::model::InitializeRequestParams::new",  # I05
+  "rmcp::model::InitializeRequestParams::with_protocol_version",  # I06
+  "rmcp::model::InitializeResult::new",  # I07
+  "rmcp::model::InitializeResult::with_instructions",  # I08
+  "rmcp::model::InitializeResult::with_server_info",  # I09
+  "rmcp::model::InitializeResult::with_protocol_version",  # I10
+  "rmcp::model::ServerPeerInfo::new",  # I11
+  "rmcp::model::ServerPeerInfo::with_server_info",  # I12
+  "rmcp::model::ServerPeerInfo::with_instructions",  # I13
+  "{impl core::convert::From for rmcp::model::ServerPeerInfo}::from",  # I14
+  "rmcp::model::DiscoverResult::new",  # I15
+  "rmcp::model::DiscoverResult::server_info",  # I16 (patch 17)
+  "rmcp::model::DiscoverResult::set_server_info",  # I17 (patch 17)
+  "rmcp::model::DiscoverResult::with_server_info",  # I18 (patch 17)
+  "rmcp::model::DiscoverResult::from_server_info",  # I19 (patch 17)
+  "rmcp::model::DiscoverResult::with_ttl_ms",  # I20
+  "rmcp::model::DiscoverResult::with_cache_scope",  # I21
+  "rmcp::model::ServerPeerInfo::from_discover_result",  # I22 (patch 17)
+  "{impl core::default::Default for rmcp::model::InitializeResult}::default",  # I23
+  "{impl core::default::Default for rmcp::model::InitializeRequestParams}::default",  # I24
+  "rmcp::model::Icon::new",  # I25
+  "rmcp::model::Icon::with_mime_type",  # I26
+  "rmcp::model::Icon::with_sizes",  # I27
+  "rmcp::model::Icon::with_theme",  # I28
+  "{impl core::default::Default for rmcp::model::Implementation}::default",  # I29
+  "rmcp::model::Implementation::new",  # I30
+  "rmcp::model::Implementation::from_build_env",  # I31
+  "rmcp::model::Implementation::with_title",  # I32
+  "rmcp::model::Implementation::with_description",  # I33
+  "rmcp::model::Implementation::with_icons",  # I34
+  "rmcp::model::Implementation::with_website_url",  # I35
 ]
 hide_marker_traits = true
 exclude = [
@@ -580,7 +629,10 @@ opaque = [
   "rmcp::model::tool::prim",
   # Created by translation patch 15: the one-line wrapper of the format! of the error message of
   # CompletionInfo::{new, validate} (core::fmt::Arguments is Unit in the Aeneas library, so the
-  # formatted text has no exact model); Lean model: formal/trusted/Rmcp/FunsExternal.lean.
+  # formatted text has no exact model); extended by translation patch 17 with the one-line wrappers
+  # of serde_json::from_value(value.clone()).ok() and serde_json::to_value(..).expect(..) on
+  # Implementation (the derived serde impls do not translate); Lean models:
+  # formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::model::prim",
 ]
 

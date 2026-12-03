@@ -8,25 +8,27 @@
 > model of `task.rs` (Q01–Q16), the tool model of `tool.rs` (L01–L18), the resource model of
 > `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30), the prompt model of
 > `prompt.rs` (P01–P14), the MRTR model of `mrtr.rs` (V01–V14), the capability builders of
-> `capabilities.rs` (J01–J47), the completion API of `model.rs` (F01–F21) and the subscription
-> filter API of `model.rs` (Z01–Z13), that the translated call does not panic and returns what the
-> statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders,
-> Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19 resource-model targets, 29
-> content-model targets, 12 prompt-model targets, the 14 MRTR-model targets, 45 capability-builder
-> targets, 17 completion targets and 10 subscription targets are upstream `7caec76` unmodified; the
-> others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04
-> for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32,
+> `capabilities.rs` (J01–J47), the completion API of `model.rs` (F01–F21), the subscription filter
+> API of `model.rs` (Z01–Z13) and the initialization and discovery API of `model.rs` (I01–I35), that
+> the translated call does not panic and returns what the statement says. Phase 2, 13 of the
+> `skill.rs` functions, N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model
+> targets, 17 tool-model targets, 19 resource-model targets, 29 content-model targets, 12
+> prompt-model targets, the 14 MRTR-model targets, 45 capability-builder targets, 17 completion
+> targets, 10 subscription targets and 29 initialization targets are upstream `7caec76` unmodified;
+> the others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15,
+> 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32,
 > X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for
 > B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12, 16 for Z03, Z04, Z09 and the
-> patch-only Z03a). 454 guarantees are about the top-level public API (`Specs/`: 31 before the
-> skills API, 21 for it, 86 for the elicitation builders, 28 for the `_meta` helpers, 19 for the
-> task model, 34 for the tool model, 36 for the resource model, 37 for the content model, 27 for the
-> prompt model, 21 for the MRTR model, 45 for the capability builders, 43 for the completion API, 26
-> for the subscription filter API; public functions that no other verified function calls), 112
-> about the intermediate public functions that a top-level one calls (with their corollaries and
-> compositions) and the skills and elicitation models, 242 about private, crate-internal or
-> patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 925 restated theorems (the lemmas about the external models in
+> patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a and the patch-only I04a, I04b). 506
+> guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86
+> for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool
+> model, 36 for the resource model, 37 for the content model, 27 for the prompt model, 21 for the
+> MRTR model, 45 for the capability builders, 43 for the completion API, 26 for the subscription
+> filter API, 52 for the initialization and discovery API; public functions that no other verified
+> function calls), 121 about the intermediate public functions that a top-level one calls (with
+> their corollaries and compositions) and the skills and elicitation models, 248 about private,
+> crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
+> `../proofs/Proofs/Internal/`): 992 restated theorems (the lemmas about the external models in
 > `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
 > is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
 > R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
@@ -42,26 +44,30 @@
 > `ContentBlock::json`, `JsonContent`, the serde and derived impls, and that the `as_*` accessors
 > return references); the prompt model P01–P14, signed off and proved on 2026-11-30 (not covered:
 > `PromptMessage::{new_image, new_audio}`, the serde and derived impls); the MRTR model V01–V14,
-> signed off and proved on 2026-12-01 (not covered: `PartialEq for InputRequest`, `Deserialize for
-> InputRequiredResult`, the derived impls and the 20 `ts_union!` `From` impls of `ServerResult`);
-> the capability builders J01–J47, signed off and proved on 2026-12-01 (not covered: the skills
-> functions, `enable_elicitation_schema_validation`, the serde and derived impls); the completion
-> API F01–F21, signed off and proved on 2026-12-01 (not covered:
+> signed off and proved on 2026-12-01 (not covered: `PartialEq for InputRequest`,
+> `Deserialize for InputRequiredResult`, the derived impls and the 20 `ts_union!` `From` impls of
+> `ServerResult`); the capability builders J01–J47, signed off and proved on 2026-12-01 (not
+> covered: the skills functions, `enable_elicitation_schema_validation`, the serde and derived
+> impls); the completion API F01–F21, signed off and proved on 2026-12-01 (not covered:
 > `CompletionContext::argument_names`, the `RequestParamsMeta` impl of `CompleteRequestParams`, the
 > derived impls); the subscription filter API Z01–Z13, signed off and proved on 2026-12-02 (not
 > covered: the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the listen result and
 > acknowledgement types, the derived impls, and Z09 for caller iterators outside the Rust-level
-> condition of decisions ZD5–ZD5c). Main trust items: Charon/Aeneas/Lean, the translated
-> configuration, patches 01 and 03–16, the hand-written models (including the one clock reading of
-> `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category functions); no
-> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
-> reviewed and re-signed by the spec owner 2026-11-24). Forty bugs found (H7–H20, H22–H47;
-> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
-> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
-> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
-> (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46, H47) in the
-> completion API; none in the request-state codec, `skill.rs`, `meta.rs` or the subscription filter
-> API. H21 is a recorded behaviour, not a bug (decision XS7).
+> condition of decisions ZD5–ZD5c); the initialization and discovery API I01–I35, signed off and
+> proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of `InitializeRequestParams`,
+> `Display for ProtocolVersion`, the derived, serde and `schemars` impls). Main trust items:
+> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–17, the hand-written models
+> (including the one clock reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC
+> and General_Category functions); no native-code assumption remains (35 were locked until the
+> Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
+> Forty-three bugs found (H7–H20, H22–H50; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
+> H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the
+> tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38,
+> H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability
+> builders, two (H46, H47) in the completion API, three (H48–H50) found with the initialization and
+> discovery API (H50 in `negotiate_protocol_version` of `service/server.rs`, not a target); none in
+> the request-state codec, `skill.rs`, `meta.rs` or the subscription filter API. H21 is a recorded
+> behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -129,17 +135,19 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Capability builders | J01–J47 (59 statements) | `FormElicitationCapability::{new, with_schema_validation}`, `UrlElicitationCapability::new`, `ElicitationCapability::{new, with_form, with_url}`, `ClientCapabilities::supports_tasks`, `ServerCapabilities::supports_tasks`, `ServerCapabilities::builder`, `ServerCapabilitiesBuilder::build`, `From<ServerCapabilitiesBuilder<S>> for ServerCapabilities`, `ServerCapabilitiesBuilder::{enable_experimental, enable_extensions, enable_logging, enable_completions, enable_prompts, enable_resources, enable_tools}` and their `_with` forms, `enable_tool_list_changed`, `enable_prompts_list_changed`, `enable_resources_list_changed`, `enable_resources_subscribe`, `enable_tasks`, `ClientCapabilities::builder`, `ClientCapabilitiesBuilder::build`, `From<ClientCapabilitiesBuilder<S>> for ClientCapabilities`, `ClientCapabilitiesBuilder::{enable_experimental, enable_extensions, enable_roots, enable_sampling, enable_elicitation}` and their `_with` forms, `enable_tasks`, `enable_roots_list_changed`, `enable_sampling_tools`, `enable_sampling_context` of `model/capabilities.rs`, with `From` = `build`, `builder().build()`, the two doc examples, `supports_tasks` after `enable_tasks` and after `enable_tasks` then `enable_extensions` | J30, J44 `patch-14`; others `ORIGINAL` |
 | Completion API | F01–F21 (48 statements) | `CompletionContext::{new, with_arguments, get_argument, has_arguments}`, `CompleteRequestParams::{new, with_context}`, `CompletionInfo::{new, with_all_values, with_pagination, has_more_results, total_available, validate}`, `Default for CompleteResult`, `CompleteResult::new`, `Reference::{for_prompt, for_resource, reference_type}`, `ResourceTemplateReference::new`, `PromptReference::{new, with_title}` and `ArgumentInfo::new` of `model.rs` (section "COMPLETION AND AUTOCOMPLETE"), with the boundaries at 100 and 101 values, `validate`, `has_more_results` and `total_available` after the constructors, `for_prompt` = `Prompt` of `PromptReference::new` and `for_resource` = `Resource` of `ResourceTemplateReference::new` | F07–F09, F12 `patch-15`; others `ORIGINAL` |
 | Subscription filter API | Z01–Z13, Z03a (27 statements) | `SubscriptionFilter::{new, builder, intersection, is_subset_of, supported_by}`, `SubscriptionFilterBuilder::{tools_list_changed, prompts_list_changed, resources_list_changed, resource_subscriptions, resource_subscription, build}` and `SubscriptionsListenRequestParams::{new, with_meta}` of `model.rs` (section "SUBSCRIPTIONS"), with the private patch-only helper `SubscriptionFilter::accepted_uris` (Z03a), `builder().build()` = `new()`, `is_subset_of` reflexive and transitive, `intersection` a subset of both arguments, `supported_by` a subset and idempotent, and the `subscriptions/listen` pipeline of `handler/server.rs` | Z03, Z03a, Z04, Z09 `patch-16`; others `ORIGINAL` |
+| Initialization and discovery API | I01–I35, I04a, I04b, I16a, I17a (67 statements) | `Default for ProtocolVersion`, `ProtocolVersion::{as_str, has_initialize, known_up_to}`, `InitializeRequestParams::{new, with_protocol_version}`, `InitializeResult::{new, with_instructions, with_server_info, with_protocol_version}`, `ServerPeerInfo::{new, with_server_info, with_instructions, from_discover_result}`, `From<InitializeResult> for ServerPeerInfo`, `DiscoverResult::{new, server_info, set_server_info, with_server_info, from_server_info, with_ttl_ms, with_cache_scope}`, `Default for InitializeResult` and `for InitializeRequestParams`, `Icon::{new, with_mime_type, with_sizes, with_theme}`, `Default for Implementation` and `Implementation::{new, from_build_env, with_title, with_description, with_icons, with_website_url}` of `model.rs`, with the patch-only helpers `ProtocolVersion::{count_known_up_to, known_at_most}` (I04a, I04b) and the private `server_info_from_meta` (I16a) and `set_server_info_on_meta` (I17a), `has_initialize` and `known_up_to` monotone, `has_initialize` on the five known versions, `known_up_to` at a known version, `default()` = `new(..)` for `InitializeResult` and `InitializeRequestParams`, and the server-info round trips of the discovery path | I04, I16–I19, I22, I16a, I17a `patch-17` (I04a, I04b patch-only); others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
 Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B17 of `content.rs`, V11 of `mrtr.rs`, J10,
-J32 of `capabilities.rs` and F07, F14 of the completion API of `model.rs`, called by a top-level
-one), private, crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10,
-G01–G04, the N group and Z03a) and the laws of the external models are in `proofs/Proofs/Internal/`
-(see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are unassigned IDs (they belonged
-to `mac_v1`/`mac_v2`, which patch 01 deletes).
+J32 of `capabilities.rs`, F07, F14 of the completion API of `model.rs` and I01, I02, I16, I17, I31
+of the initialization and discovery API of `model.rs`, called by a top-level one), private,
+crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04, the N group,
+Z03a, I04a, I04b, I16a and I17a) and the laws of the external models are in
+`proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
+unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
 ## Public guarantees
 
@@ -1003,6 +1011,96 @@ vectors, and the drop of a replaced list or `_meta`. ZR1–ZR11 are recorded beh
 | Z05 ∘ Z05 | `a.supported_by(&c).supported_by(&c)` | `a.supported_by(&c)`, the same `Result` (idempotent). | none | [`…SubscriptionFilter.supported_by_supported_by`](Specs/Model.lean) |
 | Z03, Z04, Z05 | the `subscriptions/listen` pipeline (`handler/server.rs` lines 189–191) | The accepted filter `requested.intersection(&candidate).intersection(&requested.supported_by(&capabilities))` passes the client's check `is_subset_of(&requested)` (`service/client.rs` line 1349) and is a subset of the advertised filter, for every `requested`, `candidate` and `capabilities` (before serialization). | none | [`…SubscriptionFilter.listen_accepted_is_subset_of`](Specs/Model.lean) |
 
+**Initialization and discovery API, top-level public API** — [`Specs/Model.lean`](Specs/Model.lean),
+section "Initialization and discovery API (I01–I35)" (`crates/rmcp/src/model.rs`, upstream lines
+156–1754; the 30 top-level targets I03–I15, I18–I30, I32–I35 with 12 failure companions, the
+corollary of I22 under "every key fits" and 9 compositions: 52 theorems; I01
+`Default for ProtocolVersion`, I02 `as_str`, I16 `server_info`, I17 `set_server_info` and I31
+`from_build_env`, which other targets call, the patch-only helpers I04a, I04b and the private I16a,
+I17a, with their companions and the composition I16 ∘ I17, are under "Internal guarantees"). I04,
+I16–I19 and I22 are about the copy with translation patch 17
+([`../trusted/patches/17-initialization.patch`](../trusted/patches/17-initialization.patch): hunk K1
+replaces the `take_while(..).count()` of `known_up_to` by the loop helper `count_known_up_to` and
+its loop-free predicate `known_at_most`; D1 and D2 move the
+`serde_json::from_value(value.clone()).ok()` of `server_info_from_meta` and the
+`serde_json::to_value(..).expect(..)` of `set_server_info_on_meta`, unchanged, into
+`prim::implementation_from_value` and `prim::implementation_to_value` of the module `prim` of patch
+15; decision ID1), the other 29 targets about the **unmodified** source. Signed off by the spec
+owner on 2026-12-02 (decision IS1). No new definition: `Defs.utf8Bytes`, `Defs.Meta.versionBytes`,
+`Defs.Meta.VersionFits`, `Defs.Meta.KeysFit`, `Defs.Meta.Inserted`, `Defs.Skill.mapLookup`,
+`Defs.Skill.UsizeFits`. Version texts are compared as UTF-8 bytes (the `PartialOrd` of `str`). The
+server information under the key `"io.modelcontextprotocol/serverInfo"` is written as the opaque
+outcome `ExtModel.encodeImplementation info` (patch 09, decision YD1) and read as the new opaque
+outcome `ExtModel.decodeImplementationOwned v` (decision ID3), neither opened. **Premises**: **(P)
+version fits** — an owned version text read through `as_str` has at most `usize::MAX` UTF-8 bytes
+(the exact success condition of the `String::borrow` model; every Rust `String` meets it), its
+negation in the `_fail` companions of I03, I04; **(K) reached keys fit** — in I22, if the meta is
+`Some(m)`, every key that the lookup borrows before the first key equal to
+`"io.modelcontextprotocol/serverInfo"` has at most `usize::MAX` UTF-8 bytes (exactly the success
+condition of the `Map::get` model; a Lean-only size condition, met by every Rust map; precedent
+F03), its negation in the `_fail` companion; **(KF) every key fits** — `Defs.Meta.KeysFit` on the
+map read (implies (K)), for the corollary and the compositions; **(RT) round trip** —
+`decodeImplementationOwned (encodeImplementation info) = some info` for the specific `info` stored,
+never for every value (two opaque constants, so no Lean proof can discharge it; backed by the Rust
+tests `i17_external_models` and `i17_discover_result_server_info`); **caller code** — the caller's
+`Into<String>` conversions return the strings named (as `resource.rs`, `prompt.rs`); **successful
+calls** — `has_initialize_of_le` and `known_up_to_prefix_of_le` take the calls `= ok …` as
+hypotheses. Writers need no premise; `Inserted` determines the entries of a sorted map (every Rust
+`BTreeMap`). Not covered (decision ID4): the `RequestParamsMeta` impl of `InitializeRequestParams`,
+`Display for ProtocolVersion`, the derived, serde and `schemars` impls (so the wire forms), the
+constants `LATEST_WITH_INITIALIZE` and `STANDARD_HEADERS` (not translated), the `env!` expansion
+itself (the translated build's literals `"rmcp"` and `"3.10.0"`), the `serde_json` feature
+`preserve_order`, a stack overflow on a deeply nested `Value` under the server-info key (a stated
+exception), drop glue and allocation failure. IR3, IR4 and IR10 are bugs H48, H49 and H50 (IR10
+concerns the non-target `negotiate_protocol_version` and has no statement); IR1, IR2 and IR5–IR9 are
+recorded behaviours, not bugs (decision IS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| I03 | `ProtocolVersion::has_initialize` | `true` exactly when the UTF-8 bytes of the text are below those of `"2026-07-28"`: a byte comparison for every string, not a date comparison (IR1). | (P) | [`Theorems.model.ProtocolVersion.has_initialize`](Specs/Model.lean) |
+| I03 | (owned text too long, Lean only) | `maximumSizeExceeded` for an owned text over `usize::MAX` bytes (no Rust `String`). | negation of (P) | [`…ProtocolVersion.has_initialize_fail`](Specs/Model.lean) |
+| I04 | `ProtocolVersion::known_up_to` | A prefix of `KNOWN_VERSIONS`, whose texts are exactly the known texts `≤` the bytes of `max` (`"10000-01-01"` gives `[]`, `"9"` all five; IR2). `patch-17`. | (P) | [`…ProtocolVersion.known_up_to`](Specs/Model.lean) |
+| I04 | (owned `max` too long, Lean only) | `maximumSizeExceeded`, before any comparison. | negation of (P) | [`…ProtocolVersion.known_up_to_fail`](Specs/Model.lean) |
+| I05 | `InitializeRequestParams::new` | `{ meta: None, protocol_version: V_2026_07_28, capabilities, client_info }`, a version without the handshake (IR4, H49). | none | [`…InitializeRequestParams.new`](Specs/Model.lean) |
+| I06 | `InitializeRequestParams::with_protocol_version` | The version replaced, the other fields unchanged. | none | [`…InitializeRequestParams.with_protocol_version`](Specs/Model.lean) |
+| I07 | `InitializeResult::new` | Version `V_2026_07_28` (IR4, H49), the given capabilities, server info `rmcp 3.10.0` with the optional fields `None` (IR3, H48), no instructions, no `_meta`. | none | [`…InitializeResult.new`](Specs/Model.lean) |
+| I08 | `InitializeResult::with_instructions` | `instructions := Some(s)`, not validated (IR9); a failing `into` is the outcome (`_fail`). | caller code | [`…InitializeResult.with_instructions`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| I09 | `InitializeResult::with_server_info` | The server info replaced. | none | [`…InitializeResult.with_server_info`](Specs/Model.lean) |
+| I10 | `InitializeResult::with_protocol_version` | The version replaced. | none | [`…InitializeResult.with_protocol_version`](Specs/Model.lean) |
+| I11 | `ServerPeerInfo::new` | `{ protocol_version, capabilities, server_info: None, instructions: None, meta: None }`. | none | [`…ServerPeerInfo.new`](Specs/Model.lean) |
+| I12 | `ServerPeerInfo::with_server_info` | `server_info := Some(info)`. | none | [`…ServerPeerInfo.with_server_info`](Specs/Model.lean) |
+| I13 | `ServerPeerInfo::with_instructions` | `instructions := Some(s)` (IR9); a failing `into` is the outcome (`_fail`). | caller code | [`…ServerPeerInfo.with_instructions`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| I14 | `From<InitializeResult> for ServerPeerInfo` | Every field moved, the server info wrapped in `Some` (no serde round trip, unlike I22). | none | [`…ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from`](Specs/Model.lean) |
+| I15 | `DiscoverResult::new` | `result_type` `COMPLETE`, the given versions and capabilities, no instructions, `ttl_ms` 0, `cache_scope` `Private`, no `_meta`. | none | [`…DiscoverResult.new`](Specs/Model.lean) |
+| I18 | `DiscoverResult::with_server_info` | As I17: `_meta` created if absent, the key set to `encodeImplementation info` (`Inserted`), the other fields unchanged. `patch-17`. | none | [`…DiscoverResult.with_server_info`](Specs/Model.lean) |
+| I19 | `DiscoverResult::from_server_info` | `COMPLETE`, the given versions, the config's capabilities, instructions and `_meta` with its server info under the key (an earlier value replaced), `ttl_ms` 0, `Private`; the config's version dropped (IR6). `patch-17`. | none | [`…DiscoverResult.from_server_info`](Specs/Model.lean) |
+| I20 | `DiscoverResult::with_ttl_ms` | `ttl_ms` replaced (any `u64`). | none | [`…DiscoverResult.with_ttl_ms`](Specs/Model.lean) |
+| I21 | `DiscoverResult::with_cache_scope` | `cache_scope` replaced. | none | [`…DiscoverResult.with_cache_scope`](Specs/Model.lean) |
+| I22 | `ServerPeerInfo::from_discover_result` | The given version, unchecked against `supported_versions` (IR7); the result's capabilities, instructions and whole `_meta`; `server_info` `None` without `_meta` or key, else `decodeImplementationOwned` of the stored value (also `None` if it does not decode, IR5). `patch-17`. | (K) | [`…ServerPeerInfo.from_discover_result`](Specs/Model.lean) |
+| I22 | (a reached key too long, Lean only) | `maximumSizeExceeded`. | negation of (K) | [`…ServerPeerInfo.from_discover_result_fail`](Specs/Model.lean) |
+| I22 | (every key fits) | As I22. | (KF) | [`…ServerPeerInfo.from_discover_result_of_keys_fit`](Specs/Model.lean) |
+| I23 | `Default for InitializeResult` | As I07 with the all-`None` capabilities (IR3, H48; IR4, H49). | none | [`…InitializeResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| I24 | `Default for InitializeRequestParams` | No `_meta`, `V_2026_07_28`, the all-`None` capabilities, client info `rmcp 3.10.0` (IR3, H48; IR4, H49). | none | [`…InitializeRequestParams.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| I25 | `Icon::new` | `{ src, mime_type: None, sizes: None, theme: None }`, `src` not checked (IR9); a failing `into` is the outcome (`_fail`). | caller code | [`…Icon.new`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| I26 | `Icon::with_mime_type` | `mime_type := Some(s)` (IR9); `_fail` as I25. | caller code | [`…Icon.with_mime_type`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| I27 | `Icon::with_sizes` | `sizes := Some(sizes)`, also `Some(vec![])` (IR9). | none | [`…Icon.with_sizes`](Specs/Model.lean) |
+| I28 | `Icon::with_theme` | `theme := Some(theme)`. | none | [`…Icon.with_theme`](Specs/Model.lean) |
+| I29 | `Default for Implementation` | `rmcp 3.10.0`, the optional fields `None` (IR3, H48). | none | [`…Implementation.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| I30 | `Implementation::new` | `{ name, version }` with the optional fields `None`, any strings (IR9); the first failing `into`, `name` before `version`, is the outcome (`_fail_name`, `_fail_version`). | caller code | [`…Implementation.new`](Specs/Model.lean), [`…_fail_name`](Specs/Model.lean), [`…_fail_version`](Specs/Model.lean) |
+| I32 | `Implementation::with_title` | `title := Some(s)`; `_fail` as I25. | caller code | [`…Implementation.with_title`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| I33 | `Implementation::with_description` | `description := Some(s)`; `_fail` as I25. | caller code | [`…Implementation.with_description`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| I34 | `Implementation::with_icons` | `icons := Some(icons)`. | none | [`…Implementation.with_icons`](Specs/Model.lean) |
+| I35 | `Implementation::with_website_url` | `website_url := Some(s)`, not checked as a URL (IR9); `_fail` as I25. | caller code | [`…Implementation.with_website_url`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| I03 | monotone | `a ≤ b` (bytes) and `b` has the handshake: `a` has it. | (P), successful call | [`…ProtocolVersion.has_initialize_of_le`](Specs/Model.lean) |
+| I03 | the five known versions | `[true, true, true, true, false]`. | none | [`…ProtocolVersion.mapM_has_initialize_known_versions`](Specs/Model.lean) |
+| I04 | monotone | `a ≤ b` (bytes): `known_up_to(a)` is a prefix of `known_up_to(b)`. | successful calls | [`…ProtocolVersion.known_up_to_prefix_of_le`](Specs/Model.lean) |
+| I04 | at a known version | The `i`-th known version gives the first `i + 1` known versions. | none | [`…ProtocolVersion.known_up_to_getElem_known_versions`](Specs/Model.lean) |
+| I23 = I07 | `InitializeResult::default()` | `new(ServerCapabilities::default())`. | none | [`…InitializeResult.default_eq_new`](Specs/Model.lean) |
+| I24 = I05 | `InitializeRequestParams::default()` | `new(ClientCapabilities::default(), Implementation::default())`. | none | [`…InitializeRequestParams.default_eq_new`](Specs/Model.lean) |
+| I16 ∘ I18 | `with_server_info(info)`, then `server_info()`, for an `info` that round-trips | `Some(info)` (IR8). | (KF), (RT) | [`…DiscoverResult.server_info_with_server_info_of_decode_encode`](Specs/Model.lean) |
+| I22 ∘ I19 | `from_server_info`, then `from_discover_result` | The given version, the config's capabilities and instructions, server info `decodeImplementationOwned (encodeImplementation config.server_info)`, unopened (IR8). | (KF) | [`…ServerPeerInfo.from_discover_result_from_server_info`](Specs/Model.lean) |
+| I22 ∘ I19 | the same, for a server info that round-trips | As above with server info `Some(config.server_info)` (IR8). | (KF), (RT) | [`…ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode`](Specs/Model.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -1255,6 +1353,30 @@ source (`ORIGINAL`). Keys as in "Completion API, top-level public API" above.
 | F14 | `CompleteResult::new` | Exactly `{ result_type: Some(ResultType::COMPLETE), completion, meta: None }`, the completion unchanged and not validated (R11); the result-type text is `"complete"`. | none | [`…CompleteResult.new`](../proofs/Proofs/Internal/Model.lean) |
 | F12 ∘ F07 | `CompletionInfo::new(v)?.validate()` | `Ok(())` for every `Ok` of F07. | successful call | [`…CompletionInfo.new_validate`](../proofs/Proofs/Internal/Model.lean) |
 
+*Initialization and discovery API* — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
+(`model.rs`). Called by: I01 `Default for ProtocolVersion` by I05 `InitializeRequestParams::new`,
+I07 `InitializeResult::new` and the `Default` impls I23, I24; I02 `ProtocolVersion::as_str` by I03,
+I04 and the patch-only I04b (and by the `meta.rs` targets Y15, Y22); I16
+`DiscoverResult::server_info` by I22 `ServerPeerInfo::from_discover_result`; I17
+`DiscoverResult::set_server_info` by I18 `with_server_info` and I19 `from_server_info`; I31
+`Implementation::from_build_env` by I07, I23, I24 and I29. With the failure companions of I02 and
+I16, the corollary of I16 under "every key fits" and the composition I16 ∘ I17, which mentions only
+intermediate functions: 9 theorems. I16 and I17 are about the copy with translation patch 17
+(`patch-17`, through the private helpers), I01, I02 and I31 about the unmodified source
+(`ORIGINAL`). Keys as in "Initialization and discovery API, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| I01 | `Default for ProtocolVersion` | `V_2026_07_28` (`LATEST`), the text `"2026-07-28"`, a version without the handshake (IR4, H49). | none | [`Theorems.model.ProtocolVersion.Insts.CoreDefaultDefault.default`](../proofs/Proofs/Internal/Model.lean) |
+| I02 | `ProtocolVersion::as_str` | The UTF-8 bytes of the version's text (borrowed, or the owned `String` borrowed). | (P) | [`…ProtocolVersion.as_str`](../proofs/Proofs/Internal/Model.lean) |
+| I02 | (owned text too long, Lean only) | `maximumSizeExceeded` for an owned text over `usize::MAX` bytes (no Rust `String`). | negation of (P) | [`…ProtocolVersion.as_str_fail`](../proofs/Proofs/Internal/Model.lean) |
+| I16 | `DiscoverResult::server_info` | `None` without `_meta` or without the key `"io.modelcontextprotocol/serverInfo"`, else `decodeImplementationOwned` of the stored value, unopened; an undecodable value also gives `None` (IR5). `patch-17`. | (K) | [`…DiscoverResult.server_info`](../proofs/Proofs/Internal/Model.lean) |
+| I16 | (a reached key too long, Lean only) | `maximumSizeExceeded`. | negation of (K) | [`…DiscoverResult.server_info_fail`](../proofs/Proofs/Internal/Model.lean) |
+| I16 | (every key fits) | As I16. | (KF) | [`…DiscoverResult.server_info_of_keys_fit`](../proofs/Proofs/Internal/Model.lean) |
+| I17 | `DiscoverResult::set_server_info` | `_meta` created if absent, the key set to `encodeImplementation info` (`Inserted`: an earlier value replaced, the other keys unchanged), the other fields unchanged. `patch-17`. | none | [`…DiscoverResult.set_server_info`](../proofs/Proofs/Internal/Model.lean) |
+| I31 | `Implementation::from_build_env` | `{ name: "rmcp", version: "3.10.0" }` with the optional fields `None`: the SDK's own `env!` values, never the application's (IR3, H48). | none | [`…Implementation.from_build_env`](../proofs/Proofs/Internal/Model.lean) |
+| I16 ∘ I17 | `set_server_info(info)`, then `server_info()` | `decodeImplementationOwned (encodeImplementation info)`, unopened (IR8). | (KF) | [`…DiscoverResult.server_info_set_server_info`](../proofs/Proofs/Internal/Model.lean) |
+
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
 
@@ -1274,6 +1396,24 @@ above.
 | ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
 | --- | --- | --- | --- | --- | --- |
 | Z03a | `SubscriptionFilter::accepted_uris` | The URIs of `requested` that `accepted` contains, in `requested`'s order and with its duplicates (string equality); never fails. `patch-16`. | none | [`Theorems.model.SubscriptionFilter.accepted_uris`](../proofs/Proofs/Internal/Model.lean) | Z03 `SubscriptionFilter::intersection` (patched copy) |
+
+**Initialization and discovery, private and patch-only (patch 17)** —
+[`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean) (`model.rs`; the patch-only private
+associated functions `ProtocolVersion::{count_known_up_to, known_at_most}` that hunk K1 of
+[`../trusted/patches/17-initialization.patch`](../trusted/patches/17-initialization.patch) adds,
+patched lines 274–284, not upstream API; the private upstream `server_info_from_meta` and
+`set_server_info_on_meta`, upstream lines 1497–1506, whose serde calls hunks D1 and D2 move into
+`prim`; linkage `patch-17`). Signed off with the initialization and discovery API on 2026-12-02
+(decision IS1); keys as in "Initialization and discovery API, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
+| --- | --- | --- | --- | --- | --- |
+| I04a | `ProtocolVersion::count_known_up_to` | The number of known texts whose bytes are `≤` the bytes `max` (any bytes); the loop stops at the first text above `max` or after five. `patch-17`. | none | [`Theorems.model.ProtocolVersion.count_known_up_to`](../proofs/Proofs/Internal/Model.lean) | I04 `ProtocolVersion::known_up_to` (patched copy) |
+| I04b | `ProtocolVersion::known_at_most` | `true` exactly when `index < 5` and the `index`-th known text is `≤ max` (the index checked first). `patch-17`. | none | [`…ProtocolVersion.known_at_most`](../proofs/Proofs/Internal/Model.lean) | I04a |
+| I16a | `server_info_from_meta` | `None` without the key, else `decodeImplementationOwned` of the stored value, unopened (IR5). `patch-17`. | (K) | [`…server_info_from_meta`](../proofs/Proofs/Internal/Model.lean) | I16 (and the non-target `SubscriptionsListenResultMeta::server_info`) |
+| I16a | (a reached key too long, Lean only) | `maximumSizeExceeded`. | negation of (K) | [`…server_info_from_meta_fail`](../proofs/Proofs/Internal/Model.lean) | — |
+| I16a | (every key fits) | As I16a. | (KF) | [`…server_info_from_meta_of_keys_fit`](../proofs/Proofs/Internal/Model.lean) | — |
+| I17a | `set_server_info_on_meta` | The key set to `encodeImplementation info` (`Inserted`); the `expect` never panics. `patch-17`. | none | [`…set_server_info_on_meta`](../proofs/Proofs/Internal/Model.lean) | I17 (and the non-target `SubscriptionsListenResultMeta::set_server_info`) |
 
 **SSE event-size limiter** — [`Internal/Transport/Common/ClientSideSse.lean`](../proofs/Proofs/Internal/Transport/Common/ClientSideSse.lean)
 (private struct `SseEventSizeLimiter`). `sat(a + b)` is addition saturating at `usize::MAX`;
@@ -1455,13 +1595,13 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–16 (registry:
+> - **Translation patches** 01 and 03–17 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other
 >   `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes locally, CI
 >   pending).
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 31 `opaque`
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 32 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
 >   exceptions.
@@ -1525,7 +1665,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H47:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H50:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1554,5 +1694,9 @@ the statements describe the code as it is):
   a later `enable_extensions*` drops the tasks declaration), H46, H47 in the completion API
   (`model.rs`: `CompletionInfo::with_pagination` stores `total` and `has_more` unchecked;
   `CompletionInfo::validate` checks only the number of values, not the consistency of `total` and
-  `has_more`). H21 (unchecked single bounds and defaults) is a recorded behaviour, not a bug
-  (decision XS7).
+  `has_more`), H48–H50 with the initialization and discovery API (`model.rs`: the defaults report
+  the SDK's own name and version `rmcp 3.10.0` through `Implementation::from_build_env`; the default
+  protocol version `2026-07-28` has no initialize handshake, yet the initialize types' defaults
+  carry it; H50, in `service/server.rs`, not a target: `negotiate_protocol_version` falls back to
+  the server's own version without checking it against its supported list). H21 (unchecked single
+  bounds and defaults) is a recorded behaviour, not a bug (decision XS7).

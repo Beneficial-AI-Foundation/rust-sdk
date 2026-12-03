@@ -65,7 +65,10 @@
 # exact, so that only white space between tokens may differ: `impl_def` is five characters longer
 # than `def`, so Aeneas may break the head line elsewhere; human decision YD2, 2026-11-29, patch 09;
 # review finding MR1); and a token `P.m` read as field access on such a committed-only instance block `P`
-# whose field is `m := P.m` (both readings name the same function). Step 5 then checks that the
+# whose field is `m := P.m` (both readings name the same function). The same reading is accepted
+# (human decision ID2, 2026-12-02, patch 17) for a committed-only SDK trait-instance block (Source
+# under crates/rmcp/src/) in exactly the Aeneas layout: docstring, `@[reducible]` as the only line
+# before `def`, every field `f := P.f` (review finding IT1). Step 5 then checks that the
 # elaborated values differ exactly at those extra fields, that each extra field is definitionally
 # equal (with the hand-written externals) to the default the unmodified side gets or is projected
 # by no definition reachable from the unmodified-source translation or the external models (review
@@ -112,7 +115,11 @@
 # ORIGINAL) and the opaque entry rmcp::model::prim; drop the three patch-16 start points of
 # model.rs (Z03 SubscriptionFilter::intersection, Z04 SubscriptionFilter::is_subset_of and Z09
 # SubscriptionFilterBuilder::resource_subscriptions; the other Z targets stay, ORIGINAL; patch 16
-# adds no opaque entry);
+# adds no opaque entry); drop the six patch-17 start points of model.rs (I04
+# ProtocolVersion::known_up_to, I16-I19 DiscoverResult::{server_info, set_server_info,
+# with_server_info, from_server_info} and I22 ServerPeerInfo::from_discover_result; the other I
+# targets stay, ORIGINAL; patch 17 adds its functions to the module prim of patch 15, whose opaque
+# entry rmcp::model::prim is already dropped);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -314,11 +321,21 @@ patch16 = {"rmcp::model::SubscriptionFilter::intersection",
            "rmcp::model::SubscriptionFilterBuilder::resource_subscriptions"}
 if not patch16 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-16 start points {sorted(patch16 - set(meta['start_from']))}")
+# model.rs start points of translation patch 17 (I04, I16-I19 and I22 of the initialization and
+# discovery API; I18, I19 call I17 and I22 calls I16; the other I targets are ORIGINAL).
+patch17 = {"rmcp::model::ProtocolVersion::known_up_to",
+           "rmcp::model::DiscoverResult::server_info",
+           "rmcp::model::DiscoverResult::set_server_info",
+           "rmcp::model::DiscoverResult::with_server_info",
+           "rmcp::model::DiscoverResult::from_server_info",
+           "rmcp::model::ServerPeerInfo::from_discover_result"}
+if not patch17 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-17 start points {sorted(patch17 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
-         and s not in patch15 and s not in patch16]
+         and s not in patch15 and s not in patch16 and s not in patch17]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -793,6 +810,61 @@ for fname in FILES:
     for n, i in std_instances(os.path.join(committed, fname)).items():
         if n in EXTRA:
             STD_INST_EXTRA[n] = i
+# Committed-only SDK trait-instance blocks that only forward to their own functions (human decision
+# ID2, 2026-12-02: patch 17's I17 passes the derived `Default` instance of `MetaObject` to
+# `Option::get_or_insert_default`, so the instance block is translated in the committed translation
+# only, while ORIGINAL blocks name its function `<P>.default`). Exactly the Aeneas layout
+#   /-- Trait implementation: [rmcp::...] Source: 'crates/rmcp/src/...' -/
+#   @[reducible]                 (the only line between the docstring and `def`)
+#   def <P> : <type> := {        (the head may wrap; `:= {` ends its last line)
+#     <f> := <P>.<f>              (one line per field, every field of this form)
+#   }
+# Then `<P>.<f>` names the function `<P>.<f>` whether Lean reads it as that constant or as the
+# field `<f>` of the instance `<P>` (step 5 compares the elaborated environments either way).
+SDK_SRC = re.compile(r"Source: 'crates/rmcp/src/")
+def sdk_forwarding_instance(raw, b):
+    """[(field, line)] of a committed SDK trait-instance block B whose every field is `f := P.f`
+    (P its own name), in exactly the layout above; None for any other block."""
+    hs = head.findall(b)
+    if len(hs) != 1 or hs[0][0] != "def" or not SDK_SRC.search(raw) or STD_SRC.search(raw) \
+            or "Trait implementation: [rmcp::" not in raw:
+        return None
+    lines = b.rstrip("\n").split("\n")
+    d = next((j for j, l in enumerate(lines) if l.startswith("def ")), None)
+    k = next((j for j, l in enumerate(lines) if l.endswith(":= {")), None)
+    # The docstring is lines 0..d-2 exactly (it opens on line 0, closes at the end of line d-2 and
+    # nowhere before, and opens no nested `/-`, since Lean comments nest), so `@[reducible]` is the
+    # only line between it and `def` (reviews IT1, K10).
+    if d is None or k is None or d < 2 or k < d or lines[d - 1] != "@[reducible]" \
+            or not lines[0].startswith("/-- ") or not lines[d - 2].endswith(" -/") \
+            or lines[d - 2][:-3].count("-/") or any("-/" in l for l in lines[:d - 2]) \
+            or lines[0][3:].count("/-") or any("/-" in l for l in lines[1:d - 1]) \
+            or lines[-1] != "}" or k + 1 >= len(lines) - 1:
+        return None
+    name = hs[0][1]
+    fields = []
+    for l in lines[k + 1:-1]:
+        m = INST_FIELD.match(l)
+        if not m or l != f"  {m.group(1)} := {name}.{m.group(1)}":
+            return None
+        fields.append((canon(m.group(1)), l))
+    return fields
+SDK_INST_EXTRA = {}
+for fname in FILES:
+    p = os.path.join(committed, fname)
+    if not os.path.exists(p):
+        continue   # reported below
+    raw = open(p, encoding="utf-8").read()
+    _, bs = blocks(p)
+    rbs = [x for x in raw.split("\n\n") if x.strip()]
+    if len(rbs) != len(bs):
+        sys.exit(f"[linkage] error: cannot be scanned: {p}: blocks changed by normalisation")
+    for r, b in zip(rbs, bs):
+        hs = heads(b)
+        if len(hs) == 1 and hs[0] in EXTRA:
+            f = sdk_forwarding_instance(r, b)
+            if f is not None:
+                SDK_INST_EXTRA[hs[0]] = f
 # Human decision QD1 (2026-11-29): the opaque SDK type InputRequest (SDK_OPAQUE of step 2) is
 # emitted into the types template as an abstract type, `axiom .. : Type`, with no body to hide (its
 # Lean model: the abstract type of formal/trusted/Rmcp/TypesExternal.lean). This exact block,
@@ -880,6 +952,12 @@ for fname in FILES:
                             and (segs[-1], f"  {segs[-1]} := {tok}") in STD_INST_EXTRA[cand][2]):
                         print(f"[linkage] `{tok}` in {hs[0]}: the field `{segs[-1]} := {tok}` of the "
                               f"committed-only std trait instance `{cand}` names the same function")
+                        continue
+                    if (cand in extra and not pre and k == len(segs) - 1 and cand in SDK_INST_EXTRA
+                            and (segs[-1], f"  {segs[-1]} := {tok}") in SDK_INST_EXTRA[cand]):
+                        print(f"[linkage] `{tok}` in {hs[0]}: the field `{segs[-1]} := {tok}` of the "
+                              f"committed-only SDK trait instance `{cand}` names the same function "
+                              "(every field of it forwards to its own function; decision ID2)")
                         continue
                     if cand in extra:
                         sys.exit(f"[linkage] error: in {fname}, `{tok}` in {hs[0]} may resolve to the "

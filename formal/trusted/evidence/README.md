@@ -3466,6 +3466,149 @@ instance of `String` is no longer committed-only: the ORIGINAL Z05 passes it to 
 `Vec`); with the case rebuilt (lead decision ZD4, 2026-12-02: both sides drop the instance from the
 Z05 block, the unmodified side drops the instance block, and a positive twin case) 71 of 71.
 
+## Initialization and discovery externals (translation patch 17, targets I01–I35)
+
+Adopted by human decision ID1, 2026-12-02 (hunks K1, D1 and D2 of `17-initialization.patch`, the
+models below and the ID tests of `02-phase2-tests.patch`, scope I01–I35), with the linkage rule of
+human decision ID2 (below) and the separate opaque decoder of human decision ID3 (both 2026-12-02);
+measured 2026-12-02. Targets of `crates/rmcp/src/model.rs` (Rust source order): I01
+`Default for ProtocolVersion`, I02–I04 `ProtocolVersion::{as_str, has_initialize, known_up_to}`;
+I05, I06 `InitializeRequestParams::{new, with_protocol_version}`; I07–I10 `InitializeResult::{new,
+with_instructions, with_server_info, with_protocol_version}`; I11–I13 `ServerPeerInfo::{new,
+with_server_info, with_instructions}`, I14 `From<InitializeResult> for ServerPeerInfo`; I15–I21
+`DiscoverResult::{new, server_info, set_server_info, with_server_info, from_server_info,
+with_ttl_ms, with_cache_scope}`; I22 `ServerPeerInfo::from_discover_result`; I23, I24 `Default for
+InitializeResult` and `for InitializeRequestParams`; I25–I28 `Icon::{new, with_mime_type,
+with_sizes, with_theme}`; I29 `Default for Implementation`, I30–I35 `Implementation::{new,
+from_build_env, with_title, with_description, with_icons, with_website_url}`. I04, I16–I19 and I22
+translate through patch 17 (linkage `patch-17`; I04 calls the new private helpers
+`count_known_up_to` and `known_at_most`, I16 and I22 the private `server_info_from_meta`, I17–I19
+the private `set_server_info_on_meta`, all translated); the other 29 translate from the unmodified
+source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh`). I02 `as_str` and the
+`ProtocolVersion` constants were already translated (reached by the `meta.rs` targets). I31
+`from_build_env` translates with the `env!` values of the translated build as literals,
+`"rmcp"` (`CARGO_CRATE_NAME`) and `"3.10.0"` (`CARGO_PKG_VERSION`, the workspace version at
+`7caec76`); no opaque constant is needed, and a version bump changes the translation. Not covered
+(not targets, human decision ID4, 2026-12-02): the `RequestParamsMeta` impl of
+`InitializeRequestParams` (`meta`, `meta_mut`; as FD3), the `Display`, serde and `schemars` impls
+of these types, the derived impls, and the non-targets that share the patched helpers
+(`SubscriptionsListenResultMeta::{server_info, set_server_info}`).
+
+The two new models are definitions in `formal/trusted/Rmcp/FunsExternal.lean` (section "`model.rs`
+initialization and discovery API"), each with its source cited in its docstring; one new `opaque`
+constant (`ExtModel.decodeImplementationOwned`), no new type model, no axiom; `axioms.lock` stays
+empty. The other functions the targets reach have reviewed models or come from the Aeneas library
+(listed in the section docstring). No model law is needed.
+
+| Model | Source and argument |
+|---|---|
+| `model.prim.implementation_from_value`: `ok (ExtModel.decodeImplementationOwned value)` | the original `serde_json::from_value(value.clone()).ok()` (hunk D1); `serde_json 1.0.154` `value/mod.rs` lines 1037–1042 (`T::deserialize(value)` on the owned `Value`), `value/de.rs` line 282 onward (`impl Deserializer for Value`); the derived `Deserialize` of `Implementation`, `Icon`, `IconTheme` at `7caec76`. A new opaque outcome, not `decodeImplementation` of patch 09 (the `&Value` deserializer, `value/de.rs` line 817 onward: different code, e.g. `deserialize_ignored_any` drops the owned value, lines 505–511, and only visits the borrowed one, lines 1032–1037); their agreement is tested, not assumed (decision ID3) |
+| `model.prim.implementation_to_value`: `ok (ExtModel.encodeImplementation server_info)` | the original `serde_json::to_value(server_info).expect(..)` (hunk D2), the same expression on the same type as `meta::prim::encode_implementation` of patch 09 (reviewed, decision YD1); `to_value` (`value/mod.rs` lines 995–1000) is `Ok` for `Implementation` (string keys only), so the `expect` never panics |
+
+Stated exception (to be added to `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
+models"): a stack overflow on a deeply nested value under the server-information key, in the clone
+that `implementation_from_value` makes, in decoding that clone, or when it or a value replaced by
+`Map::insert` is dropped (`serde_json::Value` has a derived recursive `Clone`, `value/mod.rs` line
+115, and no iterative `Drop`), is not modelled (it aborts the process). What the opaque outcomes
+satisfy (e.g. `decodeImplementationOwned (encodeImplementation x) = some x`) enters a statement
+only as an explicit premise (review rule "serde outcomes").
+
+Hunks K1, D1 and D2 rely on: K1's `known_at_most(i, max)` is `false` past the end of
+`KNOWN_VERSIONS` and otherwise the predicate of the `take_while` closure on the i-th version (the
+`PartialOrd::le` of `&str`), so the loop of `count_known_up_to` counts the prefix `take_while(..)
+.count()` counted, evaluating the predicate on the same versions in the same order and stopping at
+the same first `false`; `max.as_str()` (`Cow`'s `Deref`, no side effect) is evaluated once instead
+of once per item; the slice expression is unchanged. D1 and D2 evaluate the original expressions
+with the same arguments at the same points (D1 only when the key is present, inside `and_then`; D2
+before `Map::insert`, with the same `expect` message).
+
+Translation runs (2026-12-02, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone with this change and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0, twice, byte-identical (Charon settings applied: 1228
+translated items, none excluded, opaque items bodiless, 385 `start_from` patterns matched, 303 of
+303 `Type::method` patterns naming their expected methods; "all 433 targets defined in Funs.lean;
+no sorry"; `Funs.lean` sha256 `55012ab0006069c6c8acc2ce348ecbeb36a1e7f58a2f8b17b929f4bc83a44cf2`, the
+new pin, whose `initialize` line moves to 10603; the run without the ID tests of patch 02
+byte-identical); every target I01–I35 has exactly one `def` with a body in `Funs.lean`. Measured
+first on the copy with patches 01–16 with the 35 start points (no patch 17): Aeneas exit 2
+(`aeneas-initialization.md`). With patch 17 the template declares exactly two new externals, the
+two `prim` functions above. `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` exit 0 with
+the models; `scripts/lean-guard.sh` `sources`, `build-log`, `axioms` and `aeneas-archive` exit 0 (0
+trusted and 0 native-code axioms, kernel replay of 14612 constants accepted).
+
+Blob ids of `crates/rmcp/src/model.rs` (`git hash-object`, abbreviated): upstream `5a493d4`; after
+patch 01 `315f83c`; after patches 01–14 `b15e6e0` (patch 02 appends the S34 tests to `mod tests`
+and the new modules `completion_boundary_tests`, `subscriptions_boundary_tests` and
+`initialization_boundary_tests` after it); after patch 15 `56a381a`; after patch 16 `10646a4`;
+after patch 17 `dca556f`; the header and `index` line of patch 17 name `10646a4` and `dca556f`.
+
+Tests. The upstream library tests of `model.rs` (`mod tests`) cover `has_initialize` and
+`known_up_to` (`latest_with_initialize_is_the_newest_known_version_that_has_one`,
+`has_initialize_splits_known_versions_at_no_initialize` and four `known_up_to_*` tests), and the
+client tests of `service/client.rs` build `DiscoverResult::new` values. Patch 02 appends
+`initialization_boundary_tests` with ten ID tests `i17_*` (expected values computed from the
+upstream source, not from the Lean models; they use only the upstream API). Recorded run
+(2026-12-02, toolchain `nightly-2026-11-25`, overflow checks and debug assertions on, the resolution
+checked by `scripts/aeneas-translate.sh --check-deps`): `cargo test --locked --no-default-features
+--features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros
+--lib`: 940 passed, 0 failed with patches 01–17 (930 before plus the ten ID tests); the ID tests
+also pass on the copy with patches 01–16 (upstream initialization code), 940 passed.
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| hunk K1 (I04) | `i17_known_up_to` (every known ceiling, empty, below, between, above, `"9"`, `"10000-01-01"`, the non-ASCII `"2025-06-18é"`, an owned `Cow`), the upstream `known_up_to_*` tests |
+| `has_initialize`, `as_str`, `Default` (I01–I03) | `i17_protocol_version` (also the non-ASCII `"é"` and `"２０２５"`), the two upstream `has_initialize` tests |
+| hunks D1, D2, `implementation_from_value`, `implementation_to_value` (I16–I19, I22) | `i17_discover_result_server_info` (absent meta, absent key, invalid encodings, unknown fields; the exact JSON written; other keys kept; replacement; `from_server_info`, `from_discover_result`) |
+| the two `prim` expressions directly, and the agreement of the owned and the borrowed decoder (ID3) | `i17_external_models` (eleven values) |
+| I05–I15, I20, I21, I23–I35 (field selection) | `i17_initialize_request_params`, `i17_initialize_result`, `i17_server_peer_info`, `i17_discover_result_builders`, `i17_icon_builders`, `i17_implementation_builders` |
+
+Mutation check (2026-12-02, scratch copy with patches 01–17, the same `cargo test` filtered to
+`model::initialization_boundary_tests`, 10 tests; each mutant alone, non-test code only): all 10
+mutants killed (list in the header of `02-phase2-tests.patch`).
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`,
+with the `dev` and the `test` profile (`--profile test`), on the patch-01..16 and the patch-01..17
+copy (2026-12-02, `nightly-2026-11-25`, aarch64-apple-darwin host): exit 0 on all four, 28
+warnings with `dev` and 50 with `test` on both copies, none in `model.rs`; `cargo clippy
+--no-default-features --features request-state --lib -- -D warnings`: exit 0 on both copies
+(without the `#[allow(clippy::redundant_closure)]` of D1 it reports the closure; the function-item
+form fails in Aeneas, reproducer `initialization-5`).
+
+**Linkage of the initialization targets** (plan Section 19). I01–I35 are start points, 30 in the
+`Type::method` form and five impl patterns (I01, I14, I23, I24, I29), each naming exactly one local
+function. I04, I16–I19 and I22 are dropped from the unmodified-source run (`patch17` set of
+`scripts/check-original-linkage.sh`, `PATCH17_TARGETS`); no new opaque entry (patch 17 extends the
+module `prim` of patch 15, whose opaque entry `rmcp::model::prim` the check already drops), no
+opaque SDK type, no new template allowance. One new committed-only block that an ORIGINAL block
+names: the derived `Default` instance of `MetaObject`
+(`model.meta.MetaObject.Insts.CoreDefaultDefault`, reached by I17 through
+`Option::get_or_insert_default`), whose one field is
+`default := model.meta.MetaObject.Insts.CoreDefaultDefault.default`, the function the ORIGINAL
+`Default` of `RequestMetaObject` and `NotificationMetaObject` (Y targets) call; the step-4 text
+pre-check refused it as a possible name shadow ("may resolve to the committed-only declaration"), as
+it accepted the same form only for standard-library instances. With the rule of human decision ID2,
+2026-12-02 (a committed-only SDK trait instance in the exact Aeneas layout, docstring then
+`@[reducible]` as the only line before `def` (review finding IT1), the docstring closed only at the
+end of its last line and opening no nested `/-` (review finding K10), source in `crates/rmcp/src/`,
+every field `f := P.f`, is accepted for the identifier `P.f`; step 5 still compares the elaborated
+environments): `scripts/check-original-linkage.sh` exit 0 (2026-12-02, rerun after the K10 fix,
+scratch clone with these changes and the lead-owned changes committed; the unmodified-source run:
+252 of 252 `Type::method` patterns, "all 315 targets defined", I04, I16–I19 and I22 not translated;
+Funs.lean 426 blocks: 420 identical, 6 std trait instances equal up to committed-only fields;
+Types.lean 151, the templates 69 and 15 identical (plus the one allowed SDK block); 2139 constants
+and 78 externals elaborated, 48 generated instances of committed-only types, 5 std trait instances).
+Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-12-02): 79 of 79 cases
+(71 before; with the unchanged script the two MR1 cases "b comment moved across a token boundary"
+and "b comment kept at its token boundary" lose their anchor, because the ORIGINAL I03
+`has_initialize` adds `lt` to the `PartialOrd` instances and makes that of `String` `impl_def` on
+both sides; they are rebuilt on the `Ord` instance of `String`, and five negative cases of the ID2
+rule are added, human decision ID2, 2026-12-02; the fifth, "b SDK instance with a stacked attribute
+line", `@[instance]` above `@[reducible]`, passed the step-4 pre-check before the IT1 fix; three
+more after review K10, an attribute line ending in `-/` after the docstring, a `-/` inside the last
+docstring line and a nested `/-` in the docstring, each refused by exactly one clause of the rule
+and accepted with that clause removed, checked by rerunning the controls on the edited script).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

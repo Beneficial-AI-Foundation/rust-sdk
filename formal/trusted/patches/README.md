@@ -90,9 +90,10 @@ To write a patch, follow [Adding a patch](#adding-a-patch) below.
   targets of one verification cycle need (01 request state, 03 `request_state.rs`, 04 `skill.rs`, 05
   the resolver, 06 `auth.rs`, 07 `mcp_headers.rs`, 08 `elicitation_schema.rs`, 09 `meta.rs`, 10
   `task.rs`, 11 `tool.rs`, 12 `content.rs`, 13 `prompt.rs`, 14 `capabilities.rs`, 15 the completion
-  API of `model.rs`, 16 the subscription filter API of `model.rs`). Boundary tests never go into the
+  API of `model.rs`, 16 the subscription filter API of `model.rs`, 17 the initialization and discovery API of
+  `model.rs`). Boundary tests never go into the
   patch that rewrites the code: they go into the test-only `02-phase2-tests.patch` (human decision
-  H3; AD5, GD3, XD8, YD2, QD2, LD1, UD1, BD2; PD1; JD1; FD1; ZD1).
+  H3; AD5, GD3, XD8, YD2, QD2, LD1, UD1, BD2; PD1; JD1; FD1; ZD1; ID1).
 - **Header fields.** The first line `Translation patch: <what>` with the targets and the human
   decisions that adopted it; `Applies to:` (the upstream commit, the patches before it, the
   files with their blob ids before and after, and how it was generated, formatted with rustfmt of
@@ -187,7 +188,7 @@ I/O that stays opaque).
 | Patch | Rust files | Targets (linkage) | Kind | Works around | Tests in 02 | Retire when |
 |---|---|---|---|---|---|---|
 | [`01-request-state-wire.patch`](01-request-state-wire.patch) | `model.rs`, `model/request_state.rs`, `model/request_state_wire.rs` (new) | W01–W15, E01–E04, E07–E11, E09a, R01–R08 (`patch-01`; base of R09–R15) | refactor (rule D2) | nothing: the reviewed `request_state_wire` refactor did not land in the SDK source | none (its own byte-identity regression tests are in the patch) | the refactor lands upstream (D2): delete the patch, the targets become `ORIGINAL` |
-| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 129 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
+| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 139 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
 | [`03-request-state-public.patch`](03-request-state-public.patch) | `model/request_state.rs` | R09–R15 (`patch-03`) | Aeneas workaround | hunk 1: "Unreachable" on a `match` of a field read through a shared reference; hunk 2: "Arrow types are not supported yet" for a variant constructor used as a function. No issue file (reproducers kept outside the repository) | 12 (R09–R12, R15) | Aeneas translates both forms: delete the hunk, re-translate, check the targets |
 | [`04-skill-public.patch`](04-skill-public.patch) | `model/skill.rs` | K05–K07, K13–K16 (`patch-04`) | `prim` wrappers + Aeneas workarounds | per hunk (header, "Why each hunk is needed"): H1 Charon "GATs cannot work with the `--lift-associated-types` option" on hybrid-array (`Sha256::digest`, iterating the hash); H2 early return inside a loop (`Skill::validate`); H3, H5–H7 "Unimplemented" on the `Pattern` trait (generic associated type: `strip_suffix`, `rsplit`, `next_back` of `Split`, `split_once`, `split`, `strip_prefix`); H8 a loan and its borrow in one region abstraction (`validate_skills`); H4, H9 not needed to translate, kept by human decision (2026-11-25) to keep the models small (no streaming NFKC iterator `Recompositions`; no `ne` externals). No issue file | none (upstream tests; differential review) | H1: Charon handles those GATs; H2: early returns in loops translate; H3, H5–H7: the `Pattern` trait translates; H8: that loan pattern translates. H4, H9 never retire by an upstream fix (kept by decision; only a new human decision removes them). The `prim` wrappers of SHA-256, NFKC and percent-encoding stay while those crates are modelled, not translated |
 | [`05-metadata-resolver.patch`](05-metadata-resolver.patch) | `transport/auth/metadata_resolver.rs`, `transport/auth.rs` | N03–N07, N09–N11 and the helpers `with_base_url`, `proxy_host`, `allowed_addresses` (`patch-05`) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): H1–H3, H6 dynamic trait types (`Arc<dyn Resolve>`, reqwest's `Resolving`); H2 also an internal error on a match guard and the unsized cast `Arc<[String; 0]> -> Arc<[String]>`; H3 also the environment read `std::env::var` (I/O); H6 also the async block and the unmodelled `Iterator::filter`; H4 the `Iterator::chain` internal error, `str::contains` (`Pattern`), `FnOnce` of the fn item `normalize_host`, and `format!` (replaced to keep the models small); H5 `chain`; H7 a local `url` shadowing the namespace in the Lean output (a build error); H8, H9 `Pattern` (`trim_end_matches`, `ends_with`); the closure of AU4 (a fn item breaks Aeneas). No issue file | none (differential tests) | H7: Aeneas qualifies names shadowed by locals (`_root_.url…`); H1, H2, H6: `dyn` trait types translate (and the H2 guard and cast, the H6 `filter`); H4, H5: `chain`, `Pattern` and fn items as closures translate; H8, H9: `Pattern` translates. H3 never retires: the environment read and the DNS lookup are I/O and stay in the opaque `prim::proxy_env_values`/`system_lookup` |
@@ -202,20 +203,22 @@ I/O that stays opaque).
 | [`14-capabilities.patch`](14-capabilities.patch) | `model/capabilities.rs` | J30, J44 (`patch-14`; J01–J29, J31–J43, J45–J47 `ORIGINAL`) | Aeneas workaround + library-gap workaround (no `prim`) | [`aeneas-capabilities.md`](../issues/aeneas-capabilities.md): C1 Issue 1 ("Arrow types are not supported yet" for the associated function item `ExtensionCapabilities::new` passed to `Option::get_or_insert_with`); C2 Issue 2 (`str::to_string` through `Display`, as `content-1`) | 6 | C1: Issue 1 FIXED; C2: Issue 2 and `content-1` FIXED; with both, delete the patch, J30 and J44 become `ORIGINAL`. The hunks lie before patch 02's `capabilities.rs` hunk and apply with or without it (human decisions JD1, JD2, 2026-12-01) |
 | [`15-completion.patch`](15-completion.patch) | `model.rs` | F07–F09, F12 (`patch-15`; F01–F06, F10, F11, F13–F21 `ORIGINAL`) | `prim` wrapper (library gap) | [`aeneas-completion.md`](../issues/aeneas-completion.md): F1 Issue 1 (`format!`: `core::fmt::Arguments` is `Unit` in the Aeneas library, so the message of `CompletionInfo::{new, validate}` has no exact model; F08 and F09 call F07); Issue 2 (`CompletionContext::argument_names`, "Can't end abstraction … non-endable") needs no hunk, the function is not a target | 9 | Issue 1 FIXED (the library models `Arguments` and `alloc::fmt::format` for `Display` of `usize`): delete the patch, F07–F09 and F12 become `ORIGINAL`. The hunks lie before patch 02's `model.rs` hunk and apply with or without its new test module (human decisions FD1, FD2, 2026-12-01; the `RequestParamsMeta` impl of `CompleteRequestParams` is not a target, FD3) |
 | [`16-subscriptions.patch`](16-subscriptions.patch) | `model.rs` | Z03, Z04, Z09 (`patch-16`; Z01, Z02, Z05–Z08, Z10–Z13 `ORIGINAL`) | Aeneas workaround + library-gap workaround (no `prim`) | [`aeneas-subscriptions.md`](../issues/aeneas-subscriptions.md): S1 Issue 1 (internal error on the signature of `Iterator::cloned`, as `elicit-2`) and Issue 2 (generated `Iterator` instances of `Filter`/`Map` with fields the library lacks, as `elicit-4`); S2 Issue 2 (the `array::IntoIter` instance with `all`) and the `ne` of `!=` (as patch 06 H9); S3 Issue 4 (`Into::into` as `FnOnce`, `subscriptions-5`; Issue 1 of `aeneas-prompt.md`, `prompt-1`) and Issue 2 (`Map`); Issue 3 (a loop inside the closure, `subscriptions-4`) is a form not adopted | 9 | S1: `subscriptions-1` and `subscriptions-2` FIXED; S2: `subscriptions-3` FIXED for `iter()` (the `!(a == b)` only by a new decision, as AD3); S3: `subscriptions-2`, `subscriptions-5` and `prompt-1` FIXED; with all three, delete the patch, Z03, Z04 and Z09 become `ORIGINAL`. The hunks lie before patch 15's and patch 02's `model.rs` hunks and apply with or without them (human decisions ZD1, ZD2, ZD3, ZD5, ZD5a, ZD5b, ZD5c, 2026-12-02: Z09 a target under caller-code premises, ZD2, ZD5, ZD5a, ZD5b and ZD5c; the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams` is not a target, ZD3) |
+| [`17-initialization.patch`](17-initialization.patch) | `model.rs` | I04, I16–I19, I22 (`patch-17`; I01–I03, I05–I15, I20, I21, I23–I35 `ORIGINAL`) | `prim` wrappers (serde) + Aeneas workaround | [`aeneas-initialization.md`](../issues/aeneas-initialization.md): K1 Issue 1 (internal error on the `take_while` closure of `ProtocolVersion::known_up_to`, `initialization-1`; the loop forms hit nested borrows, `initialization-2`, `initialization-3`, alternative forms); D1 Issue 2 (the derived `Deserialize` visitors of `Implementation`, `Icon`, `IconTheme` reached by `serde_json::from_value`, `initialization-4`; the closure kept, Issue 3, `initialization-5`); D2 the generic `serde_json::to_value` and the derived `Serialize` impls have no exact model (reuses `encodeImplementation` of patch 09) | 10 | K1: `initialization-1` FIXED; D1, D2 never retire by an Aeneas fix alone: they stay while `serde_json`/`serde_core` are opaque (as the serde wrappers of patch 09). The hunks lie before patch 02's `model.rs` hunk and apply with or without its new test module; D1/D2's third diff hunk extends the module `prim` of patch 15 (human decisions ID1–ID4, 2026-12-02: ID1 the patch, models and scope I01–I35; ID2 the linkage rule for the committed-only SDK forwarding instance; ID3 the separate opaque owned-value decoder; ID4 not targets: the `RequestParamsMeta` impl of `InitializeRequestParams`, `Display` for `ProtocolVersion`, derived/serde/schemars impls) |
 
 **Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.11.28-b434e6e`
 (Charon `0.1.329`, Rust `nightly-2026-11-25`), 2026-11-30 for sixteen reproducers and 2026-12-01 for
 the two of patch 14 and the two of `aeneas-completion.md`, and 2026-12-02 for the five of
-`aeneas-subscriptions.md`: all twenty-five standalone reproducers STILL PRESENT (`capabilities-1`,
+`aeneas-subscriptions.md` and the five of `aeneas-initialization.md`: all thirty standalone reproducers STILL PRESENT (`capabilities-1`,
 `capabilities-2`, `completion-1`, `completion-2` (run 2026-12-01), `content-1`, `content-2`,
 `elicit-1`–`elicit-5`, `meta-1`–`meta-5`, `prompt-1`, `subscriptions-1`–`subscriptions-5` (run
-2026-12-02), `task-1`, `task-2`, `tool-1`; of these, `elicit-1` and `content-2` are manual checks
+2026-12-02), `initialization-1`–`initialization-5` (run 2026-12-02), `task-1`, `task-2`, `tool-1`; of these, `elicit-1` and `content-2` are manual checks
 (and `completion-1`, whose marker gained `check=manual` on 2026-12-01), `meta-3`, `task-2`,
-`subscriptions-4` show alternative forms not adopted, `content-2` the Charon pattern limit behind
+`subscriptions-4`, `initialization-2`, `initialization-3`, `initialization-5` show alternative
+forms not adopted, `initialization-4` the serde errors behind hunk D1 (`patch=none`), `content-2` the Charon pattern limit behind
 the B30 start point and `completion-2` the error on a function that is not a target, with
 `patch=none`); Issue 6 of `aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` have no
 standalone reproducer (SKIPPED). Per hunk: keep for 08 E6, E7, E8, 09 M1, M2, M4, M5, M6, 10 T1, 11
-L1, 12 C1, 13 P1, 14 C1, C2, 15 F1 and 16 S1, S2, S3 (no retirement candidate). No patch can be
+L1, 12 C1, 13 P1, 14 C1, C2, 15 F1, 16 S1, S2, S3 and 17 K1 (no retirement candidate). No patch can be
 retired. Patches 03–07 have no issue file; their reproducers were kept outside the repository, so an
 upgrade re-checks them by re-translating without the hunk; so are the hunks no reproducer names (08
 E1–E5, 09 M3).
@@ -225,15 +228,15 @@ E1–E5, 09 M3).
 Moved here from [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches" and
 "Trust items by area"), which keep a summary. Each patch header explains every hunk: the error
 it avoids and why the computed values are unchanged. None is proved equivalent to the unpatched
-code. Patches 03–16 add and change no test; patch 02 holds the boundary tests of patches 06, 07,
-08, 09, 10, 11, 12, 13, 14, 15 and 16, and of the `resource.rs` builders and their model (decision
+code. Patches 03–17 add and change no test; patch 02 holds the boundary tests of patches 06, 07,
+08, 09, 10, 11, 12, 13, 14, 15, 16 and 17, and of the `resource.rs` builders and their model (decision
 UD1).
 
 - **01** (rule D2): the `request_state_wire` refactor of `RequestStateCodec` and its
   byte-identity regression tests (non-test lines equal those of the original refactor commit
   `f8fb6a7`), reviewed and signed off; its equivalence with the unpatched code is tested
   (regression tests, about 2.9M differential `open` calls).
-- **02** (test only, H3): 129 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
+- **02** (test only, H3): 139 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
   upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5 for patch 07, 7 for
   patch 08, 10 for patch 09, 7 for patch 10, 3 for patch 11, 4 for the `resource.rs` builders
   U01–U19 and their model, decision UD1, 7 for patch 12 and the `content.rs` targets B01–B30
@@ -241,8 +244,9 @@ UD1).
   decision PD1, and 6 for patch 14 and the `capabilities.rs` targets J01–J47 and their models,
   decisions JD1, JD2, and bug H45, JS2, and 9 for patch 15 and the `model.rs` completion targets
   F01–F21 and its model, decision FD1, and 9 for patch 16 and the `model.rs` subscription targets
-  Z01–Z13 and their models, decision ZD1). It changes no translated item (the re-translation is
-  byte-identical); 930 library tests pass on the patched copy.
+  Z01–Z13 and their models, decision ZD1, and 10 for patch 17 and the `model.rs` initialization
+  targets I01–I35 and their models, decision ID1). It changes no translated item (the
+  re-translation is byte-identical); 940 library tests pass on the patched copy.
 - **03** (+6/−2 lines of `request_state.rs`; reviewed and signed off 2026-11-24): `let ttl =
   options.ttl;` before the `match` in `seal_at` (matching on a field read through a shared
   reference stops Aeneas with "Unreachable"; the value is `Copy`), and an explicit `match` in
@@ -428,6 +432,29 @@ UD1).
   Backed by the patch-02 boundary tests. The other ten targets are `ORIGINAL`; the
   `RequestParamsMeta` impl of `SubscriptionsListenRequestParams` is not a target (scope Z01–Z13,
   human decision ZD3, 2026-12-02).
+- **17** (hunks K1, D1, D2 on `model.rs`, human decision ID1, 2026-12-02): K1 replaces the
+  `KNOWN_VERSIONS.iter().take_while(|version| version.as_str() <= max.as_str()).count()` of
+  `ProtocolVersion::known_up_to` (I04) by `Self::count_known_up_to(max.as_str())`, a `while` loop in
+  a new private helper whose state is the index and the `&str`, with the predicate in a second,
+  loop-free helper `known_at_most(index, max)` (`index < len && KNOWN_VERSIONS[index].as_str() <=
+  max`): the same versions are compared in the same order and the count stops at the same first
+  `false`; `max.as_str()` (no side effect) is evaluated once instead of once per item. D1 and D2
+  move the `serde_json::from_value(value.clone()).ok()` of `server_info_from_meta` and the
+  `serde_json::to_value(server_info).expect(..)` of `set_server_info_on_meta`, unchanged, into the
+  module `rmcp::model::prim` of patch 15 (`implementation_from_value`, `implementation_to_value`),
+  called with the same arguments at the same points; the closure of D1 stays, with
+  `#[allow(clippy::redundant_closure)]` (the function item breaks Aeneas). Aeneas reports an
+  internal error on the `take_while` closure and fails on the derived `Deserialize` visitors;
+  without D2 the generic `to_value` and the derived `Serialize` impls would need models that do not
+  exist (draft issues in [`../issues/aeneas-initialization.md`](../issues/aeneas-initialization.md)).
+  No new `opaque` entry; one new opaque outcome (`decodeImplementationOwned`) and the reused
+  `encodeImplementation`. Backed by the patch-02 boundary tests. It changes I04 and, through the
+  helpers, I16–I19 and I22; the other 29 targets are `ORIGINAL`, and so are the non-targets
+  `SubscriptionsListenResultMeta::{server_info, set_server_info}`, which share the helpers but are
+  not translated. Not targets (human decision ID4, 2026-12-02): the `RequestParamsMeta` impl of
+  `InitializeRequestParams`, `Display` for `ProtocolVersion`, the derived, serde and schemars impls.
+  The separate opaque decoder is human decision ID3, the linkage rule for the committed-only
+  derived `Default` of `MetaObject` human decision ID2 (both 2026-12-02).
 
 ## Adding a patch
 
