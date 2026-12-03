@@ -1,0 +1,411 @@
+Translation patch: the `vec![item]` of `SamplingContent::iter`, the loops of
+`CreateMessageRequestParams::validate` and of its private `validate_tool_use_result_balance`, and
+three Lean-side clashes of `CreateMessageResult` in crates/rmcp/src/model.rs (with two crate
+attributes in crates/rmcp/src/lib.rs), so that O05, O34 and O42-O45 translate and build with exact
+external models (human decision OD1, 2026-12-03: adopted as drafted, hunks E1, V1, V2, R1, R2,
+R3, two functions added to the module prim of patch 15, the nightly-only patched copy of R1
+accepted; OD2 the three models and the opaque ExtModel.nonAsciiDebugEscaped; scope O01-O45;
+linkage patch-18 for O05 SamplingContent::iter, O34 CreateMessageRequestParams::validate (with its
+private helper validate_tool_use_result_balance), O42 CreateMessageResult::new, O43
+CreateMessageResult::with_stop_reason, O44 CreateMessageResult::with_model and O45
+CreateMessageResult::validate; O43 is touched only through the type of hunk R1). The other 39
+targets of the sampling API (O01-O04, O06-O33, O35-O41) translate unmodified and are not touched
+(linkage ORIGINAL, certified by scripts/check-original-linkage.sh with the linkage-environment
+change of human decision OD3, 2026-12-03). Not targets (human decision OD4, 2026-12-03):
+SamplingContent::{into_vec, is_empty, len, first} (M09-M12, verified earlier), the
+RequestParamsMeta impl of CreateMessageRequestParams (as FD3), and the derived, serde and schemars
+impls.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-17 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). Files: crates/rmcp/src/lib.rs (blob 3be6616 upstream, touched by no
+other patch; 633969c after this patch) and crates/rmcp/src/model.rs (blob 5a493d4 upstream;
+726c8d2 after patches 01-17, where 01-request-state-wire.patch adds two lines at line 16,
+02-phase2-tests.patch appends test code at the end of the file, 15-completion.patch rewrites lines
+3604-3669 and adds the module prim, 16-subscriptions.patch rewrites lines 2275-2386 and
+17-initialization.patch lines 263-274 and 1496-1509 and extends the module prim; d40c1ed after
+this patch). The model.rs diff hunks (lines 3004-3012, 3351-3421, 3717-3722, 4544-4549, 4555-4564
+and 4575-4588 of the patch-01..17 copy; upstream lines 2965-2972, 3312-3382, 4488-4489 and
+4501-4531, and the module prim, which patch 15 created) lie before the test code of patch 02, so
+they apply at their recorded lines with or without patch 02's model.rs hunk; the third needs
+patches 15 and 17 (its context is the end of the module prim). Only the `index` line names the
+patch-01..17 blob. Generated with git diff from the patch-01..17 copy; rustfmt of nightly-2026-09-17
+with the repository rustfmt.toml reports no change in the hunks (the pinned nightly-2026-11-25 has
+no rustfmt component installed).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(42 start_from entries for the 45 targets O01-O45, 36 in the `Type::method` form, each naming
+exactly one local function, and six impl patterns `{impl Trait for Type}::method` (O04, O09/O10,
+O20-O22, O23, O24, O40), three of which spell the type arguments of the generic SamplingContent
+(O04 and O09/O10 `SamplingContent<T>`, O24
+`SamplingContent<rmcp::model::SamplingMessageContentBlock>`; human decision OD6, 2026-12-03), two
+of them (O09/O10, O20-O22) listed in IMPL_MULTI; no
+new opaque entry: the comment of rmcp::model::prim gains the two wrappers of hunk V2), TARGETS,
+PATCH18_TARGETS and two IMPL_MULTI entries of scripts/aeneas-translate.sh, the patch18 set of
+scripts/check-original-linkage.sh, the translation pin, and the external models of the section
+"`model.rs` sampling API" in formal/trusted/Rmcp/FunsExternal.lean.
+
+Change (non-test lines only; no test is added or changed):
+ E1  O05 SamplingContent::iter: the `Single` arm `vec![item]` becomes the block `let mut single =
+     Vec::new(); single.push(item); single`; the `Multiple` arm and `items.into_iter()` are
+     unchanged. A two-line comment and `#[allow(clippy::vec_init_then_push)]` on the function.
+ V1  O34 CreateMessageRequestParams::validate: the loop over the messages becomes
+     `Self::validate_messages(&self.messages)?;` (followed by the unchanged balance call and
+     `Ok(())`); two new private associated functions (after `validate`, with a six-line comment
+     naming the hunk): `validate_messages(messages: &[SamplingMessage])`, the loop `for msg in
+     messages { Self::validate_message(msg)?; } Ok(())`, and `validate_message(msg:
+     &SamplingMessage)`, the original loop body, in which (a) the two guards `msg.role !=
+     Role::Assistant` and `msg.role != Role::User` become `!(msg.role == Role::Assistant)` and
+     `!(msg.role == Role::User)` (`#[allow(clippy::nonminimal_bool)]` on the function), and (b)
+     `let contents: Vec<_> = msg.content.iter().collect();` is dropped and the two
+     `contents.iter().any(|c| ..)` become `msg.content.iter().any(|c| ..)` with the same
+     `matches!` patterns, followed by `Ok(())`.
+ V2  validate_tool_use_result_balance (private, reached by O34 only): the loop over the messages
+     becomes `Self::collect_pending(&self.messages, &mut pending_tool_use_ids)?;`; new private
+     associated functions `collect_pending(messages: &[SamplingMessage], pending_tool_use_ids:
+     &mut Vec<String>) -> Result<(), String>` (the outer loop: on an assistant message
+     `Self::push_tool_use_ids(msg, pending_tool_use_ids)`, else on a user message
+     `Self::take_tool_result_ids(msg, pending_tool_use_ids)?`), `push_tool_use_ids` (the original
+     first inner loop) and `take_tool_result_ids` (the original second inner loop, with
+     `#[allow(clippy::nonminimal_bool)]`), in which the retain closure `|id| id !=
+     &tr.tool_use_id` becomes `|id| !(id == &tr.tool_use_id)`. The two `format!` become
+     `prim::unmatched_tool_result_message(&tr.tool_use_id)` and
+     `prim::unbalanced_tool_use_message(pending_tool_use_ids)`; the module prim gets the two
+     functions, each the original `format!` with its argument (`tool_use_id: &str`;
+     `pending_tool_use_ids: Vec<String>`, moved). A four-line comment names the hunk.
+ R1  The field `model` of CreateMessageResult gets `#[aeneas::rename("model_id")]` (Lean name
+     only) with a two-line comment; lib.rs gets `#![feature(register_tool)]` and
+     `#![register_tool(aeneas)]` after `#![doc = ..]`, with a one-line comment.
+ R2  O42 CreateMessageResult::new and O44 with_model: the parameter `model` is named `model_id`
+     (`Self { message, model: model_id, stop_reason: None }`; `self.model = model_id.into();`),
+     with a two-line comment.
+ R3  O45 CreateMessageResult::validate: `self.message.role != Role::Assistant` becomes
+     `!(self.message.role == Role::Assistant)`, with `#[allow(clippy::nonminimal_bool)]` and a
+     two-line comment.
+
+Why each hunk is needed (measured 2026-12-03 in a scratch clone; reproducers and the forms tried
+in formal/trusted/issues/aeneas-sampling.md):
+ E1  Unmodified, Aeneas aborts the whole run with the fatal Failure("ty_regions shouldn't be
+     called on erased or body regions") on `vec![item]` with `item: &T` (Issue 1, sampling-1);
+     only the `Single` arm needs the change (measured: replacing the `Multiple` arm instead keeps
+     the failure).
+ V1  "Continue to outer loops are not supported yet" on the `return` inside the inner loop (Issue
+     2, sampling-2) and "Nested borrows are not supported yet" on the `any` closures over
+     `&&SamplingMessageContentBlock` (Issue 3, sampling-4). With the body in a helper but the
+     outer loop over `&self.messages` kept in `validate`: "Found a case of unsupported nested
+     borrows"; with index-based `while` loops: "Internal error, please file an issue". With `!=`,
+     Aeneas adds `ne` to the translated `PartialEq` instances and the template declares four more
+     externals that the build misses (as hunk S2 of patch 16, decision AD3).
+ V2  "Breaks to outer loops are not supported yet" (Issue 2, sampling-3); the outer loop kept over
+     `&self.messages`: "Could not match the contexts"; the `format!` texts: core::fmt::Arguments
+     is Unit in the Aeneas library, no exact model (as patch 15); `!=` as in V1.
+ R1  Without it Aeneas exits 0, but `lake build Rmcp` fails on `structure
+     model.CreateMessageResult where model : String ... message : model.SamplingMessage` ("Invalid
+     field `SamplingMessage`: The environment does not contain `String.SamplingMessage`"): the
+     field shadows the namespace `model` (Issue 4, sampling-5). `#[charon::rename]` does not
+     compile (the Charon driver registers no tool for the crate: E0433) and there is no
+     `cfg(charon)`; `aeneas::rename` is read by Charon once the tool is registered by the crate.
+ R2  The parameter `model` likewise shadows the namespace in the result type of new and
+     with_model (Lean: "Invalid field `CreateMessageResult`", Issue 4).
+ R3  As the `!=` of V1.
+
+Why the behaviour is unchanged:
+ E1  `vec![item]` and `Vec::new()` + `push(item)` both give a vector holding exactly `item`; only
+     the capacity differs (1 for `vec!`, 4 after the first `push` of an 8-byte `&T`: RawVec's
+     MIN_NON_ZERO_CAP, alloc/src/raw_vec/mod.rs), which the returned `vec::IntoIter` does not
+     expose (it yields the same reference). No panic path is added besides allocation failure.
+ V1  The messages are visited in the same order, and for each the same content checks run in the
+     same order with the same early returns and the same literals; `?` returns the same `Err`.
+     `!(a == b)` is `a != b`: the derived `PartialEq` of `Role` implements only `eq`, and `ne` is
+     the default `!self.eq(other)`. `msg.content.iter()` yields the same references in the same
+     order as the collected `contents.iter()` (the closures see `&Block` instead of `&&Block`;
+     `matches!` auto-dereferences, same result); `any` short-circuits as before. Each `iter()`
+     call allocates a fresh `Vec<&_>` (one more allocation per `any` than the single collected
+     vector; no observable effect besides allocation failure).
+ V2  The same pushes, `contains`, `retain` and early return, on the same vector, in the same
+     order; `collect_pending`'s `?` returns the same `Err`. The prim functions evaluate the
+     original `format!` with the same argument: `&tr.tool_use_id` as `&str` (Display of String
+     is Display of str) and the vector moved (Debug of Vec<String> is the Debug of the slice);
+     the vector is not used after the call (the function returns).
+ R1  An attribute read only by Charon/Aeneas: the Rust field, serde name, Debug output and API are
+     unchanged. The two crate attributes register a tool name only; they make the patched copy
+     need a nightly toolchain (it is tested with the pinned nightly-2026-11-25, as CI does).
+ R2  Parameter names are not part of the behaviour (no named arguments in Rust); the same values
+     are stored.
+ R3  As V1.
+ Backed by the patch-02 boundary tests (OD tests o18_*, which also pass on the copy with patches
+ 01-17) and the upstream integration tests of crates/rmcp/tests/test_sampling.rs (36 passed with
+ and without this patch).
+
+Warnings: without the allows, clippy -D warnings (features request-state) reports
+`clippy::vec_init_then_push` on E1 (and `nonminimal_bool` on the `!(a == b)`, as AD3); with them,
+`cargo clippy --locked --no-default-features --features <translated>,macros --lib`, with the dev
+and the test profile, gives the same warnings on the patch-01..17 and the patch-01..18 copy, and
+the request-state clippy with -D warnings exits 0 on both. On the stable toolchain the
+work copy's rust-toolchain.toml selects (1.96), the patch-01..18 copy does not compile
+(E0554: `#![feature]` may not be used on the stable release channel; hunk R1).
+
+diff --git a/crates/rmcp/src/lib.rs b/crates/rmcp/src/lib.rs
+index 3be6616..633969c 100644
+--- a/crates/rmcp/src/lib.rs
++++ b/crates/rmcp/src/lib.rs
+@@ -1,6 +1,9 @@
+ #![cfg_attr(docsrs, feature(doc_cfg))]
+ #![cfg_attr(docsrs, allow(unused_attributes))]
+ #![doc = include_str!("../README.md")]
++// Translation patch 18, hunk R1: the tool `aeneas` of the attribute `aeneas::rename` (Charon).
++#![feature(register_tool)]
++#![register_tool(aeneas)]
+ 
+ mod error;
+ pub use error::{ErrorData, RmcpError};
+diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
+index 726c8d2..d40c1ed 100644
+--- a/crates/rmcp/src/model.rs
++++ b/crates/rmcp/src/model.rs
+@@ -3004,9 +3004,16 @@ impl<T> SamplingContent<T> {
+     }
+ 
+     /// Iterate over all content items
++    // Translation patch 18, hunk E1: `Vec::new()` and `push` instead of `vec![item]` (Aeneas
++    // stops with a fatal error on the boxed one-element array of a reference).
++    #[allow(clippy::vec_init_then_push)]
+     pub fn iter(&self) -> impl Iterator<Item = &T> {
+         let items: Vec<&T> = match self {
+-            SamplingContent::Single(item) => vec![item],
++            SamplingContent::Single(item) => {
++                let mut single = Vec::new();
++                single.push(item);
++                single
++            }
+             SamplingContent::Multiple(items) => items.iter().collect(),
+         };
+         items.into_iter()
+@@ -3351,71 +3358,108 @@ impl CreateMessageRequestParams {
+     /// - Messages with tool result content MUST NOT contain other content types
+     /// - Every assistant ToolUse must be balanced with a corresponding user ToolResult
+     pub fn validate(&self) -> Result<(), String> {
+-        for msg in &self.messages {
+-            for content in msg.content.iter() {
+-                // ToolUse only in assistant messages, ToolResult only in user messages
+-                match content {
+-                    SamplingMessageContentBlock::ToolUse(_) if msg.role != Role::Assistant => {
+-                        return Err("ToolUse content is only allowed in assistant messages".into());
+-                    }
+-                    SamplingMessageContentBlock::ToolResult(_) if msg.role != Role::User => {
+-                        return Err("ToolResult content is only allowed in user messages".into());
+-                    }
+-                    _ => {}
++        Self::validate_messages(&self.messages)?;
++
++        // Every assistant ToolUse must be balanced with a user ToolResult
++        self.validate_tool_use_result_balance()?;
++
++        Ok(())
++    }
++
++    // Translation patch 18, hunk V1: the loop of `validate` over the messages and its body in
++    // helpers (Aeneas: "Continue to outer loops are not supported yet" on the `return` inside the
++    // inner loop, nested borrows on a loop over `&self.messages`), `any` on `msg.content.iter()`
++    // instead of on the `Vec<&_>` collected from it (Aeneas: "Nested borrows are not supported
++    // yet" on the closures over `&&_`), and `!(a == b)` instead of `a != b` (no `ne` method in
++    // the library's `PartialEq` structure).
++    #[allow(clippy::nonminimal_bool)]
++    fn validate_message(msg: &SamplingMessage) -> Result<(), String> {
++        for content in msg.content.iter() {
++            // ToolUse only in assistant messages, ToolResult only in user messages
++            match content {
++                SamplingMessageContentBlock::ToolUse(_) if !(msg.role == Role::Assistant) => {
++                    return Err("ToolUse content is only allowed in assistant messages".into());
++                }
++                SamplingMessageContentBlock::ToolResult(_) if !(msg.role == Role::User) => {
++                    return Err("ToolResult content is only allowed in user messages".into());
+                 }
++                _ => {}
+             }
++        }
+ 
+-            // Tool result messages MUST NOT contain other content types
+-            let contents: Vec<_> = msg.content.iter().collect();
+-            let has_tool_result = contents
++        // Tool result messages MUST NOT contain other content types
++        let has_tool_result = msg
++            .content
++            .iter()
++            .any(|c| matches!(c, SamplingMessageContentBlock::ToolResult(_)));
++        if has_tool_result
++            && msg
++                .content
+                 .iter()
+-                .any(|c| matches!(c, SamplingMessageContentBlock::ToolResult(_)));
+-            if has_tool_result
+-                && contents
+-                    .iter()
+-                    .any(|c| !matches!(c, SamplingMessageContentBlock::ToolResult(_)))
+-            {
+-                return Err(
+-                    "SamplingMessage with tool result content MUST NOT contain other content types"
+-                        .into(),
+-                );
+-            }
++                .any(|c| !matches!(c, SamplingMessageContentBlock::ToolResult(_)))
++        {
++            return Err(
++                "SamplingMessage with tool result content MUST NOT contain other content types"
++                    .into(),
++            );
+         }
+-
+-        // Every assistant ToolUse must be balanced with a user ToolResult
+-        self.validate_tool_use_result_balance()?;
+-
+         Ok(())
+     }
+ 
++    // Translation patch 18, hunk V2: the loop over the messages and its two inner loops in
++    // helpers (Aeneas: "Breaks to outer loops are not supported yet", and "Could not match the
++    // contexts" on a loop over `&self.messages`), the two `format!` in the module prim, and
++    // `!(a == b)` in the `retain` closure.
+     fn validate_tool_use_result_balance(&self) -> Result<(), String> {
+         let mut pending_tool_use_ids: Vec<String> = Vec::new();
+-        for msg in &self.messages {
++        Self::collect_pending(&self.messages, &mut pending_tool_use_ids)?;
++        if !pending_tool_use_ids.is_empty() {
++            return Err(prim::unbalanced_tool_use_message(pending_tool_use_ids));
++        }
++        Ok(())
++    }
++
++    fn validate_messages(messages: &[SamplingMessage]) -> Result<(), String> {
++        for msg in messages {
++            Self::validate_message(msg)?;
++        }
++        Ok(())
++    }
++
++    fn collect_pending(
++        messages: &[SamplingMessage],
++        pending_tool_use_ids: &mut Vec<String>,
++    ) -> Result<(), String> {
++        for msg in messages {
+             if msg.role == Role::Assistant {
+-                for content in msg.content.iter() {
+-                    if let SamplingMessageContentBlock::ToolUse(tu) = content {
+-                        pending_tool_use_ids.push(tu.id.clone());
+-                    }
+-                }
++                Self::push_tool_use_ids(msg, pending_tool_use_ids);
+             } else if msg.role == Role::User {
+-                for content in msg.content.iter() {
+-                    if let SamplingMessageContentBlock::ToolResult(tr) = content {
+-                        if !pending_tool_use_ids.contains(&tr.tool_use_id) {
+-                            return Err(format!(
+-                                "ToolResult with toolUseId '{}' has no matching ToolUse",
+-                                tr.tool_use_id
+-                            ));
+-                        }
+-                        pending_tool_use_ids.retain(|id| id != &tr.tool_use_id);
+-                    }
+-                }
++                Self::take_tool_result_ids(msg, pending_tool_use_ids)?;
+             }
+         }
+-        if !pending_tool_use_ids.is_empty() {
+-            return Err(format!(
+-                "ToolUse with id(s) {:?} not balanced with ToolResult",
+-                pending_tool_use_ids
+-            ));
++        Ok(())
++    }
++
++    fn push_tool_use_ids(msg: &SamplingMessage, pending_tool_use_ids: &mut Vec<String>) {
++        for content in msg.content.iter() {
++            if let SamplingMessageContentBlock::ToolUse(tu) = content {
++                pending_tool_use_ids.push(tu.id.clone());
++            }
++        }
++    }
++
++    #[allow(clippy::nonminimal_bool)]
++    fn take_tool_result_ids(
++        msg: &SamplingMessage,
++        pending_tool_use_ids: &mut Vec<String>,
++    ) -> Result<(), String> {
++        for content in msg.content.iter() {
++            if let SamplingMessageContentBlock::ToolResult(tr) = content {
++                if !pending_tool_use_ids.contains(&tr.tool_use_id) {
++                    return Err(prim::unmatched_tool_result_message(&tr.tool_use_id));
++                }
++                pending_tool_use_ids.retain(|id| !(id == &tr.tool_use_id));
++            }
+         }
+         Ok(())
+     }
+@@ -3717,6 +3761,20 @@ mod prim {
+     pub(super) fn implementation_to_value(server_info: Implementation) -> Value {
+         serde_json::to_value(server_info).expect("Implementation serialization cannot fail")
+     }
++
++    pub(super) fn unmatched_tool_result_message(tool_use_id: &str) -> String {
++        format!(
++            "ToolResult with toolUseId '{}' has no matching ToolUse",
++            tool_use_id
++        )
++    }
++
++    pub(super) fn unbalanced_tool_use_message(pending_tool_use_ids: Vec<String>) -> String {
++        format!(
++            "ToolUse with id(s) {:?} not balanced with ToolResult",
++            pending_tool_use_ids
++        )
++    }
+ }
+ 
+ #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+@@ -4544,6 +4602,9 @@ pub type CallToolRequest = Request<CallToolRequestMethod, CallToolRequestParams>
+ )]
+ pub struct CreateMessageResult {
+     /// The identifier of the model that generated the response
++    // Translation patch 18, hunk R1: the Lean name `model_id` (a field `model` shadows the Lean
++    // namespace `model` in the type of the next field, `model.SamplingMessage`).
++    #[aeneas::rename("model_id")]
+     pub model: String,
+     /// The reason why generation stopped (e.g., "endTurn", "maxTokens")
+     #[serde(skip_serializing_if = "Option::is_none")]
+@@ -4555,10 +4616,12 @@ pub struct CreateMessageResult {
+ 
+ impl CreateMessageResult {
+     /// Create a new CreateMessageResult with required fields.
+-    pub fn new(message: SamplingMessage, model: String) -> Self {
++    // Translation patch 18, hunk R2: the parameter `model` renamed `model_id`, here and in
++    // `with_model` (a parameter `model` shadows the Lean namespace `model` in the signature).
++    pub fn new(message: SamplingMessage, model_id: String) -> Self {
+         Self {
+             message,
+-            model,
++            model: model_id,
+             stop_reason: None,
+         }
+     }
+@@ -4575,14 +4638,17 @@ impl CreateMessageResult {
+     }
+ 
+     /// Set the model identifier.
+-    pub fn with_model(mut self, model: impl Into<String>) -> Self {
+-        self.model = model.into();
++    pub fn with_model(mut self, model_id: impl Into<String>) -> Self {
++        self.model = model_id.into();
+         self
+     }
+ 
+     /// Validate the result per SEP-1577: role must be "assistant".
++    // Translation patch 18, hunk R3: `!(a == b)` instead of `a != b` (no `ne` method in the
++    // library's `PartialEq` structure).
++    #[allow(clippy::nonminimal_bool)]
+     pub fn validate(&self) -> Result<(), String> {
+-        if self.message.role != Role::Assistant {
++        if !(self.message.role == Role::Assistant) {
+             return Err("CreateMessageResult role must be 'assistant'".into());
+         }
+         Ok(())

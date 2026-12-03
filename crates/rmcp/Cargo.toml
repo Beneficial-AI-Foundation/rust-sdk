@@ -537,6 +537,62 @@ start_from = [
   "rmcp::model::Implementation::with_description",  # I33
   "rmcp::model::Implementation::with_icons",  # I34
   "rmcp::model::Implementation::with_website_url",  # I35
+  # The sampling API of model.rs (ToolChoice, SamplingContent, SamplingMessageContentBlock,
+  # SamplingMessage, CreateMessageRequestParams, ModelPreferences, ModelHint, CreateMessageResult;
+  # O01-O45 in Rust source order). All ORIGINAL except O05 (SamplingContent::iter), O34
+  # (CreateMessageRequestParams::validate, with its private helper
+  # validate_tool_use_result_balance) and O42-O45 (CreateMessageResult::{new, with_stop_reason,
+  # with_model, validate}), which need formal/trusted/patches/18-sampling.patch (hunk E1: vec![item]
+  # of a reference, Aeneas fatal error; V1, V2: nested loops and closures over `&&_` moved into
+  # helpers, the two format! into the opaque module rmcp::model::prim; R1: the field `model` of
+  # CreateMessageResult named model_id in Lean, as it shadows the Lean namespace `model`; R2: the
+  # parameters `model` renamed; R3: `!(a == b)`). The impl patterns of the generic SamplingContent
+  # spell its type arguments (`SamplingContent<T>`), as Charon accepts and the settings check
+  # compares. Not targets: SamplingContent::{into_vec, is_empty, len, first} (M09-M12, already
+  # verified), the RequestParamsMeta impl of CreateMessageRequestParams (as FD3), the serde and
+  # schemars impls and the derived impls.
+  "rmcp::model::ToolChoice::auto",  # O01
+  "rmcp::model::ToolChoice::required",  # O02
+  "rmcp::model::ToolChoice::none",  # O03
+  "{impl core::default::Default for rmcp::model::SamplingContent<T>}::default",  # O04
+  "rmcp::model::SamplingContent::iter",  # O05 (patch 18)
+  "rmcp::model::SamplingMessageContentBlock::as_text",  # O06
+  "rmcp::model::SamplingMessageContentBlock::as_tool_use",  # O07
+  "rmcp::model::SamplingMessageContentBlock::as_tool_result",  # O08
+  "{impl core::convert::From for rmcp::model::SamplingContent<T>}::from",  # O09, O10
+  "rmcp::model::SamplingMessageContentBlock::text",  # O11
+  "rmcp::model::SamplingMessageContentBlock::tool_use",  # O12
+  "rmcp::model::SamplingMessageContentBlock::tool_result",  # O13
+  "rmcp::model::SamplingMessage::new",  # O14
+  "rmcp::model::SamplingMessage::new_multiple",  # O15
+  "rmcp::model::SamplingMessage::user_text",  # O16
+  "rmcp::model::SamplingMessage::assistant_text",  # O17
+  "rmcp::model::SamplingMessage::user_tool_result",  # O18
+  "rmcp::model::SamplingMessage::assistant_tool_use",  # O19
+  "{impl core::convert::From for rmcp::model::SamplingMessageContentBlock}::from",  # O20-O22
+  "{impl core::convert::TryFrom for rmcp::model::SamplingMessageContentBlock}::try_from",  # O23
+  "{impl core::convert::TryFrom for rmcp::model::SamplingContent<rmcp::model::SamplingMessageContentBlock>}::try_from",  # O24
+  "rmcp::model::CreateMessageRequestParams::new",  # O25
+  "rmcp::model::CreateMessageRequestParams::with_model_preferences",  # O26
+  "rmcp::model::CreateMessageRequestParams::with_system_prompt",  # O27
+  "rmcp::model::CreateMessageRequestParams::with_include_context",  # O28
+  "rmcp::model::CreateMessageRequestParams::with_temperature",  # O29
+  "rmcp::model::CreateMessageRequestParams::with_stop_sequences",  # O30
+  "rmcp::model::CreateMessageRequestParams::with_metadata",  # O31
+  "rmcp::model::CreateMessageRequestParams::with_tools",  # O32
+  "rmcp::model::CreateMessageRequestParams::with_tool_choice",  # O33
+  "rmcp::model::CreateMessageRequestParams::validate",  # O34 (patch 18)
+  "rmcp::model::ModelPreferences::new",  # O35
+  "rmcp::model::ModelPreferences::with_hints",  # O36
+  "rmcp::model::ModelPreferences::with_cost_priority",  # O37
+  "rmcp::model::ModelPreferences::with_speed_priority",  # O38
+  "rmcp::model::ModelPreferences::with_intelligence_priority",  # O39
+  "{impl core::default::Default for rmcp::model::ModelPreferences}::default",  # O40
+  "rmcp::model::ModelHint::new",  # O41
+  "rmcp::model::CreateMessageResult::new",  # O42 (patch 18)
+  "rmcp::model::CreateMessageResult::with_stop_reason",  # O43 (patch 18)
+  "rmcp::model::CreateMessageResult::with_model",  # O44 (patch 18)
+  "rmcp::model::CreateMessageResult::validate",  # O45 (patch 18)
 ]
 hide_marker_traits = true
 exclude = [
@@ -631,8 +687,9 @@ opaque = [
   # CompletionInfo::{new, validate} (core::fmt::Arguments is Unit in the Aeneas library, so the
   # formatted text has no exact model); extended by translation patch 17 with the one-line wrappers
   # of serde_json::from_value(value.clone()).ok() and serde_json::to_value(..).expect(..) on
-  # Implementation (the derived serde impls do not translate); Lean models:
-  # formal/trusted/Rmcp/FunsExternal.lean.
+  # Implementation (the derived serde impls do not translate); extended by translation patch 18
+  # with the one-line wrappers of the two format! of the balance check of
+  # CreateMessageRequestParams::validate; Lean models: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::model::prim",
 ]
 

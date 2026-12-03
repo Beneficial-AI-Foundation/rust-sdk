@@ -24,7 +24,9 @@ JD1 and JD2, 2026-12-01), and the order dependence of enable_tasks (bug H45, hum
 that 16-subscriptions.patch rewrites, with the Rust evidence of their external models (human
 decision ZD1, 2026-12-02), and boundary cases of the model.rs initialization and discovery targets
 I01-I35 and of the paths that 17-initialization.patch rewrites, with the Rust evidence of their
-external models (human decision ID1, 2026-12-02)
+external models (human decision ID1, 2026-12-02), and boundary cases of the model.rs sampling
+targets O01-O45 and of the paths that 18-sampling.patch rewrites, with the Rust evidence of their
+external models (human decisions OD1, OD2, 2026-12-03)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -80,15 +82,18 @@ its upstream mod test, at the end of the file; capabilities.rs is blob f512f15 a
 (patches 01-13) and 26fd7bc after patch 14, whose hunks C1 and C2 (lines 445-454 and 499-508,
 two diff hunks) lie before this hunk, so it applies at its recorded lines with or without this
 hunk. model.rs (upstream blob 5a493d4; 315f83c after patch 01) is touched by no other patch but
-01-request-state-wire.patch, 15-completion.patch, 16-subscriptions.patch and
-17-initialization.patch; this patch appends the S34 tests at the end of its mod tests and three
-new modules after that module, #[cfg(test)] mod completion_boundary_tests, #[cfg(test)] mod
-subscriptions_boundary_tests and #[cfg(test)] mod initialization_boundary_tests, at the end of the
-file; model.rs is blob b15e6e0 after this patch (patches 01-14), 56a381a after patch 15, whose
-hunks (lines 3604-3613 and 3654-3669) lie before this hunk, 10646a4 after patch 16, whose hunks
-(lines 2275-2386) lie before it too, and dca556f after patch 17, whose hunks (lines 263-274,
-1496-1509 and 3688-3696 of the patch-01..16 copy) lie before it too, so all three apply at their
-recorded lines with or without this patch's three new modules.
+01-request-state-wire.patch, 15-completion.patch, 16-subscriptions.patch,
+17-initialization.patch and 18-sampling.patch; this patch appends the S34 tests at the end of its
+mod tests and four new modules after that module, #[cfg(test)] mod completion_boundary_tests,
+#[cfg(test)] mod subscriptions_boundary_tests, #[cfg(test)] mod initialization_boundary_tests and
+#[cfg(test)] mod sampling_boundary_tests, at the end of the file; model.rs is blob 2d973b9 after
+this patch (patches 01-14), 9e9fe9d after patch 15, whose hunks (lines 3604-3613 and 3654-3669)
+lie before this hunk, e35833e after patch 16, whose hunks (lines 2275-2386) lie before it too,
+726c8d2 after patch 17, whose hunks (lines 263-274, 1496-1509 and 3688-3696 of the patch-01..16
+copy) lie before it too, and d40c1ed after patch 18, whose hunks (lines 3004-4588 of the
+patch-01..17 copy) lie before it too, so all four apply at their recorded lines with or without
+this patch's four new modules. (Until the sampling tests were added: b15e6e0, 56a381a, 10646a4
+and dca556f; the `index` lines of patches 15-17 are not regenerated, as `patch` ignores them.)
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -102,8 +107,9 @@ resource_boundary_tests at the end of model/resource.rs, after its upstream mod 
 tests, and a new #[cfg(test)] mod prompt_boundary_tests at the end of model/prompt.rs, after its
 upstream mod tests, and a new #[cfg(test)] mod capabilities_boundary_tests at the end of
 model/capabilities.rs, after its upstream mod test, and a new #[cfg(test)] mod
-completion_boundary_tests, a new #[cfg(test)] mod subscriptions_boundary_tests and a new
-#[cfg(test)] mod initialization_boundary_tests at the end of model.rs, after its mod tests (the
+completion_boundary_tests, a new #[cfg(test)] mod subscriptions_boundary_tests, a new
+#[cfg(test)] mod initialization_boundary_tests and a new #[cfg(test)] mod
+sampling_boundary_tests at the end of model.rs, after its mod tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -822,6 +828,60 @@ from_server_info dropping the config's meta, has_initialize with <= instead of <
 From<InitializeResult> dropping the instructions, from_discover_result dropping the meta,
 Icon::with_theme ignoring its argument, Implementation::with_website_url setting the description.
 
+OD tests (12, model.rs, in the new mod sampling_boundary_tests at the end of the file, after mod
+initialization_boundary_tests, ungated like the sampling types, with three helpers o18_tool_use,
+o18_tool_result (a ToolUse or ToolResult block of a given id) and o18_params (request parameters
+of given messages, 16 tokens)): named o18_<subject>; they back 18-sampling.patch (hunks E1, V1,
+V2, R1-R3) and the targets O01-O45 (O05, O34 and O42-O45 through patch 18, the others ORIGINAL),
+and the three models of patch 18. They use only the upstream API (no prim function, no helper),
+so they compile and run with and without patch 18. Their expected values are computed from the
+upstream source at 7caec76 (model.rs, the sampling types and CreateMessageResult) and the rust-src
+of nightly-2026-11-25 (`Debug` of `str` and of `Vec`, `Vec::retain`), not from the Lean models.
+- o18_tool_choice (O01-O03: the mode of each constructor).
+- o18_sampling_content (O04, O05 hunk E1, O09, O10: Default is an empty Multiple; iter yields the
+  single item or the items in order, by reference to the stored items (pointer equality); From<T>
+  of a vector is a Single).
+- o18_content_block_builders (O06-O08, O11-O13, O20-O22: each accessor returns its own variant's
+  payload only; the constructors and From impls).
+- o18_sampling_message_builders (O14-O19: role, content, no meta).
+- o18_try_from_content_block (O23, O24: text, image, audio convert; the exact resource and
+  resource-link errors).
+- o18_request_params_builders (O25-O33, O35-O41: new is complete; each setter replaces its own
+  field only; the f32 setters store the value bit for bit, also NaN, -0.0 and infinity).
+- o18_validate_roles_and_mixing (O34 hunk V1: the role checks before the mixing check of a
+  message, a tool result mixed with text or with an image, a later item's role error before the
+  mixing error, messages in order, the role checks
+  before the balance check; empty messages and an empty Multiple pass).
+- o18_validate_balance (O34 hunk V2: duplicates kept pending; a result removes every copy; a
+  second result for a removed id and a result before its use are unmatched; text messages do not
+  touch the pending ids; the exact messages, with `'` in an id).
+- o18_external_models_debug (the model `ExtModel.stringsDebug`: the Debug of a Vec<String> with
+  `"`, `\\`, `\n`, `\t`, `\r`, `\0`, `'`, other ASCII controls and DEL, printable non-ASCII
+  (é, 日), and U+0085, U+200B, U+0301, U+10FFFF, U+E000 escaped (no character whose escaping
+  differs between Rust 1.96 and nightly-2026-11-25, such as U+FF9E; human decision OD2a,
+  2026-12-03); the same text in the balance error; the unmatched-result message inserting a NUL,
+  `"`, é and a newline verbatim).
+- o18_external_models_retain (the model of `Vec::retain`: one closure call per element, in
+  order; the kept elements in order).
+- o18_create_message_result (O42-O45 hunks R1-R3: new, the setters, validate's exact error, the
+  wire field still `model`).
+- o18_review_unpinned (review round 1; upstream model.rs 3329-3335 and 3356 at 7caec76: a
+  repeated ToolUse id stays pending once per use, in order, `["a", "b", "a"]` in the balance error;
+  the mixing error for a tool result after a text, and for a text between two tool results).
+They pass on the copy with patches 01-17 (upstream sampling code) and with patches 01-18;
+recorded run (2026-12-03, scout measurement), the cargo test command of the GD3 paragraph with
+RUSTUP_TOOLCHAIN=nightly-2026-11-25: 952 passed, 0 failed on both copies. Mutation check
+(2026-12-03, scratch copy with patches 01-18, the same command filtered to
+model::sampling_boundary_tests; each mutant alone, non-test code only): 8 mutants, all killed by
+an OD test: iter yielding the single item twice, the ToolUse role guard dropped, the mixing check
+counting only text, retain removing only the first copy, the balance message with {:#?},
+CreateMessageResult::new setting a stop reason, CreateMessageResult::validate accepting any role,
+and the `?` of take_tool_result_ids dropped (the first try of the mixing mutant survived; the image
+case was added for it); review round 1 (2026-12-03) added o18_review_unpinned for three mutants
+no other OD test killed (M1 a ToolUse id pushed only if not pending, M2 the tool-result test
+looking only at the first item, M7 the other-content test looking only at the last item), each
+killed by it.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -892,6 +952,13 @@ set_server_info_on_meta into the opaque prim module (D1, D2); the ID tests pin k
 the four upstream tests (lexically odd ceilings), the server-info encoding and decoding through
 DiscoverResult and ServerPeerInfo, and the field selection of every initialization target, which
 no upstream library test checks, and back the two prim models of patch 17.
+Patch 18 replaces the `vec![item]` of SamplingContent::iter (E1), moves the loops of
+CreateMessageRequestParams::validate and of its balance check into helpers with `!(a == b)` and
+the two `format!` into the opaque prim module (V1, V2), and renames the Lean name of the field
+and the parameters `model` of CreateMessageResult (R1, R2, R3: also `!(a == b)`); the OD tests
+pin iter, the exact messages and check order of validate beyond the upstream integration tests
+of tests/test_sampling.rs (not run by the --lib command), and the field selection of every
+sampling target, and back the three models of patch 18.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -955,15 +1022,19 @@ subscriptions_boundary_tests; with all ten of them the check was run on 2026-12-
 (scripts/aeneas-translate.sh on a scratch clone with patches 01-17, exit 0, against the same run
 without the module): Funs.lean, Types.lean, the two External templates and translation.json are
 byte-identical.
+The OD tests are a new module at the end of model.rs, after initialization_boundary_tests;
+with all twelve of them the check was run on 2026-12-03 (scripts/aeneas-translate.sh on a scratch
+clone with patches 01-18, exit 0, against the same run without the module): Funs.lean,
+Types.lean, the two External templates and translation.json are byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..b15e6e0 100644
+index 315f83c..2d973b9 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,1219 @@ mod tests {
+@@ -6284,4 +6284,1764 @@ mod tests {
              result
          );
      }
@@ -2181,6 +2252,551 @@ index 315f83c..b15e6e0 100644
 +            let owned: Option<Implementation> = serde_json::from_value(v.clone()).ok();
 +            assert_eq!(owned, Implementation::deserialize(&v).ok(), "{v}");
 +        }
++    }
++}
++
++#[cfg(test)]
++mod sampling_boundary_tests {
++    // ---- Patch 02 (human decisions OD1, OD2, OD tests): boundary cases of the model.rs sampling
++    // targets O01-O45 and of the paths that 18-sampling.patch rewrites (hunk E1: the `vec![item]`
++    // of SamplingContent::iter; hunks V1, V2: the loops of CreateMessageRequestParams::validate and
++    // of its private balance check, moved into helpers, the two `format!` moved unchanged into the
++    // opaque module prim, `!(a == b)`; hunks R1-R3 of CreateMessageResult: a Lean-only field name,
++    // renamed parameters, `!(a == b)`). Expected values from the upstream source at 7caec76
++    // (model.rs "SAMPLING (LLM INTERACTION)" and CreateMessageResult; rust-src of
++    // nightly-2026-11-25 for `Debug` and `Vec::retain`), not from the Lean models. ----
++    use std::cell::Cell;
++
++    use serde_json::json;
++
++    use super::*;
++
++    fn o18_tool_use(id: &str) -> SamplingMessageContentBlock {
++        SamplingMessageContentBlock::tool_use(id, "tool", JsonObject::new())
++    }
++
++    fn o18_tool_result(id: &str) -> SamplingMessageContentBlock {
++        SamplingMessageContentBlock::tool_result(id, vec![ContentBlock::text("r")])
++    }
++
++    fn o18_params(messages: Vec<SamplingMessage>) -> CreateMessageRequestParams {
++        CreateMessageRequestParams::new(messages, 16)
++    }
++
++    // O01-O03: each ToolChoice constructor sets its mode only.
++    #[test]
++    fn o18_tool_choice() {
++        assert_eq!(ToolChoice::auto().mode, Some(ToolChoiceMode::Auto));
++        assert_eq!(ToolChoice::required().mode, Some(ToolChoiceMode::Required));
++        assert_eq!(ToolChoice::none().mode, Some(ToolChoiceMode::None));
++    }
++
++    // O04, O05 (hunk E1), O09, O10: Default is an empty Multiple; iter yields the single item, or
++    // the items in order, each by reference to the stored item.
++    #[test]
++    fn o18_sampling_content() {
++        let empty: SamplingContent<u8> = SamplingContent::default();
++        assert_eq!(empty, SamplingContent::Multiple(vec![]));
++        assert_eq!(empty.iter().count(), 0);
++        let single = SamplingContent::from(7u8);
++        assert_eq!(single, SamplingContent::Single(7));
++        let items: Vec<&u8> = single.iter().collect();
++        assert_eq!(items, vec![&7]);
++        if let SamplingContent::Single(stored) = &single {
++            assert!(std::ptr::eq(single.iter().next().unwrap(), stored));
++        }
++        let multiple = SamplingContent::from(vec![3u8, 1, 2, 1]);
++        assert_eq!(multiple, SamplingContent::Multiple(vec![3, 1, 2, 1]));
++        let items: Vec<&u8> = multiple.iter().collect();
++        assert_eq!(items, vec![&3, &1, &2, &1]);
++        if let SamplingContent::Multiple(stored) = &multiple {
++            for (a, b) in multiple.iter().zip(stored.iter()) {
++                assert!(std::ptr::eq(a, b));
++            }
++        }
++        // a vector given to From<T> with T = Vec<_> is the single item
++        let nested: SamplingContent<Vec<u8>> = SamplingContent::Single(vec![1, 2]);
++        assert_eq!(nested.iter().count(), 1);
++    }
++
++    // O06-O08, O11-O13, O20-O22: the accessors return the payload of their variant only; the
++    // constructors and From impls build the variant from the given fields.
++    #[test]
++    fn o18_content_block_builders() {
++        let text = SamplingMessageContentBlock::text("hi");
++        assert_eq!(
++            text,
++            SamplingMessageContentBlock::Text(TextContent::new("hi"))
++        );
++        assert_eq!(text.as_text(), Some(&TextContent::new("hi")));
++        assert_eq!(text.as_tool_use(), None);
++        assert_eq!(text.as_tool_result(), None);
++        let mut input = JsonObject::new();
++        input.insert("k".to_owned(), json!(1));
++        let tool_use = SamplingMessageContentBlock::tool_use("id1", "name1", input.clone());
++        assert_eq!(
++            tool_use.as_tool_use(),
++            Some(&ToolUseContent::new("id1", "name1", input))
++        );
++        assert_eq!(tool_use.as_text(), None);
++        assert_eq!(tool_use.as_tool_result(), None);
++        let tool_result = SamplingMessageContentBlock::tool_result("id2", vec![]);
++        assert_eq!(
++            tool_result.as_tool_result(),
++            Some(&ToolResultContent::new("id2", vec![]))
++        );
++        assert_eq!(tool_result.as_tool_use(), None);
++        let image = SamplingMessageContentBlock::Image(ImageContent::new("d", "image/png"));
++        assert_eq!(image.as_text(), None);
++        assert_eq!(image.as_tool_use(), None);
++        assert_eq!(image.as_tool_result(), None);
++        assert_eq!(
++            SamplingMessageContentBlock::from(TextContent::new("a")),
++            SamplingMessageContentBlock::text("a")
++        );
++        assert_eq!(
++            SamplingMessageContentBlock::from("a".to_owned()),
++            SamplingMessageContentBlock::text("a")
++        );
++        assert_eq!(
++            SamplingMessageContentBlock::from("a"),
++            SamplingMessageContentBlock::text("a")
++        );
++    }
++
++    // O14-O19: role, content and no meta.
++    #[test]
++    fn o18_sampling_message_builders() {
++        let m = SamplingMessage::new(Role::User, "x");
++        assert_eq!(m.role, Role::User);
++        assert_eq!(
++            m.content,
++            SamplingContent::Single(SamplingMessageContentBlock::text("x"))
++        );
++        assert_eq!(m.meta, None);
++        let m = SamplingMessage::new_multiple(Role::Assistant, vec![]);
++        assert_eq!(m.role, Role::Assistant);
++        assert_eq!(m.content, SamplingContent::Multiple(vec![]));
++        assert_eq!(m.meta, None);
++        assert_eq!(
++            SamplingMessage::user_text("t"),
++            SamplingMessage::new(Role::User, "t")
++        );
++        assert_eq!(
++            SamplingMessage::assistant_text("t"),
++            SamplingMessage::new(Role::Assistant, "t")
++        );
++        assert_eq!(
++            SamplingMessage::user_tool_result("i", vec![]),
++            SamplingMessage::new(
++                Role::User,
++                SamplingMessageContentBlock::tool_result("i", vec![])
++            )
++        );
++        assert_eq!(
++            SamplingMessage::assistant_tool_use("i", "n", JsonObject::new()),
++            SamplingMessage::new(
++                Role::Assistant,
++                SamplingMessageContentBlock::tool_use("i", "n", JsonObject::new())
++            )
++        );
++    }
++
++    // O23, O24: text, image and audio convert; resource and resource link give the exact errors.
++    #[test]
++    fn o18_try_from_content_block() {
++        let ok = SamplingMessageContentBlock::try_from(ContentBlock::text("t"));
++        assert_eq!(ok, Ok(SamplingMessageContentBlock::text("t")));
++        assert_eq!(
++            SamplingMessageContentBlock::try_from(ContentBlock::image("d", "m")),
++            Ok(SamplingMessageContentBlock::Image(ImageContent::new(
++                "d", "m"
++            )))
++        );
++        assert_eq!(
++            SamplingMessageContentBlock::try_from(ContentBlock::audio("d", "m")),
++            Ok(SamplingMessageContentBlock::Audio(AudioContent::new(
++                "d", "m"
++            )))
++        );
++        assert_eq!(
++            SamplingMessageContentBlock::try_from(ContentBlock::embedded_text("u", "c")),
++            Err("Resource content is not supported in sampling messages")
++        );
++        let link = ContentBlock::resource_link(Resource::new("u", "n"));
++        assert_eq!(
++            SamplingMessageContentBlock::try_from(link.clone()),
++            Err("ResourceLink content is not supported in sampling messages")
++        );
++        assert_eq!(
++            SamplingContent::<SamplingMessageContentBlock>::try_from(ContentBlock::text("t")),
++            Ok(SamplingContent::Single(SamplingMessageContentBlock::text(
++                "t"
++            )))
++        );
++        assert_eq!(
++            SamplingContent::<SamplingMessageContentBlock>::try_from(link),
++            Err("ResourceLink content is not supported in sampling messages")
++        );
++    }
++
++    // O25-O33, O35-O41: new is complete; each setter replaces its own field only; the f32
++    // setters store the given value bit for bit (also NaN and -0.0).
++    #[test]
++    fn o18_request_params_builders() {
++        let p = o18_params(vec![SamplingMessage::user_text("q")]);
++        assert_eq!(p.meta, None);
++        assert_eq!(p.messages, vec![SamplingMessage::user_text("q")]);
++        assert_eq!(p.max_tokens, 16);
++        assert_eq!(p.model_preferences, None);
++        assert_eq!(p.system_prompt, None);
++        assert_eq!(p.include_context, None);
++        assert_eq!(p.temperature, None);
++        assert_eq!(p.stop_sequences, None);
++        assert_eq!(p.metadata, None);
++        assert_eq!(p.tools, None);
++        assert_eq!(p.tool_choice, None);
++        let q = p
++            .clone()
++            .with_system_prompt("s")
++            .with_include_context(ContextInclusion::ThisServer)
++            .with_stop_sequences(vec!["x".to_owned()])
++            .with_metadata(json!({"a": 1}))
++            .with_tools(vec![])
++            .with_tool_choice(ToolChoice::none())
++            .with_model_preferences(ModelPreferences::new());
++        assert_eq!(q.system_prompt.as_deref(), Some("s"));
++        assert_eq!(q.include_context, Some(ContextInclusion::ThisServer));
++        assert_eq!(q.stop_sequences, Some(vec!["x".to_owned()]));
++        assert_eq!(q.metadata, Some(json!({"a": 1})));
++        assert_eq!(q.tools, Some(vec![]));
++        assert_eq!(q.tool_choice, Some(ToolChoice::none()));
++        assert_eq!(q.model_preferences, Some(ModelPreferences::new()));
++        assert_eq!(
++            (q.messages.clone(), q.max_tokens, q.temperature),
++            (p.messages.clone(), 16, None)
++        );
++        for t in [0.5f32, -0.0, f32::NAN, f32::INFINITY] {
++            let r = p.clone().with_temperature(t);
++            assert_eq!(r.temperature.map(f32::to_bits), Some(t.to_bits()));
++            let mp = ModelPreferences::new()
++                .with_cost_priority(t)
++                .with_speed_priority(1.0)
++                .with_intelligence_priority(2.0);
++            assert_eq!(mp.cost_priority.map(f32::to_bits), Some(t.to_bits()));
++            assert_eq!(mp.speed_priority, Some(1.0));
++            assert_eq!(mp.intelligence_priority, Some(2.0));
++            assert_eq!(mp.hints, None);
++        }
++        let mp = ModelPreferences::new();
++        assert_eq!(
++            (
++                mp.hints.clone(),
++                mp.cost_priority,
++                mp.speed_priority,
++                mp.intelligence_priority
++            ),
++            (None, None, None, None)
++        );
++        assert_eq!(ModelPreferences::default(), mp);
++        let hints = vec![ModelHint::new("claude")];
++        assert_eq!(mp.with_hints(hints.clone()).hints, Some(hints));
++        assert_eq!(ModelHint::new("g").name.as_deref(), Some("g"));
++    }
++
++    // O34, hunk V1: the role checks (ToolUse only from the assistant, ToolResult only from the
++    // user) run per message before its mixing check, messages in order; a ToolResult message
++    // must hold tool results only.
++    #[test]
++    fn o18_validate_roles_and_mixing() {
++        let use_in_user = o18_params(vec![SamplingMessage::new(Role::User, o18_tool_use("a"))]);
++        assert_eq!(
++            use_in_user.validate(),
++            Err("ToolUse content is only allowed in assistant messages".to_owned())
++        );
++        let result_in_assistant = o18_params(vec![SamplingMessage::new(
++            Role::Assistant,
++            o18_tool_result("a"),
++        )]);
++        assert_eq!(
++            result_in_assistant.validate(),
++            Err("ToolResult content is only allowed in user messages".to_owned())
++        );
++        let mixed = SamplingMessage::new_multiple(
++            Role::User,
++            vec![o18_tool_result("a"), SamplingMessageContentBlock::text("t")],
++        );
++        assert_eq!(
++            o18_params(vec![
++                SamplingMessage::assistant_tool_use("a", "n", JsonObject::new()),
++                mixed
++            ])
++            .validate(),
++            Err(
++                "SamplingMessage with tool result content MUST NOT contain other content types"
++                    .to_owned()
++            )
++        );
++        // any other content type counts, here an image after the tool result
++        let with_image = SamplingMessage::new_multiple(
++            Role::User,
++            vec![
++                o18_tool_result("a"),
++                SamplingMessageContentBlock::Image(ImageContent::new("d", "image/png")),
++            ],
++        );
++        assert_eq!(
++            o18_params(vec![
++                SamplingMessage::assistant_tool_use("a", "n", JsonObject::new()),
++                with_image
++            ])
++            .validate(),
++            Err(
++                "SamplingMessage with tool result content MUST NOT contain other content types"
++                    .to_owned()
++            )
++        );
++        // the role check of a later item wins over the mixing check of its message
++        let mixed_with_use = SamplingMessage::new_multiple(
++            Role::User,
++            vec![
++                o18_tool_result("a"),
++                SamplingMessageContentBlock::text("t"),
++                o18_tool_use("b"),
++            ],
++        );
++        assert_eq!(
++            o18_params(vec![mixed_with_use]).validate(),
++            Err("ToolUse content is only allowed in assistant messages".to_owned())
++        );
++        // the first failing message decides; the balance check runs only after all messages
++        let first = o18_params(vec![
++            SamplingMessage::new(Role::Assistant, o18_tool_result("x")),
++            SamplingMessage::new(Role::User, o18_tool_use("y")),
++        ]);
++        assert_eq!(
++            first.validate(),
++            Err("ToolResult content is only allowed in user messages".to_owned())
++        );
++        let unbalanced_then_role = o18_params(vec![
++            SamplingMessage::new(Role::User, o18_tool_result("z")),
++            SamplingMessage::new(Role::User, o18_tool_use("y")),
++        ]);
++        assert_eq!(
++            unbalanced_then_role.validate(),
++            Err("ToolUse content is only allowed in assistant messages".to_owned())
++        );
++        // a message with tool results only, or without any, passes; an empty Multiple too
++        let only_results = SamplingMessage::new_multiple(
++            Role::User,
++            vec![o18_tool_result("a"), o18_tool_result("b")],
++        );
++        let uses = SamplingMessage::new_multiple(
++            Role::Assistant,
++            vec![o18_tool_use("a"), o18_tool_use("b")],
++        );
++        assert_eq!(o18_params(vec![uses, only_results]).validate(), Ok(()));
++        assert_eq!(
++            o18_params(vec![SamplingMessage::new_multiple(Role::User, vec![])]).validate(),
++            Ok(())
++        );
++        assert_eq!(o18_params(vec![]).validate(), Ok(()));
++    }
++
++    // O34, hunk V2: the balance check: assistant ToolUse ids are pending in order (duplicates
++    // kept); a user ToolResult must match a pending id and removes every copy of it; ids still
++    // pending are reported with the Debug of the Vec.
++    #[test]
++    fn o18_validate_balance() {
++        let unmatched = o18_params(vec![SamplingMessage::new(
++            Role::User,
++            o18_tool_result("it's"),
++        )]);
++        assert_eq!(
++            unmatched.validate(),
++            Err("ToolResult with toolUseId 'it's' has no matching ToolUse".to_owned())
++        );
++        let uses = SamplingMessage::new_multiple(
++            Role::Assistant,
++            vec![
++                o18_tool_use("a"),
++                o18_tool_use("b"),
++                o18_tool_use("a"),
++                o18_tool_use("c"),
++            ],
++        );
++        let answer_a = SamplingMessage::new(Role::User, o18_tool_result("a"));
++        assert_eq!(
++            o18_params(vec![uses.clone(), answer_a.clone()]).validate(),
++            Err("ToolUse with id(s) [\"b\", \"c\"] not balanced with ToolResult".to_owned())
++        );
++        // both copies of "a" were removed: a second result for "a" has no match
++        assert_eq!(
++            o18_params(vec![uses.clone(), answer_a.clone(), answer_a]).validate(),
++            Err("ToolResult with toolUseId 'a' has no matching ToolUse".to_owned())
++        );
++        let answers = SamplingMessage::new_multiple(
++            Role::User,
++            vec![
++                o18_tool_result("c"),
++                o18_tool_result("b"),
++                o18_tool_result("a"),
++            ],
++        );
++        assert_eq!(o18_params(vec![uses.clone(), answers]).validate(), Ok(()));
++        // a result before its use does not match
++        assert_eq!(
++            o18_params(vec![
++                SamplingMessage::new(Role::User, o18_tool_result("a")),
++                uses
++            ])
++            .validate(),
++            Err("ToolResult with toolUseId 'a' has no matching ToolUse".to_owned())
++        );
++        // text messages of either role do not touch the pending ids
++        let texts = vec![
++            SamplingMessage::assistant_tool_use("q", "n", JsonObject::new()),
++            SamplingMessage::user_text("t"),
++            SamplingMessage::assistant_text("t"),
++        ];
++        assert_eq!(
++            o18_params(texts).validate(),
++            Err("ToolUse with id(s) [\"q\"] not balanced with ToolResult".to_owned())
++        );
++    }
++
++    // External model of patch 18 (ExtModel.stringsDebug): the Debug of a Vec<String> in the
++    // balance error: quotes, `\\`, `\n`, `\t`, `\r`, `\0` escaped; `'` kept; other ASCII controls
++    // and DEL as `\u{..}` (lower-case hex, no leading zeros); printable non-ASCII kept;
++    // non-ASCII controls, format characters and grapheme extenders as `\u{..}`. No character whose
++    // escaping differs between Rust 1.96 and nightly-2026-11-25 (such as U+FF9E; decision OD2a).
++    #[test]
++    fn o18_external_models_debug() {
++        let ids = vec![
++            String::new(),
++            "q\"b\\n\nt\tr\rz\0'".to_owned(),
++            "\u{1}\u{1f}\u{7f}".to_owned(),
++            "é日".to_owned(),
++            "\u{85}\u{200b}\u{301}\u{10ffff}\u{e000}".to_owned(),
++        ];
++        let expected = "[\"\", \"q\\\"b\\\\n\\nt\\tr\\rz\\0'\", \"\\u{1}\\u{1f}\\u{7f}\", \
++                        \"é日\", \"\\u{85}\\u{200b}\\u{301}\\u{10ffff}\\u{e000}\"]";
++        assert_eq!(format!("{:?}", ids), expected);
++        let uses = SamplingMessage::new_multiple(
++            Role::Assistant,
++            ids.iter().map(|id| o18_tool_use(id)).collect(),
++        );
++        assert_eq!(
++            o18_params(vec![uses]).validate(),
++            Err(format!(
++                "ToolUse with id(s) {expected} not balanced with ToolResult"
++            ))
++        );
++        // the unmatched-result message inserts the id verbatim (Display of str)
++        let odd = "\u{0}\"é\n";
++        assert_eq!(
++            o18_params(vec![SamplingMessage::new(Role::User, o18_tool_result(odd))]).validate(),
++            Err(format!(
++                "ToolResult with toolUseId '{odd}' has no matching ToolUse"
++            ))
++        );
++    }
++
++    // External model of patch 18 (alloc.vec.Vec.retain): the closure is called once per
++    // element, in order, and the kept elements keep their order.
++    #[test]
++    fn o18_external_models_retain() {
++        let calls = Cell::new(0usize);
++        let mut seen = Vec::new();
++        let mut v = vec![
++            "a".to_owned(),
++            "b".to_owned(),
++            "a".to_owned(),
++            "c".to_owned(),
++        ];
++        v.retain(|id| {
++            calls.set(calls.get() + 1);
++            seen.push(id.clone());
++            id != "a"
++        });
++        assert_eq!(v, vec!["b".to_owned(), "c".to_owned()]);
++        assert_eq!(calls.get(), 4);
++        assert_eq!(seen, vec!["a", "b", "a", "c"]);
++    }
++
++    // O42-O45 (hunks R1-R3): new sets the message and model and no stop reason; the setters
++    // replace their own field only; validate accepts the assistant role only, with the exact
++    // error.
++    #[test]
++    fn o18_create_message_result() {
++        let r = CreateMessageResult::new(SamplingMessage::assistant_text("a"), "m1".to_owned());
++        assert_eq!(r.model, "m1");
++        assert_eq!(r.stop_reason, None);
++        assert_eq!(r.message, SamplingMessage::assistant_text("a"));
++        let s = r
++            .clone()
++            .with_stop_reason(CreateMessageResult::STOP_REASON_END_TURN);
++        assert_eq!(s.stop_reason.as_deref(), Some("endTurn"));
++        assert_eq!((s.model.as_str(), &s.message), ("m1", &r.message));
++        let t = s.clone().with_model("m2");
++        assert_eq!(t.model, "m2");
++        assert_eq!(t.stop_reason, s.stop_reason);
++        assert_eq!(r.validate(), Ok(()));
++        let user = CreateMessageResult::new(SamplingMessage::user_text("u"), String::new());
++        assert_eq!(
++            user.validate(),
++            Err("CreateMessageResult role must be 'assistant'".to_owned())
++        );
++        // the wire field is still `model`
++        assert_eq!(serde_json::to_value(&t).unwrap()["model"], json!("m2"));
++    }
++
++    // Review round 1 (cases no other OD test pins; expected values from upstream model.rs 3329-3335
++    // and 3356 at 7caec76): repeated ToolUse ids stay pending once per use, in order; the
++    // tool-result check finds a result after another content type, and another content type
++    // between two results.
++    #[test]
++    fn o18_review_unpinned() {
++        let uses = SamplingMessage::new_multiple(
++            Role::Assistant,
++            vec![o18_tool_use("a"), o18_tool_use("b"), o18_tool_use("a")],
++        );
++        assert_eq!(
++            o18_params(vec![uses]).validate(),
++            Err("ToolUse with id(s) [\"a\", \"b\", \"a\"] not balanced with ToolResult".to_owned())
++        );
++        let mixing = Err(
++            "SamplingMessage with tool result content MUST NOT contain other content types"
++                .to_owned(),
++        );
++        let text_then_result = SamplingMessage::new_multiple(
++            Role::User,
++            vec![SamplingMessageContentBlock::text("t"), o18_tool_result("a")],
++        );
++        assert_eq!(
++            o18_params(vec![
++                SamplingMessage::new(Role::Assistant, o18_tool_use("a")),
++                text_then_result
++            ])
++            .validate(),
++            mixing
++        );
++        let text_between_results = SamplingMessage::new_multiple(
++            Role::User,
++            vec![
++                o18_tool_result("a"),
++                SamplingMessageContentBlock::text("t"),
++                o18_tool_result("a"),
++            ],
++        );
++        assert_eq!(
++            o18_params(vec![
++                SamplingMessage::new(Role::Assistant, o18_tool_use("a")),
++                text_between_results
++            ])
++            .validate(),
++            mixing
++        );
 +    }
  }
 diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs

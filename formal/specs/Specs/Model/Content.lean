@@ -13,11 +13,11 @@ import Proofs.Model.Content
 /-!
 # Public API of `crates/rmcp/src/model/content.rs`: the content model (B01–B30)
 
-The 37 top-level statements of the content model, signed off by the spec owner on 2026-11-30
-(decision BS1) and proved in `formal/proofs/Proofs/Model/Content.lean`; the 12 statements about
-the intermediate functions B01, B04, B07, B10 and B17 are restated in
-`formal/proofs/Proofs/Internal/Model/Content.lean`. The theorem docstrings below are unchanged
-signed-off text.
+The 32 top-level statements of the content model, signed off by the spec owner on 2026-11-30
+(decision BS1) and proved in `formal/proofs/Proofs/Model/Content.lean`; the 17 statements about the
+intermediate functions B01, B04, B07, B10, B14, B15 and B17 are restated in
+`formal/proofs/Proofs/Internal/Model/Content.lean` (B14 and B15 since 2026-12-03, decision OD8). The
+theorem docstrings below are unchanged signed-off text.
 
 ## Targets and placement
 
@@ -27,22 +27,24 @@ upstream lines 37–55), `ImageContent` (B04–B06, lines 75–94), `AudioConten
 `ToolResultContent` (B15–B16, lines 226–246), `ContentBlock` (B17–B27, lines 267–345), and the
 three `IntoContents` impls (B28–B30, lines 363–379).
 
-Placement (lead decision, computed from the bodies in `Rmcp/Funs.lean`, namespace
-`model.content`): B01 `TextContent::new` (called by B17), B04 `ImageContent::new` (by B18), B07
-`AudioContent::new` (by B19), B10 `EmbeddedResource::new` (by B20, B21) and B17
-`ContentBlock::text` (by B29) are **intermediate**: their statements, their failure companions
-and the compositions that mention them are restated in
-`formal/proofs/Proofs/Internal/Model/Content.lean` (as the `task.rs` precedent,
-`Proofs/Internal/Model/Task.lean`). Every other target is **top-level**: its statements are
-restated here, as `Theorems.content.<Type>.<function>`.
-The three `IntoContents` impls (B28–B30) are restated under their full generated paths (lead
-decision): `Theorems.content.ContentBlock.Insts.RmcpModelContentIntoContents.into_contents`,
+Placement (lead decision, computed from the bodies in `Rmcp/Funs.lean`, namespace `model.content`):
+B01 `TextContent::new` (called by B17), B04 `ImageContent::new` (by B18), B07 `AudioContent::new`
+(by B19), B10 `EmbeddedResource::new` (by B20, B21) and B17 `ContentBlock::text` (by B29) are
+**intermediate**: their statements, their failure companions and the compositions that mention them
+are restated in `formal/proofs/Proofs/Internal/Model/Content.lean` (as the `task.rs` precedent,
+`Proofs/Internal/Model/Task.lean`). B14 `ToolUseContent::new` (called by O12
+`SamplingMessageContentBlock::tool_use` of `model.rs`) and B15 `ToolResultContent::new` (by O13
+`SamplingMessageContentBlock::tool_result`) became intermediate with the sampling API of `model.rs`
+(decision OD8, 2026-12-03); their five statements moved there unchanged. Every other target is
+**top-level**: its statements are restated here, as `Theorems.content.<Type>.<function>`. The three
+`IntoContents` impls (B28–B30) are restated under their full generated paths (lead decision):
+`Theorems.content.ContentBlock.Insts.RmcpModelContentIntoContents.into_contents`,
 `Theorems.content.alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents` and
 `Theorems.content.Tuple.Insts.RmcpModelContentIntoContents.into_contents`. Here
 `rmcp.alloc.string.String` and `rmcp.Tuple` are Aeneas's paths for impls on the foreign types
-`String` and `()`, so B30's parameter is `Unit`. Column "Place": `Internal` or `Specs`. One row
-per statement, or per group of failure companions; the theorem is `Theorems.content.<Statement>`
-without `_spec` (for B28–B30, the names given above).
+`String` and `()`, so B30's parameter is `Unit`. Column "Place": `Internal` or `Specs`. One row per
+statement, or per group of failure companions; the theorem is `Theorems.content.<Statement>` without
+`_spec` (for B28–B30, the names given above).
 
 | ID | Function | Statement | Guarantee | Premises | Place |
 |---|---|---|---|---|---|
@@ -62,10 +64,10 @@ without `_spec` (for B28–B30, the names given above).
 | B11 | `EmbeddedResource::get_text` | `EmbeddedResource.get_text_spec` | the text of a text resource, `""` for a blob (R1) | none | Specs |
 | B12 | `EmbeddedResource::with_meta` | `EmbeddedResource.with_meta_spec` | `meta := Some(m)`, others unchanged (R3) | none | Specs |
 | B13 | `EmbeddedResource::with_annotations` | `EmbeddedResource.with_annotations_spec` | `annotations := Some(a)`, others unchanged (R3) | none | Specs |
-| B14 | `ToolUseContent::new` | `ToolUseContent.new_spec` | exactly the struct: `id`, `name` the two `into` results, `input` unchanged, `meta` `None` (R5) | caller code | Specs |
-| B14 | `ToolUseContent::new` | `ToolUseContent.new_fail_id`, `ToolUseContent.new_fail_name` | as for B04 | caller code | Specs |
-| B15 | `ToolResultContent::new` | `ToolResultContent.new_spec` | exactly the struct: `tool_use_id` the `into` result, `content` unchanged, `meta`, `structured_content`, `is_error` `None` (R5) | caller code | Specs |
-| B15 | `ToolResultContent::new` | `ToolResultContent.new_fail` | a failing conversion is the outcome | caller code | Specs |
+| B14 | `ToolUseContent::new` | `ToolUseContent.new_spec` | exactly the struct: `id`, `name` the two `into` results, `input` unchanged, `meta` `None` (R5) | caller code | Internal |
+| B14 | `ToolUseContent::new` | `ToolUseContent.new_fail_id`, `ToolUseContent.new_fail_name` | as for B04 | caller code | Internal |
+| B15 | `ToolResultContent::new` | `ToolResultContent.new_spec` | exactly the struct: `tool_use_id` the `into` result, `content` unchanged, `meta`, `structured_content`, `is_error` `None` (R5) | caller code | Internal |
+| B15 | `ToolResultContent::new` | `ToolResultContent.new_fail` | a failing conversion is the outcome | caller code | Internal |
 | B16 | `ToolResultContent::error` | `ToolResultContent.error_spec` | as B15, but `is_error` `Some(true)` (R5) | caller code | Specs |
 | B16 | `ToolResultContent::error` | `ToolResultContent.error_fail` | a failing conversion is the outcome | caller code | Specs |
 | B17 | `ContentBlock::text` | `ContentBlock.text_spec` | `Text` of the B01 struct | caller code | Internal |
@@ -91,9 +93,10 @@ without `_spec` (for B28–B30, the names given above).
 | B21 = B20 ∘ U16 | `embedded_text(u, c)` vs `resource(ResourceContents::text(c, u))` | `ContentBlock.embedded_text_eq_resource_text` | the same `Result` for every instance and argument (R2) | none | Specs |
 
 So 30 targets, the 16 failure companions (B04, B07, B14, B18, B19, B21 two each; B01, B15, B16,
-B17 one each) and 3 compositions: 49 statements. Of these, 12 go to `Internal` (the 5 spec
-theorems of B01, B04, B07, B10, B17, their 6 failure companions and `as_text_text`) and 37 to
-`Specs` (this file).
+B17 one each) and 3 compositions: 49 statements. Of these, 17 go to `Internal` (the 7 spec
+theorems of B01, B04, B07, B10, B14, B15, B17, their 9 failure companions and `as_text_text`) and
+32 to `Specs` (this file); until decision OD8 (2026-12-03) B14 and B15 with their 3 companions were
+in `Specs` (12 and 37).
 
 ## What the statements promise
 
@@ -197,8 +200,9 @@ found").
   221); `ToolResultContent::new` leaves `is_error` `None` (line 233), not `Some(false)`; `error`
   sets `Some(true)` (line 243); neither sets `structured_content` or `_meta` (lines 229, 232, 239,
   242), and this file has no builder for them; `error` accepts an empty `content`.
-  `ToolUseContent.new_spec` (B14), `ToolResultContent.new_spec` (B15),
-  `ToolResultContent.error_spec` (B16).
+  `ToolUseContent.new_spec` (B14), `ToolResultContent.new_spec` (B15; both restated in
+  `formal/proofs/Proofs/Internal/Model/Content.lean`, decision OD8), `ToolResultContent.error_spec`
+  (B16).
 * **R6** (bug H37, low severity; `into_contents` of an empty string): the `String` impl always gives
   one `Text` block (line 371), also for `""` (one block with empty text), while `()` gives no block
   (line 377). `rmcp.alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents_spec`
@@ -261,7 +265,8 @@ checked by `#print axioms` under `#guard_msgs`. The restated text is that of the
 statements; the restatements stay in the namespace of the function (`theorem
 _root_.Theorems.…`), so that the statement text is unchanged.
 
-*Sign-off.* The 49 statements (37 here, 12 in `formal/proofs/Proofs/Internal/Model/Content.lean`):
+*Sign-off.* The 49 statements (32 here, 17 in `formal/proofs/Proofs/Internal/Model/Content.lean`;
+until decision OD8, 2026-12-03, 37 and 12):
 signed off by the spec owner (Hoang Le Truong) on 2026-11-30 (decision BS1) and proved; drafted
 by AI (Claude Code `mcp-spec`, `claude-opus-5-5`). R1–R6 are bugs H32–H37 (decision
 BS2).
@@ -473,117 +478,9 @@ info: 'Theorems.content.EmbeddedResource.with_annotations' depends on axioms: [p
 
 end rmcp.model.content.EmbeddedResource
 
-namespace rmcp.model.content.ToolUseContent
-
-/-! ## B14: `ToolUseContent` (upstream lines 215–224; deprecated, doc observation) -/
-
-/-- **Spec theorem for `rmcp::model::content::ToolUseContent::new`** (B14)
-
-Exactly the struct of lines 217–222: `id` and `name` are the results of the caller's two `into`
-conversions (evaluated in this order, lines 218, 219); `input` is the argument unchanged (line
-220); `meta` is `None` (line 221; R5, bug, decision BS2). The type is
-deprecated (lines 183–186; doc observation, not stated); neither string is checked (R4).
-Premise: caller code. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.content.ToolUseContent.new
-    {T0 T1 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
-    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (id : T0) («name» : T1)
-    (input : serde_json.map.Map String serde_json.value.Value) (id_string name_string : String)
-    (h_id_into : coreconvertIntoT0StringInst.into id = ok id_string)
-    (h_name_into : coreconvertIntoT1StringInst.into «name» = ok name_string) :
-    new coreconvertIntoT0StringInst coreconvertIntoT1StringInst id «name» input ⦃
-      (result : model.content.ToolUseContent) =>
-      result = { id := id_string, «name» := name_string, input, «meta» := none } ⦄ :=
-  rmcp.model.content.ToolUseContent.new_spec coreconvertIntoT0StringInst coreconvertIntoT1StringInst
-    id «name» input id_string name_string h_id_into h_name_into
-
-/--
-info: 'Theorems.content.ToolUseContent.new' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.content.ToolUseContent.new
-
-/-- **B14 failure companion (`id`)**: if the conversion of `id` fails, `new` fails with the same
-error (line 218 is evaluated first; `name` is not converted). Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.content.ToolUseContent.new_fail_id
-    {T0 T1 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
-    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (id : T0) («name» : T1)
-    (input : serde_json.map.Map String serde_json.value.Value) (e : Error)
-    (h_id_into : coreconvertIntoT0StringInst.into id = fail e) :
-    new coreconvertIntoT0StringInst coreconvertIntoT1StringInst id «name» input = fail e :=
-  rmcp.model.content.ToolUseContent.new_fail_id coreconvertIntoT0StringInst
-    coreconvertIntoT1StringInst id «name» input e h_id_into
-
-/--
-info: 'Theorems.content.ToolUseContent.new_fail_id' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.content.ToolUseContent.new_fail_id
-
-/-- **B14 failure companion (`name`)**: if `id` converts and the conversion of `name` fails,
-`new` fails with that error (line 219 after line 218). Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.content.ToolUseContent.new_fail_name
-    {T0 T1 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
-    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (id : T0) («name» : T1)
-    (input : serde_json.map.Map String serde_json.value.Value) (id_string : String) (e : Error)
-    (h_id_into : coreconvertIntoT0StringInst.into id = ok id_string)
-    (h_name_into : coreconvertIntoT1StringInst.into «name» = fail e) :
-    new coreconvertIntoT0StringInst coreconvertIntoT1StringInst id «name» input = fail e :=
-  rmcp.model.content.ToolUseContent.new_fail_name coreconvertIntoT0StringInst
-    coreconvertIntoT1StringInst id «name» input id_string e h_id_into h_name_into
-
-/--
-info: 'Theorems.content.ToolUseContent.new_fail_name' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.content.ToolUseContent.new_fail_name
-
-end rmcp.model.content.ToolUseContent
-
 namespace rmcp.model.content.ToolResultContent
 
-/-! ## B15–B16: `ToolResultContent` (upstream lines 226–246; deprecated, doc observation) -/
-
-/-- **Spec theorem for `rmcp::model::content::ToolResultContent::new`** (B15)
-
-Exactly the struct of lines 228–234: `tool_use_id` is the result of the caller's `into`
-conversion (line 230); `content` is the argument unchanged (line 231); `meta`,
-`structured_content` and `is_error` are `None` (lines 229, 232, 233; `is_error` is not
-`Some(false)`; R5, bug, decision BS2). The type is deprecated (lines 200–203;
-doc observation, not stated). Premise: caller code. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.content.ToolResultContent.new
-    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
-    (tool_use_id : T0) (content : alloc.vec.Vec model.content.ContentBlock)
-    (tool_use_id_string : String)
-    (h_tool_use_id_into : coreconvertIntoT0StringInst.into tool_use_id = ok tool_use_id_string) :
-    new coreconvertIntoT0StringInst tool_use_id content ⦃
-      (result : model.content.ToolResultContent) =>
-      result =
-        { «meta» := none, tool_use_id := tool_use_id_string, content,
-          structured_content := none, is_error := none } ⦄ :=
-  rmcp.model.content.ToolResultContent.new_spec coreconvertIntoT0StringInst tool_use_id content
-    tool_use_id_string h_tool_use_id_into
-
-/--
-info: 'Theorems.content.ToolResultContent.new' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.content.ToolResultContent.new
-
-/-- **B15 failure companion**: if the caller's conversion fails, `new` fails with the same error
-(line 230, the only fallible step). Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.content.ToolResultContent.new_fail
-    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
-    (tool_use_id : T0) (content : alloc.vec.Vec model.content.ContentBlock) (e : Error)
-    (h_tool_use_id_into : coreconvertIntoT0StringInst.into tool_use_id = fail e) :
-    new coreconvertIntoT0StringInst tool_use_id content = fail e :=
-  rmcp.model.content.ToolResultContent.new_fail coreconvertIntoT0StringInst tool_use_id content e
-    h_tool_use_id_into
-
-/--
-info: 'Theorems.content.ToolResultContent.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.content.ToolResultContent.new_fail
+/-! ## B16: `ToolResultContent::error` (in upstream lines 226–246; deprecated, doc observation) -/
 
 /-- **Spec theorem for `rmcp::model::content::ToolResultContent::error`** (B16)
 

@@ -594,6 +594,54 @@ TARGETS=(
   model.Implementation.with_description  # I33
   model.Implementation.with_icons  # I34
   model.Implementation.with_website_url  # I35
+  # model.rs sampling API (O01-O45 in Rust source order): O05, O34 (with its private helper) and
+  # O42-O45 need formal/trusted/patches/18-sampling.patch, the others are ORIGINAL
+  model.ToolChoice.auto  # O01
+  model.ToolChoice.required  # O02
+  model.ToolChoice.none  # O03
+  model.SamplingContent.Insts.CoreDefaultDefault.default  # O04
+  model.SamplingContent.iter  # O05 (patch 18)
+  model.SamplingMessageContentBlock.as_text  # O06
+  model.SamplingMessageContentBlock.as_tool_use  # O07
+  model.SamplingMessageContentBlock.as_tool_result  # O08
+  model.SamplingContent.Insts.CoreConvertFrom.from  # O09
+  model.SamplingContent.Insts.CoreConvertFromVec.from  # O10
+  model.SamplingMessageContentBlock.text  # O11
+  model.SamplingMessageContentBlock.tool_use  # O12
+  model.SamplingMessageContentBlock.tool_result  # O13
+  model.SamplingMessage.new  # O14
+  model.SamplingMessage.new_multiple  # O15
+  model.SamplingMessage.user_text  # O16
+  model.SamplingMessage.assistant_text  # O17
+  model.SamplingMessage.user_tool_result  # O18
+  model.SamplingMessage.assistant_tool_use  # O19
+  model.SamplingMessageContentBlock.Insts.CoreConvertFromTextContent.from  # O20
+  model.SamplingMessageContentBlock.Insts.CoreConvertFromString.from  # O21
+  model.SamplingMessageContentBlock.Insts.CoreConvertFromShared0Str.from  # O22
+  model.SamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from  # O23
+  model.SamplingContentSamplingMessageContentBlock.Insts.CoreConvertTryFromContentBlockSharedStaticStr.try_from  # O24
+  model.CreateMessageRequestParams.new  # O25
+  model.CreateMessageRequestParams.with_model_preferences  # O26
+  model.CreateMessageRequestParams.with_system_prompt  # O27
+  model.CreateMessageRequestParams.with_include_context  # O28
+  model.CreateMessageRequestParams.with_temperature  # O29
+  model.CreateMessageRequestParams.with_stop_sequences  # O30
+  model.CreateMessageRequestParams.with_metadata  # O31
+  model.CreateMessageRequestParams.with_tools  # O32
+  model.CreateMessageRequestParams.with_tool_choice  # O33
+  model.CreateMessageRequestParams.validate  # O34 (patch 18)
+  model.CreateMessageRequestParams.validate_tool_use_result_balance  # O34 private helper (patch 18)
+  model.ModelPreferences.new  # O35
+  model.ModelPreferences.with_hints  # O36
+  model.ModelPreferences.with_cost_priority  # O37
+  model.ModelPreferences.with_speed_priority  # O38
+  model.ModelPreferences.with_intelligence_priority  # O39
+  model.ModelPreferences.Insts.CoreDefaultDefault.default  # O40
+  model.ModelHint.new  # O41
+  model.CreateMessageResult.new  # O42 (patch 18)
+  model.CreateMessageResult.with_stop_reason  # O43 (patch 18)
+  model.CreateMessageResult.with_model  # O44 (patch 18)
+  model.CreateMessageResult.validate  # O45 (patch 18)
 )
 
 
@@ -687,12 +735,18 @@ PATCH16_TARGETS=" model.SubscriptionFilter.intersection model.SubscriptionFilter
 PATCH17_TARGETS=" model.ProtocolVersion.known_up_to model.DiscoverResult.server_info
   model.DiscoverResult.set_server_info model.DiscoverResult.with_server_info
   model.DiscoverResult.from_server_info model.ServerPeerInfo.from_discover_result "
+# Likewise the model.rs sampling targets of translation patch 18 (O05, O34 with its private helper,
+# O42-O45; the other O targets are ORIGINAL).
+PATCH18_TARGETS=" model.SamplingContent.iter model.CreateMessageRequestParams.validate
+  model.CreateMessageRequestParams.validate_tool_use_result_balance model.CreateMessageResult.new
+  model.CreateMessageResult.with_stop_reason model.CreateMessageResult.with_model
+  model.CreateMessageResult.validate "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -724,9 +778,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -1317,6 +1371,15 @@ IMPL_MULTI = {
             "rmcp::model::task::GetTaskResult", "rmcp::model::CallToolResult",
             _m + "InputRequiredResult", "rmcp::model::task::TaskAckResult",
             "rmcp::model::EmptyObject", "rmcp::model::CustomResult")],
+    # The two `From` impls of SamplingContent<T> (O09 From<T>, O10 From<Vec<T>>) and the three of
+    # SamplingMessageContentBlock (O20 From<TextContent>, O21 From<String>, O22 From<&str>).
+    "{impl core::convert::From for rmcp::model::SamplingContent<T>}::from": [
+        "rmcp::model::{impl core::convert::From<T> for rmcp::model::SamplingContent<T>}::from",  # O09
+        "rmcp::model::{impl core::convert::From<alloc::vec::Vec<T>> for rmcp::model::SamplingContent<T>}::from"],  # O10
+    "{impl core::convert::From for rmcp::model::SamplingMessageContentBlock}::from": [
+        _from("rmcp::model::content::TextContent", "rmcp::model::SamplingMessageContentBlock", "rmcp::model"),  # O20
+        _from("alloc::string::String", "rmcp::model::SamplingMessageContentBlock", "rmcp::model"),  # O21
+        _from("&'_0 str", "rmcp::model::SamplingMessageContentBlock", "rmcp::model")],  # O22
 }
 def is_impl_glob(pat):
     return elems(pat)[0].endswith(" for _}")

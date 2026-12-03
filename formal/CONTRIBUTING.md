@@ -657,6 +657,7 @@ For Rust-side changes:
 
 ```bash
 cargo test -p rmcp --no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib   # macros: upstream tests need it
+(cd .llbc/work/crates/rmcp && RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo test --locked --no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib)   # the patched copy: patch 18 (hunk R1, human decision OD1) needs #![feature(register_tool)], so the work copy's rust-toolchain.toml (1.96) fails with E0554; CI sets the same RUSTUP_TOOLCHAIN
 cargo +nightly-2026-11-25 clippy -p rmcp --no-default-features --features request-state --lib -- -D warnings   # the pinned nightly of the translation (rust-toolchain.toml, also in the work copy, selects 1.96, whose clippy reports nonminimal_bool in the z16 tests with --tests); clippy stays on request-state: with the widened features, upstream helpers are unused (dead_code)
 cargo +nightly fmt --check
 just fix                   # fmt and clippy fixes, see CONTRIBUTE.MD

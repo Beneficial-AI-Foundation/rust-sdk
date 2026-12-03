@@ -39,6 +39,7 @@ public import Proofs.External.WP
 public import Proofs.External.Meta
 public import Proofs.External.Task
 public import Proofs.External.Resource
+public import Proofs.External.Vec
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength
@@ -88,6 +89,7 @@ public import Proofs.Model.Capabilities
 public import Proofs.Model.Completion
 public import Proofs.Model.Subscriptions
 public import Proofs.Model.Initialization
+public import Proofs.Model.Sampling
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -212,9 +214,10 @@ Content model (2026-11-30): `Proofs.Model.Content` proves B01–B30 of `model/co
 through patch 12, the others `ORIGINAL`), the failure companions of B01, B04, B07, B14–B19, B21
 and the compositions `as_text_text`, `as_text_image` and `embedded_text_eq_resource_text`
 (statements signed off 2026-11-30, decision BS1), with the laws `to_owned_toStr` (in
-`Proofs.External.ElicitationSchema`) and `into_toStr` (in `Proofs.External.Resource`). The 37
-top-level statements are restated in `Specs.Model.Content`, the 12 about the intermediate
-functions B01, B04, B07, B10, B17 in `Proofs.Internal.Model.Content`.
+`Proofs.External.ElicitationSchema`) and `into_toStr` (in `Proofs.External.Resource`). The 32
+top-level statements are restated in `Specs.Model.Content`, the 17 about the intermediate
+functions B01, B04, B07, B10, B14, B15, B17 in `Proofs.Internal.Model.Content` (B14 and B15 since
+2026-12-03, decision OD8: the sampling API of `model.rs` calls them).
 
 Prompt model (2026-11-30): `Proofs.Model.Prompt` proves P01–P14 of `model/prompt.rs` (P01, P02
 through patch 13, the others `ORIGINAL`), the failure companions of P01–P03, P06–P08, P11, P13

@@ -1606,8 +1606,11 @@ def core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any {T : T
 library, which is `div` if this never happens. The Rust default method is
 `self.try_fold((), check(f)) == ControlFlow::Break(())` (lines 2906–2919), and the default
 `try_fold` is that `next` loop. Stated exception: an iterator that overrides `try_fold` is
-modelled by the loop. Declared by the Aeneas template; no generated definition calls it (the
-translated code calls the slice override above). -/
+modelled by the loop. Declared by the Aeneas template. Since translation patch 18 (hunk V1, human decision OD1)
+the private `CreateMessageRequestParams::validate_message` (reached by O34) calls it on
+`vec::IntoIter<&SamplingMessageContentBlock>`, whose `try_fold` override
+(`alloc/src/vec/into_iter.rs` lines 401–425) reads the elements in order, advancing past each
+before calling the closure, as the `next` loop does (`next`, lines 269–289): exact there. -/
 @[rust_fun "core::iter::traits::iterator::Iterator::any"]
 def core.iter.traits.iterator.Iterator.any.default {Self : Type} {F : Type} {Clause0_Item : Type}
     (IteratorInst : core.iter.traits.iterator.Iterator Self Clause0_Item)
@@ -4752,3 +4755,166 @@ I18 and I19).
 def model.prim.implementation_to_value (server_info : model.Implementation) :
     Result serde_json.value.Value :=
   ok (ExtModel.encodeImplementation server_info)
+
+/-! ## `model.rs` sampling API (O01–O45, translation patch 18)
+
+External functions reached by the targets O01–O45 of the section "SAMPLING (LLM INTERACTION)" of
+`crates/rmcp/src/model.rs` and of `CreateMessageResult` (O05 `SamplingContent::iter` through hunk
+E1, O34 `CreateMessageRequestParams::validate` through hunks V1 and V2, O42–O45
+`CreateMessageResult::{new, with_stop_reason, with_model, validate}` through hunks R1–R3 of
+translation patch 18, human decision OD1, 2026-12-03; every other target `ORIGINAL`): `Vec::retain` (reached by the private
+helper `take_tool_result_ids` of V2) and the two `model::prim` wrappers that patch 18 adds, opaque
+in the translation because the Aeneas library models `core::fmt::Arguments` as `Unit`, so the text
+of a `format!` has no exact model. The other functions the targets reach have models already or
+come from the Aeneas library: `Vec::new`, `Vec::push`, `Vec::is_empty`, `Vec`'s `IntoIterator`
+and `vec::IntoIter::next` (O05, and the loops of V1, V2 over `SamplingContent::iter`; library),
+`slice::iter` and `Iterator::collect` into a `Vec` (O05, the `Multiple` branch; library), the
+`IntoIterator` of `&[T]` and `slice::Iter::next` (the loops over the messages; library),
+`Iterator::any` (the reviewed default-method model `core.iter.traits.iterator.Iterator.any.default`,
+here on `vec::IntoIter`; its docstring records why it is exact there),
+`slice::contains` with the `PartialEq` of `String` (V2; library over the reviewed `String`
+equality), `String`'s `Clone` (V2), `Into<String>` of `&str` (the error literals),
+`Result`'s `Try::branch` and `FromResidual::from_residual` with `core.convert.FromSame` (the `?`;
+library), the translated derived `PartialEq` of `Role`, and the caller's `Into<String>` and
+`Into<SamplingMessageContentBlock>` instances. Two exact models and one model over an `opaque`
+predicate (`ExtModel.nonAsciiDebugEscaped`: the Unicode classes of `char::escape_debug_ext`, whose
+tables are not transcribed); no axiom. -/
+
+namespace ExtModel
+
+/-- The decisions of the closure of `Vec::retain` on `l`, in order: the closure is called once
+on each element, from the first to the last, through its `FnMut` instance (whose failures
+propagate), its state threaded from one call to the next. -/
+def retainDecisions {T F : Type} (inst : core.ops.function.FnMut F T Bool) :
+    List T → F → Result (List Bool)
+  | [], _ => ok []
+  | x :: rest, f => do
+    let (keep, f) ← inst.call_mut f x
+    let keeps ← ExtModel.retainDecisions inst rest f
+    ok (keep :: keeps)
+
+/-- The elements of `l` whose decision in `keeps` is `true`, in order. -/
+def keptElements {T : Type} (l : List T) (keeps : List Bool) : List T :=
+  ((l.zip keeps).filter (·.2)).map (·.1)
+
+theorem keptElements_length_le {T : Type} (l : List T) (keeps : List Bool) :
+    (keptElements l keeps).length ≤ l.length := by
+  unfold keptElements
+  rw [List.length_map]
+  exact le_trans (List.length_filter_le _ _)
+    (by rw [List.length_zip]; exact Nat.min_le_left _ _)
+
+/-- **Non-ASCII characters that `<str as Debug>::fmt` writes as a `\u{…}` escape** (opaque):
+whether `char::escape_debug_ext` escapes a character above `U+007F`. In the pinned
+`nightly-2026-11-25` (`core/src/char/methods.rs` lines 479–509) it escapes a character outside
+`'\x20'..='\x7E'`, `U+FF9E` and `U+FF9F` that is a control, private-use, white-space, grapheme
+extender, default-ignorable or format-control character, or unassigned (lines 494–505), by the
+Unicode 18.0.0 tables of `core::unicode`; Rust 1.96, which upstream `7caec76` pins
+(`rust-toolchain.toml`), decides with other tables and escapes `U+FF9E` and `U+FF9F`. This
+constant stands for that test on every code point above `U+007F`, `U+FF9E` and `U+FF9F` included
+(human decision OD2a, 2026-12-03, spec review finding R1a-1); every ASCII character is decided
+exactly by `ExtModel.strDebugChar`, identically on both toolchains. Opaque: the tables are not
+transcribed. -/
+opaque nonAsciiDebugEscaped : Char → Bool
+
+/-- The text `<str as Debug>::fmt` writes for the character `c` of a string
+(`core/src/fmt/mod.rs` lines 2917–2962: runs of characters that need no escape verbatim, every
+other character through `c.escape_debug_ext` with `escape_single_quote: false` and
+`escape_double_quote: true`, written verbatim when the escape has length 1): `\"`, `\\`, `\n`,
+`\t`, `\r`, `\0` for the special characters (`char/methods.rs` lines 482–488; `'` is not
+escaped), the character itself for `'\x20'..='\x7E'` (line 494), `\u{h}` with
+`h` the lower-case hexadecimal digits of the code point without leading zeros
+(`EscapeDebug::unicode`, `core/src/char/mod.rs` line 324, which is `EscapeIterInner::unicode`,
+`core/src/escape.rs` line 224, over `escape_unicode`, `escape.rs` lines 137–159, `HEX_DIGITS`
+line 9) for the other
+ASCII characters (all controls) and for a non-ASCII character with `nonAsciiDebugEscaped`, and
+the character itself otherwise. Every code point above `U+007F` is decided by
+`nonAsciiDebugEscaped` (human decision OD2a, 2026-12-03): the special case of `U+FF9E` and `U+FF9F`
+at line 494 of the pinned nightly is not in Rust 1.96, which upstream pins, so it is not modelled;
+the ASCII cases are the same on both toolchains. -/
+def strDebugChar (c : Char) : String :=
+  if c = '"' then "\\\""
+  else if c = '\\' then "\\\\"
+  else if c = '\n' then "\\n"
+  else if c = '\t' then "\\t"
+  else if c = '\r' then "\\r"
+  else if c.val = 0 then "\\0"
+  else if 0x20 ≤ c.val ∧ c.val ≤ 0x7E then c.toString
+  else if c.val < 0x80 ∨ nonAsciiDebugEscaped c then
+    "\\u{" ++ String.ofList (Nat.toDigits 16 c.toNat) ++ "}"
+  else c.toString
+
+/-- `<str as Debug>::fmt` of `s`: `"`, the text of each character (`strDebugChar`), `"`
+(`core/src/fmt/mod.rs` lines 2919 and 2960). `<String as Debug>` is the same
+(`alloc/src/string.rs` lines 2841–2846). -/
+def strDebug (s : String) : String :=
+  "\"" ++ String.join (s.toList.map strDebugChar) ++ "\""
+
+/-- `<Vec<String> as Debug>::fmt` with `{:?}` (no `#`): `[`, the entries separated by `, `, `]`
+(`Vec`'s `Debug` is the slice's, `alloc/src/vec/mod.rs` lines 4622–4626; `[T]`'s is
+`f.debug_list().entries(self.iter()).finish()`, `core/src/fmt/mod.rs` lines 3127–3131;
+`debug_list_new` writes `[`, `DebugInner::entry` writes `, ` before every entry but the first in
+the non-alternate form and `finish` writes `]`, `core/src/fmt/builders.rs` lines 530–550,
+808–811 and 985). -/
+def stringsDebug (l : List String) : String :=
+  "[" ++ ", ".intercalate (l.map strDebug) ++ "]"
+
+end ExtModel
+
+/-- [alloc::vec::{alloc::vec::Vec<T>}::retain]:
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 2411:4-2413:29
+    Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::retain]
+    Visibility: public
+
+**Model:** calls the closure once on each element, in order (`ExtModel.retainDecisions`, failures
+propagate), and keeps, in order, the elements on which it returned `true`
+(`ExtModel.keptElements`). The Rust function is `self.retain_mut(|elem| f(elem))` (lines
+2411–2416); `retain_mut` (lines 2437 ff.) visits the elements from the first to the last in two
+loops, calls the predicate once on each and moves the kept ones down in order: the first loop
+(lines 2500–2512) runs while every element is kept, the second (lines 2520–2538) moves each later
+kept element down to the write index, and the length is set (line 2543) before the guard is
+forgotten (line 2544); the SVE path
+(lines 2448–2462) is compiled only for `aarch64` with `sve` and only for elements of 1, 2, 4 or 8
+bytes, neither of which holds for the translated target `x86_64-unknown-linux-gnu` and `String`.
+No allocation; the final closure state is dropped. Stated exception: the drop of a removed element
+is not modelled (as every drop in the translation). -/
+@[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::retain"]
+def alloc.vec.Vec.retain {T : Type} (_A : Type) {F : Type}
+    (coreopsfunctionFnMutFTupleShared0TBoolInst : core.ops.function.FnMut F T Bool)
+    (self : alloc.vec.Vec T) (f : F) : Result (alloc.vec.Vec T) := do
+  let keeps ← ExtModel.retainDecisions coreopsfunctionFnMutFTupleShared0TBoolInst self.val f
+  ok (alloc.vec.Vec.from (ExtModel.keptElements self.val keeps)
+    (le_trans (ExtModel.keptElements_length_le _ _) (alloc.vec.Vec.property self)))
+
+/-- [rmcp::model::prim::unmatched_tool_result_message] (patch 18, hunk V2: the original
+`format!("ToolResult with toolUseId '{}' has no matching ToolUse", tr.tool_use_id)` of
+`validate_tool_use_result_balance`, reached by `CreateMessageRequestParams::validate` (O34)
+through the private helper `take_tool_result_ids`; the argument is the `&str` of the same
+`String`, and `Display for String` is `Display for str`, `alloc/src/string.rs`).
+
+**Model:** the literal text with the bytes of `tool_use_id` inserted verbatim (`Display for
+str` is `f.pad(self)`, `core/src/fmt/mod.rs` lines 2965–2969, and `Formatter::pad` writes the
+string itself when the placeholder `{}` gives no width or precision, its fast path at lines
+1977–1981; `Display for String` is `Display for str`, `alloc/src/string.rs` lines 2833–2838);
+`fail undef` if the bytes are not UTF-8 (the `Str`
+convention); `ExtModel.growString` for the capacity-overflow panic of a result longer than
+`isize::MAX` bytes (size convention). -/
+def model.prim.unmatched_tool_result_message (tool_use_id : Str) : Result String :=
+  match ExtModel.strOfBytes? tool_use_id.val with
+  | some id =>
+    ExtModel.growString ("ToolResult with toolUseId '" ++ id ++ "' has no matching ToolUse")
+  | none => fail undef
+
+/-- [rmcp::model::prim::unbalanced_tool_use_message] (patch 18, hunk V2: the original
+`format!("ToolUse with id(s) {:?} not balanced with ToolResult", pending_tool_use_ids)` of
+`validate_tool_use_result_balance`, reached by `CreateMessageRequestParams::validate` (O34); the
+vector is moved into the wrapper, which is called only on the returning path).
+
+**Model:** the literal text with `ExtModel.stringsDebug` of the ids (the `Debug` of
+`Vec<String>`: brackets, `, `, each id quoted and escaped as `<str as Debug>` does, exact for ASCII
+and over the opaque `ExtModel.nonAsciiDebugEscaped` for other characters);
+`ExtModel.growString` for the capacity-overflow panic (size convention). -/
+def model.prim.unbalanced_tool_use_message (pending_tool_use_ids : alloc.vec.Vec String) :
+    Result String :=
+  ExtModel.growString ("ToolUse with id(s) " ++ ExtModel.stringsDebug pending_tool_use_ids.val ++
+    " not balanced with ToolResult")
