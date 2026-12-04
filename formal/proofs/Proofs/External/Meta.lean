@@ -36,7 +36,10 @@ Section "Laws" proves facts of the exact models only (none about the `opaque` co
 `prim::extend_map` keeps the entries of a `serde_json::Map` sorted by key
 (`sortedByKey_extend_map`), the invariant under which the model of `Map::get` (a linear lookup)
 agrees with the `BTreeMap` search; and the lookup `Map::get` at the instances of the translation
-(`K = String`, `Q = str`) is `List.find?` on the UTF-8 bytes (`get_str_spec`).
+(`K = String`, `Q = str`) is `List.find?` on the UTF-8 bytes (`get_str_spec`). Added with the
+request/notification parameter builders of `model.rs` (RP23, RP25, RP29, 2026-12-04): the
+`str::to_owned` model and the encoding of a string `NumberOrString` fail with `undef` on bytes
+that are not UTF-8 (`to_owned_eq_fail`, `encodeNumberOrString_string_eq_fail`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -305,6 +308,20 @@ theorem decodeNumberOrString_encodeNumberOrString_string (s : alloc.rcs.arc.Arc 
   have hus : u = s.data := Slice.ext _ _ (huv.trans ht.symm)
   simp only [encodeNumberOrString, Str.Insts.AllocBorrowToOwnedString.to_owned, ht,
     strOfBytes?_utf8, bind_ok, decodeNumberOrString, hu, hus]
+
+/-- `str::to_owned` of bytes that are not UTF-8 fails with `undef` (no Rust `&str` has such
+bytes). -/
+theorem to_owned_eq_fail (s : Str) (h : ¬ IsUtf8 s.val) :
+    Str.Insts.AllocBorrowToOwnedString.to_owned s = fail .undef := by
+  have hn : strOfBytes? s.val = none :=
+    (Proofs.External.Utf8.strOfBytes?_eq_none_iff _).2 fun t ht => h ⟨t, ht⟩
+  simp only [Str.Insts.AllocBorrowToOwnedString.to_owned, hn]
+
+/-- The encoding of a string `NumberOrString` whose bytes are not UTF-8 fails with `undef` (the
+`str::to_owned` model; no Rust `Arc<str>` has such bytes). -/
+theorem encodeNumberOrString_string_eq_fail (s : alloc.rcs.arc.Arc Str)
+    (h : ¬ IsUtf8 s.data.val) : encodeNumberOrString (.String s) = fail .undef := by
+  simp only [encodeNumberOrString, to_owned_eq_fail _ h, bind_fail]
 
 /-- `prim::extend_map` keeps the entries sorted by key (every map the helpers build from the
 empty map, with `insert` and `extend`, is sorted, the invariant of the `Map::get` model). -/

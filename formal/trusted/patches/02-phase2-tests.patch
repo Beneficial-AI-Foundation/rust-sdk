@@ -28,7 +28,10 @@ external models (human decision ID1, 2026-12-02), and boundary cases of the mode
 targets O01-O45 and of the paths that 18-sampling.patch rewrites, with the Rust evidence of their
 external models (human decisions OD1, OD2, 2026-12-03), and boundary cases of the model.rs
 tool-call targets D01-D11 and of the paths that 19-toolcall.patch rewrites, with the Rust evidence
-of their external models (human decisions DD1, DD2, DD2a, 2026-12-04)
+of their external models (human decisions DD1, DD2, DD2a, 2026-12-04), and boundary cases of the
+model.rs request/notification parameter builders RP01-RP43 and of the paths that
+20-reqparams.patch rewrites, with the Rust evidence of their external models (human decisions
+RPD1-RPD3, 2026-12-04)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -96,6 +99,10 @@ copy) lie before it too, and d40c1ed after patch 18, whose hunks (lines 3004-458
 patch-01..17 copy) lie before it too, so all four apply at their recorded lines with or without
 this patch's four new modules. (Until the sampling tests were added: b15e6e0, 56a381a, 10646a4
 and dca556f; the `index` lines of patches 15-17 are not regenerated, as `patch` ignores them.)
+With the RP tests, model.rs is blob 21c70f2 after this patch (patches 01-02), 2c654b3 after
+patches 01-19 and 19d0ef1 after 20-reqparams.patch, whose hunks (lines 2523-2547, 3748-3754 and
+3783-3788 of the patch-01..19 copy) lie before this hunk, so it applies at its recorded lines with
+or without the new module.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -929,6 +936,73 @@ responses, Default with is_error Some(false), with_meta ignoring None, and (tool
 review R1a-1, 2026-12-04) into_typed decoding `text.text.trim()`, killed by d19_into_typed
 ("\u{a0}5" is an error upstream and 5 after trim).
 
+RP tests (13, human decisions RPD1-RPD3, 2026-12-04; model.rs, in the new mod reqparams_boundary_tests at the end of the
+file, after mod toolcall_boundary_tests, gated by #[allow(deprecated)] for the logging types of
+SEP-2577, with the helpers rp20_str_id, rp20_id_vectors (ten request ids with the JSON value of
+into_json_value: 0, 1, -1, i64::MAX, i64::MIN, "", "abc", "42", " a\t" (kept untrimmed), and a string with é, 日, U+10FFFF,
+`"`, `\`, a newline and NUL), rp20_request_meta, rp20_notification_meta, rp20_input_responses and
+rp20_meta_with): named rp20_<subject>; they back 20-reqparams.patch (hunks S1, S2) and the targets
+RP01-RP43 (RP23-RP25 and RP29 through patch 20, RP26 and RP27 through patch 17, the others
+ORIGINAL), and the two models of patch 20. They use only the upstream API (no prim function), so
+they compile and run with and without patch 20. Their expected values are computed from the
+upstream source at 7caec76 (model.rs NumberOrString, integral_f64_to_i64 and the builders of lines
+1769-2830) and serde_json 1.0.154 (number.rs, value/de.rs), not from the Lean models.
+- rp20_paginated_request_params (RP01: with_cursor replaces the cursor only, None clears it).
+- rp20_progress_notification_param (RP02-RP04: new sets the token and progress only; the f64 values
+  moved with their bit patterns, -0.0, NaN, infinity and f64::MAX included; with_total and
+  with_message replace their field only).
+- rp20_paginated_results (RP05-RP12, RP32-RP35, the three paginated_result! expansions: Default is
+  with_all_items(vec![]); with_all_items sets the items and result type complete only; with_ttl_ms
+  (0, u64::MAX) and with_cache_scope replace their field only, keeping a set next_cursor).
+- rp20_read_resource (RP13-RP19: new and the three setters of ReadResourceRequestParams, a later
+  call replacing an earlier value; ReadResourceResult::new and its two setters).
+- rp20_subscribe_unsubscribe_updated (RP20-RP22: new sets the URI only).
+- rp20_subscriptions_listen_result_meta (RP23-RP25, hunks S1, S2: new stores exactly the
+  subscription key with the id's JSON value; subscription_id decodes it back; set_subscription_id
+  replaces that entry only, keeping other keys; subscription_id is None for an absent key, a
+  PosInt above i64::MAX, u64::MAX, 1.5, 2^53 and -2^53 as floats, -1e300, true, null, an array,
+  an object, and Some for 1.0, -2e2, 2^53-1 and -(2^53-1) as floats, -0.0 (the number 0), the
+  string "7" and the untrimmed string " a\t"; request-params translation review R1a-1: the bound
+  is on the magnitude, -0.0 is integral, no trim, upstream model.rs lines 394-397, 385 and 317).
+- rp20_external_models_request_id (the models of the two prim functions: into_json_value equals
+  serde_json::to_value (ExtModel.encodeNumberOrString), with as_i64/as_u64 of -5 and 5 (under the
+  dev-dependency serde_json/arbitrary_precision a Number is a decimal string, so this test cannot
+  see the PosInt/NegInt representation; that is checked in the translated configuration by
+  formal/trusted/evidence/meta-probe, test subscriptions_listen_result_meta_patch20; review
+  request-params translation review R1b-2); RequestId::deserialize on the &Value decodes every vector back
+  (ExtModel.decodeNumberOrString)).
+- rp20_server_info (RP26, RP27: set_server_info stores the serde_json::to_value of the
+  Implementation under the server-info key and keeps the subscription id; server_info decodes it,
+  None before any set and for "x" and {}; a later set replaces it).
+- rp20_subscriptions_listen_result (RP28, RP29: new keeps the meta with result type complete;
+  complete(id) equals new(SubscriptionsListenResultMeta::new(id)) for the ten ids).
+- rp20_acknowledged (RP30, RP31: new sets the filter only; with_meta replaces the meta).
+- rp20_get_prompt (RP36-RP40: new sets the name only; the derived Default equals new(""); each
+  setter replaces its own field only, a later call replacing an earlier value).
+- rp20_setters_on_full_values (every setter of GetPromptRequestParams, ReadResourceRequestParams,
+  ReadResourceResult, ListPromptsResult, ProgressNotificationParam, LoggingMessageNotificationParam
+  and SubscriptionsAcknowledgedNotificationParams applied to a value with every field set equals the
+  input with that one field replaced).
+- rp20_logging (RP41-RP43: SetLevelRequestParams::new and LoggingMessageNotificationParam::new for
+  the eight levels set their fields only, the data kept; with_logger replaces the logger).
+They pass on the copy with patches 01-19 (upstream code) and with patches 01-20; recorded run
+(2026-12-04, scout measurement), the cargo test command of the GD3 paragraph with
+RUSTUP_TOOLCHAIN=nightly-2026-11-25: 971 passed, 0 failed on both copies (958 before plus the
+thirteen RP tests). Mutation check (2026-12-04, scratch copy with patches 01-20, the same command filtered to
+model::reqparams_boundary_tests; each mutant alone, non-test code only): 8 mutants, all killed by
+an RP test: subscription_id ignoring the stored value, set_subscription_id writing under the
+server-info key, with_total storing the progress, with_all_items setting a cache scope,
+GetPromptRequestParams::with_meta clearing the request state (it survived the first draft;
+rp20_setters_on_full_values was added for it), ReadResourceResult::with_ttl_ms clearing the cache
+scope, request_id_to_value dropping the sign of a number, and with_logger setting the meta.
+Review round 1 (2026-12-04, R1a-1): 12 more mutants of the two prim functions (A-L: decoding
+through as_i64 only, accepting a u64 above i64::MAX, parsing numeric strings, a float bound <=
+2^53, the bound without abs (E), trimming decoded strings (F), dropping ids below i32::MIN,
+rejecting -0.0 (K); encoding with a trim (G), as a float, numeric strings as numbers, "" as null);
+four (E, F, G, K) survived, and the vectors -2^53, -(2^53-1), -1e300 and -0.0 as floats and the
+untrimmed string " a\t" (in rp20_id_vectors and the decoding cases) were added: all 20 mutants
+killed, the tests passing with patches 01-20 and 01-19 (971 passed each).
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -1012,6 +1086,11 @@ with `Value::Null` built in prim (T1); the DD tests pin the exact text of struct
 the decoding order of into_typed beyond the upstream integration tests of
 tests/test_structured_output.rs (not run by the --lib command), the field selection of every
 tool-call target, and back the models of patch 19.
+Patch 20 moves the `subscription_id.into_json_value()` of SubscriptionsListenResultMeta::{new,
+set_subscription_id} (S1) and the `RequestId::deserialize(value).ok()` of
+SubscriptionsListenResultMeta::subscription_id (S2) into the opaque prim module; the RP tests pin
+the stored value and the decoding of every vector, the field selection of every RP target, which no
+upstream library test checks, and back the two models of patch 20.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -1083,15 +1162,19 @@ The DD tests are a new module at the end of model.rs, after sampling_boundary_te
 of them the check was run on 2026-12-04 (scripts/aeneas-translate.sh on a scratch clone with
 patches 01-19, exit 0, against the same run without the module): Funs.lean, Types.lean, the two
 External templates and translation.json are byte-identical.
+The RP tests are a new module at the end of model.rs, after toolcall_boundary_tests; with all
+thirteen of them the check was run on 2026-12-04 (scripts/aeneas-translate.sh on a scratch clone
+with patches 01-20, exit 0, against the same run without the module): Funs.lean, Types.lean, the
+two External templates and translation.json are byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..344b68d 100644
+index 315f83c..21c70f2 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,2114 @@ mod tests {
+@@ -6284,4 +6284,2732 @@ mod tests {
              result
          );
      }
@@ -3204,6 +3287,624 @@ index 315f83c..344b68d 100644
 +                ..p2
 +            }
 +        );
++    }
++}
++
++#[cfg(test)]
++#[allow(deprecated)] // SetLevelRequestParams, LoggingMessageNotificationParam, LoggingLevel (SEP-2577)
++mod reqparams_boundary_tests {
++    // ---- Patch 02 (RP tests): boundary cases of the model.rs request/notification parameter
++    // builders RP01-RP43 (first half, upstream lines 1769-2830) and of the paths that
++    // 20-reqparams.patch rewrites (hunk S1: `subscription_id.into_json_value()` of
++    // SubscriptionsListenResultMeta::{new, set_subscription_id}, moved unchanged into the opaque
++    // module prim; hunk S2: `RequestId::deserialize(value).ok()` of
++    // SubscriptionsListenResultMeta::subscription_id, likewise). Upstream API only (no prim
++    // function), so they compile and run with and without patch 20. Expected values from the
++    // upstream source at 7caec76 (model.rs NumberOrString, the builders) and serde_json 1.0.154
++    // (number.rs, value/de.rs), not from the Lean models. ----
++    use std::{collections::BTreeMap, sync::Arc};
++
++    use serde_json::json;
++
++    use super::*;
++
++    const SUBSCRIPTION_KEY: &str = "io.modelcontextprotocol/subscriptionId";
++    const SERVER_INFO_KEY: &str = "io.modelcontextprotocol/serverInfo";
++
++    fn rp20_str_id(s: &str) -> RequestId {
++        NumberOrString::String(Arc::from(s))
++    }
++
++    // (request id, the JSON value `into_json_value` gives for it).
++    fn rp20_id_vectors() -> Vec<(RequestId, Value)> {
++        vec![
++            (NumberOrString::Number(0), json!(0)),
++            (NumberOrString::Number(1), json!(1)),
++            (NumberOrString::Number(-1), json!(-1)),
++            (NumberOrString::Number(i64::MAX), json!(i64::MAX)),
++            (NumberOrString::Number(i64::MIN), json!(i64::MIN)),
++            (rp20_str_id(""), json!("")),
++            (rp20_str_id("abc"), json!("abc")),
++            (rp20_str_id("42"), json!("42")),
++            // Whitespace is kept (model.rs line 317 at 7caec76: `s.to_string()`, no trim).
++            (rp20_str_id(" a\t"), json!(" a\t")),
++            (
++                rp20_str_id("é日\u{10FFFF}\"\\\n\u{0}"),
++                json!("é日\u{10FFFF}\"\\\n\u{0}"),
++            ),
++        ]
++    }
++
++    fn rp20_request_meta() -> RequestMetaObject {
++        let mut meta = RequestMetaObject::new();
++        meta.insert("k".to_owned(), json!("v"));
++        meta
++    }
++
++    fn rp20_notification_meta() -> NotificationMetaObject {
++        let mut meta = NotificationMetaObject::new();
++        meta.insert("n".to_owned(), json!(1));
++        meta
++    }
++
++    fn rp20_input_responses() -> InputResponses {
++        let mut responses = BTreeMap::new();
++        responses.insert("q".to_owned(), json!({"answer": 1}));
++        responses
++    }
++
++    fn rp20_meta_with(key: &str, value: Value) -> SubscriptionsListenResultMeta {
++        let mut meta = SubscriptionsListenResultMeta::new(NumberOrString::Number(0));
++        meta.insert(key.to_owned(), value);
++        meta
++    }
++
++    #[test]
++    fn rp20_paginated_request_params() {
++        // RP01: with_cursor replaces the cursor only (None clears it), the meta is kept.
++        let base = PaginatedRequestParams {
++            meta: Some(rp20_request_meta()),
++            cursor: Some("old".to_owned()),
++        };
++        let set = base.clone().with_cursor(Some("é".to_owned()));
++        assert_eq!(set.cursor.as_deref(), Some("é"));
++        assert_eq!(set.meta, Some(rp20_request_meta()));
++        let cleared = base.with_cursor(None);
++        assert_eq!(cleared.cursor, None);
++        assert_eq!(cleared.meta, Some(rp20_request_meta()));
++        let fresh = PaginatedRequestParams::default().with_cursor(Some(String::new()));
++        assert_eq!(fresh.cursor.as_deref(), Some(""));
++        assert_eq!(fresh.meta, None);
++    }
++
++    #[test]
++    fn rp20_progress_notification_param() {
++        // RP02-RP04: new sets the token and the progress, nothing else; the f64 values are moved
++        // unchanged (bit patterns kept, NaN and -0.0 included); each setter replaces its field.
++        let token = ProgressToken(rp20_str_id("t"));
++        let p = ProgressNotificationParam::new(token.clone(), -0.0);
++        assert_eq!(p.progress_token, token);
++        assert_eq!(p.progress.to_bits(), (-0.0f64).to_bits());
++        assert_eq!(p.total, None);
++        assert_eq!(p.message, None);
++        assert_eq!(p.meta, None);
++        for x in [
++            0.0,
++            1.5,
++            f64::MAX,
++            f64::MIN_POSITIVE,
++            f64::INFINITY,
++            f64::NAN,
++        ] {
++            let q = ProgressNotificationParam::new(ProgressToken(NumberOrString::Number(7)), x);
++            assert_eq!(q.progress.to_bits(), x.to_bits());
++            let q = q.with_total(x).with_total(-x);
++            assert_eq!(q.total.map(f64::to_bits), Some((-x).to_bits()));
++            assert_eq!(q.progress.to_bits(), x.to_bits());
++            assert_eq!(q.progress_token, ProgressToken(NumberOrString::Number(7)));
++            assert_eq!(q.message, None);
++            assert_eq!(q.meta, None);
++        }
++        let m = ProgressNotificationParam::new(token.clone(), 1.0)
++            .with_message("a")
++            .with_message(String::from("日"));
++        assert_eq!(m.message.as_deref(), Some("日"));
++        assert_eq!(m.total, None);
++        let mut with_meta = ProgressNotificationParam::new(token, 2.0).with_total(3.0);
++        with_meta.meta = Some(rp20_notification_meta());
++        let with_meta = with_meta.with_message("");
++        assert_eq!(with_meta.message.as_deref(), Some(""));
++        assert_eq!(with_meta.total, Some(3.0));
++        assert_eq!(with_meta.meta, Some(rp20_notification_meta()));
++    }
++
++    #[test]
++    fn rp20_paginated_results() {
++        // RP05-RP12, RP32-RP35 (the paginated_result! expansions): Default is
++        // with_all_items(vec![]); with_all_items sets the items and result type complete, nothing
++        // else; with_ttl_ms and with_cache_scope replace their own field only.
++        let resources = vec![Resource::new("file:///a", "a"), Resource::new("é", "")];
++        let r = ListResourcesResult::with_all_items(resources.clone());
++        assert_eq!(r.result_type, Some(ResultType::COMPLETE));
++        assert_eq!(
++            (&r.meta, &r.next_cursor, r.ttl_ms, r.cache_scope),
++            (&None, &None, None, None)
++        );
++        assert_eq!(r.resources, resources);
++        assert_eq!(
++            ListResourcesResult::default(),
++            ListResourcesResult::with_all_items(vec![])
++        );
++        let mut r = r.with_ttl_ms(u64::MAX).with_ttl_ms(0);
++        assert_eq!(r.ttl_ms, Some(0));
++        assert_eq!(r.cache_scope, None);
++        r.next_cursor = Some("c".to_owned());
++        let r = r
++            .with_cache_scope(CacheScope::Public)
++            .with_cache_scope(CacheScope::Private);
++        assert_eq!(r.cache_scope, Some(CacheScope::Private));
++        assert_eq!(r.ttl_ms, Some(0));
++        assert_eq!(r.next_cursor.as_deref(), Some("c"));
++        assert_eq!(r.resources, resources);
++        assert_eq!(r.result_type, Some(ResultType::COMPLETE));
++
++        let templates = vec![ResourceTemplate::new("file:///{x}", "t")];
++        let t = ListResourceTemplatesResult::with_all_items(templates.clone());
++        assert_eq!(t.result_type, Some(ResultType::COMPLETE));
++        assert_eq!(
++            (&t.meta, &t.next_cursor, t.ttl_ms, t.cache_scope),
++            (&None, &None, None, None)
++        );
++        assert_eq!(t.resource_templates, templates);
++        assert_eq!(
++            ListResourceTemplatesResult::default(),
++            ListResourceTemplatesResult::with_all_items(vec![])
++        );
++        let t = t.with_ttl_ms(5).with_cache_scope(CacheScope::Public);
++        assert_eq!(
++            (t.ttl_ms, t.cache_scope),
++            (Some(5), Some(CacheScope::Public))
++        );
++        assert_eq!(t.resource_templates, templates);
++
++        let prompts = vec![Prompt::new("p", Some("d"), None)];
++        let p = ListPromptsResult::with_all_items(prompts.clone());
++        assert_eq!(p.result_type, Some(ResultType::COMPLETE));
++        assert_eq!(
++            (&p.meta, &p.next_cursor, p.ttl_ms, p.cache_scope),
++            (&None, &None, None, None)
++        );
++        assert_eq!(p.prompts, prompts);
++        assert_eq!(
++            ListPromptsResult::default(),
++            ListPromptsResult::with_all_items(vec![])
++        );
++        let p = p.with_cache_scope(CacheScope::Private).with_ttl_ms(1);
++        assert_eq!(
++            (p.ttl_ms, p.cache_scope),
++            (Some(1), Some(CacheScope::Private))
++        );
++        assert_eq!(p.prompts, prompts);
++    }
++
++    #[test]
++    fn rp20_read_resource() {
++        // RP13-RP19: new sets the URI only (owned or borrowed); each setter replaces its own field
++        // only, a later call replacing an earlier value.
++        let p = ReadResourceRequestParams::new("file:///é");
++        assert_eq!(p.uri, "file:///é");
++        assert_eq!(
++            (&p.meta, &p.input_responses, &p.request_state),
++            (&None, &None, &None)
++        );
++        let p = ReadResourceRequestParams::new(String::new())
++            .with_meta(RequestMetaObject::new())
++            .with_meta(rp20_request_meta())
++            .with_input_responses(BTreeMap::new())
++            .with_input_responses(rp20_input_responses())
++            .with_request_state("s1")
++            .with_request_state(String::from("s2"));
++        assert_eq!(p.uri, "");
++        assert_eq!(p.meta, Some(rp20_request_meta()));
++        assert_eq!(p.input_responses, Some(rp20_input_responses()));
++        assert_eq!(p.request_state.as_deref(), Some("s2"));
++
++        let contents = vec![ResourceContents::text("x", "file:///x")];
++        let r = ReadResourceResult::new(contents.clone());
++        assert_eq!(r.result_type, Some(ResultType::COMPLETE));
++        assert_eq!((r.ttl_ms, r.cache_scope, &r.meta), (None, None, &None));
++        assert_eq!(r.contents, contents);
++        let r = r
++            .with_ttl_ms(9)
++            .with_cache_scope(CacheScope::Private)
++            .with_ttl_ms(u64::MAX);
++        assert_eq!(
++            (r.ttl_ms, r.cache_scope),
++            (Some(u64::MAX), Some(CacheScope::Private))
++        );
++        assert_eq!(r.contents, contents);
++        assert_eq!(r.result_type, Some(ResultType::COMPLETE));
++        assert_eq!(ReadResourceResult::new(vec![]).contents, vec![]);
++    }
++
++    #[test]
++    fn rp20_subscribe_unsubscribe_updated() {
++        // RP20-RP22: new sets the URI only.
++        let s = SubscribeRequestParams::new("a");
++        assert_eq!((s.uri.as_str(), &s.meta), ("a", &None));
++        let s = SubscribeRequestParams::new(String::from("é日"));
++        assert_eq!(s.uri, "é日");
++        let u = UnsubscribeRequestParams::new("");
++        assert_eq!((u.uri.as_str(), &u.meta), ("", &None));
++        let n = ResourceUpdatedNotificationParam::new("file:///b");
++        assert_eq!((n.uri.as_str(), &n.meta), ("file:///b", &None));
++    }
++
++    #[test]
++    fn rp20_subscriptions_listen_result_meta() {
++        // RP23-RP25 (hunks S1, S2): new stores exactly one entry, the subscription key with the
++        // id's JSON value; subscription_id decodes it back; set_subscription_id replaces that entry
++        // only.
++        for (id, value) in rp20_id_vectors() {
++            let meta = SubscriptionsListenResultMeta::new(id.clone());
++            assert_eq!(meta.len(), 1);
++            assert_eq!(meta.get(SUBSCRIPTION_KEY), Some(&value));
++            assert_eq!(meta.subscription_id(), Some(id.clone()));
++            let mut other = rp20_meta_with("x", json!([1]));
++            other.set_subscription_id(id.clone());
++            assert_eq!(other.len(), 2);
++            assert_eq!(other.get(SUBSCRIPTION_KEY), Some(&value));
++            assert_eq!(other.get("x"), Some(&json!([1])));
++            assert_eq!(other.subscription_id(), Some(id));
++        }
++        // subscription_id on a stored value: absent, or not an id, gives None.
++        let mut absent = SubscriptionsListenResultMeta::new(NumberOrString::Number(3));
++        absent.remove(SUBSCRIPTION_KEY);
++        assert_eq!(absent.subscription_id(), None);
++        let cases: Vec<(Value, Option<RequestId>)> = vec![
++            (json!(i64::MAX as u64 + 1), None),
++            (json!(u64::MAX), None),
++            (json!(1.0), Some(NumberOrString::Number(1))),
++            (json!(-2e2), Some(NumberOrString::Number(-200))),
++            (json!(1.5), None),
++            (json!(9007199254740992.0), None),
++            (
++                json!(9007199254740991.0),
++                Some(NumberOrString::Number(9007199254740991)),
++            ),
++            (json!(true), None),
++            (Value::Null, None),
++            (json!([1]), None),
++            (json!({"id": 1}), None),
++            (json!("7"), Some(rp20_str_id("7"))),
++            // The float bound is on the magnitude (`f.abs() < 2^53`, model.rs lines 394-397 at
++            // 7caec76), so it holds for negative floats too; -0.0 is integral and gives 0.
++            (json!(-9007199254740992.0), None),
++            (
++                json!(-9007199254740991.0),
++                Some(NumberOrString::Number(-9007199254740991)),
++            ),
++            (json!(-1e300), None),
++            (json!(-0.0), Some(NumberOrString::Number(0))),
++            // A string is kept as is (model.rs line 385 at 7caec76: `s.into()`, no trim).
++            (json!(" a\t"), Some(rp20_str_id(" a\t"))),
++        ];
++        for (value, expected) in cases {
++            assert_eq!(
++                rp20_meta_with(SUBSCRIPTION_KEY, value.clone()).subscription_id(),
++                expected,
++                "{value}"
++            );
++        }
++    }
++
++    #[test]
++    fn rp20_external_models_request_id() {
++        // The models of the two prim functions of patch 20: `into_json_value` gives the value of
++        // serde_json::to_value (ExtModel.encodeNumberOrString), and `RequestId::deserialize` on
++        // a &Value decodes it back (ExtModel.decodeNumberOrString); both checked on the upstream
++        // API.
++        for (id, value) in rp20_id_vectors() {
++            assert_eq!(id.clone().into_json_value(), value);
++            assert_eq!(serde_json::to_value(&id).unwrap(), value);
++            assert_eq!(RequestId::deserialize(&value).ok(), Some(id));
++        }
++        // What this test can observe: `as_i64`/`as_u64` of the number. The rmcp dev-dependencies
++        // enable serde_json/arbitrary_precision, so the PosInt/NegInt representation of the
++        // translated configuration is checked by formal/trusted/evidence/meta-probe instead.
++        assert!(matches!(
++            NumberOrString::Number(-5).into_json_value(),
++            Value::Number(n) if n.as_i64() == Some(-5) && n.as_u64().is_none()
++        ));
++        assert!(matches!(
++            NumberOrString::Number(5).into_json_value(),
++            Value::Number(n) if n.as_u64() == Some(5)
++        ));
++    }
++
++    #[test]
++    fn rp20_server_info() {
++        // RP26, RP27 (through the patch-17 helpers): set_server_info stores the encoded
++        // Implementation under the server-info key and keeps the subscription id; server_info
++        // decodes it; a later set replaces it; a value that is no Implementation gives None.
++        let id = rp20_str_id("s");
++        let mut meta = SubscriptionsListenResultMeta::new(id.clone());
++        assert_eq!(meta.server_info(), None);
++        let first = Implementation::new("a", "1");
++        let second = Implementation::new("é", "日").with_title("t");
++        meta.set_server_info(first.clone());
++        assert_eq!(meta.server_info(), Some(first.clone()));
++        assert_eq!(
++            meta.get(SERVER_INFO_KEY),
++            Some(&serde_json::to_value(&first).unwrap())
++        );
++        meta.set_server_info(second.clone());
++        assert_eq!(meta.server_info(), Some(second));
++        assert_eq!(meta.subscription_id(), Some(id));
++        assert_eq!(meta.len(), 2);
++        assert_eq!(
++            rp20_meta_with(SERVER_INFO_KEY, json!("x")).server_info(),
++            None
++        );
++        assert_eq!(
++            rp20_meta_with(SERVER_INFO_KEY, json!({})).server_info(),
++            None
++        );
++    }
++
++    #[test]
++    fn rp20_subscriptions_listen_result() {
++        // RP28, RP29: new keeps the given meta with result type complete; complete(id) is
++        // new(SubscriptionsListenResultMeta::new(id)).
++        let meta = rp20_meta_with("x", json!(1));
++        let r = SubscriptionsListenResult::new(meta.clone());
++        assert_eq!(r.result_type, ResultType::COMPLETE);
++        assert_eq!(r.meta, meta);
++        for (id, _) in rp20_id_vectors() {
++            assert_eq!(
++                SubscriptionsListenResult::complete(id.clone()),
++                SubscriptionsListenResult::new(SubscriptionsListenResultMeta::new(id))
++            );
++        }
++    }
++
++    #[test]
++    fn rp20_acknowledged() {
++        // RP30, RP31: new sets the filter only; with_meta replaces the meta.
++        let filter = SubscriptionFilter::builder()
++            .tools_list_changed()
++            .resource_subscription("u")
++            .build();
++        let a = SubscriptionsAcknowledgedNotificationParams::new(filter.clone());
++        assert_eq!((&a.notifications, &a.meta), (&filter, &None));
++        let a = a
++            .with_meta(NotificationMetaObject::new())
++            .with_meta(rp20_notification_meta());
++        assert_eq!(a.meta, Some(rp20_notification_meta()));
++        assert_eq!(a.notifications, filter);
++    }
++
++    #[test]
++    fn rp20_get_prompt() {
++        // RP36-RP40: new sets the name only; the derived Default equals new(""); each setter
++        // replaces its own field only, a later call replacing an earlier value.
++        let p = GetPromptRequestParams::new("p");
++        assert_eq!(p.name, "p");
++        assert_eq!(
++            (&p.meta, &p.arguments, &p.input_responses, &p.request_state),
++            (&None, &None, &None, &None)
++        );
++        assert_eq!(
++            GetPromptRequestParams::default(),
++            GetPromptRequestParams::new("")
++        );
++        let mut args = JsonObject::new();
++        args.insert("a".to_owned(), json!("b"));
++        let p = GetPromptRequestParams::new(String::from("é"))
++            .with_arguments(JsonObject::new())
++            .with_arguments(args.clone())
++            .with_meta(rp20_request_meta())
++            .with_input_responses(rp20_input_responses())
++            .with_request_state("r1")
++            .with_request_state("r2");
++        assert_eq!(p.name, "é");
++        assert_eq!(p.arguments, Some(args));
++        assert_eq!(p.meta, Some(rp20_request_meta()));
++        assert_eq!(p.input_responses, Some(rp20_input_responses()));
++        assert_eq!(p.request_state.as_deref(), Some("r2"));
++    }
++
++    #[test]
++    fn rp20_setters_on_full_values() {
++        // Every setter applied to a value with every field set: the result equals the input with
++        // that one field replaced (review aid: catches a setter that also clears another field).
++        let full_get = GetPromptRequestParams {
++            meta: Some(rp20_request_meta()),
++            name: "n".to_owned(),
++            arguments: Some(JsonObject::new()),
++            input_responses: Some(rp20_input_responses()),
++            request_state: Some("s".to_owned()),
++        };
++        let mut args = JsonObject::new();
++        args.insert("a".to_owned(), json!(1));
++        assert_eq!(
++            full_get.clone().with_arguments(args.clone()),
++            GetPromptRequestParams {
++                arguments: Some(args),
++                ..full_get.clone()
++            }
++        );
++        assert_eq!(
++            full_get.clone().with_meta(RequestMetaObject::new()),
++            GetPromptRequestParams {
++                meta: Some(RequestMetaObject::new()),
++                ..full_get.clone()
++            }
++        );
++        assert_eq!(
++            full_get.clone().with_input_responses(BTreeMap::new()),
++            GetPromptRequestParams {
++                input_responses: Some(BTreeMap::new()),
++                ..full_get.clone()
++            }
++        );
++        assert_eq!(
++            full_get.clone().with_request_state("t"),
++            GetPromptRequestParams {
++                request_state: Some("t".to_owned()),
++                ..full_get
++            }
++        );
++
++        let full_read = ReadResourceRequestParams {
++            meta: Some(rp20_request_meta()),
++            uri: "u".to_owned(),
++            input_responses: Some(rp20_input_responses()),
++            request_state: Some("s".to_owned()),
++        };
++        assert_eq!(
++            full_read.clone().with_meta(RequestMetaObject::new()),
++            ReadResourceRequestParams {
++                meta: Some(RequestMetaObject::new()),
++                ..full_read.clone()
++            }
++        );
++        assert_eq!(
++            full_read.clone().with_input_responses(BTreeMap::new()),
++            ReadResourceRequestParams {
++                input_responses: Some(BTreeMap::new()),
++                ..full_read.clone()
++            }
++        );
++        assert_eq!(
++            full_read.clone().with_request_state(""),
++            ReadResourceRequestParams {
++                request_state: Some(String::new()),
++                ..full_read
++            }
++        );
++
++        let full_result = ReadResourceResult {
++            result_type: None,
++            ttl_ms: Some(1),
++            cache_scope: Some(CacheScope::Public),
++            contents: vec![ResourceContents::text("x", "u")],
++            meta: Some(MetaObject::new()),
++        };
++        assert_eq!(
++            full_result.clone().with_ttl_ms(2),
++            ReadResourceResult {
++                ttl_ms: Some(2),
++                ..full_result.clone()
++            }
++        );
++        assert_eq!(
++            full_result.clone().with_cache_scope(CacheScope::Private),
++            ReadResourceResult {
++                cache_scope: Some(CacheScope::Private),
++                ..full_result
++            }
++        );
++
++        let full_list = ListPromptsResult {
++            result_type: None,
++            meta: Some(MetaObject::new()),
++            next_cursor: Some("c".to_owned()),
++            ttl_ms: Some(1),
++            cache_scope: Some(CacheScope::Public),
++            prompts: vec![Prompt::new("p", None::<String>, None)],
++        };
++        assert_eq!(
++            full_list.clone().with_ttl_ms(2),
++            ListPromptsResult {
++                ttl_ms: Some(2),
++                ..full_list.clone()
++            }
++        );
++        assert_eq!(
++            full_list.clone().with_cache_scope(CacheScope::Private),
++            ListPromptsResult {
++                cache_scope: Some(CacheScope::Private),
++                ..full_list
++            }
++        );
++
++        let full_progress = ProgressNotificationParam {
++            progress_token: ProgressToken(NumberOrString::Number(1)),
++            progress: 0.5,
++            total: Some(1.0),
++            message: Some("m".to_owned()),
++            meta: Some(rp20_notification_meta()),
++        };
++        assert_eq!(
++            full_progress.clone().with_total(2.0),
++            ProgressNotificationParam {
++                total: Some(2.0),
++                ..full_progress.clone()
++            }
++        );
++        assert_eq!(
++            full_progress.clone().with_message("n"),
++            ProgressNotificationParam {
++                message: Some("n".to_owned()),
++                ..full_progress
++            }
++        );
++
++        let full_log = LoggingMessageNotificationParam {
++            level: LoggingLevel::Alert,
++            logger: Some("l".to_owned()),
++            data: json!([1]),
++            meta: Some(rp20_notification_meta()),
++        };
++        assert_eq!(
++            full_log.clone().with_logger("k"),
++            LoggingMessageNotificationParam {
++                logger: Some("k".to_owned()),
++                ..full_log
++            }
++        );
++
++        let full_ack = SubscriptionsAcknowledgedNotificationParams {
++            meta: Some(rp20_notification_meta()),
++            notifications: SubscriptionFilter::builder().prompts_list_changed().build(),
++        };
++        assert_eq!(
++            full_ack.clone().with_meta(NotificationMetaObject::new()),
++            SubscriptionsAcknowledgedNotificationParams {
++                meta: Some(NotificationMetaObject::new()),
++                ..full_ack
++            }
++        );
++    }
++
++    #[test]
++    fn rp20_logging() {
++        // RP41-RP43: new sets the level (and data) only; with_logger replaces the logger.
++        for level in [
++            LoggingLevel::Debug,
++            LoggingLevel::Info,
++            LoggingLevel::Notice,
++            LoggingLevel::Warning,
++            LoggingLevel::Error,
++            LoggingLevel::Critical,
++            LoggingLevel::Alert,
++            LoggingLevel::Emergency,
++        ] {
++            let s = SetLevelRequestParams::new(level);
++            assert_eq!((s.level, &s.meta), (level, &None));
++            let data = json!({"level": format!("{level:?}"), "n": [1, null]});
++            let m = LoggingMessageNotificationParam::new(level, data.clone());
++            assert_eq!(
++                (m.level, &m.data, &m.logger, &m.meta),
++                (level, &data, &None, &None)
++            );
++            let m = m.with_logger("a").with_logger(String::from("日"));
++            assert_eq!(m.logger.as_deref(), Some("日"));
++            assert_eq!((m.level, &m.data, &m.meta), (level, &data, &None));
++        }
++        let null = LoggingMessageNotificationParam::new(LoggingLevel::Info, Value::Null);
++        assert_eq!(null.data, Value::Null);
 +    }
  }
 diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs

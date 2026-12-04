@@ -5,13 +5,14 @@ I04, I16-I19 and I22 translate and build with exact external models (human decis
 linkage patch-17 for I04 ProtocolVersion::known_up_to, I16 DiscoverResult::server_info, I17
 DiscoverResult::set_server_info, I18 DiscoverResult::with_server_info, I19
 DiscoverResult::from_server_info and I22 ServerPeerInfo::from_discover_result; I18 and I19 call
-I17, I22 calls I16). The other 29 targets of the initialization and discovery API (I01-I03,
-I05-I15, I20, I21, I23-I35) translate unmodified and are not touched (linkage ORIGINAL, certified
-by scripts/check-original-linkage.sh, with the step-4 rule of human decision ID2, 2026-12-02, for
-the committed-only derived `Default` instance of MetaObject that I17 reaches). The separate opaque
-owned-value decoder of D1 is human decision ID3, 2026-12-02; not targets (human decision ID4,
-2026-12-02): the RequestParamsMeta impl of InitializeRequestParams, the Display impl of
-ProtocolVersion, and the derived, serde and schemars impls.
+I17, I22 calls I16; and, through D1/D2, RP26, RP27 SubscriptionsListenResultMeta::{server_info,
+set_server_info}, lead decision RPD4, 2026-12-04). The other 29 targets of the initialization and
+discovery API (I01-I03, I05-I15, I20, I21, I23-I35) translate unmodified and are not touched
+(linkage ORIGINAL, certified by scripts/check-original-linkage.sh, with the step-4 rule of human
+decision ID2, 2026-12-02, for the committed-only derived `Default` instance of MetaObject that I17
+reaches). The separate opaque owned-value decoder of D1 is human decision ID3, 2026-12-02; not
+targets (human decision ID4, 2026-12-02): the RequestParamsMeta impl of InitializeRequestParams,
+the Display impl of ProtocolVersion, and the derived, serde and schemars impls.
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 patches 01-16 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
@@ -46,15 +47,17 @@ Change (non-test lines only; no test is added or changed):
      usize, max: &str) -> bool`, `index < Self::KNOWN_VERSIONS.len() &&
      Self::KNOWN_VERSIONS[index].as_str() <= max`. Both are translated (not opaque) and reached
      from I04 only.
- D1  server_info_from_meta (reached by I16 and I22, and by the non-target
-     SubscriptionsListenResultMeta::server_info): the closure `|value|
+ D1  server_info_from_meta (reached by I16 and I22, and by RP26
+     SubscriptionsListenResultMeta::server_info, a target since lead decision RPD4, 2026-12-04,
+     linkage patch-17): the closure `|value|
      serde_json::from_value(value.clone()).ok()` becomes `|value|
      prim::implementation_from_value(value)`, with `#[allow(clippy::redundant_closure)]` on the
      function and a three-line comment naming hunks D1 and D2; the new
      `prim::implementation_from_value(value: &Value) -> Option<Implementation>` is the original
      expression `serde_json::from_value(value.clone()).ok()`.
- D2  set_server_info_on_meta (reached by I17, I18, I19, and by the non-target
-     SubscriptionsListenResultMeta::set_server_info): `let server_info =
+ D2  set_server_info_on_meta (reached by I17, I18, I19, and by RP27
+     SubscriptionsListenResultMeta::set_server_info, a target since lead decision RPD4, linkage
+     patch-17): `let server_info =
      serde_json::to_value(server_info).expect("Implementation serialization cannot fail");` becomes
      `let server_info = prim::implementation_to_value(server_info);`; the new
      `prim::implementation_to_value(server_info: Implementation) -> Value` is the original

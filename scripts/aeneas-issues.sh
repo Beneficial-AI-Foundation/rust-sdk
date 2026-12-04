@@ -211,7 +211,8 @@ def where(r):
         return ("no patch" + (f" ({r['note']})" if r.get("note") else "")
                 + ("; manual check" if r.get("check") == "manual" else ""))
     p = f"patch {r['patch']}"
-    return p + (f" hunk {r['hunk']}" if r.get("hunk") else "")
+    return (p + (f" hunk {r['hunk']}" if r.get("hunk") else "")
+            + (f" ({r['note']})" if r.get("note") else ""))
 
 if list_only:
     for r in repros:

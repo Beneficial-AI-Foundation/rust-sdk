@@ -17,19 +17,19 @@ import Proofs.Model.Meta.NotificationMetaObject
 
 This file states only the **top-level** public functions of `meta.rs`: those that no other
 verified function calls (human decision 2026-11-28). Of the 27 targets Y01–Y27 (the `pub` methods
-of `MetaObject`, `RequestMetaObject` and `NotificationMetaObject`), 19 are top-level. The eight
-public functions that a top-level one calls are verified too: Y08 `MetaObject::extend`, Y09
-`RequestMetaObject::new`, Y13 `set_progress_token`, Y14 `protocol_version`, Y15
-`set_protocol_version`, Y17 `set_client_info`, Y18 `client_capabilities` and Y19
-`set_client_capabilities`. Their statements and the eight compositions that involve them are in
-`formal/proofs/Proofs/Internal/Model/Meta.lean`. The theorem docstrings below are unchanged
+of `MetaObject`, `RequestMetaObject` and `NotificationMetaObject`), 18 are top-level. The nine
+public functions that another verified function calls are verified too: Y01 `MetaObject::new`
+(called by RP23 `SubscriptionsListenResultMeta::new` of `model.rs`, decision RPD5), Y08
+`MetaObject::extend`, Y09 `RequestMetaObject::new`, Y13 `set_progress_token`, Y14
+`protocol_version`, Y15 `set_protocol_version`, Y17 `set_client_info`, Y18 `client_capabilities`
+and Y19 `set_client_capabilities`. Their statements and the eight compositions that involve them
+are in `formal/proofs/Proofs/Internal/Model/Meta.lean`. The theorem docstrings below are unchanged
 signed-off text.
 
 One row per theorem below; the theorem is `Theorems.meta.<Statement>` without `_spec`.
 
 | ID | Function | Statement | Guarantee | Premises | Class |
 |---|---|---|---|---|---|
-| Y01 | `MetaObject::new` | `MetaObject.new_spec` | the empty map | none | top-level |
 | Y02 | `MetaObject::get_traceparent` | `MetaObject.get_traceparent_spec` | the bytes of the JSON string stored under `traceparent`, else `None` | (K), (V) | top-level |
 | Y03 | `MetaObject::set_traceparent` | `MetaObject.set_traceparent_spec` | `traceparent` set to `String(value.into())`, other keys unchanged | caller code | top-level |
 | Y04 | `MetaObject::get_tracestate` | `MetaObject.get_tracestate_spec` | as Y02 for `tracestate` | (K), (V) | top-level |
@@ -58,7 +58,7 @@ One row per theorem below; the theorem is `Theorems.meta.<Statement>` without `_
 | Y26+Y25 | `set_subscription_id`, then get | `NotificationMetaObject.subscription_id_set_subscription_id` | `Some(subscription_id)` | (K), (U) | top-level composition |
 | Y24+Y25 | `NotificationMetaObject::new`, then `subscription_id` | `NotificationMetaObject.subscription_id_new` | `None` (doc test) | none | top-level composition |
 
-So 19 top-level targets and the 9 compositions of top-level functions: 28 statements. The other 16
+So 18 top-level targets and the 9 compositions of top-level functions: 27 statements. The other 17
 are in the internal file.
 
 ## Scope and placement (top-level rule, `formal/specs/README.md`)
@@ -67,13 +67,17 @@ A target is **top-level** if no other target calls it (computed from the bodies 
 `Rmcp/Funs.lean`), otherwise **intermediate**. Intermediate: Y08 `MetaObject::extend` (called by
 Y23, Y27), Y09 `RequestMetaObject::new` (Y10, Y11), Y13 `set_progress_token` (Y10), Y14
 `protocol_version` and Y18 `client_capabilities` (Y22), Y15 `set_protocol_version`, Y17
-`set_client_info` and Y19 `set_client_capabilities` (Y11): 8 statements and the 8 compositions
-that involve one of them go to `proofs/Proofs/Internal/Model/Meta.lean`. Top-level (no target
-calls them; the `RequestParamsMeta` default methods and the `GetMeta` impls that call some of them
-are not targets): Y01–Y07, Y10–Y12, Y16, Y20–Y27: 19 statements and 9 compositions of top-level
-functions go to `Specs/Model/Meta.lean`. `Y01 MetaObject::new` is called by no target
+`set_client_info` and Y19 `set_client_capabilities` (Y11), and Y01 `MetaObject::new` (RP23
+`SubscriptionsListenResultMeta::new` of `model.rs`): 9 statements and the 8 compositions that
+involve one of them go to `proofs/Proofs/Internal/Model/Meta.lean`. Top-level (no target calls
+them; the `RequestParamsMeta` default methods and the `GetMeta` impls that call some of them are
+not targets): Y02–Y07, Y10–Y12, Y16, Y20–Y27: 18 statements and 9 compositions of top-level
+functions go to `Specs/Model/Meta.lean`. Y01 `MetaObject::new` is called by no `meta.rs` target
 (`RequestMetaObject::new` and `NotificationMetaObject::new` use the derived `Default`, upstream
-lines 390, 609, translated as `MetaObject::default`).
+lines 390, 609, translated as `MetaObject::default`) but by RP23
+`SubscriptionsListenResultMeta::new` of `model.rs` (`Rmcp/Funs.lean` line 10294; decision RPD5,
+2026-12-04), so it became intermediate and its statement moved unchanged to the internal file (its
+docstring still reads "Y01, top-level", as signed off).
 
 ## What the statements promise
 
@@ -181,7 +185,7 @@ on, checked by `#print axioms` under `#guard_msgs`. The restated text is that of
 statements (where the longer `Theorems` name pushes the first line over 100 characters, the
 binders continue on the next line; the text is otherwise unchanged).
 
-*Sign-off.* The 44 statements (28 in `formal/specs/Specs/Model/Meta.lean`, 16 in
+*Sign-off.* The 44 statements (27 in `formal/specs/Specs/Model/Meta.lean`, 17 in
 `formal/proofs/Proofs/Internal/Model/Meta.lean`) and the definitions `Defs.Meta` (both files):
 signed off by the spec owner (Hoang Le Truong) on 2026-11-29 (decision YS1); drafted by AI (Claude
 Code, `claude-opus-5-5`), specification stage revision 4 (after review rounds 1–4).
@@ -224,21 +228,6 @@ open rmcp
 open rmcp.model.meta (MetaObject RequestMetaObject NotificationMetaObject)
 
 /-! ## `MetaObject` -/
-
-/-- **Spec theorem for `rmcp::model::meta::MetaObject::new`** (Y01, top-level)
-
-The empty map (`Self(JsonObject::new())`, upstream lines 258–260; `Map::new`, `serde_json`
-`map.rs`). Never fails. No premise. -/
-theorem Theorems.meta.MetaObject.new :
-    rmcp.model.meta.MetaObject.new ⦃ (result : MetaObject) =>
-      result.entries = [] ⦄ :=
-  rmcp.model.meta.MetaObject.new_spec
-
-/--
-info: 'Theorems.meta.MetaObject.new' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.meta.MetaObject.new
 
 /-- **Spec theorem for `rmcp::model::meta::MetaObject::get_traceparent`** (Y02, top-level)
 

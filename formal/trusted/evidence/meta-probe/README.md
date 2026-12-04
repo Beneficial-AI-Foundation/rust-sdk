@@ -1,4 +1,4 @@
-# meta-probe: patch-09 models in the translated configuration
+# meta-probe: patch-09 and patch-20 models in the translated configuration
 
 `cargo test` of rmcp enables `serde_json/arbitrary_precision` through rmcp's dev-dependencies, so
 the `y09_*` tests of `02-phase2-tests.patch` run with another `serde_json::Number` than the

@@ -1,5 +1,6 @@
-# Evidence probe of the patch-09 external models in the translated configuration (human decision
-# YD6, 2026-11-29; formal/trusted/evidence/README.md, "`_meta` helper externals"). Not part of the
+# Evidence probe of the patch-09 and patch-20 external models in the translated configuration
+# (human decision YD6, 2026-11-29; formal/trusted/evidence/README.md, "`_meta` helper externals"
+# and "Request/notification parameter builders"). Not part of the
 # rmcp workspace and not translated. It depends on the patched copy that scripts/apply-patches.sh
 # writes to .llbc/work/ (run that first) and on serde_json without arbitrary_precision (no rmcp
 # dev-dependency is involved, unlike `cargo test -p rmcp`). The rmcp features are passed on the

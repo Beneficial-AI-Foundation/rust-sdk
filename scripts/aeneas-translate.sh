@@ -659,6 +659,53 @@ TARGETS=(
   model.CallToolRequestParams.with_arguments  # D09
   model.CallToolRequestParams.with_input_responses  # D10
   model.CallToolRequestParams.with_request_state  # D11
+  # model.rs request/notification parameter builders, first half (RP01-RP43 in Rust source
+  # order): RP23-RP25 and RP29 need formal/trusted/patches/20-reqparams.patch, RP26 and RP27
+  # reach the patch-17 helpers server_info_from_meta and set_server_info_on_meta (linkage
+  # patch-17); the others are ORIGINAL
+  model.PaginatedRequestParams.with_cursor  # RP01
+  model.ProgressNotificationParam.new  # RP02
+  model.ProgressNotificationParam.with_total  # RP03
+  model.ProgressNotificationParam.with_message  # RP04
+  model.ListResourcesResult.Insts.CoreDefaultDefault.default  # RP05
+  model.ListResourcesResult.with_all_items  # RP06
+  model.ListResourcesResult.with_ttl_ms  # RP07
+  model.ListResourcesResult.with_cache_scope  # RP08
+  model.ListResourceTemplatesResult.Insts.CoreDefaultDefault.default  # RP09
+  model.ListResourceTemplatesResult.with_all_items  # RP10
+  model.ListResourceTemplatesResult.with_ttl_ms  # RP11
+  model.ListResourceTemplatesResult.with_cache_scope  # RP12
+  model.ReadResourceRequestParams.new  # RP13
+  model.ReadResourceRequestParams.with_meta  # RP14
+  model.ReadResourceRequestParams.with_input_responses  # RP15
+  model.ReadResourceRequestParams.with_request_state  # RP16
+  model.ReadResourceResult.new  # RP17
+  model.ReadResourceResult.with_ttl_ms  # RP18
+  model.ReadResourceResult.with_cache_scope  # RP19
+  model.SubscribeRequestParams.new  # RP20
+  model.UnsubscribeRequestParams.new  # RP21
+  model.ResourceUpdatedNotificationParam.new  # RP22
+  model.SubscriptionsListenResultMeta.new  # RP23 (patch 20)
+  model.SubscriptionsListenResultMeta.subscription_id  # RP24 (patch 20)
+  model.SubscriptionsListenResultMeta.set_subscription_id  # RP25 (patch 20)
+  model.SubscriptionsListenResultMeta.server_info  # RP26 (patch 17)
+  model.SubscriptionsListenResultMeta.set_server_info  # RP27 (patch 17)
+  model.SubscriptionsListenResult.new  # RP28
+  model.SubscriptionsListenResult.complete  # RP29 (patch 20)
+  model.SubscriptionsAcknowledgedNotificationParams.new  # RP30
+  model.SubscriptionsAcknowledgedNotificationParams.with_meta  # RP31
+  model.ListPromptsResult.Insts.CoreDefaultDefault.default  # RP32
+  model.ListPromptsResult.with_all_items  # RP33
+  model.ListPromptsResult.with_ttl_ms  # RP34
+  model.ListPromptsResult.with_cache_scope  # RP35
+  model.GetPromptRequestParams.new  # RP36
+  model.GetPromptRequestParams.with_arguments  # RP37
+  model.GetPromptRequestParams.with_meta  # RP38
+  model.GetPromptRequestParams.with_input_responses  # RP39
+  model.GetPromptRequestParams.with_request_state  # RP40
+  model.SetLevelRequestParams.new  # RP41
+  model.LoggingMessageNotificationParam.new  # RP42
+  model.LoggingMessageNotificationParam.with_logger  # RP43
 )
 
 
@@ -751,7 +798,8 @@ PATCH16_TARGETS=" model.SubscriptionFilter.intersection model.SubscriptionFilter
 # I22; the other I targets are ORIGINAL).
 PATCH17_TARGETS=" model.ProtocolVersion.known_up_to model.DiscoverResult.server_info
   model.DiscoverResult.set_server_info model.DiscoverResult.with_server_info
-  model.DiscoverResult.from_server_info model.ServerPeerInfo.from_discover_result "
+  model.DiscoverResult.from_server_info model.ServerPeerInfo.from_discover_result
+  model.SubscriptionsListenResultMeta.server_info model.SubscriptionsListenResultMeta.set_server_info "
 # Likewise the model.rs sampling targets of translation patch 18 (O05, O34 with its private helper,
 # O42-O45; the other O targets are ORIGINAL).
 PATCH18_TARGETS=" model.SamplingContent.iter model.CreateMessageRequestParams.validate
@@ -762,12 +810,16 @@ PATCH18_TARGETS=" model.SamplingContent.iter model.CreateMessageRequestParams.va
 # targets are ORIGINAL).
 PATCH19_TARGETS=" model.CallToolResult.structured model.CallToolResult.structured_error
   model.CallToolResult.into_typed "
+# Likewise the model.rs request/notification parameter targets of translation patch 20 (RP23-RP25,
+# RP29; RP26, RP27 are in PATCH17_TARGETS, the other RP targets are ORIGINAL).
+PATCH20_TARGETS=" model.SubscriptionsListenResultMeta.new model.SubscriptionsListenResultMeta.subscription_id
+  model.SubscriptionsListenResultMeta.set_subscription_id model.SubscriptionsListenResult.complete "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -799,9 +851,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan

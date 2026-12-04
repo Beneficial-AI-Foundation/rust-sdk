@@ -10,52 +10,54 @@
 > `prompt.rs` (P01–P14), the MRTR model of `mrtr.rs` (V01–V14), the capability builders of
 > `capabilities.rs` (J01–J47), the completion API of `model.rs` (F01–F21), the subscription filter
 > API of `model.rs` (Z01–Z13), the initialization and discovery API of `model.rs` (I01–I35), the
-> sampling API of `model.rs` (O01–O45) and the tool-call API of `model.rs` (D01–D11), that the
-> translated call does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs`
-> functions, N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17
-> tool-model targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model targets,
-> the 14 MRTR-model targets, 45 capability-builder targets, 17 completion targets, 10 subscription
-> targets, 29 initialization targets, 39 sampling targets and 8 tool-call targets are upstream
-> `7caec76` unmodified; the others are about a copy with translation patches (01 for Phase 1 and
-> R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for
-> G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for
-> Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12, 16 for Z03,
-> Z04, Z09 and the patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a and the patch-only I04a,
-> I04b, 18 for O05, O34, O42–O45, O34a and the patch-only O34b–O34f, 19 for D04, D05, D07). 596
-> guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86
-> for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool
-> model, 36 for the resource model, 30 for the content model, 27 for the prompt model, 21 for the
-> MRTR model, 45 for the capability builders, 43 for the completion API, 26 for the subscription
-> filter API, 52 for the initialization and discovery API, 71 for the sampling API, 26 for the
-> tool-call API; public functions that no other verified function calls), 141 about the intermediate
-> public functions that a top-level one calls (with their corollaries and compositions) and the
-> skills and elicitation models, 264 about private, crate-internal or patch-only functions and 117
-> are laws of the trusted models (these three in `../proofs/Proofs/Internal/`): 1120 restated
-> theorems (the lemmas about the external models in `../proofs/Proofs/External/` are proved but not
-> all restated). The public `request_state.rs` API is covered except 2 of its 17 public functions
-> (R16–R17 `seal_json*`, excluded, blocked upstream); R09–R15 were signed off by the spec owner on
-> 2026-11-25; the `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation
-> targets X01–X75 completely, signed off and proved on 2026-11-28 (not translated: the float
-> `NumberSchema` methods, the small enum constructors and setters, `from_json_schema`, `from_type`;
-> see "Not covered"); the `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29
-> (not translated: `insert_extension`, the `pub(crate)` `static_empty`); the task model Q01–Q16,
-> signed off and proved on 2026-11-29 (not covered: the serde and derived impls); the tool model
-> L01–L18, signed off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema,
-> with_input_schema}` and the derived impls); the resource model U01–U19, signed off and proved on
-> 2026-11-30 (not covered: the derived impls and upstream's serde tests); the content model B01–B30,
-> signed off and proved on 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde
-> and derived impls, and that the `as_*` accessors return references); the prompt model P01–P14,
-> signed off and proved on 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the
-> serde and derived impls); the MRTR model V01–V14, signed off and proved on 2026-12-01 (not
-> covered: `PartialEq for InputRequest`, `Deserialize for InputRequiredResult`, the derived impls
-> and the 20 `ts_union!` `From` impls of `ServerResult`); the capability builders J01–J47, signed
-> off and proved on 2026-12-01 (not covered: the skills functions,
-> `enable_elicitation_schema_validation`, the serde and derived impls); the completion API F01–F21,
-> signed off and proved on 2026-12-01 (not covered: `CompletionContext::argument_names`, the
-> `RequestParamsMeta` impl of `CompleteRequestParams`, the derived impls); the subscription filter
-> API Z01–Z13, signed off and proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of
-> `SubscriptionsListenRequestParams`, the listen result and acknowledgement types, the derived
-> impls, and Z09 for caller iterators outside the Rust-level condition of decisions ZD5–ZD5c); the
+> sampling API of `model.rs` (O01–O45), the tool-call API of `model.rs` (D01–D11) and the
+> request/notification parameter builders of `model.rs` (RP01–RP43), that the translated call does
+> not panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08,
+> 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19
+> resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14 MRTR-model
+> targets, 45 capability-builder targets, 17 completion targets, 10 subscription targets, 29
+> initialization targets, 39 sampling targets, 8 tool-call targets and 37 request/notification
+> parameter targets are upstream `7caec76` unmodified; the others are about a copy with translation
+> patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the
+> resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the
+> other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15
+> for F07–F09, F12, 16 for Z03, Z04, Z09 and the patch-only Z03a, 17 for I04, I16–I19, I22, I16a,
+> I17a and the patch-only I04a, I04b, and RP26, RP27, 18 for O05, O34, O42–O45, O34a and the
+> patch-only O34b–O34f, 19 for D04, D05, D07, 20 for RP23–RP25, RP29). 660 guarantees are about the
+> top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation
+> builders, 27 for the `_meta` helpers, 19 for the task model, 34 for the tool model, 36 for the
+> resource model, 30 for the content model, 27 for the prompt model, 21 for the MRTR model, 45 for
+> the capability builders, 43 for the completion API, 26 for the subscription filter API, 52 for the
+> initialization and discovery API, 71 for the sampling API, 26 for the tool-call API, 65 for the
+> request/notification parameter builders; public functions that no other verified function calls),
+> 148 about the intermediate public functions that a top-level one calls (with their corollaries and
+> compositions) and the skills and elicitation models, 264 about private, crate-internal or
+> patch-only functions and 117 are laws of the trusted models (these three in
+> `../proofs/Proofs/Internal/`): 1189 restated theorems (the lemmas about the external models in
+> `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
+> is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
+> R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
+> signed off on 2026-11-25; the 75 elicitation targets X01–X75 completely, signed off and proved on
+> 2026-11-28 (not translated: the float `NumberSchema` methods, the small enum constructors and
+> setters, `from_json_schema`, `from_type`; see "Not covered"); the `_meta` helpers Y01–Y27
+> completely, signed off and proved on 2026-11-29 (not translated: `insert_extension`, the
+> `pub(crate)` `static_empty`); the task model Q01–Q16, signed off and proved on 2026-11-29 (not
+> covered: the serde and derived impls); the tool model L01–L18, signed off and proved on 2026-11-30
+> (not covered: `Tool::{with_output_schema, with_input_schema}` and the derived impls); the resource
+> model U01–U19, signed off and proved on 2026-11-30 (not covered: the derived impls and upstream's
+> serde tests); the content model B01–B30, signed off and proved on 2026-11-30 (not covered:
+> `ContentBlock::json`, `JsonContent`, the serde and derived impls, and that the `as_*` accessors
+> return references); the prompt model P01–P14, signed off and proved on 2026-11-30 (not covered:
+> `PromptMessage::{new_image, new_audio}`, the serde and derived impls); the MRTR model V01–V14,
+> signed off and proved on 2026-12-01 (not covered: `PartialEq for InputRequest`, `Deserialize for
+> InputRequiredResult`, the derived impls and the 20 `ts_union!` `From` impls of `ServerResult`);
+> the capability builders J01–J47, signed off and proved on 2026-12-01 (not covered: the skills
+> functions, `enable_elicitation_schema_validation`, the serde and derived impls); the completion
+> API F01–F21, signed off and proved on 2026-12-01 (not covered:
+> `CompletionContext::argument_names`, the `RequestParamsMeta` impl of `CompleteRequestParams`, the
+> derived impls); the subscription filter API Z01–Z13, signed off and proved on 2026-12-02 (not
+> covered: the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the derived impls,
+> and Z09 for caller iterators outside the Rust-level condition of decisions ZD5–ZD5c); the
 > initialization and discovery API I01–I35, signed off and proved on 2026-12-02 (not covered: the
 > `RequestParamsMeta` impl of `InitializeRequestParams`, `Display for ProtocolVersion`, the derived,
 > serde and `schemars` impls); the sampling API O01–O45, signed off and proved on 2026-12-03 (not
@@ -64,20 +66,25 @@
 > tool-call API D01–D11, signed off and proved on 2026-12-04 (not covered: the custom `Deserialize`
 > of `CallToolResult`, the `RequestParamsMeta` impl and the derived `Default` of
 > `CallToolRequestParams`, the derived, serde and `schemars` impls, what the opaque `serde_json`
-> decoders return and the text of a float). Main trust items: Charon/Aeneas/Lean, the translated
-> configuration, patches 01 and 03–19, the hand-written models (including the one clock reading of
-> `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category functions); no
-> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
-> reviewed and re-signed by the spec owner 2026-11-24). Fifty bugs found (H7–H20, H22–H57;
-> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
-> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
-> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
-> (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46, H47) in the
-> completion API, three (H48–H50) found with the initialization and discovery API (H50 in
-> `negotiate_protocol_version` of `service/server.rs`, not a target), three (H51–H53) found with the
-> sampling API (H53 in the SDK callers of the two `validate` functions, not targets), four (H54–H57)
-> in the tool-call API; none in the request-state codec, `skill.rs`, `meta.rs` or the subscription
-> filter API. H21 is a recorded behaviour, not a bug (decision XS7).
+> decoders return and the text of a float); the request/notification parameter builders RP01–RP43,
+> signed off and proved on 2026-12-04 (not covered: the six `RequestParamsMeta` impls, the custom
+> `Deserialize`, `Deref`, `DerefMut` and `JsonSchema` of `SubscriptionsListenResultMeta`, the
+> derived, serde and `schemars` impls, the `F64` values, `ListToolsResult` and `ListSkillsResult`,
+> deferred). Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01 and
+> 03–20, the hand-written models (including the one clock reading of `open`, `open_json` and `seal`,
+> and the opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains
+> (35 were locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the
+> spec owner 2026-11-24). Fifty-four bugs found (H7–H20, H22–H61; `../docs/FINDINGS.md`, "Bugs
+> found"), four of them (H19, H20, H22, H23) in the elicitation builders, two (H24, H25) in the task
+> model, one (H26) in the tool model, five (H27–H31) in the resource model, six (H32–H37) in the
+> content model, two (H38, H39) in the prompt model, three (H40–H42) in the MRTR model, three
+> (H43–H45) in the capability builders, two (H46, H47) in the completion API, three (H48–H50) found
+> with the initialization and discovery API (H50 in `negotiate_protocol_version` of
+> `service/server.rs`, not a target), three (H51–H53) found with the sampling API (H53 in the SDK
+> callers of the two `validate` functions, not targets), four (H54–H57) in the tool-call API, four
+> (H58–H61) in the request/notification parameter builders (H61 in the `DerefMut` of
+> `SubscriptionsListenResultMeta`, not a target); none in the request-state codec, `skill.rs`,
+> `meta.rs` or the subscription filter API. H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -148,15 +155,17 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Initialization and discovery API | I01–I35, I04a, I04b, I16a, I17a (67 statements) | `Default for ProtocolVersion`, `ProtocolVersion::{as_str, has_initialize, known_up_to}`, `InitializeRequestParams::{new, with_protocol_version}`, `InitializeResult::{new, with_instructions, with_server_info, with_protocol_version}`, `ServerPeerInfo::{new, with_server_info, with_instructions, from_discover_result}`, `From<InitializeResult> for ServerPeerInfo`, `DiscoverResult::{new, server_info, set_server_info, with_server_info, from_server_info, with_ttl_ms, with_cache_scope}`, `Default for InitializeResult` and `for InitializeRequestParams`, `Icon::{new, with_mime_type, with_sizes, with_theme}`, `Default for Implementation` and `Implementation::{new, from_build_env, with_title, with_description, with_icons, with_website_url}` of `model.rs`, with the patch-only helpers `ProtocolVersion::{count_known_up_to, known_at_most}` (I04a, I04b) and the private `server_info_from_meta` (I16a) and `set_server_info_on_meta` (I17a), `has_initialize` and `known_up_to` monotone, `has_initialize` on the five known versions, `known_up_to` at a known version, `default()` = `new(..)` for `InitializeResult` and `InitializeRequestParams`, and the server-info round trips of the discovery path | I04, I16–I19, I22, I16a, I17a `patch-17` (I04a, I04b patch-only); others `ORIGINAL` |
 | Sampling API | O01–O45, O34a–O34f (100 statements) | `ToolChoice::{auto, required, none}`, `Default for SamplingContent<T>`, `SamplingContent::iter`, `SamplingMessageContentBlock::{as_text, as_tool_use, as_tool_result}`, `From<T>` and `From<Vec<T>>` for `SamplingContent<T>`, `SamplingMessageContentBlock::{text, tool_use, tool_result}`, `SamplingMessage::{new, new_multiple, user_text, assistant_text, user_tool_result, assistant_tool_use}`, `From<TextContent>`, `From<String>`, `From<&str>` and `TryFrom<ContentBlock>` for `SamplingMessageContentBlock`, `TryFrom<ContentBlock> for SamplingContent<SamplingMessageContentBlock>`, `CreateMessageRequestParams::{new, with_model_preferences, with_system_prompt, with_include_context, with_temperature, with_stop_sequences, with_metadata, with_tools, with_tool_choice, validate}`, `ModelPreferences::{new, with_hints, with_cost_priority, with_speed_priority, with_intelligence_priority}`, `Default for ModelPreferences`, `ModelHint::new` and `CreateMessageResult::{new, with_stop_reason, with_model, validate}` of `model.rs`, with the private `validate_tool_use_result_balance` (O34a) and the patch-only helpers `validate_messages`, `validate_message`, `collect_pending`, `push_tool_use_ids`, `take_tool_result_ids` (O34b–O34f), `validate` without tool items, 12 concrete vectors of `validate`, `validate` after the builders, `CreateMessageResult::validate` after `new` and `ModelPreferences::default()` = `new()` | O05, O34, O34a, O42–O45 `patch-18` (O34b–O34f patch-only); others `ORIGINAL` |
 | Tool-call API | D01–D11 (26 statements) | `Default for CallToolResult`, `CallToolResult::{success, error, structured, structured_error, with_meta, into_typed}` and `CallToolRequestParams::{new, with_arguments, with_input_responses, with_request_state}` of `model.rs`, with `into_typed` when structured content is present, two vectors of the JSON text of `structured`/`structured_error`, `into_typed` after each constructor and two vectors of `into_typed` after `success` | D04, D05, D07 `patch-19`; others `ORIGINAL` |
+| Request/notification parameter builders | RP01–RP43 (71 statements) | `PaginatedRequestParams::with_cursor`, `ProgressNotificationParam::{new, with_total, with_message}`, for `ListResourcesResult`, `ListResourceTemplatesResult` and `ListPromptsResult` (the `paginated_result!` expansions) `Default`, `with_all_items`, `with_ttl_ms`, `with_cache_scope`, `ReadResourceRequestParams::{new, with_meta, with_input_responses, with_request_state}`, `ReadResourceResult::{new, with_ttl_ms, with_cache_scope}`, `SubscribeRequestParams::new`, `UnsubscribeRequestParams::new`, `ResourceUpdatedNotificationParam::new`, `SubscriptionsListenResultMeta::{new, subscription_id, set_subscription_id, server_info, set_server_info}`, `SubscriptionsListenResult::{new, complete}`, `SubscriptionsAcknowledgedNotificationParams::{new, with_meta}`, `GetPromptRequestParams::{new, with_arguments, with_meta, with_input_responses, with_request_state}`, `SetLevelRequestParams::new` and `LoggingMessageNotificationParam::{new, with_logger}` of `model.rs`, with the reads under "every key fits", `default()` = `with_all_items(Vec::new())`, `complete` = `new` of `SubscriptionsListenResultMeta::new`, and the subscription-id and server-info round trips and frame properties | RP23–RP25, RP29 `patch-20`; RP26, RP27 `patch-17`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
-X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
+X22, X25, X30, X46, X47, X48, X74, and the 9 intermediate `_meta` helpers Y01, Y08, Y09, Y13–Y15,
 Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B14, B15, B17, B23 of `content.rs`, V11 of
 `mrtr.rs`, J10, J32 of `capabilities.rs`, F07, F14 of the completion API of `model.rs`, I01, I02,
-I16, I17, I31 of the initialization and discovery API of `model.rs` and O05, O11–O14, O23, O35 of
-the sampling API of `model.rs`, called by a top-level one), private, crate-internal and patch-only
+I16, I17, I31 of the initialization and discovery API of `model.rs`, O05, O11–O14, O23, O35 of
+the sampling API of `model.rs` and RP06, RP10, RP23, RP28, RP33 of the request/notification
+parameter builders of `model.rs`, called by a top-level one), private, crate-internal and patch-only
 functions (including M06, M07, T01–T08, A01–A10, G01–G04, the N group, Z03a, I04a, I04b, I16a, I17a
 and O34a–O34f) and the laws of the external models are in
 `proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
@@ -455,22 +464,24 @@ XS4).
 | X45+X75 | `ElicitationSchema::builder`, then `build_unchecked` | No panic; no property and no required list (H19). | none | [`…ElicitationSchema.builder_build_unchecked_empty`](Specs/Model/ElicitationSchema.lean) |
 
 **`_meta` helpers, top-level public API** — [`Specs/Model/Meta.lean`](Specs/Model/Meta.lean)
-(`crates/rmcp/src/model/meta.rs`; of the 27 public targets Y01–Y27, the 19 top-level ones and the 9
-compositions of top-level functions: 28 theorems; the 8 intermediate targets Y08, Y09, Y13–Y15,
-Y17–Y19 and the 8 compositions that involve them are under "Internal guarantees"). Y01, Y09 and Y24
-are about the **unmodified** source (linkage `ORIGINAL`); the other 24 about the copy with
-translation patch 09 ([`../trusted/patches/09-meta.patch`](../trusted/patches/09-meta.patch): a
-private opaque module `prim` with the original serde calls and `Value::String`, and rewrites that
-keep the evaluation order and values), signed off by the spec owner on 2026-11-29 (decision YS1).
-Rust functions are `rmcp::model::meta::…`. Expected results are definitions of
-[`Defs/Meta.lean`](Defs/Meta.lean), written from the Rust and `serde_json` 1.0.154 sources:
-`stringAt` the JSON string under a key; `Inserted` "key set to the value, every other lookup
-unchanged, sorted if the map was"; `Extended` "every key of `other` takes its value, the others keep
-theirs" (for `other` with distinct keys); `NumberOrStringEncodes`/`NumberOrStringDecodes` the
-progress-token and request-id codec; `logLevelName`/`logLevelOfValue` the log-level codec;
-`missingRequiredKeys` the required-key check. The `Implementation` and `ClientCapabilities` serde
-outcomes are opaque and appear unopened (the "Serde outcomes" rule, decision YD1); floats only
-through the opaque `f64IntegralToI64` (the float rule).
+(`crates/rmcp/src/model/meta.rs`; of the 27 public targets Y01–Y27, the 18 top-level ones and the 9
+compositions of top-level functions: 27 theorems; the 9 intermediate targets Y01, Y08, Y09, Y13–Y15,
+Y17–Y19 and the 8 compositions that involve them are under "Internal guarantees"; Y01
+`MetaObject::new` is intermediate since the request/notification parameter builders, as RP23 calls
+it, decision RPD5). Y01, Y09 and Y24 are about the **unmodified** source (linkage `ORIGINAL`); the
+other 24 about the copy with translation patch 09
+([`../trusted/patches/09-meta.patch`](../trusted/patches/09-meta.patch): a private opaque module
+`prim` with the original serde calls and `Value::String`, and rewrites that keep the evaluation
+order and values), signed off by the spec owner on 2026-11-29 (decision YS1). Rust functions are
+`rmcp::model::meta::…`. Expected results are definitions of [`Defs/Meta.lean`](Defs/Meta.lean),
+written from the Rust and `serde_json` 1.0.154 sources: `stringAt` the JSON string under a key;
+`Inserted` "key set to the value, every other lookup unchanged, sorted if the map was"; `Extended`
+"every key of `other` takes its value, the others keep theirs" (for `other` with distinct keys);
+`NumberOrStringEncodes`/`NumberOrStringDecodes` the progress-token and request-id codec;
+`logLevelName`/`logLevelOfValue` the log-level codec; `missingRequiredKeys` the required-key check.
+The `Implementation` and `ClientCapabilities` serde outcomes are opaque and appear unopened (the
+"Serde outcomes" rule, decision YD1); floats only through the opaque `f64IntegralToI64` (the float
+rule).
 
 **Premises**: **caller code** — the caller's `Into<String>` returns the string named; **(K)** every
 key has at most `usize::MAX` bytes (sufficient, met by every Rust map); **(V)** the JSON string read
@@ -485,7 +496,6 @@ bugs (decision YS2).
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
-| Y01 | `MetaObject::new` | The empty map. | none | [`Theorems.meta.MetaObject.new`](Specs/Model/Meta.lean) |
 | Y02 | `MetaObject::get_traceparent` | The string stored under `"traceparent"`, `None` if absent or not a JSON string. | (K), (V) | [`…MetaObject.get_traceparent`](Specs/Model/Meta.lean) |
 | Y03 | `MetaObject::set_traceparent` | `"traceparent"` set to `String(value.into())`, every other key unchanged (`Inserted`). | caller code; not covered: caller side effects | [`…MetaObject.set_traceparent`](Specs/Model/Meta.lean) |
 | Y04 | `MetaObject::get_tracestate` | As Y02 for `"tracestate"`. | (K), (V) | [`…MetaObject.get_tracestate`](Specs/Model/Meta.lean) |
@@ -981,12 +991,14 @@ describe upstream's `collect`): the caller's iterator is finite, its `size_hint`
 side effect or panic with a lower bound not exceeding the items left, and no impl, written outside
 the standard library, of an unstable std iterator-specialisation trait (`TrustedLen`,
 `InPlaceIterable`, `TrustedRandomAccess`, `TrustedRandomAccessNoCoerce`, `TrustedStep`) applies to
-the caller's iterator or anything it is built from (ZD5c); a finite length whose `Vec<String>` would exceed
-`isize::MAX` bytes makes both forms fail at different points (not modelled). Not covered: the
+the caller's iterator or anything it is built from (ZD5c); a finite length whose `Vec<String>` would
+exceed `isize::MAX` bytes makes both forms fail at different points (not modelled). Not covered: the
 `RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the listen result and
-acknowledgement types (decision ZD3), the derived impls (so the wire forms of `None` and
-`Some(vec![])` are stated only as Lean values), the `schemars` meta-schema function, the
-`const_string!` marker `SubscriptionsListenRequestMethod` and the alias
+acknowledgement types (decision ZD3; their constructors, accessors and setters are RP23–RP31 of the
+request/notification parameter builders since decisions RPD1–RPD3, below; their custom
+`Deserialize`, `Deref`, `DerefMut` and `JsonSchema` stay not covered, RPD2, RPD3), the derived impls
+(so the wire forms of `None` and `Some(vec![])` are stated only as Lean values), the `schemars`
+meta-schema function, the `const_string!` marker `SubscriptionsListenRequestMethod` and the alias
 `SubscriptionsListenRequest`, allocation failure and capacity overflow, the capacity of the built
 vectors, and the drop of a replaced list or `_meta`. ZR1–ZR11 are recorded behaviours, not bugs
 (decision ZS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md#recorded-behaviours-not-bugs)).
@@ -1270,6 +1282,98 @@ H57; DR2 and DR6–DR9 are recorded behaviours, not bugs (decision DS2;
 | D07 ∘ D02 | vector (DR1, bug H54) | `success([image, text]).into_typed()` is `from_value(Null)`: the text is never read. | none | [`…CallToolResult.into_typed_success_image_first`](Specs/Model.lean) |
 | D07 ∘ D02 | vector (DR1, bug H54) | `success([text t₁, text t₂]).into_typed()` is `from_str` of `t₁` only. | (S) for `t₁` | [`…CallToolResult.into_typed_success_two_texts`](Specs/Model.lean) |
 
+**Request/notification parameter builders, top-level public API** —
+[`Specs/Model.lean`](Specs/Model.lean), section "Request/notification parameter builders
+(RP01–RP43)" (`crates/rmcp/src/model.rs`, upstream lines 1769–2830; of the 43 targets RP01–RP43, the
+38 top-level ones with 14 failure companions, the 2 corollaries of RP24 and RP26 under "every key
+fits" and the 11 compositions: 65 theorems; the 5 intermediate targets RP06, RP10, RP33
+`with_all_items` (called by the `Default`s RP05, RP09, RP32), RP23
+`SubscriptionsListenResultMeta::new` with its failure companion and RP28
+`SubscriptionsListenResult::new` (both called by RP29 `complete`) are under "Internal guarantees").
+RP23–RP25 and RP29 are about the copy with translation patch 20
+([`../trusted/patches/20-reqparams.patch`](../trusted/patches/20-reqparams.patch): hunk S1 moves the
+`subscription_id.into_json_value()` of `new` and `set_subscription_id`, unchanged, into
+`prim::request_id_to_value`, hunk S2 the `RequestId::deserialize(value).ok()` of the closure of
+`subscription_id` into `prim::request_id_from_value`, both in the module `prim` of patch 15;
+decision RPD1); RP26 and RP27 reach the helpers of patch 17 without a hunk of their own (linkage
+`patch-17`, lead decision RPD4); the other 37 targets are about the **unmodified** source. Signed
+off by the spec owner on 2026-12-04 (decision RPS1). No new definition: the statements use
+`Defs.Meta` (`KeysFit`, `StringAtFits`, `Inserted`, `NumberOrStringEncodes`,
+`NumberOrStringDecodes`, signed off with `meta.rs`) and `Defs.Skill` (`mapLookup`, `UsizeFits`). The
+two `prim` wrappers are modelled by the `NumberOrString` codecs of patch 09; the server-info serde
+outcomes stay opaque and unopened (decision YD1); the `F64` fields of `ProgressNotificationParam`
+are only moved (decision XD3). **Premises**: **caller code** — the caller's `into()` returns the
+string named (`_fail`: the failing conversion); **(U)** a string id is UTF-8 (`ExtModel.IsUtf8`;
+every Rust `str`); **(Ū)** its negation: `fail undef` (Lean only); **(K)** the keys the lookup
+borrows before the subscription-id or server-info key fit in `usize::MAX` bytes (as I16a; met by
+every Rust map); **(K̄)** its negation: `maximumSizeExceeded` (Lean only); **(V)** a JSON string
+stored under the subscription-id key fits in `usize::MAX` bytes (`Defs.Meta.StringAtFits`); **(V̄)**
+its negation, under (K); **(KF)** every key fits (`Defs.Meta.KeysFit`, implies (K); sufficient, not
+exact, on the round trips); **(RT)** `decodeImplementationOwned (encodeImplementation info) = some
+info` for the specific `info` stored (review rule "Serde outcomes"). Not covered (decisions RPD2,
+RPD3 and the section's "Not covered"): the six `RequestParamsMeta` impls, the custom `Deserialize`,
+`Deref`, `DerefMut` and `JsonSchema` of `SubscriptionsListenResultMeta`, `deserialize_ttl_ms`,
+`deserialize_cache_scope`, the derived `Default` of `PaginatedRequestParams` and
+`GetPromptRequestParams`, the other derived, serde and `schemars` impls, `ListToolsResult` and
+`ListSkillsResult` (deferred), the `F64` values, what the opaque serde outcomes return, drop glue,
+allocation failure and a stack overflow on a deeply nested `Value`. RPR4, RPR8, RPR10 and RPR11 are
+bugs H58, H59, H60 and H61 (H61 without a statement); RPR1–RPR3, RPR5–RPR7, RPR9 and RPR12 are
+recorded behaviours, not bugs (decision RPS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| RP01 | `PaginatedRequestParams::with_cursor` | `cursor := cursor` (`None` clears, RPR1). | none | [`Theorems.model.PaginatedRequestParams.with_cursor`](Specs/Model.lean) |
+| RP02 | `ProgressNotificationParam::new` | `{token, progress, None, None, None}` (RPR2). | none | [`…ProgressNotificationParam.new`](Specs/Model.lean) |
+| RP03 | `ProgressNotificationParam::with_total` | `total := Some(total)` (RPR2). | none | [`…ProgressNotificationParam.with_total`](Specs/Model.lean) |
+| RP04 | `ProgressNotificationParam::with_message` | `message := Some(m.into())`. | caller code | [`…ProgressNotificationParam.with_message`](Specs/Model.lean), [`…ProgressNotificationParam.with_message_fail`](Specs/Model.lean) |
+| RP05 | `Default for ListResourcesResult` | `{Some(COMPLETE), None, None, None, None, []}` (RPR3). | none | [`…ListResourcesResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| RP07 | `ListResourcesResult::with_ttl_ms` | `ttl_ms := Some(t)` (RPR5). | none | [`…ListResourcesResult.with_ttl_ms`](Specs/Model.lean) |
+| RP08 | `ListResourcesResult::with_cache_scope` | `cache_scope := Some(s)` (RPR5). | none | [`…ListResourcesResult.with_cache_scope`](Specs/Model.lean) |
+| RP09 | `Default for ListResourceTemplatesResult` | As RP05 (RPR3). | none | [`…ListResourceTemplatesResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| RP11 | `ListResourceTemplatesResult::with_ttl_ms` | As RP07. | none | [`…ListResourceTemplatesResult.with_ttl_ms`](Specs/Model.lean) |
+| RP12 | `ListResourceTemplatesResult::with_cache_scope` | As RP08. | none | [`…ListResourceTemplatesResult.with_cache_scope`](Specs/Model.lean) |
+| RP13 | `ReadResourceRequestParams::new` | `{None, uri.into(), None, None}` (RPR6). | caller code | [`…ReadResourceRequestParams.new`](Specs/Model.lean), [`…ReadResourceRequestParams.new_fail`](Specs/Model.lean) |
+| RP14 | `ReadResourceRequestParams::with_meta` | `meta := Some(meta)` (RPR5). | none | [`…ReadResourceRequestParams.with_meta`](Specs/Model.lean) |
+| RP15 | `ReadResourceRequestParams::with_input_responses` | `input_responses := Some(r)` (RPR5). | none | [`…ReadResourceRequestParams.with_input_responses`](Specs/Model.lean) |
+| RP16 | `ReadResourceRequestParams::with_request_state` | `request_state := Some(s.into())` (RPR5). | caller code | [`…ReadResourceRequestParams.with_request_state`](Specs/Model.lean), [`…ReadResourceRequestParams.with_request_state_fail`](Specs/Model.lean) |
+| RP17 | `ReadResourceResult::new` | `{Some(COMPLETE), None, None, contents, None}` (RPR4, bug H58). | none | [`…ReadResourceResult.new`](Specs/Model.lean) |
+| RP18 | `ReadResourceResult::with_ttl_ms` | `ttl_ms := Some(t)` (RPR5). | none | [`…ReadResourceResult.with_ttl_ms`](Specs/Model.lean) |
+| RP19 | `ReadResourceResult::with_cache_scope` | `cache_scope := Some(s)` (RPR5). | none | [`…ReadResourceResult.with_cache_scope`](Specs/Model.lean) |
+| RP20 | `SubscribeRequestParams::new` | `{None, uri.into()}` (RPR6). | caller code | [`…SubscribeRequestParams.new`](Specs/Model.lean), [`…SubscribeRequestParams.new_fail`](Specs/Model.lean) |
+| RP21 | `UnsubscribeRequestParams::new` | `{None, uri.into()}` (RPR6). | caller code | [`…UnsubscribeRequestParams.new`](Specs/Model.lean), [`…UnsubscribeRequestParams.new_fail`](Specs/Model.lean) |
+| RP22 | `ResourceUpdatedNotificationParam::new` | `{uri.into(), None}` (RPR6). | caller code | [`…ResourceUpdatedNotificationParam.new`](Specs/Model.lean), [`…ResourceUpdatedNotificationParam.new_fail`](Specs/Model.lean) |
+| RP24 | `SubscriptionsListenResultMeta::subscription_id` (patch 20) | `None` if the key is absent, else the `NumberOrString` decoding of its value (RPR8, bug H59). | (K), (V); `_fail_key`: (K̄); `_fail_value`: (K), (V̄) | [`…SubscriptionsListenResultMeta.subscription_id`](Specs/Model.lean), [`…SubscriptionsListenResultMeta.subscription_id_fail_key`](Specs/Model.lean), [`…SubscriptionsListenResultMeta.subscription_id_fail_value`](Specs/Model.lean) |
+| RP25 | `SubscriptionsListenResultMeta::set_subscription_id` (patch 20) | The key set to the id's JSON value (`Inserted`, RPR7). | (U); `_fail`: (Ū) | [`…SubscriptionsListenResultMeta.set_subscription_id`](Specs/Model.lean), [`…SubscriptionsListenResultMeta.set_subscription_id_fail`](Specs/Model.lean) |
+| RP26 | `SubscriptionsListenResultMeta::server_info` (patch 17) | As I16a on the map: `None` without the key, else `decodeImplementationOwned` of the stored value, unopened (RPR9). | (K); `_fail`: (K̄) | [`…SubscriptionsListenResultMeta.server_info`](Specs/Model.lean), [`…SubscriptionsListenResultMeta.server_info_fail`](Specs/Model.lean) |
+| RP27 | `SubscriptionsListenResultMeta::set_server_info` (patch 17) | As I17a on the map: the server-info key set to `encodeImplementation info` (`Inserted`), every other key unchanged. | none | [`…SubscriptionsListenResultMeta.set_server_info`](Specs/Model.lean) |
+| RP29 | `SubscriptionsListenResult::complete` (patch 20) | `COMPLETE`, meta as RP23 (RPR10, bug H60). | (U); `_fail`: (Ū) | [`…SubscriptionsListenResult.complete`](Specs/Model.lean), [`…SubscriptionsListenResult.complete_fail`](Specs/Model.lean) |
+| RP30 | `SubscriptionsAcknowledgedNotificationParams::new` | `{None, notifications}`. | none | [`…SubscriptionsAcknowledgedNotificationParams.new`](Specs/Model.lean) |
+| RP31 | `SubscriptionsAcknowledgedNotificationParams::with_meta` | `meta := Some(meta)` (RPR5). | none | [`…SubscriptionsAcknowledgedNotificationParams.with_meta`](Specs/Model.lean) |
+| RP32 | `Default for ListPromptsResult` | As RP05 (RPR3). | none | [`…ListPromptsResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| RP34 | `ListPromptsResult::with_ttl_ms` | As RP07. | none | [`…ListPromptsResult.with_ttl_ms`](Specs/Model.lean) |
+| RP35 | `ListPromptsResult::with_cache_scope` | As RP08. | none | [`…ListPromptsResult.with_cache_scope`](Specs/Model.lean) |
+| RP36 | `GetPromptRequestParams::new` | `{None, name.into(), None, None, None}` (RPR6). | caller code | [`…GetPromptRequestParams.new`](Specs/Model.lean), [`…GetPromptRequestParams.new_fail`](Specs/Model.lean) |
+| RP37 | `GetPromptRequestParams::with_arguments` | `arguments := Some(a)` (RPR5). | none | [`…GetPromptRequestParams.with_arguments`](Specs/Model.lean) |
+| RP38 | `GetPromptRequestParams::with_meta` | `meta := Some(meta)` (RPR5). | none | [`…GetPromptRequestParams.with_meta`](Specs/Model.lean) |
+| RP39 | `GetPromptRequestParams::with_input_responses` | `input_responses := Some(r)` (RPR5). | none | [`…GetPromptRequestParams.with_input_responses`](Specs/Model.lean) |
+| RP40 | `GetPromptRequestParams::with_request_state` | `request_state := Some(s.into())` (RPR5). | caller code | [`…GetPromptRequestParams.with_request_state`](Specs/Model.lean), [`…GetPromptRequestParams.with_request_state_fail`](Specs/Model.lean) |
+| RP41 | `SetLevelRequestParams::new` | `{None, level}` (RPR12). | none | [`…SetLevelRequestParams.new`](Specs/Model.lean) |
+| RP42 | `LoggingMessageNotificationParam::new` | `{level, None, data, None}` (RPR12). | none | [`…LoggingMessageNotificationParam.new`](Specs/Model.lean) |
+| RP43 | `LoggingMessageNotificationParam::with_logger` | `logger := Some(l.into())` (RPR12). | caller code | [`…LoggingMessageNotificationParam.with_logger`](Specs/Model.lean), [`…LoggingMessageNotificationParam.with_logger_fail`](Specs/Model.lean) |
+| RP24 | all keys fit | As RP24. | (KF), (V) | [`…SubscriptionsListenResultMeta.subscription_id_of_keys_fit`](Specs/Model.lean) |
+| RP26 | all keys fit | As RP26. | (KF) | [`…SubscriptionsListenResultMeta.server_info_of_keys_fit`](Specs/Model.lean) |
+| RP05 = RP06 | `ListResourcesResult::default()` | `= with_all_items(Vec::new())` (RPR3). | none | [`…ListResourcesResult.default_eq_with_all_items`](Specs/Model.lean) |
+| RP09 = RP10 | `ListResourceTemplatesResult::default()` | `= with_all_items(Vec::new())` (RPR3). | none | [`…ListResourceTemplatesResult.default_eq_with_all_items`](Specs/Model.lean) |
+| RP32 = RP33 | `ListPromptsResult::default()` | `= with_all_items(Vec::new())` (RPR3). | none | [`…ListPromptsResult.default_eq_with_all_items`](Specs/Model.lean) |
+| RP29 = RP28 ∘ RP23 | `complete(id)` | `= new(SubscriptionsListenResultMeta::new(id))`. | none | [`…SubscriptionsListenResult.complete_eq_new`](Specs/Model.lean) |
+| RP24 ∘ RP23 | `SubscriptionsListenResultMeta::new(id).subscription_id()` | `Some(id)`. | (U) | [`…SubscriptionsListenResultMeta.subscription_id_new`](Specs/Model.lean) |
+| RP24 ∘ RP25 | `set_subscription_id(id)`, then `subscription_id()` | `Some(id)`. | (KF), (U) | [`…SubscriptionsListenResultMeta.subscription_id_set_subscription_id`](Specs/Model.lean) |
+| RP24 ∘ RP29 | `complete(id).meta.subscription_id()` | `Some(id)`. | (U) | [`…SubscriptionsListenResult.subscription_id_meta_complete`](Specs/Model.lean) |
+| RP26 ∘ RP27 | `set_server_info(info)`, then `server_info()` | `decodeImplementationOwned (encodeImplementation info)`, unopened (RPR9). | (KF) | [`…SubscriptionsListenResultMeta.server_info_set_server_info`](Specs/Model.lean) |
+| RP26 ∘ RP27 | the same, for an `info` that round-trips | `Some(info)` (RPR9). | (KF), (RT) | [`…SubscriptionsListenResultMeta.server_info_set_server_info_of_decode_encode`](Specs/Model.lean) |
+| RP24 ∘ RP27 | `set_server_info(info)`, then `subscription_id()` | `= subscription_id()` of the original, as computations. | none | [`…SubscriptionsListenResultMeta.subscription_id_set_server_info`](Specs/Model.lean) |
+| RP26 ∘ RP25 | `set_subscription_id(id)`, then `server_info()` | `= server_info()` of the original, as computations. | (U) | [`…SubscriptionsListenResultMeta.server_info_set_subscription_id`](Specs/Model.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -1393,17 +1497,20 @@ builders, top-level public API" above.
 Rust call).
 
 *`_meta` helpers* — [`Internal/Model/Meta.lean`](../proofs/Proofs/Internal/Model/Meta.lean)
-(`meta.rs`). Called by: Y08 `MetaObject::extend` by Y23 and Y27; Y09 `RequestMetaObject::new` by
+(`meta.rs`). Called by: Y01 `MetaObject::new` by RP23 `SubscriptionsListenResultMeta::new` of
+`model.rs` (its statement moved here unchanged from `Specs/Model/Meta.lean` on 2026-12-04, decision
+RPD5); Y08 `MetaObject::extend` by Y23 and Y27; Y09 `RequestMetaObject::new` by
 Y10, Y11; Y13 `set_progress_token` by Y10; Y14 `protocol_version` and Y18 `client_capabilities` by
 Y22; Y15 `set_protocol_version`, Y17 `set_client_info`, Y19 `set_client_capabilities` by Y11. With
-the 8 compositions that involve them: 16 theorems; the definitions used only here
+the 8 compositions that involve them: 17 theorems; the definitions used only here
 (`knownVersions`, `ProtocolVersionDecodes`) are in
 [`../proofs/Proofs/Defs/Meta.lean`](../proofs/Proofs/Defs/Meta.lean) (decision XS3). Keys as in
 "`_meta` helpers, top-level public API" above.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
-| Y08 | `MetaObject::extend` | Every entry of `other` inserted, `other` winning on a conflict (`Extended`, for `other` with distinct keys). | none | [`Theorems.meta.MetaObject.extend`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y01 | `MetaObject::new` | The empty map. | none | [`Theorems.meta.MetaObject.new`](../proofs/Proofs/Internal/Model/Meta.lean) |
+| Y08 | `MetaObject::extend` | Every entry of `other` inserted, `other` winning on a conflict (`Extended`, for `other` with distinct keys). | none | [`…MetaObject.extend`](../proofs/Proofs/Internal/Model/Meta.lean) |
 | Y09 | `RequestMetaObject::new` | The empty map. | none | [`…RequestMetaObject.new`](../proofs/Proofs/Internal/Model/Meta.lean) |
 | Y13 | `RequestMetaObject::set_progress_token` | `"progressToken"` set to the encoding of the token, every other key unchanged. | (U) | [`…RequestMetaObject.set_progress_token`](../proofs/Proofs/Internal/Model/Meta.lean) |
 | Y14 | `RequestMetaObject::protocol_version` | The decoding of the stored value (`ProtocolVersionDecodes`: any JSON string, `""` included, S2; the five known versions as the borrowed constants), `None` if absent or not a string. | (K) | [`…RequestMetaObject.protocol_version`](../proofs/Proofs/Internal/Model/Meta.lean) |
@@ -1580,6 +1687,23 @@ the copy with translation patch 18 (`patch-18`, hunk E1), the other six about th
 | O35 | `ModelPreferences::new` | Every field `None`. | none | [`…ModelPreferences.new`](../proofs/Proofs/Internal/Model.lean) |
 | O40 = O35 | `ModelPreferences::default()` | `ModelPreferences::new()` (axioms `propext`, `Quot.sound`). | none | [`…ModelPreferences.default_eq_new`](../proofs/Proofs/Internal/Model.lean) |
 
+*Request/notification parameter builders* —
+[`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean) (`model.rs`). Called by: RP06
+`ListResourcesResult::with_all_items` by RP05, RP10 `ListResourceTemplatesResult::with_all_items` by
+RP09 and RP33 `ListPromptsResult::with_all_items` by RP32 (the `Default` impls of
+`paginated_result!`); RP23 `SubscriptionsListenResultMeta::new` (`patch-20`) and RP28
+`SubscriptionsListenResult::new` by RP29 `SubscriptionsListenResult::complete`. With the failure
+companion of RP23: 6 theorems. RP06, RP10, RP28, RP33 are `ORIGINAL`. Keys as in
+"Request/notification parameter builders, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| RP06 | `ListResourcesResult::with_all_items` | `{Some(COMPLETE), None, None, None, None, items}` (RPR4, bug H58). | none | [`Theorems.model.ListResourcesResult.with_all_items`](../proofs/Proofs/Internal/Model.lean) |
+| RP10 | `ListResourceTemplatesResult::with_all_items` | As RP06 (RPR4, bug H58). | none | [`…ListResourceTemplatesResult.with_all_items`](../proofs/Proofs/Internal/Model.lean) |
+| RP23 | `SubscriptionsListenResultMeta::new` (patch 20) | The one entry subscription-id key ↦ the id's JSON value (RPR7). | (U); `_fail`: (Ū) | [`…SubscriptionsListenResultMeta.new`](../proofs/Proofs/Internal/Model.lean), [`…SubscriptionsListenResultMeta.new_fail`](../proofs/Proofs/Internal/Model.lean) |
+| RP28 | `SubscriptionsListenResult::new` | `{COMPLETE, meta}` (RPR10, bug H60). | none | [`…SubscriptionsListenResult.new`](../proofs/Proofs/Internal/Model.lean) |
+| RP33 | `ListPromptsResult::with_all_items` | As RP06 (RPR4, bug H58). | none | [`…ListPromptsResult.with_all_items`](../proofs/Proofs/Internal/Model.lean) |
+
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
 
@@ -1613,10 +1737,10 @@ patched lines 274–284, not upstream API; the private upstream `server_info_fro
 | --- | --- | --- | --- | --- | --- |
 | I04a | `ProtocolVersion::count_known_up_to` | The number of known texts whose bytes are `≤` the bytes `max` (any bytes); the loop stops at the first text above `max` or after five. `patch-17`. | none | [`Theorems.model.ProtocolVersion.count_known_up_to`](../proofs/Proofs/Internal/Model.lean) | I04 `ProtocolVersion::known_up_to` (patched copy) |
 | I04b | `ProtocolVersion::known_at_most` | `true` exactly when `index < 5` and the `index`-th known text is `≤ max` (the index checked first). `patch-17`. | none | [`…ProtocolVersion.known_at_most`](../proofs/Proofs/Internal/Model.lean) | I04a |
-| I16a | `server_info_from_meta` | `None` without the key, else `decodeImplementationOwned` of the stored value, unopened (IR5). `patch-17`. | (K) | [`…server_info_from_meta`](../proofs/Proofs/Internal/Model.lean) | I16 (and the non-target `SubscriptionsListenResultMeta::server_info`) |
+| I16a | `server_info_from_meta` | `None` without the key, else `decodeImplementationOwned` of the stored value, unopened (IR5). `patch-17`. | (K) | [`…server_info_from_meta`](../proofs/Proofs/Internal/Model.lean) | I16, RP26 `SubscriptionsListenResultMeta::server_info` |
 | I16a | (a reached key too long, Lean only) | `maximumSizeExceeded`. | negation of (K) | [`…server_info_from_meta_fail`](../proofs/Proofs/Internal/Model.lean) | — |
 | I16a | (every key fits) | As I16a. | (KF) | [`…server_info_from_meta_of_keys_fit`](../proofs/Proofs/Internal/Model.lean) | — |
-| I17a | `set_server_info_on_meta` | The key set to `encodeImplementation info` (`Inserted`); the `expect` never panics. `patch-17`. | none | [`…set_server_info_on_meta`](../proofs/Proofs/Internal/Model.lean) | I17 (and the non-target `SubscriptionsListenResultMeta::set_server_info`) |
+| I17a | `set_server_info_on_meta` | The key set to `encodeImplementation info` (`Inserted`); the `expect` never panics. `patch-17`. | none | [`…set_server_info_on_meta`](../proofs/Proofs/Internal/Model.lean) | I17, RP27 `SubscriptionsListenResultMeta::set_server_info` |
 
 **Sampling, private and patch-only (patch 18)** —
 [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean) (`model.rs`; the private upstream
@@ -1824,7 +1948,7 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–19 (registry:
+> - **Translation patches** 01 and 03–20 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other
@@ -1894,7 +2018,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H57:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H61:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1936,5 +2060,12 @@ the statements describe the code as it is):
   `CallToolResult::into_typed` reads only the first content block; it ignores `is_error`, so error
   results decode like successes; with nothing to decode it decodes `null`, so `Option`/`()` targets
   silently get `Ok`; its doc says it converts the `structured_content` part, but it falls back to
-  the first text block or `null`). H21 (unchecked single bounds and defaults) is a recorded
-  behaviour, not a bug (decision XS7).
+  the first text block or `null`), H58–H61 in the request/notification parameter builders
+  (`model.rs`: `with_all_items` and `ReadResourceResult::new` leave `ttl_ms` and `cache_scope`
+  `None`, although the field docs call them required by spec version 2026-07-28;
+  `SubscriptionsListenResultMeta::subscription_id` gives `None` both for an absent key and for a
+  value that does not decode; `SubscriptionsListenResult::complete` omits the server information
+  that servers SHOULD include; H61, without a statement: the public `DerefMut` of
+  `SubscriptionsListenResultMeta` can remove the subscription-id key, after which the value no
+  longer deserializes). H21 (unchecked single bounds and defaults) is a recorded behaviour, not a
+  bug (decision XS7).

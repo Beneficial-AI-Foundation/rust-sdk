@@ -39,6 +39,11 @@ spec theorem `<generated name>_spec`): the `_spec` theorems of `<String as Hash>
 exception to the clock rule for the model's own spec), `RangeInclusive::contains` for every
 instance, and section "Public `request_state.rs` API (R09–R15)". Each is general over the type
 parameters; the behaviour of a trait instance or closure is a hypothesis.
+
+Added 2026-12-04 (request/notification parameter builders of `model.rs`, RP24–RP27): the lookup
+with a `&str` query passes over a fitting key with other bytes (`find_borrowStr_cons_of_ne`), so
+inserting such a key with `ExtModel.mapInsert` changes neither the result nor the failure of the
+lookup, for any entry list (`find_borrowStr_mapInsert_of_ne`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -589,6 +594,51 @@ theorem lookupEntry_eq {K V : Type} (eqK : core.cmp.Eq K) (key : K) (eqk : K →
     cases c
     · simp only [Bool.false_eq_true, ↓reduceIte, ih]
     · simp only [↓reduceIte]
+
+open rmcp in
+/-- **Lookup with a `&str` query skips a fitting key with other bytes**: an entry whose key has
+at most `Usize.max` bytes and bytes other than the query's is borrowed and passed over. -/
+theorem find_borrowStr_cons_of_ne {V : Type} (q : Str) (k : String) (v : V)
+    (rest : List (String × V)) (hk : k.utf8ByteSize ≤ Usize.max) (hne : utf8 k ≠ q.val) :
+    ExtModel.HashMap.find alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpEq q
+        ((k, v) :: rest) =
+      ExtModel.HashMap.find alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpEq q
+        rest := by
+  obtain ⟨kb, hkb, hkbv⟩ := Proofs.External.WP.exists_ok_of_spec
+    (alloc.string.String.Insts.CoreOpsDerefDerefStr.deref_spec k hk)
+  have hb : alloc.string.String.Insts.CoreBorrowBorrowStr.borrow k = ok kb := hkb
+  have hq' : ¬ q.val = utf8 k := fun e => hne e.symm
+  rw [ExtModel.HashMap.find]
+  simp only [alloc.string.String.Insts.CoreBorrowBorrowStr, hb, bind_ok, Str.Insts.CoreCmpEq,
+    Str.Insts.CoreCmpPartialEqStr, Str.Insts.CoreCmpPartialEqStr.eq, hkbv, hq',
+    decide_false, Bool.false_eq_true, ↓reduceIte]
+
+open rmcp in
+/-- **Frame of the lookup with a `&str` query under `Map::insert`**: inserting (`ExtModel.mapInsert`)
+a key of at most `Usize.max` bytes whose bytes differ from the query's changes neither the result
+nor the failure of the lookup, for every entry list (sorted or not): the inserted key is borrowed
+and passed over wherever `mapInsert` puts it, and every other entry keeps its relative order. -/
+theorem find_borrowStr_mapInsert_of_ne {V : Type} (q : Str) (k : String) (v : V)
+    (hk : k.utf8ByteSize ≤ Usize.max) (hne : utf8 k ≠ q.val) : ∀ l : List (String × V),
+    ExtModel.HashMap.find alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpEq q
+        (ExtModel.mapInsert k v l).2 =
+      ExtModel.HashMap.find alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpEq q l
+  | [] => by
+    simp only [ExtModel.mapInsert]
+    rw [find_borrowStr_cons_of_ne q k v [] hk hne]
+  | (k', v') :: rest => by
+    unfold ExtModel.mapInsert
+    by_cases h1 : k' = k
+    · subst h1
+      simp only [↓reduceIte]
+      rw [find_borrowStr_cons_of_ne q k' v rest hk hne,
+        find_borrowStr_cons_of_ne q k' v' rest hk hne]
+    · by_cases h2 : ExtModel.bytesLt (utf8 k) (utf8 k') = true
+      · simp only [h1, h2, ↓reduceIte]
+        rw [find_borrowStr_cons_of_ne q k v _ hk hne]
+      · simp only [h1, h2, ↓reduceIte, Bool.false_eq_true]
+        rw [ExtModel.HashMap.find, ExtModel.HashMap.find,
+          find_borrowStr_mapInsert_of_ne q k v hk hne rest]
 
 end Proofs.External.HashMap
 

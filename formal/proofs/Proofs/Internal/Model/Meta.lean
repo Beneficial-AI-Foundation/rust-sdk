@@ -23,6 +23,7 @@ the **compositions** that involve one of them.
 
 | ID | Function | Class | Called by | File |
 |---|---|---|---|---|
+| Y01 | `MetaObject::new` | intermediate | RP23 (`model.rs`) | Internal |
 | Y08 | `MetaObject::extend` | intermediate | Y23, Y27 | Internal |
 | Y09 | `RequestMetaObject::new` | intermediate | Y10, Y11 | Internal |
 | Y13 | `RequestMetaObject::set_progress_token` | intermediate | Y10 | Internal |
@@ -32,18 +33,23 @@ the **compositions** that involve one of them.
 | Y18 | `RequestMetaObject::client_capabilities` | intermediate | Y22 | Internal |
 | Y19 | `RequestMetaObject::set_client_capabilities` | intermediate | Y11 | Internal |
 
-So 8 intermediate targets and 8 compositions: 16 statements. Their text, IDs, proofs and
+So 9 intermediate targets and 8 compositions: 17 statements. Their text, IDs, proofs and
 sign-off (spec owner, 2026-11-29, decision YS1) are those of the signed-off statements; only their
-place differs. The premise keys (caller code, (K), (V), (U), (P)), the exceptions not covered, the
-translated configuration, line citations and linkage are as stated in
-`formal/specs/Specs/Model/Meta.lean` ("Premises", "Not covered", "Provenance"). The definitions
-`knownVersions` and `ProtocolVersionDecodes` that only Y14 and its compositions use are in
-`formal/proofs/Proofs/Defs/Meta.lean` (decision XS3).
+place differs. Y01 `MetaObject::new` is here since 2026-12-04 (decision RPD5): the
+request/notification parameter builders of `model.rs` call it (RP23
+`SubscriptionsListenResultMeta::new`, `model.rs` upstream line 2484), which makes it intermediate;
+its statement and restatement moved here from `formal/specs/Specs/Model/Meta.lean` unchanged, so
+its docstring still reads "Y01, top-level" as signed off. The premise keys (caller code, (K),
+(V), (U), (P)), the exceptions not covered, the translated configuration, line citations and
+linkage are as stated in `formal/specs/Specs/Model/Meta.lean` ("Premises", "Not covered",
+"Provenance"). The definitions `knownVersions` and `ProtocolVersionDecodes` that only Y14 and its
+compositions use are in `formal/proofs/Proofs/Defs/Meta.lean` (decision XS3).
 
 One row per theorem below; the theorem is `Theorems.meta.<Statement>` without `_spec`.
 
 | ID | Function | Statement | Guarantee | Premises | Class |
 |---|---|---|---|---|---|
+| Y01 | `MetaObject::new` | `MetaObject.new_spec` | the empty map | none | intermediate (RP23) |
 | Y08 | `MetaObject::extend` | `MetaObject.extend_spec` | every entry of `other` inserted, overwriting (`Extended`) | none | intermediate (Y23, Y27) |
 | Y09 | `RequestMetaObject::new` | `RequestMetaObject.new_spec` | the empty map | none | intermediate (Y10, Y11) |
 | Y13 | `RequestMetaObject::set_progress_token` | `RequestMetaObject.set_progress_token_spec` | `progressToken` set to the JSON value of `token`, other keys unchanged | (U) | intermediate (Y10) |
@@ -91,6 +97,21 @@ open rmcp
 open rmcp.model.meta (MetaObject RequestMetaObject NotificationMetaObject)
 
 /-! ## `MetaObject` -/
+
+/-- **Spec theorem for `rmcp::model::meta::MetaObject::new`** (Y01, top-level)
+
+The empty map (`Self(JsonObject::new())`, upstream lines 258–260; `Map::new`, `serde_json`
+`map.rs`). Never fails. No premise. -/
+theorem Theorems.meta.MetaObject.new :
+    rmcp.model.meta.MetaObject.new ⦃ (result : MetaObject) =>
+      result.entries = [] ⦄ :=
+  rmcp.model.meta.MetaObject.new_spec
+
+/--
+info: 'Theorems.meta.MetaObject.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.meta.MetaObject.new
 
 /-- **Spec theorem for `rmcp::model::meta::MetaObject::extend`** (Y08, intermediate: called by
 Y23, Y27)
