@@ -14,12 +14,13 @@ import Proofs.Model.Subscriptions
 import Proofs.Model.Initialization
 import Proofs.Model.Sampling
 import Proofs.Model.ToolCall
+import Proofs.Model.ReqParams
 
 @[expose] public section
 
 /-!
 # Spec file for crates/rmcp/src/model.rs (M01–M05, M09–M14, C03; completion, subscription,
-initialization, sampling and tool-call API)
+initialization, sampling and tool-call API; request/notification parameter builders)
 
 Summary (one row per theorem below; index of all guarantees: `formal/specs/README.md`). A row
 about a call `f x ⦃ r => P r ⦄` says that the call does not panic and that its result satisfies
@@ -91,9 +92,13 @@ Statements here, in Rust source order: the 4 `ProtocolVersion` statements of the
 discovery API (I03, I04, each with its failure companion, lines 230–269; section "Initialization and
 discovery API (I01–I35)" below), M01 (819), M02 (825), M03 (831), M04 (837), M05 (843), the 39
 non-composition statements of I05–I35 (lines 1250–1754, in the order of that section's table), the
-18 non-composition statements of the subscription filter API (section "Subscription filter API
-(Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each followed by their failure companions),
-the 3 `ToolChoice` statements of the sampling API (O01–O03, lines 2895–2911; section "Sampling API
+26 top-level non-composition statements of RP01–RP22 of the request/notification parameter
+builders (lines 1770–2228; section "Request/notification parameter builders (RP01–RP43)" below,
+each function with its failure companion), the 18 non-composition statements of the subscription
+filter API (section "Subscription filter API (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and
+Z10 each followed by their failure companions), the 26 top-level non-composition statements of
+RP24–RP43 of the request/notification parameter builders (lines 2493–2828), the 3 `ToolChoice`
+statements of the sampling API (O01–O03, lines 2895–2911; section "Sampling API
 (O01–O45)" below), M09 (2926), M10 (2934), M11 (2942), the sampling API's O04 (2951), M12 (2958),
 the 43 non-composition statements of O06–O41 (lines 2977–3488, in the order of that section's table:
 each function with its failure companions, O34 also with its `Ok` corollary), M13 (3741, with
@@ -113,12 +118,15 @@ initialization and discovery API and the 18 top-level corollaries, concrete vect
 of the sampling API (O34's corollary `validate_eq_ok_of_no_tool_items`, the 12 vectors of O34 and 5
 compositions, in the order of that section's table) and the 10 corollary, concrete vectors and
 compositions of the tool-call API (D07's corollary `into_typed_of_structured_content_eq_some`, the
-2 vectors of D04/D05 and 7 compositions, in the order of that section's table).
+2 vectors of D04/D05 and 7 compositions, in the order of that section's table) and the 13
+corollaries and compositions of the request/notification parameter builders (the 2 corollaries of
+RP24 and RP26 under "every key fits" and 11 compositions, in the order of that section's table).
 
 Not translated (outside the Phase 2 scope, plan Section 13, "Not claimed"): every other item of
 `model.rs` except the completion API (F01–F21, below), the subscription filter API (Z01–Z13, Z03a,
 below), the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below), the
-sampling API (O01–O45, O34a–O34f, below) and the tool-call API (D01–D11, below). Besides the
+sampling API (O01–O45, O34a–O34f, below), the tool-call API (D01–D11, below) and the
+request/notification parameter builders (RP01–RP43, below). Besides the
 thirteen `model.rs` targets (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the
 translation contains the derived `PartialEq` of `NumberOrString` (line 304), which M07 calls; no
 statement is about it.
@@ -794,7 +802,8 @@ Intermediate (called by another target), statements in `proofs/Proofs/Internal/M
 by the verified `meta.rs` Y15 `set_protocol_version` and Y22 `missing_required_keys`), I16
 `server_info` (I22), I17 `set_server_info` (I18, I19), I31 `from_build_env` (I07, I23, I24, I29).
 Private or patch-only, also `Internal`: I04a, I04b (hunk K1; reached from I04 only), I16a (I16;
-also the non-target `SubscriptionsListenResultMeta::server_info`), I17a (I17; also
+also RP26 `SubscriptionsListenResultMeta::server_info` of the request/notification parameter
+builders, section "Request/notification parameter builders (RP01–RP43)"), I17a (I17; also RP27
 `SubscriptionsListenResultMeta::set_server_info`); their `_fail` companions and `_of_keys_fit`
 corollaries go with them. The composition I16 ∘ I17 mentions intermediate functions only, so it is
 `Internal`; its round-trip variant I16 ∘ I18 starts from the top-level `with_server_info`, so it
@@ -1796,6 +1805,424 @@ Definitions used (`formal/specs/Defs/ToolCall.lean`, namespace `Defs.ToolCall`; 
 statements and signed off with them, decision DS1): `JsonTextFits`. Used besides: `Defs.utf8Bytes`
 (`Defs.Bytes`), `Defs.Skill.UsizeFits`, and the trusted `ExtModel.jsonText`,
 `ExtModel.maxStringBytes`, `ExtModel.serdeJsonFromValue`, `ExtModel.serdeJsonFromStr`.
+
+## Request/notification parameter builders (RP01–RP43)
+
+The 43 targets of the request and notification parameter builders of `model.rs` (upstream lines
+1769–2830; scope and decisions RPD1–RPD5 of 2026-12-04), in Rust source order:
+`PaginatedRequestParams` (RP01 `with_cursor`), `ProgressNotificationParam` (RP02 `new`, RP03
+`with_total`, RP04 `with_message`), the three expansions of `paginated_result!` (its body, lines
+1894–1972) for `ListResourcesResult` (invocation lines 1982–1984: RP05 `Default`, RP06
+`with_all_items`, RP07 `with_ttl_ms`, RP08 `with_cache_scope`), `ListResourceTemplatesResult`
+(invocation 1991–1993: RP09–RP12, the same four) and `ListPromptsResult` (invocation 2643–2645:
+RP32–RP35, the same four), `ReadResourceRequestParams` (RP13 `new`, RP14 `with_meta`, RP15
+`with_input_responses`, RP16 `with_request_state`), `ReadResourceResult` (RP17 `new`, RP18
+`with_ttl_ms`, RP19 `with_cache_scope`), RP20 `SubscribeRequestParams::new`, RP21
+`UnsubscribeRequestParams::new`, RP22 `ResourceUpdatedNotificationParam::new`,
+`SubscriptionsListenResultMeta` (RP23 `new`, RP24 `subscription_id`, RP25
+`set_subscription_id`, RP26 `server_info`, RP27 `set_server_info`), `SubscriptionsListenResult`
+(RP28 `new`, RP29 `complete`), `SubscriptionsAcknowledgedNotificationParams` (RP30 `new`, RP31
+`with_meta`), `GetPromptRequestParams` (RP36 `new`, RP37 `with_arguments`, RP38 `with_meta`, RP39
+`with_input_responses`, RP40 `with_request_state`), RP41 `SetLevelRequestParams::new`,
+`LoggingMessageNotificationParam` (RP42 `new`, RP43 `with_logger`).
+
+Not targets (decisions RPD2, RPD3): the six `RequestParamsMeta` impls (of `PaginatedRequestParams`,
+`ReadResourceRequestParams`, `SubscribeRequestParams`, `UnsubscribeRequestParams`,
+`GetPromptRequestParams`, `SetLevelRequestParams`), the custom `Deserialize` (lines 2518–2530),
+the `Deref` (lines 2532–2538) and `DerefMut` (lines 2540–2544) and the `JsonSchema` impl (lines
+2547–2568, `#[cfg(feature = "schemars")]` at line 2546) of `SubscriptionsListenResultMeta`,
+`deserialize_ttl_ms` (lines 1865–1871) and `deserialize_cache_scope` (lines 1880–1892), the
+derived `Default` of `PaginatedRequestParams` (line 1757) and `GetPromptRequestParams` (line
+2649), the other derived/serde/schemars impls, `ListToolsResult`, `ListSkillsResult` (the other two
+`paginated_result!` expansions, second half), and `SubscriptionsListenRequestParams::{new,
+with_meta}` (lines 2445–2456; Z12, Z13 of the subscription filter API, signed off earlier).
+
+Linkage (decisions RPD1, RPD4): `patch-20` for RP23 `SubscriptionsListenResultMeta::new` and
+RP25 `set_subscription_id` (hunk S1: `subscription_id.into_json_value()` becomes
+`prim::request_id_to_value(subscription_id)`), RP24 `subscription_id` (hunk S2: the closure body
+`RequestId::deserialize(value).ok()` becomes `prim::request_id_from_value(value)`) and RP29
+`SubscriptionsListenResult::complete` (calls RP23); `patch-17` for RP26 `server_info` and RP27
+`set_server_info` (no hunk of their own; they call I16a `server_info_from_meta` and I17a
+`set_server_info_on_meta`, hunks D1/D2 of patch 17); `ORIGINAL` for the other 37 targets.
+
+Signed off by the spec owner on 2026-12-04 (decision RPS1) and proved in
+`formal/proofs/Proofs/Model/ReqParams.lean`; the theorem docstrings below are the signed-off text,
+with the bug numbers of decision RPS2 added. The 65 top-level statements are restated below (in
+source order, see "Statements here", the corollaries and compositions last), the 6 about
+intermediate functions in `formal/proofs/Proofs/Internal/Model.lean`, each as
+`Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
+(`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`,
+`subscription_id_spec_of_keys_fit` becomes `subscription_id_of_keys_fit`). Line numbers are
+upstream `7caec76` unless marked "patched" (see "Source lines"). No new definition: the
+statements use `Defs.Meta` (`KeysFit`, `StringAtFits`, `Inserted`, `NumberOrStringEncodes`,
+`NumberOrStringDecodes`, signed off with `meta.rs`, decision YS1) and `Defs.Skill` (`mapLookup`,
+`UsizeFits`).
+
+| ID | Function | Statement | Guarantee | Premises | Place |
+|---|---|---|---|---|---|
+| RP01 | `PaginatedRequestParams::with_cursor` | `PaginatedRequestParams.with_cursor_spec` | `cursor := cursor` (`None` clears, RPR1) | none | Specs |
+| RP02 | `ProgressNotificationParam::new` | `ProgressNotificationParam.new_spec` | `{token, progress, None, None, None}` (RPR2) | none | Specs |
+| RP03 | `…::with_total` | `ProgressNotificationParam.with_total_spec` | `total := Some(total)` (RPR2) | none | Specs |
+| RP04 | `…::with_message` | `ProgressNotificationParam.with_message_spec`, `_fail` | `message := Some(m.into())` | caller code | Specs |
+| RP05 | `Default for ListResourcesResult` | `ListResourcesResult.Insts.CoreDefaultDefault.default_spec` | `{Some(COMPLETE), None, None, None, None, []}` (RPR3) | none | Specs |
+| RP06 | `ListResourcesResult::with_all_items` | `ListResourcesResult.with_all_items_spec` | `{Some(COMPLETE), None, None, None, None, items}` (RPR4, bug H58) | none | Internal |
+| RP07 | `ListResourcesResult::with_ttl_ms` | `ListResourcesResult.with_ttl_ms_spec` | `ttl_ms := Some(t)` (RPR5) | none | Specs |
+| RP08 | `ListResourcesResult::with_cache_scope` | `ListResourcesResult.with_cache_scope_spec` | `cache_scope := Some(s)` (RPR5) | none | Specs |
+| RP09 | `Default for ListResourceTemplatesResult` | `ListResourceTemplatesResult.Insts.CoreDefaultDefault.default_spec` | as RP05 (RPR3) | none | Specs |
+| RP10 | `ListResourceTemplatesResult::with_all_items` | `ListResourceTemplatesResult.with_all_items_spec` | as RP06 (RPR4, bug H58) | none | Internal |
+| RP11 | `ListResourceTemplatesResult::with_ttl_ms` | `ListResourceTemplatesResult.with_ttl_ms_spec` | as RP07 | none | Specs |
+| RP12 | `ListResourceTemplatesResult::with_cache_scope` | `ListResourceTemplatesResult.with_cache_scope_spec` | as RP08 | none | Specs |
+| RP13 | `ReadResourceRequestParams::new` | `ReadResourceRequestParams.new_spec`, `_fail` | `{None, uri.into(), None, None}` (RPR6) | caller code | Specs |
+| RP14 | `…::with_meta` | `ReadResourceRequestParams.with_meta_spec` | `meta := Some(meta)` (RPR5) | none | Specs |
+| RP15 | `…::with_input_responses` | `ReadResourceRequestParams.with_input_responses_spec` | `input_responses := Some(r)` (RPR5) | none | Specs |
+| RP16 | `…::with_request_state` | `ReadResourceRequestParams.with_request_state_spec`, `_fail` | `request_state := Some(s.into())` (RPR5) | caller code | Specs |
+| RP17 | `ReadResourceResult::new` | `ReadResourceResult.new_spec` | `{Some(COMPLETE), None, None, contents, None}` (RPR4, bug H58) | none | Specs |
+| RP18 | `ReadResourceResult::with_ttl_ms` | `ReadResourceResult.with_ttl_ms_spec` | `ttl_ms := Some(t)` (RPR5) | none | Specs |
+| RP19 | `ReadResourceResult::with_cache_scope` | `ReadResourceResult.with_cache_scope_spec` | `cache_scope := Some(s)` (RPR5) | none | Specs |
+| RP20 | `SubscribeRequestParams::new` | `SubscribeRequestParams.new_spec`, `_fail` | `{None, uri.into()}` (RPR6) | caller code | Specs |
+| RP21 | `UnsubscribeRequestParams::new` | `UnsubscribeRequestParams.new_spec`, `_fail` | `{None, uri.into()}` (RPR6) | caller code | Specs |
+| RP22 | `ResourceUpdatedNotificationParam::new` | `ResourceUpdatedNotificationParam.new_spec`, `_fail` | `{uri.into(), None}` (RPR6) | caller code | Specs |
+| RP23 | `SubscriptionsListenResultMeta::new` (patch 20) | `SubscriptionsListenResultMeta.new_spec`, `_fail` | the one entry subscription-id key ↦ the id's JSON value (RPR7) | (U); `_fail`: (Ū) | Internal |
+| RP24 | `…::subscription_id` (patch 20) | `SubscriptionsListenResultMeta.subscription_id_spec`, `_fail_key`, `_fail_value` | `None` if the key is absent, else the `NumberOrString` decoding of its value (RPR8, bug H59) | (K), (V); `_fail_key`: (K̄); `_fail_value`: (K), (V̄) | Specs |
+| RP25 | `…::set_subscription_id` (patch 20) | `SubscriptionsListenResultMeta.set_subscription_id_spec`, `_fail` | the key set to the id's JSON value (`Inserted`, RPR7) | (U); `_fail`: (Ū) | Specs |
+| RP26 | `…::server_info` (patch 17) | `SubscriptionsListenResultMeta.server_info_spec`, `_fail` | as I16a on the map (RPR9) | (K); `_fail`: (K̄) | Specs |
+| RP27 | `…::set_server_info` (patch 17) | `SubscriptionsListenResultMeta.set_server_info_spec` | as I17a on the map (`Inserted`) | none | Specs |
+| RP28 | `SubscriptionsListenResult::new` | `SubscriptionsListenResult.new_spec` | `{COMPLETE, meta}` (RPR10, bug H60) | none | Internal |
+| RP29 | `SubscriptionsListenResult::complete` (patch 20) | `SubscriptionsListenResult.complete_spec`, `_fail` | `COMPLETE`, meta as RP23 (RPR10, bug H60) | (U); `_fail`: (Ū) | Specs |
+| RP30 | `SubscriptionsAcknowledgedNotificationParams::new` | `SubscriptionsAcknowledgedNotificationParams.new_spec` | `{None, notifications}` | none | Specs |
+| RP31 | `…::with_meta` | `SubscriptionsAcknowledgedNotificationParams.with_meta_spec` | `meta := Some(meta)` (RPR5) | none | Specs |
+| RP32 | `Default for ListPromptsResult` | `ListPromptsResult.Insts.CoreDefaultDefault.default_spec` | as RP05 (RPR3) | none | Specs |
+| RP33 | `ListPromptsResult::with_all_items` | `ListPromptsResult.with_all_items_spec` | as RP06 (RPR4, bug H58) | none | Internal |
+| RP34 | `ListPromptsResult::with_ttl_ms` | `ListPromptsResult.with_ttl_ms_spec` | as RP07 | none | Specs |
+| RP35 | `ListPromptsResult::with_cache_scope` | `ListPromptsResult.with_cache_scope_spec` | as RP08 | none | Specs |
+| RP36 | `GetPromptRequestParams::new` | `GetPromptRequestParams.new_spec`, `_fail` | `{None, name.into(), None, None, None}` (RPR6) | caller code | Specs |
+| RP37 | `…::with_arguments` | `GetPromptRequestParams.with_arguments_spec` | `arguments := Some(a)` (RPR5) | none | Specs |
+| RP38 | `…::with_meta` | `GetPromptRequestParams.with_meta_spec` | `meta := Some(meta)` (RPR5) | none | Specs |
+| RP39 | `…::with_input_responses` | `GetPromptRequestParams.with_input_responses_spec` | `input_responses := Some(r)` (RPR5) | none | Specs |
+| RP40 | `…::with_request_state` | `GetPromptRequestParams.with_request_state_spec`, `_fail` | `request_state := Some(s.into())` (RPR5) | caller code | Specs |
+| RP41 | `SetLevelRequestParams::new` | `SetLevelRequestParams.new_spec` | `{None, level}` (RPR12) | none | Specs |
+| RP42 | `LoggingMessageNotificationParam::new` | `LoggingMessageNotificationParam.new_spec` | `{level, None, data, None}` (RPR12) | none | Specs |
+| RP43 | `…::with_logger` | `LoggingMessageNotificationParam.with_logger_spec`, `_fail` | `logger := Some(l.into())` (RPR12) | caller code | Specs |
+| RP24 | all keys fit | `SubscriptionsListenResultMeta.subscription_id_spec_of_keys_fit` | as RP24 | (KF), (V) | Specs |
+| RP26 | all keys fit | `SubscriptionsListenResultMeta.server_info_spec_of_keys_fit` | as RP26 | (KF) | Specs |
+| RP05 = RP06 | `ListResourcesResult::default()` | `ListResourcesResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Specs |
+| RP09 = RP10 | `ListResourceTemplatesResult::default()` | `ListResourceTemplatesResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Specs |
+| RP32 = RP33 | `ListPromptsResult::default()` | `ListPromptsResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Specs |
+| RP29 = RP28 ∘ RP23 | `complete(id)` | `SubscriptionsListenResult.complete_eq_new` | `= new(SubscriptionsListenResultMeta::new(id))` | none | Specs |
+| RP24 ∘ RP23 | `SubscriptionsListenResultMeta::new(id).subscription_id()` | `SubscriptionsListenResultMeta.subscription_id_new` | `Some(id)` | (U) | Specs |
+| RP24 ∘ RP25 | `set_subscription_id(id)`, then `subscription_id()` | `SubscriptionsListenResultMeta.subscription_id_set_subscription_id` | `Some(id)` | (KF), (U) | Specs |
+| RP24 ∘ RP29 | `complete(id).meta.subscription_id()` | `SubscriptionsListenResult.subscription_id_meta_complete` | `Some(id)` | (U) | Specs |
+| RP26 ∘ RP27 | `set_server_info(info)`, then `server_info()` | `SubscriptionsListenResultMeta.server_info_set_server_info` | `decodeImplementationOwned (encodeImplementation info)`, unopened (RPR9) | (KF) | Specs |
+| RP26 ∘ RP27 | the same, for an `info` that round-trips | `SubscriptionsListenResultMeta.server_info_set_server_info_of_decode_encode` | `Some(info)` (RPR9) | (KF), (RT) | Specs |
+| RP24 ∘ RP27 | `set_server_info(info)`, then `subscription_id()` | `SubscriptionsListenResultMeta.subscription_id_set_server_info` | `= subscription_id()` of the original, as computations | none | Specs |
+| RP26 ∘ RP25 | `set_subscription_id(id)`, then `server_info()` | `SubscriptionsListenResultMeta.server_info_set_subscription_id` | `= server_info()` of the original, as computations | (U) | Specs |
+
+So 43 targets (43 function statements), 15 failure companions (caller code: RP04, RP13, RP16,
+RP20, RP21, RP22, RP36, RP40, RP43, one each; Lean only: RP23, RP25, RP29 one each for (Ū), RP24
+two, RP26 one), 2 corollaries under "every key fits" (RP24, RP26) and 11 compositions: 71
+statements, 65 for `Specs` and 6 for `Internal` (RP06, RP10, RP33, RP23 with its `_fail`, RP28).
+
+### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`; decisions RPD1–RPD5)
+
+`Rmcp/Funs.lean` (translation of commit `aa1876c` of the scout branch) defines RP01–RP22 at lines
+9321–9560, RP23–RP31 at 10290–10414 and RP32–RP43 at 10424–10543. The only calls of a target from
+another translated body are: RP06 `ListResourcesResult::with_all_items` from RP05 (line 9387),
+RP10 `ListResourceTemplatesResult::with_all_items` from RP09 (line 9432), RP33
+`ListPromptsResult::with_all_items` from RP32 (line 10444), RP23
+`SubscriptionsListenResultMeta::new` from RP29 (line 10399) and RP28
+`SubscriptionsListenResult::new` from RP29 (line 10400). These five are intermediate:
+`formal/proofs/Proofs/Internal/Model.lean` (with RP23's `_fail`). The other 38 are top-level,
+`formal/specs/Specs/Model.lean`. Every composition mentions a top-level function (the
+`Default`s, `complete`, `subscription_id`, `set_subscription_id`, `server_info`,
+`set_server_info`), so all eleven are `Specs` (precedent: I16 ∘ I18 of the initialization API).
+
+Effect on earlier statements (decision RPD5, 2026-12-04): Y01 `MetaObject::new` (`meta.rs`) is
+called only by RP23 (`Rmcp/Funs.lean` line 10294) and became intermediate; its restatement
+`Theorems.meta.MetaObject.new` moved unchanged from `formal/specs/Specs/Model/Meta.lean` to
+`formal/proofs/Proofs/Internal/Model/Meta.lean` (top-level and internal statements of `meta.rs`:
+27 and 17, previously 28 and 16). No other earlier statement moves: RP26 and RP27 call the private
+I16a `server_info_from_meta` and I17a `set_server_info_on_meta` (lines 10370, 10380), already
+`Internal`; the placement paragraph of the initialization section, which called
+`SubscriptionsListenResultMeta::server_info`/`set_server_info` a non-target, now names them RP26
+and RP27.
+
+### What the statements promise
+
+`f x ⦃ (result : T) => P result ⦄` says that `f x` terminates without panicking in the Lean model
+and that `result` satisfies `P` (plan Section 3). No target returns a Rust `Result`. Every
+postcondition determines the result: a whole-structure equality (every constructor and setter
+except below), the two fields of a `SubscriptionsListenResult` (RP29), the entries of a fresh map
+(RP23: exactly one entry, whose value `NumberOrStringEncodes` determines), a map through
+`Inserted` (RP25, RP27: determines the entries of a sorted map, every Rust `BTreeMap`; the entry
+order of an unsorted map, which exists only in Lean, is not stated), an `Option` equal to a term
+in the opaque decoder `ExtModel.decodeImplementationOwned` (RP26, unopened), or the
+`NumberOrString` decoding relation `NumberOrStringDecodes` (RP24; it determines the result, its
+float clause through the opaque `ExtModel.f64IntegralToI64`, float rule). The failures of the
+Lean model are: the caller's `Into<String>` conversions (`_fail` companions); a non-UTF-8
+`Arc<str>` inside a string id (RP23, RP25, RP29: `str::to_owned` in the encoding, `fail undef`,
+Lean only); a `_meta` key over `usize::MAX` bytes borrowed by the lookup (RP24, RP26: `fail
+maximumSizeExceeded`, Lean only); and a stored JSON string over `usize::MAX` bytes decoded by RP24
+(`String::as_str`, `fail maximumSizeExceeded`, Lean only). For each function the premises and its
+`_fail` companions cover every input.
+
+### Premises (caller must ensure)
+
+* **caller code** (RP04, RP13, RP16, RP20, RP21, RP22, RP36, RP40, RP43): the caller's `into()`
+  returns the string the hypothesis names (as `tool.rs` L10, the tool-call API D08, D11); side
+  effects not described. The `_fail` companions take the failing conversion instead (one
+  conversion per function, so no order question). RP01 takes `Option<String>` directly (no
+  `Into<Cursor>`), so it needs none.
+* **(U)** (RP23, RP25, RP29; the compositions through them): if the id is `String(s)`, the bytes
+  of the `Arc<str>` `s` are UTF-8 (`ExtModel.IsUtf8 s.data.val`; review rule (ii)(a) of
+  `ExtModel.IsUtf8`, as Y26 `NotificationMetaObject::set_subscription_id`). Exact: the model of
+  `str::to_owned` in `ExtModel.encodeNumberOrString` fails with `undef` on non-UTF-8 bytes. Every
+  Rust `str` is UTF-8. **(Ū)** its negation, in the `_fail` companions.
+* **(K) reached keys fit** (RP24 for `"io.modelcontextprotocol/subscriptionId"`, RP26 for
+  `"io.modelcontextprotocol/serverInfo"`): every key that the lookup borrows before it reaches the
+  first key equal to the literal (the entries of `self.entries.takeWhile (fun e => !decide (e.1 =
+  literal))`) has at most `usize::MAX` UTF-8 bytes (`Defs.Skill.UsizeFits`). Why: the model of
+  `Map::get` (`ExtModel.HashMap.find` with the `Borrow<str>` of `String`) borrows each key as
+  `&str`, in entry order, until one has the bytes of the query; the `Borrow<str>` model of `String`
+  fails (`maximumSizeExceeded`) above `Usize.max` bytes. Exactly the success condition of the
+  lookup (the matching key has the bytes of the literal, the keys after it are never borrowed);
+  precedent I16a (K). The `takeWhile` order is the entry-list order of the Lean model, with no
+  meaning in Rust (where `Map::get` is a `BTreeMap` search); met by every Rust map. **(K̄)** its
+  negation (some such key does not fit), in the `_fail`/`_fail_key` companions.
+* **(V) stored string fits** (RP24): `Defs.Meta.StringAtFits self
+  "io.modelcontextprotocol/subscriptionId"`: if the value found under the key is a JSON string,
+  it has at most `usize::MAX` UTF-8 bytes (the `String::as_str` of `ExtModel.decodeNumberOrString`;
+  as Y25 (V)). Met by every Rust `String`. **(V̄)** under (K): the value found is `String(s)` and
+  `s` has more than `usize::MAX` bytes, in `subscription_id_fail_value` (Rust order: the lookup's
+  key borrows come before the decoding, so (K̄) is checked first).
+* **(KF) every key fits**: `Defs.Meta.KeysFit self`, which implies (K). The `_of_keys_fit`
+  corollaries restate RP24 and RP26 under it, and the three round-trip compositions that read a
+  written map (`subscription_id_set_subscription_id`, `server_info_set_server_info`,
+  `server_info_set_server_info_of_decode_encode`) take it on the original map (the written map's
+  entry order is not stated by `Inserted`). There it is sufficient, not exact: (K) on `self` for the
+  key read would suffice, since `Map::insert` borrows no key and adds at most the literal key, which
+  fits. Met by every Rust map. Writers (RP23, RP25, RP27) need no key premise (`Map::insert`
+  compares keys through `ExtModel.utf8`, which never fails).
+* **(RT) round trip of the given value** (`server_info_set_server_info_of_decode_encode` only):
+  `ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation server_info) = some
+  server_info` for the specific `server_info` stored; not assumed for every value
+  (`formal/docs/TRUSTED_BASE.md`, "Serde outcomes", decision YD1; precedent I16 ∘ I18). Both sides
+  are opaque constants; it is backed only by the Rust tests `i17_external_models`,
+  `i17_discover_result_server_info` and `rp20_server_info`.
+* No other premise: `Vec::default` (`Vec::new`), `MetaObject::new` (Y01), the `Deref`/`DerefMut`
+  of `MetaObject` (translated, identities), `str::to_owned` of the UTF-8 literal key,
+  `Map::insert`, `Option::and_then`, `prim::request_id_to_value` on a `Number`,
+  `prim::implementation_to_value`/`implementation_from_value` never fail in their models; `F64`
+  values are only moved (RP02, RP03; `F64` abstract, decision XD3).
+
+### External models used
+
+`formal/trusted/Rmcp/FunsExternal.lean`, section "`model.rs` request/notification parameter
+builders" (patch 20, decision RPD1): `model.prim.request_id_to_value`
+(`ExtModel.encodeNumberOrString subscription_id`; RP23, RP25, RP29) and
+`model.prim.request_id_from_value` (`ExtModel.decodeNumberOrString value`; RP24), both the reviewed
+`NumberOrString` codecs of patch 09 (decision YD1); the statements describe them through the
+independent `Defs.Meta` relations `NumberOrStringEncodes`/`NumberOrStringDecodes` (as Y25, Y26), the
+float clause through the opaque `ExtModel.f64IntegralToI64`, unopened. Patch-17 section:
+`model.prim.implementation_from_value` (`ExtModel.decodeImplementationOwned`, opaque; RP26) and
+`model.prim.implementation_to_value` (`ExtModel.encodeImplementation`, opaque; RP27), through
+I16a/I17a. Earlier sections: `str::to_owned` (`ExtModel.strOfBytes?`), `String::as_str`/`as_bytes`
+(`maximumSizeExceeded` over `usize::MAX` bytes), `Borrow<str> for String`, the `Eq` of `str`
+(`Str.Insts.CoreCmpEq`, byte equality, the comparisons of the lookup), `Map::get` with `Q = str`
+(`ExtModel.HashMap.find`), `Map::insert` (`ExtModel.mapInsert`), `Map::new`, `Vec::default`,
+`Option::and_then`. From the Aeneas library: `Vec::new`. No statement opens
+`ExtModel.decodeImplementationOwned`, `ExtModel.encodeImplementation` or
+`ExtModel.f64IntegralToI64`.
+
+### Not covered
+
+Allocation failure; a stack overflow of `RequestId::deserialize` on a deeply nested value under the
+subscription-id key, of the server-info decoding, or of dropping a replaced `Value` (RP25, RP27;
+stated exceptions of the patch-20 and patch-17 models); drop glue of replaced fields; caller `Into`
+side effects; what `ExtModel.decodeImplementationOwned`/`encodeImplementation` and
+`ExtModel.f64IntegralToI64` return (opaque); the values of the `F64` fields (abstract, decision XD3:
+`progress` and `total` are stated as moved, nothing about NaN, sign or range); the serde
+(de)serialization of all these types (`camelCase`, `_meta`, `skip_serializing_if`, the
+`ttlMs`/`cacheScope` normalisation of `deserialize_ttl_ms`/`deserialize_cache_scope`, the
+`json_float` deserializers of `progress`/`total`); the custom `Deserialize` of
+`SubscriptionsListenResultMeta` (lines 2518–2530: rejects a map without the subscription-id key or
+whose value does not decode as a `RequestId`) and its `Deref`/`DerefMut` (lines 2532–2544, see
+RPR11, bug H61) and `JsonSchema`; the six `RequestParamsMeta` impls (`meta()` is
+`self.meta.as_ref()`, `meta_mut()` is `&mut self.meta`); the derived `Default` of
+`PaginatedRequestParams` and `GetPromptRequestParams`; `ListToolsResult` and `ListSkillsResult`
+(second half); the `#[deprecated]` attributes of the logging types (SEP-2577) and the
+`#[non_exhaustive]` and `#[expect(clippy::exhaustive_structs)]` attributes; the `serde_json` feature
+`preserve_order` (the `Inserted` sortedness clause; off in the translated configuration).
+
+### Bugs and recorded behaviours (decision RPS2)
+
+Stated exactly by the statements named; signed off 2026-12-04 (decision RPS1). Classified on
+2026-12-04 (decision RPS2): RPR4 is bug **H58**, RPR8 is bug **H59**, RPR10 is bug **H60** and
+RPR11 is bug **H61**, all of low severity (`formal/docs/FINDINGS.md`, "Bugs found"; RPR11 has no
+Lean statement); RPR1–RPR3, RPR5–RPR7, RPR9 and RPR12 are recorded behaviours, not bugs. (The
+prefix `RPR` avoids a clash with R…, DR…, IR…, OR…, ZR….)
+
+* **RPR1** (`with_cursor` takes an `Option` and replaces): `with_cursor(None)` clears a previous
+  cursor and `with_cursor(Some(c))` replaces it (upstream lines 1770–1773, `self.cursor =
+  cursor`), unlike the other `with_*` setters of this cycle, which take the bare value and store
+  `Some`; the cursor text is not checked (any string, `""` included); `meta` is untouched.
+  Statement `PaginatedRequestParams.with_cursor_spec`. Rust test `rp20_paginated_request_params`.
+* **RPR2** (progress values are stored unchecked): `ProgressNotificationParam::new` and
+  `with_total` store the `f64` arguments as given (lines 1818–1826, 1829–1832): no check that
+  `progress` increases (the field doc, line 1799, "should increase every time progress is made"),
+  that `total ≥ progress`, or that either is finite or non-negative (NaN, infinities, `-0.0` kept,
+  Rust test only; the Lean statements only say the `F64` is moved, decision XD3). `new` sets
+  `total`, `message` and `meta` to `None`. Statements RP02, RP03. Rust test
+  `rp20_progress_notification_param`.
+* **RPR3** (the `Default` of a paginated result is not all-`None`): the hand-written `impl
+  Default` of `paginated_result!` (lines 1940–1944) is `with_all_items(Default::default())`,
+  so `ListResourcesResult::default()`, `ListResourceTemplatesResult::default()` and
+  `ListPromptsResult::default()` carry `result_type: Some(ResultType::COMPLETE)` and an empty item
+  list, not the field-wise default `result_type: None` a `#[derive(Default)]` would give (which
+  serializes without `resultType`); the `result_type` field doc says "Constructors default to
+  `Some(ResultType::COMPLETE)`" (lines 1903–1910). Statements RP05, RP09, RP32 and the three
+  `default_eq_with_all_items`. Rust test `rp20_paginated_results`.
+* **RPR4** (bug H58, low severity; constructors leave the 2026-07-28 caching fields absent):
+  `with_all_items` (the `paginated_result!` body, lines 1947–1956) and `ReadResourceResult::new`
+  (lines 2099–2107) set `result_type` to `Some(ResultType::COMPLETE)`, as the `result_type` field
+  docs announce ("Constructors default to `Some(ResultType::COMPLETE)`", lines 1903–1910 and
+  2061–2068), but set `ttl_ms` and `cache_scope` (and `meta`; for the paginated results also `next_cursor`) to `None`, although
+  their field docs (the `paginated_result!` body, lines 1919–1921 and 1928–1930;
+  `ReadResourceResult`, lines 2073–2075 and 2082–2084) call them "Required by spec version
+  2026-07-28, but optional here"; a result built by these constructors alone omits
+  `ttlMs`/`cacheScope` on the wire. The items or contents are stored unchanged (empty allowed).
+  Statements RP06, RP10, RP17, RP33 and the `Default`s. Rust tests `rp20_paginated_results`,
+  `rp20_read_resource`.
+* **RPR5** (setters replace without checks): each `with_*` setter replaces its one field and
+  touches no other; a later call replaces an earlier value. `with_ttl_ms` stores any `u64` (`0`,
+  `u64::MAX`); `with_cache_scope` either scope; `with_meta` (RP14, RP31, RP38) stores
+  `Some(meta)`, replacing a previous meta as a whole (no merge of keys) and unable to clear it
+  (the argument is not an `Option`, unlike `CallToolResult::with_meta`, D06);
+  `with_input_responses` and `with_request_state` store any value independently of each other:
+  the field docs (lines 2007–2011, 2660–2664) describe both as coming from a previous
+  `InputRequiredResult`, and only the method docs (lines 2033, 2039, 2693, 2699) say "for an MRTR
+  retry"; the builders require neither the other nor any earlier result;
+  `with_arguments` stores any map (`Some({})` for an empty one). Statements RP03, RP04, RP07, RP08,
+  RP11, RP12, RP14–RP16, RP18, RP19, RP31, RP34, RP35, RP37–RP40, RP43. Rust tests
+  `rp20_read_resource`, `rp20_get_prompt`, `rp20_setters_on_full_values`.
+* **RPR6** (URIs and names are not validated): `ReadResourceRequestParams::new`,
+  `SubscribeRequestParams::new`, `UnsubscribeRequestParams::new`,
+  `ResourceUpdatedNotificationParam::new` accept any string as `uri` (not checked to be a URI,
+  `""` included) and `GetPromptRequestParams::new` any `name`; every other field is `None`.
+  Statements RP13, RP20–RP22, RP36. Rust tests `rp20_read_resource`,
+  `rp20_subscribe_unsubscribe_updated`, `rp20_get_prompt` (the derived `Default` of
+  `GetPromptRequestParams` equals `new("")`, Rust only).
+* **RPR7** (the subscription id is stored as its JSON value; set replaces that key only):
+  `SubscriptionsListenResultMeta::new(id)` (lines 2483–2490) is the map with exactly one entry,
+  `"io.modelcontextprotocol/subscriptionId"` ↦ `id.into_json_value()` (a number as
+  `PosInt`/`NegInt`, a string as a JSON string); it carries no server information.
+  `set_subscription_id` (lines 2500–2505) inserts the same entry, replacing an earlier value and
+  keeping every other key. Statements RP23, RP25, RP29. Rust tests
+  `rp20_subscriptions_listen_result_meta`, `rp20_external_models_request_id`.
+* **RPR8** (bug H59, low severity; `subscription_id` decodes as `RequestId` and conflates absent and
+  invalid): `subscription_id` (lines 2493–2497) returns `None` both when the key is absent and when
+  the stored value does not decode (`RequestId::deserialize(value).ok()`): `null`, booleans, arrays,
+  objects, a `PosInt` above `i64::MAX`, a non-integral float or one of magnitude `≥ 2^53` give
+  `None`; an integral float below `2^53` gives `Number` (so `1.0` and `-2e2` decode, Rust test; in
+  Lean only through `ExtModel.f64IntegralToI64`); a JSON string gives `String` (so `"7"` decodes to
+  `String("7")`, distinct from `Number(7)`). The doc says "if the metadata remains valid" (line
+  2492). Statements RP24 and its companions. Rust test `rp20_subscriptions_listen_result_meta`.
+* **RPR9** (`server_info` of the listen-result meta, as IR5 and IR8): `None` when the key is absent
+  and when the stored value does not decode; `set_server_info` stores `serde_json::to_value(info)`
+  and `server_info` reads it back through `from_value(..).ok()`, stated as
+  `decodeImplementationOwned (encodeImplementation info)` unopened; `Some(info)` only under (RT)
+  for the specific value. Statements RP26, RP27, `server_info_set_server_info`,
+  `server_info_set_server_info_of_decode_encode`. Rust test `rp20_server_info`.
+* **RPR10** (bug H60, low severity; `complete` omits the server information):
+  `SubscriptionsListenResult::complete(id)` (lines 2591–2593) is
+  `new(SubscriptionsListenResultMeta::new(id))`: result type `COMPLETE` and a meta holding only the
+  subscription id, although the `JsonSchema` of the meta (lines 2558–2561, the text at line 2559)
+  describes the server-info key as one that servers "SHOULD include ... on every response";
+  `SubscriptionsListenResult::new` (lines 2583–2588) takes any meta unchanged (no check that it
+  holds a decodable id). Statements RP28, RP29, `complete_eq_new`, `subscription_id_meta_complete`.
+  Rust test `rp20_subscriptions_listen_result`.
+* **RPR11** (bug H61, low severity; the meta invariant is not kept by the type; not stated,
+  `Deref`/`DerefMut` not targets, RPD2): the custom `Deserialize` (lines 2518–2530) accepts a map
+  only if the subscription-id key is present and its value decodes as a `RequestId`, and `new`/
+  `set_subscription_id` establish that; but the public `DerefMut` to `MetaObject` (lines 2540–2544)
+  lets a caller remove or overwrite the key, after which `subscription_id()` is `None` and the value
+  no longer deserializes back from its own serialization. No Lean statement covers it.
+* **RPR12** (logging builders store as given): `SetLevelRequestParams::new` (lines 2770–2772) and
+  `LoggingMessageNotificationParam::new` (lines 2815–2822) set `meta` (and `logger`) to `None` and
+  store the level and the `data` value unchanged (any `Value`, `null` included); `with_logger`
+  stores any name. The types are `#[deprecated]` (SEP-2577) but fully functional. Statements
+  RP41–RP43. Rust test `rp20_logging`.
+
+### Rust tests
+
+Patch-02 module `reqparams_boundary_tests` (13 RP tests, expected values from the upstream source
+at `7caec76` and `serde_json 1.0.154`; decisions RPD1–RPD3): `rp20_paginated_request_params`
+(RP01), `rp20_progress_notification_param` (RP02–RP04), `rp20_paginated_results` (RP05–RP12,
+RP32–RP35), `rp20_read_resource` (RP13–RP19), `rp20_subscribe_unsubscribe_updated` (RP20–RP22),
+`rp20_subscriptions_listen_result_meta` (RP23–RP25, hunks S1, S2),
+`rp20_external_models_request_id` (the two patch-20 models), `rp20_server_info` (RP26, RP27),
+`rp20_subscriptions_listen_result` (RP28, RP29), `rp20_acknowledged` (RP30, RP31),
+`rp20_get_prompt` (RP36–RP40), `rp20_setters_on_full_values` (every setter on a value with every
+field set), `rp20_logging` (RP41–RP43).
+
+### Source lines
+
+Line numbers in the docstrings are upstream `7caec76` unless marked "patched". The patched copy is
+`.llbc/work/crates/rmcp/src/model.rs` with patches 01–20 (`patch -p1 -F 0`); its lines are those
+of the generated `Source:` comments of `Rmcp/Funs.lean`. A patched line is upstream + 18 for
+upstream lines 1769–2246, + 41 for lines 2445–2484 (patch 16 adds lines in between), + 43 for
+lines 2485–2492 (hunk S1 adds two comment lines after `let mut meta` in `new`), + 46 for lines
+2493–2500 (hunk S2 adds three lines before `pub fn subscription_id`), + 47 from line 2501 on
+(hunk S1 adds one comment line at the start of the body of `set_subscription_id`); measured on
+the patched copy (`.llbc/work` of the scout clone) and consistent with the `Source:` lines of
+`Rmcp/Funs.lean`. The targets generated by `paginated_result!` cite its body (one source for the
+three expansions) and their invocation; a `Default` is cited by its `impl` block (lines
+1940–1944, patched 1958–1962).
+
+| ID | Function | Upstream lines | Patched lines |
+|---|---|---|---|
+| RP01 | `PaginatedRequestParams::with_cursor` | 1770–1773 | 1788–1791 |
+| RP02 | `ProgressNotificationParam::new` | 1818–1826 | 1836–1844 |
+| RP03 | `…::with_total` | 1829–1832 | 1847–1850 |
+| RP04 | `…::with_message` | 1835–1838 | 1853–1856 |
+| `paginated_result!` body | `Default` (`impl` block) / `with_all_items` / `with_ttl_ms` / `with_cache_scope` | 1940–1944 / 1947–1956 / 1959–1962 / 1965–1968 | 1958–1962 / 1965–1974 / 1977–1980 / 1983–1986 |
+| RP05–RP08 | `ListResourcesResult` (invocation) | 1982–1984 | 2000–2002 |
+| RP09–RP12 | `ListResourceTemplatesResult` (invocation) | 1991–1993 | 2009–2011 |
+| RP13 | `ReadResourceRequestParams::new` | 2018–2025 | 2036–2043 |
+| RP14 | `…::with_meta` | 2028–2031 | 2046–2049 |
+| RP15 | `…::with_input_responses` | 2034–2037 | 2052–2055 |
+| RP16 | `…::with_request_state` | 2040–2043 | 2058–2061 |
+| RP17 | `ReadResourceResult::new` | 2099–2107 | 2117–2125 |
+| RP18 | `…::with_ttl_ms` | 2110–2113 | 2128–2131 |
+| RP19 | `…::with_cache_scope` | 2116–2119 | 2134–2137 |
+| RP20 | `SubscribeRequestParams::new` | 2146–2151 | 2164–2169 |
+| RP21 | `UnsubscribeRequestParams::new` | 2185–2190 | 2203–2208 |
+| RP22 | `ResourceUpdatedNotificationParam::new` | 2223–2228 | 2241–2246 |
+| key | `SUBSCRIPTION_ID_META_KEY` | 2473 | 2514 |
+| RP23 | `SubscriptionsListenResultMeta::new` | 2483–2490 | 2524–2533 (hunk S1) |
+| RP24 | `…::subscription_id` | 2493–2497 | 2539–2543 (hunk S2; comment and attribute 2536–2538) |
+| RP25 | `…::set_subscription_id` | 2500–2505 | 2546–2552 (hunk S1) |
+| RP26 | `…::server_info` | 2508–2510 | 2555–2557 |
+| RP27 | `…::set_server_info` | 2513–2515 | 2560–2562 |
+| RP28 | `SubscriptionsListenResult::new` | 2583–2588 | 2630–2635 |
+| RP29 | `SubscriptionsListenResult::complete` | 2591–2593 | 2638–2640 |
+| RP30 | `SubscriptionsAcknowledgedNotificationParams::new` | 2614–2619 | 2661–2666 |
+| RP31 | `…::with_meta` | 2622–2625 | 2669–2672 |
+| RP32–RP35 | `ListPromptsResult` (invocation) | 2643–2645 | 2690–2692 |
+| RP36 | `GetPromptRequestParams::new` | 2671–2679 | 2718–2726 |
+| RP37 | `…::with_arguments` | 2682–2685 | 2729–2732 |
+| RP38 | `…::with_meta` | 2688–2691 | 2735–2738 |
+| RP39 | `…::with_input_responses` | 2694–2697 | 2741–2744 |
+| RP40 | `…::with_request_state` | 2700–2703 | 2747–2750 |
+| RP41 | `SetLevelRequestParams::new` | 2770–2772 | 2817–2819 |
+| RP42 | `LoggingMessageNotificationParam::new` | 2815–2822 | 2862–2869 |
+| RP43 | `…::with_logger` | 2825–2828 | 2872–2875 |
+| prim | `request_id_to_value` (model) | 2487, 2503 (`subscription_id.into_json_value()`) | 3793–3795 (patch 20) |
+| prim | `request_id_from_value` (model) | 2496 (`RequestId::deserialize(value).ok()`) | 3797–3799 (patch 20) |
+
+Definitions used (no new definition): `Defs.Meta.KeysFit`, `Defs.Meta.StringAtFits`,
+`Defs.Meta.Inserted`, `Defs.Meta.NumberOrStringEncodes`, `Defs.Meta.NumberOrStringDecodes`,
+`Defs.Skill.mapLookup`, `Defs.Skill.UsizeFits`; and the trusted `ExtModel.IsUtf8`,
+`ExtModel.decodeImplementationOwned`, `ExtModel.encodeImplementation`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -1804,7 +2231,8 @@ open Defs.JsonRpc
 open Defs.CodecState (IterYields)
 open Defs (utf8Bytes)
 open Defs.Skill (mapLookup UsizeFits)
-open Defs.Meta (versionBytes VersionFits KeysFit Inserted)
+open Defs.Meta (versionBytes VersionFits KeysFit Inserted StringAtFits NumberOrStringEncodes
+  NumberOrStringDecodes)
 open Defs.Sampling
 open Defs.ToolCall
 
@@ -2822,6 +3250,519 @@ info: 'Theorems.model.Implementation.with_website_url_fail' depends on axioms: [
 
 end rmcp.model.Implementation
 
+/-! ## Request/notification parameter builders (RP01–RP43): RP01–RP22, in source order -/
+
+namespace rmcp.model.PaginatedRequestParams
+
+/-- **Spec theorem for `rmcp::model::PaginatedRequestParams::with_cursor`** (RP01)
+
+`self` with `cursor := cursor`, `meta` unchanged (upstream lines 1770–1773; patched 1788–1791):
+`None` clears a previous cursor, `Some(c)` replaces it, any text (RPR1). No premise (the argument
+is an `Option<String>`, no conversion). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.PaginatedRequestParams.with_cursor
+    (self : model.PaginatedRequestParams) (cursor : Option String) :
+    with_cursor self cursor ⦃ (result : model.PaginatedRequestParams) =>
+      result = { self with cursor } ⦄ :=
+  rmcp.model.PaginatedRequestParams.with_cursor_spec self cursor
+
+/--
+info: 'Theorems.model.PaginatedRequestParams.with_cursor' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.PaginatedRequestParams.with_cursor
+
+end rmcp.model.PaginatedRequestParams
+
+namespace rmcp.model.ProgressNotificationParam
+
+/-- **Spec theorem for `rmcp::model::ProgressNotificationParam::new`** (RP02)
+
+Exactly the struct of upstream lines 1818–1826 (patched 1836–1844): `progress_token` and
+`progress` the arguments (the `f64` moved, not inspected: `F64` is abstract, decision XD3; no
+check of sign, finiteness or monotonicity, RPR2), `total`, `message` and `meta` `None`. No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProgressNotificationParam.new (progress_token : model.ProgressToken)
+    (progress : F64) :
+    new progress_token progress ⦃ (result : model.ProgressNotificationParam) =>
+      result =
+        { progress_token, progress, total := none, message := none, «meta» := none } ⦄ :=
+  rmcp.model.ProgressNotificationParam.new_spec progress_token progress
+
+/--
+info: 'Theorems.model.ProgressNotificationParam.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProgressNotificationParam.new
+
+/-- **Spec theorem for `rmcp::model::ProgressNotificationParam::with_total`** (RP03)
+
+`self` with `total := Some(total)`, every other field unchanged (upstream lines 1829–1832; patched
+1847–1850; the `f64` moved, not inspected, decision XD3; not compared with `progress`, RPR2;
+replaces a previous total, RPR5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProgressNotificationParam.with_total
+    (self : model.ProgressNotificationParam) (total : F64) :
+    with_total self total ⦃ (result : model.ProgressNotificationParam) =>
+      result = { self with total := some total } ⦄ :=
+  rmcp.model.ProgressNotificationParam.with_total_spec self total
+
+/--
+info: 'Theorems.model.ProgressNotificationParam.with_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProgressNotificationParam.with_total
+
+/-- **Spec theorem for `rmcp::model::ProgressNotificationParam::with_message`** (RP04)
+
+`self` with `message := Some(message.into())`, every other field unchanged (upstream lines
+1835–1838; patched 1853–1856; any text, replaces a previous message, RPR5). Premise: the caller's
+conversion returns `message_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProgressNotificationParam.with_message {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.ProgressNotificationParam) (message : T0) (message_string : String)
+    (h_message_into : coreconvertIntoT0StringInst.into message = ok message_string) :
+    with_message coreconvertIntoT0StringInst self message ⦃
+      (result : model.ProgressNotificationParam) =>
+      result = { self with message := some message_string } ⦄ :=
+  rmcp.model.ProgressNotificationParam.with_message_spec coreconvertIntoT0StringInst self message
+    message_string h_message_into
+
+/--
+info: 'Theorems.model.ProgressNotificationParam.with_message' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProgressNotificationParam.with_message
+
+/-- **RP04 failure companion**: if the caller's conversion fails with `e`, `with_message` fails
+with `e` (line 1836, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProgressNotificationParam.with_message_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.ProgressNotificationParam) (message : T0) (e : Error)
+    (h_message_into : coreconvertIntoT0StringInst.into message = fail e) :
+    with_message coreconvertIntoT0StringInst self message = fail e :=
+  rmcp.model.ProgressNotificationParam.with_message_fail coreconvertIntoT0StringInst self message e
+    h_message_into
+
+/--
+info: 'Theorems.model.ProgressNotificationParam.with_message_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProgressNotificationParam.with_message_fail
+
+end rmcp.model.ProgressNotificationParam
+
+namespace rmcp.model.ListResourcesResult
+
+/-- **Spec theorem for `rmcp::model::ListResourcesResult::default`** (RP05, `Default`)
+
+The hand-written `Default` of the `paginated_result!` body, upstream lines 1940–1944
+(`Self::with_all_items(Default::default())`; expansion at lines 1982–1984; patched 1958–1962):
+`result_type` `Some(ResultType::COMPLETE)` (not `None`, RPR3), `meta`, `next_cursor`, `ttl_ms`
+and `cache_scope` `None` (RPR4, bug H58), `resources` empty (`Vec::new()`). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourcesResult.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.ListResourcesResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none,
+          resources := alloc.vec.Vec.new model.resource.Resource } ⦄ :=
+  rmcp.model.ListResourcesResult.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.ListResourcesResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourcesResult.Insts.CoreDefaultDefault.default
+
+/-- **Spec theorem for `rmcp::model::ListResourcesResult::with_ttl_ms`** (RP07)
+
+`self` with `ttl_ms := Some(ttl_ms)`, every other field unchanged (`paginated_result!` body,
+upstream lines 1959–1962; expansion at lines 1982–1984; patched 1977–1980; any `u64`, `0` included;
+replaces a previous value, RPR5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourcesResult.with_ttl_ms (self : model.ListResourcesResult)
+    (ttl_ms : Std.U64) :
+    with_ttl_ms self ttl_ms ⦃ (result : model.ListResourcesResult) =>
+      result = { self with ttl_ms := some ttl_ms } ⦄ :=
+  rmcp.model.ListResourcesResult.with_ttl_ms_spec self ttl_ms
+
+/--
+info: 'Theorems.model.ListResourcesResult.with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourcesResult.with_ttl_ms
+
+/-- **Spec theorem for `rmcp::model::ListResourcesResult::with_cache_scope`** (RP08)
+
+`self` with `cache_scope := Some(cache_scope)`, every other field unchanged (`paginated_result!`
+body, upstream lines 1965–1968; expansion at lines 1982–1984; patched 1983–1986; replaces a previous
+value, RPR5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourcesResult.with_cache_scope
+    (self : model.ListResourcesResult) (cache_scope : model.CacheScope) :
+    with_cache_scope self cache_scope ⦃ (result : model.ListResourcesResult) =>
+      result = { self with cache_scope := some cache_scope } ⦄ :=
+  rmcp.model.ListResourcesResult.with_cache_scope_spec self cache_scope
+
+/--
+info: 'Theorems.model.ListResourcesResult.with_cache_scope' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourcesResult.with_cache_scope
+
+end rmcp.model.ListResourcesResult
+
+namespace rmcp.model.ListResourceTemplatesResult
+
+/-- **Spec theorem for `rmcp::model::ListResourceTemplatesResult::default`** (RP09, `Default`)
+
+The hand-written `Default` of the `paginated_result!` body, upstream lines 1940–1944
+(`Self::with_all_items(Default::default())`; expansion at lines 1991–1993; patched 1958–1962):
+`result_type` `Some(ResultType::COMPLETE)` (not `None`, RPR3), `meta`, `next_cursor`, `ttl_ms`
+and `cache_scope` `None` (RPR4, bug H58), `resource_templates` empty (`Vec::new()`). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourceTemplatesResult.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.ListResourceTemplatesResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none,
+          resource_templates := alloc.vec.Vec.new model.resource.ResourceTemplate } ⦄ :=
+  rmcp.model.ListResourceTemplatesResult.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.ListResourceTemplatesResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourceTemplatesResult.Insts.CoreDefaultDefault.default
+
+/-- **Spec theorem for `rmcp::model::ListResourceTemplatesResult::with_ttl_ms`** (RP11)
+
+`self` with `ttl_ms := Some(ttl_ms)`, every other field unchanged (`paginated_result!` body,
+upstream lines 1959–1962; expansion at lines 1991–1993; patched 1977–1980; RPR5). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourceTemplatesResult.with_ttl_ms
+    (self : model.ListResourceTemplatesResult) (ttl_ms : Std.U64) :
+    with_ttl_ms self ttl_ms ⦃ (result : model.ListResourceTemplatesResult) =>
+      result = { self with ttl_ms := some ttl_ms } ⦄ :=
+  rmcp.model.ListResourceTemplatesResult.with_ttl_ms_spec self ttl_ms
+
+/--
+info: 'Theorems.model.ListResourceTemplatesResult.with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourceTemplatesResult.with_ttl_ms
+
+/-- **Spec theorem for `rmcp::model::ListResourceTemplatesResult::with_cache_scope`** (RP12)
+
+`self` with `cache_scope := Some(cache_scope)`, every other field unchanged (`paginated_result!`
+body, upstream lines 1965–1968; expansion at lines 1991–1993; patched 1983–1986; RPR5). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourceTemplatesResult.with_cache_scope
+    (self : model.ListResourceTemplatesResult)
+    (cache_scope : model.CacheScope) :
+    with_cache_scope self cache_scope ⦃ (result : model.ListResourceTemplatesResult) =>
+      result = { self with cache_scope := some cache_scope } ⦄ :=
+  rmcp.model.ListResourceTemplatesResult.with_cache_scope_spec self cache_scope
+
+/--
+info: 'Theorems.model.ListResourceTemplatesResult.with_cache_scope' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourceTemplatesResult.with_cache_scope
+
+end rmcp.model.ListResourceTemplatesResult
+
+namespace rmcp.model.ReadResourceRequestParams
+
+/-- **Spec theorem for `rmcp::model::ReadResourceRequestParams::new`** (RP13)
+
+Exactly the struct of upstream lines 2018–2025 (patched 2036–2043): `uri` the result of the
+caller's `Into<String>` conversion (line 2021; any text, not checked to be a URI, RPR6), `meta`,
+`input_responses` and `request_state` `None`. Premise: the caller's conversion returns
+`uri_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceRequestParams.new {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (uri_string : String)
+    (h_uri_into : coreconvertIntoT0StringInst.into uri = ok uri_string) :
+    new coreconvertIntoT0StringInst uri ⦃ (result : model.ReadResourceRequestParams) =>
+      result =
+        { «meta» := none, uri := uri_string, input_responses := none,
+          request_state := none } ⦄ :=
+  rmcp.model.ReadResourceRequestParams.new_spec coreconvertIntoT0StringInst uri uri_string
+    h_uri_into
+
+/--
+info: 'Theorems.model.ReadResourceRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceRequestParams.new
+
+/-- **RP13 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 2021, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceRequestParams.new_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (e : Error) (h_uri_into : coreconvertIntoT0StringInst.into uri = fail e) :
+    new coreconvertIntoT0StringInst uri = fail e :=
+  rmcp.model.ReadResourceRequestParams.new_fail coreconvertIntoT0StringInst uri e h_uri_into
+
+/--
+info: 'Theorems.model.ReadResourceRequestParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceRequestParams.new_fail
+
+/-- **Spec theorem for `rmcp::model::ReadResourceRequestParams::with_meta`** (RP14)
+
+`self` with `meta := Some(meta)`, every other field unchanged (upstream lines 2028–2031; patched
+2046–2049): a previous meta is replaced as a whole, not merged; the setter cannot clear it
+(RPR5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceRequestParams.with_meta
+    (self : model.ReadResourceRequestParams)
+    («meta» : model.meta.RequestMetaObject) :
+    with_meta self «meta» ⦃ (result : model.ReadResourceRequestParams) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.ReadResourceRequestParams.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.ReadResourceRequestParams.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceRequestParams.with_meta
+
+/-- **Spec theorem for `rmcp::model::ReadResourceRequestParams::with_input_responses`** (RP15)
+
+`self` with `input_responses := Some(input_responses)`, every other field unchanged (upstream
+lines 2034–2037; patched 2052–2055; any map, `request_state` neither required nor touched,
+RPR5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceRequestParams.with_input_responses
+    (self : model.ReadResourceRequestParams)
+    (input_responses :
+      alloc.collections.btree.map.BTreeMap String serde_json.value.Value alloc.alloc.Global) :
+    with_input_responses self input_responses ⦃ (result : model.ReadResourceRequestParams) =>
+      result = { self with input_responses := some input_responses } ⦄ :=
+  rmcp.model.ReadResourceRequestParams.with_input_responses_spec self input_responses
+
+/--
+info: 'Theorems.model.ReadResourceRequestParams.with_input_responses' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceRequestParams.with_input_responses
+
+/-- **Spec theorem for `rmcp::model::ReadResourceRequestParams::with_request_state`** (RP16)
+
+`self` with `request_state := Some(request_state.into())`, every other field unchanged (upstream
+lines 2040–2043; patched 2058–2061; any text, `input_responses` neither required nor touched,
+RPR5). Premise: the caller's conversion returns `request_state_string` (caller code). Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceRequestParams.with_request_state {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.ReadResourceRequestParams) (request_state : T0) (request_state_string : String)
+    (h_request_state_into :
+      coreconvertIntoT0StringInst.into request_state = ok request_state_string) :
+    with_request_state coreconvertIntoT0StringInst self request_state ⦃
+      (result : model.ReadResourceRequestParams) =>
+      result = { self with request_state := some request_state_string } ⦄ :=
+  rmcp.model.ReadResourceRequestParams.with_request_state_spec coreconvertIntoT0StringInst self
+    request_state request_state_string h_request_state_into
+
+/--
+info: 'Theorems.model.ReadResourceRequestParams.with_request_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceRequestParams.with_request_state
+
+/-- **RP16 failure companion**: if the caller's conversion fails with `e`, `with_request_state`
+fails with `e` (line 2041, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceRequestParams.with_request_state_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.ReadResourceRequestParams) (request_state : T0) (e : Error)
+    (h_request_state_into : coreconvertIntoT0StringInst.into request_state = fail e) :
+    with_request_state coreconvertIntoT0StringInst self request_state = fail e :=
+  rmcp.model.ReadResourceRequestParams.with_request_state_fail coreconvertIntoT0StringInst self
+    request_state e h_request_state_into
+
+/--
+info: 'Theorems.model.ReadResourceRequestParams.with_request_state_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceRequestParams.with_request_state_fail
+
+end rmcp.model.ReadResourceRequestParams
+
+namespace rmcp.model.ReadResourceResult
+
+/-- **Spec theorem for `rmcp::model::ReadResourceResult::new`** (RP17)
+
+Exactly the struct of upstream lines 2099–2107 (patched 2117–2125): `result_type`
+`Some(ResultType::COMPLETE)`, `ttl_ms` and `cache_scope` `None` (RPR4, bug H58), `contents` the
+argument unchanged (empty allowed), `meta` `None`. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceResult.new
+    (contents : alloc.vec.Vec model.resource.ResourceContents) :
+    new contents ⦃ (result : model.ReadResourceResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, ttl_ms := none, cache_scope := none,
+          contents, «meta» := none } ⦄ :=
+  rmcp.model.ReadResourceResult.new_spec contents
+
+/--
+info: 'Theorems.model.ReadResourceResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceResult.new
+
+/-- **Spec theorem for `rmcp::model::ReadResourceResult::with_ttl_ms`** (RP18)
+
+`self` with `ttl_ms := Some(ttl_ms)`, every other field unchanged (upstream lines 2110–2113;
+patched 2128–2131; any `u64`; replaces a previous value, RPR5). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ReadResourceResult.with_ttl_ms (self : model.ReadResourceResult)
+    (ttl_ms : Std.U64) :
+    with_ttl_ms self ttl_ms ⦃ (result : model.ReadResourceResult) =>
+      result = { self with ttl_ms := some ttl_ms } ⦄ :=
+  rmcp.model.ReadResourceResult.with_ttl_ms_spec self ttl_ms
+
+/--
+info: 'Theorems.model.ReadResourceResult.with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceResult.with_ttl_ms
+
+/-- **Spec theorem for `rmcp::model::ReadResourceResult::with_cache_scope`** (RP19)
+
+`self` with `cache_scope := Some(cache_scope)`, every other field unchanged (upstream lines
+2116–2119; patched 2134–2137; replaces a previous value, RPR5). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ReadResourceResult.with_cache_scope (self : model.ReadResourceResult)
+    (cache_scope : model.CacheScope) :
+    with_cache_scope self cache_scope ⦃ (result : model.ReadResourceResult) =>
+      result = { self with cache_scope := some cache_scope } ⦄ :=
+  rmcp.model.ReadResourceResult.with_cache_scope_spec self cache_scope
+
+/--
+info: 'Theorems.model.ReadResourceResult.with_cache_scope' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceResult.with_cache_scope
+
+end rmcp.model.ReadResourceResult
+
+namespace rmcp.model.SubscribeRequestParams
+
+/-- **Spec theorem for `rmcp::model::SubscribeRequestParams::new`** (RP20)
+
+Exactly the struct of upstream lines 2146–2151 (patched 2164–2169): `meta` `None`, `uri` the
+result of the caller's `Into<String>` conversion (line 2149; any text, RPR6). Premise: the
+caller's conversion returns `uri_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscribeRequestParams.new {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (uri_string : String)
+    (h_uri_into : coreconvertIntoT0StringInst.into uri = ok uri_string) :
+    new coreconvertIntoT0StringInst uri ⦃ (result : model.SubscribeRequestParams) =>
+      result = { «meta» := none, uri := uri_string } ⦄ :=
+  rmcp.model.SubscribeRequestParams.new_spec coreconvertIntoT0StringInst uri uri_string h_uri_into
+
+/--
+info: 'Theorems.model.SubscribeRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscribeRequestParams.new
+
+/-- **RP20 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 2149, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscribeRequestParams.new_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (e : Error) (h_uri_into : coreconvertIntoT0StringInst.into uri = fail e) :
+    new coreconvertIntoT0StringInst uri = fail e :=
+  rmcp.model.SubscribeRequestParams.new_fail coreconvertIntoT0StringInst uri e h_uri_into
+
+/--
+info: 'Theorems.model.SubscribeRequestParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscribeRequestParams.new_fail
+
+end rmcp.model.SubscribeRequestParams
+
+namespace rmcp.model.UnsubscribeRequestParams
+
+/-- **Spec theorem for `rmcp::model::UnsubscribeRequestParams::new`** (RP21)
+
+Exactly the struct of upstream lines 2185–2190 (patched 2203–2208): `meta` `None`, `uri` the
+result of the caller's `Into<String>` conversion (line 2188; any text, RPR6). Premise: the
+caller's conversion returns `uri_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.UnsubscribeRequestParams.new {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (uri_string : String)
+    (h_uri_into : coreconvertIntoT0StringInst.into uri = ok uri_string) :
+    new coreconvertIntoT0StringInst uri ⦃ (result : model.UnsubscribeRequestParams) =>
+      result = { «meta» := none, uri := uri_string } ⦄ :=
+  rmcp.model.UnsubscribeRequestParams.new_spec coreconvertIntoT0StringInst uri uri_string h_uri_into
+
+/--
+info: 'Theorems.model.UnsubscribeRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.UnsubscribeRequestParams.new
+
+/-- **RP21 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 2188, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.UnsubscribeRequestParams.new_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (e : Error) (h_uri_into : coreconvertIntoT0StringInst.into uri = fail e) :
+    new coreconvertIntoT0StringInst uri = fail e :=
+  rmcp.model.UnsubscribeRequestParams.new_fail coreconvertIntoT0StringInst uri e h_uri_into
+
+/--
+info: 'Theorems.model.UnsubscribeRequestParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.UnsubscribeRequestParams.new_fail
+
+end rmcp.model.UnsubscribeRequestParams
+
+namespace rmcp.model.ResourceUpdatedNotificationParam
+
+/-- **Spec theorem for `rmcp::model::ResourceUpdatedNotificationParam::new`** (RP22)
+
+Exactly the struct of upstream lines 2223–2228 (patched 2241–2246): `uri` the result of the
+caller's `Into<String>` conversion (line 2225; any text, RPR6), `meta` `None`. Premise: the
+caller's conversion returns `uri_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ResourceUpdatedNotificationParam.new {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (uri_string : String)
+    (h_uri_into : coreconvertIntoT0StringInst.into uri = ok uri_string) :
+    new coreconvertIntoT0StringInst uri ⦃ (result : model.ResourceUpdatedNotificationParam) =>
+      result = { uri := uri_string, «meta» := none } ⦄ :=
+  rmcp.model.ResourceUpdatedNotificationParam.new_spec coreconvertIntoT0StringInst uri uri_string
+    h_uri_into
+
+/--
+info: 'Theorems.model.ResourceUpdatedNotificationParam.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ResourceUpdatedNotificationParam.new
+
+/-- **RP22 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 2225, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ResourceUpdatedNotificationParam.new_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (e : Error) (h_uri_into : coreconvertIntoT0StringInst.into uri = fail e) :
+    new coreconvertIntoT0StringInst uri = fail e :=
+  rmcp.model.ResourceUpdatedNotificationParam.new_fail coreconvertIntoT0StringInst uri e h_uri_into
+
+/--
+info: 'Theorems.model.ResourceUpdatedNotificationParam.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ResourceUpdatedNotificationParam.new_fail
+
+end rmcp.model.ResourceUpdatedNotificationParam
+
 /-! ## Subscription filter API (Z01–Z13), in source order -/
 
 namespace rmcp.model.SubscriptionFilter
@@ -3392,6 +4333,580 @@ info: 'Theorems.model.SubscriptionsListenRequestParams.with_meta' depends on axi
 #print axioms Theorems.model.SubscriptionsListenRequestParams.with_meta
 
 end rmcp.model.SubscriptionsListenRequestParams
+
+/-! ## Request/notification parameter builders (RP01–RP43): RP23–RP43, in source order -/
+
+namespace rmcp.model.SubscriptionsListenResultMeta
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenResultMeta::subscription_id`** (RP24,
+patch 20)
+
+`None` if the map has no key `"io.modelcontextprotocol/subscriptionId"`; otherwise the decoding of
+the stored value `v` as a `RequestId` (`NumberOrStringDecodes v result`: an `i64` from a `PosInt` up
+to `i64::MAX` or a `NegInt`, the opaque `ExtModel.f64IntegralToI64` of a float, a `String` from a
+JSON string, `None` for any other value) (upstream lines 2493–2497:
+`self.0.get(KEY).and_then(|value| RequestId::deserialize(value).ok())`; `model.rs` lines 361–397;
+patched 2539–2543, hunk S2, the closure body in `prim::request_id_from_value`, patched 3797–3799).
+An absent key and a value that does not decode both give `None` (RPR8, bug H59). Premises (K),
+reached keys fit (every key that the lookup borrows before the first key equal to the literal has at
+most `usize::MAX` UTF-8 bytes; the `takeWhile` order is the entry-list order of the Lean model
+`ExtModel.HashMap.find`, with no meaning in Rust, where `Map::get` is a `BTreeMap` search), and (V),
+a JSON string found under the key has at most `usize::MAX` bytes (`String::as_str` in the decoding).
+Both are Lean-only size conditions met by every Rust value, and together exactly the success
+condition: `subscription_id_fail_key` and `subscription_id_fail_value` are the other cases,
+`subscription_id_spec_of_keys_fit` restates this under "every key fits". Placement: top-level,
+`Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id
+    (self : model.SubscriptionsListenResultMeta)
+    (h_keys : ∀ e ∈ self.entries.takeWhile
+      (fun e => !decide (e.1 = "io.modelcontextprotocol/subscriptionId")), UsizeFits e.1)
+    (h_value : StringAtFits self "io.modelcontextprotocol/subscriptionId") :
+    subscription_id self ⦃ (result : Option model.NumberOrString) =>
+      match mapLookup self "io.modelcontextprotocol/subscriptionId" with
+      | none => result = none
+      | some v => NumberOrStringDecodes v result ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.subscription_id_spec self h_keys h_value
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id
+
+/-- **RP24 failure companion, key (Lean only)**: if a key that the lookup borrows before the first
+key equal to `"io.modelcontextprotocol/subscriptionId"` has more than `usize::MAX` UTF-8 bytes
+(not (K)), `subscription_id` fails with `maximumSizeExceeded` (the `Borrow<str>` model of `String`
+on that key, in `self.0.get(KEY)`, upstream line 2495; patched line 2541). The first fallible
+step in Rust order. The `takeWhile` order is the entry-list order of the Lean model, with no
+meaning in Rust; no Rust `String` exceeds `usize::MAX` bytes. Placement: top-level, `Specs`
+(patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id_fail_key
+    (self : model.SubscriptionsListenResultMeta)
+    (h_big : ∃ e ∈ self.entries.takeWhile
+      (fun e => !decide (e.1 = "io.modelcontextprotocol/subscriptionId")), ¬ UsizeFits e.1) :
+    subscription_id self = fail .maximumSizeExceeded :=
+  rmcp.model.SubscriptionsListenResultMeta.subscription_id_fail_key self h_big
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id_fail_key' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id_fail_key
+
+/-- **RP24 failure companion, value (Lean only)**: if the lookup succeeds ((K)) and finds a JSON
+string `s` of more than `usize::MAX` UTF-8 bytes under `"io.modelcontextprotocol/subscriptionId"`
+(not (V)), `subscription_id` fails with `maximumSizeExceeded` (`String::as_str` in
+`RequestId::deserialize(value)`, upstream line 2496; patched `prim::request_id_from_value`,
+`ExtModel.decodeNumberOrString`). No Rust `String` is that long. With `subscription_id_spec` and
+`subscription_id_fail_key` this covers every input. Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id_fail_value
+    (self : model.SubscriptionsListenResultMeta)
+    (h_keys : ∀ e ∈ self.entries.takeWhile
+      (fun e => !decide (e.1 = "io.modelcontextprotocol/subscriptionId")), UsizeFits e.1)
+    (s : String)
+    (h_lookup : mapLookup self "io.modelcontextprotocol/subscriptionId" = some (.String s))
+    (h_big : ¬ UsizeFits s) :
+    subscription_id self = fail .maximumSizeExceeded :=
+  rmcp.model.SubscriptionsListenResultMeta.subscription_id_fail_value self h_keys s h_lookup h_big
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id_fail_value' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id_fail_value
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenResultMeta::set_subscription_id`** (RP25,
+patch 20)
+
+`self` with the key `"io.modelcontextprotocol/subscriptionId"` set to the JSON value `v` of
+`subscription_id` (`NumberOrStringEncodes`), an earlier value replaced, every other key
+unchanged, sorted if `self` was (`Inserted`) (upstream lines 2500–2505:
+`self.0.insert(KEY.to_owned(), subscription_id.into_json_value())`; patched 2546–2552, hunk S1;
+RPR7). `Inserted` determines the entries for a sorted map (every Rust `BTreeMap`); the entry
+order of an unsorted map, which exists only in Lean, is not stated. Premise (U), exact;
+`set_subscription_id_fail` is the other case. Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.set_subscription_id
+    (self : model.SubscriptionsListenResultMeta)
+    (subscription_id : model.NumberOrString)
+    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
+    set_subscription_id self subscription_id ⦃ (result : model.SubscriptionsListenResultMeta) =>
+      ∃ v, NumberOrStringEncodes subscription_id v ∧
+        Inserted self "io.modelcontextprotocol/subscriptionId" v result ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.set_subscription_id_spec self subscription_id h_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.set_subscription_id' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.set_subscription_id
+
+/-- **RP25 failure companion (Lean only)**: if `subscription_id` is `String(s)` and the bytes of
+`s` are not UTF-8 (not (U)), `set_subscription_id` fails with `undef` (line 2503; patched
+`prim::request_id_to_value`). No Rust `str` is like that. With `set_subscription_id_spec` this
+covers every input. Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.set_subscription_id_fail
+    (self : model.SubscriptionsListenResultMeta)
+    (subscription_id : model.NumberOrString) (s : alloc.rcs.arc.Arc Str)
+    (h_string : subscription_id = .String s) (h_bad : ¬ ExtModel.IsUtf8 s.data.val) :
+    set_subscription_id self subscription_id = fail .undef :=
+  rmcp.model.SubscriptionsListenResultMeta.set_subscription_id_fail self subscription_id s h_string
+    h_bad
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.set_subscription_id_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.set_subscription_id_fail
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenResultMeta::server_info`** (RP26,
+patch 17)
+
+`None` if the map has no key `"io.modelcontextprotocol/serverInfo"`; otherwise the opaque outcome
+`ExtModel.decodeImplementationOwned v` of the stored value `v`, unopened (upstream lines
+2508–2510, `server_info_from_meta(&self.0)`, I16a, lines 1497–1500; patched 2555–2557, through
+hunk D1 of patch 17). A value that does not decode also gives `None` (RPR9, as IR5). Premise (K),
+reached keys fit, as I16a (the `takeWhile` order is the entry-list order of the Lean model, with
+no meaning in Rust; met by every Rust map); exactly the success condition: `server_info_fail` is
+the other case, `server_info_spec_of_keys_fit` restates this under "every key fits". Placement:
+top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.server_info
+    (self : model.SubscriptionsListenResultMeta)
+    (h_keys : ∀ e ∈ self.entries.takeWhile
+      (fun e => !decide (e.1 = "io.modelcontextprotocol/serverInfo")), UsizeFits e.1) :
+    server_info self ⦃ (result : Option model.Implementation) =>
+      result =
+        (mapLookup self "io.modelcontextprotocol/serverInfo").bind
+          ExtModel.decodeImplementationOwned ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.server_info_spec self h_keys
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.server_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.server_info
+
+/-- **RP26 failure companion (Lean only)**: if a key that the lookup borrows before the first key
+equal to `"io.modelcontextprotocol/serverInfo"` has more than `usize::MAX` UTF-8 bytes (not (K)),
+`server_info` fails with `maximumSizeExceeded` (through `server_info_from_meta`, I16a, upstream
+line 1498). The `takeWhile` order is the entry-list order of the Lean model, with no meaning in
+Rust; no Rust `String` exceeds `usize::MAX` bytes. With `server_info_spec` this covers every
+input. Placement: top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.server_info_fail
+    (self : model.SubscriptionsListenResultMeta)
+    (h_big : ∃ e ∈ self.entries.takeWhile
+      (fun e => !decide (e.1 = "io.modelcontextprotocol/serverInfo")), ¬ UsizeFits e.1) :
+    server_info self = fail .maximumSizeExceeded :=
+  rmcp.model.SubscriptionsListenResultMeta.server_info_fail self h_big
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.server_info_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.server_info_fail
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenResultMeta::set_server_info`** (RP27,
+patch 17)
+
+`self` with the key `"io.modelcontextprotocol/serverInfo"` set to the opaque outcome
+`ExtModel.encodeImplementation server_info`, unopened, an earlier value replaced, every other key
+(the subscription id included) unchanged, sorted if `self` was (`Inserted`) (upstream lines
+2513–2515, `set_server_info_on_meta(&mut self.0, server_info)`, I17a, lines 1502–1506; patched
+2560–2562, through hunk D2 of patch 17; RPR9). `Inserted` determines the entries for a sorted map
+(every Rust `BTreeMap`); the entry order of an unsorted map, which exists only in Lean, is not
+stated. No premise. Placement: top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.set_server_info
+    (self : model.SubscriptionsListenResultMeta)
+    (server_info : model.Implementation) :
+    set_server_info self server_info ⦃ (result : model.SubscriptionsListenResultMeta) =>
+      Inserted self "io.modelcontextprotocol/serverInfo"
+        (ExtModel.encodeImplementation server_info) result ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.set_server_info_spec self server_info
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.set_server_info' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.set_server_info
+
+end rmcp.model.SubscriptionsListenResultMeta
+
+namespace rmcp.model.SubscriptionsListenResult
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenResult::complete`** (RP29, patch 20)
+
+`result_type` `ResultType::COMPLETE` and a `meta` with exactly one entry,
+`"io.modelcontextprotocol/subscriptionId"` ↦ the JSON value `v` of `subscription_id`
+(`NumberOrStringEncodes`), no server information (RPR10, bug H60) (upstream lines 2591–2593:
+`Self::new(SubscriptionsListenResultMeta::new(subscription_id))`, RP28 ∘ RP23; patched
+2638–2640, reaching hunk S1 through RP23). The two fields determine the result. Premise (U),
+exact; `complete_fail` is the other case. Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResult.complete
+    (subscription_id : model.NumberOrString)
+    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
+    complete subscription_id ⦃ (result : model.SubscriptionsListenResult) =>
+      result.result_type = model.ResultType.COMPLETE ∧
+      ∃ v, NumberOrStringEncodes subscription_id v ∧
+        result.«meta».entries = [("io.modelcontextprotocol/subscriptionId", v)] ⦄ :=
+  rmcp.model.SubscriptionsListenResult.complete_spec subscription_id h_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResult.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResult.complete
+
+/-- **RP29 failure companion (Lean only)**: if `subscription_id` is `String(s)` and the bytes of
+`s` are not UTF-8 (not (U)), `complete` fails with `undef` (through RP23, line 2487; patched
+`prim::request_id_to_value`). No Rust `str` is like that. With `complete_spec` this covers every
+input. Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResult.complete_fail
+    (subscription_id : model.NumberOrString) (s : alloc.rcs.arc.Arc Str)
+    (h_string : subscription_id = .String s) (h_bad : ¬ ExtModel.IsUtf8 s.data.val) :
+    complete subscription_id = fail .undef :=
+  rmcp.model.SubscriptionsListenResult.complete_fail subscription_id s h_string h_bad
+
+/--
+info: 'Theorems.model.SubscriptionsListenResult.complete_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResult.complete_fail
+
+end rmcp.model.SubscriptionsListenResult
+
+namespace rmcp.model.SubscriptionsAcknowledgedNotificationParams
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsAcknowledgedNotificationParams::new`** (RP30)
+
+Exactly the struct of upstream lines 2614–2619 (patched 2661–2666): `meta` `None`,
+`notifications` the argument unchanged (any filter; not checked against a requested one). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SubscriptionsAcknowledgedNotificationParams.new
+    (notifications : model.SubscriptionFilter) :
+    new notifications ⦃ (result : model.SubscriptionsAcknowledgedNotificationParams) =>
+      result = { «meta» := none, notifications } ⦄ :=
+  rmcp.model.SubscriptionsAcknowledgedNotificationParams.new_spec notifications
+
+/--
+info: 'Theorems.model.SubscriptionsAcknowledgedNotificationParams.new' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsAcknowledgedNotificationParams.new
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsAcknowledgedNotificationParams::with_meta`**
+(RP31)
+
+`self` with `meta := Some(meta)`, `notifications` unchanged (upstream lines 2622–2625; patched
+2669–2672; a previous meta replaced as a whole, RPR5). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.SubscriptionsAcknowledgedNotificationParams.with_meta
+    (self : model.SubscriptionsAcknowledgedNotificationParams)
+    («meta» : model.meta.NotificationMetaObject) :
+    with_meta self «meta» ⦃ (result : model.SubscriptionsAcknowledgedNotificationParams) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.SubscriptionsAcknowledgedNotificationParams.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.SubscriptionsAcknowledgedNotificationParams.with_meta' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsAcknowledgedNotificationParams.with_meta
+
+end rmcp.model.SubscriptionsAcknowledgedNotificationParams
+
+namespace rmcp.model.ListPromptsResult
+
+/-- **Spec theorem for `rmcp::model::ListPromptsResult::default`** (RP32, `Default`)
+
+The hand-written `Default` of the `paginated_result!` body, upstream lines 1940–1944
+(`Self::with_all_items(Default::default())`; expansion at lines 2643–2645; patched 1958–1962):
+`result_type` `Some(ResultType::COMPLETE)` (not `None`, RPR3), `meta`, `next_cursor`, `ttl_ms`
+and `cache_scope` `None` (RPR4, bug H58), `prompts` empty (`Vec::new()`). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListPromptsResult.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.ListPromptsResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none,
+          prompts := alloc.vec.Vec.new model.prompt.Prompt } ⦄ :=
+  rmcp.model.ListPromptsResult.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.ListPromptsResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListPromptsResult.Insts.CoreDefaultDefault.default
+
+/-- **Spec theorem for `rmcp::model::ListPromptsResult::with_ttl_ms`** (RP34)
+
+`self` with `ttl_ms := Some(ttl_ms)`, every other field unchanged (`paginated_result!` body,
+upstream lines 1959–1962; expansion at lines 2643–2645; patched 1977–1980; RPR5). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListPromptsResult.with_ttl_ms (self : model.ListPromptsResult)
+    (ttl_ms : Std.U64) :
+    with_ttl_ms self ttl_ms ⦃ (result : model.ListPromptsResult) =>
+      result = { self with ttl_ms := some ttl_ms } ⦄ :=
+  rmcp.model.ListPromptsResult.with_ttl_ms_spec self ttl_ms
+
+/--
+info: 'Theorems.model.ListPromptsResult.with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListPromptsResult.with_ttl_ms
+
+/-- **Spec theorem for `rmcp::model::ListPromptsResult::with_cache_scope`** (RP35)
+
+`self` with `cache_scope := Some(cache_scope)`, every other field unchanged (`paginated_result!`
+body, upstream lines 1965–1968; expansion at lines 2643–2645; patched 1983–1986; RPR5). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListPromptsResult.with_cache_scope (self : model.ListPromptsResult)
+    (cache_scope : model.CacheScope) :
+    with_cache_scope self cache_scope ⦃ (result : model.ListPromptsResult) =>
+      result = { self with cache_scope := some cache_scope } ⦄ :=
+  rmcp.model.ListPromptsResult.with_cache_scope_spec self cache_scope
+
+/--
+info: 'Theorems.model.ListPromptsResult.with_cache_scope' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListPromptsResult.with_cache_scope
+
+end rmcp.model.ListPromptsResult
+
+namespace rmcp.model.GetPromptRequestParams
+
+/-- **Spec theorem for `rmcp::model::GetPromptRequestParams::new`** (RP36)
+
+Exactly the struct of upstream lines 2671–2679 (patched 2718–2726): `name` the result of the
+caller's `Into<String>` conversion (line 2674; any text, the empty name included, not checked
+against any prompt list, RPR6), `meta`, `arguments`, `input_responses` and `request_state` `None`.
+Premise: the caller's conversion returns `name_string` (caller code). Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.GetPromptRequestParams.new {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    («name» : T0) (name_string : String)
+    (h_name_into : coreconvertIntoT0StringInst.into «name» = ok name_string) :
+    new coreconvertIntoT0StringInst «name» ⦃ (result : model.GetPromptRequestParams) =>
+      result =
+        { «meta» := none, «name» := name_string, arguments := none, input_responses := none,
+          request_state := none } ⦄ :=
+  rmcp.model.GetPromptRequestParams.new_spec coreconvertIntoT0StringInst «name» name_string
+    h_name_into
+
+/--
+info: 'Theorems.model.GetPromptRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptRequestParams.new
+
+/-- **RP36 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 2674, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptRequestParams.new_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    («name» : T0) (e : Error) (h_name_into : coreconvertIntoT0StringInst.into «name» = fail e) :
+    new coreconvertIntoT0StringInst «name» = fail e :=
+  rmcp.model.GetPromptRequestParams.new_fail coreconvertIntoT0StringInst «name» e h_name_into
+
+/--
+info: 'Theorems.model.GetPromptRequestParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptRequestParams.new_fail
+
+/-- **Spec theorem for `rmcp::model::GetPromptRequestParams::with_arguments`** (RP37)
+
+`self` with `arguments := Some(arguments)`, every other field unchanged (upstream lines
+2682–2685; patched 2729–2732; any map, an empty one gives `Some({})`; replaces a previous value,
+RPR5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptRequestParams.with_arguments
+    (self : model.GetPromptRequestParams)
+    (arguments : serde_json.map.Map String serde_json.value.Value) :
+    with_arguments self arguments ⦃ (result : model.GetPromptRequestParams) =>
+      result = { self with arguments := some arguments } ⦄ :=
+  rmcp.model.GetPromptRequestParams.with_arguments_spec self arguments
+
+/--
+info: 'Theorems.model.GetPromptRequestParams.with_arguments' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptRequestParams.with_arguments
+
+/-- **Spec theorem for `rmcp::model::GetPromptRequestParams::with_meta`** (RP38)
+
+`self` with `meta := Some(meta)`, every other field unchanged (upstream lines 2688–2691; patched
+2735–2738; a previous meta replaced as a whole; cannot clear it, RPR5). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptRequestParams.with_meta (self : model.GetPromptRequestParams)
+    («meta» : model.meta.RequestMetaObject) :
+    with_meta self «meta» ⦃ (result : model.GetPromptRequestParams) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.GetPromptRequestParams.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.GetPromptRequestParams.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptRequestParams.with_meta
+
+/-- **Spec theorem for `rmcp::model::GetPromptRequestParams::with_input_responses`** (RP39)
+
+`self` with `input_responses := Some(input_responses)`, every other field unchanged (upstream
+lines 2694–2697; patched 2741–2744; any map, `request_state` neither required nor touched,
+RPR5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptRequestParams.with_input_responses
+    (self : model.GetPromptRequestParams)
+    (input_responses :
+      alloc.collections.btree.map.BTreeMap String serde_json.value.Value alloc.alloc.Global) :
+    with_input_responses self input_responses ⦃ (result : model.GetPromptRequestParams) =>
+      result = { self with input_responses := some input_responses } ⦄ :=
+  rmcp.model.GetPromptRequestParams.with_input_responses_spec self input_responses
+
+/--
+info: 'Theorems.model.GetPromptRequestParams.with_input_responses' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptRequestParams.with_input_responses
+
+/-- **Spec theorem for `rmcp::model::GetPromptRequestParams::with_request_state`** (RP40)
+
+`self` with `request_state := Some(request_state.into())`, every other field unchanged (upstream
+lines 2700–2703; patched 2747–2750; any text, `input_responses` neither required nor touched,
+RPR5). Premise: the caller's conversion returns `request_state_string` (caller code). Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptRequestParams.with_request_state {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.GetPromptRequestParams) (request_state : T0) (request_state_string : String)
+    (h_request_state_into :
+      coreconvertIntoT0StringInst.into request_state = ok request_state_string) :
+    with_request_state coreconvertIntoT0StringInst self request_state ⦃
+      (result : model.GetPromptRequestParams) =>
+      result = { self with request_state := some request_state_string } ⦄ :=
+  rmcp.model.GetPromptRequestParams.with_request_state_spec coreconvertIntoT0StringInst self
+    request_state request_state_string h_request_state_into
+
+/--
+info: 'Theorems.model.GetPromptRequestParams.with_request_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptRequestParams.with_request_state
+
+/-- **RP40 failure companion**: if the caller's conversion fails with `e`, `with_request_state`
+fails with `e` (line 2701, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptRequestParams.with_request_state_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.GetPromptRequestParams) (request_state : T0) (e : Error)
+    (h_request_state_into : coreconvertIntoT0StringInst.into request_state = fail e) :
+    with_request_state coreconvertIntoT0StringInst self request_state = fail e :=
+  rmcp.model.GetPromptRequestParams.with_request_state_fail coreconvertIntoT0StringInst self
+    request_state e h_request_state_into
+
+/--
+info: 'Theorems.model.GetPromptRequestParams.with_request_state_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptRequestParams.with_request_state_fail
+
+end rmcp.model.GetPromptRequestParams
+
+namespace rmcp.model.SetLevelRequestParams
+
+/-- **Spec theorem for `rmcp::model::SetLevelRequestParams::new`** (RP41)
+
+Exactly the struct of upstream lines 2770–2772 (patched 2817–2819): `meta` `None`, `level` the
+argument (any of the eight levels, RPR12). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.SetLevelRequestParams.new (level : model.LoggingLevel) :
+    new level ⦃ (result : model.SetLevelRequestParams) =>
+      result = { «meta» := none, level } ⦄ :=
+  rmcp.model.SetLevelRequestParams.new_spec level
+
+/--
+info: 'Theorems.model.SetLevelRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SetLevelRequestParams.new
+
+end rmcp.model.SetLevelRequestParams
+
+namespace rmcp.model.LoggingMessageNotificationParam
+
+/-- **Spec theorem for `rmcp::model::LoggingMessageNotificationParam::new`** (RP42)
+
+Exactly the struct of upstream lines 2815–2822 (patched 2862–2869): `level` and `data` the
+arguments unchanged (any `Value`, `null` included), `logger` and `meta` `None` (RPR12). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.LoggingMessageNotificationParam.new (level : model.LoggingLevel)
+    (data : serde_json.value.Value) :
+    new level data ⦃ (result : model.LoggingMessageNotificationParam) =>
+      result = { level, logger := none, data, «meta» := none } ⦄ :=
+  rmcp.model.LoggingMessageNotificationParam.new_spec level data
+
+/--
+info: 'Theorems.model.LoggingMessageNotificationParam.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.LoggingMessageNotificationParam.new
+
+/-- **Spec theorem for `rmcp::model::LoggingMessageNotificationParam::with_logger`** (RP43)
+
+`self` with `logger := Some(logger.into())`, every other field unchanged (upstream lines
+2825–2828; patched 2872–2875; any text, replaces a previous logger, RPR12). Premise: the caller's
+conversion returns `logger_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.LoggingMessageNotificationParam.with_logger {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.LoggingMessageNotificationParam) (logger : T0) (logger_string : String)
+    (h_logger_into : coreconvertIntoT0StringInst.into logger = ok logger_string) :
+    with_logger coreconvertIntoT0StringInst self logger ⦃
+      (result : model.LoggingMessageNotificationParam) =>
+      result = { self with logger := some logger_string } ⦄ :=
+  rmcp.model.LoggingMessageNotificationParam.with_logger_spec coreconvertIntoT0StringInst self
+    logger logger_string h_logger_into
+
+/--
+info: 'Theorems.model.LoggingMessageNotificationParam.with_logger' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.LoggingMessageNotificationParam.with_logger
+
+/-- **RP43 failure companion**: if the caller's conversion fails with `e`, `with_logger` fails
+with `e` (line 2826, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.LoggingMessageNotificationParam.with_logger_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.LoggingMessageNotificationParam) (logger : T0) (e : Error)
+    (h_logger_into : coreconvertIntoT0StringInst.into logger = fail e) :
+    with_logger coreconvertIntoT0StringInst self logger = fail e :=
+  rmcp.model.LoggingMessageNotificationParam.with_logger_fail coreconvertIntoT0StringInst self
+    logger e h_logger_into
+
+/--
+info: 'Theorems.model.LoggingMessageNotificationParam.with_logger_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.LoggingMessageNotificationParam.with_logger_fail
+
+end rmcp.model.LoggingMessageNotificationParam
 
 /-! ## Sampling API (O01–O45): `ToolChoice` (O01–O03), in source order -/
 
@@ -6969,3 +8484,312 @@ info: 'Theorems.model.CallToolResult.into_typed_success_two_texts' depends on ax
 #print axioms Theorems.model.CallToolResult.into_typed_success_two_texts
 
 end rmcp.model.CallToolResult
+
+/-! ## Corollaries and compositions of the request/notification parameter builders (RP01–RP43) -/
+
+namespace rmcp.model.SubscriptionsListenResultMeta
+
+/-- **RP24 under "every key fits"**: when every key of `self` has at most `usize::MAX` UTF-8 bytes
+(`KeysFit`, met by every Rust map) and (V) holds, `subscription_id` returns `None` if the key
+`"io.modelcontextprotocol/subscriptionId"` is absent, and otherwise the `RequestId` decoding of
+the stored value (upstream lines 2493–2497; patched through hunk S2; RPR8, bug H59). A corollary of
+`subscription_id_spec`: `KeysFit` implies (K) (the `takeWhile` entries are entries of the map).
+Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id_of_keys_fit
+    (self : model.SubscriptionsListenResultMeta)
+    (h_keys : KeysFit self)
+    (h_value : StringAtFits self "io.modelcontextprotocol/subscriptionId") :
+    subscription_id self ⦃ (result : Option model.NumberOrString) =>
+      match mapLookup self "io.modelcontextprotocol/subscriptionId" with
+      | none => result = none
+      | some v => NumberOrStringDecodes v result ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.subscription_id_spec_of_keys_fit self h_keys h_value
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id_of_keys_fit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id_of_keys_fit
+
+/-- **RP26 under "every key fits"**: when every key of `self` has at most `usize::MAX` UTF-8 bytes
+(`KeysFit`), `server_info` returns `None` if the key `"io.modelcontextprotocol/serverInfo"` is
+absent, and otherwise the opaque outcome `ExtModel.decodeImplementationOwned v` of the stored
+value, unopened (upstream lines 2508–2510, 1497–1500; RPR9). A corollary of `server_info_spec`.
+Placement: top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.server_info_of_keys_fit
+    (self : model.SubscriptionsListenResultMeta)
+    (h_keys : KeysFit self) :
+    server_info self ⦃ (result : Option model.Implementation) =>
+      result =
+        (mapLookup self "io.modelcontextprotocol/serverInfo").bind
+          ExtModel.decodeImplementationOwned ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.server_info_spec_of_keys_fit self h_keys
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.server_info_of_keys_fit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.server_info_of_keys_fit
+
+end rmcp.model.SubscriptionsListenResultMeta
+
+namespace rmcp.model.ListResourcesResult
+
+/-- **RP05 = RP06 applied to the empty vector**: `ListResourcesResult::default()` is
+`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3: not
+the field-wise derived default, `result_type` is `Some(COMPLETE)`). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourcesResult.default_eq_with_all_items :
+    Insts.CoreDefaultDefault.default =
+      with_all_items (alloc.vec.Vec.new model.resource.Resource) :=
+  rmcp.model.ListResourcesResult.default_eq_with_all_items
+
+/--
+info: 'Theorems.model.ListResourcesResult.default_eq_with_all_items' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourcesResult.default_eq_with_all_items
+
+end rmcp.model.ListResourcesResult
+
+namespace rmcp.model.ListResourceTemplatesResult
+
+/-- **RP09 = RP10 applied to the empty vector**: `ListResourceTemplatesResult::default()` is
+`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items :
+    Insts.CoreDefaultDefault.default =
+      with_all_items (alloc.vec.Vec.new model.resource.ResourceTemplate) :=
+  rmcp.model.ListResourceTemplatesResult.default_eq_with_all_items
+
+/--
+info: 'Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items
+
+end rmcp.model.ListResourceTemplatesResult
+
+namespace rmcp.model.ListPromptsResult
+
+/-- **RP32 = RP33 applied to the empty vector**: `ListPromptsResult::default()` is
+`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListPromptsResult.default_eq_with_all_items :
+    Insts.CoreDefaultDefault.default = with_all_items (alloc.vec.Vec.new model.prompt.Prompt) :=
+  rmcp.model.ListPromptsResult.default_eq_with_all_items
+
+/--
+info: 'Theorems.model.ListPromptsResult.default_eq_with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListPromptsResult.default_eq_with_all_items
+
+end rmcp.model.ListPromptsResult
+
+namespace rmcp.model.SubscriptionsListenResult
+
+/-- **RP29 = RP28 ∘ RP23**: `complete(id)` is `new(SubscriptionsListenResultMeta::new(id))`, as
+computations, for every id (upstream lines 2591–2593; also when the encoding fails, both sides
+then fail alike; RPR10, bug H60). No premise. Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResult.complete_eq_new
+    (subscription_id : model.NumberOrString) :
+    complete subscription_id =
+      (do
+        let m ← model.SubscriptionsListenResultMeta.new subscription_id
+        new m) :=
+  rmcp.model.SubscriptionsListenResult.complete_eq_new subscription_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResult.complete_eq_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResult.complete_eq_new
+
+/-- **RP24 ∘ RP29**: the subscription id of `complete(id)` reads back as `Some(id)` (upstream lines
+2591–2593, 2483–2490, 2493–2497; the meta of RP29 holds only the subscription-id key, so no key
+premise is needed). Premise (U) on the id. Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResult.subscription_id_meta_complete
+    (subscription_id : model.NumberOrString)
+    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
+    (do
+      let r ← complete subscription_id
+      model.SubscriptionsListenResultMeta.subscription_id r.«meta») ⦃
+      (result : Option model.NumberOrString) =>
+      result = some subscription_id ⦄ :=
+  rmcp.model.SubscriptionsListenResult.subscription_id_meta_complete subscription_id h_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResult.subscription_id_meta_complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResult.subscription_id_meta_complete
+
+end rmcp.model.SubscriptionsListenResult
+
+namespace rmcp.model.SubscriptionsListenResultMeta
+
+/-- **RP24 ∘ RP23**: `SubscriptionsListenResultMeta::new(id).subscription_id()` is `Some(id)`
+(upstream lines 2483–2490, 2493–2497; the `NumberOrString` encoding of `into_json_value` decodes
+back to the id: a number to the same `i64`, a string to the same text). Premise (U) on the id.
+Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id_new
+    (subscription_id : model.NumberOrString)
+    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
+    (do
+      let m ← new subscription_id
+      model.SubscriptionsListenResultMeta.subscription_id m) ⦃
+      (result : Option model.NumberOrString) =>
+      result = some subscription_id ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.subscription_id_new subscription_id h_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id_new' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id_new
+
+/-- **RP24 ∘ RP25**: `set_subscription_id(id)`, then `subscription_id()`, gives `Some(id)`,
+whatever `self` held under the key before (upstream lines 2500–2505, 2493–2497). Premises (KF) on
+`self` (the written map's keys are those of `self` and the literal key) and (U) on the id. (KF) is
+sufficient, not exact: (K) for the key read, on `self`, would suffice (`Map::insert`,
+`ExtModel.mapInsert`, compares keys without borrowing them, and the written map's keys before the
+key read are those of `self` there plus at most the inserted literal key, which fits). Placement:
+top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id_set_subscription_id
+    (self : model.SubscriptionsListenResultMeta)
+    (subscription_id : model.NumberOrString) (h_keys : KeysFit self)
+    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
+    (do
+      let m ← set_subscription_id self subscription_id
+      model.SubscriptionsListenResultMeta.subscription_id m) ⦃
+      (result : Option model.NumberOrString) =>
+      result = some subscription_id ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.subscription_id_set_subscription_id self subscription_id
+    h_keys h_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id_set_subscription_id' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id_set_subscription_id
+
+/-- **RP26 ∘ RP27**: `set_server_info(info)`, then `server_info()`, gives the opaque outcome
+`ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation info)`, unopened (upstream lines
+2513–2515, 2508–2510; the serde round trip of RPR9, as IR8). Premise (KF) on `self`. (KF) is
+sufficient, not exact: (K) for the key read, on `self`, would suffice (`Map::insert`,
+`ExtModel.mapInsert`, compares keys without borrowing them, and the written map's keys before the
+key read are those of `self` there plus at most the inserted literal key, which fits). Placement:
+top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.server_info_set_server_info
+    (self : model.SubscriptionsListenResultMeta)
+    (server_info : model.Implementation) (h_keys : KeysFit self) :
+    (do
+      let m ← set_server_info self server_info
+      model.SubscriptionsListenResultMeta.server_info m) ⦃
+      (result : Option model.Implementation) =>
+      result =
+        ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation server_info) ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.server_info_set_server_info self server_info h_keys
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.server_info_set_server_info' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.server_info_set_server_info
+
+/-- **RP26 ∘ RP27 for a value that round-trips**: under (RT),
+`ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation server_info) = some server_info`
+for this specific `server_info` (not assumed for every value; opaque constants, so backed only by
+the Rust tests `i17_external_models`, `i17_discover_result_server_info`, `rp20_server_info`),
+`set_server_info(info)` then `server_info()` gives `Some(info)` (RPR9). Premise (KF) on `self`. (KF)
+is sufficient, not exact: (K) for the key read, on `self`, would suffice (`Map::insert`,
+`ExtModel.mapInsert`, compares keys without borrowing them, and the written map's keys before the
+key read are those of `self` there plus at most the inserted literal key, which fits). Placement:
+top-level, `Specs` (patch-17). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.server_info_set_server_info_of_decode_encode
+    (self : model.SubscriptionsListenResultMeta)
+    (server_info : model.Implementation) (h_keys : KeysFit self)
+    (h_roundtrip :
+      ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation server_info) =
+        some server_info) :
+    (do
+      let m ← set_server_info self server_info
+      model.SubscriptionsListenResultMeta.server_info m) ⦃
+      (result : Option model.Implementation) =>
+      result = some server_info ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.server_info_set_server_info_of_decode_encode self
+    server_info h_keys h_roundtrip
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.server_info_set_server_info_of_decode_encode' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.server_info_set_server_info_of_decode_encode
+
+/-- **RP24 ∘ RP27, frame**: storing the server information does not change what
+`subscription_id()` computes: `set_server_info(info)` then `subscription_id()` equals
+`subscription_id()` on `self`, as computations (both the result and a Lean-only failure; the
+inserted key `"io.modelcontextprotocol/serverInfo"` differs from the subscription-id key and fits)
+(upstream lines 2513–2515, 2493–2497; Rust test `rp20_server_info` keeps the id). No premise.
+Placement: top-level, `Specs` (patch-17 through `set_server_info`, patch-20 through
+`subscription_id`). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id_set_server_info
+    (self : model.SubscriptionsListenResultMeta)
+    (server_info : model.Implementation) :
+    (do
+      let m ← set_server_info self server_info
+      model.SubscriptionsListenResultMeta.subscription_id m) =
+      model.SubscriptionsListenResultMeta.subscription_id self :=
+  rmcp.model.SubscriptionsListenResultMeta.subscription_id_set_server_info self server_info
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id_set_server_info' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id_set_server_info
+
+/-- **RP26 ∘ RP25, frame**: setting the subscription id does not change what `server_info()`
+computes: `set_subscription_id(id)` then `server_info()` equals `server_info()` on `self`, as
+computations (upstream lines 2500–2505, 2508–2510). Premise (U) on the id (otherwise
+`set_subscription_id` fails, `set_subscription_id_fail`). Placement: top-level, `Specs`
+(patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.server_info_set_subscription_id
+    (self : model.SubscriptionsListenResultMeta)
+    (subscription_id : model.NumberOrString)
+    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
+    (do
+      let m ← set_subscription_id self subscription_id
+      model.SubscriptionsListenResultMeta.server_info m) =
+      model.SubscriptionsListenResultMeta.server_info self :=
+  rmcp.model.SubscriptionsListenResultMeta.server_info_set_subscription_id self subscription_id h_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.server_info_set_subscription_id' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.server_info_set_subscription_id
+
+end rmcp.model.SubscriptionsListenResultMeta

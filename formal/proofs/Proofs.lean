@@ -92,6 +92,7 @@ public import Proofs.Model.Subscriptions
 public import Proofs.Model.Initialization
 public import Proofs.Model.Sampling
 public import Proofs.Model.ToolCall
+public import Proofs.Model.ReqParams
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -187,9 +188,11 @@ top-level statements are restated in `Specs.Model.ElicitationSchema`, the 23 oth
 `str` order, the `NumberOrString` and `LoggingLevel` codecs); none is about an opaque constant,
 and they are not restated. `Proofs.Model.Meta.{Common, MetaObject, RequestMetaObject,
 NotificationMetaObject}` prove Y01–Y27 of `model/meta.rs` (Y01, Y09, Y24 `ORIGINAL`, the others
-through patch 09) and their compositions (statements signed off 2026-11-29, decision YS1). The 28
-top-level statements are restated in `Specs.Model.Meta`, the 16 others in
-`Proofs.Internal.Model.Meta`, with their internal-only definitions in `Proofs.Defs.Meta`.
+through patch 09) and their compositions (statements signed off 2026-11-29, decision YS1). The 27
+top-level statements are restated in `Specs.Model.Meta`, the 17 others in
+`Proofs.Internal.Model.Meta` (Y01 since 2026-12-04, decision RPD5: the request/notification
+parameter builders of `model.rs` call it), with their internal-only definitions in
+`Proofs.Defs.Meta`.
 
 Tasks API (2026-11-29): `Proofs.External.Task` proves the laws of the patch-10 models reached by
 Q01–Q16 of `model/task.rs` (`Option::ok_or_else`, `PartialEq<&str>` of `Cow<str>`, the three

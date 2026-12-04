@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Fifty bugs (H7–H20, H22–H57), all in upstream `7caec76`, none **reported upstream yet**
+Fifty-four bugs (H7–H20, H22–H61), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -49,7 +49,11 @@ H51–H53 (low severity) were found in the cycle of the sampling API of `model.r
 and was found while specifying (no statement). H54–H57 (low severity) were found in the cycle of the
 tool-call API of `model.rs` (decision DS2, 2026-12-04); their statements were signed off and proved
 on 2026-12-04 (`specs/Specs/Model.lean`); H57 concerns the Rust doc comment of
-`CallToolResult::into_typed`.
+`CallToolResult::into_typed`. H58–H61 (low severity) were found in the cycle of the
+request/notification parameter builders of `model.rs` (decision RPS2, 2026-12-04); the statements
+of H58–H60 were signed off and proved on 2026-12-04 (`specs/Specs/Model.lean`,
+`proofs/Proofs/Internal/Model.lean`); H61 concerns the `DerefMut` of
+`SubscriptionsListenResultMeta`, which is not a target (decision RPD2), and has no statement.
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -387,6 +391,43 @@ on 2026-12-04 (`specs/Specs/Model.lean`); H57 concerns the Rust doc comment of
   structured content the function decodes the first text block (H54) or `null` (H56) (DR5;
   `CallToolResult.into_typed`).
 
+- **H58: result constructors leave the 2026-07-28 caching fields absent.** `with_all_items` (the
+  `paginated_result!` body, `model.rs` lines 1947–1956, generated for `ListResourcesResult`,
+  `ListResourceTemplatesResult` and `ListPromptsResult`) and `ReadResourceResult::new` (lines
+  2099–2107) set `result_type` to `Some(ResultType::COMPLETE)`, as the `result_type` field docs
+  announce (lines 1903–1910, 2061–2068), but set `ttl_ms` and `cache_scope` (and `meta`; for the paginated
+  results also `next_cursor`) to `None`, although their field docs (lines 1919–1921 and 1928–1930; `ReadResourceResult`,
+  lines 2073–2075 and 2082–2084) call them "Required by spec version 2026-07-28, but optional
+  here"; a result built by these constructors alone omits `ttlMs`/`cacheScope` on the wire. The
+  `Default` of the three paginated results (lines 1940–1944) is `with_all_items` of an empty vector
+  and inherits it (RPR4; `ListResourcesResult.with_all_items`,
+  `ListResourceTemplatesResult.with_all_items`, `ListPromptsResult.with_all_items`,
+  `ReadResourceResult.new`, the three `Insts.CoreDefaultDefault.default`; RP tests
+  `rp20_paginated_results`, `rp20_read_resource`).
+- **H59: `SubscriptionsListenResultMeta::subscription_id` conflates an absent and an invalid id.**
+  `subscription_id` (lines 2493–2497) returns `None` both when the key
+  `"io.modelcontextprotocol/subscriptionId"` is absent and when its value does not decode as a
+  `RequestId` (`RequestId::deserialize(value).ok()`): `null`, booleans, arrays, objects, a `PosInt`
+  above `i64::MAX`, a non-integral float or one of magnitude `≥ 2^53` give `None`, while an integral
+  float below `2^53` gives `Number` and a JSON string gives `String` (`"7"` is `String("7")`, not
+  `Number(7)`); the doc says "if the metadata remains valid" (line 2492) (RPR8;
+  `SubscriptionsListenResultMeta.subscription_id` with `_fail_key`, `_fail_value` and
+  `subscription_id_of_keys_fit`; RP test `rp20_subscriptions_listen_result_meta`).
+- **H60: `SubscriptionsListenResult::complete` omits the server information.** `complete(id)`
+  (lines 2591–2593) is `new(SubscriptionsListenResultMeta::new(id))`: result type `COMPLETE` and a
+  meta holding only the subscription id, although the `JsonSchema` of the meta (lines 2558–2561, the
+  text at line 2559) describes the server-info key as one that servers "SHOULD include ... on every
+  response"; `SubscriptionsListenResult::new` (lines 2583–2588) takes any meta unchanged, with no
+  check that it holds a decodable id (RPR10; `SubscriptionsListenResult.complete`, `new`,
+  `complete_eq_new`, `subscription_id_meta_complete`; RP test `rp20_subscriptions_listen_result`).
+- **H61: the public `DerefMut` of `SubscriptionsListenResultMeta` can break its invariant.** The
+  custom `Deserialize` (lines 2518–2530) accepts a map only if the subscription-id key is present
+  and its value decodes as a `RequestId`, and `new`/`set_subscription_id` establish that; but the
+  public `DerefMut` to `MetaObject` (lines 2540–2544) lets a caller remove or overwrite the key,
+  after which `subscription_id()` is `None` and the value no longer deserializes from its own
+  serialization (RPR11; the `Deref`/`DerefMut` impls are not targets, decision RPD2, so no Lean
+  statement covers it).
+
 ## Recorded behaviours, not bugs
 
 No bug was found in the request-state codec, `skill.rs`, `meta.rs` or the subscription filter API of
@@ -641,3 +682,53 @@ the custom `Deserialize for CallToolResult`, lines 4177–4225, is not a target,
 `{"structuredContent": null}` deserializes and `{"content": null}` is rejected; an object with only
 `_meta` and/or `resultType` is rejected, and unknown fields are ignored (DR9; no Lean statement
 covers it).
+
+In the request/notification parameter builders of `model.rs` (decision RPS2; the spec owner
+classified RPR4, RPR8, RPR10 and RPR11 as bugs H58–H61 and the others as recorded behaviours):
+`with_cursor` takes an `Option` and replaces: `with_cursor(None)` clears a previous cursor and
+`with_cursor(Some(c))` replaces it (lines 1770–1773, `self.cursor = cursor`), unlike the other
+`with_*` setters of the cycle, which take the bare value and store `Some`; the cursor text is not
+checked and `meta` is untouched (RPR1; RP01; RP test `rp20_paginated_request_params`); progress
+values are stored unchecked: `ProgressNotificationParam::new` and `with_total` (lines 1818–1826,
+1829–1832) store the `f64` arguments as given, with no check that `progress` increases (the field
+doc, line 1799), that `total ≥ progress` or that either is finite or non-negative (NaN, the
+infinities and `-0.0` kept, Rust test only; the Lean statements say only that the `F64` is moved,
+decision XD3), and `new` sets `total`, `message` and `meta` to `None` (RPR2; RP02, RP03; RP test
+`rp20_progress_notification_param`); the `Default` of a paginated result is not all-`None`: the
+hand-written `impl Default` of `paginated_result!` (lines 1940–1944) is
+`with_all_items(Default::default())`, so `ListResourcesResult::default()`,
+`ListResourceTemplatesResult::default()` and `ListPromptsResult::default()` carry `result_type:
+Some(ResultType::COMPLETE)` and an empty item list, not the field-wise `result_type: None` of a
+`#[derive(Default)]` (the `result_type` field doc, lines 1903–1910, says "Constructors default to
+`Some(ResultType::COMPLETE)`") (RPR3; RP05, RP09, RP32 and the three `default_eq_with_all_items`; RP
+test `rp20_paginated_results`); the setters replace without checks: each `with_*` setter replaces
+its one field and touches no other, `with_ttl_ms` stores any `u64`, `with_cache_scope` either scope,
+`with_meta` (RP14, RP31, RP38) stores `Some(meta)`, replacing a previous meta as a whole and unable
+to clear it (unlike `CallToolResult::with_meta`, D06), `with_input_responses` and
+`with_request_state` store any value independently of each other (the field docs, lines 2007–2011
+and 2660–2664, describe both as coming from a previous `InputRequiredResult`; only the method docs,
+lines 2033, 2039, 2693, 2699, say "for an MRTR retry"), and `with_arguments` stores any map
+(`Some({})` for an empty one) (RPR5; RP03, RP04, RP07, RP08, RP11, RP12, RP14–RP16, RP18, RP19,
+RP31, RP34, RP35, RP37–RP40, RP43; RP tests `rp20_read_resource`, `rp20_get_prompt`,
+`rp20_setters_on_full_values`); URIs and names are not validated: `ReadResourceRequestParams::new`,
+`SubscribeRequestParams::new`, `UnsubscribeRequestParams::new` and
+`ResourceUpdatedNotificationParam::new` accept any string as `uri` (`""` included) and
+`GetPromptRequestParams::new` any `name`, every other field `None` (RPR6; RP13, RP20–RP22, RP36; RP
+tests `rp20_read_resource`, `rp20_subscribe_unsubscribe_updated`, `rp20_get_prompt`, where the
+derived `Default` of `GetPromptRequestParams` equals `new("")`, Rust only); the subscription id is
+stored as its JSON value: `SubscriptionsListenResultMeta::new(id)` (lines 2483–2490) is the map with
+exactly one entry, `"io.modelcontextprotocol/subscriptionId"` ↦ `id.into_json_value()` (a number as
+`PosInt`/`NegInt`, a string as a JSON string), with no server information, and `set_subscription_id`
+(lines 2500–2505) inserts the same entry, replacing an earlier value and keeping every other key
+(RPR7; RP23, RP25, RP29; RP tests `rp20_subscriptions_listen_result_meta`,
+`rp20_external_models_request_id`); `server_info` of the listen-result meta behaves as IR5 and IR8:
+`None` when the key is absent and when the stored value does not decode, `set_server_info` stores
+`serde_json::to_value(info)` and `server_info` reads it back through `from_value(..).ok()`, stated
+as `decodeImplementationOwned (encodeImplementation info)` unopened, `Some(info)` only under the
+round trip of the specific value (RPR9; RP26, RP27, `server_info_set_server_info`,
+`server_info_set_server_info_of_decode_encode`; RP test `rp20_server_info`); and the logging
+builders store as given: `SetLevelRequestParams::new` (lines 2770–2772) and
+`LoggingMessageNotificationParam::new` (lines 2815–2822) set `meta` (and `logger`) to `None` and
+store the level and the `data` value unchanged (any `Value`, `null` included), `with_logger` stores
+any name, and the types are `#[deprecated]` (SEP-2577) but fully functional (RPR12; RP41–RP43; RP
+test `rp20_logging`).

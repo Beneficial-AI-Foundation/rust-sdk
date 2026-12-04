@@ -18,15 +18,16 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for twenty-one areas of `rmcp` (the request-state codec, the JSON-RPC model,
+Lean proves, for twenty-two areas of `rmcp` (the request-state codec, the JSON-RPC model,
 transports and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
 resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
 `_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
 model, the MRTR model, the capability builders, the completion API, the subscription filter API, the
-initialization and discovery API, the sampling API and the tool-call API), that each translated call
-does not panic and returns what its statement says: 1118 restated theorems. The project declares no
-trusted axiom and no native-code axiom; what it trusts is listed in
-[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Fifty upstream bugs were found on the way (below).
+initialization and discovery API, the sampling API, the tool-call API and the request/notification
+parameter builders), that each translated call does not panic and returns what its statement says:
+1189 restated theorems. The project declares no trusted axiom and no native-code axiom; what it
+trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Fifty-four upstream bugs were
+found on the way (below).
 
 ## The contract
 
@@ -51,7 +52,7 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | OAuth metadata-URL and issuer checks | A04–A10 | 79 | `patch-06` | [internal](specs/README.md#internal-guarantees) |
 | SEP-2243 header-value encoding (`mcp_headers.rs`) | G01–G04 | 39 | `patch-07` | [internal](specs/README.md#internal-guarantees) |
 | Elicitation schema builders | X01–X75 | 109 | 65 `ORIGINAL`; 10 `patch-08` | [public](specs/README.md#public-guarantees) |
-| `_meta` helpers (`meta.rs`) | Y01–Y27 | 44 | Y01, Y09, Y24 `ORIGINAL`; 24 `patch-09` | [public](specs/README.md#public-guarantees) |
+| `_meta` helpers (`meta.rs`) | Y01–Y27 | 44 | Y01, Y09, Y24 `ORIGINAL`; 24 `patch-09` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Task model (`task.rs`) | Q01–Q16 | 28 | Q09 `patch-10`; 15 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Tool model (`tool.rs`) | L01–L18 | 34 | L18 `patch-11`; 17 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Resource model (`resource.rs`) | U01–U19 | 36 | 19 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
@@ -64,9 +65,10 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Initialization and discovery API (`model.rs`) | I01–I35 (internal I04a, I04b, I16a, I17a) | 67 | I04, I16–I19, I22 `patch-17` (I04a, I04b patch-only); 29 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Sampling API (`model.rs`) | O01–O45 (internal O34a–O34f) | 100 | O05, O34, O42–O45 `patch-18` (O34b–O34f patch-only); 39 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Tool-call API (`model.rs`) | D01–D11 | 26 | D04, D05, D07 `patch-19`; 8 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
+| Request/notification parameter builders (`model.rs`) | RP01–RP43 | 71 | RP23–RP25, RP29 `patch-20`; RP26, RP27 `patch-17`; 37 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (1118 in all: 596 about the top-level public API, 141
+The statement counts are restated theorems (1189 in all: 660 about the top-level public API, 148
 about intermediate public functions and the skills and elicitation models, 264 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and
@@ -75,7 +77,7 @@ group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
-Fifty bugs (H7–H20, H22–H57), all in upstream `7caec76`, none **reported upstream yet**
+Fifty-four bugs (H7–H20, H22–H61), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The
 statements describe the code as it is. Each bug, its source lines, the statements that show it
 and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
@@ -172,6 +174,17 @@ and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
   for an empty or image-only result.
 - **H57:** the doc of `CallToolResult::into_typed` says it converts the `structured_content` part,
   but without structured content it decodes the first text block or `null`.
+- **H58:** the result constructors `with_all_items` (of `ListResourcesResult`,
+  `ListResourceTemplatesResult`, `ListPromptsResult`, and so their `Default`s) and
+  `ReadResourceResult::new` leave `ttl_ms` and `cache_scope` `None`, although the field docs call
+  them required by spec version 2026-07-28.
+- **H59:** `SubscriptionsListenResultMeta::subscription_id` returns `None` both for an absent key
+  and for a value that does not decode as a `RequestId`.
+- **H60:** `SubscriptionsListenResult::complete` omits the server information that the meta's
+  schema says servers SHOULD include on every response.
+- **H61:** the public `DerefMut` of `SubscriptionsListenResultMeta` lets a caller remove or
+  overwrite the subscription-id key, after which the value no longer deserializes through its own
+  `Deserialize` (no Lean statement; `DerefMut` is not a target).
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -239,7 +252,15 @@ Recorded behaviours, not bugs (details in
   byte order, no whitespace); the setters store without checks and replace (any tool name, any
   arguments, `input_responses` and `request_state` not paired); on the wire (not stated, the custom
   `Deserialize` is not a target) `"structuredContent": null` counts as present while
-  `"content": null` and `"isError": null` count as absent.
+  `"content": null` and `"isError": null` count as absent;
+- request/notification parameter builders of `model.rs` (decision RPS2): `with_cursor(None)`
+  clears the cursor; the progress values are stored unchecked (`F64` only moved); the `Default` of
+  a paginated result is `with_all_items` of an empty vector, so `result_type: Some(COMPLETE)`; the
+  setters replace without checks (`with_meta` cannot clear, `input_responses` and `request_state`
+  not paired); URIs and names are not validated; the subscription id is stored as its JSON value
+  and `set_subscription_id` replaces that key only; `server_info` of the listen-result meta is
+  `None` for an absent key and for a value that does not decode (as IR5); the logging builders
+  store the level, the data and the logger name as given.
 
 ## Quick start
 
@@ -270,7 +291,7 @@ The link between the patched and the unpatched code is tested, not proved: the p
 regression tests run on the patched copy (`patched-tests.yml`), and a differential run of upstream
 against the patched copy found no difference. If the refactor lands upstream, patch 01 can be
 deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13,
-14, 15, 16, 17, 18 and 19 are small behaviour-preserving rewrites (each hunk is explained in the
+14, 15, 16, 17, 18, 19 and 20 are small behaviour-preserving rewrites (each hunk is explained in the
 patch header; for patch 16 hunk S3, under the Rust-level iterator condition of decisions ZD5–ZD5c).
 Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the patched copy builds only on
 a nightly toolchain (`nightly-2026-11-25`).
@@ -293,7 +314,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 | `CONTRIBUTING.md` | — | how to contribute: workflow, style, PR format |
 | `docs/` | — | `TRUSTED_BASE.md`, `FINDINGS.md`, `TOOLCHAIN.md`, `REVIEW_CHECKLIST.md`, `DECISIONS.md` |
 | `translation/` | `Rmcp` | generated by Aeneas, never edited by hand |
-| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–19 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
+| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–20 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
 | `specs/` | `Defs`, `Specs` | the top-level public API only (public functions called by no other verified function): `README.md` (index of every guarantee), the definitions used by public statements (`Defs/`), the public spec files (`Specs/`); `Drafts/` is in no library |
 | `proofs/` | `Proofs` | proofs; laws of the external models (`Proofs/External/`); internal spec files for intermediate public functions (called by a top-level one), private, crate-internal and patch-only functions and the model laws (`Proofs/Internal/`, same format as `specs/Specs/`); definitions used only by them (`Proofs/Defs/`) |
 
@@ -372,23 +393,24 @@ of `lakefile.toml` by the lead; nothing blocks it.
 - In the subscription filter API of `model.rs`: the `RequestParamsMeta` impl of
   `SubscriptionsListenRequestParams` (lines 2459–2467), `SubscriptionsListenResultMeta`,
   `SubscriptionsListenResult` and `SubscriptionsAcknowledgedNotificationParams` with their impls
-  (lines 2473–2632; decision ZD3), the derived `Default` (except as called by Z01, Z02), `Debug`,
-  `Clone`, `PartialEq`, `Eq`, `Serialize`, `Deserialize` (and `JsonSchema`) impls of the three
-  types, the `schemars` function `subscriptions_listen_request_meta_schema` (lines 2402–2424), the
-  marker type `const_string!(SubscriptionsListenRequestMethod = "subscriptions/listen")` (line 2400)
-  and the type alias `SubscriptionsListenRequest` (lines 2470–2471); Z09 for caller iterators
-  outside the Rust-level condition of decisions ZD5, ZD5a, ZD5b and ZD5c (an infinite iterator, a
-  `size_hint` with a side effect, a panic, divergence or a lower bound above the remaining items, or
-  an impl, written outside the standard library, of an unstable std iterator-specialisation trait
-  applying to the iterator or anything it is built from, decision ZD5c), where upstream's
-  `collect` may differ from the patched loop; the full list is in the module docstring of
-  `specs/Specs/Model.lean`, section "Subscription filter API (Z01–Z13)".
+  (lines 2473–2632; decision ZD3; since decisions RPD1–RPD3 their constructors, accessors and
+  setters are targets RP23–RP31 of the request/notification parameter builders, below), the derived
+  `Default` (except as called by Z01, Z02), `Debug`, `Clone`, `PartialEq`, `Eq`, `Serialize`,
+  `Deserialize` (and `JsonSchema`) impls of the three types, the `schemars` function
+  `subscriptions_listen_request_meta_schema` (lines 2402–2424), the marker type
+  `const_string!(SubscriptionsListenRequestMethod = "subscriptions/listen")` (line 2400) and the
+  type alias `SubscriptionsListenRequest` (lines 2470–2471); Z09 for caller iterators outside the
+  Rust-level condition of decisions ZD5, ZD5a, ZD5b and ZD5c (an infinite iterator, a `size_hint`
+  with a side effect, a panic, divergence or a lower bound above the remaining items, or an impl,
+  written outside the standard library, of an unstable std iterator-specialisation trait applying to
+  the iterator or anything it is built from, decision ZD5c), where upstream's `collect` may differ
+  from the patched loop; the full list is in the module docstring of `specs/Specs/Model.lean`,
+  section "Subscription filter API (Z01–Z13)".
 - In the initialization and discovery API of `model.rs`: the `RequestParamsMeta` impl of
   `InitializeRequestParams` (lines 1265–1272), `Display for ProtocolVersion` (lines 162–166), the
   derived, serde and `schemars` impls of the initialization types (decision ID4; so their wire
   forms), the constants `LATEST_WITH_INITIALIZE` and `STANDARD_HEADERS` (not translated), the
-  non-targets `SubscriptionsListenResultMeta::{server_info, set_server_info}`, which share the
-  patched helpers, the `env!` expansion itself (the translated build's `"rmcp"` and `"3.10.0"`),
+  `env!` expansion itself (the translated build's `"rmcp"` and `"3.10.0"`),
   the `serde_json` feature `preserve_order`, a stack overflow on a deeply nested `Value` under the
   server-info key, and the callers in `service/server.rs` and `service/client.rs` (described only in
   IR1, IR4, IR7 and IR10); the full list is in the module docstring of `specs/Specs/Model.lean`,
@@ -414,6 +436,20 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `content` of `into_typed`; a stack overflow on a deeply nested `Value`; allocation failure; the
   full list is in the module docstring of `specs/Specs/Model.lean`, section "Tool-call API
   (D01–D11)".
+- In the request/notification parameter builders of `model.rs`: the six `RequestParamsMeta` impls
+  (of `PaginatedRequestParams`, `ReadResourceRequestParams`, `SubscribeRequestParams`,
+  `UnsubscribeRequestParams`, `GetPromptRequestParams`, `SetLevelRequestParams`), the custom
+  `Deserialize` (lines 2518–2530), the `Deref` and `DerefMut` (lines 2532–2544; see bug H61) and
+  the `JsonSchema` impl (lines 2547–2568) of `SubscriptionsListenResultMeta`, `deserialize_ttl_ms`
+  (lines 1865–1871) and `deserialize_cache_scope` (lines 1880–1892), the derived `Default` of
+  `PaginatedRequestParams` and `GetPromptRequestParams`, the other derived, serde and `schemars`
+  impls (decisions RPD2, RPD3; so the wire forms); `ListToolsResult` and `ListSkillsResult`, the
+  other two `paginated_result!` expansions (deferred to the second half of `model.rs`, RPD3); the
+  values of the `F64` fields of `ProgressNotificationParam` (decision XD3); what the opaque
+  `decodeImplementationOwned`, `encodeImplementation` and `f64IntegralToI64` return; a stack
+  overflow on a deeply nested `Value`; drop glue of replaced fields; allocation failure; the full
+  list is in the module docstring of `specs/Specs/Model.lean`, section "Request/notification
+  parameter builders (RP01–RP43)".
 - `seal_json`, `seal_json_with` (R16–R17): excluded, blocked upstream (Aeneas does not support the
   mutually recursive `serde_core::ser` traits; they would also need the variant-constructor
   workaround of patch 03 hunk 2). Also excluded: `Error` for `RequestStateError`, the
@@ -507,6 +543,15 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `serdeJsonFromValue`, `serdeJsonFromStr`; DD1–DD6), specified (26 statements, signed off
   2026-12-04, decision DS1) and proved; bugs H54–H57 and recorded behaviours (DS2). Still open: the
   draft upstream Aeneas issues in `trusted/issues/aeneas-toolcall.md`, not filed.
+- **Request/notification parameter builders of `model.rs` (RP01–RP43)**: translated (patch 20,
+  hunks S1 and S2; RP23–RP25, RP29 `patch-20`, RP26, RP27 `patch-17` through the helpers of patch
+  17 (lead decision RPD4), the other 37 `ORIGINAL`; the wrappers `request_id_to_value` and
+  `request_id_from_value` in the module `prim` of patch 15, modelled by the `NumberOrString` codecs
+  of patch 09, no new `opaque` constant; RPD1–RPD5; Y01 `MetaObject::new` became intermediate,
+  RPD5), specified (71 statements, signed off 2026-12-04, decision RPS1) and proved; bugs H58–H61
+  and recorded behaviours (RPS2). Still open: the draft upstream Aeneas issues in
+  `trusted/issues/aeneas-reqparams.md`, not filed; `ListToolsResult` and `ListSkillsResult`
+  (second half of `model.rs`).
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
@@ -520,11 +565,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `resource.rs` targets, the 29 ORIGINAL `content.rs` targets, the 12 ORIGINAL `prompt.rs` targets,
   the 14 ORIGINAL `mrtr.rs` targets, the 45 ORIGINAL `capabilities.rs` targets, the 17 ORIGINAL
   completion targets, the 10 ORIGINAL subscription targets, the 29 ORIGINAL initialization targets,
-  the 39 ORIGINAL sampling targets, the 8 ORIGINAL tool-call targets) rests on local runs of
+  the 39 ORIGINAL sampling targets, the 8 ORIGINAL tool-call targets, the 37 ORIGINAL
+  request/notification parameter targets) rests on local runs of
   `scripts/check-original-linkage.sh` until its first CI run. Still to do after the push: show each
   CI check failing once on a throwaway branch, and reproduce the results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22–H57**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H61**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human

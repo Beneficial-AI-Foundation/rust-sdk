@@ -20,7 +20,7 @@ around, its boundary tests, when it can be retired and what it changes, is the
 changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
-- `02-phase2-tests.patch` (test only, **H3**): 157 `#[cfg(test)]` boundary tests; no linkage
+- `02-phase2-tests.patch` (test only, **H3**): 170 `#[cfg(test)]` boundary tests; no linkage
   effect, the re-translation is byte-identical.
 - `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
   patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
@@ -34,7 +34,9 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   decision ZD1), `17-initialization.patch` (I04, I16–I19, I22 of the `model.rs` initialization and
   discovery API, with the patch-only helpers `count_known_up_to`, `known_at_most` and the serde
   wrappers `implementation_from_value`, `implementation_to_value` in the module `prim` of patch 15;
-  decision ID1), `18-sampling.patch` (O05, O34, O42–O45 of the `model.rs` sampling API, with the
+  decision ID1; since lead decision RPD4 its helpers are also reached by RP26, RP27
+  `SubscriptionsListenResultMeta::{server_info, set_server_info}`, linkage `patch-17`),
+  `18-sampling.patch` (O05, O34, O42–O45 of the `model.rs` sampling API, with the
   patch-only helpers `validate_messages`, `validate_message`, `collect_pending`,
   `push_tool_use_ids`, `take_tool_result_ids` and the two error texts
   `unmatched_tool_result_message`, `unbalanced_tool_use_message` in the module `prim` of patch 15;
@@ -43,22 +45,26 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   (D04, D05, D07 of the `model.rs` tool-call API, with the wrappers `value_to_string` (the
   `value.to_string()` of a `serde_json::Value`) and `null_value` (`Value::Null`) in the module
   `prim` of patch 15; hunk T1 rewrites the `match` of `into_typed` (D07) into two early returns
-  and a final call, in the same order; decision DD1): Aeneas workarounds, mostly a private
+  and a final call, in the same order; decision DD1), `20-reqparams.patch` (RP23–RP25 and,
+  through RP23, RP29 of the `model.rs` request/notification parameter builders: hunk S1 replaces
+  the `subscription_id.into_json_value()` of `SubscriptionsListenResultMeta::{new,
+  set_subscription_id}` by the wrapper `request_id_to_value`, hunk S2 the closure body
+  `RequestId::deserialize(value).ok()` of `subscription_id` by the wrapper `request_id_from_value`,
+  both in the module `prim` of patch 15; decision RPD1): Aeneas workarounds, mostly a private
   opaque module `prim` holding the original expressions.
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–19 add and change no test; patch 02 holds the boundary tests of patches 06,
-07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19, and of the `resource.rs` builders and their
-model (decision UD1), which need no translation patch. Each patch is tested, not proved, to preserve
-behaviour. Hunk S3 of patch 16 agrees with upstream only under a Rust-level condition on the
-caller's iterator (human decisions ZD5–ZD5c; "Stated exceptions of the external models",
+unchanged. Patches 03–20 add and change no test; patch 02 holds the boundary tests of patches 06,
+07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and of the `resource.rs` builders and
+their model (decision UD1), which need no translation patch. Each patch is tested, not proved, to
+preserve behaviour. Hunk S3 of patch 16 agrees with upstream only under a Rust-level condition on
+the caller's iterator (human decisions ZD5–ZD5c; "Stated exceptions of the external models",
 "Subscription filter API of `model.rs`"). The start point of B30 (the `IntoContents` impl for `()`,
 which Charon cannot name) is the impl glob `{impl rmcp::model::content::IntoContents for
 _}::into_contents`, which `scripts/aeneas-translate.sh` accepts only through its `IMPL_MULTI` list,
 naming exactly B28–B30 (a script setting, not a patch; decision BD2; [`TOOLCHAIN.md`, "Translated
 configuration"](TOOLCHAIN.md#translated-configuration), and its 6 controls under "The linkage
-check").
-Likewise the ten `From` impls of `mrtr.rs` (V01–V10), all `ORIGINAL`, start from four typed
+check"). Likewise the ten `From` impls of `mrtr.rs` (V01–V10), all `ORIGINAL`, start from four typed
 `IMPL_MULTI` entries `{impl core::convert::From for T}::from`, each naming exactly its listed impls
 (decision VD1, 5 controls); the `ServerResult` entry also translates the 20 `From` impls generated
 by `ts_union!` in `model.rs`, which are not targets (decision VD2).
@@ -115,9 +121,10 @@ cannot compute is one of 36 `opaque` constants, which add no axiom:
 | Patch 14 (`capabilities.rs`, JD2, JD5) | `Default` of `PhantomData` (`ok ()`), `Option::as_ref` (the same option; one Lean type for `Option<&T>` and `Option<T>`, as `Option::copied`), `Option::as_mut` (the option; the write-back keeps its shape, `some x` only over `some`, JD5), `Option::get_or_insert_with` (the payload, or `f()` on `None`; written back as `some`), `BTreeMap::new` (`[]`), `BTreeMap::contains_key` (`ExtModel.btreeContains`, the linear walk with `q.cmp(k.borrow())`; sorted entries, a lawful `Ord` and a non-failing `borrow` assumed, as `insert`); all exact (J30 and J44 reach the existing `str::to_owned` model after hunk C2) | none |
 | Patch 15 (`model.rs` completion API, FD1) | `model.prim.too_many_values_message` (the `format!` text of the `Err` of F07 `CompletionInfo::new` and F12 `validate`: the literal message with both values in decimal, `Display for usize`, Lean's `toString` of a `Nat`): exact; F03 `get_argument` reaches the existing `HashMap::get` model with `Q = str` (`Borrow<str>` of `String`, `Hash` and `Eq` of `str`), besides `Q = String` | none |
 | Patch 16 (`model.rs` subscription filter API, ZD1) | `Option::filter` (the payload if the predicate returns `true`, else `None`; Z03), `Option::is_none_or` (`true` on `None`, else `f x`; Z04), `Option::flatten` and `Clone` of `Option` (`some (clone x)` through the instance of `T`; Z05), `Option::get_or_insert_default` (the payload or `T::default()`, written back as `some`, as `get_or_insert_with`; Z10); all exact. Z09 and Z10 call the caller's `Into<String>` (and, Z09, `IntoIterator`/`Iterator`) instances, quantified over in the statements, no model | none |
-| Patch 17 (`model.rs` initialization and discovery API, ID1, ID3) | `model.prim.implementation_from_value` (`ok (ExtModel.decodeImplementationOwned value)`, the original `serde_json::from_value(value.clone()).ok()`: the derived `Deserialize` of `Implementation`, `Icon`, `IconTheme` on the owned-`Value` deserializer, a separate constant from `decodeImplementation` of patch 09, their agreement tested, not assumed; I16, I22) and `model.prim.implementation_to_value` (`ok (ExtModel.encodeImplementation server_info)`, the reviewed opaque outcome of patch 09 on the same expression and type; the `expect` never panics; I17–I19); every other function the targets reach has an earlier model or comes from the Aeneas library; I31 `from_build_env` translates with the `env!` values `"rmcp"` and `"3.10.0"` as literals | `decodeImplementationOwned` |
+| Patch 17 (`model.rs` initialization and discovery API, ID1, ID3) | `model.prim.implementation_from_value` (`ok (ExtModel.decodeImplementationOwned value)`, the original `serde_json::from_value(value.clone()).ok()`: the derived `Deserialize` of `Implementation`, `Icon`, `IconTheme` on the owned-`Value` deserializer, a separate constant from `decodeImplementation` of patch 09, their agreement tested, not assumed; I16, I22) and `model.prim.implementation_to_value` (`ok (ExtModel.encodeImplementation server_info)`, the reviewed opaque outcome of patch 09 on the same expression and type; the `expect` never panics; I17–I19); both also reached, through the helpers I16a and I17a, by RP26, RP27 `SubscriptionsListenResultMeta::{server_info, set_server_info}` (lead decision RPD4); every other function the targets reach has an earlier model or comes from the Aeneas library; I31 `from_build_env` translates with the `env!` values `"rmcp"` and `"3.10.0"` as literals | `decodeImplementationOwned` |
 | Patch 18 (`model.rs` sampling API, OD2, OD2a) | `Vec::retain` (exact: the closure once per element, in order, `ExtModel.retainDecisions`, and the kept elements in order, `ExtModel.keptElements`; O34f and through it O34d, O34a, O34), `model.prim.unmatched_tool_result_message` (exact: `"ToolResult with toolUseId '" ++ id ++ "' has no matching ToolUse"`, the id inserted verbatim by `Display` of `str`; `fail undef` on non-UTF-8 bytes; `ExtModel.growString`, which panics above `isize::MAX` bytes) and `model.prim.unbalanced_tool_use_message` (`"ToolUse with id(s) " ++ ExtModel.stringsDebug ids ++ " not balanced with ToolResult"`, the `{:?}` of `Vec<String>` through `ExtModel.stringsDebug`, `strDebug`, `strDebugChar`: exact for ASCII, the same text on Rust 1.96 and the pinned nightly; `ExtModel.growString`; O34a, O34); the `f32` setters O29, O37–O39 move an `F32` unchanged (float rule) | `nonAsciiDebugEscaped` (whether `char::escape_debug_ext` escapes a non-ASCII code point, `U+FF9E` and `U+FF9F` included, whose escaping differs between Rust 1.96 and the pinned nightly; decision OD2a) |
 | Patch 19 (`model.rs` tool-call API, DD2, DD2a) | `model.prim.value_to_string` (`ExtModel.growString (ExtModel.jsonText value)`: the exact compact JSON text of `serde_json 1.0.154`, `null`, `true`/`false`, integers in decimal, strings escaped by `ExtModel.jsonEscapeChar` (`"`, `\` and the controls below `U+0020`; `/`, `U+007F` and non-ASCII verbatim), arrays and objects in the map's key order, no whitespace; only a float's text is opaque; D04, D05), `model.prim.null_value` (exact: `ok Value.Null`; D07), `serde_json::from_value` (`ok (ExtModel.serdeJsonFromValue inst value)`; D07) and `serde_json::from_str` (`ok (ExtModel.serdeJsonFromStr inst s.val)`; D07), the caller's `Deserialize` impl and `serde_json`'s parser as two separate opaque outcomes | `f64JsonText` (the text of a finite `f64`, `null` for NaN and the infinities; its type bounds it by `ExtModel.f64JsonTextMaxBytes` = 24 UTF-8 bytes, `zmij 1.0.23` `BUFFER_SIZE`, decision DD2a), `serdeJsonFromValue`, `serdeJsonFromStr` |
+| Patch 20 (`model.rs` request/notification parameter builders, RPD1) | `model.prim.request_id_to_value` (`ExtModel.encodeNumberOrString subscription_id`, the original `subscription_id.into_json_value()`: `Value::Number` of `ExtModel.numberOfI64` for a number, `Value::String` of the same bytes for a string, `ToString` of `Arc<str>` through `Display` writing the text unchanged; `fail undef` on non-UTF-8 bytes, the `str::to_owned` of the codec; RP23, RP25, RP29) and `model.prim.request_id_from_value` (`ExtModel.decodeNumberOrString value`, the original `RequestId::deserialize(value).ok()` on a `&Value`, the same expression and deserializer as `model.meta.prim.decode_request_id` of patch 09; RP24): both exact, the reviewed `NumberOrString` codecs of patch 09 reused (decision YD1), the float case through the opaque `ExtModel.f64IntegralToI64`; every other function the targets reach has an earlier model (`Vec::default`, `str::to_owned`, `Map::get`, `Map::insert`, `Option::and_then`, the patch-17 wrappers for RP26, RP27) or comes from the Aeneas library; the `f64` fields of `ProgressNotificationParam` (RP02, RP03) are only moved (float rule) | none |
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
@@ -267,8 +274,9 @@ may promise a result where Rust panics or behaves otherwise.
   `Value` is not modelled: dropping a deeply nested `Value` recurses, on the success path, in Z13
   `SubscriptionsListenRequestParams::with_meta` when the previous `_meta` is replaced, as for P05
   above; Z09 drops the replaced URI list (strings only). The five `Option` models are exact. The
-  `RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the listen result and
-  acknowledgement types are not targets (ZD3).
+  `RequestParamsMeta` impl of `SubscriptionsListenRequestParams` is not a target (ZD3); the listen
+  result and acknowledgement types, not targets of this cycle (ZD3), are targets RP23–RP31 of the
+  request/notification parameter builders since decisions RPD1–RPD2 (below).
 - **Initialization and discovery API of `model.rs`** (patch 17, human decisions ID1–ID4): a stack
   overflow on a deeply nested `Value` under the server-information key
   `"io.modelcontextprotocol/serverInfo"` is not modelled (it aborts the process):
@@ -323,6 +331,26 @@ may promise a result where Rust panics or behaves otherwise.
   drop of replaced fields and of the unused `content` of D07 is not modelled. The custom
   `Deserialize` of `CallToolResult` (DD3), the `RequestParamsMeta` impl and the derived `Default` of
   `CallToolRequestParams` and the derived, serde and `schemars` impls (DD4) are not targets.
+- **Request/notification parameter builders of `model.rs`** (patch 20, human decisions RPD1–RPD3,
+  lead decision RPD4): the two models reuse the reviewed `NumberOrString` codecs of patch 09
+  (`ExtModel.encodeNumberOrString`, `ExtModel.decodeNumberOrString`; decision YD1), with their
+  stated exceptions: `RequestId::deserialize` on a `&Value` first deserializes a copy of the whole
+  value, and a stack overflow on a deeply nested value under the subscription-id key is not
+  modelled (it aborts the process), nor is one when that copy, or a value replaced by `Map::insert`
+  in RP25 `set_subscription_id` or RP27 `set_server_info`, is dropped (`serde_json 1.0.154` has no
+  iterative `Drop` for `Value`). The float case of the decoding goes through the opaque
+  `ExtModel.f64IntegralToI64` (float rule), and the `f64` fields of `ProgressNotificationParam`
+  are only moved. RP26 and RP27 reach the patch-17 models (`decodeImplementationOwned`,
+  `encodeImplementation`, opaque outcomes): the round trip of a stored `Implementation` enters a
+  statement only as a premise on the specific value (review rule "Serde outcomes"), backed by the
+  patch-02 tests `i17_external_models`, `i17_discover_result_server_info` and `rp20_server_info`.
+  The reads of the subscription-id and server-information keys take the premise that the keys the
+  lookup borrows before the key fit in `usize::MAX` bytes (as I16a; met by every Rust map). The six
+  `RequestParamsMeta` impls, the custom `Deserialize`, the `JsonSchema` impl and the
+  `Deref`/`DerefMut` of `SubscriptionsListenResultMeta`, `deserialize_ttl_ms`,
+  `deserialize_cache_scope`, the derived `Default` of `PaginatedRequestParams` and
+  `GetPromptRequestParams` and the other derived, serde and `schemars` impls are not targets (RPD2,
+  RPD3); `ListToolsResult` and `ListSkillsResult` are deferred (RPD3). No new `opaque` constant.
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -467,8 +495,8 @@ review; other files cite them by name.
   progress token or request id concludes only `(ExtModel.f64IntegralToI64 f).map
   NumberOrString.Number`; and for `ExtModel.f64JsonText` (patch 19), of which a statement uses
   only the 24-byte bound of its type (decision DD2a).
-- **Serde outcomes** (decision YD1, patch 09; patch 17, decision ID3).
-  `ExtModel.decodeImplementation`, `ExtModel.decodeClientCapabilities`,
+- **Serde outcomes** (decision YD1, patch 09; patch 17, decision ID3; reused by patch 20, decision
+  RPD1). `ExtModel.decodeImplementation`, `ExtModel.decodeClientCapabilities`,
   `ExtModel.encodeImplementation`, `ExtModel.encodeClientCapabilities` and
   `ExtModel.decodeImplementationOwned` (the owned-`Value` decoder of patch 17) appear in conclusions
   only unopened (e.g. `client_info` returns `ExtModel.decodeImplementation v` for the stored `v`). A
@@ -483,17 +511,18 @@ review; other files cite them by name.
   mirror), backed by a test of the translated-configuration probe `trusted/evidence/meta-probe/`
   (run by `patched-tests.yml`; the patch-02 tests run with `arbitrary_precision`), absent stack
   overflow (see the stated exceptions). Allowed: laws in implication or universal form (the round
-  trips `decodeImplementation (encodeImplementation x) = some x`,
-  `decodeClientCapabilities (encodeClientCapabilities c) = some c`, and that an encoding is an
-  object), the round trip `decodeImplementationOwned (encodeImplementation x) = some x` (decision
-  ID3) stated only as a premise on the specific `Implementation` stored (the two `_of_decode_encode`
-  compositions of patch 17's targets), which holds for every Rust `Implementation` because the
-  derived `Serialize`/`Deserialize` of `Implementation`, `Icon` and `IconTheme` round-trip through
-  `serde_json::Value` and is backed by the patch-02 tests `i17_external_models` and
-  `i17_discover_result_server_info`, and domain facts about a statement's specific inputs backed by
-  a Rust vector. Apart from the injectivity that these three round trips imply, no premise asserts
-  injectivity of an encoder or relates decoders and encoders otherwise. Each premise is declared as a law or a domain fact in its
-  docstring and in the Assumptions column of `specs/README.md`.
+  trips `decodeImplementation (encodeImplementation x) = some x`, `decodeClientCapabilities
+  (encodeClientCapabilities c) = some c`, and that an encoding is an object), the round trip
+  `decodeImplementationOwned (encodeImplementation x) = some x` (decision ID3) stated only as a
+  premise on the specific `Implementation` stored (the two `_of_decode_encode` compositions of patch
+  17's targets and `server_info_set_server_info_of_decode_encode` of RP26 ∘ RP27), which holds for
+  every Rust `Implementation` because the derived `Serialize`/`Deserialize` of `Implementation`,
+  `Icon` and `IconTheme` round-trip through `serde_json::Value` and is backed by the patch-02 tests
+  `i17_external_models` and `i17_discover_result_server_info` (and, for RP26 ∘ RP27,
+  `rp20_server_info`), and domain facts about a statement's specific inputs backed by a Rust vector.
+  Apart from the injectivity that these three round trips imply, no premise asserts injectivity of
+  an encoder or relates decoders and encoders otherwise. Each premise is declared as a law or a
+  domain fact in its docstring and in the Assumptions column of `specs/README.md`.
 
 ## Namespace rule for `trusted/`
 
@@ -585,11 +614,11 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–19** (02 is test only and changes no translation): small
+> - **Translation patches 01 and 03–20** (02 is test only and changes no translation): small
 >   rewrites on `7caec76`, each reviewed and signed off; their equivalence with the unpatched code
 >   is tested, not proved (patch 01: regression tests and about 2.9M differential `open` calls; the
 >   others: the existing tests, the patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2, UD1,
->   BD2, PD1, JD1, FD1, ZD1, ID1, OD1, DD1), differential tests and, for patch 09, the
+>   BD2, PD1, JD1, FD1, ZD1, ID1, OD1, DD1, RPD1), differential tests and, for patch 09, the
 >   translated-configuration probe (YD6)). Patch 04 adds one behavioural difference that the
 >   statements take as a premise (NFKC fits, above); hunk S3 of patch 16 agrees with upstream only
 >   under the Rust-level iterator condition of Z09 (ZD5–ZD5c; a stated exception, above). Per patch:
@@ -614,38 +643,39 @@ summary).
 >   as premises; for `task.rs` the three `prim` messages, `Option::ok_or_else`, `Cow<str> == &str`
 >   and the abstract `InputRequest`; for `tool.rs` the `prim` constructor `object_value`,
 >   `Arc::as_ref` and `Clone` of `serde_json::Map`; for `resource.rs` `From<&str> for String`; for
->   `content.rs` `String::new`; for `capabilities.rs` `Default` of `PhantomData`,
->   `Option::{as_ref, as_mut, get_or_insert_with}` and `BTreeMap::{new, contains_key}`; for the
->   completion API of `model.rs` the `prim` message `too_many_values_message`; for the subscription
->   filter API of `model.rs` `Option::{filter, is_none_or, flatten, clone, get_or_insert_default}`;
->   for the initialization and discovery API of `model.rs` the serde wrappers
->   `implementation_from_value`, through the new opaque owned-value decoder
->   `decodeImplementationOwned`, and `implementation_to_value`, through `encodeImplementation`; for
->   the sampling API of `model.rs` `Vec::retain` and the two `prim` error texts, the `Debug` form of
->   the ids through the new opaque predicate `nonAsciiDebugEscaped`; for the tool-call API of
->   `model.rs` the exact compact JSON text of `value_to_string`, with the float text
->   `f64JsonText` opaque and bounded by 24 bytes, `null_value`, and `serde_json::{from_value,
->   from_str}` through the opaque decoders `serdeJsonFromValue`, `serdeJsonFromStr`):
->   definitions, structures and 36 `opaque` constants (patch 04 adds SHA-256, NFKC and the Unicode
->   General_Category, whose laws enter statements only as premises; patches 05 and 06 the abstract
->   `url::Url` and its accessors, the DNS lookup, the proxy settings and the issuer-URL rewrite;
->   patch 10 the carrier `InputRequestCarrier`; patch 17 the owned-value decoder
->   `decodeImplementationOwned`; patch 18 the predicate `nonAsciiDebugEscaped`; patch 19
->   `f64JsonText`, `serdeJsonFromValue`, `serdeJsonFromStr`; list in "External models" above), no
->   trusted axiom (`axioms.lock` is empty). They do not appear in `#print axioms`; their fidelity
->   rests on review and their cited sources. Stated exceptions
->   (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size convention"): the
->   models make no claim about inputs of `2^61` bytes or more, which cannot exist on `x86_64`
->   (address space at most `2^57` bytes); in particular HMAC's bit-length counter overflow (a
->   message of at least `2^61 − 64` bytes or a key of at least `2^61` bytes, equally impossible) and
->   a `Vec` above `isize::MAX` bytes are not modelled; allocation failure is
->   not modelled. For such inputs a statement may promise a result where Rust panics. The models
->   also state representation choices that change no result of the targets (`Arc` equality checks
->   pointer equality first; `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation;
->   non-UTF-8 `Str` bytes; `HashMap::get` assumes `Hash`/`Eq` agree; the clock is opaque; for
->   `serde_json` (patches 09–11, `resource.rs`, `content.rs`, `prompt.rs`, `mrtr.rs`,
->   `capabilities.rs`, the subscription filter API, the initialization and discovery API and the
->   tool-call API): stack overflow on deeply nested values, `to_value` of
+>   `content.rs` `String::new`; for `capabilities.rs` `Default` of `PhantomData`, `Option::{as_ref,
+>   as_mut, get_or_insert_with}` and `BTreeMap::{new, contains_key}`; for the completion API of
+>   `model.rs` the `prim` message `too_many_values_message`; for the subscription filter API of
+>   `model.rs` `Option::{filter, is_none_or, flatten, clone, get_or_insert_default}`; for the
+>   initialization and discovery API of `model.rs` the serde wrappers `implementation_from_value`,
+>   through the new opaque owned-value decoder `decodeImplementationOwned`, and
+>   `implementation_to_value`, through `encodeImplementation`; for the sampling API of `model.rs`
+>   `Vec::retain` and the two `prim` error texts, the `Debug` form of the ids through the new opaque
+>   predicate `nonAsciiDebugEscaped`; for the tool-call API of `model.rs` the exact compact JSON
+>   text of `value_to_string`, with the float text `f64JsonText` opaque and bounded by 24 bytes,
+>   `null_value`, and `serde_json::{from_value, from_str}` through the opaque decoders
+>   `serdeJsonFromValue`, `serdeJsonFromStr`; for the request/notification parameter builders of
+>   `model.rs` the two `prim` wrappers `request_id_to_value`, `request_id_from_value`, through the
+>   `NumberOrString` codecs of patch 09, no new `opaque` constant): definitions, structures and 36
+>   `opaque` constants (patch 04 adds SHA-256, NFKC and the Unicode General_Category, whose laws
+>   enter statements only as premises; patches 05 and 06 the abstract `url::Url` and its accessors,
+>   the DNS lookup, the proxy settings and the issuer-URL rewrite; patch 10 the carrier
+>   `InputRequestCarrier`; patch 17 the owned-value decoder `decodeImplementationOwned`; patch 18
+>   the predicate `nonAsciiDebugEscaped`; patch 19 `f64JsonText`, `serdeJsonFromValue`,
+>   `serdeJsonFromStr`; list in "External models" above), no trusted axiom (`axioms.lock` is empty).
+>   They do not appear in `#print axioms`; their fidelity rests on review and their cited sources.
+>   Stated exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size
+>   convention"): the models make no claim about inputs of `2^61` bytes or more, which cannot exist
+>   on `x86_64` (address space at most `2^57` bytes); in particular HMAC's bit-length counter
+>   overflow (a message of at least `2^61 − 64` bytes or a key of at least `2^61` bytes, equally
+>   impossible) and a `Vec` above `isize::MAX` bytes are not modelled; allocation failure is not
+>   modelled. For such inputs a statement may promise a result where Rust panics. The models also
+>   state representation choices that change no result of the targets (`Arc` equality checks pointer
+>   equality first; `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8
+>   `Str` bytes; `HashMap::get` assumes `Hash`/`Eq` agree; the clock is opaque; for `serde_json`
+>   (patches 09–11, `resource.rs`, `content.rs`, `prompt.rs`, `mrtr.rs`, `capabilities.rs`, the
+>   subscription filter API, the initialization and discovery API, the tool-call API and the
+>   request/notification parameter builders): stack overflow on deeply nested values, `to_value` of
 >   `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup): complete
 >   list in ["Stated exceptions of the external models"](#stated-exceptions-of-the-external-models).
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; ["Review rules"](#review-rules)

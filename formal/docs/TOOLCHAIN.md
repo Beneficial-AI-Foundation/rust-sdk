@@ -167,25 +167,31 @@ K05–K07, K13–K16; N03, N05–N07, N10, N11 and the helpers `with_base_url`, 
 L18; B21, the patch-12 `content.rs` target; P01, P02, the patch-13 `prompt.rs` targets; J30, J44,
 the patch-14 `capabilities.rs` targets; F07–F09, F12, the patch-15 completion targets of `model.rs`;
 Z03, Z04, Z09, the patch-16 subscription targets of `model.rs`; I04, I16–I19, I22, the patch-17
-initialization targets of `model.rs`; O05, O34, O42–O45, the patch-18 sampling targets of
-`model.rs`; D04, D05, D07, the patch-19 tool-call targets of `model.rs`; the `IMPL_MULTI` start
-point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1)
-are kept, as these targets are `ORIGINAL`) and the opaque entries that exist only in the patched
-copy (`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
+initialization targets of `model.rs`, and RP26, RP27 `SubscriptionsListenResultMeta::{server_info,
+set_server_info}`, which reach the patch-17 helpers without a hunk of their own (lead decision RPD4;
+in the `patch17` set and `PATCH17_TARGETS`); O05, O34, O42–O45, the patch-18 sampling targets of
+`model.rs`; D04, D05, D07, the patch-19 tool-call targets of `model.rs`; RP23–RP25
+`SubscriptionsListenResultMeta::{new, subscription_id, set_subscription_id}` and RP29
+`SubscriptionsListenResult::complete`, the patch-20 targets of the request/notification parameter
+builders of `model.rs` (the `patch20` set); the `IMPL_MULTI` start point of B28–B30 (decision BD2)
+and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are
+`ORIGINAL`) and the opaque entries that exist only in the patched copy
+(`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
 `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
 `rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17 it also holds the serde
 wrappers `implementation_from_value` and `implementation_to_value`, since patch 18 the error texts
 `unmatched_tool_result_message` and `unbalanced_tool_use_message`, since patch 19 the wrappers
-`value_to_string` and `null_value`), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
-`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`; patches 16, 17, 18 and
-19 add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+`value_to_string` and `null_value`, since patch 20 the wrappers `request_id_to_value` and
+`request_id_from_value`), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
+`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`; patches 16, 17, 18, 19
+and 20 add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
-`PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS` or `PATCH19_TARGETS`
-translates from the unmodified source, which would mean the patch list disagrees with the call
-graph). These switches are refused unless the output goes to a scratch directory outside the
-repository. Then:
+`PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS` or
+`PATCH20_TARGETS` translates from the unmodified source, which would mean the patch list disagrees
+with the call graph). These switches are refused unless the output goes to a scratch directory
+outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon

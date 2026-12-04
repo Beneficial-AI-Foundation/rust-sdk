@@ -10,19 +10,21 @@ public import Proofs.Model.Completion
 public import Proofs.Model.Subscriptions
 public import Proofs.Model.Initialization
 public import Proofs.Model.Sampling
+public import Proofs.Model.ReqParams
 
 @[expose] public section
 
 /-!
 # Internal spec file for crates/rmcp/src/model.rs (M06, M07; F07, F14; Z03a; I01, I02, I04a,
-I04b, I16a, I17a, I16, I17, I31; O05, O11–O14, O23, O34a–O34f, O35)
+I04b, I16a, I17a, I16, I17, I31; O05, O11–O14, O23, O34a–O34f, O35; RP06, RP10, RP23, RP28, RP33)
 
 These are guarantees about crate-internal (`pub(crate)`) functions (M06, M07) and about the
 intermediate public functions F07 `CompletionInfo::new` and F14 `CompleteResult::new` (called by
 other verified functions) with the statements that mention them, and about the private, patch-only
 helper Z03a `SubscriptionFilter::accepted_uris`, and about the intermediate, private or patch-only
-functions of the initialization and discovery API (I01, I02, I04a, I04b, I16a, I17a, I16, I17, I31)
-and of the sampling API (O05, O11–O14, O23, O34a–O34f, O35), kept out of `formal/specs/`, which
+functions of the initialization and discovery API (I01, I02, I04a, I04b, I16a, I17a, I16, I17, I31),
+of the sampling API (O05, O11–O14, O23, O34a–O34f, O35) and of the request/notification parameter
+builders (RP06, RP10, RP23, RP28, RP33), kept out of `formal/specs/`, which
 holds only the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level public
 functions of `model.rs` are in `formal/specs/Specs/Model.lean`. Index of all guarantees:
 `formal/specs/README.md`.
@@ -60,6 +62,11 @@ functions of `model.rs` are in `formal/specs/Specs/Model.lean`. Index of all gua
 | O34f | `take_tool_result_ids` (patch-only) | `takeToolResults` (OR1, bug H51); two `_fail` | (f) |
 | O35 | `ModelPreferences::new` | every field `None` | none |
 | O40 = O35 | `ModelPreferences::default()` | `= ModelPreferences::new()` | none |
+| RP06 | `ListResourcesResult::with_all_items` | `{Some(COMPLETE), None, None, None, None, items}` (RPR4, bug H58) | none |
+| RP10 | `ListResourceTemplatesResult::with_all_items` | as RP06 (RPR4, bug H58) | none |
+| RP23 | `SubscriptionsListenResultMeta::new` (patch 20) | the one entry subscription-id key ↦ the id's JSON value (RPR7); `_fail` | (g) |
+| RP28 | `SubscriptionsListenResult::new` | `{COMPLETE, meta}`, the meta unchanged (RPR10, bug H60) | none |
+| RP33 | `ListPromptsResult::with_all_items` | as RP06 (RPR4, bug H58) | none |
 
 Each row says that the call does not panic and that its result satisfies the guarantee. (a) the
 value of its bytes under `Defs.parseI64` (the grammar of `i64::from_str`: an optional `+` or `-`,
@@ -72,7 +79,9 @@ that the lookup borrows before the key `"io.modelcontextprotocol/serverInfo"` fi
 (`Defs.Skill.UsizeFits`; the exact success condition), its negation for the `_fail` companions,
 `Defs.Meta.KeysFit` for the `_of_keys_fit` corollaries. (f) the size premises (B), (C), (E), (T)
 of the sampling API (`Defs.Sampling.BalanceFits`, `PendingFits`, `MessageFits`; Lean-only bounds and
-the `isize::MAX` bound of the error texts), their complements for the `_fail` companions.
+the `isize::MAX` bound of the error texts), their complements for the `_fail` companions. (g) (U):
+a string id's `Arc<str>` has UTF-8 bytes (`ExtModel.IsUtf8`, as every Rust `str`), its negation
+for `new_fail` (`fail undef`, Lean only).
 
 The I rows are the statements of the initialization and discovery API (signed off 2026-12-02,
 decision IS1; proved in `Proofs/Model/Initialization.lean`) about functions that another target
@@ -132,6 +141,18 @@ Aeneas library, `<[T]>::contains`, the slice iterator and `Vec::push`. The top-l
 the premises, the external models and the recorded behaviours ZR1–ZR11 (decision ZS2; ZR1 is
 about Z03a) are in `formal/specs/Specs/Model.lean`, section "Subscription filter API (Z01–Z13)".
 
+The RP rows are the statements of the request/notification parameter builders (signed off
+2026-12-04, decision RPS1; proved in `Proofs/Model/ReqParams.lean`) about intermediate functions:
+RP06 `ListResourcesResult::with_all_items` (called by RP05 `Default`), RP10
+`ListResourceTemplatesResult::with_all_items` (RP09), RP33 `ListPromptsResult::with_all_items`
+(RP32), RP23 `SubscriptionsListenResultMeta::new` (RP29 `complete`; hunk S1 of translation patch
+20, `patch-20`) with its failure companion, and RP28 `SubscriptionsListenResult::new` (RP29). Each
+is restated as `Theorems.model.<Type>.<name>` (the spec theorem's name without `_spec`). The
+top-level statements, the premises in full, the external models (`prim::request_id_to_value` of
+patch 20, `MetaObject::new`, Y01, `Map::insert`) and the bugs (RPR4 = H58, RPR8 = H59, RPR10 =
+H60, RPR11 = H61, decision RPS2) and recorded behaviours are in `formal/specs/Specs/Model.lean`,
+section "Request/notification parameter builders (RP01–RP43)".
+
 Restated from `formal/specs/Specs/Model.lean` on 2026-11-24, when `formal/specs/` was restricted
 to the public API; the statements and their `#print axioms` checks are unchanged. Each is a
 theorem `Theorems.model.NumberOrString.<function>` proved by the spec theorem in
@@ -175,7 +196,7 @@ open rmcp  -- for `model.…` in the statements; theorems named in full
 open Defs.JsonRpc
 open Defs (utf8Bytes)
 open Defs.Skill (mapLookup UsizeFits)
-open Defs.Meta (versionBytes VersionFits KeysFit Inserted)
+open Defs.Meta (versionBytes VersionFits KeysFit Inserted NumberOrStringEncodes)
 open Defs.Sampling
 
 /-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I01, I02, I04a, I04b) -/
@@ -1386,3 +1407,145 @@ info: 'Theorems.model.ModelPreferences.default_eq_new' depends on axioms: [prope
 #print axioms Theorems.model.ModelPreferences.default_eq_new
 
 end rmcp.model.ModelPreferences
+
+/-! ## Request/notification parameter builders (RP01–RP43): RP06, RP10, RP23, RP28, RP33 -/
+
+namespace rmcp.model.ListResourcesResult
+
+/-- **Spec theorem for `rmcp::model::ListResourcesResult::with_all_items`** (RP06)
+
+Exactly the struct of the `paginated_result!` body, upstream lines 1947–1956 (expansion at lines
+1982–1984; patched 1965–1974, 2000–2002): `result_type` `Some(ResultType::COMPLETE)`, `meta`,
+`next_cursor`, `ttl_ms` and `cache_scope` `None` (RPR4, bug H58), `resources` the argument unchanged
+(empty allowed). No premise. Placement: intermediate (called by RP05 `Default`), `Internal`. -/
+theorem _root_.Theorems.model.ListResourcesResult.with_all_items
+    (items : alloc.vec.Vec model.resource.Resource) :
+    with_all_items items ⦃ (result : model.ListResourcesResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none, resources := items } ⦄ :=
+  rmcp.model.ListResourcesResult.with_all_items_spec items
+
+/--
+info: 'Theorems.model.ListResourcesResult.with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourcesResult.with_all_items
+
+end rmcp.model.ListResourcesResult
+
+namespace rmcp.model.ListResourceTemplatesResult
+
+/-- **Spec theorem for `rmcp::model::ListResourceTemplatesResult::with_all_items`** (RP10)
+
+Exactly the struct of the `paginated_result!` body, upstream lines 1947–1956 (expansion at lines
+1991–1993; patched 1965–1974, 2009–2011): `result_type` `Some(ResultType::COMPLETE)`, `meta`,
+`next_cursor`, `ttl_ms` and `cache_scope` `None` (RPR4, bug H58), `resource_templates` the argument
+unchanged (empty allowed). No premise. Placement: intermediate (called by RP09 `Default`),
+`Internal`. -/
+theorem _root_.Theorems.model.ListResourceTemplatesResult.with_all_items
+    (items : alloc.vec.Vec model.resource.ResourceTemplate) :
+    with_all_items items ⦃ (result : model.ListResourceTemplatesResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none, resource_templates := items } ⦄ :=
+  rmcp.model.ListResourceTemplatesResult.with_all_items_spec items
+
+/--
+info: 'Theorems.model.ListResourceTemplatesResult.with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourceTemplatesResult.with_all_items
+
+end rmcp.model.ListResourceTemplatesResult
+
+namespace rmcp.model.SubscriptionsListenResultMeta
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenResultMeta::new`** (RP23, patch 20)
+
+The map with exactly one entry, the key `"io.modelcontextprotocol/subscriptionId"`
+(`SUBSCRIPTION_ID_META_KEY`, upstream line 2473) ↦ the JSON value `v` of `subscription_id`
+(`NumberOrStringEncodes`: a number as the integer, a string as the JSON string with its bytes;
+`into_json_value`, lines 314–319) (upstream lines 2483–2490: `MetaObject::new()`, then
+`meta.insert(KEY.to_owned(), subscription_id.into_json_value())`; patched 2524–2533, hunk S1,
+the same expression in `prim::request_id_to_value`, patched 3793–3795; RPR7). No server
+information. Premise (U): a string id's `Arc<str>` has UTF-8 bytes (exact; every Rust `str` is);
+`new_fail` is the other case. Placement: intermediate (called by RP29 `complete`), `Internal`
+(patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.new
+    (subscription_id : model.NumberOrString)
+    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
+    new subscription_id ⦃ (result : model.SubscriptionsListenResultMeta) =>
+      ∃ v, NumberOrStringEncodes subscription_id v ∧
+        result.entries = [("io.modelcontextprotocol/subscriptionId", v)] ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.new_spec subscription_id h_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.new
+
+/-- **RP23 failure companion (Lean only)**: if `subscription_id` is `String(s)` and the bytes of
+`s` are not UTF-8 (not (U)), `new` fails with `undef` (the `str::to_owned` model in the encoding,
+line 2487; patched `prim::request_id_to_value`, `ExtModel.encodeNumberOrString`). No Rust `str`
+is like that. With `new_spec` this covers every input. Placement: `Internal` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.new_fail
+    (subscription_id : model.NumberOrString) (s : alloc.rcs.arc.Arc Str)
+    (h_string : subscription_id = .String s) (h_bad : ¬ ExtModel.IsUtf8 s.data.val) :
+    new subscription_id = fail .undef :=
+  rmcp.model.SubscriptionsListenResultMeta.new_fail subscription_id s h_string h_bad
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.new_fail
+
+end rmcp.model.SubscriptionsListenResultMeta
+
+namespace rmcp.model.SubscriptionsListenResult
+
+/-- **Spec theorem for `rmcp::model::SubscriptionsListenResult::new`** (RP28)
+
+Exactly the struct of upstream lines 2583–2588 (patched 2630–2635): `result_type`
+`ResultType::COMPLETE` (not an `Option` in this type), `meta` the argument unchanged (no check that
+it holds a decodable subscription id, RPR10, bug H60). No premise. Placement: intermediate (called
+by RP29 `complete`), `Internal`. -/
+theorem _root_.Theorems.model.SubscriptionsListenResult.new
+    («meta» : model.SubscriptionsListenResultMeta) :
+    new «meta» ⦃ (result : model.SubscriptionsListenResult) =>
+      result = { result_type := model.ResultType.COMPLETE, «meta» } ⦄ :=
+  rmcp.model.SubscriptionsListenResult.new_spec «meta»
+
+/--
+info: 'Theorems.model.SubscriptionsListenResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResult.new
+
+end rmcp.model.SubscriptionsListenResult
+
+namespace rmcp.model.ListPromptsResult
+
+/-- **Spec theorem for `rmcp::model::ListPromptsResult::with_all_items`** (RP33)
+
+Exactly the struct of the `paginated_result!` body, upstream lines 1947–1956 (expansion at lines
+2643–2645; patched 1965–1974, 2690–2692): `result_type` `Some(ResultType::COMPLETE)`, `meta`,
+`next_cursor`, `ttl_ms` and `cache_scope` `None` (RPR4, bug H58), `prompts` the argument unchanged
+(empty allowed). No premise. Placement: intermediate (called by RP32 `Default`), `Internal`. -/
+theorem _root_.Theorems.model.ListPromptsResult.with_all_items
+    (items : alloc.vec.Vec model.prompt.Prompt) :
+    with_all_items items ⦃ (result : model.ListPromptsResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none, prompts := items } ⦄ :=
+  rmcp.model.ListPromptsResult.with_all_items_spec items
+
+/--
+info: 'Theorems.model.ListPromptsResult.with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListPromptsResult.with_all_items
+
+end rmcp.model.ListPromptsResult
