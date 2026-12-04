@@ -13,12 +13,13 @@ import Proofs.Model.Completion
 import Proofs.Model.Subscriptions
 import Proofs.Model.Initialization
 import Proofs.Model.Sampling
+import Proofs.Model.ToolCall
 
 @[expose] public section
 
 /-!
 # Spec file for crates/rmcp/src/model.rs (M01–M05, M09–M14, C03; completion, subscription,
-initialization, sampling API)
+initialization, sampling and tool-call API)
 
 Summary (one row per theorem below; index of all guarantees: `formal/specs/README.md`). A row
 about a call `f x ⦃ r => P r ⦄` says that the call does not panic and that its result satisfies
@@ -99,8 +100,10 @@ each function with its failure companions, O34 also with its `Ok` corollary), M1
 `as_prompt_name_fail`), M14 (3749, with `as_resource_uri_fail`), with the 35 non-composition
 statements of the completion API (section "Completion API (F01–F21)" below) at their place in the
 source: F01–F17 (lines 3511–3733, each with its failure companions, corollaries and boundary
-statements) between O41 and M13, and F18–F21 (lines 3765–3806) after M14, and then the 6 statements
-of the sampling API's O42–O45 (lines 4501–4532). The compositions come last: the joint lemmas of
+statements) between O41 and M13, and F18–F21 (lines 3765–3806) after M14, then the 16
+non-composition statements of the tool-call API (D01–D11, lines 4228–4460; section "Tool-call API
+(D01–D11)" below, each function with its failure companion) and then the 6 statements of the
+sampling API's O42–O45 (lines 4501–4532). The compositions come last: the joint lemmas of
 plan Section 16.1 (`SamplingContent.is_empty_eq_len_eq_zero`,
 `SamplingContent.first_eq_head?_into_vec`, `SamplingContent.len_eq_len_into_vec`,
 `JsonRpcMessage.exactly_one_some`), the composition theorem C03 `into_result_eq` (plan Section 16.4,
@@ -108,13 +111,15 @@ proved in `Proofs/Model/JsonRpcMessage.lean`), the 8 top-level compositions of t
 the 8 compositions of the subscription filter API, the 9 top-level compositions of the
 initialization and discovery API and the 18 top-level corollaries, concrete vectors and compositions
 of the sampling API (O34's corollary `validate_eq_ok_of_no_tool_items`, the 12 vectors of O34 and 5
-compositions, in the order of that section's table).
+compositions, in the order of that section's table) and the 10 corollary, concrete vectors and
+compositions of the tool-call API (D07's corollary `into_typed_of_structured_content_eq_some`, the
+2 vectors of D04/D05 and 7 compositions, in the order of that section's table).
 
 Not translated (outside the Phase 2 scope, plan Section 13, "Not claimed"): every other item of
 `model.rs` except the completion API (F01–F21, below), the subscription filter API (Z01–Z13, Z03a,
-below), the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below) and the
-sampling API (O01–O45, O34a–O34f, below). Besides
-the thirteen `model.rs` targets (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the
+below), the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below), the
+sampling API (O01–O45, O34a–O34f, below) and the tool-call API (D01–D11, below). Besides the
+thirteen `model.rs` targets (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the
 translation contains the derived `PartialEq` of `NumberOrString` (line 304), which M07 calls; no
 statement is about it.
 
@@ -1508,6 +1513,289 @@ statements and signed off with them, decision OS1): `contentItems`, `isToolUse`,
 `unmatchedMessage`, `unbalancedMessage`, `balanceResult`, `validateResult`, `MessageFits`,
 `PendingFits`, `BalanceFits`, `ValidateFits`. Used besides: `Defs.utf8Bytes` (`Defs.Bytes`),
 `Defs.Skill.UsizeFits`.
+
+## Tool-call API (D01–D11)
+
+The 11 targets of the tool-call API of `model.rs` (upstream lines 4227–4461): `CallToolResult`
+(D01 `Default`, D02 `success`, D03 `error`, D04 `structured`, D05 `structured_error`, D06
+`with_meta`, D07 `into_typed<T>`) and `CallToolRequestParams` (D08 `new`, D09 `with_arguments`,
+D10 `with_input_responses`, D11 `with_request_state`). Not targets (decisions DD3, DD4): the custom
+`Deserialize` of `CallToolResult` (lines 4177–4225, its comment from line 4168) with its helper
+`deserialize_present_value` (lines 4124–4129), the `RequestParamsMeta` impl of
+`CallToolRequestParams` (lines 4463–4470), its derived `Default`, and the derived, serde and
+schemars impls (see "Not covered", which records the wire rules of the custom `Deserialize`).
+Signed off by the spec owner on 2026-12-04 (decision DS1) and proved in
+`formal/proofs/Proofs/Model/ToolCall.lean`; the theorem docstrings below are the signed-off text,
+with the bug numbers of decision DS2 added. All 26 statements are top-level and restated below (in
+source order, see "Statements here", the corollary, the vectors and the compositions last), each as
+`Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
+(`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`). Linkage
+(decision DD1): `patch-19` for D04 and D05 (hunk H1: `value.to_string()` becomes
+`prim::value_to_string(&value)`) and D07 (hunk T1: the `match` on the pair becomes two early
+returns and a final call, in the same order, `Value::Null` becomes `prim::null_value()`);
+`ORIGINAL` for the other eight targets; line numbers are upstream `7caec76` unless marked
+"patched" (see "Source lines"). Definitions used: `Defs.ToolCall.JsonTextFits`
+(`formal/specs/Defs/ToolCall.lean`, signed off with the statements, decision DS1),
+`Defs.utf8Bytes`, `Defs.Skill.UsizeFits`.
+
+
+| ID | Function | Statement | Guarantee | Premises | Place |
+|---|---|---|---|---|---|
+| D01 | `Default for CallToolResult` | `CallToolResult.Insts.CoreDefaultDefault.default_spec` | `{Some(COMPLETE), [], None, None, None}` (DR6) | none | Specs |
+| D02 | `CallToolResult::success` | `CallToolResult.success_spec` | `{Some(COMPLETE), content, None, Some(false), None}` (DR6) | none | Specs |
+| D03 | `CallToolResult::error` | `CallToolResult.error_spec` | `{Some(COMPLETE), content, None, Some(true), None}` (DR6) | none | Specs |
+| D04 | `CallToolResult::structured` (patch 19) | `CallToolResult.structured_spec`, `_fail` | `{Some(COMPLETE), [Text(jsonText v)], Some(v), Some(false), None}` (DR7) | (J); `_fail`: (J̄) | Specs |
+| D05 | `CallToolResult::structured_error` (patch 19) | `CallToolResult.structured_error_spec`, `_fail` | as D04 with `is_error: Some(true)` (DR7) | (J); `_fail`: (J̄) | Specs |
+| D06 | `CallToolResult::with_meta` | `CallToolResult.with_meta_spec` | `meta := meta` (`None` clears, DR8) | none | Specs |
+| D07 | `CallToolResult::into_typed<T>` (patch 19) | `CallToolResult.into_typed_spec`, `_fail` | `from_value(v)` if `structured_content` is `Some(v)`; else `from_str` of the first block's text if it is text; else `from_value(Null)` (DR1–DR5; bugs H54–H57) | (S); `_fail`: (S̄) | Specs |
+| D08 | `CallToolRequestParams::new` | `CallToolRequestParams.new_spec`, `_fail` | `{None, name.into(), None, None, None}` (DR8) | caller code | Specs |
+| D09 | `…::with_arguments` | `CallToolRequestParams.with_arguments_spec` | `arguments := Some(a)` (DR8) | none | Specs |
+| D10 | `…::with_input_responses` | `CallToolRequestParams.with_input_responses_spec` | `input_responses := Some(r)` (DR8) | none | Specs |
+| D11 | `…::with_request_state` | `CallToolRequestParams.with_request_state_spec`, `_fail` | `request_state := Some(s.into())` (DR8) | caller code | Specs |
+| D07 | structured content present | `CallToolResult.into_typed_of_structured_content_eq_some` | `from_value(v)`, whatever the content (DR2) | none | Specs |
+| D04 | vector (DR7) | `CallToolResult.structured_nested_object` | `{"\n":"v","a":[1,{"c":null}],"b":1}` | none | Specs |
+| D05 | vector (DR7) | `CallToolResult.structured_error_control_chars` | `"\n\t\r\b\f\u0000\u001f\u000b"` | none | Specs |
+| D07 ∘ D04 | `structured(v).into_typed()` | `CallToolResult.into_typed_structured` | `from_value(v)` (DR2) | (J) | Specs |
+| D07 ∘ D05 | `structured_error(v).into_typed()` | `CallToolResult.into_typed_structured_error` | `from_value(v)`, the error flag ignored (DR3, bug H55) | (J) | Specs |
+| D07 ∘ D02 | `success(c).into_typed()` | `CallToolResult.into_typed_success` | `from_str` of the first block's text if it is text, else `from_value(Null)` (DR1, bug H54; DR4, bug H56) | (S) for `c` | Specs |
+| D07 ∘ D03 | `error(c).into_typed()` | `CallToolResult.into_typed_error` | as for `success(c)`, the error flag ignored (DR3, bug H55) | (S) for `c` | Specs |
+| D07 ∘ D01 | `CallToolResult::default().into_typed()` | `CallToolResult.into_typed_default` | `from_value(Null)` (DR4, bug H56) | none | Specs |
+| D07 ∘ D02 | vector (DR1, bug H54) | `CallToolResult.into_typed_success_image_first` | `[image, text]`: `from_value(Null)`, the text never read | none | Specs |
+| D07 ∘ D02 | vector (DR1, bug H54) | `CallToolResult.into_typed_success_two_texts` | `[text t₁, text t₂]`: `from_str` of `t₁` only | (S) for `t₁` | Specs |
+
+So 11 targets (11 function statements), 5 failure companions for 5 functions (D04, D05, D07, D08,
+D11; D08 and D11 one each, the conversion; D04, D05, D07 one each, a Lean-only or size
+condition), one corollary of D07, 2 concrete vectors of D04/D05, and 7 compositions (2 of them
+vectors): 26 statements, all for `Specs` (this file).
+
+### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`)
+
+No target is called by another target or by any other translated function: `Rmcp/Funs.lean`
+(translation of commit `a5b1ebd`) defines D01–D11 at lines 11398, 11412, 11428, 11444, 11466,
+11488, 11497, 11527, 11545, 11555, 11566, and no body calls any of them (the only other functions
+that mention `CallToolResult`, `mrtr::CallToolResponse::from` at line 4235 and `ServerResult::from`
+at line 11732, take a value and call none of D01–D07). All eleven are top-level, `Specs/Model.lean`,
+and so are the corollary, the vectors and the compositions (they mention only D01–D05, D07).
+
+Effect on earlier statements (decision DD6, 2026-12-04, as decision OD8 of the sampling API): D07
+calls B23 `ContentBlock::as_text` (`Rmcp/Funs.lean` line 11511), which so far was top-level
+(`formal/specs/Specs/Model/Content.lean`). B23 became intermediate: its restatement
+`Theorems.content.ContentBlock.as_text` and the composition `ContentBlock.as_text_image` (B18+B23),
+which mentions it, moved unchanged to `formal/proofs/Proofs/Internal/Model/Content.lean` (top-level
+and internal statements of `content.rs`: 30 and 19, previously 32 and 17). D04 and D05 call B17
+`ContentBlock::text` (lines 11448, 11470), which is already intermediate (B29, P11).
+
+### What the statements promise
+
+`f x ⦃ (result : T) => P result ⦄` says that `f x` terminates without panicking in the Lean model
+and that `result` satisfies `P` (plan Section 3). Every postcondition determines the result: a
+whole-structure equality (D01–D03, D06, D08–D11), the five fields of a `CallToolResult` (D04, D05
+and their vectors: a Lean `Vec` is determined by its list, so `result.content.val` fixes the
+content), or an equality with one decoder outcome (D07 and its compositions). D07 returns a Rust
+`Result<T, serde_json::Error>`; its `Ok` and `Err` cases are those of the decoder that it applies,
+an opaque outcome (`ExtModel.serdeJsonFromValue`, `ExtModel.serdeJsonFromStr`): the statements say
+exactly which decoder is applied to which input, in the Rust order of the three cases, and never
+open a decoder or relate two decoder outcomes (review rule of the models, decision DD2; as
+`decodeImplementationOwned`, decision ID3). The failures of the Lean model are the caller's
+conversions (D08, D11: `_fail` companions), the compact JSON text of D04/D05 over `isize::MAX`
+bytes (`ExtModel.growString`, `fail panic`) and the text of D07's first block over `usize::MAX`
+bytes (`String`'s `Deref` model, `fail maximumSizeExceeded`, Lean only); for each the premise and
+its `_fail` companion cover every input.
+
+### Premises (caller must ensure)
+
+* **caller code** (D08, D11): the caller's `into()` returns the value the hypothesis names (as
+  `tool.rs` L10, the sampling API O27, O41); side effects not described. The `_fail` companions
+  take the failing conversion instead (one conversion per function, so no order question). D08
+  takes the caller's `Into<Cow<'static, str>>` (any instance: `&'static str` gives
+  `Cow::Borrowed`, `String` gives `Cow::Owned`; the statement keeps whatever `Cow` it returns).
+* **(J)** (D04, D05, `into_typed_structured`, `into_typed_structured_error`;
+  `Defs.ToolCall.JsonTextFits value`): the compact JSON text of the value has at most `isize::MAX`
+  UTF-8 bytes (`ExtModel.maxStringBytes`, the bound of `ExtModel.growString` in the model of
+  `prim::value_to_string`). **(J̄)** its negation: `fail panic` (the capacity-overflow panic of the
+  text's `String`). A float contributes its opaque text `ExtModel.f64JsonText` of at most
+  `ExtModel.f64JsonTextMaxBytes` = 24 bytes (decision DD2a), so (J) follows from the size of the
+  value with each float counted at 24 bytes, and its negation from the size of the value without its
+  floats; (J) is computable for values without floats, and only values within 24 bytes per float of
+  the bound are undetermined. Rust-side context: a value whose text exceeds `isize::MAX` bytes holds
+  at least about `isize::MAX / 6` bytes of strings and keys (an escape writes at most 6 bytes per
+  input byte) or about `isize::MAX / 30` values (a number, `null` or a boolean writes at most about
+  24 bytes, plus quotes, `:` and `,`), each of 32 bytes in memory: far beyond the `2^57`-byte
+  address space of `x86_64-unknown-linux-gnu`; Rust's amortized growth may already panic earlier,
+  which is not modelled (as the sampling texts, "What the statements promise" of that section).
+* **(S)** (D07; `into_typed_success`, `into_typed_error` for their content,
+  `into_typed_success_two_texts` for `t₁`): when `structured_content` is `None` and the first
+  content block is `Text(t)`, `t.text` has at most `usize::MAX` UTF-8 bytes
+  (`Defs.Skill.UsizeFits`; the bound of the `String` `Deref` model, `String::as_bytes`, which no
+  Rust `String` exceeds). **(S̄)** `structured_content` is `None`, the first block is `Text(t)` and
+  `t.text` has more than `usize::MAX` bytes: `fail maximumSizeExceeded` (Lean only). No premise
+  when `structured_content` is `Some` or the first block is not text.
+* No other premise: `Vec::new`, `vec![x]` (`Array.to_slice`, `Slice::into_vec`),
+  `ContentBlock::text` with the identity `Into<String>` (B17), `<[T]>::first`, `Vec`'s `Deref`,
+  `ContentBlock::as_text` (B23), `prim::null_value` and the two decoder models never fail in their
+  models.
+
+### External models used
+
+`formal/trusted/Rmcp/FunsExternal.lean`, section "`model.rs` tool-call API (D01–D11, translation
+patch 19)" (decision DD2): `model.prim.value_to_string` (`ExtModel.growString (ExtModel.jsonText
+value)`: the compact JSON text, `serde_json 1.0.154`, with `ExtModel.jsonEscapeChar`,
+`ExtModel.jsonStringText`, `ExtModel.jsonNumberText`, `ExtModel.jsonItems`,
+`ExtModel.jsonMembers`, and the opaque `ExtModel.f64JsonText` for the text of a float, a text of at
+most `ExtModel.f64JsonTextMaxBytes` = 24 bytes, decision DD2a; D04, D05),
+`model.prim.null_value` (`ok Value.Null`; D07), `serde_json::from_value` (`ok
+(ExtModel.serdeJsonFromValue inst v)`; D07) and `serde_json::from_str` (`ok
+(ExtModel.serdeJsonFromStr inst s.val)`; D07). Earlier sections: `String`'s `Deref` to `str`
+(`String::as_bytes`, `maximumSizeExceeded` over `usize::MAX` bytes; D07), `<[T]>::first` (D07),
+`ExtModel.growString`, `ExtModel.maxStringBytes`. From the Aeneas library: `Vec::new`,
+`Vec::deref`, `Array.to_slice`, `alloc.slice.Slice.into_vec`, `core.convert.IntoFrom`,
+`core.convert.FromSame`. Translated targets of earlier cycles reached: B17
+`ContentBlock::text` (through B01 `TextContent::new`; D04, D05) and B23 `ContentBlock::as_text`
+(D07). No statement opens `ExtModel.serdeJsonFromValue`, `ExtModel.serdeJsonFromStr` or
+`ExtModel.f64JsonText`; the vectors use no float, so their texts are computable.
+
+### Not covered
+
+Allocation failure; a stack overflow of the serializer or of drop glue on a deeply nested `Value`
+(stated exceptions of the models, decision DD2); drop glue of replaced fields (D06, D09, D10, D11)
+and of the unused `content` in D07 (dropped at function exit, after the decoding call, both before
+and after hunk T1; the patch-19 header records the drop order as unchanged); what the decoders
+return (opaque: the caller's `Deserialize` impl and `serde_json`'s parser, e.g. that `from_str`
+accepts surrounding whitespace and rejects trailing characters, checked by the Rust test
+`d19_into_typed` only); the text of a float (`ExtModel.f64JsonText`, `F64` abstract, decision XD3);
+caller `Into` side effects (D08, D11); the serde (de)serialization of both types and the derived
+`Default` (of `CallToolRequestParams`), `Clone`, `PartialEq`, `Debug`, `JsonSchema`; the
+`RequestParamsMeta` impl of `CallToolRequestParams` (lines 4463–4470: `meta()` is
+`self.meta.as_ref()`, `meta_mut()` is `&mut self.meta`); the `#[non_exhaustive]` attributes.
+
+Wire rules of the custom `Deserialize for CallToolResult` (lines 4177–4225, comment from line
+4168; not a target,
+decision DD3), recorded as read from the source: it deserializes a private `Helper` with the
+camelCase fields `resultType` (`#[serde(default)]`), `content`, `structuredContent`
+(`#[serde(default, deserialize_with = "deserialize_present_value")]`), `isError` and `_meta`, all
+`Option`; unknown fields are ignored (no `deny_unknown_fields`). Then, in this order: (1) a present
+`resultType` whose string is not exactly `"complete"` (`ResultType::is_complete`, line 1048) is
+rejected with the custom error `CallToolResult requires resultType to be "complete" when present`
+(lines 4196–4205); (2) if `content`, `structuredContent` and `isError` are all `None` the object
+is rejected with `expected at least one known CallToolResult field (content, structuredContent, or
+isError)` (lines 4207–4215): `_meta` and `resultType` do not count, and `"content": null` and
+`"isError": null` deserialize to `None` and so count as absent (as do `"resultType": null`, which
+therefore passes check (1), and `"_meta": null`), while `"structuredContent": null`
+is kept as `Some(Value::Null)` (`deserialize_present_value`, lines 4124–4129) and counts as
+present; (3) otherwise the result has `content` defaulted to `[]` when absent or `null` and the
+other fields as read (lines 4217–4223). The derived `Serialize` (line 4135, `rename_all =
+"camelCase"`) writes `content` always and the four `Option` fields only when `Some`
+(`skip_serializing_if`, lines 4150–4164). `CallToolRequestParams` derives `Serialize` and
+`Deserialize` (line 4409), `_meta` defaulted, `name` required, the three other `Option` fields
+skipped when `None`.
+
+### Bugs and recorded behaviours (decision DS2)
+
+Stated exactly; signed off 2026-12-04 (decision DS1). Classified on 2026-12-04 (decision DS2): DR1
+is bug **H54**, DR3 is bug **H55**, DR4 is bug **H56** and DR5 is bug **H57**, all of low severity
+(`formal/docs/FINDINGS.md`, "Bugs found"; DR5 concerns the Rust doc comment of `into_typed`); DR2
+and DR6–DR9 are recorded behaviours, not bugs. (The prefix `DR` avoids a clash with R…, OR…, IR…,
+ZR….)
+
+* **DR1** (bug H54, low severity; `into_typed` reads only the first content block): with no
+  structured content, `into_typed` looks at `self.content.first()` only (upstream line 4375; patched
+  line 4508): a text block after a non-text first block is never read (the result is
+  `from_value(Null)`), and of several text blocks only the first is decoded. Statements
+  `into_typed_spec`, `into_typed_success_image_first`, `into_typed_success_two_texts`. Rust test
+  `d19_into_typed`.
+* **DR2** (a present structured content never falls back to the text): when
+  `structured_content` is `Some(v)`, the result is `from_value(v)` whatever the content (line
+  4376), also for `v = Null` and for a `v` of the wrong shape, where `from_value` returns `Err`
+  although the text block might decode. Statements `into_typed_spec`,
+  `into_typed_of_structured_content_eq_some`, `into_typed_structured`. Rust test
+  `d19_into_typed` (`Null` with `T = u8` gives the `from_value` error although the text is `5`).
+* **DR3** (bug H55, low severity; `into_typed` ignores `is_error`): an error result decodes exactly
+  like a success result: `structured_error(v).into_typed()` is `from_value(v)` and
+  `error(c).into_typed()` decodes the first text block; the error flag is not reported. Statements
+  `into_typed_structured_error`, `into_typed_error`, `into_typed_spec` (does not read `is_error`).
+* **DR4** (bug H56, low severity; nothing to decode is `null`): with no structured content and no
+  text first block (`Default`, `success(vec![])`, an image first), `into_typed` returns
+  `from_value(Value::Null)` (line 4390), not a dedicated error: for a `T` that accepts `null`
+  (`Option<_>`, `()`) the result is `Ok` (`Ok(None)`, `Ok(())`), so an empty or image-only result
+  silently decodes. Statements `into_typed_default`, `into_typed_success`,
+  `into_typed_success_image_first`. Rust test `d19_into_typed`.
+* **DR5** (bug H57, low severity; `into_typed` documentation): the doc comment says "Convert the
+  `structured_content` part of response into a certain type" (line 4365), but without structured
+  content the function decodes the first text block (DR1) or `null` (DR4). Statement
+  `into_typed_spec`.
+* **DR6** (the `is_error` and `result_type` of the constructors): `Default` gives `is_error:
+  None`, `success` and `structured` `Some(false)`, `error` and `structured_error` `Some(true)`, so
+  `CallToolResult::default()` differs from `success(vec![])`; every constructor sets
+  `result_type: Some(ResultType::COMPLETE)` (the borrowed `"complete"`) and `meta: None`; the
+  content of `success`/`error` is stored unchanged (empty allowed). Statements D01–D05. Rust test
+  `d19_call_tool_result_constructors`.
+* **DR7** (`structured`/`structured_error` duplicate the value): `content` is exactly one text block
+  holding the compact JSON text of the value (no whitespace; object keys in the order of the model's
+  `entries`, which for every Rust value is ascending, the byte order of the `BTreeMap` of
+  `serde_json::Map` without `preserve_order`, not the order of a `json!` literal; `"`, `\` and the
+  controls below `U+0020` escaped, `/`, `U+007F` and non-ASCII characters written as they are), and
+  `structured_content` holds the value itself; the text of a float is the opaque
+  `ExtModel.f64JsonText`, of at most 24 bytes (`ExtModel.f64JsonTextMaxBytes`, decision DD2a; the
+  text itself stays opaque). Two assumptions on `serde_json` are named: without the feature
+  `preserve_order` (key order) and without `arbitrary_precision` (the `Number` model); the
+  translated configuration enables neither, but rmcp's dev-dependencies enable
+  `arbitrary_precision`, under which a number keeps its parsed text (e.g. a parsed `-0` prints
+  `-0`). Statements `structured_spec`, `structured_error_spec`, `structured_nested_object`,
+  `structured_error_control_chars`. Rust tests `d19_structured`, `d19_external_models_json_text`.
+* **DR8** (setters store without checks and replace): `with_meta(None)` clears the meta and
+  `with_meta(Some(m))` replaces it (D06); `CallToolRequestParams::new` accepts any name (empty
+  included, not checked against any tool list) and sets every other field to `None`;
+  `with_arguments` stores any map (`Some({})` for an empty one); `with_input_responses` and
+  `with_request_state` store any value independently of each other (the MRTR retry pairing of
+  the field docs, lines 4422–4423 and 4426–4427, is not enforced); each setter replaces a
+  previous value and touches no other field. Statements D06, D08–D11. Rust tests
+  `d19_call_tool_result_constructors`, `d19_call_tool_request_params`.
+* **DR9** (wire, not stated; custom `Deserialize`, decision DD3): `"structuredContent": null`
+  counts as a present field while `"content": null` and `"isError": null` count as absent (and
+  `"resultType": null` and `"_meta": null` read as `None`, absent), so
+  `{"structuredContent": null}` deserializes and `{"content": null}` is rejected; an object with
+  only `_meta` and/or `resultType` is rejected; unknown fields are ignored (see "Not covered").
+  No Lean statement covers it.
+
+### Rust tests
+
+Patch-02 module `toolcall_boundary_tests` (DD tests, expected values from the upstream source
+and `serde_json 1.0.154`): `d19_call_tool_result_constructors` (D01–D03, D06), `d19_structured`
+(D04, D05, hunk H1), `d19_external_models_json_text` (the model `ExtModel.jsonText`),
+`d19_into_typed` (D07, hunk T1), `d19_call_tool_request_params` (D08–D11),
+`d19_float_text_bound` (the 24-byte bound of `ExtModel.f64JsonText`, decision DD2a): six DD tests.
+Upstream `crates/rmcp/tests/test_structured_output.rs` and `test_result_type_wire.rs` (not run by
+the `--lib` command).
+
+### Source lines
+
+Line numbers in the docstrings are upstream `7caec76` unless marked "patched". The patched copy is
+`.llbc/work/crates/rmcp/src/model.rs` with patches 01–19 (`patch -p1 -F 0`); its lines are those
+of the generated `Source:` comments of `Rmcp/Funs.lean`. A patched line is upstream + 123 up to
+line 4324, + 125 for lines 4325–4351 (hunk H1 adds two comment lines in D04), + 127 for lines
+4352–4374 (two more in D05), + 123 from line 4391 on (hunk T1 removes 4 lines net); the body of
+D07 in between (lines 4375–4390) is rewritten by hunk T1 (patched lines 4502–4513).
+
+| ID | Function | Upstream lines | Patched lines |
+|---|---|---|---|
+| D01 | `Default for CallToolResult` | 4228–4236 | 4351–4359 |
+| D02 | `CallToolResult::success` | 4241–4249 | 4364–4372 |
+| D03 | `CallToolResult::error` | 4299–4307 | 4422–4430 |
+| D04 | `CallToolResult::structured` | 4322–4330 | 4445–4455 (hunk H1) |
+| D05 | `CallToolResult::structured_error` | 4349–4357 | 4474–4484 (hunk H1) |
+| D06 | `CallToolResult::with_meta` | 4360–4363 | 4487–4490 |
+| D07 | `CallToolResult::into_typed` | 4371–4391 | 4498–4514 (hunk T1) |
+| D08 | `CallToolRequestParams::new` | 4434–4442 | 4557–4565 |
+| D09 | `…::with_arguments` | 4445–4448 | 4568–4571 |
+| D10 | `…::with_input_responses` | 4451–4454 | 4574–4577 |
+| D11 | `…::with_request_state` | 4457–4460 | 4580–4583 |
+| prim | `value_to_string` (model) | 4325, 4352 (`value.to_string()`) | 3779–3781 (patch 19) |
+| prim | `null_value` (model) | 4390 (`serde_json::Value::Null`) | 3783–3785 (patch 19) |
+
+Definitions used (`formal/specs/Defs/ToolCall.lean`, namespace `Defs.ToolCall`; drafted with the
+statements and signed off with them, decision DS1): `JsonTextFits`. Used besides: `Defs.utf8Bytes`
+(`Defs.Bytes`), `Defs.Skill.UsizeFits`, and the trusted `ExtModel.jsonText`,
+`ExtModel.maxStringBytes`, `ExtModel.serdeJsonFromValue`, `ExtModel.serdeJsonFromStr`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -1518,6 +1806,7 @@ open Defs (utf8Bytes)
 open Defs.Skill (mapLookup UsizeFits)
 open Defs.Meta (versionBytes VersionFits KeysFit Inserted)
 open Defs.Sampling
+open Defs.ToolCall
 
 /-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I03, I04), in source order -/
 
@@ -4878,6 +5167,353 @@ info: 'Theorems.model.ArgumentInfo.new_fail_value' depends on axioms: [propext, 
 
 end rmcp.model.ArgumentInfo
 
+/-! ## Tool-call API (D01–D11): D01–D11, in source order -/
+
+namespace rmcp.model.CallToolResult
+
+/-- **Spec theorem for `rmcp::model::CallToolResult::default`** (D01, `Default`)
+
+Exactly the struct of upstream lines 4228–4236: `result_type` `Some(ResultType::COMPLETE)`,
+`content` empty (`Vec::new()`), `structured_content`, `is_error` and `meta` `None` (`is_error`
+is `None`, not `Some(false)` as in `success`, DR6). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolResult.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.CallToolResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE,
+          content := alloc.vec.Vec.new model.content.ContentBlock, structured_content := none,
+          is_error := none, «meta» := none } ⦄ :=
+  rmcp.model.CallToolResult.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.CallToolResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.Insts.CoreDefaultDefault.default
+
+/-- **Spec theorem for `rmcp::model::CallToolResult::success`** (D02)
+
+Exactly the struct of upstream lines 4241–4249: `result_type` `Some(ResultType::COMPLETE)`,
+`content` the argument unchanged (any blocks, also none), `structured_content` `None`, `is_error`
+`Some(false)`, `meta` `None` (DR6). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolResult.success
+    (content : alloc.vec.Vec model.content.ContentBlock) :
+    success content ⦃ (result : model.CallToolResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, content, structured_content := none,
+          is_error := some false, «meta» := none } ⦄ :=
+  rmcp.model.CallToolResult.success_spec content
+
+/--
+info: 'Theorems.model.CallToolResult.success' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.success
+
+/-- **Spec theorem for `rmcp::model::CallToolResult::error`** (D03)
+
+Exactly the struct of upstream lines 4299–4307: `result_type` `Some(ResultType::COMPLETE)`,
+`content` the argument unchanged (any blocks, also none), `structured_content` `None`, `is_error`
+`Some(true)`, `meta` `None` (DR6). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolResult.error
+    (content : alloc.vec.Vec model.content.ContentBlock) :
+    CallToolResult.error content ⦃ (result : model.CallToolResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, content, structured_content := none,
+          is_error := some true, «meta» := none } ⦄ :=
+  rmcp.model.CallToolResult.error_spec content
+
+/--
+info: 'Theorems.model.CallToolResult.error' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.error
+
+/-- **Spec theorem for `rmcp::model::CallToolResult::structured`** (D04, patch 19)
+
+The struct of upstream lines 4322–4330 (patched lines 4445–4455, hunk H1): `result_type`
+`Some(ResultType::COMPLETE)`; `content` exactly one block, `ContentBlock::text` of
+`value.to_string()`, i.e. `Text` of the `TextContent` with the compact JSON text
+`ExtModel.jsonText value` and no `meta` or annotations (B17, B01; DR7; `serde_json` without the
+features `preserve_order` and `arbitrary_precision`, as translated); `structured_content`
+`Some(value)`, the argument itself; `is_error` `Some(false)`; `meta` `None`. The five fields
+determine the result (a `Vec` is determined by its list). Premise (J), `JsonTextFits value`: the
+text has at most `isize::MAX` bytes; `structured_fail` is the other case. Placement: top-level,
+`Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.structured
+    (value : serde_json.value.Value) (h_fits : JsonTextFits value) :
+    structured value ⦃ (result : model.CallToolResult) =>
+      result.result_type = some model.ResultType.COMPLETE ∧
+      result.content.val =
+        [.Text { text := ExtModel.jsonText value, «meta» := none, annotations := none }] ∧
+      result.structured_content = some value ∧
+      result.is_error = some false ∧
+      result.«meta» = none ⦄ :=
+  rmcp.model.CallToolResult.structured_spec value h_fits
+
+/--
+info: 'Theorems.model.CallToolResult.structured' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.structured
+
+/-- **D04 failure companion**: if the compact JSON text of `value` has more than `isize::MAX`
+UTF-8 bytes (not (J)), `structured` fails with `panic` (the capacity overflow of the text's
+`String` in `value.to_string()`, line 4325; patched line 4450, `ExtModel.growString`). With
+`structured_spec` this covers every input. Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.structured_fail
+    (value : serde_json.value.Value) (h_big : ¬ JsonTextFits value) :
+    structured value = fail .panic :=
+  rmcp.model.CallToolResult.structured_fail value h_big
+
+/--
+info: 'Theorems.model.CallToolResult.structured_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.structured_fail
+
+/-- **Spec theorem for `rmcp::model::CallToolResult::structured_error`** (D05, patch 19)
+
+The struct of upstream lines 4349–4357 (patched lines 4474–4484, hunk H1): as `structured`
+(D04) with `is_error` `Some(true)`: `result_type` `Some(ResultType::COMPLETE)`; `content` exactly
+one `Text` block with the compact JSON text `ExtModel.jsonText value` and no `meta` or
+annotations (DR7; `serde_json` without the features `preserve_order` and `arbitrary_precision`,
+as translated); `structured_content` `Some(value)`; `meta` `None`. The five fields determine
+the result. Premise (J), `JsonTextFits value`; `structured_error_fail` is the other case.
+Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.structured_error
+    (value : serde_json.value.Value) (h_fits : JsonTextFits value) :
+    structured_error value ⦃ (result : model.CallToolResult) =>
+      result.result_type = some model.ResultType.COMPLETE ∧
+      result.content.val =
+        [.Text { text := ExtModel.jsonText value, «meta» := none, annotations := none }] ∧
+      result.structured_content = some value ∧
+      result.is_error = some true ∧
+      result.«meta» = none ⦄ :=
+  rmcp.model.CallToolResult.structured_error_spec value h_fits
+
+/--
+info: 'Theorems.model.CallToolResult.structured_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.structured_error
+
+/-- **D05 failure companion**: if the compact JSON text of `value` has more than `isize::MAX`
+UTF-8 bytes (not (J)), `structured_error` fails with `panic` (line 4352; patched line 4479,
+`ExtModel.growString`). With `structured_error_spec` this covers every input. Placement:
+top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.structured_error_fail
+    (value : serde_json.value.Value) (h_big : ¬ JsonTextFits value) :
+    structured_error value = fail .panic :=
+  rmcp.model.CallToolResult.structured_error_fail value h_big
+
+/--
+info: 'Theorems.model.CallToolResult.structured_error_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.structured_error_fail
+
+/-- **Spec theorem for `rmcp::model::CallToolResult::with_meta`** (D06)
+
+`self` with `meta := meta`, every other field unchanged (upstream lines 4360–4363): `Some(m)`
+replaces a previous meta, `None` clears it (DR8). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolResult.with_meta
+    (self : model.CallToolResult) («meta» : Option model.meta.MetaObject) :
+    with_meta self «meta» ⦃ (result : model.CallToolResult) =>
+      result = { self with «meta» := «meta» } ⦄ :=
+  rmcp.model.CallToolResult.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.CallToolResult.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.with_meta
+
+/-- **Spec theorem for `rmcp::model::CallToolResult::into_typed`** (D07, patch 19)
+
+Which `serde_json` decoder is applied to what (upstream lines 4371–4391; patched lines
+4498–4514, hunk T1, the same three cases in the same order), each an opaque outcome, unopened:
+1. `structured_content` is `Some(v)`: `serde_json::from_value(v)`
+   (`ExtModel.serdeJsonFromValue`), whatever the content (line 4376; also for `v = Null` or a `v`
+   of the wrong shape: no fallback to the text, DR2);
+2. otherwise, if the first content block (`self.content.first()`, line 4375) is `Text(t)`:
+   `serde_json::from_str(&t.text)` (`ExtModel.serdeJsonFromStr` of the `Deserialize` instance
+   that `DeserializeOwned` contains, on the UTF-8 bytes of `t.text`; lines 4377–4380, 4387–4388);
+   later blocks are never read (DR1, bug H54);
+3. otherwise (no block, or a non-text first block): `serde_json::from_value(Value::Null)` (line
+   4390; patched `prim::null_value()`, DR4, bug H56).
+`is_error`, `result_type` and `meta` are not read (DR3, bug H55). No statement relates the two
+decoders or two of their outcomes. Premise (S): in case 2, `t.text` has at most `usize::MAX` UTF-8
+bytes (Lean only: the `String` `Deref` model; every Rust `String` meets it); `into_typed_fail` is
+the other case. Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (self : model.CallToolResult)
+    (h_text : ∀ t, self.structured_content = none →
+      self.content.val.head? = some (.Text t) → UsizeFits t.text) :
+    into_typed serde_coredeDeserializeOwnedInst self ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result =
+        match self.structured_content, self.content.val.head? with
+        | some value, _ => ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst value
+        | none, some (.Text t) =>
+          ExtModel.serdeJsonFromStr serde_coredeDeserializeOwnedInst.DeserializeInst
+            (utf8Bytes t.text)
+        | none, _ => ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst .Null ⦄ :=
+  rmcp.model.CallToolResult.into_typed_spec serde_coredeDeserializeOwnedInst self h_text
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed
+
+/-- **D07 failure companion (Lean only)**: if `structured_content` is `None`, the first content
+block is `Text(t)` and `t.text` has more than `usize::MAX` UTF-8 bytes (not (S)), `into_typed`
+fails with `maximumSizeExceeded` (the `String` `Deref` model: the deref coercion of `&text.text`
+(line 4379) to `&str` in `serde_json::from_str(text)`, line 4388; patched line 4511). No Rust
+`String` is that long. With `into_typed_spec` this covers every input. Placement: top-level,
+`Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_fail {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (self : model.CallToolResult) (t : model.content.TextContent)
+    (h_structured : self.structured_content = none)
+    (h_first : self.content.val.head? = some (.Text t)) (h_big : ¬ UsizeFits t.text) :
+    into_typed serde_coredeDeserializeOwnedInst self = fail .maximumSizeExceeded :=
+  rmcp.model.CallToolResult.into_typed_fail serde_coredeDeserializeOwnedInst self t h_structured
+    h_first h_big
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_fail
+
+end rmcp.model.CallToolResult
+
+namespace rmcp.model.CallToolRequestParams
+
+/-- **Spec theorem for `rmcp::model::CallToolRequestParams::new`** (D08)
+
+Exactly the struct of upstream lines 4434–4442: `name` the result of the caller's
+`Into<Cow<'static, str>>` conversion (line 4437; borrowed or owned as the conversion returns it,
+any text, the empty name included, DR8), `meta`, `arguments`, `input_responses` and
+`request_state` `None`. Premise: the caller's conversion returns `name_cow` (caller code).
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolRequestParams.new {T0 : Type}
+    (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0 (alloc.borrow.Cow Str String))
+    («name» : T0) (name_cow : alloc.borrow.Cow Str String)
+    (h_name_into : coreconvertIntoT0CowStaticStrStringInst.into «name» = ok name_cow) :
+    new coreconvertIntoT0CowStaticStrStringInst «name» ⦃
+      (result : model.CallToolRequestParams) =>
+      result =
+        { «meta» := none, «name» := name_cow, arguments := none, input_responses := none,
+          request_state := none } ⦄ :=
+  rmcp.model.CallToolRequestParams.new_spec coreconvertIntoT0CowStaticStrStringInst «name» name_cow
+    h_name_into
+
+/--
+info: 'Theorems.model.CallToolRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolRequestParams.new
+
+/-- **D08 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 4437, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolRequestParams.new_fail {T0 : Type}
+    (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0 (alloc.borrow.Cow Str String))
+    («name» : T0) (e : Error)
+    (h_name_into : coreconvertIntoT0CowStaticStrStringInst.into «name» = fail e) :
+    new coreconvertIntoT0CowStaticStrStringInst «name» = fail e :=
+  rmcp.model.CallToolRequestParams.new_fail coreconvertIntoT0CowStaticStrStringInst «name» e
+    h_name_into
+
+/--
+info: 'Theorems.model.CallToolRequestParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolRequestParams.new_fail
+
+/-- **Spec theorem for `rmcp::model::CallToolRequestParams::with_arguments`** (D09)
+
+`self` with `arguments := Some(arguments)`, every other field unchanged (upstream lines
+4445–4448; any map, an empty one gives `Some({})`; replaces a previous value, DR8). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolRequestParams.with_arguments
+    (self : model.CallToolRequestParams)
+    (arguments : serde_json.map.Map String serde_json.value.Value) :
+    with_arguments self arguments ⦃ (result : model.CallToolRequestParams) =>
+      result = { self with arguments := some arguments } ⦄ :=
+  rmcp.model.CallToolRequestParams.with_arguments_spec self arguments
+
+/--
+info: 'Theorems.model.CallToolRequestParams.with_arguments' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolRequestParams.with_arguments
+
+/-- **Spec theorem for `rmcp::model::CallToolRequestParams::with_input_responses`** (D10)
+
+`self` with `input_responses := Some(input_responses)`, every other field unchanged (upstream
+lines 4451–4454; any map, `request_state` neither required nor touched, DR8). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolRequestParams.with_input_responses
+    (self : model.CallToolRequestParams)
+    (input_responses :
+      alloc.collections.btree.map.BTreeMap String serde_json.value.Value alloc.alloc.Global) :
+    with_input_responses self input_responses ⦃ (result : model.CallToolRequestParams) =>
+      result = { self with input_responses := some input_responses } ⦄ :=
+  rmcp.model.CallToolRequestParams.with_input_responses_spec self input_responses
+
+/--
+info: 'Theorems.model.CallToolRequestParams.with_input_responses' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolRequestParams.with_input_responses
+
+/-- **Spec theorem for `rmcp::model::CallToolRequestParams::with_request_state`** (D11)
+
+`self` with `request_state := Some(request_state.into())`, every other field unchanged (upstream
+lines 4457–4460; any text, `input_responses` neither required nor touched, DR8). Premise: the
+caller's conversion returns `request_state_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolRequestParams.with_request_state {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.CallToolRequestParams) (request_state : T0) (request_state_string : String)
+    (h_request_state_into :
+      coreconvertIntoT0StringInst.into request_state = ok request_state_string) :
+    with_request_state coreconvertIntoT0StringInst self request_state ⦃
+      (result : model.CallToolRequestParams) =>
+      result = { self with request_state := some request_state_string } ⦄ :=
+  rmcp.model.CallToolRequestParams.with_request_state_spec coreconvertIntoT0StringInst self
+    request_state request_state_string h_request_state_into
+
+/--
+info: 'Theorems.model.CallToolRequestParams.with_request_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolRequestParams.with_request_state
+
+/-- **D11 failure companion**: if the caller's conversion fails with `e`, `with_request_state`
+fails with `e` (line 4458, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolRequestParams.with_request_state_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.CallToolRequestParams) (request_state : T0) (e : Error)
+    (h_request_state_into : coreconvertIntoT0StringInst.into request_state = fail e) :
+    with_request_state coreconvertIntoT0StringInst self request_state = fail e :=
+  rmcp.model.CallToolRequestParams.with_request_state_fail coreconvertIntoT0StringInst self
+    request_state e h_request_state_into
+
+/--
+info: 'Theorems.model.CallToolRequestParams.with_request_state_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolRequestParams.with_request_state_fail
+
+end rmcp.model.CallToolRequestParams
+
 /-! ## Sampling API (O01–O45): `CreateMessageResult` (O42–O45) -/
 
 namespace rmcp.model.CreateMessageResult
@@ -6079,3 +6715,257 @@ info: 'Theorems.model.CreateMessageResult.validate_new_user_text' depends on axi
 #print axioms Theorems.model.CreateMessageResult.validate_new_user_text
 
 end rmcp.model.CreateMessageResult
+
+/-! ## Corollary, vectors and compositions of the tool-call API (D01–D11) -/
+
+namespace rmcp.model.CallToolResult
+
+/-- **D07 with structured content (DR2)**: when `structured_content` is `Some(value)`,
+`into_typed` returns `serde_json::from_value(value)` (`ExtModel.serdeJsonFromValue`, unopened),
+whatever the content: the text blocks are never consulted, also for `value = Null` or a value of
+the wrong shape (upstream line 4376; patched lines 4505–4507). No premise (the size premise (S)
+of `into_typed_spec` only concerns the text case). A corollary of `into_typed_spec`. Placement:
+top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_of_structured_content_eq_some {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (self : model.CallToolResult) (value : serde_json.value.Value)
+    (h_structured : self.structured_content = some value) :
+    into_typed serde_coredeDeserializeOwnedInst self ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result = ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst value ⦄ :=
+  rmcp.model.CallToolResult.into_typed_of_structured_content_eq_some
+    serde_coredeDeserializeOwnedInst self value h_structured
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_of_structured_content_eq_some' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_of_structured_content_eq_some
+
+/-- **D04 vector (DR7)**: `structured` of the value of
+`json!({"b": 1, "a": [1, {"c": null}], "\n": "v"})` (the model's `entries` in ascending key byte
+order `"\n"`, `"a"`, `"b"`, as the `BTreeMap` holds them for every Rust value) has the single text
+block `{"\n":"v","a":[1,{"c":null}],"b":1}`: no whitespace, keys in the order of `entries`, the
+newline of the key escaped as `\n` (upstream lines 4322–4330; patched 4445–4455; the vector of the
+Rust test `d19_structured`), the value kept as structured content, `is_error` `Some(false)`. `items`
+is the vector `[1, {"c": null}]`. No premise. Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.structured_nested_object
+    (items : alloc.vec.Vec serde_json.value.Value)
+    (h_items : items.val =
+      [.Number (.posInt 1#u64), .Object ⟨[("c", .Null)]⟩]) :
+    structured (.Object ⟨[("\n", .String "v"), ("a", .Array items),
+        ("b", .Number (.posInt 1#u64))]⟩) ⦃ (result : model.CallToolResult) =>
+      result.result_type = some model.ResultType.COMPLETE ∧
+      result.content.val =
+        [.Text
+          { text := "{\"\\n\":\"v\",\"a\":[1,{\"c\":null}],\"b\":1}", «meta» := none,
+            annotations := none }] ∧
+      result.structured_content =
+        some (.Object ⟨[("\n", .String "v"), ("a", .Array items),
+          ("b", .Number (.posInt 1#u64))]⟩) ∧
+      result.is_error = some false ∧
+      result.«meta» = none ⦄ :=
+  rmcp.model.CallToolResult.structured_nested_object items h_items
+
+/--
+info: 'Theorems.model.CallToolResult.structured_nested_object' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.structured_nested_object
+
+/-- **D05 vector (DR7)**: `structured_error` of the string value
+`"\n\t\r\u{8}\u{c}\u{0}\u{1f}\u{b}"` has the single text block
+`"\n\t\r\b\f\u0000\u001f\u000b"` (the short escapes of `serde_json`'s `ESCAPE` table, and
+`\u00` with two lower-case hexadecimal digits for the other controls; upstream lines 4349–4357;
+patched 4474–4484; the vector of the Rust tests `d19_structured` and
+`d19_external_models_json_text`), the value kept as structured content, `is_error` `Some(true)`.
+No premise. Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.structured_error_control_chars :
+    structured_error (.String "\n\t\r\x08\x0c\x00\x1f\x0b") ⦃ (result : model.CallToolResult) =>
+      result.result_type = some model.ResultType.COMPLETE ∧
+      result.content.val =
+        [.Text
+          { text := "\"\\n\\t\\r\\b\\f\\u0000\\u001f\\u000b\"", «meta» := none,
+            annotations := none }] ∧
+      result.structured_content = some (.String "\n\t\r\x08\x0c\x00\x1f\x0b") ∧
+      result.is_error = some true ∧
+      result.«meta» = none ⦄ :=
+  rmcp.model.CallToolResult.structured_error_control_chars
+
+/--
+info: 'Theorems.model.CallToolResult.structured_error_control_chars' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.structured_error_control_chars
+
+/-- **D04 then D07 (DR2)**: `CallToolResult::structured(value).into_typed()` is
+`serde_json::from_value(value)` (`ExtModel.serdeJsonFromValue`, unopened): the structured content
+is decoded, the text block that `structured` adds is never read (upstream lines 4322–4330,
+4375–4376; patched 4445–4455, 4505–4507). Premise (J), `JsonTextFits value` (for `structured`).
+Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_structured {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (value : serde_json.value.Value) (h_fits : JsonTextFits value) :
+    (do
+      let r ← structured value
+      into_typed serde_coredeDeserializeOwnedInst r) ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result = ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst value ⦄ :=
+  rmcp.model.CallToolResult.into_typed_structured serde_coredeDeserializeOwnedInst value h_fits
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_structured' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_structured
+
+/-- **D05 then D07 (DR3, bug H55)**: `CallToolResult::structured_error(value).into_typed()` is
+`serde_json::from_value(value)`, the same outcome as for `structured(value)`: the error flag
+`is_error: Some(true)` is not read (upstream lines 4349–4357, 4375–4376; patched 4474–4484,
+4505–4507). Premise (J), `JsonTextFits value`. Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_structured_error {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (value : serde_json.value.Value) (h_fits : JsonTextFits value) :
+    (do
+      let r ← structured_error value
+      into_typed serde_coredeDeserializeOwnedInst r) ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result = ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst value ⦄ :=
+  rmcp.model.CallToolResult.into_typed_structured_error serde_coredeDeserializeOwnedInst value
+    h_fits
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_structured_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_structured_error
+
+/-- **D02 then D07 (DR1, bug H54; DR4, bug H56)**: `CallToolResult::success(content).into_typed()`
+is `serde_json::from_str` of the first block's text (`ExtModel.serdeJsonFromStr` on its UTF-8 bytes)
+if the first block is `Text(t)`, and `serde_json::from_value(Value::Null)` if `content` is empty or
+its first block is not text; later blocks are never read (upstream lines 4241–4249, 4375–4390;
+patched 4508–4513). Premise (S) for `content`: a text first block has at most `usize::MAX` bytes
+(Lean only). Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_success {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (content : alloc.vec.Vec model.content.ContentBlock)
+    (h_text : ∀ t, content.val.head? = some (.Text t) → UsizeFits t.text) :
+    (do
+      let r ← success content
+      into_typed serde_coredeDeserializeOwnedInst r) ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result =
+        match content.val.head? with
+        | some (.Text t) =>
+          ExtModel.serdeJsonFromStr serde_coredeDeserializeOwnedInst.DeserializeInst
+            (utf8Bytes t.text)
+        | _ => ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst .Null ⦄ :=
+  rmcp.model.CallToolResult.into_typed_success serde_coredeDeserializeOwnedInst content h_text
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_success' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_success
+
+/-- **D03 then D07 (DR3, bug H55)**: `CallToolResult::error(content).into_typed()` is the same
+outcome as for `success(content)`: `serde_json::from_str` of the first block's text if it is
+`Text(t)`, else `serde_json::from_value(Value::Null)`; the error flag `is_error: Some(true)` is not
+read (upstream lines 4299–4307, 4375–4390; patched 4508–4513). Premise (S) for `content`. Placement:
+top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_error {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (content : alloc.vec.Vec model.content.ContentBlock)
+    (h_text : ∀ t, content.val.head? = some (.Text t) → UsizeFits t.text) :
+    (do
+      let r ← CallToolResult.error content
+      into_typed serde_coredeDeserializeOwnedInst r) ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result =
+        match content.val.head? with
+        | some (.Text t) =>
+          ExtModel.serdeJsonFromStr serde_coredeDeserializeOwnedInst.DeserializeInst
+            (utf8Bytes t.text)
+        | _ => ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst .Null ⦄ :=
+  rmcp.model.CallToolResult.into_typed_error serde_coredeDeserializeOwnedInst content h_text
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_error
+
+/-- **D01 then D07 (DR4, bug H56)**: `CallToolResult::default().into_typed()` is
+`serde_json::from_value(Value::Null)`: no structured content and no block (upstream lines
+4228–4236, 4390; patched 4513), so a `T` that accepts `null` decodes successfully. No premise.
+Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_default {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T) :
+    (do
+      let r ← Insts.CoreDefaultDefault.default
+      into_typed serde_coredeDeserializeOwnedInst r) ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result = ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst .Null ⦄ :=
+  rmcp.model.CallToolResult.into_typed_default serde_coredeDeserializeOwnedInst
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_default' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_default
+
+/-- **D02 then D07, vector (DR1, bug H54)**: for the content `[Image(i), Text(t)]`,
+`CallToolResult::success(content).into_typed()` is `serde_json::from_value(Value::Null)`: the
+first block is not text, and the text block after it is never read (upstream line 4375; patched
+lines 4508–4513; the case of the Rust test `d19_into_typed`). No premise (the text is not
+borrowed). Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_success_image_first {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (content : alloc.vec.Vec model.content.ContentBlock) (i : model.content.ImageContent)
+    (t : model.content.TextContent) (h_content : content.val = [.Image i, .Text t]) :
+    (do
+      let r ← success content
+      into_typed serde_coredeDeserializeOwnedInst r) ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result = ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst .Null ⦄ :=
+  rmcp.model.CallToolResult.into_typed_success_image_first serde_coredeDeserializeOwnedInst content
+    i t h_content
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_success_image_first' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_success_image_first
+
+/-- **D02 then D07, vector (DR1, bug H54)**: for the content `[Text(t₁), Text(t₂)]`,
+`CallToolResult::success(content).into_typed()` is `serde_json::from_str` of `t₁.text` only
+(`ExtModel.serdeJsonFromStr` on its UTF-8 bytes); `t₂` is never read, whatever its size (upstream
+line 4375; patched lines 4508–4512; the case of the Rust test `d19_into_typed`). Premise (S) for
+`t₁`: at most `usize::MAX` bytes (Lean only). Placement: top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_success_two_texts {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (content : alloc.vec.Vec model.content.ContentBlock) (t₁ t₂ : model.content.TextContent)
+    (h_content : content.val = [.Text t₁, .Text t₂]) (h_fits : UsizeFits t₁.text) :
+    (do
+      let r ← success content
+      into_typed serde_coredeDeserializeOwnedInst r) ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result =
+        ExtModel.serdeJsonFromStr serde_coredeDeserializeOwnedInst.DeserializeInst
+          (utf8Bytes t₁.text) ⦄ :=
+  rmcp.model.CallToolResult.into_typed_success_two_texts serde_coredeDeserializeOwnedInst content t₁
+    t₂ h_content h_fits
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_success_two_texts' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_success_two_texts
+
+end rmcp.model.CallToolResult

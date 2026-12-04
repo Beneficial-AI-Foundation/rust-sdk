@@ -21,11 +21,12 @@ constructors and accessors of `ContentBlock` (B17–B22 `text`, `image`, `audio`
 `embedded_text`, `resource_link`; B23–B27 `as_text`, `as_image`, `as_resource`,
 `as_resource_link`, `as_audio`) and the three `IntoContents` impls (B28–B30), with the failure
 companions of their caller `Into` conversions and three compositions. Statements as signed off on
-2026-11-30 (decision BS1); the 32 top-level ones are restated in
-`formal/specs/Specs/Model/Content.lean`, the 17 about intermediate functions (B01, B04, B07, B10,
-B14, B15, B17; B14 and B15 since 2026-12-03, decision OD8) in
-`formal/proofs/Proofs/Internal/Model/Content.lean`. Proved by unfolding (B11 by cases on
-the resource, with the `Clone` model of `String` and the `String::new` model; B21 with the law
+2026-11-30 (decision BS1); the 30 top-level ones are restated in
+`formal/specs/Specs/Model/Content.lean`, the 19 about intermediate functions (B01, B04, B07, B10,
+B14, B15, B17, B23; B14 and B15 since 2026-12-03, decision OD8; B23 with the composition
+`as_text_image` since 2026-12-04, decision DD6) in
+`formal/proofs/Proofs/Internal/Model/Content.lean`. Proved by unfolding (B11 by cases on the
+resource, with the `Clone` model of `String` and the `String::new` model; B21 with the law
 `to_owned_toStr` for the literal `"text/plain"`; B23–B27 by cases on the block; B28–B30 through
 the list of the vector); B17–B20 and the compositions `as_text_text`, `as_text_image` follow from
 the spec theorems by `step`, the failure companions of B17–B19 from those of B01, B04, B07; and

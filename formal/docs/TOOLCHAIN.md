@@ -41,18 +41,18 @@ The release assets are checked against the sha256 values in `trusted/aeneas-bund
 
 Dependency versions the external models rely on are pinned in `scripts/aeneas-translate.sh`
 (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`, `digest 0.11.3`, `zeroize 1.9.2`,
-`chrono 0.4.45`, `serde_json 1.0.154`, `serde_core 1.0.229` (traits translated opaque),
-`percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unicode-general-category 1.1.0` (the
-skills models) and `url 2.5.9` (`url::host::Host` and `url::parser::ParseError` are translated
-from its source; the `Url` models cite it). The script fails on a source other than crates.io or
-another version of a pinned crate. The version that counts is the one `rmcp` itself uses: a
-version reached, in the normal-edge tree of `rmcp` for the translated configuration
-(`cargo tree`), through edges whose intermediate packages are all pinned crates (`rmcp` -> `hmac`
--> `digest` counts; `rmcp` -> `oauth2` -> `sha2` does not). It must be unique and equal the pin;
-other versions used only by other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`,
-`base64 0.22`) are logged and allowed. `Cargo.lock` is git-ignored and `scripts/apply-patches.sh`
-never copies it into `.llbc/work/`, so every run resolves the dependencies afresh (this needs the
-crates.io index).
+`chrono 0.4.45`, `serde_json 1.0.154`, `serde_core 1.0.229` (traits translated opaque), `zmij
+1.0.23` (the float formatter of `serde_json`, cited by the 24-byte bound of `ExtModel.f64JsonText`;
+decision DD2a), `percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unicode-general-category
+1.1.0` (the skills models) and `url 2.5.9` (`url::host::Host` and `url::parser::ParseError` are
+translated from its source; the `Url` models cite it). The script fails on a source other than
+crates.io or another version of a pinned crate. The version that counts is the one `rmcp` itself
+uses: a version reached, in the normal-edge tree of `rmcp` for the translated configuration (`cargo
+tree`), through edges whose intermediate packages are all pinned crates (`rmcp` -> `hmac` ->
+`digest` counts; `rmcp` -> `oauth2` -> `sha2` does not). It must be unique and equal the pin; other
+versions used only by other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`, `base64 0.22`) are
+logged and allowed. `Cargo.lock` is git-ignored and `scripts/apply-patches.sh` never copies it into
+`.llbc/work/`, so every run resolves the dependencies afresh (this needs the crates.io index).
 
 **Toolchain of these results.** Since the Aeneas upgrade of 2026-11-29 (human decisions AU1–AU3)
 every result is checked with Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
@@ -168,22 +168,24 @@ L18; B21, the patch-12 `content.rs` target; P01, P02, the patch-13 `prompt.rs` t
 the patch-14 `capabilities.rs` targets; F07–F09, F12, the patch-15 completion targets of `model.rs`;
 Z03, Z04, Z09, the patch-16 subscription targets of `model.rs`; I04, I16–I19, I22, the patch-17
 initialization targets of `model.rs`; O05, O34, O42–O45, the patch-18 sampling targets of
-`model.rs`; the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the
-four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`)
-and the opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
-`…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
-`rmcp::model::meta::prim`, `rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim`
-(patch 15; since patch 17 it also holds the serde wrappers `implementation_from_value` and
-`implementation_to_value`, since patch 18 the error texts `unmatched_tool_result_message` and
-`unbalanced_tool_use_message`), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
-`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`; patches 16, 17 and 18
-add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+`model.rs`; D04, D05, D07, the patch-19 tool-call targets of `model.rs`; the `IMPL_MULTI` start
+point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1)
+are kept, as these targets are `ORIGINAL`) and the opaque entries that exist only in the patched
+copy (`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
+`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
+`rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17 it also holds the serde
+wrappers `implementation_from_value` and `implementation_to_value`, since patch 18 the error texts
+`unmatched_tool_result_message` and `unbalanced_tool_use_message`, since patch 19 the wrappers
+`value_to_string` and `null_value`), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
+`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`; patches 16, 17, 18 and
+19 add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
-`PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS` or `PATCH18_TARGETS` translates from the
-unmodified source, which would mean the patch list disagrees with the call graph). These switches
-are refused unless the output goes to a scratch directory outside the repository. Then:
+`PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS` or `PATCH19_TARGETS`
+translates from the unmodified source, which would mean the patch list disagrees with the call
+graph). These switches are refused unless the output goes to a scratch directory outside the
+repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon

@@ -26,7 +26,9 @@ collecting a slice iterator into a `Vec` (`alloc.vec.FromIteratorVec.iterToList`
 and the kept elements of the model of `Vec::retain` (`ExtModel.retainDecisions`,
 `ExtModel.keptElements`) for such a closure; `FromResidual::from_residual` of `Result` on an
 `Err` with the identity `From`; and the success case of the `String` deref model as an equation.
-Added with the sampling API of `model.rs` (O01–O45, `Proofs/Model/Sampling.lean`).
+Added with the sampling API of `model.rs` (O01–O45, `Proofs/Model/Sampling.lean`); `<[T]>::first`
+of a vector's deref (`core.slice.Slice.first_vec_deref`) with the tool-call API (D01–D11,
+`Proofs/Model/ToolCall.lean`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -139,3 +141,11 @@ theorem alloc.string.String.Insts.CoreOpsDerefDerefStr.exists_deref_eq_ok {s : S
       t.val = ExtModel.utf8 s :=
   Proofs.External.WP.exists_ok_of_spec
     (alloc.string.String.Insts.CoreOpsDerefDerefStr.deref_spec s h)
+
+/-- `<[T]>::first` of the deref of a `Vec` is the head of the vector's list. Added with the
+tool-call API of `model.rs` (D07 `CallToolResult::into_typed`, `Proofs/Model/ToolCall.lean`). -/
+theorem core.slice.Slice.first_vec_deref {T : Type} (v : alloc.vec.Vec T) :
+    core.slice.Slice.first (alloc.vec.Vec.deref v) = ok v.val.head? := by
+  unfold core.slice.Slice.first alloc.vec.Vec.deref
+  rw [Slice.from_val]
+  cases v.val <;> rfl

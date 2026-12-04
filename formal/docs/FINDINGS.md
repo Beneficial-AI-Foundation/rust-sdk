@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Forty-six bugs (H7–H20, H22–H53), all in upstream `7caec76`, none **reported upstream yet**
+Fifty bugs (H7–H20, H22–H57), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -46,7 +46,10 @@ H51–H53 (low severity) were found in the cycle of the sampling API of `model.r
 2026-12-03); the statements of H51 and H52 were signed off and proved on 2026-12-03
 (`specs/Specs/Model.lean`, `proofs/Proofs/Internal/Model.lean`); H53 concerns the SDK's callers of
 `CreateMessageRequestParams::validate` and `CreateMessageResult::validate`, which are not targets,
-and was found while specifying (no statement).
+and was found while specifying (no statement). H54–H57 (low severity) were found in the cycle of the
+tool-call API of `model.rs` (decision DS2, 2026-12-04); their statements were signed off and proved
+on 2026-12-04 (`specs/Specs/Model.lean`); H57 concerns the Rust doc comment of
+`CallToolResult::into_typed`.
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -363,6 +366,26 @@ and was found while specifying (no statement).
   calling `validate`. A search of `crates/rmcp/src` at `7caec76` finds no call of
   `CreateMessageResult::validate` outside the tests (OR12; found while specifying O01–O45; no Lean
   statement covers it).
+- **H54: `CallToolResult::into_typed` reads only the first content block.** With no structured
+  content, `into_typed` (`model.rs` lines 4371–4391) looks at `self.content.first()` only (line
+  4375): a text block after a non-text first block is never read (the result is
+  `from_value(Null)`), and of several text blocks only the first is decoded (DR1;
+  `CallToolResult.into_typed`, `into_typed_success_image_first`, `into_typed_success_two_texts`;
+  DD test `d19_into_typed`).
+- **H55: `into_typed` ignores `is_error`.** An error result decodes exactly like a success result:
+  `structured_error(v).into_typed()` is `from_value(v)` and `error(c).into_typed()` decodes the
+  first text block; the function never reads `is_error`, so the error flag is not reported (DR3;
+  `CallToolResult.into_typed_structured_error`, `into_typed_error`, `into_typed`).
+- **H56: with nothing to decode, `into_typed` decodes `null`.** With no structured content and no
+  text first block (`CallToolResult::default()`, `success(vec![])`, an image first), `into_typed`
+  returns `from_value(Value::Null)` (line 4390), not a dedicated error: for a `T` that accepts
+  `null` (`Option<_>`, `()`) the result is `Ok` (`Ok(None)`, `Ok(())`), so an empty or image-only
+  result silently decodes (DR4; `CallToolResult.into_typed_default`, `into_typed_success`,
+  `into_typed_success_image_first`; DD test `d19_into_typed`).
+- **H57: the doc of `into_typed` describes only the structured content.** The doc comment says
+  "Convert the `structured_content` part of response into a certain type" (line 4365), but without
+  structured content the function decodes the first text block (H54) or `null` (H56) (DR5;
+  `CallToolResult.into_typed`).
 
 ## Recorded behaviours, not bugs
 
@@ -581,3 +604,40 @@ Some(ToolChoiceMode::None)}` ("Model must not use tools", line 2876), distinct f
 `Multiple(vec![])` (lines 2950–2954), for which `iter` yields nothing, `is_empty()` is `true` (M10)
 and `first()` is `None` (M12), and a message with it validates (OR11; O04, O05,
 `validate_empty_content`; OD test `o18_sampling_content`).
+
+In the tool-call API of `model.rs` (decision DS2; the spec owner classified DR1, DR3, DR4 and DR5 as
+bugs H54–H57 and the others as recorded behaviours): a present structured content never falls back
+to the text: when `structured_content` is `Some(v)`, `into_typed` returns `from_value(v)` whatever
+the content (line 4376), also for `v = Null` and for a `v` of the wrong shape, where `from_value`
+returns `Err` although the text block might decode (DR2;
+`CallToolResult.into_typed_of_structured_content_eq_some`, `into_typed_structured`, `into_typed`;
+DD test `d19_into_typed`, `Null` with `T = u8` gives the `from_value` error although the text is
+`5`); the constructors set `is_error` differently: `Default` gives `None`, `success` and
+`structured` `Some(false)`, `error` and `structured_error` `Some(true)`, so
+`CallToolResult::default()` differs from `success(vec![])`; every constructor sets `result_type:
+Some(ResultType::COMPLETE)` (the borrowed `"complete"`) and `meta: None`, and `success`/`error`
+store the content unchanged, empty allowed (DR6; D01–D05; DD test
+`d19_call_tool_result_constructors`); `structured` and `structured_error` duplicate the value:
+`content` is exactly one text block holding the compact JSON text of the value (no whitespace;
+object keys in ascending byte order, the order of the `BTreeMap` of `serde_json::Map` without
+`preserve_order`, not the order of a `json!` literal; `"`, `\` and the controls below `U+0020`
+escaped, `/`, `U+007F` and non-ASCII characters written as they are), and `structured_content`
+holds the value itself; the text of a float is the opaque `ExtModel.f64JsonText`, of at most 24
+bytes (decision DD2a); the translated configuration enables neither `preserve_order` nor
+`arbitrary_precision`, but rmcp's dev-dependencies enable `arbitrary_precision`, under which a
+number keeps its parsed text (a parsed `-0` prints `-0`) (DR7; `CallToolResult.structured`,
+`structured_error`, `structured_nested_object`, `structured_error_control_chars`; DD tests
+`d19_structured`, `d19_external_models_json_text`); the setters store without checks and replace:
+`with_meta(None)` clears the meta and `with_meta(Some(m))` replaces it,
+`CallToolRequestParams::new` accepts any name (empty included, not checked against any tool list)
+and sets every other field to `None`, `with_arguments` stores any map (`Some({})` for an empty
+one), and `with_input_responses` and `with_request_state` store any value independently of each
+other (the MRTR retry pairing of the field docs, lines 4422–4423 and 4426–4427, is not enforced);
+each setter replaces a previous value and touches no other field (DR8; D06, D08–D11; DD tests
+`d19_call_tool_result_constructors`, `d19_call_tool_request_params`); and on the wire (not stated;
+the custom `Deserialize for CallToolResult`, lines 4177–4225, is not a target, decision DD3)
+`"structuredContent": null` counts as a present field (`deserialize_present_value`, lines
+4124–4129) while `"content": null` and `"isError": null` count as absent, so
+`{"structuredContent": null}` deserializes and `{"content": null}` is rejected; an object with only
+`_meta` and/or `resultType` is rejected, and unknown fields are ignored (DR9; no Lean statement
+covers it).

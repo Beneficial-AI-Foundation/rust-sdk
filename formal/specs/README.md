@@ -9,71 +9,75 @@
 > `resource.rs` (U01–U19), the content model of `content.rs` (B01–B30), the prompt model of
 > `prompt.rs` (P01–P14), the MRTR model of `mrtr.rs` (V01–V14), the capability builders of
 > `capabilities.rs` (J01–J47), the completion API of `model.rs` (F01–F21), the subscription filter
-> API of `model.rs` (Z01–Z13), the initialization and discovery API of `model.rs` (I01–I35) and the
-> sampling API of `model.rs` (O01–O45), that the translated call does not panic and returns what the
-> statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the elicitation builders,
-> Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19 resource-model targets, 29
-> content-model targets, 12 prompt-model targets, the 14 MRTR-model targets, 45 capability-builder
-> targets, 17 completion targets, 10 subscription targets, 29 initialization targets and 39 sampling
-> targets are upstream `7caec76` unmodified; the others are about a copy with translation patches
-> (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06
-> for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24
-> `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15 for
-> F07–F09, F12, 16 for Z03, Z04, Z09 and the patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a
-> and the patch-only I04a, I04b, 18 for O05, O34, O42–O45, O34a and the patch-only O34b–O34f). 572
+> API of `model.rs` (Z01–Z13), the initialization and discovery API of `model.rs` (I01–I35), the
+> sampling API of `model.rs` (O01–O45) and the tool-call API of `model.rs` (D01–D11), that the
+> translated call does not panic and returns what the statement says. Phase 2, 13 of the `skill.rs`
+> functions, N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17
+> tool-model targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model targets,
+> the 14 MRTR-model targets, 45 capability-builder targets, 17 completion targets, 10 subscription
+> targets, 29 initialization targets, 39 sampling targets and 8 tool-call targets are upstream
+> `7caec76` unmodified; the others are about a copy with translation patches (01 for Phase 1 and
+> R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for
+> G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for
+> Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12, 16 for Z03,
+> Z04, Z09 and the patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a and the patch-only I04a,
+> I04b, 18 for O05, O34, O42–O45, O34a and the patch-only O34b–O34f, 19 for D04, D05, D07). 596
 > guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86
 > for the elicitation builders, 28 for the `_meta` helpers, 19 for the task model, 34 for the tool
-> model, 36 for the resource model, 32 for the content model, 27 for the prompt model, 21 for the
+> model, 36 for the resource model, 30 for the content model, 27 for the prompt model, 21 for the
 > MRTR model, 45 for the capability builders, 43 for the completion API, 26 for the subscription
-> filter API, 52 for the initialization and discovery API, 71 for the sampling API; public functions
-> that no other verified function calls), 139 about the intermediate public functions that a
-> top-level one calls (with their corollaries and compositions) and the skills and elicitation
-> models, 264 about private, crate-internal or patch-only functions and 117 are laws of the trusted
-> models (these three in `../proofs/Proofs/Internal/`): 1092 restated theorems (the lemmas about the
-> external models in
-> `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
-> is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
-> R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
-> signed off on 2026-11-25; the 75 elicitation targets X01–X75 completely, signed off and proved on
-> 2026-11-28 (not translated: the float `NumberSchema` methods, the small enum constructors and
-> setters, `from_json_schema`, `from_type`; see "Not covered"); the `_meta` helpers Y01–Y27
-> completely, signed off and proved on 2026-11-29 (not translated: `insert_extension`, the
-> `pub(crate)` `static_empty`); the task model Q01–Q16, signed off and proved on 2026-11-29 (not
-> covered: the serde and derived impls); the tool model L01–L18, signed off and proved on 2026-11-30
-> (not covered: `Tool::{with_output_schema, with_input_schema}` and the derived impls); the resource
-> model U01–U19, signed off and proved on 2026-11-30 (not covered: the derived impls and upstream's
-> serde tests); the content model B01–B30, signed off and proved on 2026-11-30 (not covered:
-> `ContentBlock::json`, `JsonContent`, the serde and derived impls, and that the `as_*` accessors
-> return references); the prompt model P01–P14, signed off and proved on 2026-11-30 (not covered:
-> `PromptMessage::{new_image, new_audio}`, the serde and derived impls); the MRTR model V01–V14,
-> signed off and proved on 2026-12-01 (not covered: `PartialEq for InputRequest`,
-> `Deserialize for InputRequiredResult`, the derived impls and the 20 `ts_union!` `From` impls of
-> `ServerResult`); the capability builders J01–J47, signed off and proved on 2026-12-01 (not
-> covered: the skills functions, `enable_elicitation_schema_validation`, the serde and derived
-> impls); the completion API F01–F21, signed off and proved on 2026-12-01 (not covered:
-> `CompletionContext::argument_names`, the `RequestParamsMeta` impl of `CompleteRequestParams`, the
-> derived impls); the subscription filter API Z01–Z13, signed off and proved on 2026-12-02 (not
-> covered: the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the listen result and
-> acknowledgement types, the derived impls, and Z09 for caller iterators outside the Rust-level
-> condition of decisions ZD5–ZD5c); the initialization and discovery API I01–I35, signed off and
-> proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of `InitializeRequestParams`,
-> `Display for ProtocolVersion`, the derived, serde and `schemars` impls); the sampling API
-> O01–O45, signed off and proved on 2026-12-03 (not covered: the `RequestParamsMeta` impl of
-> `CreateMessageRequestParams`, the derived, serde and `schemars` impls, the `STOP_REASON_*`
-> constants and the float values of the `f32` setters). Main trust items: Charon/Aeneas/Lean, the
-> translated configuration, patches 01 and 03–18, the hand-written models
-> (including the one clock reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC
-> and General_Category functions); no native-code assumption remains (35 were locked until the
-> Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
-> Forty-six bugs found (H7–H20, H22–H53; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
-> H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the
-> tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38,
-> H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability
-> builders, two (H46, H47) in the completion API, three (H48–H50) found with the initialization and
-> discovery API (H50 in `negotiate_protocol_version` of `service/server.rs`, not a target), three
-> (H51–H53) found with the sampling API (H53 in the SDK callers of the two `validate` functions, not
-> targets); none in the request-state codec, `skill.rs`, `meta.rs` or the subscription filter API.
-> H21 is a recorded behaviour, not a bug (decision XS7).
+> filter API, 52 for the initialization and discovery API, 71 for the sampling API, 26 for the
+> tool-call API; public functions that no other verified function calls), 141 about the intermediate
+> public functions that a top-level one calls (with their corollaries and compositions) and the
+> skills and elicitation models, 264 about private, crate-internal or patch-only functions and 117
+> are laws of the trusted models (these three in `../proofs/Proofs/Internal/`): 1120 restated
+> theorems (the lemmas about the external models in `../proofs/Proofs/External/` are proved but not
+> all restated). The public `request_state.rs` API is covered except 2 of its 17 public functions
+> (R16–R17 `seal_json*`, excluded, blocked upstream); R09–R15 were signed off by the spec owner on
+> 2026-11-25; the `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation
+> targets X01–X75 completely, signed off and proved on 2026-11-28 (not translated: the float
+> `NumberSchema` methods, the small enum constructors and setters, `from_json_schema`, `from_type`;
+> see "Not covered"); the `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29
+> (not translated: `insert_extension`, the `pub(crate)` `static_empty`); the task model Q01–Q16,
+> signed off and proved on 2026-11-29 (not covered: the serde and derived impls); the tool model
+> L01–L18, signed off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema,
+> with_input_schema}` and the derived impls); the resource model U01–U19, signed off and proved on
+> 2026-11-30 (not covered: the derived impls and upstream's serde tests); the content model B01–B30,
+> signed off and proved on 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde
+> and derived impls, and that the `as_*` accessors return references); the prompt model P01–P14,
+> signed off and proved on 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the
+> serde and derived impls); the MRTR model V01–V14, signed off and proved on 2026-12-01 (not
+> covered: `PartialEq for InputRequest`, `Deserialize for InputRequiredResult`, the derived impls
+> and the 20 `ts_union!` `From` impls of `ServerResult`); the capability builders J01–J47, signed
+> off and proved on 2026-12-01 (not covered: the skills functions,
+> `enable_elicitation_schema_validation`, the serde and derived impls); the completion API F01–F21,
+> signed off and proved on 2026-12-01 (not covered: `CompletionContext::argument_names`, the
+> `RequestParamsMeta` impl of `CompleteRequestParams`, the derived impls); the subscription filter
+> API Z01–Z13, signed off and proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of
+> `SubscriptionsListenRequestParams`, the listen result and acknowledgement types, the derived
+> impls, and Z09 for caller iterators outside the Rust-level condition of decisions ZD5–ZD5c); the
+> initialization and discovery API I01–I35, signed off and proved on 2026-12-02 (not covered: the
+> `RequestParamsMeta` impl of `InitializeRequestParams`, `Display for ProtocolVersion`, the derived,
+> serde and `schemars` impls); the sampling API O01–O45, signed off and proved on 2026-12-03 (not
+> covered: the `RequestParamsMeta` impl of `CreateMessageRequestParams`, the derived, serde and
+> `schemars` impls, the `STOP_REASON_*` constants and the float values of the `f32` setters); the
+> tool-call API D01–D11, signed off and proved on 2026-12-04 (not covered: the custom `Deserialize`
+> of `CallToolResult`, the `RequestParamsMeta` impl and the derived `Default` of
+> `CallToolRequestParams`, the derived, serde and `schemars` impls, what the opaque `serde_json`
+> decoders return and the text of a float). Main trust items: Charon/Aeneas/Lean, the translated
+> configuration, patches 01 and 03–19, the hand-written models (including the one clock reading of
+> `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category functions); no
+> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
+> reviewed and re-signed by the spec owner 2026-11-24). Fifty bugs found (H7–H20, H22–H57;
+> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
+> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
+> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
+> (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46, H47) in the
+> completion API, three (H48–H50) found with the initialization and discovery API (H50 in
+> `negotiate_protocol_version` of `service/server.rs`, not a target), three (H51–H53) found with the
+> sampling API (H53 in the SDK callers of the two `validate` functions, not targets), four (H54–H57)
+> in the tool-call API; none in the request-state codec, `skill.rs`, `meta.rs` or the subscription
+> filter API. H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -143,12 +147,13 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Subscription filter API | Z01–Z13, Z03a (27 statements) | `SubscriptionFilter::{new, builder, intersection, is_subset_of, supported_by}`, `SubscriptionFilterBuilder::{tools_list_changed, prompts_list_changed, resources_list_changed, resource_subscriptions, resource_subscription, build}` and `SubscriptionsListenRequestParams::{new, with_meta}` of `model.rs` (section "SUBSCRIPTIONS"), with the private patch-only helper `SubscriptionFilter::accepted_uris` (Z03a), `builder().build()` = `new()`, `is_subset_of` reflexive and transitive, `intersection` a subset of both arguments, `supported_by` a subset and idempotent, and the `subscriptions/listen` pipeline of `handler/server.rs` | Z03, Z03a, Z04, Z09 `patch-16`; others `ORIGINAL` |
 | Initialization and discovery API | I01–I35, I04a, I04b, I16a, I17a (67 statements) | `Default for ProtocolVersion`, `ProtocolVersion::{as_str, has_initialize, known_up_to}`, `InitializeRequestParams::{new, with_protocol_version}`, `InitializeResult::{new, with_instructions, with_server_info, with_protocol_version}`, `ServerPeerInfo::{new, with_server_info, with_instructions, from_discover_result}`, `From<InitializeResult> for ServerPeerInfo`, `DiscoverResult::{new, server_info, set_server_info, with_server_info, from_server_info, with_ttl_ms, with_cache_scope}`, `Default for InitializeResult` and `for InitializeRequestParams`, `Icon::{new, with_mime_type, with_sizes, with_theme}`, `Default for Implementation` and `Implementation::{new, from_build_env, with_title, with_description, with_icons, with_website_url}` of `model.rs`, with the patch-only helpers `ProtocolVersion::{count_known_up_to, known_at_most}` (I04a, I04b) and the private `server_info_from_meta` (I16a) and `set_server_info_on_meta` (I17a), `has_initialize` and `known_up_to` monotone, `has_initialize` on the five known versions, `known_up_to` at a known version, `default()` = `new(..)` for `InitializeResult` and `InitializeRequestParams`, and the server-info round trips of the discovery path | I04, I16–I19, I22, I16a, I17a `patch-17` (I04a, I04b patch-only); others `ORIGINAL` |
 | Sampling API | O01–O45, O34a–O34f (100 statements) | `ToolChoice::{auto, required, none}`, `Default for SamplingContent<T>`, `SamplingContent::iter`, `SamplingMessageContentBlock::{as_text, as_tool_use, as_tool_result}`, `From<T>` and `From<Vec<T>>` for `SamplingContent<T>`, `SamplingMessageContentBlock::{text, tool_use, tool_result}`, `SamplingMessage::{new, new_multiple, user_text, assistant_text, user_tool_result, assistant_tool_use}`, `From<TextContent>`, `From<String>`, `From<&str>` and `TryFrom<ContentBlock>` for `SamplingMessageContentBlock`, `TryFrom<ContentBlock> for SamplingContent<SamplingMessageContentBlock>`, `CreateMessageRequestParams::{new, with_model_preferences, with_system_prompt, with_include_context, with_temperature, with_stop_sequences, with_metadata, with_tools, with_tool_choice, validate}`, `ModelPreferences::{new, with_hints, with_cost_priority, with_speed_priority, with_intelligence_priority}`, `Default for ModelPreferences`, `ModelHint::new` and `CreateMessageResult::{new, with_stop_reason, with_model, validate}` of `model.rs`, with the private `validate_tool_use_result_balance` (O34a) and the patch-only helpers `validate_messages`, `validate_message`, `collect_pending`, `push_tool_use_ids`, `take_tool_result_ids` (O34b–O34f), `validate` without tool items, 12 concrete vectors of `validate`, `validate` after the builders, `CreateMessageResult::validate` after `new` and `ModelPreferences::default()` = `new()` | O05, O34, O34a, O42–O45 `patch-18` (O34b–O34f patch-only); others `ORIGINAL` |
+| Tool-call API | D01–D11 (26 statements) | `Default for CallToolResult`, `CallToolResult::{success, error, structured, structured_error, with_meta, into_typed}` and `CallToolRequestParams::{new, with_arguments, with_input_responses, with_request_state}` of `model.rs`, with `into_typed` when structured content is present, two vectors of the JSON text of `structured`/`structured_error`, `into_typed` after each constructor and two vectors of `into_typed` after `success` | D04, D05, D07 `patch-19`; others `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
 R08, R10, R14, K04, K07, K12–K15 and the 11 intermediate elicitation builders X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, and the 8 intermediate `_meta` helpers Y08, Y09, Y13–Y15,
-Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B14, B15, B17 of `content.rs`, V11 of
+Y17–Y19, and Q05, Q13 of `task.rs`, B01, B04, B07, B10, B14, B15, B17, B23 of `content.rs`, V11 of
 `mrtr.rs`, J10, J32 of `capabilities.rs`, F07, F14 of the completion API of `model.rs`, I01, I02,
 I16, I17, I31 of the initialization and discovery API of `model.rs` and O05, O11–O14, O23, O35 of
 the sampling API of `model.rs`, called by a top-level one), private, crate-internal and patch-only
@@ -659,13 +664,15 @@ few.
 | U17+U18 | `blob(b, u)`, then `with_mime_type(m)` | `BlobResourceContents` with MIME type `Some(m)` and `_meta` `None`. | caller code | [`…ResourceContents.with_mime_type_blob`](Specs/Model/Resource.lean) |
 
 **Content model, top-level public API** — [`Specs/Model/Content.lean`](Specs/Model/Content.lean)
-(`crates/rmcp/src/model/content.rs`; of the 30 targets B01–B30, the 23 top-level ones, their 7
-failing cases (B18, B19, B21 two each; B16 one) and the 2 compositions of top-level functions: 32
+(`crates/rmcp/src/model/content.rs`; of the 30 targets B01–B30, the 22 top-level ones, their 7
+failing cases (B18, B19, B21 two each; B16 one) and the composition of top-level functions: 30
 theorems; B01 `TextContent::new`, B04 `ImageContent::new`, B07 `AudioContent::new`, B10
 `EmbeddedResource::new` and B17 `ContentBlock::text`, called by B17, B18, B19, B20/B21 and B29, and,
 since the sampling API (decision OD8, 2026-12-03), B14 `ToolUseContent::new` and B15
-`ToolResultContent::new`, called by O12 and O13 of `model.rs`, with their 9 failing cases and
-`as_text_text` are under "Internal guarantees"). B21 is about the copy with translation patch 12
+`ToolResultContent::new`, called by O12 and O13 of `model.rs`, and, since the tool-call API
+(decision DD6, 2026-12-04), B23 `ContentBlock::as_text`, called by D07 of `model.rs`, with their 9
+failing cases and the compositions `as_text_text` and `as_text_image` are under "Internal
+guarantees"). B21 is about the copy with translation patch 12
 ([`../trusted/patches/12-content.patch`](../trusted/patches/12-content.patch), hunk C1:
 `"text/plain".to_owned()` in place of `.to_string()`; decision BD1), the other 29 targets about the
 **unmodified** source; B30, the impl for `()`, is reached through the `IMPL_MULTI` start point
@@ -706,15 +713,13 @@ accepted) concerns every constructor row, and is marked only in a few.
 | B21 | `ContentBlock::embedded_text` (failing cases) | The first failing `into` conversion, in the order URI, content, is the result; the literal `"text/plain"` between them cannot fail. | caller code (the earlier conversion succeeds) | [`…ContentBlock.embedded_text_fail_uri`](Specs/Model/Content.lean) |
 | B21 |  | (the second conversion) |  | [`…ContentBlock.embedded_text_fail_content`](Specs/Model/Content.lean) |
 | B22 | `ContentBlock::resource_link` | `ResourceLink` of the resource unchanged. | none | [`…ContentBlock.resource_link`](Specs/Model/Content.lean) |
-| B23 | `ContentBlock::as_text` | `Some(t)` for `Text(t)`, `None` for the other four variants (the reference is not stated). | none | [`…ContentBlock.as_text`](Specs/Model/Content.lean) |
-| B24 | `ContentBlock::as_image` | Likewise for `Image`. | none | [`…ContentBlock.as_image`](Specs/Model/Content.lean) |
+| B24 | `ContentBlock::as_image` | As B23 (internal), for `Image`: `Some(i)` for `Image(i)`, `None` for the other four variants (the reference is not stated). | none | [`…ContentBlock.as_image`](Specs/Model/Content.lean) |
 | B25 | `ContentBlock::as_resource` | Likewise for `Resource`. | none | [`…ContentBlock.as_resource`](Specs/Model/Content.lean) |
 | B26 | `ContentBlock::as_resource_link` | Likewise for `ResourceLink`. | none | [`…ContentBlock.as_resource_link`](Specs/Model/Content.lean) |
 | B27 | `ContentBlock::as_audio` | Likewise for `Audio`. | none | [`…ContentBlock.as_audio`](Specs/Model/Content.lean) |
 | B28 | `IntoContents for ContentBlock` | The vector `[self]`. | none | [`…ContentBlock.Insts.RmcpModelContentIntoContents.into_contents`](Specs/Model/Content.lean) |
 | B29 | `IntoContents for String` | The vector of the one `Text` block of `self`, `_meta` and annotations `None`; also one block for `""` (H37). | none | [`…alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents`](Specs/Model/Content.lean) |
 | B30 | `IntoContents for ()` | The empty vector (H37). | none | [`…Tuple.Insts.RmcpModelContentIntoContents.into_contents`](Specs/Model/Content.lean) |
-| B18+B23 | `image(d, m)`, then `as_text` | `None`. | caller code | [`…ContentBlock.as_text_image`](Specs/Model/Content.lean) |
 | B21 = B20 ∘ U16 | `embedded_text(u, c)` and `resource(ResourceContents::text(c, u))` | The same computation for every `Into` instance and argument, failures included; the two take URI and content in opposite order (H33). | none | [`…ContentBlock.embedded_text_eq_resource_text`](Specs/Model/Content.lean) |
 
 **Prompt model, top-level public API** — [`Specs/Model/Prompt.lean`](Specs/Model/Prompt.lean)
@@ -1210,6 +1215,61 @@ behaviours, not bugs (decision OS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)
 | O45 ∘ O42 ∘ O17 | `assistant_text`, `new`, `validate` | `Ok(())`. | successful calls | [`…CreateMessageResult.validate_new_assistant_text`](Specs/Model.lean) |
 | O45 ∘ O42 ∘ O16 | `user_text`, `new`, `validate` | `Err("CreateMessageResult role must be 'assistant'")`: `new` accepts a user message (OR8). | successful calls | [`…CreateMessageResult.validate_new_user_text`](Specs/Model.lean) |
 
+**Tool-call API, top-level public API** — [`Specs/Model.lean`](Specs/Model.lean), section
+"Tool-call API (D01–D11)" (`crates/rmcp/src/model.rs`, upstream lines 4227–4461; the 11 targets
+D01–D11, all top-level, as no target is called by another translated function, with 5 failure
+companions (D04, D05, D07, D08, D11), one corollary of D07, 2 concrete vectors of D04/D05 and 7
+compositions: 26 theorems). D04, D05 and D07 are about the copy with translation patch 19
+([`../trusted/patches/19-toolcall.patch`](../trusted/patches/19-toolcall.patch): hunk H1 moves the
+`value.to_string()` of `structured` and `structured_error`, unchanged, into
+`prim::value_to_string` of the module `prim` of patch 15; T1 replaces the `match` of `into_typed`
+by two early returns and a final call in the same order and builds `Value::Null` in
+`prim::null_value`; decision DD1), the other 8 targets about the **unmodified** source. Signed off
+by the spec owner on 2026-12-04 (decision DS1). Definitions: `Defs.ToolCall.JsonTextFits`
+([`Defs/ToolCall.lean`](Defs/ToolCall.lean), signed off with the statements), `Defs.utf8Bytes`,
+`Defs.Skill.UsizeFits`. D04/D05 state the content as one text block holding the exact compact JSON
+text `ExtModel.jsonText` of the value (`serde_json 1.0.154`; only a float's text is the opaque
+`ExtModel.f64JsonText`, of at most 24 bytes, decision DD2a; the vectors hold no float). D07 says
+which opaque decoder (`ExtModel.serdeJsonFromValue`, `ExtModel.serdeJsonFromStr`) is applied to
+what, in the Rust order of its three cases; no statement opens a decoder or relates two decoder
+outcomes (decision DD2). **Premises**: **caller code** — the caller's `into()` returns the value
+named (D08, D11; `_fail`: the failing conversion); **(J)** — `Defs.ToolCall.JsonTextFits v`: the
+compact JSON text of `v` has at most `isize::MAX` UTF-8 bytes (it fails only for values far beyond
+the `2^57`-byte address space of `x86_64`); **(J̄)** its negation: `panic` (the capacity overflow of
+the text's `String`); **(S)** — with no structured content and a text first block, its text has at
+most `usize::MAX` bytes (every Rust `String`); **(S̄)** its negation: `maximumSizeExceeded` (Lean
+only). Not covered (decisions DD3, DD4 and the section's "Not covered"): the custom `Deserialize`
+of `CallToolResult` (its wire rules are recorded as DR9, without a statement), the
+`RequestParamsMeta` impl and the derived `Default` of `CallToolRequestParams`, the derived, serde
+and `schemars` impls, what the decoders return, the text of a float, drop glue, allocation failure
+and a stack overflow on a deeply nested `Value`. DR1, DR3, DR4 and DR5 are bugs H54, H55, H56 and
+H57; DR2 and DR6–DR9 are recorded behaviours, not bugs (decision DS2;
+[`../docs/FINDINGS.md`](../docs/FINDINGS.md)).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| D01 | `Default for CallToolResult` | `{ result_type: Some(COMPLETE), content: [], structured_content: None, is_error: None, meta: None }`, unlike `success(vec![])` (DR6). | none | [`Theorems.model.CallToolResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
+| D02 | `CallToolResult::success` | `{ Some(COMPLETE), content, None, Some(false), None }`, the content unchanged, empty allowed (DR6). | none | [`…CallToolResult.success`](Specs/Model.lean) |
+| D03 | `CallToolResult::error` | As D02 with `is_error: Some(true)` (DR6). | none | [`…CallToolResult.error`](Specs/Model.lean) |
+| D04 | `CallToolResult::structured` | `content` is the one text block of the compact JSON text of `v`, `structured_content` is `Some(v)`, `is_error` `Some(false)`, `result_type` `Some(COMPLETE)`, `meta` `None` (DR7); over `isize::MAX` bytes of text: `panic` (`_fail`). | (J); `_fail`: (J̄) | [`…CallToolResult.structured`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| D05 | `CallToolResult::structured_error` | As D04 with `is_error: Some(true)` (DR7). | (J); `_fail`: (J̄) | [`…CallToolResult.structured_error`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| D06 | `CallToolResult::with_meta` | `meta := meta`: `None` clears, `Some(m)` replaces; every other field unchanged (DR8). | none | [`…CallToolResult.with_meta`](Specs/Model.lean) |
+| D07 | `CallToolResult::into_typed<T>` | `from_value(v)` if `structured_content` is `Some(v)`; else `from_str` of the first block's text if the first block is text; else `from_value(Null)`; `is_error` is not read (DR1–DR5, bugs H54–H57); a first text over `usize::MAX` bytes: `maximumSizeExceeded` (`_fail`, Lean only). | (S); `_fail`: (S̄) | [`…CallToolResult.into_typed`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| D08 | `CallToolRequestParams::new` | `{ meta: None, name: name.into(), arguments: None, input_responses: None, request_state: None }`, any name (DR8); a failing `into` is the outcome (`_fail`). | caller code | [`…CallToolRequestParams.new`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| D09 | `CallToolRequestParams::with_arguments` | `arguments := Some(a)`, any map, `Some({})` for an empty one; replacing (DR8). | none | [`…CallToolRequestParams.with_arguments`](Specs/Model.lean) |
+| D10 | `CallToolRequestParams::with_input_responses` | `input_responses := Some(r)`, replacing, independent of `request_state` (DR8). | none | [`…CallToolRequestParams.with_input_responses`](Specs/Model.lean) |
+| D11 | `CallToolRequestParams::with_request_state` | `request_state := Some(s.into())`, replacing, independent of `input_responses` (DR8); a failing `into` is the outcome (`_fail`). | caller code | [`…CallToolRequestParams.with_request_state`](Specs/Model.lean), [`…_fail`](Specs/Model.lean) |
+| D07 | structured content present | `from_value(v)`, whatever the content, also for `v = Null` (DR2). | none | [`…CallToolResult.into_typed_of_structured_content_eq_some`](Specs/Model.lean) |
+| D04 | vector (DR7) | `structured` of the object with the entries `"\n"`, `"a"`, `"b"` (ascending, as in every Rust map) has the one text block `{"\n":"v","a":[1,{"c":null}],"b":1}`, no whitespace, and the value as `structured_content`. | none | [`…CallToolResult.structured_nested_object`](Specs/Model.lean) |
+| D05 | vector (DR7) | `structured_error` of a string of controls has the text `"\n\t\r\b\f\u0000\u001f\u000b"`. | none | [`…CallToolResult.structured_error_control_chars`](Specs/Model.lean) |
+| D07 ∘ D04 | `structured(v).into_typed()` | `from_value(v)` (DR2). | (J) | [`…CallToolResult.into_typed_structured`](Specs/Model.lean) |
+| D07 ∘ D05 | `structured_error(v).into_typed()` | `from_value(v)`: the error flag is ignored (DR3, bug H55). | (J) | [`…CallToolResult.into_typed_structured_error`](Specs/Model.lean) |
+| D07 ∘ D02 | `success(c).into_typed()` | `from_str` of the first block's text if it is text, else `from_value(Null)` (DR1, bug H54; DR4, bug H56). | (S) for `c` | [`…CallToolResult.into_typed_success`](Specs/Model.lean) |
+| D07 ∘ D03 | `error(c).into_typed()` | As for `success(c)`: the error flag is ignored (DR3, bug H55). | (S) for `c` | [`…CallToolResult.into_typed_error`](Specs/Model.lean) |
+| D07 ∘ D01 | `CallToolResult::default().into_typed()` | `from_value(Null)`, so `Ok(None)` or `Ok(())` for a `T` that accepts `null` (DR4, bug H56). | none | [`…CallToolResult.into_typed_default`](Specs/Model.lean) |
+| D07 ∘ D02 | vector (DR1, bug H54) | `success([image, text]).into_typed()` is `from_value(Null)`: the text is never read. | none | [`…CallToolResult.into_typed_success_image_first`](Specs/Model.lean) |
+| D07 ∘ D02 | vector (DR1, bug H54) | `success([text t₁, text t₂]).into_typed()` is `from_str` of `t₁` only. | (S) for `t₁` | [`…CallToolResult.into_typed_success_two_texts`](Specs/Model.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -1386,9 +1446,11 @@ compositions and 2 corollaries: 9 theorems. Keys as in "Task model, top-level pu
 `ToolUseContent::new` by O12 `SamplingMessageContentBlock::tool_use` and B15
 `ToolResultContent::new` by O13 `SamplingMessageContentBlock::tool_result` of `model.rs` (reached
 from the top-level O19 and O18; their five signed-off statements moved here unchanged from
-`Specs/Model/Content.lean` on 2026-12-03, decision OD8). With their 9 failing cases and the
-composition `as_text_text`: 17 theorems. All seven are `ORIGINAL`. Keys as in "Content model,
-top-level public API" above.
+`Specs/Model/Content.lean` on 2026-12-03, decision OD8); B23 `ContentBlock::as_text` by D07
+`CallToolResult::into_typed` of `model.rs` (its statement and the composition `as_text_image`, which
+mentions it, moved here unchanged from `Specs/Model/Content.lean` on 2026-12-04, decision DD6). With
+their 9 failing cases and the compositions `as_text_text` and `as_text_image`: 19 theorems. All
+eight are `ORIGINAL`. Keys as in "Content model, top-level public API" above.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
@@ -1408,7 +1470,9 @@ top-level public API" above.
 | B15 | `ToolResultContent::new` (failing case) | A failing `into` conversion is the result. | caller code | [`…ToolResultContent.new_fail`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B17 | `ContentBlock::text` | `Text` of the B01 struct. | caller code | [`…ContentBlock.text`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B17 | `ContentBlock::text` (failing case) | A failing `into` conversion is the result. | caller code | [`…ContentBlock.text_fail`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B23 | `ContentBlock::as_text` | `Some(t)` for `Text(t)`, `None` for the other four variants (the reference is not stated). | none | [`…ContentBlock.as_text`](../proofs/Proofs/Internal/Model/Content.lean) |
 | B17+B23 | `text(t)`, then `as_text` | `Some` of the B01 struct. | caller code | [`…ContentBlock.as_text_text`](../proofs/Proofs/Internal/Model/Content.lean) |
+| B18+B23 | `image(d, m)`, then `as_text` | `None`. | caller code | [`…ContentBlock.as_text_image`](../proofs/Proofs/Internal/Model/Content.lean) |
 
 *Prompt model* — [`Internal/Model/Prompt.lean`](../proofs/Proofs/Internal/Model/Prompt.lean)
 (`prompt.rs`). All 14 targets P01–P14 are top-level; this is the one prompt-model composition that
@@ -1760,13 +1824,13 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–18 (registry:
+> - **Translation patches** 01 and 03–19 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other
 >   `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes locally, CI
 >   pending).
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 33 `opaque`
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 36 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
 >   exceptions.
@@ -1830,7 +1894,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H53:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H57:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -1868,5 +1932,9 @@ the statements describe the code as it is):
   `CreateMessageRequestParams::validate`; its unmatched-id error inserts the id verbatim while the
   unbalanced error uses `Debug` form; H53, in the SDK callers, not targets: no SDK code calls
   `CreateMessageResult::validate`, and a client does not validate the received
-  `CreateMessageRequestParams`). H21 (unchecked single bounds and defaults) is a recorded behaviour,
-  not a bug (decision XS7).
+  `CreateMessageRequestParams`), H54–H57 in the tool-call API (`model.rs`:
+  `CallToolResult::into_typed` reads only the first content block; it ignores `is_error`, so error
+  results decode like successes; with nothing to decode it decodes `null`, so `Option`/`()` targets
+  silently get `Ok`; its doc says it converts the `structured_content` part, but it falls back to
+  the first text block or `null`). H21 (unchecked single bounds and defaults) is a recorded
+  behaviour, not a bug (decision XS7).

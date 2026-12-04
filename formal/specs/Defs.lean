@@ -16,6 +16,7 @@ public import Defs.ElicitationSchema
 public import Defs.Meta
 public import Defs.Task
 public import Defs.Sampling
+public import Defs.ToolCall
 
 @[expose] public section
 
@@ -29,11 +30,12 @@ and `Defs.JsonRpc` (signed off at S24, 2026-11-24) and `Defs.Wire`, `Defs.Reques
 them; `Defs.RequestState` since R09–R15, 2026-11-25, with the R09–R15 definitions added to
 `Defs.CodecState`), `Defs.Skill` (the `skill.rs` model, signed off 2026-11-25),
 `Defs.ElicitationSchema` (the elicitation schema builders, signed off 2026-11-28, decision XS6),
-`Defs.Meta` (the `meta.rs` `_meta` helpers Y01–Y27, signed off 2026-11-29, decision YS1) and
+`Defs.Meta` (the `meta.rs` `_meta` helpers Y01–Y27, signed off 2026-11-29, decision YS1),
 `Defs.Task` (the `task.rs` Tasks API Q01–Q16, signed off 2026-11-29, decision QS1; its internal-only
-definitions are in `Proofs.Defs.Task`) and `Defs.Sampling` (the validation of the sampling API of
-`model.rs` O01–O45, signed off 2026-12-03, decision OS1). The definitions used only by internal
-statements (`Defs.Methods`, `Defs.Tower` at S24; `Defs.Sse`, `Defs.Net` at S25) live in modules
-`Proofs.Defs.*` under `formal/proofs/Proofs/Defs/`, with their Lean names unchanged (human decision
-2026-11-24).
+definitions are in `Proofs.Defs.Task`), `Defs.Sampling` (the validation of the sampling API of
+`model.rs` O01–O45, signed off 2026-12-03, decision OS1) and `Defs.ToolCall` (the size premise of
+the tool-call API of `model.rs` D01–D11, signed off 2026-12-04, decision DS1). The definitions used
+only by internal statements (`Defs.Methods`, `Defs.Tower` at S24; `Defs.Sse`, `Defs.Net` at S25)
+live in modules `Proofs.Defs.*` under `formal/proofs/Proofs/Defs/`, with their Lean names unchanged
+(human decision 2026-11-24).
 -/
