@@ -3714,6 +3714,108 @@ implicit variable per declaration (the f32 setters then mismatch, and `TextConte
 `ModelPreferences.cost_priority` and its setter fails step 5; an undeclared type name in that field
 fails to build).
 
+## Tool-call API externals (translation patch 19, targets D01–D11)
+
+Adopted by human decision DD1, 2026-12-04 (hunks H1 and T1 of `19-toolcall.patch`, the DD tests of
+`02-phase2-tests.patch`, scope D01–D11), with the models of human decision DD2, the non-targets of
+DD3 and DD4 and the `index` lines of lead decision DD5 (all 2026-12-04); measured 2026-12-04.
+Targets of `crates/rmcp/src/model.rs` (Rust source order, upstream lines 4227–4460): D01 `Default
+for CallToolResult` (line 4227); D02–D07 `CallToolResult::{success, error, structured,
+structured_error, with_meta, into_typed}` (lines 4241, 4299, 4322, 4349, 4360, 4371); D08–D11
+`CallToolRequestParams::{new, with_arguments, with_input_responses, with_request_state}` (lines
+4434, 4445, 4451, 4457). D04, D05 and D07 translate through patch 19 (linkage `patch-19`); the other
+eight from the unmodified source (linkage `ORIGINAL`, checked by
+`scripts/check-original-linkage.sh`). Not covered (human decisions DD3, DD4): the custom
+`Deserialize` of `CallToolResult` and `deserialize_present_value` (lines 4124–4129, 4177–4225;
+Charon stops on the derived `Deserialize` of `ContentBlock` reached through its `Helper`), the
+`RequestParamsMeta` impl of `CallToolRequestParams` (lines 4463–4470, as FD3), the derived `Default`
+of `CallToolRequestParams` and the serde, schemars and derived impls.
+
+The four new models are in `formal/trusted/Rmcp/FunsExternal.lean` (section "`model.rs` tool-call
+API"), each with its source citation; three new `opaque` constants (`ExtModel.f64JsonText`, the text
+of a float, as `F64` is abstract, decision XD3, whose type carries the bound
+`ExtModel.f64JsonTextMaxBytes = 24` on its UTF-8 length, human decision DD2a, so that the size
+premise of `structured` can be discharged for values holding floats; `ExtModel.serdeJsonFromValue`
+and `ExtModel.serdeJsonFromStr`, the outcomes of the two generic decoders, as
+`ExtModel.serdeJsonFromSlice`), no new type model, no axiom.
+
+| Model | Source and argument |
+|---|---|
+| `model.prim.value_to_string`: `ExtModel.growString (ExtModel.jsonText value)`, the compact JSON text (`null`, `true`/`false`, integers in decimal, strings escaped by `ExtModel.jsonEscapeChar`, `[a,b]`, `{"k":v}` in the map's key order, no whitespace; a float by the opaque `ExtModel.f64JsonText`, at most 24 bytes (DD2a: `zmij 1.0.23` `src/lib.rs` lines 125, 320, 1509–1702, 1764–1771, the version the translated configuration resolves)) | hunk H1, the original `value.to_string()`: `alloc/src/string.rs` 3013–3018, 3026–3039 (`ToString` via `Display` with a default `Formatter`); `serde_json 1.0.154` `value/mod.rs` 222–255 (`Display`: `to_writer` unless `{:#}`), `value/ser.rs` 11–35 (`Serialize for Value`), `number.rs` 372–383, `ser.rs` 169–180, 284–370, 482–680, 1544–1561, 1600–1608, 1655–1663, 1716–1723, 1735–1801, 1822–1918, 2069–2166 (compact formatter, `format_escaped_str`, `ESCAPE`, `write_char_escape` with `HEX_DIGITS` lower case), `map.rs` 1055–1063 (iteration of the `BTreeMap`; no `preserve_order` in the translated or the test configuration, `cargo tree -e features -i serde_json`: `alloc`, `arbitrary_precision` (dev only), `default`, `std`) |
+| `model.prim.null_value`: `ok Value.Null` | hunk T1, the original `serde_json::Value::Null` |
+| `serde_json.value.from_value`: `ok (ExtModel.serdeJsonFromValue inst value)` | `value/mod.rs` 1037–1042 (`T::deserialize(value)`) |
+| `serde_json.de.from_str`: `ok (ExtModel.serdeJsonFromStr inst s.val)` | `de.rs` 2709–2714 (`from_trait(StrRead::new(s))`), 2507–2518 |
+
+Stated exceptions: the stack overflow on a deeply nested value in the serializer, the
+deserializers, a clone or a drop is not modelled; a panicking, non-terminating, non-deterministic or
+side-effecting `Deserialize` impl of the caller's type is not modelled; a float's text is opaque;
+`value_to_string` uses `ExtModel.growString` (size convention). Review rule (as
+`serdeJsonFromSlice`): no statement relates two decoder outcomes.
+
+Translation runs (2026-12-04, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone with this change and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0 (1334 translated items, 438 `start_from` patterns matched,
+349 of 349 `Type::method` patterns, 47 `_` globs; "all 490 targets defined in Funs.lean; no sorry";
+`Funs.lean` sha256 `31568758a945e5beb6359d243b52145deb2c3f8187e461d392fb0650ef55fc11`, its
+`initialize` line now 11839; the run without the DD tests of patch 02 byte-identical). The template
+declares exactly four new externals, the four models above. `lake build --wfail Defs Proofs Specs
+Rmcp RmcpExternal` exit 0; `scripts/lean-guard.sh` `sources`, `build-log`, `axioms` (0 trusted, 0
+native-code axioms, kernel replay of 16036 constants accepted) and `aeneas-archive` exit 0.
+Concrete values of the exact model reduce in the kernel (`decide +kernel`), e.g. `jsonText` of
+`{"a":1,"b":"x\"\n\u0001"}` and of `[null,true]` (scratch check, not committed).
+
+Blob ids of `crates/rmcp/src/model.rs` with the DD tests in patch 02: after patch 01 `315f83c`;
+after patches 01–02 `344b68d`; after patches 01–18 `6f52322`; after patch 19 `d197aa7` (the
+`index` line of patch 19). The `index` lines of patches 15–18 name the blobs before the DD tests
+(lead decision DD5, as OD7).
+
+Tests. Upstream covers `structured` and `into_typed` only in the integration tests
+`tests/test_structured_output.rs` (12) and `tests/test_result_type_wire.rs` (21), not run by
+`--lib`; both pass with and without patch 19. Patch 02 adds `toolcall_boundary_tests` with six DD
+tests `d19_*` (expected values from the upstream source and `serde_json 1.0.154`, not from the
+Lean models; upstream API only). Recorded run (2026-12-04, `RUSTUP_TOOLCHAIN=nightly-2026-11-25`,
+the resolution of `--check-deps`): `cargo test --locked --no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros
+--lib`: 958 passed, 0 failed with patches 01–19 and with patches 01–18 (952 before plus the six
+DD tests). Mutation check: 9 mutants of the non-test code, all killed (listed in the patch 02
+header).
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| hunk H1 (D04, D05), `model.prim.value_to_string` | `d19_structured`, `d19_external_models_json_text` (fifteen values: integers at the `u64`/`i64` bounds, every escape class, every ASCII character, non-ASCII verbatim, keys out of byte order; no float, its text is opaque; the integer texts are the same with `arbitrary_precision`, which the dev-dependencies enable) |
+| hunk T1 (D07), `model.prim.null_value`, `from_value`, `from_str` | `d19_into_typed` (the three cases and their order; the first block's text reaches `from_str` untrimmed, `"  x"` and `"\u{a0}5"` errors as upstream, tool-call translation review R1a-1; a non-JSON first text never followed by a later block, tool-call spec review R1a-7; errors compared with the direct `serde_json` calls) |
+| field selection of D01–D03, D06, D08–D11 | `d19_call_tool_result_constructors`, `d19_call_tool_request_params` |
+| the bound `ExtModel.f64JsonTextMaxBytes` of `ExtModel.f64JsonText` (DD2a) | `d19_float_text_bound` (eight extreme floats with their exact texts, three of them 24 bytes; NaN and the infinities `null`; 1023500 values, every exponent with 250 xorshift mantissas and both signs, each at most 24 bytes, the longest exactly 24) |
+
+**Also run without `arbitrary_precision`** (tool-call translation review R1b-1, 2026-12-04). The
+rmcp dev-dependencies enable `serde_json/arbitrary_precision`, under which a `Number` is a decimal
+string, so the DD tests never run the integer path of the translated configuration (`N::PosInt` and
+`N::NegInt` through `serialize_u64` and `serialize_i64`, `number.rs` lines 372–383). The fifteen
+`d19_json_vectors`, every ASCII character in a string (the escape rule of
+`d19_external_models_json_text`) and the integers `u64::MAX`, `i64::MIN`, `i64::MAX`, `-1`, `0`
+(each checked `is_u64` or `is_i64`) were run in a separate binary crate with `serde_json =
+"=1.0.154"` and default features only (`cargo tree -e features -i serde_json`: `default`, `std`; no
+`arbitrary_precision`, no `preserve_order`), `RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo run`: 148
+checks passed, exit 0 (scratch crate, not committed; its `main.rs` copies the vectors of the DD
+tests verbatim). Likewise `d19_float_text_bound` (human decision DD2a), copied verbatim into a
+second scratch crate with the same dependency (`zmij 1.0.23` resolved, as in the translated
+configuration): `RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo run` exit 0, the test passed.
+
+**Clippy.** `--lib --tests` with the pinned nightly: the same 79 warning and error lines on the
+patch-01..18 and patch-01..19 copies, none in `model.rs` (the nested `if let` form of T1 warned
+`collapsible_if`; the let chain does not); `--features request-state --lib -- -D warnings` exit 0
+on both.
+
+**Linkage.** D01–D11 are reached by 11 start points (ten `Type::method` patterns and one impl
+pattern, D01). D04, D05 and D07 are dropped from the unmodified-source run (`patch19`,
+`PATCH19_TARGETS`). `scripts/check-original-linkage.sh` exit 0 (2026-12-04, a throwaway committed
+copy; unmodified-source run 289 of 289 `Type::method` patterns, "all 362 targets defined",
+Funs.lean 474 blocks: 468 identical and 6 std trait instances equal up to committed-only fields;
+Types.lean 160, templates 69 and 15 identical; 2326 constants and 80 externals elaborated).
+Negative check: with D04 removed from `patch19` and `PATCH19_TARGETS` the script exits 1 ("DIFFERS
+in committed Funs.lean: model.CallToolResult.structured"). Controls
+(`scripts/linkage/controls.py`): 81 of 81.
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

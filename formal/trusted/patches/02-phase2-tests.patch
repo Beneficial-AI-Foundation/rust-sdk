@@ -26,7 +26,9 @@ decision ZD1, 2026-12-02), and boundary cases of the model.rs initialization and
 I01-I35 and of the paths that 17-initialization.patch rewrites, with the Rust evidence of their
 external models (human decision ID1, 2026-12-02), and boundary cases of the model.rs sampling
 targets O01-O45 and of the paths that 18-sampling.patch rewrites, with the Rust evidence of their
-external models (human decisions OD1, OD2, 2026-12-03)
+external models (human decisions OD1, OD2, 2026-12-03), and boundary cases of the model.rs
+tool-call targets D01-D11 and of the paths that 19-toolcall.patch rewrites, with the Rust evidence
+of their external models (human decisions DD1, DD2, DD2a, 2026-12-04)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -882,6 +884,51 @@ no other OD test killed (M1 a ToolUse id pushed only if not pending, M2 the tool
 looking only at the first item, M7 the other-content test looking only at the last item), each
 killed by it.
 
+DD tests (6, human decisions DD1, DD2, DD2a, 2026-12-04; model.rs, in the new mod
+toolcall_boundary_tests at the end of the file, after mod sampling_boundary_tests, with two helpers
+d19_json_vectors (fifteen values with their compact JSON text) and d19_complete (a CallToolResult
+with result type complete and no meta), and a decoding helper d19_typed): named d19_<subject>; they
+back 19-toolcall.patch (hunks H1, T1) and the targets D01-D11 (D04, D05 and D07 through patch 19,
+the others ORIGINAL), and the models of patch 19. They use only the upstream API (no prim function),
+so they compile and run with and without patch 19. Their expected values are computed from the
+upstream source at 7caec76 (model.rs "TOOL EXECUTION RESULTS" and CallToolRequestParams) and
+serde_json 1.0.154 (ser.rs: the compact formatter, the ESCAPE table and write_char_escape), not from
+the Lean models.
+- d19_call_tool_result_constructors (D01-D03, D06: Default, success and error set every field;
+  with_meta replaces the meta only, None clears it).
+- d19_structured (D04, D05 hunk H1: one text block holding the compact JSON text of the value and
+  the value kept as structured content, for null, booleans, 0, -1, u64::MAX, i64::MIN, strings
+  with `"`, `\`, `/`, DEL, é, 日, U+10FFFF and with \n, \t, \r, \b, \f, NUL, U+001F, U+000B, empty
+  array and object, a nested array, objects with keys out of byte order, "\n" and "é").
+- d19_external_models_json_text (the model ExtModel.jsonText of `Value::to_string`: the fifteen
+  vectors, and every ASCII character in a string escaped by the rule of the ESCAPE table).
+- d19_into_typed (D07 hunk T1: a present structured content is decoded with from_value, also null
+  and a wrong type, never falling back to the text; otherwise the first block, if text, with
+  from_str, the text passed untrimmed (JSON whitespace around a value accepted, trailing characters,
+  leading spaces before a non-JSON character and a leading U+00A0 errors with the from_str message;
+  tool-call translation review R1a-1); a later text block after an image or after a non-JSON first
+  text is never read (tool-call spec review R1a-7); no block gives from_value(null)).
+- d19_float_text_bound (the bound f64JsonTextMaxBytes = 24 of the opaque ExtModel.f64JsonText,
+  human decision DD2a: serde_json::to_string and Value::to_string of eight extreme floats, the
+  24-byte texts "-1.7976931348623157e+308", "-2.2250738585072014e-308" and
+  "-0.000012345678901234568" among them; NaN and the infinities give "null"; every exponent
+  0..0x7FE with 250 xorshift mantissas and both signs, 1023500 values, each text at most 24 bytes
+  and the longest exactly 24).
+- d19_call_tool_request_params (D08-D11: new keeps a borrowed or owned name and sets nothing else;
+  the derived Default equals new(""); each setter replaces its own field only, a later call
+  replacing an earlier value).
+They pass on the copy with patches 01-18 (upstream tool-call code) and with patches 01-19;
+recorded run (2026-12-04, scout measurement), the cargo test command of the GD3 paragraph with
+RUSTUP_TOOLCHAIN=nightly-2026-11-25: 958 passed, 0 failed on both copies. Mutation check
+(2026-12-04, scratch copy with patches 01-19, the same command filtered to
+model::toolcall_boundary_tests; each mutant alone, non-test code only): 9 mutants, all killed by
+a DD test: structured setting is_error Some(true), into_typed skipping a null structured content,
+into_typed reading the last block, into_typed taking the first text block of any position,
+value_to_string with `{:#}`, CallToolRequestParams::with_request_state clearing the input
+responses, Default with is_error Some(false), with_meta ignoring None, and (tool-call translation
+review R1a-1, 2026-12-04) into_typed decoding `text.text.trim()`, killed by d19_into_typed
+("\u{a0}5" is an error upstream and 5 after trim).
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -959,6 +1006,12 @@ and the parameters `model` of CreateMessageResult (R1, R2, R3: also `!(a == b)`)
 pin iter, the exact messages and check order of validate beyond the upstream integration tests
 of tests/test_sampling.rs (not run by the --lib command), and the field selection of every
 sampling target, and back the three models of patch 18.
+Patch 19 moves the `value.to_string()` of CallToolResult::{structured, structured_error} into
+the opaque prim module (H1) and replaces the match of CallToolResult::into_typed by early returns
+with `Value::Null` built in prim (T1); the DD tests pin the exact text of structured content and
+the decoding order of into_typed beyond the upstream integration tests of
+tests/test_structured_output.rs (not run by the --lib command), the field selection of every
+tool-call target, and back the models of patch 19.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -1026,15 +1079,19 @@ The OD tests are a new module at the end of model.rs, after initialization_bound
 with all twelve of them the check was run on 2026-12-03 (scripts/aeneas-translate.sh on a scratch
 clone with patches 01-18, exit 0, against the same run without the module): Funs.lean,
 Types.lean, the two External templates and translation.json are byte-identical.
+The DD tests are a new module at the end of model.rs, after sampling_boundary_tests; with all six
+of them the check was run on 2026-12-04 (scripts/aeneas-translate.sh on a scratch clone with
+patches 01-19, exit 0, against the same run without the module): Funs.lean, Types.lean, the two
+External templates and translation.json are byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..2d973b9 100644
+index 315f83c..344b68d 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,1764 @@ mod tests {
+@@ -6284,4 +6284,2114 @@ mod tests {
              result
          );
      }
@@ -2796,6 +2853,356 @@ index 315f83c..2d973b9 100644
 +            ])
 +            .validate(),
 +            mixing
++        );
++    }
++}
++
++#[cfg(test)]
++mod toolcall_boundary_tests {
++    // ---- Patch 02 (DD tests): boundary cases of the model.rs tool-call targets D01-D11 and of the
++    // paths that 19-toolcall.patch rewrites (hunk H1: the `value.to_string()` of
++    // CallToolResult::{structured, structured_error}, moved unchanged into the opaque module prim;
++    // hunk T1: the match of CallToolResult::into_typed replaced by early returns in the same order,
++    // its `Value::Null` moved into prim). Expected values from the upstream source at 7caec76
++    // (model.rs "TOOL EXECUTION RESULTS" and CallToolRequestParams) and serde_json 1.0.154
++    // (ser.rs: the compact formatter and the ESCAPE table), not from the Lean models. ----
++    use std::{borrow::Cow, collections::BTreeMap};
++
++    use serde_json::json;
++
++    use super::*;
++
++    // (value, its compact JSON text): integers, strings with every escape class, nested arrays and
++    // objects with keys out of byte order. No float: its text is the opaque ExtModel.f64JsonText.
++    fn d19_json_vectors() -> Vec<(Value, &'static str)> {
++        vec![
++            (Value::Null, "null"),
++            (json!(true), "true"),
++            (json!(false), "false"),
++            (json!(0), "0"),
++            (json!(-1), "-1"),
++            (json!(u64::MAX), "18446744073709551615"),
++            (json!(i64::MIN), "-9223372036854775808"),
++            (json!(""), "\"\""),
++            (
++                json!("a\"b\\c/d\u{7f}é日\u{10FFFF}"),
++                "\"a\\\"b\\\\c/d\u{7f}é日\u{10FFFF}\"",
++            ),
++            (
++                json!("\n\t\r\u{8}\u{c}\u{0}\u{1f}\u{b}"),
++                "\"\\n\\t\\r\\b\\f\\u0000\\u001f\\u000b\"",
++            ),
++            (json!([]), "[]"),
++            (json!({}), "{}"),
++            (json!([1, "x", null, [true]]), "[1,\"x\",null,[true]]"),
++            (
++                json!({"b": 1, "a": [1, {"c": null}], "\n": "v"}),
++                "{\"\\n\":\"v\",\"a\":[1,{\"c\":null}],\"b\":1}",
++            ),
++            (json!({"é": 2, "z": 1}), "{\"z\":1,\"é\":2}"),
++        ]
++    }
++
++    fn d19_complete(
++        content: Vec<ContentBlock>,
++        structured_content: Option<Value>,
++        is_error: Option<bool>,
++    ) -> CallToolResult {
++        CallToolResult {
++            result_type: Some(ResultType::COMPLETE),
++            content,
++            structured_content,
++            is_error,
++            meta: None,
++        }
++    }
++
++    // D01-D03, D06: Default, success and error set every field; with_meta replaces the meta only.
++    #[test]
++    fn d19_call_tool_result_constructors() {
++        assert_eq!(CallToolResult::default(), d19_complete(vec![], None, None));
++        let blocks = vec![
++            ContentBlock::text("a"),
++            ContentBlock::image("AAAA", "image/png"),
++        ];
++        assert_eq!(
++            CallToolResult::success(blocks.clone()),
++            d19_complete(blocks.clone(), None, Some(false))
++        );
++        assert_eq!(
++            CallToolResult::error(blocks.clone()),
++            d19_complete(blocks.clone(), None, Some(true))
++        );
++        assert_eq!(
++            CallToolResult::success(vec![]),
++            d19_complete(vec![], None, Some(false))
++        );
++        let meta = MetaObject(JsonObject::from_iter([("k".to_string(), json!(1))]));
++        let error = CallToolResult::error(blocks.clone());
++        let with = error.clone().with_meta(Some(meta.clone()));
++        assert_eq!(
++            with,
++            CallToolResult {
++                meta: Some(meta),
++                ..error.clone()
++            }
++        );
++        assert_eq!(with.with_meta(None), error);
++    }
++
++    // D04, D05 (hunk H1): the content is one text block holding the compact JSON text of the value,
++    // the value is kept as the structured content.
++    #[test]
++    fn d19_structured() {
++        for (value, text) in d19_json_vectors() {
++            assert_eq!(
++                CallToolResult::structured(value.clone()),
++                d19_complete(
++                    vec![ContentBlock::text(text)],
++                    Some(value.clone()),
++                    Some(false)
++                ),
++                "{text}"
++            );
++            assert_eq!(
++                CallToolResult::structured_error(value.clone()),
++                d19_complete(vec![ContentBlock::text(text)], Some(value), Some(true)),
++                "{text}"
++            );
++        }
++    }
++
++    // The model ExtModel.jsonText of `Value::to_string` (prim::value_to_string): the vectors above,
++    // and every ASCII character in a string, escaped by the rule of serde_json's ESCAPE table and
++    // write_char_escape (`\"`, `\\`, `\b`, `\t`, `\n`, `\f`, `\r`, `\u00xx` in lower-case hex for the
++    // other controls below 0x20, the character itself otherwise, DEL and `/` included).
++    #[test]
++    fn d19_external_models_json_text() {
++        for (value, text) in d19_json_vectors() {
++            assert_eq!(value.to_string(), text);
++        }
++        for c in (0u8..0x80).map(char::from) {
++            let escaped = match c {
++                '"' => "\\\"".to_string(),
++                '\\' => "\\\\".to_string(),
++                '\u{8}' => "\\b".to_string(),
++                '\t' => "\\t".to_string(),
++                '\n' => "\\n".to_string(),
++                '\u{c}' => "\\f".to_string(),
++                '\r' => "\\r".to_string(),
++                c if (c as u32) < 0x20 => format!("\\u{:04x}", c as u32),
++                c => c.to_string(),
++            };
++            assert_eq!(
++                Value::String(c.to_string()).to_string(),
++                format!("\"{escaped}\"")
++            );
++        }
++    }
++
++    // The bound of the model ExtModel.f64JsonText (human decision DD2a): serde_json writes a float
++    // with zmij's shortest round-trip text, at most 24 bytes (sign, 17 digits, `.`, `e`, exponent
++    // sign and three digits, or `0.0000` and 17 digits), and `null` for NaN and the infinities.
++    // The extremes, then every exponent with 250 pseudo-random mantissas each, both signs.
++    #[test]
++    fn d19_float_text_bound() {
++        for (x, text) in [
++            (-f64::MAX, "-1.7976931348623157e+308"),
++            (-f64::MIN_POSITIVE, "-2.2250738585072014e-308"),
++            (-1.2345678901234567e-5, "-0.000012345678901234568"),
++            (f64::MAX, "1.7976931348623157e+308"),
++            (5e-324, "5e-324"),
++            (1e15, "1000000000000000.0"),
++            (1e16, "1e+16"),
++            (-0.0, "-0.0"),
++        ] {
++            assert_eq!(serde_json::to_string(&x).unwrap(), text);
++            assert_eq!(Value::from(x).to_string(), text);
++        }
++        for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
++            assert_eq!(serde_json::to_string(&x).unwrap(), "null");
++        }
++        let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
++        let mut longest = 0;
++        for exponent in 0u64..0x7FF {
++            for _ in 0..250 {
++                state ^= state << 13;
++                state ^= state >> 7;
++                state ^= state << 17;
++                for sign in [0u64, 1] {
++                    let bits = (sign << 63) | (exponent << 52) | (state & ((1 << 52) - 1));
++                    let text = serde_json::to_string(&f64::from_bits(bits)).unwrap();
++                    assert!(text.len() <= 24, "{text}");
++                    longest = longest.max(text.len());
++                }
++            }
++        }
++        assert_eq!(longest, 24);
++    }
++
++    #[derive(Debug, PartialEq, Deserialize)]
++    struct D19Payload {
++        a: u8,
++    }
++
++    fn d19_typed<T: DeserializeOwned>(result: CallToolResult) -> Result<T, String> {
++        result.into_typed::<T>().map_err(|e| e.to_string())
++    }
++
++    // D07 (hunk T1): a present structured content is decoded with from_value (also null, also a
++    // wrong type, never falling back to the text); otherwise the first content block, if it is
++    // text, is decoded with from_str (the later blocks are never read); otherwise from_value(null).
++    #[test]
++    fn d19_into_typed() {
++        let text = |t: &str| vec![ContentBlock::text(t)];
++        let with = |v: Value, content| d19_complete(content, Some(v), None);
++        assert_eq!(
++            d19_typed(with(json!({"a": 1}), text("{\"a\": 2}"))),
++            Ok(D19Payload { a: 1 })
++        );
++        assert_eq!(
++            d19_typed::<Option<u8>>(with(Value::Null, text("5"))),
++            Ok(None)
++        );
++        assert_eq!(
++            d19_typed::<u8>(with(Value::Null, text("5"))),
++            Err(serde_json::from_value::<u8>(Value::Null)
++                .unwrap_err()
++                .to_string())
++        );
++        assert_eq!(
++            d19_typed::<u8>(with(json!("x"), text("5"))),
++            Err(serde_json::from_value::<u8>(json!("x"))
++                .unwrap_err()
++                .to_string())
++        );
++        let two_texts = vec![
++            ContentBlock::text(" {\"a\": 3} "),
++            ContentBlock::text("{\"a\": 4}"),
++        ];
++        assert_eq!(
++            d19_typed(CallToolResult::success(two_texts)),
++            Ok(D19Payload { a: 3 })
++        );
++        assert_eq!(
++            d19_typed::<D19Payload>(CallToolResult::error(text("{\"a\": 3} x"))),
++            Err(serde_json::from_str::<D19Payload>("{\"a\": 3} x")
++                .unwrap_err()
++                .to_string())
++        );
++        assert_eq!(
++            d19_typed::<Option<u8>>(CallToolResult::success(text("null"))),
++            Ok(None)
++        );
++        assert_eq!(
++            d19_typed::<u8>(CallToolResult::success(text("  x"))),
++            Err(serde_json::from_str::<u8>("  x").unwrap_err().to_string())
++        );
++        assert_eq!(
++            d19_typed::<u8>(CallToolResult::success(text("\u{a0}5"))),
++            Err(serde_json::from_str::<u8>("\u{a0}5")
++                .unwrap_err()
++                .to_string())
++        );
++        assert!(
++            d19_typed::<u8>(CallToolResult::success(vec![
++                ContentBlock::text("x"),
++                ContentBlock::text("6"),
++            ]))
++            .is_err()
++        );
++        let image_first = vec![
++            ContentBlock::image("AAAA", "image/png"),
++            ContentBlock::text("7"),
++        ];
++        assert_eq!(
++            d19_typed::<Option<u8>>(CallToolResult::success(image_first.clone())),
++            Ok(None)
++        );
++        assert_eq!(
++            d19_typed::<u8>(CallToolResult::success(image_first)),
++            Err(serde_json::from_value::<u8>(Value::Null)
++                .unwrap_err()
++                .to_string())
++        );
++        assert!(d19_typed::<()>(CallToolResult::success(vec![])).is_ok());
++        assert_eq!(
++            d19_typed::<Option<String>>(CallToolResult::default()),
++            Ok(None)
++        );
++        assert_eq!(
++            d19_typed(CallToolResult::structured(json!({"a": 9}))),
++            Ok(D19Payload { a: 9 })
++        );
++    }
++
++    // D08-D11: new stores the name as converted (borrowed or owned) and nothing else; each setter
++    // replaces its own field only, a later call replacing an earlier value.
++    #[test]
++    fn d19_call_tool_request_params() {
++        let p = CallToolRequestParams::new("echo");
++        assert!(matches!(p.name, Cow::Borrowed("echo")));
++        assert_eq!(
++            p,
++            CallToolRequestParams {
++                meta: None,
++                name: Cow::Borrowed("echo"),
++                arguments: None,
++                input_responses: None,
++                request_state: None,
++            }
++        );
++        let owned = CallToolRequestParams::new(String::from("echo"));
++        assert!(matches!(&owned.name, Cow::Owned(s) if s == "echo"));
++        assert_eq!(owned, p);
++        assert_eq!(
++            CallToolRequestParams::default(),
++            CallToolRequestParams::new("")
++        );
++        let args = JsonObject::from_iter([("x".to_string(), json!(1))]);
++        let p1 = p.clone().with_arguments(args.clone());
++        assert_eq!(
++            p1,
++            CallToolRequestParams {
++                arguments: Some(args),
++                ..p.clone()
++            }
++        );
++        let p2 = p1.with_arguments(JsonObject::new());
++        assert_eq!(
++            p2,
++            CallToolRequestParams {
++                arguments: Some(JsonObject::new()),
++                ..p.clone()
++            }
++        );
++        let responses: InputResponses = BTreeMap::from([("r".to_string(), json!({"ok": true}))]);
++        let p3 = p2.clone().with_input_responses(responses.clone());
++        assert_eq!(
++            p3,
++            CallToolRequestParams {
++                input_responses: Some(responses),
++                ..p2.clone()
++            }
++        );
++        let p4 = p3.clone().with_request_state("s1");
++        assert_eq!(
++            p4,
++            CallToolRequestParams {
++                request_state: Some("s1".to_string()),
++                ..p3.clone()
++            }
++        );
++        let p5 = p4
++            .with_request_state(String::from("s2"))
++            .with_input_responses(InputResponses::new());
++        assert_eq!(
++            p5,
++            CallToolRequestParams {
++                input_responses: Some(InputResponses::new()),
++                request_state: Some("s2".to_string()),
++                ..p2
++            }
 +        );
 +    }
  }

@@ -119,6 +119,10 @@ PINNED_DEPS=(
   "chrono 0.4.45"
   "serde_json 1.0.154"
   "serde_core 1.0.229"
+  # Tool-call targets D01-D11 (translation patch 19, human decision DD2a): the bound of
+  # ExtModel.f64JsonText cites zmij's float formatting (Buffer::format_finite, BUFFER_SIZE 24),
+  # which serde_json 1.0.154 calls for every finite f64.
+  "zmij 1.0.23"
   # Skills targets K01-K20 (translation patch 04): the models of prim::{percent_encode_controls,
   # percent_decode_utf8, nfkc} and of get_general_category cite these crates; the enum
   # GeneralCategory is translated from unicode-general-category's source.
@@ -642,6 +646,19 @@ TARGETS=(
   model.CreateMessageResult.with_stop_reason  # O43 (patch 18)
   model.CreateMessageResult.with_model  # O44 (patch 18)
   model.CreateMessageResult.validate  # O45 (patch 18)
+  # model.rs tool-call API (CallToolResult, CallToolRequestParams; D01-D11 in Rust source order):
+  # D04, D05 and D07 need formal/trusted/patches/19-toolcall.patch, the others are ORIGINAL
+  model.CallToolResult.Insts.CoreDefaultDefault.default  # D01
+  model.CallToolResult.success  # D02
+  model.CallToolResult.error  # D03
+  model.CallToolResult.structured  # D04 (patch 19)
+  model.CallToolResult.structured_error  # D05 (patch 19)
+  model.CallToolResult.with_meta  # D06
+  model.CallToolResult.into_typed  # D07 (patch 19)
+  model.CallToolRequestParams.new  # D08
+  model.CallToolRequestParams.with_arguments  # D09
+  model.CallToolRequestParams.with_input_responses  # D10
+  model.CallToolRequestParams.with_request_state  # D11
 )
 
 
@@ -741,12 +758,16 @@ PATCH18_TARGETS=" model.SamplingContent.iter model.CreateMessageRequestParams.va
   model.CreateMessageRequestParams.validate_tool_use_result_balance model.CreateMessageResult.new
   model.CreateMessageResult.with_stop_reason model.CreateMessageResult.with_model
   model.CreateMessageResult.validate "
+# Likewise the model.rs tool-call targets of translation patch 19 (D04, D05, D07; the other D
+# targets are ORIGINAL).
+PATCH19_TARGETS=" model.CallToolResult.structured model.CallToolResult.structured_error
+  model.CallToolResult.into_typed "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -778,9 +799,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan

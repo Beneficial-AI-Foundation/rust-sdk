@@ -593,6 +593,27 @@ start_from = [
   "rmcp::model::CreateMessageResult::with_stop_reason",  # O43 (patch 18)
   "rmcp::model::CreateMessageResult::with_model",  # O44 (patch 18)
   "rmcp::model::CreateMessageResult::validate",  # O45 (patch 18)
+  # The tool-call API of model.rs (CallToolResult, CallToolRequestParams; D01-D11 in Rust source
+  # order). All ORIGINAL except D04, D05 (CallToolResult::{structured, structured_error}: hunk H1
+  # moves `value.to_string()` into the opaque module rmcp::model::prim, as Display of the external
+  # serde_json::Value has no exact model) and D07 (CallToolResult::into_typed: hunk T1 replaces the
+  # match on the pair by early returns, Aeneas internal error, and moves the construction of
+  # Value::Null into prim, Aeneas fatal error on a variant of the external enum), which need
+  # formal/trusted/patches/19-toolcall.patch. Not targets: the custom Deserialize of
+  # CallToolResult and its helper deserialize_present_value (serde; the derived Deserialize of
+  # ContentBlock it reaches stops Charon), the RequestParamsMeta impl of CallToolRequestParams (as
+  # FD3), the serde and schemars impls and the derived impls.
+  "{impl core::default::Default for rmcp::model::CallToolResult}::default",  # D01
+  "rmcp::model::CallToolResult::success",  # D02
+  "rmcp::model::CallToolResult::error",  # D03
+  "rmcp::model::CallToolResult::structured",  # D04 (patch 19)
+  "rmcp::model::CallToolResult::structured_error",  # D05 (patch 19)
+  "rmcp::model::CallToolResult::with_meta",  # D06
+  "rmcp::model::CallToolResult::into_typed",  # D07 (patch 19)
+  "rmcp::model::CallToolRequestParams::new",  # D08
+  "rmcp::model::CallToolRequestParams::with_arguments",  # D09
+  "rmcp::model::CallToolRequestParams::with_input_responses",  # D10
+  "rmcp::model::CallToolRequestParams::with_request_state",  # D11
 ]
 hide_marker_traits = true
 exclude = [
@@ -689,7 +710,10 @@ opaque = [
   # of serde_json::from_value(value.clone()).ok() and serde_json::to_value(..).expect(..) on
   # Implementation (the derived serde impls do not translate); extended by translation patch 18
   # with the one-line wrappers of the two format! of the balance check of
-  # CreateMessageRequestParams::validate; Lean models: formal/trusted/Rmcp/FunsExternal.lean.
+  # CreateMessageRequestParams::validate; extended by translation patch 19 with the one-line
+  # wrappers of `value.to_string()` (Display of serde_json::Value) and of the constructor
+  # Value::Null, reached by CallToolResult::{structured, structured_error, into_typed}; Lean models:
+  # formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::model::prim",
 ]
 

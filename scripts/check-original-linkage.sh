@@ -119,7 +119,12 @@
 # ProtocolVersion::known_up_to, I16-I19 DiscoverResult::{server_info, set_server_info,
 # with_server_info, from_server_info} and I22 ServerPeerInfo::from_discover_result; the other I
 # targets stay, ORIGINAL; patch 17 adds its functions to the module prim of patch 15, whose opaque
-# entry rmcp::model::prim is already dropped);
+# entry rmcp::model::prim is already dropped); drop the six patch-18 start points of model.rs (O05
+# SamplingContent::iter, O34 CreateMessageRequestParams::validate and O42-O45
+# CreateMessageResult::{new, with_stop_reason, with_model, validate}; the other O targets stay,
+# ORIGINAL; patch 18 adds its functions to the module prim); drop the three patch-19 start points
+# of model.rs (D04 CallToolResult::structured, D05 structured_error and D07 into_typed; the other D
+# targets stay, ORIGINAL; patch 19 adds its functions to the module prim and no opaque entry);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -341,12 +346,19 @@ patch18 = {"rmcp::model::SamplingContent::iter",
            "rmcp::model::CreateMessageResult::validate"}
 if not patch18 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-18 start points {sorted(patch18 - set(meta['start_from']))}")
+# model.rs start points of translation patch 19 (D04, D05 and D07 of the tool-call API; the other
+# D targets are ORIGINAL).
+patch19 = {"rmcp::model::CallToolResult::structured",
+           "rmcp::model::CallToolResult::structured_error",
+           "rmcp::model::CallToolResult::into_typed"}
+if not patch19 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-19 start points {sorted(patch19 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
          and s not in patch15 and s not in patch16 and s not in patch17
-         and s not in patch18]
+         and s not in patch18 and s not in patch19]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
