@@ -125,6 +125,11 @@
 # ORIGINAL; patch 18 adds its functions to the module prim); drop the three patch-19 start points
 # of model.rs (D04 CallToolResult::structured, D05 structured_error and D07 into_typed; the other D
 # targets stay, ORIGINAL; patch 19 adds its functions to the module prim and no opaque entry);
+# drop the two start points of model.rs that reach the patch-17 helpers without a hunk of their own
+# (RP26, RP27 SubscriptionsListenResultMeta::{server_info, set_server_info}; listed in patch17) and
+# the four patch-20 start points of model.rs (RP23-RP25 SubscriptionsListenResultMeta::{new,
+# subscription_id, set_subscription_id} and RP29 SubscriptionsListenResult::complete; the other RP
+# targets stay, ORIGINAL; patch 20 adds its functions to the module prim and no opaque entry);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -327,13 +332,17 @@ patch16 = {"rmcp::model::SubscriptionFilter::intersection",
 if not patch16 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-16 start points {sorted(patch16 - set(meta['start_from']))}")
 # model.rs start points of translation patch 17 (I04, I16-I19 and I22 of the initialization and
-# discovery API; I18, I19 call I17 and I22 calls I16; the other I targets are ORIGINAL).
+# discovery API; I18, I19 call I17 and I22 calls I16; the other I targets are ORIGINAL), and RP26,
+# RP27 SubscriptionsListenResultMeta::{server_info, set_server_info}, which call the patch-17
+# helpers server_info_from_meta (I16a) and set_server_info_on_meta (I17a) with no hunk of their own.
 patch17 = {"rmcp::model::ProtocolVersion::known_up_to",
            "rmcp::model::DiscoverResult::server_info",
            "rmcp::model::DiscoverResult::set_server_info",
            "rmcp::model::DiscoverResult::with_server_info",
            "rmcp::model::DiscoverResult::from_server_info",
-           "rmcp::model::ServerPeerInfo::from_discover_result"}
+           "rmcp::model::ServerPeerInfo::from_discover_result",
+           "rmcp::model::SubscriptionsListenResultMeta::server_info",
+           "rmcp::model::SubscriptionsListenResultMeta::set_server_info"}
 if not patch17 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-17 start points {sorted(patch17 - set(meta['start_from']))}")
 # model.rs start points of translation patch 18 (O05, O34 and O42-O45 of the sampling API; the
@@ -353,12 +362,21 @@ patch19 = {"rmcp::model::CallToolResult::structured",
            "rmcp::model::CallToolResult::into_typed"}
 if not patch19 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-19 start points {sorted(patch19 - set(meta['start_from']))}")
+# model.rs start points of translation patch 20 (RP23-RP25 and RP29 of the request/notification
+# parameter builders; RP29 calls RP23; the other RP targets are ORIGINAL, except RP26 and RP27 in
+# patch17).
+patch20 = {"rmcp::model::SubscriptionsListenResultMeta::new",
+           "rmcp::model::SubscriptionsListenResultMeta::subscription_id",
+           "rmcp::model::SubscriptionsListenResultMeta::set_subscription_id",
+           "rmcp::model::SubscriptionsListenResult::complete"}
+if not patch20 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-20 start points {sorted(patch20 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
          and s not in patch15 and s not in patch16 and s not in patch17
-         and s not in patch18 and s not in patch19]
+         and s not in patch18 and s not in patch19 and s not in patch20]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (

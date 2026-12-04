@@ -226,7 +226,7 @@ jobs:
       # scripts/aeneas-translate.sh in the graph must be present at its pinned version. A .cargo/config or
       # .cargo/config.toml in the probe directory or any ancestor up to / is refused (cargo would
       # read it), as in scripts/aeneas-translate.sh.
-      - name: Run the meta probe (patch-09 models, no arbitrary_precision)
+      - name: Run the meta probe (patch-09 and patch-20 models, no arbitrary_precision)
         working-directory: formal/trusted/evidence/meta-probe
         env:
           CARGO_HOME: ${{ github.workspace }}/.llbc/cargo-home

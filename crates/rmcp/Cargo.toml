@@ -614,6 +614,70 @@ start_from = [
   "rmcp::model::CallToolRequestParams::with_arguments",  # D09
   "rmcp::model::CallToolRequestParams::with_input_responses",  # D10
   "rmcp::model::CallToolRequestParams::with_request_state",  # D11
+  # The request/notification parameter builders of model.rs, first half (PaginatedRequestParams,
+  # ProgressNotificationParam, the paginated_result! expansions ListResourcesResult,
+  # ListResourceTemplatesResult and ListPromptsResult (Default, with_all_items, with_ttl_ms,
+  # with_cache_scope of each), ReadResourceRequestParams, ReadResourceResult,
+  # SubscribeRequestParams, UnsubscribeRequestParams, ResourceUpdatedNotificationParam,
+  # SubscriptionsListenResultMeta, SubscriptionsListenResult,
+  # SubscriptionsAcknowledgedNotificationParams, GetPromptRequestParams, SetLevelRequestParams,
+  # LoggingMessageNotificationParam; RP01-RP43 in Rust source order; human decisions RPD1-RPD3,
+  # lead decision RPD4, 2026-12-04). All ORIGINAL except RP23-RP25
+  # (SubscriptionsListenResultMeta::{new, subscription_id, set_subscription_id}) and RP29
+  # (SubscriptionsListenResult::complete, which calls RP23), which need
+  # formal/trusted/patches/20-reqparams.patch (hunk S1: `subscription_id.into_json_value()` builds
+  # variants of the external serde_json::Value, Aeneas fatal error; hunk S2: the serde
+  # `RequestId::deserialize(value).ok()`, Charon error; both moved unchanged into the opaque module
+  # rmcp::model::prim), and RP26, RP27 (SubscriptionsListenResultMeta::{server_info,
+  # set_server_info}), which call the patch-17 helpers server_info_from_meta and
+  # set_server_info_on_meta (linkage patch-17, no hunk of their own). Not targets: the
+  # RequestParamsMeta impls (as FD3), the custom Deserialize, the JsonSchema impl and the Deref and
+  # DerefMut impls of SubscriptionsListenResultMeta (RPD3), the serde and schemars impls and the derived
+  # impls; ListToolsResult and ListSkillsResult (the other two paginated_result! expansions, upstream
+  # lines ~4398 and ~4753) belong to the second half.
+  "rmcp::model::PaginatedRequestParams::with_cursor",  # RP01
+  "rmcp::model::ProgressNotificationParam::new",  # RP02
+  "rmcp::model::ProgressNotificationParam::with_total",  # RP03
+  "rmcp::model::ProgressNotificationParam::with_message",  # RP04
+  "{impl core::default::Default for rmcp::model::ListResourcesResult}::default",  # RP05
+  "rmcp::model::ListResourcesResult::with_all_items",  # RP06
+  "rmcp::model::ListResourcesResult::with_ttl_ms",  # RP07
+  "rmcp::model::ListResourcesResult::with_cache_scope",  # RP08
+  "{impl core::default::Default for rmcp::model::ListResourceTemplatesResult}::default",  # RP09
+  "rmcp::model::ListResourceTemplatesResult::with_all_items",  # RP10
+  "rmcp::model::ListResourceTemplatesResult::with_ttl_ms",  # RP11
+  "rmcp::model::ListResourceTemplatesResult::with_cache_scope",  # RP12
+  "rmcp::model::ReadResourceRequestParams::new",  # RP13
+  "rmcp::model::ReadResourceRequestParams::with_meta",  # RP14
+  "rmcp::model::ReadResourceRequestParams::with_input_responses",  # RP15
+  "rmcp::model::ReadResourceRequestParams::with_request_state",  # RP16
+  "rmcp::model::ReadResourceResult::new",  # RP17
+  "rmcp::model::ReadResourceResult::with_ttl_ms",  # RP18
+  "rmcp::model::ReadResourceResult::with_cache_scope",  # RP19
+  "rmcp::model::SubscribeRequestParams::new",  # RP20
+  "rmcp::model::UnsubscribeRequestParams::new",  # RP21
+  "rmcp::model::ResourceUpdatedNotificationParam::new",  # RP22
+  "rmcp::model::SubscriptionsListenResultMeta::new",  # RP23 (patch 20)
+  "rmcp::model::SubscriptionsListenResultMeta::subscription_id",  # RP24 (patch 20)
+  "rmcp::model::SubscriptionsListenResultMeta::set_subscription_id",  # RP25 (patch 20)
+  "rmcp::model::SubscriptionsListenResultMeta::server_info",  # RP26 (patch 17)
+  "rmcp::model::SubscriptionsListenResultMeta::set_server_info",  # RP27 (patch 17)
+  "rmcp::model::SubscriptionsListenResult::new",  # RP28
+  "rmcp::model::SubscriptionsListenResult::complete",  # RP29 (patch 20)
+  "rmcp::model::SubscriptionsAcknowledgedNotificationParams::new",  # RP30
+  "rmcp::model::SubscriptionsAcknowledgedNotificationParams::with_meta",  # RP31
+  "{impl core::default::Default for rmcp::model::ListPromptsResult}::default",  # RP32
+  "rmcp::model::ListPromptsResult::with_all_items",  # RP33
+  "rmcp::model::ListPromptsResult::with_ttl_ms",  # RP34
+  "rmcp::model::ListPromptsResult::with_cache_scope",  # RP35
+  "rmcp::model::GetPromptRequestParams::new",  # RP36
+  "rmcp::model::GetPromptRequestParams::with_arguments",  # RP37
+  "rmcp::model::GetPromptRequestParams::with_meta",  # RP38
+  "rmcp::model::GetPromptRequestParams::with_input_responses",  # RP39
+  "rmcp::model::GetPromptRequestParams::with_request_state",  # RP40
+  "rmcp::model::SetLevelRequestParams::new",  # RP41
+  "rmcp::model::LoggingMessageNotificationParam::new",  # RP42
+  "rmcp::model::LoggingMessageNotificationParam::with_logger",  # RP43
 ]
 hide_marker_traits = true
 exclude = [
@@ -712,8 +776,11 @@ opaque = [
   # with the one-line wrappers of the two format! of the balance check of
   # CreateMessageRequestParams::validate; extended by translation patch 19 with the one-line
   # wrappers of `value.to_string()` (Display of serde_json::Value) and of the constructor
-  # Value::Null, reached by CallToolResult::{structured, structured_error, into_typed}; Lean models:
-  # formal/trusted/Rmcp/FunsExternal.lean.
+  # Value::Null, reached by CallToolResult::{structured, structured_error, into_typed}; extended by
+  # translation patch 20 with the one-line wrappers of `subscription_id.into_json_value()` (it
+  # builds variants of the external serde_json::Value) and `RequestId::deserialize(value).ok()`
+  # (serde), reached by SubscriptionsListenResultMeta::{new, subscription_id, set_subscription_id};
+  # Lean models: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::model::prim",
 ]
 
