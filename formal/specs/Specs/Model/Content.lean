@@ -13,11 +13,12 @@ import Proofs.Model.Content
 /-!
 # Public API of `crates/rmcp/src/model/content.rs`: the content model (B01–B30)
 
-The 32 top-level statements of the content model, signed off by the spec owner on 2026-11-30
-(decision BS1) and proved in `formal/proofs/Proofs/Model/Content.lean`; the 17 statements about the
-intermediate functions B01, B04, B07, B10, B14, B15 and B17 are restated in
-`formal/proofs/Proofs/Internal/Model/Content.lean` (B14 and B15 since 2026-12-03, decision OD8). The
-theorem docstrings below are unchanged signed-off text.
+The 30 top-level statements of the content model, signed off by the spec owner on 2026-11-30
+(decision BS1) and proved in `formal/proofs/Proofs/Model/Content.lean`; the 19 statements about the
+intermediate functions B01, B04, B07, B10, B14, B15, B17 and B23 (with the compositions that
+mention them) are restated in `formal/proofs/Proofs/Internal/Model/Content.lean` (B14 and B15 since
+2026-12-03, decision OD8; B23 since 2026-12-04, decision DD6). The theorem docstrings below are
+unchanged signed-off text.
 
 ## Targets and placement
 
@@ -35,9 +36,12 @@ are restated in `formal/proofs/Proofs/Internal/Model/Content.lean` (as the `task
 `Proofs/Internal/Model/Task.lean`). B14 `ToolUseContent::new` (called by O12
 `SamplingMessageContentBlock::tool_use` of `model.rs`) and B15 `ToolResultContent::new` (by O13
 `SamplingMessageContentBlock::tool_result`) became intermediate with the sampling API of `model.rs`
-(decision OD8, 2026-12-03); their five statements moved there unchanged. Every other target is
-**top-level**: its statements are restated here, as `Theorems.content.<Type>.<function>`. The three
-`IntoContents` impls (B28–B30) are restated under their full generated paths (lead decision):
+(decision OD8, 2026-12-03); their five statements moved there unchanged. B23
+`ContentBlock::as_text` (called by D07 `CallToolResult::into_typed` of `model.rs`) became
+intermediate with the tool-call API of `model.rs` (decision DD6, 2026-12-04); its statement and the
+composition `as_text_image` (B18+B23), which mentions it, moved there unchanged. Every other target
+is **top-level**: its statements are restated here, as `Theorems.content.<Type>.<function>`. The
+three `IntoContents` impls (B28–B30) are restated under their full generated paths (lead decision):
 `Theorems.content.ContentBlock.Insts.RmcpModelContentIntoContents.into_contents`,
 `Theorems.content.alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents` and
 `Theorems.content.Tuple.Insts.RmcpModelContentIntoContents.into_contents`. Here
@@ -80,7 +84,7 @@ statement, or per group of failure companions; the theorem is `Theorems.content.
 | B21 | `ContentBlock::embedded_text` | `ContentBlock.embedded_text_spec` | `Resource` of a text resource: `uri`, `content` the two `into` results, `mime_type` `some "text/plain"`, both `meta`s and `annotations` `None` (R2) | caller code | Specs |
 | B21 | `ContentBlock::embedded_text` | `ContentBlock.embedded_text_fail_uri`, `ContentBlock.embedded_text_fail_content` | as for B04 (the literal between them cannot fail) | caller code | Specs |
 | B22 | `ContentBlock::resource_link` | `ContentBlock.resource_link_spec` | `ResourceLink` of the resource unchanged | none | Specs |
-| B23 | `ContentBlock::as_text` | `ContentBlock.as_text_spec` | `some t` for `Text t`, `none` for the other four variants | none | Specs |
+| B23 | `ContentBlock::as_text` | `ContentBlock.as_text_spec` | `some t` for `Text t`, `none` for the other four variants | none | Internal |
 | B24 | `ContentBlock::as_image` | `ContentBlock.as_image_spec` | likewise for `Image` | none | Specs |
 | B25 | `ContentBlock::as_resource` | `ContentBlock.as_resource_spec` | likewise for `Resource` | none | Specs |
 | B26 | `ContentBlock::as_resource_link` | `ContentBlock.as_resource_link_spec` | likewise for `ResourceLink` | none | Specs |
@@ -89,14 +93,15 @@ statement, or per group of failure companions; the theorem is `Theorems.content.
 | B29 | `IntoContents for String` | `rmcp.alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents_spec` | the list of the one `Text` block of `self` (R6) | none | Specs |
 | B30 | `IntoContents for ()` | `rmcp.Tuple.Insts.RmcpModelContentIntoContents.into_contents_spec` | the empty list (R6) | none | Specs |
 | B17+B23 | `text(t).as_text()` | `ContentBlock.as_text_text` | `some` of the B01 struct | caller code | Internal |
-| B18+B23 | `image(d, m).as_text()` | `ContentBlock.as_text_image` | `none` | caller code | Specs |
+| B18+B23 | `image(d, m).as_text()` | `ContentBlock.as_text_image` | `none` | caller code | Internal |
 | B21 = B20 ∘ U16 | `embedded_text(u, c)` vs `resource(ResourceContents::text(c, u))` | `ContentBlock.embedded_text_eq_resource_text` | the same `Result` for every instance and argument (R2) | none | Specs |
 
 So 30 targets, the 16 failure companions (B04, B07, B14, B18, B19, B21 two each; B01, B15, B16,
-B17 one each) and 3 compositions: 49 statements. Of these, 17 go to `Internal` (the 7 spec
-theorems of B01, B04, B07, B10, B14, B15, B17, their 9 failure companions and `as_text_text`) and
-32 to `Specs` (this file); until decision OD8 (2026-12-03) B14 and B15 with their 3 companions were
-in `Specs` (12 and 37).
+B17 one each) and 3 compositions: 49 statements. Of these, 19 go to `Internal` (the 8 spec
+theorems of B01, B04, B07, B10, B14, B15, B17, B23, their 9 failure companions, `as_text_text` and
+`as_text_image`) and 30 to `Specs` (this file); until decision OD8 (2026-12-03) B14 and B15 with
+their 3 companions were in `Specs` (12 and 37), until decision DD6 (2026-12-04) B23 and
+`as_text_image` (17 and 32).
 
 ## What the statements promise
 
@@ -265,8 +270,8 @@ checked by `#print axioms` under `#guard_msgs`. The restated text is that of the
 statements; the restatements stay in the namespace of the function (`theorem
 _root_.Theorems.…`), so that the statement text is unchanged.
 
-*Sign-off.* The 49 statements (32 here, 17 in `formal/proofs/Proofs/Internal/Model/Content.lean`;
-until decision OD8, 2026-12-03, 37 and 12):
+*Sign-off.* The 49 statements (30 here, 19 in `formal/proofs/Proofs/Internal/Model/Content.lean`;
+until decision OD8, 2026-12-03, 37 and 12; until decision DD6, 2026-12-04, 32 and 17):
 signed off by the spec owner (Hoang Le Truong) on 2026-11-30 (decision BS1) and proved; drafted
 by AI (Claude Code `mcp-spec`, `claude-opus-5-5`). R1–R6 are bugs H32–H37 (decision
 BS2).
@@ -756,25 +761,6 @@ info: 'Theorems.content.ContentBlock.resource_link' depends on axioms: [propext,
 #guard_msgs in
 #print axioms Theorems.content.ContentBlock.resource_link
 
-/-- **Spec theorem for `rmcp::model::content::ContentBlock::as_text`** (B23)
-
-`some t` exactly when `self` is `Text t` (line 313), `none` for the four other variants (line
-314). The Rust result is a reference into `self` (not stated, see "Not covered"). No premise.
-Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.content.ContentBlock.as_text (self : model.content.ContentBlock) :
-    self.as_text ⦃ (result : Option model.content.TextContent) =>
-      result =
-        match self with
-        | .Text t => some t
-        | _ => none ⦄ :=
-  rmcp.model.content.ContentBlock.as_text_spec self
-
-/--
-info: 'Theorems.content.ContentBlock.as_text' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.content.ContentBlock.as_text
-
 /-- **Spec theorem for `rmcp::model::content::ContentBlock::as_image`** (B24)
 
 `some i` exactly when `self` is `Image i` (line 320), `none` for the four other variants (line
@@ -846,28 +832,6 @@ info: 'Theorems.content.ContentBlock.as_audio' depends on axioms: [propext, Clas
 -/
 #guard_msgs in
 #print axioms Theorems.content.ContentBlock.as_audio
-
-/-- **B18 then B23**: `ContentBlock::image(data, mime_type).as_text()` is `None` (lines 284–286,
-311–316). Premise: caller code (both conversions succeed). Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.content.ContentBlock.as_text_image {T0 T1 : Type}
-    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
-    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (data : T0) (mime_type : T1)
-    (data_string mime_type_string : String)
-    (h_data_into : coreconvertIntoT0StringInst.into data = ok data_string)
-    (h_mime_type_into : coreconvertIntoT1StringInst.into mime_type = ok mime_type_string) :
-    (do
-      let b ← image coreconvertIntoT0StringInst coreconvertIntoT1StringInst data mime_type
-      b.as_text) ⦃ (result : Option model.content.TextContent) =>
-      result = none ⦄ :=
-  rmcp.model.content.ContentBlock.as_text_image coreconvertIntoT0StringInst
-    coreconvertIntoT1StringInst data mime_type data_string mime_type_string h_data_into
-    h_mime_type_into
-
-/--
-info: 'Theorems.content.ContentBlock.as_text_image' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.content.ContentBlock.as_text_image
 
 /-- **B21 = B20 after U16**: `ContentBlock::embedded_text(uri, content)` and
 `ContentBlock::resource(ResourceContents::text(content, uri))` (`resource.rs` lines 193–200) are

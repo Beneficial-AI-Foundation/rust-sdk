@@ -17,7 +17,7 @@ The public API of `content.rs` that `formal/specs/` states is its **top-level** 
 only: those that no other verified function calls (`formal/specs/Specs/Model/Content.lean`). This
 file holds the rest of the verified content-model statements (B01–B30): the **intermediate
 public functions**, `pub` in upstream rmcp but called by a top-level one, with their failure
-companions and the composition that mentions one of them.
+companions and the compositions that mention one of them.
 
 | ID | Function | Class | Called by | File |
 |---|---|---|---|---|
@@ -28,6 +28,7 @@ companions and the composition that mentions one of them.
 | B14 | `ToolUseContent::new` | intermediate | O12 (`model.rs`) | Internal |
 | B15 | `ToolResultContent::new` | intermediate | O13 (`model.rs`) | Internal |
 | B17 | `ContentBlock::text` | intermediate | B29, P11 (`prompt.rs`) | Internal |
+| B23 | `ContentBlock::as_text` | intermediate | D07 (`model.rs`) | Internal |
 
 One row per theorem below, or per group of failure companions; the theorem is
 `Theorems.content.<Statement>` without `_spec`.
@@ -47,20 +48,27 @@ One row per theorem below, or per group of failure companions; the theorem is
 | B15 | `ToolResultContent::new` | `ToolResultContent.new_fail` | a failing conversion is the outcome | caller code | intermediate (O13) |
 | B17 | `ContentBlock::text` | `ContentBlock.text_spec` | `Text` of the B01 struct | caller code | intermediate (B29, P11) |
 | B17 | `ContentBlock::text` | `ContentBlock.text_fail` | a failing conversion is the outcome | caller code | intermediate (B29, P11) |
+| B23 | `ContentBlock::as_text` | `ContentBlock.as_text_spec` | `some t` for `Text t`, `none` for the other four variants | none | intermediate (D07) |
 | B17+B23 | `text(t).as_text()` | `ContentBlock.as_text_text` | `some` of the B01 struct | caller code | internal composition |
+| B18+B23 | `image(d, m).as_text()` | `ContentBlock.as_text_image` | `none` | caller code | internal composition |
 
-So 7 targets, 9 failure companions and 1 composition: 17 statements. Their text, IDs, proofs and
+So 8 targets, 9 failure companions and 2 compositions: 19 statements. Their text, IDs, proofs and
 sign-off (spec owner, 2026-11-30, decision BS1) are those of the signed-off statements; only their
 place differs. B14 `ToolUseContent::new` and B15 `ToolResultContent::new` are here since
 2026-12-03 (decision OD8): the sampling API of `model.rs` calls them (O12
 `SamplingMessageContentBlock::tool_use`, O13 `tool_result`, `model.rs` upstream lines 3059–3065),
 which makes them intermediate; their five statements and restatements moved here from
 `formal/specs/Specs/Model/Content.lean` unchanged, so their docstrings still read "Placement:
-top-level, `Specs`" as signed off. The premise keys, the external models, the exceptions not
+top-level, `Specs`" as signed off. B23 `ContentBlock::as_text` is here since 2026-12-04 (decision
+DD6): the tool-call API of `model.rs` calls it (D07 `CallToolResult::into_typed`, `model.rs`
+upstream line 4378), which makes it intermediate; its statement and the composition
+`as_text_image` (B18+B23), which mentions it, moved here from
+`formal/specs/Specs/Model/Content.lean` unchanged, with the same signed-off "Placement: top-level,
+`Specs`" in their docstrings. The premise keys, the external models, the exceptions not
 covered, the bugs (R4, bug H35, and R5, bug H36, here, decision BS2), the Rust tests, the
 translated configuration, line citations and linkage are as stated in
 `formal/specs/Specs/Model/Content.lean` ("Premises", "External models used", "Not covered", "Bugs
-H32–H37 (decision BS2)", "Rust tests", "Provenance"). All seven targets are translated from the
+H32–H37 (decision BS2)", "Rust tests", "Provenance"). All eight targets are translated from the
 unmodified source (`ORIGINAL`).
 
 ## Provenance
@@ -431,6 +439,25 @@ info: 'Theorems.content.ContentBlock.text_fail' depends on axioms: [propext, Cla
 #guard_msgs in
 #print axioms Theorems.content.ContentBlock.text_fail
 
+/-- **Spec theorem for `rmcp::model::content::ContentBlock::as_text`** (B23)
+
+`some t` exactly when `self` is `Text t` (line 313), `none` for the four other variants (line
+314). The Rust result is a reference into `self` (not stated, see "Not covered"). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.content.ContentBlock.as_text (self : model.content.ContentBlock) :
+    self.as_text ⦃ (result : Option model.content.TextContent) =>
+      result =
+        match self with
+        | .Text t => some t
+        | _ => none ⦄ :=
+  rmcp.model.content.ContentBlock.as_text_spec self
+
+/--
+info: 'Theorems.content.ContentBlock.as_text' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.content.ContentBlock.as_text
+
 /-- **B17 then B23**: `ContentBlock::text(text).as_text()` is `Some` of the `TextContent` with
 the converted text and no `_meta` or annotations (lines 280–282, 311–316; B01). Premise: caller
 code. Placement: mentions the intermediate B17, `Internal`. -/
@@ -450,5 +477,27 @@ info: 'Theorems.content.ContentBlock.as_text_text' depends on axioms: [propext, 
 -/
 #guard_msgs in
 #print axioms Theorems.content.ContentBlock.as_text_text
+
+/-- **B18 then B23**: `ContentBlock::image(data, mime_type).as_text()` is `None` (lines 284–286,
+311–316). Premise: caller code (both conversions succeed). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.content.ContentBlock.as_text_image {T0 T1 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (coreconvertIntoT1StringInst : core.convert.Into T1 String) (data : T0) (mime_type : T1)
+    (data_string mime_type_string : String)
+    (h_data_into : coreconvertIntoT0StringInst.into data = ok data_string)
+    (h_mime_type_into : coreconvertIntoT1StringInst.into mime_type = ok mime_type_string) :
+    (do
+      let b ← image coreconvertIntoT0StringInst coreconvertIntoT1StringInst data mime_type
+      b.as_text) ⦃ (result : Option model.content.TextContent) =>
+      result = none ⦄ :=
+  rmcp.model.content.ContentBlock.as_text_image coreconvertIntoT0StringInst
+    coreconvertIntoT1StringInst data mime_type data_string mime_type_string h_data_into
+    h_mime_type_into
+
+/--
+info: 'Theorems.content.ContentBlock.as_text_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.content.ContentBlock.as_text_image
 
 end rmcp.model.content.ContentBlock

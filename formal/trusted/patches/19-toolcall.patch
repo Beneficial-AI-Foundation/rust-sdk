@@ -1,0 +1,167 @@
+Translation patch: the `value.to_string()` of `CallToolResult::{structured, structured_error}`
+and the `match` and `Value::Null` of `CallToolResult::into_typed` in crates/rmcp/src/model.rs, so
+that D04, D05 and D07 translate and build with exact external models or `ok` of opaque outcomes
+(human decision DD1, 2026-12-04: adopted as drafted, hunks H1 and T1, two functions added to the
+module prim of patch 15, scope D01-D11; DD2 the models, the exact compact JSON text with the opaque
+ExtModel.f64JsonText, whose type carries a 24-byte bound by DD2a, and the separate opaque
+decoders; linkage patch-19 for D04
+CallToolResult::structured, D05 CallToolResult::structured_error and D07
+CallToolResult::into_typed). The other eight targets of the tool-call API (D01-D03, D06, D08-D11)
+translate unmodified and are not touched (linkage ORIGINAL, certified by
+scripts/check-original-linkage.sh). Not targets (human decisions DD3, DD4, 2026-12-04): the
+custom Deserialize of CallToolResult with its helper deserialize_present_value (serde: the
+derived Deserialize of ContentBlock reached through its Helper struct stops Charon), the
+RequestParamsMeta impl of CallToolRequestParams (as FD3), and the derived, serde and schemars
+impls (Default of CallToolRequestParams is derived).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-18 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model.rs only (blob 5a493d4 upstream;
+6f52322 after patches 01-18, where 01-request-state-wire.patch adds two lines at line 16,
+02-phase2-tests.patch appends test code at the end of the file (with the DD tests of this cycle),
+and 15-completion.patch, 16-subscriptions.patch, 17-initialization.patch and 18-sampling.patch
+rewrite lines before line 4437 and add to the module prim; d197aa7 after this patch). The diff
+hunks (lines 3775-3780, 4437-4443, 4464-4470 and 4487-4508 of the patch-01..18 copy; upstream
+lines 4325, 4352 and 4375-4390, and the end of the module prim, which patch 15 created) lie
+before the test code of patch 02, so they apply at their recorded lines with or without patch 02's
+model.rs hunk; the first needs patches 15, 17 and 18 (its context is the end of the module prim).
+Only the `index` line names the patch-01..18 blob (the `index` lines of patches 15-18 name the
+blobs before the DD tests of patch 02; lead decision DD5, as OD7). Generated with git diff from the
+patch-01..18 copy; rustfmt of nightly-2026-09-17 with the repository rustfmt.toml reports no
+change in the patched file (the pinned nightly-2026-11-25 has no rustfmt component installed).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(11 start_from entries for the 11 targets D01-D11, ten in the `Type::method` form, each naming
+exactly one local function, and one impl pattern `{impl core::default::Default for
+rmcp::model::CallToolResult}::default` (D01); no new opaque entry: the comment of
+rmcp::model::prim gains the two wrappers of this patch), TARGETS and PATCH19_TARGETS of
+scripts/aeneas-translate.sh, the patch19 set of scripts/check-original-linkage.sh, the translation
+pin, and the external models of the section "`model.rs` tool-call API" in
+formal/trusted/Rmcp/FunsExternal.lean.
+
+Change (non-test lines only; no test is added or changed):
+ prim  Two functions appended to the module prim (patch 15), each the original expression:
+       `value_to_string(value: &Value) -> String { value.to_string() }` and
+       `null_value() -> Value { Value::Null }`.
+ H1  D04 CallToolResult::structured and D05 CallToolResult::structured_error: the field
+     initialiser `content: vec![ContentBlock::text(value.to_string())]` becomes
+     `content: vec![ContentBlock::text(prim::value_to_string(&value))]`, with a two-line comment;
+     the other fields are unchanged.
+ T1  D07 CallToolResult::into_typed: the `match (self.structured_content, &self.content.first())`
+     with its `raw_text` binding and the later `if let Some(text) = raw_text` become
+     `if let Some(value) = self.structured_content { return serde_json::from_value(value); }`,
+     then `if let Some(contents) = self.content.first() && let Some(text) = contents.as_text() {
+     return serde_json::from_str(&text.text); }`, then
+     `serde_json::from_value(prim::null_value())` (upstream: `serde_json::Value::Null`), with a
+     three-line comment.
+
+Why each hunk is needed (measured 2026-12-04 in a scratch clone; reproducers and the forms tried
+in formal/trusted/issues/aeneas-toolcall.md):
+ H1  Unmodified, the two targets translate, but their body calls
+     `alloc.string.ToString.Blanket.to_string` with the `Display` instance of the external
+     `serde_json::Value`: a generic external whose model would have to run `Display::fmt` through
+     the Aeneas `core::fmt::Formatter`, which carries no written text (as hunk C1 of patch 12), so
+     no exact model exists. In the opaque wrapper the expression has the exact model
+     `ExtModel.jsonText` (the compact JSON text; only the text of a float is an opaque constant).
+ T1  Unmodified, Aeneas reports "Internal error, please file an issue" on the `match` and
+     generates `into_typed` as `sorry` (Issue 1, toolcall-1); the pair split into a `match` on
+     `content.first()` that still returns the borrowed text gives the same error (Issue 2,
+     toolcall-2). With early returns, Aeneas aborts with the fatal "Can't get the list of fields
+     of this adt" on `serde_json::Value::Null` (Issue 3, toolcall-3; as meta-4 and tool-1). The let
+     chain instead of two nested `if let` avoids clippy's collapsible_if (measured: nested form
+     translates as well, but warns).
+
+Why the behaviour is unchanged:
+ H1  `prim::value_to_string(&value)` evaluates `value.to_string()` on the same value, at the same
+     point (the `content` initialiser, before `structured_content: Some(value)` moves it); the
+     borrow ends before the move. Same String, same allocation behaviour.
+ T1  The same three cases in the same order with the same calls: if `structured_content` is
+     `Some(value)`, `serde_json::from_value(value)` with the moved value (upstream: the first arm,
+     whatever the content); otherwise, if the first content block exists and is text,
+     `serde_json::from_str` of its text (upstream: the second arm gives `Some(&text.text)`, then
+     `from_str(text)`); otherwise `serde_json::from_value(Value::Null)` (upstream: `raw_text` is
+     `None` for no block or a non-text first block). `first()` and `as_text()` have no side
+     effects. `prim::null_value()` returns `Value::Null` (no allocation). The drop order is
+     unchanged: in both forms `self.content` is dropped at function exit, after the decoding call
+     (upstream, the tuple temporary owns nothing left to drop: its `Option<Value>` is moved out in
+     the first arm and `None` in the others, and its `&Option<&ContentBlock>` is a borrow).
+ Backed by the patch-02 boundary tests (DD tests d19_*, which also pass on the copy with patches
+ 01-18) and the upstream integration tests crates/rmcp/tests/test_structured_output.rs (12 passed)
+ and test_result_type_wire.rs (21 passed), with and without this patch.
+
+diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
+index 6f52322..d197aa7 100644
+--- a/crates/rmcp/src/model.rs
++++ b/crates/rmcp/src/model.rs
+@@ -3775,6 +3775,14 @@ mod prim {
+             pending_tool_use_ids
+         )
+     }
++
++    pub(super) fn value_to_string(value: &Value) -> String {
++        value.to_string()
++    }
++
++    pub(super) fn null_value() -> Value {
++        Value::Null
++    }
+ }
+ 
+ #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+@@ -4437,7 +4445,9 @@ impl CallToolResult {
+     pub fn structured(value: Value) -> Self {
+         CallToolResult {
+             result_type: Some(ResultType::COMPLETE),
+-            content: vec![ContentBlock::text(value.to_string())],
++            // Translation patch 19 (hunk H1): `value.to_string()` moved into the opaque
++            // module prim (Display of the external serde_json::Value has no exact model).
++            content: vec![ContentBlock::text(prim::value_to_string(&value))],
+             structured_content: Some(value),
+             is_error: Some(false),
+             meta: None,
+@@ -4464,7 +4474,9 @@ impl CallToolResult {
+     pub fn structured_error(value: Value) -> Self {
+         CallToolResult {
+             result_type: Some(ResultType::COMPLETE),
+-            content: vec![ContentBlock::text(value.to_string())],
++            // Translation patch 19 (hunk H1): `value.to_string()` moved into the opaque
++            // module prim (Display of the external serde_json::Value has no exact model).
++            content: vec![ContentBlock::text(prim::value_to_string(&value))],
+             structured_content: Some(value),
+             is_error: Some(true),
+             meta: None,
+@@ -4487,22 +4499,18 @@ impl CallToolResult {
+     where
+         T: DeserializeOwned,
+     {
+-        let raw_text = match (self.structured_content, &self.content.first()) {
+-            (Some(value), _) => return serde_json::from_value(value),
+-            (None, Some(contents)) => {
+-                if let Some(text) = contents.as_text() {
+-                    let text = &text.text;
+-                    Some(text)
+-                } else {
+-                    None
+-                }
+-            }
+-            (None, None) => None,
+-        };
+-        if let Some(text) = raw_text {
+-            return serde_json::from_str(text);
++        // Translation patch 19 (hunk T1): the match on the pair and the borrowed text it
++        // returns are replaced by early returns in the same order (Aeneas internal error);
++        // `Value::Null` is built in the opaque module prim (a variant of an external enum).
++        if let Some(value) = self.structured_content {
++            return serde_json::from_value(value);
++        }
++        if let Some(contents) = self.content.first()
++            && let Some(text) = contents.as_text()
++        {
++            return serde_json::from_str(&text.text);
+         }
+-        serde_json::from_value(serde_json::Value::Null)
++        serde_json::from_value(prim::null_value())
+     }
+ }
+ 
