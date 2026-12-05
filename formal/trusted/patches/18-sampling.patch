@@ -8,7 +8,9 @@ accepted; OD2 the three models and the opaque ExtModel.nonAsciiDebugEscaped; sco
 linkage patch-18 for O05 SamplingContent::iter, O34 CreateMessageRequestParams::validate (with its
 private helper validate_tool_use_result_balance), O42 CreateMessageResult::new, O43
 CreateMessageResult::with_stop_reason, O44 CreateMessageResult::with_model and O45
-CreateMessageResult::validate; O43 is touched only through the type of hunk R1). The other 39
+CreateMessageResult::validate; O43 is touched only through the type of hunk R1; and, since cycle
+MH, MH33 ClientResult::empty, lead decision MHD5, 2026-12-05: no hunk touches it, but its enum
+ClientResult carries CreateMessageResult, whose field `model` hunk R1 renames). The other 39
 targets of the sampling API (O01-O04, O06-O33, O35-O41) translate unmodified and are not touched
 (linkage ORIGINAL, certified by scripts/check-original-linkage.sh with the linkage-environment
 change of human decision OD3, 2026-12-03). Not targets (human decision OD4, 2026-12-03):

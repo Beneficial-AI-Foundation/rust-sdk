@@ -26,10 +26,11 @@
 # (stated in plan Section 19): a patch that changes the BODY of an `opaque` SDK item reached by a
 # Phase 2 target is invisible to any comparison of translations (only its signature is
 # translated); the script therefore requires the SDK-side opaque list to be exactly
-# rmcp::transport::auth::AuthorizationManager and rmcp::model::mrtr::InputRequest (types with no
-# body; SDK_OPAQUE below; InputRequest since human decision QD1, 2026-11-29), no SDK item
-# excluded, and no unmodified-source External template citing crates/rmcp/src except the one
-# abstract-type block of InputRequest, exactly (SDK_EXTERNAL; the SDK_OPAQUE
+# rmcp::transport::auth::AuthorizationManager, rmcp::model::mrtr::InputRequest and
+# rmcp::model::extension::Extensions (types with no body; SDK_OPAQUE below; InputRequest since
+# human decision QD1, 2026-11-29; Extensions since human decision MHD2, 2026-12-05), no SDK item
+# excluded, and no unmodified-source External template citing crates/rmcp/src except the two
+# abstract-type blocks of Extensions and InputRequest, exactly (SDK_EXTERNAL; the SDK_OPAQUE
 # test only sees entries starting with `rmcp::`; an impl-first pattern such as `{impl … for
 # rmcp::…}` is caught by the template check instead, S23 review 2026-11-24); a committed-only
 # (patched) declaration, or a name Lean generates for a committed-only structure or inductive
@@ -122,7 +123,9 @@
 # entry rmcp::model::prim is already dropped); drop the six patch-18 start points of model.rs (O05
 # SamplingContent::iter, O34 CreateMessageRequestParams::validate and O42-O45
 # CreateMessageResult::{new, with_stop_reason, with_model, validate}; the other O targets stay,
-# ORIGINAL; patch 18 adds its functions to the module prim); drop the three patch-19 start points
+# ORIGINAL; patch 18 adds its functions to the module prim) and MH33 ClientResult::empty (no hunk
+# of its own: ClientResult carries CreateMessageResult, whose field hunk R1 renames; lead decision
+# MHD5); drop the three patch-19 start points
 # of model.rs (D04 CallToolResult::structured, D05 structured_error and D07 into_typed; the other D
 # targets stay, ORIGINAL; patch 19 adds its functions to the module prim and no opaque entry);
 # drop the two start points of model.rs that reach the patch-17 helpers without a hunk of their own
@@ -130,6 +133,9 @@
 # the four patch-20 start points of model.rs (RP23-RP25 SubscriptionsListenResultMeta::{new,
 # subscription_id, set_subscription_id} and RP29 SubscriptionsListenResult::complete; the other RP
 # targets stay, ORIGINAL; patch 20 adds its functions to the module prim and no opaque entry);
+# drop the one patch-21 start point of model.rs (MH36
+# ServerResult::strip_result_type_for_legacy_peer; MH33 is in patch18, the other MH targets stay,
+# ORIGINAL; patch 21 adds no opaque entry);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -346,13 +352,18 @@ patch17 = {"rmcp::model::ProtocolVersion::known_up_to",
 if not patch17 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-17 start points {sorted(patch17 - set(meta['start_from']))}")
 # model.rs start points of translation patch 18 (O05, O34 and O42-O45 of the sampling API; the
-# other O targets are ORIGINAL).
+# other O targets are ORIGINAL), and MH33 ClientResult::empty (reaches the type of hunk R1; lead
+# decision MHD5).
 patch18 = {"rmcp::model::SamplingContent::iter",
            "rmcp::model::CreateMessageRequestParams::validate",
            "rmcp::model::CreateMessageResult::new",
            "rmcp::model::CreateMessageResult::with_stop_reason",
            "rmcp::model::CreateMessageResult::with_model",
-           "rmcp::model::CreateMessageResult::validate"}
+           "rmcp::model::CreateMessageResult::validate",
+           # MH33 ClientResult::empty: no hunk of its own, but the enum ClientResult carries
+           # CreateMessageResult, whose field `model` hunk R1 renames (linkage patch-18, lead
+           # decision MHD5, as RPD4).
+           "rmcp::model::ClientResult::empty"}
 if not patch18 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-18 start points {sorted(patch18 - set(meta['start_from']))}")
 # model.rs start points of translation patch 19 (D04, D05 and D07 of the tool-call API; the other
@@ -371,12 +382,18 @@ patch20 = {"rmcp::model::SubscriptionsListenResultMeta::new",
            "rmcp::model::SubscriptionsListenResult::complete"}
 if not patch20 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-20 start points {sorted(patch20 - set(meta['start_from']))}")
+# model.rs start point of translation patch 21 (MH36
+# ServerResult::strip_result_type_for_legacy_peer; MH33 is in patch18, lead decision MHD5; the
+# other MH targets are ORIGINAL).
+patch21 = {"rmcp::model::ServerResult::strip_result_type_for_legacy_peer"}
+if not patch21 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-21 start points {sorted(patch21 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
          and s not in patch15 and s not in patch16 and s not in patch17
-         and s not in patch18 and s not in patch19 and s not in patch20]
+         and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -399,7 +416,8 @@ if not m:
     sys.exit("no [package.metadata.charon] table followed by another table")
 new = text[:m.start()] + block + "\n" + text[m.end():]
 # The SDK-side settings the Phase 2 translation was reviewed with (plan Section 19): the only
-# opaque SDK items are the types AuthorizationManager and (decision QD1) InputRequest (no body),
+# opaque SDK items are the types AuthorizationManager, (decision QD1) InputRequest and (decision
+# MHD2) Extensions (no body),
 # nothing of the SDK is excluded,
 # marker traits hidden. Any change needs the affected records reassessed (a new opaque or
 # excluded SDK item hides its body from this check) and an edit of this list in a reviewed PR.
@@ -407,8 +425,14 @@ new = text[:m.start()] + block + "\n" + text[m.end():]
 # patch 03; lead decision 2026-11-24 on the human decision of targets R09-R15).
 # The type InputRequest (task.rs: Q06, Q08, Q09, Q12 move InputRequests maps, Q05, Q07 only read
 # the variant or status) is opaque since human decision QD1
-# (2026-11-29): a type with no body; its template block is the one allowed in SDK_EXTERNAL below.
-SDK_OPAQUE = ["rmcp::transport::auth::AuthorizationManager", "rmcp::model::mrtr::InputRequest"]
+# (2026-11-29): a type with no body; its template block is one of the two allowed in SDK_EXTERNAL
+# below.
+# The type Extensions (model/extension.rs; the field `extensions` of the request and notification
+# envelopes that MH32 ClientRequest::method borrows and MH38 and MH39 move; no target reads it)
+# is opaque since human decision MHD2 (2026-12-05): a type with no body; its template block is the
+# other one allowed in SDK_EXTERNAL below (the first in Aeneas's order).
+SDK_OPAQUE = ["rmcp::transport::auth::AuthorizationManager", "rmcp::model::mrtr::InputRequest",
+              "rmcp::model::extension::Extensions"]
 # The external crates that are opaque (signatures only), exactly and in this order. serde_core is
 # opaque instead of excluded since translation patch 03 (lead decision 2026-11-24 on the human
 # decision of targets R09-R15): it must stay in this list, and no other crate may be added to or
@@ -909,9 +933,15 @@ for fname in FILES:
 # Human decision QD1 (2026-11-29): the opaque SDK type InputRequest (SDK_OPAQUE of step 2) is
 # emitted into the types template as an abstract type, `axiom .. : Type`, with no body to hide (its
 # Lean model: the abstract type of formal/trusted/Rmcp/TypesExternal.lean). This exact block,
-# source lines included (the source tree is pinned above), is the only SDK block a template may
-# hold; any other block citing crates/rmcp/src/ in a template fails as before.
+# source lines included (the source tree is pinned above), is an SDK block a template may hold.
+# Human decision MHD2 (2026-12-05): likewise the opaque SDK type Extensions, whose block comes
+# first in the template (Aeneas's order). The template's SDK blocks must be exactly these two, in
+# this order; any other block citing crates/rmcp/src/ in a template fails as before.
 SDK_EXTERNAL = {"TypesExternal_Template.lean": [
+    "/-- [rmcp::model::extension::Extensions]\n"
+    "    Source: 'crates/rmcp/src/model/extension.rs', lines 43:0-47:1\n"
+    "    Visibility: public -/\n"
+    "axiom model.extension.Extensions : Type",
     "/-- [rmcp::model::mrtr::InputRequest]\n"
     "    Source: 'crates/rmcp/src/model/mrtr.rs', lines 66:0-73:1\n"
     "    Visibility: public -/\n"
@@ -930,7 +960,7 @@ for fname in FILES:
     sdk_allowed = "Template" in fname and sdk_blocks == SDK_EXTERNAL.get(fname, [])
     if sdk_allowed and sdk_blocks:
         print(f"[linkage] {fname}: {len(sdk_blocks)} allowed SDK block(s) of SDK_EXTERNAL "
-              "(abstract opaque types, decision QD1)")
+              "(abstract opaque types, decisions QD1 and MHD2)")
     for path in src.findall(raw) + macro_src.findall(raw):   # both cited paths (N13)
         if "Template" in fname and path.startswith("crates/rmcp/src/") and not sdk_allowed:
             sys.exit(f"[linkage] error: {fname} of the unmodified source declares an SDK item as "

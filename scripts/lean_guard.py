@@ -518,7 +518,8 @@ EXT_OPEN_OK = re.compile(r"^open rmcp$", re.M)
 # Pinned exception for generated files (human decision 2026-11-23, S21; replaces a lexing-based
 # exemption that four review rounds bypassed). formal/trusted/translation-pins.txt (trusted, read
 # by review) records, per generated file, its sha256 and the exact text of the lines on which a
-# META word is excused (today the T06 line holding the MCP method name "initialize"). A hit is
+# META word is excused (today two lines holding the MCP method name "initialize": T06 and the
+# VALUE of InitializeResultMethod reached by MH32). A hit is
 # excused only if the file's bytes have the pinned sha256 AND the hit's whole line equals a pinned
 # line; any other file content gets the strict rule. No lexing is involved.
 PINS_FILE = os.path.join("trusted", "translation-pins.txt")

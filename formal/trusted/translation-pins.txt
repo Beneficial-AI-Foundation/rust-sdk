@@ -13,6 +13,9 @@
 # hash, line numbers and texts here in the same reviewed PR.
 #
 # T06 `transport.async_rw.is_standard_method` compares the method with the MCP method name
-# "initialize", a Lean command keyword.
-file translation/Rmcp/Funs.lean sha256 ccd1ca6ef509e7a25ae0d57131dfa0cbcc43813545708d9c880f9609f1d987cc
-line 12359 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")
+# "initialize", a Lean command keyword; MH32 `ClientRequest::method` reaches the `ConstString`
+# value of `InitializeResultMethod` (`const_string!(InitializeResultMethod = "initialize")`), the
+# same literal on the line after its `def` (MH01-MH39, decisions MHD1-MHD6; MHD6 for the marker).
+file translation/Rmcp/Funs.lean sha256 06c978d7c6d52659b44b26f71f8217e86ece84fc8197c9315b9c9b394331476f
+line 8889 initialize   toStr "initialize"
+line 13874 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")

@@ -74,8 +74,9 @@
 > signed off and proved on 2026-12-04 (not covered: the six `RequestParamsMeta` impls, the custom
 > `Deserialize`, `Deref`, `DerefMut` and `JsonSchema` of `SubscriptionsListenResultMeta`, the
 > derived, serde and `schemars` impls, the `F64` values, `ListToolsResult` and `ListSkillsResult`,
-> deferred). Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01 and
-> 03–20, the hand-written models (including the one clock reading of `open`, `open_json` and `seal`,
+> which are MH10–MH13 and MH23–MH26 of the cycle of the second half of `model.rs`, specification in
+> progress). Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01 and
+> 03–21, the hand-written models (including the one clock reading of `open`, `open_json` and `seal`,
 > and the opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains
 > (35 were locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the
 > spec owner 2026-11-24). Fifty-four bugs found (H7–H20, H22–H61; `../docs/FINDINGS.md`, "Bugs
@@ -1320,7 +1321,8 @@ RPD3 and the section's "Not covered"): the six `RequestParamsMeta` impls, the cu
 `Deref`, `DerefMut` and `JsonSchema` of `SubscriptionsListenResultMeta`, `deserialize_ttl_ms`,
 `deserialize_cache_scope`, the derived `Default` of `PaginatedRequestParams` and
 `GetPromptRequestParams`, the other derived, serde and `schemars` impls, `ListToolsResult` and
-`ListSkillsResult` (deferred), the `F64` values, what the opaque serde outcomes return, drop glue,
+`ListSkillsResult` (in the cycle of the second half of `model.rs`, MH10–MH13 and MH23–MH26;
+specification in progress), the `F64` values, what the opaque serde outcomes return, drop glue,
 allocation failure and a stack overflow on a deeply nested `Value`. RPR4, RPR8, RPR10 and RPR11 are
 bugs H58, H59, H60 and H61 (H61 without a statement); RPR1–RPR3, RPR5–RPR7, RPR9 and RPR12 are
 recorded behaviours, not bugs (decision RPS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)).
@@ -1953,13 +1955,13 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–20 (registry:
+> - **Translation patches** 01 and 03–21 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other
 >   `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes locally and
 >   in CI, in the translation workflow, on `main` at the merge of BAIF PR #41, 2026-12-05).
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 36 `opaque`
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 37 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
 >   exceptions.

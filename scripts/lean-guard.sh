@@ -64,8 +64,9 @@
 #          findings TR7, TR11, TR12), and `axiom` outside formal/trusted/ (and the unbuilt
 #          Aeneas *_Template.lean files). Comments and docstrings count (exception, S21,
 #          generated files only: a word on a line pinned, with the file's sha256, in the
-#          trusted file formal/trusted/translation-pins.txt; today the MCP method name
-#          "initialize" in T06). Symlinks under
+#          trusted file formal/trusted/translation-pins.txt; today two lines holding the MCP
+#          method name "initialize": T06 and the VALUE of InitializeResultMethod reached
+#          by MH32). Symlinks under
 #          formal/ (outside .lake/) fail. In formal/trusted/ only, after comments, string and
 #          character literals are blanked: any identifier whose first component is `rmcp`
 #          (also `_root_.rmcp`, `«rmcp»`) and the keyword `export` fail; the only exception
