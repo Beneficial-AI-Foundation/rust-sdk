@@ -5,10 +5,15 @@
 This directory is a Lean 4 project that proves functional correctness of selected functions of
 the Rust MCP SDK `rmcp` (`crates/rmcp/`). The Rust code is translated to Lean with
 [Charon](https://github.com/AeneasVerif/charon) and [Aeneas](https://github.com/AeneasVerif/aeneas);
-each guarantee is a Lean theorem about the translated function: the call does not panic (no
-failure, overflow or out-of-bounds access) and its result satisfies the stated postcondition. The
-proofs hold for one pinned upstream commit, one translated configuration and the trusted base
-listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md).
+each guarantee is a Lean theorem about the translated function: under the premises it states, the
+call returns without panicking (no failure, overflow or out-of-bounds access) and its result is
+exactly what the specification says. For many functions a companion statement (`f x = fail …`)
+also states inputs on which the code fails or panics (e.g. `build_unchecked`, bug H20). Other
+failing inputs are only excluded by a premise, and inputs where Rust panics or aborts while a
+statement promises a result are stated exceptions (`specs/README.md`, "Not covered";
+`docs/TRUSTED_BASE.md`). The proofs hold for one pinned upstream commit, one translated
+configuration and the trusted base listed in
+[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md).
 Every SDK `*.rs` file stays byte-identical to upstream `7caec76`; Rust changes needed for the
 translation live only in translation patches applied to a copy.
 
@@ -24,7 +29,11 @@ resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema
 `_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
 model, the MRTR model, the capability builders, the completion API, the subscription filter API, the
 initialization and discovery API, the sampling API, the tool-call API and the request/notification
-parameter builders), that each translated call does not panic and returns what its statement says:
+parameter builders), that under the premises its statement states each translated call returns
+without panicking and with exactly the result the statement gives; for many functions a companion
+statement (`f x = fail …`) also states inputs on which the code fails or panics (e.g.
+`build_unchecked`, bug H20), and the other failing inputs are excluded by premises or listed as
+stated exceptions. In all:
 1189 restated theorems. The project declares no trusted axiom and no native-code axiom; what it
 trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Fifty-four upstream bugs were
 found on the way (below).
@@ -176,15 +185,27 @@ and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
   but without structured content it decodes the first text block or `null`.
 - **H58:** the result constructors `with_all_items` (of `ListResourcesResult`,
   `ListResourceTemplatesResult`, `ListPromptsResult`, and so their `Default`s) and
-  `ReadResourceResult::new` leave `ttl_ms` and `cache_scope` `None`, although the field docs call
-  them required by spec version 2026-07-28.
+  `ReadResourceResult::new` leave `ttl_ms` and `cache_scope` `None`; the field docs say "Required by
+  spec version 2026-07-28, but optional here to maintain compatibility with older spec versions".
+  The `ServerHandler` dispatch fills missing hints before answering a 2026-07-28 peer
+  (`fill_missing_cache_hints`); a result that does not pass through it lacks them when sent to a
+  2026-07-28 peer: one from a custom `Service`, one serialized directly, or the `prompts/list`
+  answer of the SDK's own `Router` (also `tools/list`, next cycle). By default the rmcp client does
+  not cache such a result, and it treats an absent `cacheScope` as private; a client that applies
+  the model's wire default for an absent `cacheScope` (`Public`, `model.rs` lines 1845–1847) and a
+  positive default TTL may share such a result across users, while the compensated answer
+  (`ttlMs: 0`, `private`) is never shared.
 - **H59:** `SubscriptionsListenResultMeta::subscription_id` returns `None` both for an absent key
-  and for a value that does not decode as a `RequestId`.
-- **H60:** `SubscriptionsListenResult::complete` omits the server information that the meta's
-  schema says servers SHOULD include on every response.
-- **H61:** the public `DerefMut` of `SubscriptionsListenResultMeta` lets a caller remove or
-  overwrite the subscription-id key, after which the value no longer deserializes through its own
-  `Deserialize` (no Lean statement; `DerefMut` is not a target).
+  and for a value that does not decode as a `RequestId`; both states arise only after mutation
+  through the public `DerefMut` (H61).
+- **H60:** `SubscriptionsListenResult::complete` omits the server information, of which the meta's
+  schema says "Identifies the server software producing the response. Servers SHOULD include this
+  field on every response unless specifically configured not to do so." Every SDK path adds it right
+  after `complete` (in the server handler; the SDK's `Router` passes `subscriptions/listen` on to
+  it), so only a custom `Service` returning `complete(id)` directly lacks it.
+- **H61:** the public `DerefMut` of `SubscriptionsListenResultMeta` lets a caller remove the
+  subscription-id key or overwrite it with an undecodable value, after which the value no longer
+  deserializes through its own `Deserialize` (no Lean statement; `DerefMut` is not a target).
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -549,26 +570,28 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `request_id_from_value` in the module `prim` of patch 15, modelled by the `NumberOrString` codecs
   of patch 09, no new `opaque` constant; RPD1–RPD5; Y01 `MetaObject::new` became intermediate,
   RPD5), specified (71 statements, signed off 2026-12-04, decision RPS1) and proved; bugs H58–H61
-  and recorded behaviours (RPS2). Still open: the draft upstream Aeneas issues in
-  `trusted/issues/aeneas-reqparams.md`, not filed; `ListToolsResult` and `ListSkillsResult`
-  (second half of `model.rs`).
+  (RPS2; after the post-release review, H58–H60 kept (RPS3, RPS4, RPS7); H61 as classified in RPS2,
+  its wording narrowed (text correction)) and recorded behaviours (RPS2). Still open: the draft
+  upstream Aeneas issues in `trusted/issues/aeneas-reqparams.md`, not filed; `ListToolsResult` and
+  `ListSkillsResult` (second half of `model.rs`).
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
   loop, generated `Map`/`Zip` iterator fields) in `trusted/issues/aeneas-elicitation-schema.md`,
   not filed; its issue 6 (an internal error on the original `with_default` loop) is not reduced to
   a small reproducer.
-- **CI has not run on GitHub** (nothing pushed yet). The three workflows (`lean-build.yml`,
-  `aeneas-translation.yml`, `patched-tests.yml`) were checked locally only. Every `ORIGINAL` linkage
-  (Phase 2, the 13 ORIGINAL `skill.rs` targets, N01, N08, the 65 ORIGINAL elicitation targets, Y01,
-  Y09, Y24, the 15 ORIGINAL `task.rs` targets, the 17 ORIGINAL `tool.rs` targets, the 19 ORIGINAL
-  `resource.rs` targets, the 29 ORIGINAL `content.rs` targets, the 12 ORIGINAL `prompt.rs` targets,
-  the 14 ORIGINAL `mrtr.rs` targets, the 45 ORIGINAL `capabilities.rs` targets, the 17 ORIGINAL
-  completion targets, the 10 ORIGINAL subscription targets, the 29 ORIGINAL initialization targets,
-  the 39 ORIGINAL sampling targets, the 8 ORIGINAL tool-call targets, the 37 ORIGINAL
-  request/notification parameter targets) rests on local runs of
-  `scripts/check-original-linkage.sh` until its first CI run. Still to do after the push: show each
-  CI check failing once on a throwaway branch, and reproduce the results from a fresh clone.
+- **CI on GitHub:** the three workflows (`lean-build.yml`, `aeneas-translation.yml`,
+  `patched-tests.yml`) run on the public repository and passed on `main` at the merge of BAIF PR #41
+  (2026-12-05), the translation job including `scripts/check-original-linkage.sh` ("[linkage] OK").
+  Every `ORIGINAL` linkage (Phase 2, the 13 ORIGINAL `skill.rs` targets, N01, N08, the 65 ORIGINAL
+  elicitation targets, Y01, Y09, Y24, the 15 ORIGINAL `task.rs` targets, the 17 ORIGINAL `tool.rs`
+  targets, the 19 ORIGINAL `resource.rs` targets, the 29 ORIGINAL `content.rs` targets, the 12
+  ORIGINAL `prompt.rs` targets, the 14 ORIGINAL `mrtr.rs` targets, the 45 ORIGINAL `capabilities.rs`
+  targets, the 17 ORIGINAL completion targets, the 10 ORIGINAL subscription targets, the 29 ORIGINAL
+  initialization targets, the 39 ORIGINAL sampling targets, the 8 ORIGINAL tool-call targets, the 37
+  ORIGINAL request/notification parameter targets) is checked by that CI step as well as by local
+  runs. Still to do: show each CI check failing once on a throwaway branch, and reproduce the
+  results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
 - **Upstream reports of H7–H20, H22–H61**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`

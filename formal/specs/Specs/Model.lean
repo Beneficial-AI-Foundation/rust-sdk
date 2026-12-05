@@ -1924,7 +1924,7 @@ statements, 65 for `Specs` and 6 for `Internal` (RP06, RP10, RP33, RP23 with its
 
 ### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`; decisions RPD1–RPD5)
 
-`Rmcp/Funs.lean` (translation of commit `aa1876c` of the scout branch) defines RP01–RP22 at lines
+`Rmcp/Funs.lean` (the committed translation) defines RP01–RP22 at lines
 9321–9560, RP23–RP31 at 10290–10414 and RP32–RP43 at 10424–10543. The only calls of a target from
 another translated body are: RP06 `ListResourcesResult::with_all_items` from RP05 (line 9387),
 RP10 `ListResourceTemplatesResult::with_all_items` from RP09 (line 9432), RP33
@@ -2085,13 +2085,24 @@ prefix `RPR` avoids a clash with R…, DR…, IR…, OR…, ZR….)
   `with_all_items` (the `paginated_result!` body, lines 1947–1956) and `ReadResourceResult::new`
   (lines 2099–2107) set `result_type` to `Some(ResultType::COMPLETE)`, as the `result_type` field
   docs announce ("Constructors default to `Some(ResultType::COMPLETE)`", lines 1903–1910 and
-  2061–2068), but set `ttl_ms` and `cache_scope` (and `meta`; for the paginated results also `next_cursor`) to `None`, although
-  their field docs (the `paginated_result!` body, lines 1919–1921 and 1928–1930;
-  `ReadResourceResult`, lines 2073–2075 and 2082–2084) call them "Required by spec version
-  2026-07-28, but optional here"; a result built by these constructors alone omits
-  `ttlMs`/`cacheScope` on the wire. The items or contents are stored unchanged (empty allowed).
-  Statements RP06, RP10, RP17, RP33 and the `Default`s. Rust tests `rp20_paginated_results`,
-  `rp20_read_resource`.
+  2061–2068), but set `ttl_ms` and `cache_scope` (and `meta`; for the paginated results also
+  `next_cursor`) to `None`, although their field docs (the `paginated_result!` body, lines 1919–1921
+  and 1928–1930; `ReadResourceResult`, lines 2073–2075 and 2082–2084) call them "Required by spec
+  version 2026-07-28, but optional here to maintain compatibility with older spec versions"; the
+  `ServerHandler` dispatch fills missing hints (`ttlMs: 0`, `cacheScope: "private"`;
+  `fill_missing_cache_hints`, lines 5085–5140, called only at `handler/server.rs` lines 315–321)
+  before answering a peer on 2026-07-28 or later, so a result that does not pass through it omits
+  `ttlMs`/`cacheScope` on the wire: one from a custom `Service<RoleServer>`, one serialized
+  directly, and the `prompts/list` answer of the SDK's own `rmcp::handler::server::router::Router`,
+  which answers that request itself with `ListPromptsResult { prompts, ..Default::default() }`
+  (`handler/server/router.rs` lines 142–148; also `tools/list`, next cycle) (decisions RPS3, RPS7).
+  By default (`ClientCacheConfig` `default_ttl` zero, `service/client/cache.rs`) the rmcp client
+  does not cache such a result. It treats an absent `cacheScope` as private
+  (`service/client/cache.rs` lines 274–278); a client that applies the model's wire default for an
+  absent `cacheScope` (`Public`, lines 1845–1847) and a positive default TTL may share such a result
+  across users, while the compensated answer (`ttlMs: 0`, `private`, lines 5138–5139) is never
+  shared. The items or contents are stored unchanged (empty allowed). Statements RP06, RP10, RP17,
+  RP33 and the `Default`s. Rust tests `rp20_paginated_results`, `rp20_read_resource`.
 * **RPR5** (setters replace without checks): each `with_*` setter replaces its one field and
   touches no other; a later call replaces an earlier value. `with_ttl_ms` stores any `u64` (`0`,
   `u64::MAX`); `with_cache_scope` either scope; `with_meta` (RP14, RP31, RP38) stores
@@ -2124,8 +2135,10 @@ prefix `RPR` avoids a clash with R…, DR…, IR…, OR…, ZR….)
   objects, a `PosInt` above `i64::MAX`, a non-integral float or one of magnitude `≥ 2^53` give
   `None`; an integral float below `2^53` gives `Number` (so `1.0` and `-2e2` decode, Rust test; in
   Lean only through `ExtModel.f64IntegralToI64`); a JSON string gives `String` (so `"7"` decodes to
-  `String("7")`, distinct from `Number(7)`). The doc says "if the metadata remains valid" (line
-  2492). Statements RP24 and its companions. Rust test `rp20_subscriptions_listen_result_meta`.
+  `String("7")`, distinct from `Number(7)`). The doc's condition "if the metadata remains valid"
+  (line 2492) covers the `None`; both states arise only after mutation through `DerefMut` (RPR11,
+  H61), and the rmcp client then fails closed. Statements RP24 and its companions. Rust test
+  `rp20_subscriptions_listen_result_meta`.
 * **RPR9** (`server_info` of the listen-result meta, as IR5 and IR8): `None` when the key is absent
   and when the stored value does not decode; `set_server_info` stores `serde_json::to_value(info)`
   and `server_info` reads it back through `from_value(..).ok()`, stated as
@@ -2136,16 +2149,21 @@ prefix `RPR` avoids a clash with R…, DR…, IR…, OR…, ZR….)
   `SubscriptionsListenResult::complete(id)` (lines 2591–2593) is
   `new(SubscriptionsListenResultMeta::new(id))`: result type `COMPLETE` and a meta holding only the
   subscription id, although the `JsonSchema` of the meta (lines 2558–2561, the text at line 2559)
-  describes the server-info key as one that servers "SHOULD include ... on every response";
+  says of the server-info key "Identifies the server software producing the response. Servers SHOULD
+  include this field on every response unless specifically configured not to do so.";
   `SubscriptionsListenResult::new` (lines 2583–2588) takes any meta unchanged (no check that it
-  holds a decodable id). Statements RP28, RP29, `complete_eq_new`, `subscription_id_meta_complete`.
-  Rust test `rp20_subscriptions_listen_result`.
+  holds a decodable id). The SDK's server handler adds the server information right after `complete`
+  (`handler/server.rs` lines 209–213), and the SDK's `Router` passes `subscriptions/listen` on to
+  the handler (`handler/server/router.rs` line 149), so every SDK path adds it; only a custom
+  `Service` returning `complete(id)` directly lacks it. Statements RP28, RP29, `complete_eq_new`,
+  `subscription_id_meta_complete`. Rust test `rp20_subscriptions_listen_result`.
 * **RPR11** (bug H61, low severity; the meta invariant is not kept by the type; not stated,
   `Deref`/`DerefMut` not targets, RPD2): the custom `Deserialize` (lines 2518–2530) accepts a map
   only if the subscription-id key is present and its value decodes as a `RequestId`, and `new`/
   `set_subscription_id` establish that; but the public `DerefMut` to `MetaObject` (lines 2540–2544)
-  lets a caller remove or overwrite the key, after which `subscription_id()` is `None` and the value
-  no longer deserializes back from its own serialization. No Lean statement covers it.
+  lets a caller remove the key or overwrite it with an undecodable value, after which
+  `subscription_id()` is `None` and the value no longer deserializes back from its own
+  serialization. No Lean statement covers it.
 * **RPR12** (logging builders store as given): `SetLevelRequestParams::new` (lines 2770–2772) and
   `LoggingMessageNotificationParam::new` (lines 2815–2822) set `meta` (and `logger`) to `None` and
   store the level and the `data` value unchanged (any `Value`, `null` included); `with_logger`
