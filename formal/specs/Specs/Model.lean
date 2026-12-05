@@ -15,12 +15,14 @@ import Proofs.Model.Initialization
 import Proofs.Model.Sampling
 import Proofs.Model.ToolCall
 import Proofs.Model.ReqParams
+import Proofs.Model.ModelRest
 
 @[expose] public section
 
 /-!
 # Spec file for crates/rmcp/src/model.rs (M01–M05, M09–M14, C03; completion, subscription,
-initialization, sampling and tool-call API; request/notification parameter builders)
+initialization, sampling and tool-call API; request/notification parameter builders; second
+half of `model.rs`)
 
 Summary (one row per theorem below; index of all guarantees: `formal/specs/README.md`). A row
 about a call `f x ⦃ r => P r ⦄` says that the call does not panic and that its result satisfies
@@ -92,42 +94,49 @@ Statements here, in Rust source order: the 4 `ProtocolVersion` statements of the
 discovery API (I03, I04, each with its failure companion, lines 230–269; section "Initialization and
 discovery API (I01–I35)" below), M01 (819), M02 (825), M03 (831), M04 (837), M05 (843), the 39
 non-composition statements of I05–I35 (lines 1250–1754, in the order of that section's table), the
-26 top-level non-composition statements of RP01–RP22 of the request/notification parameter
-builders (lines 1770–2228; section "Request/notification parameter builders (RP01–RP43)" below,
-each function with its failure companion), the 18 non-composition statements of the subscription
-filter API (section "Subscription filter API (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and
-Z10 each followed by their failure companions), the 26 top-level non-composition statements of
-RP24–RP43 of the request/notification parameter builders (lines 2493–2828), the 3 `ToolChoice`
-statements of the sampling API (O01–O03, lines 2895–2911; section "Sampling API
-(O01–O45)" below), M09 (2926), M10 (2934), M11 (2942), the sampling API's O04 (2951), M12 (2958),
-the 43 non-composition statements of O06–O41 (lines 2977–3488, in the order of that section's table:
-each function with its failure companions, O34 also with its `Ok` corollary), M13 (3741, with
-`as_prompt_name_fail`), M14 (3749, with `as_resource_uri_fail`), with the 35 non-composition
-statements of the completion API (section "Completion API (F01–F21)" below) at their place in the
-source: F01–F17 (lines 3511–3733, each with its failure companions, corollaries and boundary
-statements) between O41 and M13, and F18–F21 (lines 3765–3806) after M14, then the 16
-non-composition statements of the tool-call API (D01–D11, lines 4228–4460; section "Tool-call API
-(D01–D11)" below, each function with its failure companion) and then the 6 statements of the
-sampling API's O42–O45 (lines 4501–4532). The compositions come last: the joint lemmas of
-plan Section 16.1 (`SamplingContent.is_empty_eq_len_eq_zero`,
+26 top-level non-composition statements of RP01–RP22 of the request/notification parameter builders
+(lines 1770–2228; section "Request/notification parameter builders (RP01–RP43)" below, each function
+with its failure companion), the 18 non-composition statements of the subscription filter API
+(section "Subscription filter API (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each
+followed by their failure companions), the 26 top-level non-composition statements of RP24–RP43 of
+the request/notification parameter builders (lines 2493–2828), the 3 `ToolChoice` statements of the
+sampling API (O01–O03, lines 2895–2911; section "Sampling API (O01–O45)" below), M09 (2926), M10
+(2934), M11 (2942), the sampling API's O04 (2951), M12 (2958), the 43 non-composition statements of
+O06–O41 (lines 2977–3488, in the order of that section's table: each function with its failure
+companions, O34 also with its `Ok` corollary), M13 (3741, with `as_prompt_name_fail`), M14 (3749,
+with `as_resource_uri_fail`), with the 35 non-composition statements of the completion API (section
+"Completion API (F01–F21)" below) at their place in the source: F01–F17 (lines 3511–3733, each with
+its failure companions, corollaries and boundary statements) between O41 and M13, and F18–F21 (lines
+3765–3806) after M14, then the 44 top-level non-composition statements of the second half of
+`model.rs` (MH01–MH39, lines 3835–5165; section "Second half of `model.rs` (MH01–MH39)" below, each
+function with its failure companion) interleaved in source order with the 16 non-composition
+statements of the tool-call API (D01–D11, lines 4228–4460; section "Tool-call API (D01–D11)" below,
+each function with its failure companion) and the 6 statements of the sampling API's O42–O45 (lines
+4501–4532): the 10 statements of MH01–MH09 (lines 3835–4112) before D01, the 10 of D01–D07, the 3 of
+MH10, MH12, MH13 (the `ListToolsResult` expansion, lines 4398–4402) between D07 and D08, the 6 of
+D08–D11, the 6 of O42–O45, and the 31 of MH14–MH39 (lines 4559–5165) after O45. The compositions
+come last: the joint lemmas of plan Section 16.1 (`SamplingContent.is_empty_eq_len_eq_zero`,
 `SamplingContent.first_eq_head?_into_vec`, `SamplingContent.len_eq_len_into_vec`,
 `JsonRpcMessage.exactly_one_some`), the composition theorem C03 `into_result_eq` (plan Section 16.4,
 proved in `Proofs/Model/JsonRpcMessage.lean`), the 8 top-level compositions of the completion API,
-the 8 compositions of the subscription filter API, the 9 top-level compositions of the
+the 8 compositions of the subscription filter API, the 8 top-level compositions of the
 initialization and discovery API and the 18 top-level corollaries, concrete vectors and compositions
 of the sampling API (O34's corollary `validate_eq_ok_of_no_tool_items`, the 12 vectors of O34 and 5
 compositions, in the order of that section's table) and the 10 corollary, concrete vectors and
-compositions of the tool-call API (D07's corollary `into_typed_of_structured_content_eq_some`, the
-2 vectors of D04/D05 and 7 compositions, in the order of that section's table) and the 13
+compositions of the tool-call API (D07's corollary `into_typed_of_structured_content_eq_some`, the 2
+vectors of D04/D05 and 7 compositions, in the order of that section's table), the 8 top-level
 corollaries and compositions of the request/notification parameter builders (the 2 corollaries of
-RP24 and RP26 under "every key fits" and 11 compositions, in the order of that section's table).
+RP24 and RP26 under "every key fits" and 6 compositions, in the order of that section's table) and
+the 28 top-level corollaries and compositions of the second half of `model.rs` (8 corollaries and 20
+compositions, in the order of that section's table; section "Corollaries and compositions of the
+second half of `model.rs` (MH01–MH39)" below).
 
 Not translated (outside the Phase 2 scope, plan Section 13, "Not claimed"): every other item of
 `model.rs` except the completion API (F01–F21, below), the subscription filter API (Z01–Z13, Z03a,
-below), the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below), the
-sampling API (O01–O45, O34a–O34f, below), the tool-call API (D01–D11, below) and the
-request/notification parameter builders (RP01–RP43, below). Besides the
-thirteen `model.rs` targets (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the
+below), the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below), the sampling
+API (O01–O45, O34a–O34f, below), the tool-call API (D01–D11, below), the request/notification
+parameter builders (RP01–RP43, below) and the second half of `model.rs` (MH01–MH39, below). Besides
+the thirteen `model.rs` targets (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the
 translation contains the derived `PartialEq` of `NumberOrString` (line 304), which M07 calls; no
 statement is about it.
 
@@ -262,8 +271,8 @@ completion API", patch 15; F07, F08, F09, F12); `std.collections.hash.map.HashMa
 `Try`/`FromResidual` of `Result` (F08, F09). The generated closure of F04 (`!args.is_empty()`,
 line 3529) is not a model. No statement reaches a native-code assumption (the `toStr` literals of
 F17, and of F13 and F14 through `model.ResultType.COMPLETE` = `Cow.Borrowed (toStr "complete")`
-(`Rmcp/Funs.lean` line 7922, upstream line 1033), are discharged by the kernel-checked default
-argument of `toStr`).
+(`Rmcp/Funs.lean` with sha256 `06c978d7…`, line 8022; upstream line 1033), are discharged by the
+kernel-checked default argument of `toStr`).
 
 ### Not covered
 
@@ -716,17 +725,18 @@ D2 move into `model::prim`. Not targets (decision ID4): the `RequestParamsMeta` 
 `InitializeRequestParams`, `Display for ProtocolVersion`, and the derived and serde/schemars impls.
 Signed off by the spec owner on 2026-12-02 (decision IS1) and proved in
 `formal/proofs/Proofs/Model/Initialization.lean`; the theorem docstrings below are the signed-off
-text, with the bug numbers of decision IS2 added. The 52 top-level statements are restated below
-(in source order, see "Statements here", the compositions last), each as
-`Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
-(`server_info_spec_of_keys_fit` becomes `server_info_of_keys_fit`); the 15 about intermediate,
-private or patch-only functions are in `formal/proofs/Proofs/Internal/Model.lean`. I04 and the
-patch-only I04a, I04b are translated through hunk K1, I16a through hunk D1 and I17a through hunk D2
-of translation patch 17; linkage `patch-17` for I04, I16–I19 and I22 (which reach the changed
-code), `ORIGINAL` for I01–I03, I05–I15, I20, I21 and I23–I35; line numbers are upstream `7caec76`
-unless marked "patched" (see "Source lines"). Definitions used:
-`Defs.utf8Bytes`, `Defs.Meta.versionBytes`, `Defs.Meta.VersionFits`, `Defs.Meta.KeysFit`,
-`Defs.Meta.Inserted`, `Defs.Skill.mapLookup`, `Defs.Skill.UsizeFits`.
+text, with the bug numbers of decision IS2 added. The 51 top-level statements are restated below (in
+source order, see "Statements here", the compositions last), each as `Theorems.model.<Type>.<name>`,
+where `<name>` is the spec theorem's name without `_spec` (`server_info_spec_of_keys_fit` becomes
+`server_info_of_keys_fit`); the 16 about intermediate, private or patch-only functions and the
+compositions that mention them are in `formal/proofs/Proofs/Internal/Model.lean` (52 and 15 when
+signed off: the composition I16 ∘ I18 moved there unchanged in the cycle of the second half of
+`model.rs`, decision MHD9a). I04 and the patch-only I04a, I04b are translated through hunk K1, I16a
+through hunk D1 and I17a through hunk D2 of translation patch 17; linkage `patch-17` for I04,
+I16–I19 and I22 (which reach the changed code), `ORIGINAL` for I01–I03, I05–I15, I20, I21 and
+I23–I35; line numbers are upstream `7caec76` unless marked "patched" (see "Source lines").
+Definitions used: `Defs.utf8Bytes`, `Defs.Meta.versionBytes`, `Defs.Meta.VersionFits`,
+`Defs.Meta.KeysFit`, `Defs.Meta.Inserted`, `Defs.Skill.mapLookup`, `Defs.Skill.UsizeFits`.
 
 | ID | Function | Statement | Guarantee | Premises | Place |
 |---|---|---|---|---|---|
@@ -785,32 +795,33 @@ unless marked "patched" (see "Source lines"). Definitions used:
 | I23 = I07 | `InitializeResult::default()` | `InitializeResult.default_eq_new` | `= new(ServerCapabilities::default())` | none | Specs |
 | I24 = I05 | `InitializeRequestParams::default()` | `InitializeRequestParams.default_eq_new` | `= new(ClientCapabilities::default(), Implementation::default())` | none | Specs |
 | I16 ∘ I17 | `set_server_info`, then `server_info` | `DiscoverResult.server_info_set_server_info` | `decodeImplementationOwned (encodeImplementation info)` (unopened, IR8) | (KF) | Internal |
-| I16 ∘ I18 | `with_server_info`, then `server_info`, for an `info` that round-trips | `DiscoverResult.server_info_with_server_info_of_decode_encode` | `Some(info)` (IR8) | (KF), (RT) | Specs |
+| I16 ∘ I18 | `with_server_info`, then `server_info`, for an `info` that round-trips | `DiscoverResult.server_info_with_server_info_of_decode_encode` | `Some(info)` (IR8) | (KF), (RT) | Internal (MHD9a) |
 | I22 ∘ I19 | `from_server_info`, then `from_discover_result` | `ServerPeerInfo.from_discover_result_from_server_info` | the given version, the config's capabilities and instructions, `decodeImplementationOwned (encodeImplementation config.server_info)` (IR8) | (KF) | Specs |
 | I22 ∘ I19 | the same, for a server info that round-trips | `ServerPeerInfo.from_discover_result_from_server_info_of_decode_encode` | as above with server info `Some(config.server_info)` (IR8) | (KF), (RT) | Specs |
 
-So 35 targets and 4 helpers (39 function statements), 15 failure companions (I02, I03, I04,
-I08, I13, I16a, I16, I22, I25, I26, I30 two, I32, I33, I35), 3 corollaries under "every key fits"
-(I16a, I16, I22) and 10 compositions: 67 statements, 52 for `Specs` and 15 for `Internal` (I01,
-I02 with its `_fail`, I04a, I04b, I16a and I16 each with `_fail` and corollary, I17a, I17, I31 and
-the composition I16 ∘ I17).
+So 35 targets and 4 helpers (39 function statements), 15 failure companions (I02, I03, I04, I08,
+I13, I16a, I16, I22, I25, I26, I30 two, I32, I33, I35), 3 corollaries under "every key fits" (I16a,
+I16, I22) and 10 compositions: 67 statements, 51 for `Specs` and 16 for `Internal` (I01, I02 with
+its `_fail`, I04a, I04b, I16a and I16 each with `_fail` and corollary, I17a, I17, I31, the
+composition I16 ∘ I17 and, since decision MHD9a, I16 ∘ I18).
 
 ### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`)
 
 Intermediate (called by another target), statements in `proofs/Proofs/Internal/Model.lean`: I01
-`Default for ProtocolVersion` (called by I05, I07, I23, I24), I02 `as_str` (I03, I04, I04b; also
-by the verified `meta.rs` Y15 `set_protocol_version` and Y22 `missing_required_keys`), I16
+`Default for ProtocolVersion` (called by I05, I07, I23, I24), I02 `as_str` (I03, I04, I04b; also by
+the verified `meta.rs` Y15 `set_protocol_version` and Y22 `missing_required_keys`), I16
 `server_info` (I22), I17 `set_server_info` (I18, I19), I31 `from_build_env` (I07, I23, I24, I29).
-Private or patch-only, also `Internal`: I04a, I04b (hunk K1; reached from I04 only), I16a (I16;
-also RP26 `SubscriptionsListenResultMeta::server_info` of the request/notification parameter
-builders, section "Request/notification parameter builders (RP01–RP43)"), I17a (I17; also RP27
+Private or patch-only, also `Internal`: I04a, I04b (hunk K1; reached from I04 only), I16a (I16; also
+RP26 `SubscriptionsListenResultMeta::server_info` of the request/notification parameter builders,
+section "Request/notification parameter builders (RP01–RP43)"), I17a (I17; also RP27
 `SubscriptionsListenResultMeta::set_server_info`); their `_fail` companions and `_of_keys_fit`
 corollaries go with them. The composition I16 ∘ I17 mentions intermediate functions only, so it is
-`Internal`; its round-trip variant I16 ∘ I18 starts from the top-level `with_server_info`, so it
-is in `Specs`. Everything else is top-level (no target calls it; I11
-`ServerPeerInfo::new` is not called by I14 or I22, which build the struct directly; I07 is not
-called by I23, which builds the struct directly, lines 1591–1601; I29 is called by no target):
-`Specs/Model.lean`.
+`Internal`; its round-trip variant I16 ∘ I18 starts from the top-level `with_server_info` and was
+placed in `Specs` when signed off, but it also mentions the intermediate I16, so by the written rule
+of `formal/CONTRIBUTING.md` it moved unchanged to `Internal` (decision MHD9a, 2026-12-05).
+Everything else is top-level (no target calls it; I11 `ServerPeerInfo::new` is not called by I14 or
+I22, which build the struct directly; I07 is not called by I23, which builds the struct directly,
+lines 1591–1601; I29 is called by no target): `Specs/Model.lean`.
 
 ### What the statements promise
 
@@ -1211,21 +1222,21 @@ with their 10 `_fail` companions, and `default_eq_new`).
 
 Intermediate (called by another target), statements in `proofs/Proofs/Internal/Model.lean`: O05
 `SamplingContent::iter` (called by the helpers `validate_message`, `push_tool_use_ids`,
-`take_tool_result_ids` of O34; `Rmcp/Funs.lean` lines 10612, 10680, 10843, 10895), O11
-`SamplingMessageContentBlock::text` (O16, O17, O21, O22; lines 10262, 10275, 10323, 10331), O12
-`tool_use` (O19; line 10304), O13 `tool_result` (O18; line 10288), O14 `SamplingMessage::new`
-(O16–O19, lines 10263, 10276, 10290, 10306, with the identity `Into` of
+`take_tool_result_ids` of O34; `Rmcp/Funs.lean` with sha256 `06c978d7…`, lines 11555, 11623, 11786,
+11838), O11 `SamplingMessageContentBlock::text` (O16, O17, O21, O22; lines 11205, 11218, 11266,
+11274), O12 `tool_use` (O19; line 11247), O13 `tool_result` (O18; line 11231), O14
+`SamplingMessage::new` (O16–O19, lines 11206, 11219, 11233, 11249, with the identity `Into` of
 `SamplingMessageContentBlock`), O23 `TryFrom<ContentBlock> for SamplingMessageContentBlock` (O24;
-line 10377), O35 `ModelPreferences::new` (O40; line 11068). Private or patch-only, also `Internal`:
+line 11320), O35 `ModelPreferences::new` (O40; line 12011). Private or patch-only, also `Internal`:
 `validate_tool_use_result_balance` (private upstream, reached from O34 only), `validate_messages`,
 `validate_message`, `collect_pending`, `push_tool_use_ids`, `take_tool_result_ids` (patch-only,
 hunks V1, V2; reached from O34 only); their companions go with them. The composition
 `ModelPreferences.default_eq_new` mentions the intermediate O35, so it is `Internal`. Everything
 else is top-level (no target calls it; O20–O22 are not called by O14, whose callers pass the
 identity `Into` (`core.convert.IntoFrom (core.convert.FromSame _)`), and no target calls O01–O04,
-O06–O10, O15–O19, O24–O34, O36–O45): `Specs/Model.lean`. The two `model::prim` functions of
-hunk V2 are trusted models (`formal/trusted/Rmcp/FunsExternal.lean`), not targets, and get no
-statement here.
+O06–O10, O15–O19, O24–O34, O36–O45): `Specs/Model.lean`. The two `model::prim` functions of hunk V2
+are trusted models (`formal/trusted/Rmcp/FunsExternal.lean`), not targets, and get no statement
+here.
 
 Effect on earlier statements (decision OD8, 2026-12-03): the sampling API makes the `content.rs`
 constructors B14 `ToolUseContent::new` (called by O12 `tool_use`, reached from O19
@@ -1579,20 +1590,23 @@ vectors): 26 statements, all for `Specs` (this file).
 
 ### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`)
 
-No target is called by another target or by any other translated function: `Rmcp/Funs.lean`
-(translation of commit `a5b1ebd`) defines D01–D11 at lines 11398, 11412, 11428, 11444, 11466,
-11488, 11497, 11527, 11545, 11555, 11566, and no body calls any of them (the only other functions
-that mention `CallToolResult`, `mrtr::CallToolResponse::from` at line 4235 and `ServerResult::from`
-at line 11732, take a value and call none of D01–D07). All eleven are top-level, `Specs/Model.lean`,
-and so are the corollary, the vectors and the compositions (they mention only D01–D05, D07).
+No target is called by another target or by any other translated function: `Rmcp/Funs.lean` with
+sha256 `06c978d7…` defines D01–D11 at lines 12466, 12480, 12496, 12512, 12534, 12556, 12565, 12704,
+12722, 12732, 12743, and no body calls any of them (the only other functions that mention
+`CallToolResult`, `mrtr::CallToolResponse::from` at line 4235, `From<CallToolResponse> for
+ServerResult` at line 4251, `ServerResult::from` at line 13384 and the MH targets
+`ServerResult::strip_result_type_for_legacy_peer` (line 13454) and
+`ServerResult::fill_missing_cache_hints` (line 13605), take or match a value and call none of
+D01–D07). All eleven are top-level, `Specs/Model.lean`, and so are the corollary, the vectors and
+the compositions (they mention only D01–D05, D07).
 
 Effect on earlier statements (decision DD6, 2026-12-04, as decision OD8 of the sampling API): D07
-calls B23 `ContentBlock::as_text` (`Rmcp/Funs.lean` line 11511), which so far was top-level
+calls B23 `ContentBlock::as_text` (line 12579), which so far was top-level
 (`formal/specs/Specs/Model/Content.lean`). B23 became intermediate: its restatement
 `Theorems.content.ContentBlock.as_text` and the composition `ContentBlock.as_text_image` (B18+B23),
 which mentions it, moved unchanged to `formal/proofs/Proofs/Internal/Model/Content.lean` (top-level
 and internal statements of `content.rs`: 30 and 19, previously 32 and 17). D04 and D05 call B17
-`ContentBlock::text` (lines 11448, 11470), which is already intermediate (B29, P11).
+`ContentBlock::text` (lines 12516, 12538), which is already intermediate (B29, P11).
 
 ### What the statements promise
 
@@ -1847,14 +1861,16 @@ RP25 `set_subscription_id` (hunk S1: `subscription_id.into_json_value()` becomes
 
 Signed off by the spec owner on 2026-12-04 (decision RPS1) and proved in
 `formal/proofs/Proofs/Model/ReqParams.lean`; the theorem docstrings below are the signed-off text,
-with the bug numbers of decision RPS2 added. The 65 top-level statements are restated below (in
-source order, see "Statements here", the corollaries and compositions last), the 6 about
-intermediate functions in `formal/proofs/Proofs/Internal/Model.lean`, each as
+with the bug numbers of decision RPS2 added. The 60 top-level statements are restated below (in
+source order, see "Statements here", the corollaries and compositions last), the 11 about
+intermediate functions and the compositions that mention them in
+`formal/proofs/Proofs/Internal/Model.lean` (65 and 6 when signed off: five compositions moved there
+unchanged in the cycle of the second half of `model.rs`, decision MHD9a), each as
 `Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
 (`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`,
-`subscription_id_spec_of_keys_fit` becomes `subscription_id_of_keys_fit`). Line numbers are
-upstream `7caec76` unless marked "patched" (see "Source lines"). No new definition: the
-statements use `Defs.Meta` (`KeysFit`, `StringAtFits`, `Inserted`, `NumberOrStringEncodes`,
+`subscription_id_spec_of_keys_fit` becomes `subscription_id_of_keys_fit`). Line numbers are upstream
+`7caec76` unless marked "patched" (see "Source lines"). No new definition: the statements use
+`Defs.Meta` (`KeysFit`, `StringAtFits`, `Inserted`, `NumberOrStringEncodes`,
 `NumberOrStringDecodes`, signed off with `meta.rs`, decision YS1) and `Defs.Skill` (`mapLookup`,
 `UsizeFits`).
 
@@ -1905,11 +1921,11 @@ statements use `Defs.Meta` (`KeysFit`, `StringAtFits`, `Inserted`, `NumberOrStri
 | RP43 | `…::with_logger` | `LoggingMessageNotificationParam.with_logger_spec`, `_fail` | `logger := Some(l.into())` (RPR12) | caller code | Specs |
 | RP24 | all keys fit | `SubscriptionsListenResultMeta.subscription_id_spec_of_keys_fit` | as RP24 | (KF), (V) | Specs |
 | RP26 | all keys fit | `SubscriptionsListenResultMeta.server_info_spec_of_keys_fit` | as RP26 | (KF) | Specs |
-| RP05 = RP06 | `ListResourcesResult::default()` | `ListResourcesResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Specs |
-| RP09 = RP10 | `ListResourceTemplatesResult::default()` | `ListResourceTemplatesResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Specs |
-| RP32 = RP33 | `ListPromptsResult::default()` | `ListPromptsResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Specs |
-| RP29 = RP28 ∘ RP23 | `complete(id)` | `SubscriptionsListenResult.complete_eq_new` | `= new(SubscriptionsListenResultMeta::new(id))` | none | Specs |
-| RP24 ∘ RP23 | `SubscriptionsListenResultMeta::new(id).subscription_id()` | `SubscriptionsListenResultMeta.subscription_id_new` | `Some(id)` | (U) | Specs |
+| RP05 = RP06 | `ListResourcesResult::default()` | `ListResourcesResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Internal (MHD9a) |
+| RP09 = RP10 | `ListResourceTemplatesResult::default()` | `ListResourceTemplatesResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Internal (MHD9a) |
+| RP32 = RP33 | `ListPromptsResult::default()` | `ListPromptsResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (RPR3) | none | Internal (MHD9a) |
+| RP29 = RP28 ∘ RP23 | `complete(id)` | `SubscriptionsListenResult.complete_eq_new` | `= new(SubscriptionsListenResultMeta::new(id))` | none | Internal (MHD9a) |
+| RP24 ∘ RP23 | `SubscriptionsListenResultMeta::new(id).subscription_id()` | `SubscriptionsListenResultMeta.subscription_id_new` | `Some(id)` | (U) | Internal (MHD9a) |
 | RP24 ∘ RP25 | `set_subscription_id(id)`, then `subscription_id()` | `SubscriptionsListenResultMeta.subscription_id_set_subscription_id` | `Some(id)` | (KF), (U) | Specs |
 | RP24 ∘ RP29 | `complete(id).meta.subscription_id()` | `SubscriptionsListenResult.subscription_id_meta_complete` | `Some(id)` | (U) | Specs |
 | RP26 ∘ RP27 | `set_server_info(info)`, then `server_info()` | `SubscriptionsListenResultMeta.server_info_set_server_info` | `decodeImplementationOwned (encodeImplementation info)`, unopened (RPR9) | (KF) | Specs |
@@ -1917,34 +1933,42 @@ statements use `Defs.Meta` (`KeysFit`, `StringAtFits`, `Inserted`, `NumberOrStri
 | RP24 ∘ RP27 | `set_server_info(info)`, then `subscription_id()` | `SubscriptionsListenResultMeta.subscription_id_set_server_info` | `= subscription_id()` of the original, as computations | none | Specs |
 | RP26 ∘ RP25 | `set_subscription_id(id)`, then `server_info()` | `SubscriptionsListenResultMeta.server_info_set_subscription_id` | `= server_info()` of the original, as computations | (U) | Specs |
 
-So 43 targets (43 function statements), 15 failure companions (caller code: RP04, RP13, RP16,
-RP20, RP21, RP22, RP36, RP40, RP43, one each; Lean only: RP23, RP25, RP29 one each for (Ū), RP24
-two, RP26 one), 2 corollaries under "every key fits" (RP24, RP26) and 11 compositions: 71
-statements, 65 for `Specs` and 6 for `Internal` (RP06, RP10, RP33, RP23 with its `_fail`, RP28).
+So 43 targets (43 function statements), 15 failure companions (caller code: RP04, RP13, RP16, RP20,
+RP21, RP22, RP36, RP40, RP43, one each; Lean only: RP23, RP25, RP29 one each for (Ū), RP24 two, RP26
+one), 2 corollaries under "every key fits" (RP24, RP26) and 11 compositions: 71 statements, 60 for
+`Specs` and 11 for `Internal` (RP06, RP10, RP33, RP23 with its `_fail`, RP28, and since decision
+MHD9a the five compositions that mention them: the three `default_eq_with_all_items`,
+`complete_eq_new` and `subscription_id_new`).
 
 ### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`; decisions RPD1–RPD5)
 
-`Rmcp/Funs.lean` (the committed translation) defines RP01–RP22 at lines
-9321–9560, RP23–RP31 at 10290–10414 and RP32–RP43 at 10424–10543. The only calls of a target from
-another translated body are: RP06 `ListResourcesResult::with_all_items` from RP05 (line 9387),
-RP10 `ListResourceTemplatesResult::with_all_items` from RP09 (line 9432), RP33
-`ListPromptsResult::with_all_items` from RP32 (line 10444), RP23
-`SubscriptionsListenResultMeta::new` from RP29 (line 10399) and RP28
-`SubscriptionsListenResult::new` from RP29 (line 10400). These five are intermediate:
+`Rmcp/Funs.lean` with sha256 `06c978d7…` defines RP01–RP22 at lines 9399–9844, RP23–RP31 at
+10611–10735 and RP32–RP43 at 10779–10966. The only calls of a target from another translated body
+are: RP06 `ListResourcesResult::with_all_items` from RP05 (line 9532), RP10
+`ListResourceTemplatesResult::with_all_items` from RP09 (line 9614), RP33
+`ListPromptsResult::with_all_items` from RP32 (line 10799), RP23
+`SubscriptionsListenResultMeta::new` from RP29 (line 10720) and RP28
+`SubscriptionsListenResult::new` from RP29 (line 10721). These five are intermediate:
 `formal/proofs/Proofs/Internal/Model.lean` (with RP23's `_fail`). The other 38 are top-level,
-`formal/specs/Specs/Model.lean`. Every composition mentions a top-level function (the
-`Default`s, `complete`, `subscription_id`, `set_subscription_id`, `server_info`,
-`set_server_info`), so all eleven are `Specs` (precedent: I16 ∘ I18 of the initialization API).
+`formal/specs/Specs/Model.lean`. Every composition mentions a top-level function (the `Default`s,
+`complete`, `subscription_id`, `set_subscription_id`, `server_info`, `set_server_info`), so all
+eleven were placed in `Specs` when signed off (precedent: I16 ∘ I18 of the initialization API). By
+the written rule of `formal/CONTRIBUTING.md` ("Spec files": a composition that mentions an
+intermediate function is internal; decision MHD9a, 2026-12-05, in the cycle of the second half of
+`model.rs`) the five that also mention an intermediate function, the three
+`default_eq_with_all_items` (RP06, RP10, RP33), `complete_eq_new` (RP23, RP28) and
+`subscription_id_new` (RP23), moved unchanged to `formal/proofs/Proofs/Internal/Model.lean`; the
+other six stay in `Specs`.
 
 Effect on earlier statements (decision RPD5, 2026-12-04): Y01 `MetaObject::new` (`meta.rs`) is
-called only by RP23 (`Rmcp/Funs.lean` line 10294) and became intermediate; its restatement
-`Theorems.meta.MetaObject.new` moved unchanged from `formal/specs/Specs/Model/Meta.lean` to
-`formal/proofs/Proofs/Internal/Model/Meta.lean` (top-level and internal statements of `meta.rs`:
-27 and 17, previously 28 and 16). No other earlier statement moves: RP26 and RP27 call the private
-I16a `server_info_from_meta` and I17a `set_server_info_on_meta` (lines 10370, 10380), already
-`Internal`; the placement paragraph of the initialization section, which called
-`SubscriptionsListenResultMeta::server_info`/`set_server_info` a non-target, now names them RP26
-and RP27.
+called only by RP23 (`Rmcp/Funs.lean` with sha256 `06c978d7…`, line 10615) and became intermediate;
+its restatement `Theorems.meta.MetaObject.new` moved unchanged from
+`formal/specs/Specs/Model/Meta.lean` to `formal/proofs/Proofs/Internal/Model/Meta.lean` (top-level
+and internal statements of `meta.rs`: 27 and 17, previously 28 and 16). No other earlier statement
+moves: RP26 and RP27 call the private I16a `server_info_from_meta` and I17a
+`set_server_info_on_meta` (lines 10691, 10701), already `Internal`; the placement paragraph of the
+initialization section, which called `SubscriptionsListenResultMeta::server_info`/`set_server_info`
+a non-target, now names them RP26 and RP27.
 
 ### What the statements promise
 
@@ -2049,9 +2073,10 @@ whose value does not decode as a `RequestId`) and its `Deref`/`DerefMut` (lines 
 RPR11, bug H61) and `JsonSchema`; the six `RequestParamsMeta` impls (`meta()` is
 `self.meta.as_ref()`, `meta_mut()` is `&mut self.meta`); the derived `Default` of
 `PaginatedRequestParams` and `GetPromptRequestParams`; `ListToolsResult` and `ListSkillsResult`
-(second half); the `#[deprecated]` attributes of the logging types (SEP-2577) and the
-`#[non_exhaustive]` and `#[expect(clippy::exhaustive_structs)]` attributes; the `serde_json` feature
-`preserve_order` (the `Inserted` sortedness clause; off in the translated configuration).
+(MH10–MH13 and MH23–MH26 of the second half of `model.rs`, below); the `#[deprecated]` attributes of
+the logging types (SEP-2577) and the `#[non_exhaustive]` and `#[expect(clippy::exhaustive_structs)]`
+attributes; the `serde_json` feature `preserve_order` (the `Inserted` sortedness clause; off in the
+translated configuration).
 
 ### Bugs and recorded behaviours (decision RPS2)
 
@@ -2095,14 +2120,15 @@ prefix `RPR` avoids a clash with R…, DR…, IR…, OR…, ZR….)
   `ttlMs`/`cacheScope` on the wire: one from a custom `Service<RoleServer>`, one serialized
   directly, and the `prompts/list` answer of the SDK's own `rmcp::handler::server::router::Router`,
   which answers that request itself with `ListPromptsResult { prompts, ..Default::default() }`
-  (`handler/server/router.rs` lines 142–148; also `tools/list`, next cycle) (decisions RPS3, RPS7).
-  By default (`ClientCacheConfig` `default_ttl` zero, `service/client/cache.rs`) the rmcp client
-  does not cache such a result. It treats an absent `cacheScope` as private
-  (`service/client/cache.rs` lines 274–278); a client that applies the model's wire default for an
-  absent `cacheScope` (`Public`, lines 1845–1847) and a positive default TTL may share such a result
-  across users, while the compensated answer (`ttlMs: 0`, `private`, lines 5138–5139) is never
-  shared. The items or contents are stored unchanged (empty allowed). Statements RP06, RP10, RP17,
-  RP33 and the `Default`s. Rust tests `rp20_paginated_results`, `rp20_read_resource`.
+  (`handler/server/router.rs` lines 142–148; likewise `tools/list`, lines 119–124, MHR4 below)
+  (decisions RPS3, RPS7). By default (`ClientCacheConfig` `default_ttl` zero,
+  `service/client/cache.rs`) the rmcp client does not cache such a result. It treats an absent
+  `cacheScope` as private (`service/client/cache.rs` lines 274–278); a client that applies the
+  model's wire default for an absent `cacheScope` (`Public`, lines 1845–1847) and a positive default
+  TTL may share such a result across users, while the compensated answer (`ttlMs: 0`, `private`,
+  lines 5138–5139) is never shared. The items or contents are stored unchanged (empty allowed).
+  Statements RP06, RP10, RP17, RP33 and the `Default`s. Rust tests `rp20_paginated_results`,
+  `rp20_read_resource`.
 * **RPR5** (setters replace without checks): each `with_*` setter replaces its one field and
   touches no other; a later call replaces an earlier value. `with_ttl_ms` stores any `u64` (`0`,
   `u64::MAX`); `with_cache_scope` either scope; `with_meta` (RP14, RP31, RP38) stores
@@ -2241,6 +2267,474 @@ Definitions used (no new definition): `Defs.Meta.KeysFit`, `Defs.Meta.StringAtFi
 `Defs.Meta.Inserted`, `Defs.Meta.NumberOrStringEncodes`, `Defs.Meta.NumberOrStringDecodes`,
 `Defs.Skill.mapLookup`, `Defs.Skill.UsizeFits`; and the trusted `ExtModel.IsUtf8`,
 `ExtModel.decodeImplementationOwned`, `ExtModel.encodeImplementation`.
+
+## Second half of `model.rs` (MH01–MH39)
+
+The 39 targets of the second half of `model.rs` (upstream lines 3833–5164; scope and decisions
+MHD1–MHD7 of 2026-12-05), in Rust source order: `Root` (MH01 `new`, MH02 `with_name`, MH03
+`with_meta`), `ListRootsResult` (MH04 `new`, MH05 `with_meta`), MH06
+`TryFrom<ElicitRequestParamsWire> for ElicitRequestParams`, `ElicitResult` (MH07 `new`, MH08
+`with_content`, MH09 `with_meta`), the `paginated_result!` expansion for `ListToolsResult`
+(invocation lines 4398–4402: MH10 `Default`, MH11 `with_all_items`, MH12 `with_ttl_ms`, MH13
+`with_cache_scope`), `GetPromptResult` (MH14 `Default`, MH15 `new`, MH16 `with_description`), MH17
+`GetTaskParams::new`, MH18 `UpdateTaskParams::new`, MH19 `CancelTaskParams::new`,
+`TaskStatusNotificationParams` (MH20 `new`, MH21 `with_meta`, MH22 `From<DetailedTask>`), the
+`paginated_result!` expansion for `ListSkillsResult` (invocation lines 4753–4755: MH23–MH26, the
+same four), `GetSkillRequestParams` (MH27 `new`, MH28 `with_meta`),
+`ReadResourceDirectoryRequestParams` (MH29 `new`, MH30 `with_cursor`, MH31 `with_meta`), MH32
+`ClientRequest::method`, MH33 `ClientResult::empty`, `ServerResult` (MH34 `empty`, MH35 `task_ack`,
+MH36 `strip_result_type_for_legacy_peer`, MH37 `fill_missing_cache_hints`), MH38
+`TryInto<CancelledNotification> for ServerNotification` and MH39 `TryInto<CancelledNotification> for
+ClientNotification`.
+
+Not targets (decisions MHD3, MHD4, MHD6): the `Deref`/`DerefMut` of `TaskStatusNotificationParams`
+(lines 4728–4740; they translate unmodified, measured), the six `RequestParamsMeta` impls
+(`ElicitRequestParams`, lines 4054–4067; `GetTaskParams`, 4610–4617; `UpdateTaskParams`,
+4649–4656; `CancelTaskParams`, 4681–4688; `GetSkillRequestParams`, 4784–4791;
+`ReadResourceDirectoryRequestParams`, 4831–4838), the `ts_union!` `From` impls (lines 4884–4899),
+the serde, `schemars` and derived impls, the 13 `const_string!` marker types in range with their
+impls, the `ConstString::as_str` default (line 80) and the `VALUE` constants MH32 reaches.
+
+Linkage (decisions MHD1, MHD5): `patch-21` for MH36 (hunk T1: `result_type.take_if(|result_type|
+result_type.is_complete())` becomes `if result_type.as_ref().is_some_and(|result_type|
+result_type.is_complete()) { result_type.take(); }`); `patch-18` for MH33 (no hunk of its own; its
+enum carries `CreateMessageResult`, whose field `model` hunk R1 of patch 18 renames); `ORIGINAL`
+for the other 37 targets.
+
+Signed off by the spec owner on 2026-12-05 (decision MHS1) and proved in
+`formal/proofs/Proofs/Model/ModelRest.lean`; the theorem docstrings below are the signed-off text,
+with the bug numbers of decision MHS2 added. 82 statements (see "Statements here"): the 72
+top-level statements are restated below (in source order, the corollaries and compositions last),
+the 10 about intermediate and private functions in `formal/proofs/Proofs/Internal/Model.lean`, each
+as `Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
+(`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`). Line numbers
+are upstream `7caec76` unless marked "patched" (see "Source lines"). Definitions used:
+`Defs.ModelRest` (`clientRequestMethod`, `initializeMethod`, `stripComplete`, `resultTypeField`,
+`legacyStripped`, `isCacheable`, `cacheHints`, `fillCacheHints`, `hintsFilled`;
+`formal/specs/Defs/ModelRest.lean`, signed off with these statements), and the signed-off
+`Defs.utf8Bytes`, `Defs.Skill.UsizeFits`, `Defs.Task.resultTypeBytes` and
+`Defs.Task.resultTypeComplete`.
+
+### Statements here
+
+| ID | Function | Statement | Guarantee | Premises | Place |
+|---|---|---|---|---|---|
+| MH01 | `Root::new` | `Root.new_spec`, `_fail` | `{uri.into(), None, None}` (MHR9) | caller code | Specs |
+| MH02 | `Root::with_name` | `Root.with_name_spec`, `_fail` | `name := Some(name.into())` (MHR10) | caller code | Specs |
+| MH03 | `Root::with_meta` | `Root.with_meta_spec` | `meta := Some(meta)` (MHR10) | none | Specs |
+| MH04 | `ListRootsResult::new` | `ListRootsResult.new_spec` | `{roots, None}` | none | Specs |
+| MH05 | `ListRootsResult::with_meta` | `ListRootsResult.with_meta_spec` | `meta := Some(meta)` (MHR10) | none | Specs |
+| MH06 | `TryFrom<ElicitRequestParamsWire> for ElicitRequestParams` | `ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from_spec` | always `Ok`; `Form`, `LegacyForm` to `FormElicitationParams`, `Url` to `UrlElicitationParams`, fields moved (MHR6) | none | Internal |
+| MH07 | `ElicitResult::new` | `ElicitResult.new_spec` | `{action, None, None}` | none | Specs |
+| MH08 | `ElicitResult::with_content` | `ElicitResult.with_content_spec` | `content := Some(content)`, whatever the action (MHR7, bug H62) | none | Specs |
+| MH09 | `ElicitResult::with_meta` | `ElicitResult.with_meta_spec` | `meta := Some(meta)` (MHR10) | none | Specs |
+| MH10 | `Default for ListToolsResult` | `ListToolsResult.Insts.CoreDefaultDefault.default_spec` | `{Some(COMPLETE), None, None, None, None, []}` (MHR4, bug H58, MHR11) | none | Specs |
+| MH11 | `ListToolsResult::with_all_items` | `ListToolsResult.with_all_items_spec` | `{Some(COMPLETE), None, None, None, None, items}` (MHR4, bug H58) | none | Internal |
+| MH12 | `ListToolsResult::with_ttl_ms` | `ListToolsResult.with_ttl_ms_spec` | `ttl_ms := Some(t)` (MHR10) | none | Specs |
+| MH13 | `ListToolsResult::with_cache_scope` | `ListToolsResult.with_cache_scope_spec` | `cache_scope := Some(s)` (MHR10) | none | Specs |
+| MH14 | `Default for GetPromptResult` | `GetPromptResult.Insts.CoreDefaultDefault.default_spec` | `{Some(COMPLETE), None, [], None}` (MHR11) | none | Specs |
+| MH15 | `GetPromptResult::new` | `GetPromptResult.new_spec` | `{Some(COMPLETE), None, messages, None}` | none | Internal |
+| MH16 | `GetPromptResult::with_description` | `GetPromptResult.with_description_spec`, `_fail` | `description := Some(d.into())` (MHR10) | caller code | Specs |
+| MH17 | `GetTaskParams::new` | `GetTaskParams.new_spec`, `_fail` | `{None, task_id.into()}` (MHR9) | caller code | Specs |
+| MH18 | `UpdateTaskParams::new` | `UpdateTaskParams.new_spec`, `_fail` | `{None, task_id.into(), input_responses}` (MHR8, bug H64, MHR9) | caller code | Specs |
+| MH19 | `CancelTaskParams::new` | `CancelTaskParams.new_spec`, `_fail` | `{None, task_id.into()}` (MHR9) | caller code | Specs |
+| MH20 | `TaskStatusNotificationParams::new` | `TaskStatusNotificationParams.new_spec` | `{None, task}` | none | Internal |
+| MH21 | `TaskStatusNotificationParams::with_meta` | `TaskStatusNotificationParams.with_meta_spec` | `meta := Some(meta)` (MHR10) | none | Specs |
+| MH22 | `From<DetailedTask> for TaskStatusNotificationParams` | `TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask.from_spec` | `{None, task}` | none | Specs |
+| MH23 | `Default for ListSkillsResult` | `ListSkillsResult.Insts.CoreDefaultDefault.default_spec` | as MH10 (MHR4, bug H58, MHR11) | none | Specs |
+| MH24 | `ListSkillsResult::with_all_items` | `ListSkillsResult.with_all_items_spec` | as MH11 (MHR4, bug H58) | none | Internal |
+| MH25 | `ListSkillsResult::with_ttl_ms` | `ListSkillsResult.with_ttl_ms_spec` | as MH12 | none | Specs |
+| MH26 | `ListSkillsResult::with_cache_scope` | `ListSkillsResult.with_cache_scope_spec` | as MH13 | none | Specs |
+| MH27 | `GetSkillRequestParams::new` | `GetSkillRequestParams.new_spec`, `_fail` | `{None, uri.into()}` (MHR9) | caller code | Specs |
+| MH28 | `GetSkillRequestParams::with_meta` | `GetSkillRequestParams.with_meta_spec` | `meta := Some(meta)` (MHR10) | none | Specs |
+| MH29 | `ReadResourceDirectoryRequestParams::new` | `ReadResourceDirectoryRequestParams.new_spec`, `_fail` | `{None, None, uri.into()}` (MHR9) | caller code | Specs |
+| MH30 | `…::with_cursor` | `ReadResourceDirectoryRequestParams.with_cursor_spec`, `_fail` | `cursor := Some(c.into())` (MHR10) | caller code | Specs |
+| MH31 | `…::with_meta` | `ReadResourceDirectoryRequestParams.with_meta_spec` | `meta := Some(meta)` (MHR10) | none | Specs |
+| MH32 | `ClientRequest::method` | `ClientRequest.method_spec`, `_fail` | the bytes of `clientRequestMethod self`: the literal of a typed variant, the stored string of a custom one (MHR1, bug H63) | (M); `_fail`: (M̄) | Specs |
+| MH33 | `ClientResult::empty` (patch 18) | `ClientResult.empty_spec` | `EmptyResult({})` (MHR12) | none | Specs |
+| MH34 | `ServerResult::empty` | `ServerResult.empty_spec` | `EmptyResult({})` (MHR12) | none | Specs |
+| MH35 | `ServerResult::task_ack` | `ServerResult.task_ack_spec` | `TaskAckResult({COMPLETE, None})` (MHR12) | none | Specs |
+| MH36 | `ServerResult::strip_result_type_for_legacy_peer` (patch 21) | `ServerResult.strip_result_type_for_legacy_peer_spec` | `legacyStripped self` (MHR2, MHR14) | none | Specs |
+| MH37 | `ServerResult::fill_missing_cache_hints` | `ServerResult.fill_missing_cache_hints_spec` | `hintsFilled self` (MHR3, MHR15) | none | Specs |
+| MH38 | `TryInto<CancelledNotification> for ServerNotification` | `ServerNotification.Insts.CoreConvertTryInto…ServerNotification.try_into_spec` | `Ok(t)` for `CancelledNotification(t)`, else `Err(self)` (MHR5) | none | Specs |
+| MH39 | `TryInto<CancelledNotification> for ClientNotification` | `ClientNotification.Insts.CoreConvertTryInto…ClientNotification.try_into_spec` | as MH38 (MHR5) | none | Specs |
+| MH06 | `LegacyForm` = `Form` | `ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from_legacyForm` | the same computation (MHR6) | none | Internal |
+| MH32 | custom request | `ClientRequest.method_customRequest` | the stored string, verbatim, standard names and `""` included (MHR1, bug H63) | (M) | Specs |
+| MH36 | discriminator | `ServerResult.strip_result_type_for_legacy_peer_resultTypeField` | `resultTypeField` mapped by `stripComplete` | none | Specs |
+| MH36 | other ten variants | `ServerResult.strip_result_type_for_legacy_peer_eq_self_of_resultTypeField_eq_none` | unchanged (MHR2) | none | Specs |
+| MH37 | hints | `ServerResult.fill_missing_cache_hints_cacheHints` | `cacheHints` mapped by `fillCacheHints` | none | Specs |
+| MH37 | other thirteen variants | `ServerResult.fill_missing_cache_hints_eq_self_of_cacheHints_eq_none` | unchanged | none | Specs |
+| MH37 | hints set | `ServerResult.fill_missing_cache_hints_eq_self_of_hints_set` | unchanged, `Public` included (MHR3) | none | Specs |
+| MH38 | custom notification | `ServerNotification.Insts.CoreConvertTryInto…ServerNotification.try_into_customNotification` | `Err(self)`, whatever its method (MHR5) | none | Specs |
+| MH39 | custom notification | `ClientNotification.Insts.CoreConvertTryInto…ClientNotification.try_into_customNotification` | `Err(self)`, whatever its method (MHR5) | none | Specs |
+| MH10 = MH11 | `ListToolsResult::default()` | `ListToolsResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (MHR11) | none | Internal |
+| MH14 = MH15 | `GetPromptResult::default()` | `GetPromptResult.default_eq_new` | `= new(Vec::new())` (MHR11) | none | Internal |
+| MH22 = MH20 | `TaskStatusNotificationParams::from(task)` | `TaskStatusNotificationParams.from_eq_new` | `= new(task)` | none | Internal |
+| MH23 = MH24 | `ListSkillsResult::default()` | `ListSkillsResult.default_eq_with_all_items` | `= with_all_items(Vec::new())` (MHR11) | none | Internal |
+| MH02 ∘ MH02 | `with_name(a).with_name(b)` | `Root.with_name_with_name` | `name := Some(b.into())` | caller code | Specs |
+| MH03 ∘ MH03 | `with_meta(a).with_meta(b)` | `Root.with_meta_with_meta` | `meta := Some(b)` | none | Specs |
+| MH05 ∘ MH05 | `with_meta(a).with_meta(b)` | `ListRootsResult.with_meta_with_meta` | `meta := Some(b)` | none | Specs |
+| MH08 ∘ MH08 | `with_content(a).with_content(b)` | `ElicitResult.with_content_with_content` | `content := Some(b)` | none | Specs |
+| MH09 ∘ MH09 | `with_meta(a).with_meta(b)` | `ElicitResult.with_meta_with_meta` | `meta := Some(b)` | none | Specs |
+| MH12 ∘ MH12 | `with_ttl_ms(a).with_ttl_ms(b)` | `ListToolsResult.with_ttl_ms_with_ttl_ms` | `ttl_ms := Some(b)` | none | Specs |
+| MH13 ∘ MH13 | `with_cache_scope(a).with_cache_scope(b)` | `ListToolsResult.with_cache_scope_with_cache_scope` | `cache_scope := Some(b)` | none | Specs |
+| MH16 ∘ MH16 | `with_description(a).with_description(b)` | `GetPromptResult.with_description_with_description` | `description := Some(b.into())` | caller code | Specs |
+| MH21 ∘ MH21 | `with_meta(a).with_meta(b)` | `TaskStatusNotificationParams.with_meta_with_meta` | `meta := Some(b)` | none | Specs |
+| MH25 ∘ MH25 | `with_ttl_ms(a).with_ttl_ms(b)` | `ListSkillsResult.with_ttl_ms_with_ttl_ms` | `ttl_ms := Some(b)` | none | Specs |
+| MH26 ∘ MH26 | `with_cache_scope(a).with_cache_scope(b)` | `ListSkillsResult.with_cache_scope_with_cache_scope` | `cache_scope := Some(b)` | none | Specs |
+| MH28 ∘ MH28 | `with_meta(a).with_meta(b)` | `GetSkillRequestParams.with_meta_with_meta` | `meta := Some(b)` | none | Specs |
+| MH30 ∘ MH30 | `with_cursor(a).with_cursor(b)` | `ReadResourceDirectoryRequestParams.with_cursor_with_cursor` | `cursor := Some(b.into())` | caller code | Specs |
+| MH31 ∘ MH31 | `with_meta(a).with_meta(b)` | `ReadResourceDirectoryRequestParams.with_meta_with_meta` | `meta := Some(b)` | none | Specs |
+| MH36 ∘ MH36 | strip twice | `ServerResult.strip_result_type_for_legacy_peer_idem` | `= legacyStripped self` | none | Specs |
+| MH37 ∘ MH37 | fill twice | `ServerResult.fill_missing_cache_hints_idem` | `= hintsFilled self` | none | Specs |
+| MH36 ∘ MH35 | `task_ack(())`, then strip | `ServerResult.strip_result_type_for_legacy_peer_task_ack` | `TaskAckResult({COMPLETE, None})`, kept (MHR2) | none | Specs |
+| MH36 ∘ D02 | `CallToolResult(success(c))`, then strip (doc example, lines 5059–5067) | `ServerResult.strip_result_type_for_legacy_peer_callToolResult_success` | `result_type: None`, the rest as D02 | none | Specs |
+| MH37 ∘ RP05 | `ListResourcesResult(default())`, then fill (doc example, lines 5100–5111) | `ServerResult.fill_missing_cache_hints_listResourcesResult_default` | `ttl_ms: Some(0)`, `cache_scope: Some(Private)` | none | Specs |
+| MH37 ∘ MH10 | `ListToolsResult(default())`, then fill | `ServerResult.fill_missing_cache_hints_listToolsResult_default` | `ttl_ms: Some(0)`, `cache_scope: Some(Private)` (MHR4, bug H58) | none | Specs |
+
+So 39 targets (39 function statements), 10 failure companions (caller code: MH01, MH02, MH16, MH17,
+MH18, MH19, MH27, MH29, MH30, one each, the one conversion; Lean only: MH32, a custom method over
+`usize::MAX` bytes), 9 corollaries (MH06 one, MH32 one, MH36 two, MH37 three, MH38 and MH39 one
+each) and 24 compositions (4 `Default`/`From` identities, 14 setter replacements, 2
+idempotences, 4 with another function): 82 statements, 72 for `Specs` and 10 for `Internal` (MH06
+with its corollary, MH11, MH15, MH20, MH24 and the four identities that mention them).
+
+### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`; decisions MHD1–MHD7)
+
+`Rmcp/Funs.lean` with sha256 `06c978d7…` defines MH01–MH09 at lines 12375–12457, MH10–MH13 at
+12629–12661, MH14–MH16 at 12804–12826, MH17–MH22 at 12870–12990, MH23–MH26 at 13033–13067, MH27–MH31
+at 13110–13190, MH32 at 13200, MH33 at 13273, MH34–MH37 at 13419–13605, MH38 and MH39 at 13749
+and 13781. The only calls of a target from another translated body are: MH11
+`ListToolsResult::with_all_items` from MH10 (line 12647), MH15 `GetPromptResult::new` from MH14
+(line 12821), MH20 `TaskStatusNotificationParams::new` from MH22 (line 12994) and MH24
+`ListSkillsResult::with_all_items` from MH23 (line 13053). These four are intermediate:
+`formal/proofs/Proofs/Internal/Model.lean`. MH06 is a trait impl whose source type
+`ElicitRequestParamsWire` is a private enum (upstream line 3925, no `pub`); outside the module
+`model` the impl is not callable (only the derived `Deserialize` of `ElicitRequestParams` reaches
+it, `#[serde(try_from = "ElicitRequestParamsWire")]`, line 4016), so by the private-function rule
+(precedent Q08/Q09 of `DetailedTaskWire`, lead decision 2026-11-29) MH06 and its corollary are
+`Internal`. The other 34 are top-level, `formal/specs/Specs/Model.lean`. Compositions: placed by the
+written rule of `formal/CONTRIBUTING.md` ("Spec files": the compositions that mention an
+intermediate function are internal; decision MHD9, precedent DD6, the composition
+`ContentBlock.as_text_image`), so the four identities `default_eq_with_all_items` (MH10, MH23),
+`default_eq_new` (MH14) and `from_eq_new` (MH22) are `Internal`; the other 20 compositions mention
+only top-level functions (MH02, MH03, MH05, MH08, MH09, MH12, MH13, MH16, MH21, MH25, MH26, MH28,
+MH30, MH31, MH35–MH37, MH10, and the earlier D02 `CallToolResult::success` and RP05 `Default for
+ListResourcesResult`, both top-level and called by no MH target) and are `Specs`.
+
+Effect on earlier statements (decisions MHD8 and MHD9a, as OD8, DD6, RPD5): MH35 calls Q14
+`TaskAckResult::new` (`Rmcp/Funs.lean` with sha256 `06c978d7…`, line 13426), and MH36 and MH37 call
+Q15 `ResultType::is_complete` through their closures (`…strip_result_type_for_legacy_peer.closure…
+call_once`, line 13437; `…fill_missing_cache_hints.closure…call_once`, line 13587; reached through
+`Option::is_some_and`). Q14 and Q15 become intermediate: their restatements
+`Theorems.task.TaskAckResult.new` and `Theorems.model.ResultType.is_complete` move unchanged from
+`formal/specs/Specs/Model/Task.lean` to `formal/proofs/Proofs/Internal/Model/Task.lean`, with the
+two compositions that mention Q15, `Theorems.task.TaskAckResult.is_complete_result_type_new`
+(Q14+Q15) and `Theorems.task.GetTaskResult.is_complete_result_type_new` (Q12+Q15) (decision MHD8;
+top-level and internal statements of the Tasks API: 15 and 13, previously 19 and 9). Q13 is already
+internal; Q16 `is_task` and Q10+Q16 stay top-level (no MH target calls `is_task`). By the same rule
+(decision MHD9a), six signed-off compositions of `formal/specs/Specs/Model.lean` that mention an
+intermediate function move unchanged to `formal/proofs/Proofs/Internal/Model.lean`:
+`Theorems.model.ListResourcesResult.default_eq_with_all_items`,
+`Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items` and
+`Theorems.model.ListPromptsResult.default_eq_with_all_items` (they mention the intermediate RP06,
+RP10, RP33), `Theorems.model.SubscriptionsListenResult.complete_eq_new` (RP23, RP28),
+`Theorems.model.SubscriptionsListenResultMeta.subscription_id_new` (RP24 ∘ RP23; RP23) and
+`Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode` (I16 ∘ I18; I16). No
+other earlier statement moves: a namespace-aware scan of every statement restated in
+`formal/specs/Specs/` for a mention of a function whose statement is internal (the
+`Proofs/Internal/` spec theorems, plus Q14, Q15, MH11, MH15, MH20, MH24) finds exactly these ten
+(the four of MHD8 and the six of MHD9a); and the other functions the MH targets reach are external
+models or library functions (`Option::{as_ref, is_some_and, take, get_or_insert}`, `String::as_str`,
+the `Default` of `Vec`, `Vec::new`), the `ConstString::as_str` default with the `VALUE`s (not
+targets, MHD6), or the caller's `Into` instances; RP05 and D02 appear only in compositions, not
+called by MH targets.
+
+Moves (location before the move, from the docstring to the `#print axioms` line; all unchanged
+text, no new sign-off; each moved block was checked mechanically, by the statement-identity script,
+before and after the move):
+
+| Statement | From (file, lines) | To | Decision |
+|---|---|---|---|
+| `Theorems.task.TaskAckResult.new` (Q14) | `formal/specs/Specs/Model/Task.lean` 556–570 (row 76) | `formal/proofs/Proofs/Internal/Model/Task.lean` | MHD8 |
+| `Theorems.model.ResultType.is_complete` (Q15) | `formal/specs/Specs/Model/Task.lean` 578–592 (row 77) | `formal/proofs/Proofs/Internal/Model/Task.lean` | MHD8 |
+| `Theorems.task.GetTaskResult.is_complete_result_type_new` (Q12+Q15) | `formal/specs/Specs/Model/Task.lean` 646–659 (row 81) | `formal/proofs/Proofs/Internal/Model/Task.lean` | MHD8 |
+| `Theorems.task.TaskAckResult.is_complete_result_type_new` (Q14+Q15) | `formal/specs/Specs/Model/Task.lean` 661–675 (row 82) | `formal/proofs/Proofs/Internal/Model/Task.lean` | MHD8 |
+| `Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode` (I16 ∘ I18) | `formal/specs/Specs/Model.lean` 7674–7702 (row 788) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
+| `Theorems.model.ListResourcesResult.default_eq_with_all_items` (RP05 = RP06) | `formal/specs/Specs/Model.lean` 8560–8575 (row 1908) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
+| `Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items` (RP09 = RP10) | `formal/specs/Specs/Model.lean` 8581–8595 (row 1909) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
+| `Theorems.model.ListPromptsResult.default_eq_with_all_items` (RP32 = RP33) | `formal/specs/Specs/Model.lean` 8601–8612 (row 1910) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
+| `Theorems.model.SubscriptionsListenResult.complete_eq_new` (RP29 = RP28 ∘ RP23) | `formal/specs/Specs/Model.lean` 8618–8633 (row 1911) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
+| `Theorems.model.SubscriptionsListenResultMeta.subscription_id_new` (RP24 ∘ RP23) | `formal/specs/Specs/Model.lean` 8660–8680 (row 1912) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
+
+### What the statements promise
+
+`f x ⦃ (result : T) => P result ⦄` says that `f x` terminates without panicking in the Lean model
+and that `result` satisfies `P` (plan Section 3). MH06, MH38 and MH39 return a Rust `Result`:
+MH06 is always `Ok` (its `Err` type `serde_json::Error` is never built); MH38 and MH39 return
+`Result<CancelledNotification, Self>`, and both arms are stated. Every postcondition of a function
+statement determines the result: a whole-structure equality (constructors, setters, `Default`s,
+`empty`, `task_ack`, MH06, MH38, MH39), the UTF-8 bytes of the returned `&str` (MH32, which
+determine the `Str`), or the value of a `Defs.ModelRest` function (MH36 `legacyStripped`, MH37
+`hintsFilled`). The setters are stated as `{ self with field := … }`, so each pins the stored
+argument exactly (no trimming or normalisation), keeps every other field, `meta` included, and
+replaces an earlier value of the field (the carry-forward of the translation reviews, MHD7, which
+the boundary tests do not check); the fourteen `…_with_…` compositions state the replacement by a
+later call explicitly. The failures of the Lean model are the caller's `Into<String>` conversions
+(`_fail` companions; a diverging conversion is not stated) and a custom method over `usize::MAX`
+UTF-8 bytes in MH32 (`String::as_str`, `fail maximumSizeExceeded`, Lean only). For each function
+the premises and its `_fail` companion cover every input on which the caller's conversion
+terminates.
+
+### Premises (caller must ensure)
+
+* **caller code** (MH01, MH02, MH16–MH19, MH27, MH29, MH30; the compositions through MH02, MH16,
+  MH30): the caller's `into()` returns the string the hypothesis names (as RP04, D08); side
+  effects not described. The `_fail` companions take the failing conversion instead (one
+  conversion per function, so no order question).
+* **(M) custom method fits** (MH32 and its corollary): if `self` is `CustomRequest(c)`, then
+  `c.method` has at most `usize::MAX` UTF-8 bytes (`Defs.Skill.UsizeFits`). Exact: the model of
+  `String::as_str` fails with `maximumSizeExceeded` exactly above that bound; the typed variants
+  return a literal and need nothing. Met by every Rust `String`. **(M̄)** its negation for a
+  custom request, in `method_fail`.
+* No other premise: `Option::as_ref` (trusted model, `trusted/Rmcp/FunsExternal.lean` line 4469),
+  `Option::is_some_and`, `Option::take` (library), the model of
+  `Option::get_or_insert` (MHD3), `PartialEq<&str> for Cow<str>` (through Q15), the `Default` of
+  `Vec` and `Vec::new`, the `ConstString::as_str` default (returns `VALUE`) never fail.
+
+### External models used
+
+`formal/trusted/Rmcp/FunsExternal.lean`, section "`model.rs` second half (MH01–MH39, translation
+patch 21)": `core.option.Option.get_or_insert` (exact, decision MHD3: the payload on `some`, the
+argument on `none`, written back as `some`; MH37). `formal/trusted/Rmcp/TypesExternal.lean`,
+section "Types of the second half of `model.rs`": the abstract type `model.extension.Extensions`
+over `opaque ExtModel.ExtensionsCarrier` (decision MHD2; MH32, MH38, MH39 only borrow or move an
+envelope; the statements never inspect an `Extensions`, they compare whole envelopes by Lean
+equality). Earlier sections: `Option::as_ref` (line 4469), `String::as_str`/`as_bytes`
+(`maximumSizeExceeded` over `usize::MAX` bytes; MH32), `PartialEq<&str> for Cow<str>`
+(`alloc.borrow.Cow1StrString.Insts.CoreCmpPartialEqShared0Str.eq`, byte equality; Q15, reached
+by MH36, MH37), the `Default` of `Vec` (MH10, MH23). From the Aeneas library: `Option::take`,
+`Option::is_some_and`, `Vec::new` (MH14), `toStr` (the `VALUE` literals, MH32). No `opaque`
+constant is opened.
+
+### Not covered
+
+Allocation failure; drop glue: of the replaced `MetaObject`/`RequestMetaObject`/
+`NotificationMetaObject` or `Value` fields in MH03, MH05, MH08, MH09, MH21, MH28 and MH31 (a deeply
+nested `Value` recurses when dropped), of the unused argument of `get_or_insert` (MH37; `u64` and
+`CacheScope` have none), and of `Extensions` (stated exception of MHD2; no target drops an
+envelope); caller `Into` side effects; the serde (de)serialization of all these types, in particular
+the untagged `Deserialize` of `ClientRequest`, `ClientNotification`, `ServerNotification` and
+`ServerResult` (`ts_union!`, lines 4875–4876), the `try_from` path of `ElicitRequestParams` (line
+4016) with the tagged wire enum and its untagged `LegacyForm` variant (lines 3921–3949), the
+`#[serde(default)]` of `elicitation_id` (line 3939), the custom `Deserialize` of
+`CustomRequest`/`CustomNotification` (`model/serde_impl.rs` lines 431–450 and 479–498),
+`deserialize_ttl_ms`/`deserialize_cache_scope`; the `RequestParamsMeta` impls (MHD4), the
+`ts_union!` `From` impls, the `Deref`/`DerefMut` of `TaskStatusNotificationParams` (MHD3); the
+`const_string!` marker types, their impls, the `ConstString::as_str` default and the `VALUE`
+constants (MHD6; MH32 states their bytes through `clientRequestMethod`); the call sites of MH36 and
+MH37 in the server handler (`handler/server.rs` lines 315–321); for MH32, which `&str` is returned
+(for a custom request a borrow of `self`'s `method`, for a typed variant a `&'static str`): only its
+bytes are stated, not its pointer identity or lifetime; the `#[deprecated]` attributes (SEP-2577:
+`Root`, `ListRootsResult`, `CreateMessageResult`) and the `#[non_exhaustive]` attributes.
+
+### Bugs and recorded behaviours (decision MHS2)
+
+Stated exactly by the statements named; signed off 2026-12-05 (decision MHS1). Classified on
+2026-12-05 (decision MHS2): MHR7 is bug **H62**, MHR1 is bug **H63** and MHR8 is bug **H64**, all
+of low severity, and MHR4 is part of bug **H58** (`formal/docs/FINDINGS.md`, "Bugs found"); MHR2,
+MHR3, MHR5, MHR6, MHR9–MHR12, MHR14 and MHR15 are recorded behaviours, not bugs. (The prefix `MHR`
+avoids a clash with R…, RPR…, DR…, IR…, OR…, ZR….)
+
+* **MHR1** (bug H63, low severity; `ClientRequest::method` returns a custom request's
+  method verbatim): for a typed variant MH32 returns the literal of its marker type, for
+  `CustomRequest(c)` the stored `c.method` unchanged (line 4954): any UTF-8, `""`, surrounding
+  whitespace, control characters, newlines and standard names (`"tools/call"`) included. As
+  `ClientRequest` deserializes untagged (lines 4875–4876; not covered), a request named
+  `"tools/call"` whose params do not deserialize as `CallToolRequestParams` becomes `CustomRequest`
+  and `method()` still returns `"tools/call"`. Agent safety: a gateway or middleware that authorises
+  or logs by `method()` cannot tell the typed request (dispatched to `call_tool`) from the custom
+  one (dispatched to `on_custom_request`, `handler/server.rs` lines 254–257); a policy must match on
+  the variant. A logger or policy keyed on `method()` is exposed to injection through a custom
+  method's control characters and newlines. No SDK code calls `method()` (measured: no call outside
+  `model.rs`). Statements MH32, `method_customRequest`. Rust test `mh21_client_request_method`.
+* **MHR2** (strip only exactly `"complete"`, on ten variants): MH36 removes the
+  discriminator only when its bytes are exactly `"complete"` (borrowed or owned; `"Complete"`,
+  `"complete "`, `""`, `"incomplete"`, `"input_required"`, `"task"` and custom values are kept) and
+  only on `CompleteResult`, `GetPromptResult`, `ListPromptsResult`, `ListResourcesResult`,
+  `ListResourceTemplatesResult`, `ReadResourceResult`, `ListToolsResult`, `CallToolResult`,
+  `ListSkillsResult` and `GetSkillResult`. `TaskAckResult`, `GetTaskResult`, `CreateTaskResult`,
+  `DiscoverResult`, `SubscriptionsListenResult` and `InputRequiredResult` keep theirs (their
+  `result_type` is not optional); a `CustomResult` keeps any `"resultType"` key of its JSON only
+  because it falls into the `_ => return` arm (line 5080). (The doc's "custom extension values are
+  preserved", lines 5054–5055, refers to custom discriminator values on the ten variants, which
+  `stripComplete` keeps.) The doc's reason, "results whose discriminator carries meaning
+  (`"input_required"`, `"task"`) are already gated to `2026-07-28`+ sessions" (lines 5052–5054),
+  holds in the server handler only for `InputRequiredResult` (version-gated, `handler/server.rs`
+  lines 308–313): `CreateTaskResult` (`"task"`, from `tools/call`, lines 235–247) and
+  `GetTaskResult`/`TaskAckResult` (`"complete"`, from `tasks/get`, `tasks/update`, `tasks/cancel`,
+  lines 258–275) are gated by the tasks capability, not by the protocol version
+  (`validate_tasks_capability`, lines 33–50). Agent safety: low, interoperability: a strict legacy
+  peer may report a completed `tasks/update` or `tasks/cancel` as failed; no error is read as a
+  success. Statements MH36, its two corollaries, `strip_result_type_for_legacy_peer_task_ack`. Rust
+  test `mh21_strip_result_type`.
+* **MHR3** (fill on seven variants, keep set hints, fill `Private`): MH37 fills
+  `ListToolsResult`, `ListPromptsResult`, `ListResourcesResult`, `ListResourceTemplatesResult`,
+  `ReadResourceResult`, `ListSkillsResult` and `GetSkillResult` (the doc, lines 5087–5089, names the
+  first five), only when the discriminator is absent or exactly `"complete"`; a hint the handler set
+  is kept whatever its value (`ttl_ms` `u64::MAX`, `cache_scope` `Public`); a missing scope becomes
+  `Private`, although `CacheScope`'s doc (line 1847) says an absent scope means `Public` on the
+  wire, so filling changes the meaning of the absent field towards the more conservative value (the
+  doc of MH37, lines 5094–5096, says so). Agent safety: favourable (no cross-user sharing is
+  introduced); a handler that sets `Public` is trusted. Statements MH37 and its corollaries. Rust
+  test `mh21_fill_missing_cache_hints`.
+* **MHR4** (bug H58, low severity; the `ListToolsResult`/`ListSkillsResult` constructors
+  leave the caching fields absent): MH10, MH11, MH23, MH24 set `ttl_ms` and `cache_scope` (and
+  `meta`, `next_cursor`) to `None` and `result_type` to `Some(COMPLETE)`, as RP06 (RPR4, H58),
+  although the field docs (`paginated_result!` body, lines 1919–1921, 1928–1930) call them required
+  by `2026-07-28`. The server handler compensates through MH37 (lines 315–321), but the SDK's
+  `Router` answers `tools/list` itself with `ListToolsResult { tools, ..Default::default() }`
+  (`handler/server/router.rs` lines 119–124) and does not call MH37, so a `2026-07-28` peer gets a
+  `tools/list` result without `ttlMs`/`cacheScope`, as H58 announces for `tools/list` (decisions
+  RPS3, RPS7). Agent safety: as H58 (a client applying the wire default `Public` with a positive
+  default TTL may share a per-user tool list across users). Statements MH10, MH11, MH23, MH24,
+  `fill_missing_cache_hints_listToolsResult_default`. Rust test `mh21_paginated_results`.
+* **MHR5** (only the typed variant converts): MH38 and MH39 return `Ok(t)`
+  exactly for `CancelledNotification(t)`, whatever `t` holds (`request_id: None` included), and
+  `Err(self)` for every other variant, including a `CustomNotification` whose method is
+  `"notifications/cancelled"` (the untagged deserialization puts a cancellation with malformed
+  params there; not covered). The SDK uses the conversion only on notifications it sends itself, to
+  remember the cancellation (`service.rs` lines 1566–1573); incoming cancellations are read by
+  `peer_cancelled_params` (`service/server.rs` lines 47–49), not a target. Agent safety: low (a
+  locally built custom cancellation is not recorded as one). Statements MH38, MH39 and their
+  corollaries. Rust test `mh21_try_into_cancelled`.
+* **MHR6** (the elicitation wire conversion never fails and checks nothing):
+  MH06 returns `Ok` for every wire value; `Form` and the mode-less `LegacyForm` both become
+  `FormElicitationParams`; `Url` becomes `UrlElicitationParams` with `url` and `elicitation_id`
+  moved unchecked (any string; `elicitation_id` is `""` when absent on the wire, line 3939, serde,
+  not covered). Agent safety: the SDK does not validate the URL a server asks the user to open
+  (scheme, host, `javascript:`); a client host must check it before showing or opening it.
+  Statements MH06, `try_from_legacyForm`. Rust test `mh21_elicit_request_params_try_from`.
+* **MHR7** (bug H62, low severity; `with_content` ignores the action): MH08 stores `Some(content)`
+  for every action, so `ElicitResult::new(Decline).with_content(v)` carries content, against the
+  field doc (lines 4081–4083: "The actual data provided by the user, if they accepted the request. …
+  Only present when action is Accept."); the type does not keep its documented invariant (compare
+  H61). Agent safety: a server or agent that reads `content` without checking `action` could act on
+  data from a declined or cancelled elicitation, and a client host that attaches content
+  unconditionally sends data the user declined. The SDK's typed `Peer::elicit` checks the action
+  before reading content (through `elicit_with_timeout`, `service/server.rs` lines 1179, 1282–1295),
+  so declined content reaches only code that reads `ElicitResult` directly; it still crosses the
+  wire if a client host attaches it. Statements MH07, MH08, `with_content_with_content`. Rust test
+  `mh21_elicit_result`.
+* **MHR8** (bug H64, low severity; `UpdateTaskParams::new` does not check the response keys): MH18
+  stores `input_responses` unchanged (any map, `{}` included), although the field doc (lines
+  4633–4635) says each key MUST correspond to an outstanding `inputRequests` key; the constructor
+  has no access to the outstanding requests. Agent safety: the receiving server must reject
+  responses to requests it did not make (not covered here). Statement MH18. Rust test
+  `mh21_task_params`.
+* **MHR9** (identifiers stored unchecked): `Root::new` (MH01), `GetSkillRequestParams::new` (MH27)
+  and `ReadResourceDirectoryRequestParams::new` (MH29) accept any string as `uri` (not checked to be
+  a URI, `""` included; no `SKILL.md` check in MH27, unlike the server's `get_skill` gate,
+  `handler/server.rs` lines 283–289), and MH17–MH19 any task id; each is stored exactly (no
+  trimming), every other field `None` (as RPR6; `UpdateTaskParams::new` also stores
+  `input_responses` as given, H64). Statements MH01, MH17–MH19, MH27, MH29. Rust tests `mh21_roots`,
+  `mh21_task_params`, `mh21_skill_and_directory_params`.
+* **MHR10** (setters replace without checks or merge): each `with_*` setter
+  replaces its one field with `Some(argument)` and touches no other, a later call replacing an
+  earlier value; `with_meta` (MH03, MH05, MH09, MH21, MH28, MH31) replaces a previous meta as a
+  whole (no merge of keys), so keys a host set earlier (e.g. `progressToken`) are silently dropped
+  (low), and cannot clear it; `with_cursor` (MH30) takes the bare value (`impl Into<Cursor>`),
+  unlike RP01 `PaginatedRequestParams::with_cursor` (an `Option`, RPR1); `with_ttl_ms` any `u64`,
+  `with_cache_scope` either scope (as RPR5). Statements MH02, MH03, MH05, MH08, MH09, MH12, MH13,
+  MH16, MH21, MH25, MH26, MH28, MH30, MH31 and the fourteen `…_with_…` compositions. Rust tests
+  `mh21_roots`, `mh21_elicit_result`, `mh21_paginated_results`, `mh21_get_prompt_result`,
+  `mh21_task_status_notification_params`, `mh21_skill_and_directory_params`.
+* **MHR11** (the `Default`s are not all-`None`): `ListToolsResult::default()`
+  and `ListSkillsResult::default()` are `with_all_items(Vec::new())` (`paginated_result!`, lines
+  1940–1944) and `GetPromptResult::default()` is `new(Vec::new())` (lines 4559–4563): each carries
+  `result_type: Some(COMPLETE)`, not the `None` a derived `Default` would give (as RPR3). Statements
+  MH10, MH14, MH23 and the identities. Rust tests `mh21_paginated_results`,
+  `mh21_get_prompt_result`.
+* **MHR12** (the empty results): `ClientResult::empty(())` and
+  `ServerResult::empty(())` are `EmptyResult({})` (the argument is ignored; they serve as
+  `.map(ServerResult::empty)` adapters, `handler/server.rs` lines 147, 157); `task_ack(())` is
+  `TaskAckResult(TaskAckResult::new())`, with the documented `result_type` `COMPLETE` and no meta
+  (Q14; `task.rs` lines 417–429). Bug H25 (the public field accepts other values) is about the type,
+  not about this constructor. Statements MH33–MH35. Rust test `mh21_empty_results`.
+* **MHR14** (MH36 is idempotent and changes nothing else): applying MH36 twice
+  equals applying it once; only the discriminator of the ten variants changes. Statements
+  `strip_result_type_for_legacy_peer_idem`, `strip_…_eq_self_of_resultTypeField_eq_none`. Rust test
+  `mh21_strip_result_type` (applied twice).
+* **MHR15** (non-complete results get no hints): on the seven cacheable variants
+  a discriminator other than absent or exactly `"complete"` (e.g. a custom value) leaves missing
+  hints missing (lines 5133–5137: "Only complete results are cacheable"); MH37 is idempotent (stated
+  in Lean only; `mh21_fill_missing_cache_hints` fills once). Statements MH37,
+  `fill_missing_cache_hints_idem`. Rust test `mh21_fill_missing_cache_hints`.
+
+### Rust tests
+
+Patch-02 module `modelrest_boundary_tests` (14 MH tests, expected values from the upstream source at
+`7caec76`; decisions MHD1–MHD3, MHD7): `mh21_roots` (MH01–MH05),
+`mh21_elicit_request_params_try_from` (MH06), `mh21_elicit_result` (MH07–MH09),
+`mh21_paginated_results` (MH10–MH13, MH23–MH26), `mh21_get_prompt_result` (MH14–MH16),
+`mh21_task_params` (MH17–MH19), `mh21_task_status_notification_params` (MH20–MH22),
+`mh21_skill_and_directory_params` (MH27–MH31), `mh21_client_request_method` (MH32),
+`mh21_empty_results` (MH33–MH35), `mh21_strip_result_type` (MH36, hunk T1),
+`mh21_fill_missing_cache_hints` (MH37), `mh21_try_into_cancelled` (MH38, MH39),
+`mh21_external_models_option` (the model of `Option::get_or_insert`). What they do not check (MHD7):
+trimming of string arguments, a setter's effect on fields a later call sets or that are `None`
+before and after, and the replacement by a later `with_meta` for MH05, MH09, MH31; the statements
+fix all of these. Upstream integration tests `crates/rmcp/tests/test_result_type_wire.rs` (three
+call MH36).
+
+### Source lines
+
+Line numbers in the docstrings are upstream `7caec76` unless marked "patched". The patched copy is
+`.llbc/work/crates/rmcp/src/model.rs` with patches 01–21 (`patch -p1 -F 0`); its lines are those of
+the generated `Source:` comments of `Rmcp/Funs.lean`. A patched line is upstream + 137 for upstream
+lines 3833–4324 and 4391–4489 (lines 4325–4390 and 4490–4528 have other offsets, through hunks of
+patches 19 and 18; no MH citation falls there), + 145 for lines 4529–5081 (patch 18 adds lines in
+`CreateMessageResult`), and + 152 from line 5083 on (hunk T1 replaces line 5082 by eight lines,
+patched 5227–5234); measured with `git diff --no-index -U0` of the upstream and the patched copy and
+consistent with the `Source:` lines. The targets generated by `paginated_result!` cite its body
+(lines 1940–1944 `Default`, 1947–1956 `with_all_items`, 1959–1962 `with_ttl_ms`, 1965–1968
+`with_cache_scope`; patched 1958–1962, 1965–1974, 1977–1980, 1983–1986) and their invocation.
+
+| ID | Function | Upstream lines | Patched lines |
+|---|---|---|---|
+| MH01 | `Root::new` | 3835–3841 | 3972–3978 |
+| MH02 | `Root::with_name` | 3844–3847 | 3981–3984 |
+| MH03 | `Root::with_meta` | 3850–3853 | 3987–3990 |
+| MH04 | `ListRootsResult::new` | 3879–3881 | 4016–4018 |
+| MH05 | `ListRootsResult::with_meta` | 3884–3887 | 4021–4024 |
+| MH06 | `TryFrom<ElicitRequestParamsWire>::try_from` | 3954–3982 | 4091–4119 |
+| MH07 | `ElicitResult::new` | 4094–4100 | 4231–4237 |
+| MH08 | `ElicitResult::with_content` | 4103–4106 | 4240–4243 |
+| MH09 | `ElicitResult::with_meta` | 4109–4112 | 4246–4249 |
+| MH10–MH13 | `ListToolsResult` (invocation) | 4398–4402 | 4535–4539 |
+| MH14 | `Default for GetPromptResult` | 4559–4563 | 4704–4708 |
+| MH15 | `GetPromptResult::new` | 4567–4574 | 4712–4719 |
+| MH16 | `GetPromptResult::with_description` | 4577–4580 | 4722–4725 |
+| MH17 | `GetTaskParams::new` | 4602–4607 | 4747–4752 |
+| MH18 | `UpdateTaskParams::new` | 4640–4646 | 4785–4791 |
+| MH19 | `CancelTaskParams::new` | 4673–4678 | 4818–4823 |
+| MH20 | `TaskStatusNotificationParams::new` | 4712–4714 | 4857–4859 |
+| MH21 | `TaskStatusNotificationParams::with_meta` | 4716–4719 | 4861–4864 |
+| MH22 | `From<DetailedTask> for TaskStatusNotificationParams` | 4722–4726 | 4867–4871 |
+| MH23–MH26 | `ListSkillsResult` (invocation) | 4753–4755 | 4898–4900 |
+| MH27 | `GetSkillRequestParams::new` | 4771–4776 | 4916–4921 |
+| MH28 | `GetSkillRequestParams::with_meta` | 4778–4781 | 4923–4926 |
+| MH29 | `ReadResourceDirectoryRequestParams::new` | 4812–4818 | 4957–4963 |
+| MH30 | `…::with_cursor` | 4820–4823 | 4965–4968 |
+| MH31 | `…::with_meta` | 4825–4828 | 4970–4973 |
+| MH32 | `ClientRequest::method` | 4931–4956 | 5076–5101 |
+| MH33 | `ClientResult::empty` | 4978–4980 | 5123–5125 |
+| MH34 | `ServerResult::empty` | 5037–5039 | 5182–5184 |
+| MH35 | `ServerResult::task_ack` | 5043–5045 | 5188–5190 |
+| MH36 | `ServerResult::strip_result_type_for_legacy_peer` | 5068–5083 | 5213–5235 (hunk T1: 5227–5234) |
+| MH37 | `ServerResult::fill_missing_cache_hints` | 5112–5140 | 5264–5292 |
+| MH38 | `TryInto<CancelledNotification> for ServerNotification` | 5145–5154 | 5297–5306 |
+| MH39 | `TryInto<CancelledNotification> for ClientNotification` | 5156–5165 | 5308–5317 |
 -/
 
 open Aeneas Aeneas.Std Result
@@ -2253,6 +2747,9 @@ open Defs.Meta (versionBytes VersionFits KeysFit Inserted StringAtFits NumberOrS
   NumberOrStringDecodes)
 open Defs.Sampling
 open Defs.ToolCall
+open Defs.Task (resultTypeBytes resultTypeComplete)
+open Defs.ModelRest (clientRequestMethod stripComplete resultTypeField legacyStripped cacheHints
+  fillCacheHints hintsFilled)
 
 /-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I03, I04), in source order -/
 
@@ -6700,7 +7197,189 @@ info: 'Theorems.model.ArgumentInfo.new_fail_value' depends on axioms: [propext, 
 
 end rmcp.model.ArgumentInfo
 
-/-! ## Tool-call API (D01–D11): D01–D11, in source order -/
+/-! ## Second half of `model.rs` (MH01–MH39): MH01–MH09, in source order -/
+
+namespace rmcp.model.Root
+
+/-- **Spec theorem for `rmcp::model::Root::new`** (MH01)
+
+Exactly the struct of upstream lines 3835–3841 (patched 3972–3978): `uri` the result of the
+caller's `Into<String>` conversion (line 3837), stored exactly (no trimming; any text, not checked
+to be a URI, `""` included, MHR9), `name` and `meta` `None` (lines 3838–3839). Premise: the caller's
+conversion returns `uri_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Root.new
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (uri_string : String)
+    (h_uri_into : coreconvertIntoT0StringInst.into uri = ok uri_string) :
+    new coreconvertIntoT0StringInst uri ⦃ (result : model.Root) =>
+      result = { uri := uri_string, «name» := none, «meta» := none } ⦄ :=
+  rmcp.model.Root.new_spec coreconvertIntoT0StringInst uri uri_string h_uri_into
+
+/--
+info: 'Theorems.model.Root.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Root.new
+
+/-- **MH01 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 3837, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Root.new_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (e : Error) (h_uri_into : coreconvertIntoT0StringInst.into uri = fail e) :
+    new coreconvertIntoT0StringInst uri = fail e :=
+  rmcp.model.Root.new_fail coreconvertIntoT0StringInst uri e h_uri_into
+
+/--
+info: 'Theorems.model.Root.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Root.new_fail
+
+/-- **Spec theorem for `rmcp::model::Root::with_name`** (MH02)
+
+`self` with `name := Some(name.into())`, every other field (`uri`, `meta`) unchanged (upstream
+lines 3844–3847; patched 3981–3984): the converted string stored exactly (no trimming, any text),
+replacing a previous name (MHR10). Premise: the caller's conversion returns `name_string` (caller
+code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Root.with_name
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Root) («name» : T0) (name_string : String)
+    (h_name_into : coreconvertIntoT0StringInst.into «name» = ok name_string) :
+    with_name coreconvertIntoT0StringInst self «name» ⦃ (result : model.Root) =>
+      result = { self with «name» := some name_string } ⦄ :=
+  rmcp.model.Root.with_name_spec coreconvertIntoT0StringInst self «name» name_string h_name_into
+
+/--
+info: 'Theorems.model.Root.with_name' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Root.with_name
+
+/-- **MH02 failure companion**: if the caller's conversion fails with `e`, `with_name` fails with
+`e` (line 3845, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Root.with_name_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.Root) («name» : T0) (e : Error)
+    (h_name_into : coreconvertIntoT0StringInst.into «name» = fail e) :
+    with_name coreconvertIntoT0StringInst self «name» = fail e :=
+  rmcp.model.Root.with_name_fail coreconvertIntoT0StringInst self «name» e h_name_into
+
+/--
+info: 'Theorems.model.Root.with_name_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Root.with_name_fail
+
+/-- **Spec theorem for `rmcp::model::Root::with_meta`** (MH03)
+
+`self` with `meta := Some(meta)`, every other field (`uri`, `name`) unchanged (upstream lines
+3850–3853; patched 3987–3990): a previous meta is replaced as a whole, not merged; the setter
+cannot clear it (MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Root.with_meta (self : model.Root) («meta» : model.meta.MetaObject) :
+    with_meta self «meta» ⦃ (result : model.Root) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.Root.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.Root.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Root.with_meta
+
+end rmcp.model.Root
+
+namespace rmcp.model.ListRootsResult
+
+/-- **Spec theorem for `rmcp::model::ListRootsResult::new`** (MH04)
+
+Exactly the struct of upstream lines 3879–3881 (patched 4016–4018): `roots` the argument unchanged
+(empty allowed, roots not checked), `meta` `None`. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListRootsResult.new (roots : alloc.vec.Vec model.Root) :
+    new roots ⦃ (result : model.ListRootsResult) =>
+      result = { roots, «meta» := none } ⦄ :=
+  rmcp.model.ListRootsResult.new_spec roots
+
+/--
+info: 'Theorems.model.ListRootsResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListRootsResult.new
+
+/-- **Spec theorem for `rmcp::model::ListRootsResult::with_meta`** (MH05)
+
+`self` with `meta := Some(meta)`, `roots` unchanged (upstream lines 3884–3887; patched
+4021–4024): a previous meta is replaced as a whole, not merged; the setter cannot clear it
+(MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListRootsResult.with_meta
+    (self : model.ListRootsResult) («meta» : model.meta.MetaObject) :
+    with_meta self «meta» ⦃ (result : model.ListRootsResult) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.ListRootsResult.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.ListRootsResult.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListRootsResult.with_meta
+
+end rmcp.model.ListRootsResult
+
+namespace rmcp.model.ElicitResult
+
+/-- **Spec theorem for `rmcp::model::ElicitResult::new`** (MH07)
+
+Exactly the struct of upstream lines 4094–4100 (patched 4231–4237): `action` the argument, `content`
+and `meta` `None`. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ElicitResult.new (action : model.ElicitationAction) :
+    new action ⦃ (result : model.ElicitResult) =>
+      result = { action, content := none, «meta» := none } ⦄ :=
+  rmcp.model.ElicitResult.new_spec action
+
+/--
+info: 'Theorems.model.ElicitResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ElicitResult.new
+
+/-- **Spec theorem for `rmcp::model::ElicitResult::with_content`** (MH08)
+
+`self` with `content := Some(content)`, every other field (`action`, `meta`) unchanged (upstream
+lines 4103–4106; patched 4240–4243): the value stored as given (any `Value`, `null` included),
+whatever the action, `Decline` and `Cancel` included (MHR7, bug H62: the field doc, lines 4081–4083,
+says "Only present when action is Accept"), replacing a previous content (MHR10). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ElicitResult.with_content
+    (self : model.ElicitResult) (content : serde_json.value.Value) :
+    with_content self content ⦃ (result : model.ElicitResult) =>
+      result = { self with content := some content } ⦄ :=
+  rmcp.model.ElicitResult.with_content_spec self content
+
+/--
+info: 'Theorems.model.ElicitResult.with_content' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ElicitResult.with_content
+
+/-- **Spec theorem for `rmcp::model::ElicitResult::with_meta`** (MH09)
+
+`self` with `meta := Some(meta)`, every other field (`action`, `content`) unchanged (upstream lines
+4109–4112; patched 4246–4249): a previous meta is replaced as a whole, not merged; the setter
+cannot clear it (MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ElicitResult.with_meta
+    (self : model.ElicitResult) («meta» : model.meta.MetaObject) :
+    with_meta self «meta» ⦃ (result : model.ElicitResult) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.ElicitResult.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.ElicitResult.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ElicitResult.with_meta
+
+end rmcp.model.ElicitResult
+
+/-! ## Tool-call API (D01–D11): D01–D07, in source order -/
 
 namespace rmcp.model.CallToolResult
 
@@ -6924,6 +7603,71 @@ info: 'Theorems.model.CallToolResult.into_typed_fail' depends on axioms: [propex
 #print axioms Theorems.model.CallToolResult.into_typed_fail
 
 end rmcp.model.CallToolResult
+
+/-! ## Second half of `model.rs` (MH01–MH39): MH10, MH12, MH13 (`ListToolsResult`) -/
+
+namespace rmcp.model.ListToolsResult
+
+/-- **Spec theorem for `rmcp::model::ListToolsResult::default`** (MH10, `Default`)
+
+The hand-written `Default` of the `paginated_result!` body, upstream lines 1940–1944
+(`Self::with_all_items(Default::default())`; expansion at lines 4398–4402; patched 1958–1962):
+`result_type` `Some(ResultType::COMPLETE)` (not `None`, MHR11), `meta`, `next_cursor`, `ttl_ms` and
+`cache_scope` `None` (MHR4, bug H58), `tools` empty (`Vec::new()`). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListToolsResult.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.ListToolsResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none, tools := alloc.vec.Vec.new model.tool.Tool } ⦄ :=
+  rmcp.model.ListToolsResult.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.ListToolsResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListToolsResult.Insts.CoreDefaultDefault.default
+
+/-- **Spec theorem for `rmcp::model::ListToolsResult::with_ttl_ms`** (MH12)
+
+`self` with `ttl_ms := Some(ttl_ms)`, every other field unchanged (`paginated_result!` body,
+upstream lines 1959–1962; expansion at lines 4398–4402; patched 1977–1980; any `u64`, `0` and
+`u64::MAX` included; replaces a previous value, MHR10). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ListToolsResult.with_ttl_ms
+    (self : model.ListToolsResult) (ttl_ms : Std.U64) :
+    with_ttl_ms self ttl_ms ⦃ (result : model.ListToolsResult) =>
+      result = { self with ttl_ms := some ttl_ms } ⦄ :=
+  rmcp.model.ListToolsResult.with_ttl_ms_spec self ttl_ms
+
+/--
+info: 'Theorems.model.ListToolsResult.with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListToolsResult.with_ttl_ms
+
+/-- **Spec theorem for `rmcp::model::ListToolsResult::with_cache_scope`** (MH13)
+
+`self` with `cache_scope := Some(cache_scope)`, every other field unchanged (`paginated_result!`
+body, upstream lines 1965–1968; expansion at lines 4398–4402; patched 1983–1986; either scope;
+replaces a previous value, MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListToolsResult.with_cache_scope
+    (self : model.ListToolsResult) (cache_scope : model.CacheScope) :
+    with_cache_scope self cache_scope ⦃ (result : model.ListToolsResult) =>
+      result = { self with cache_scope := some cache_scope } ⦄ :=
+  rmcp.model.ListToolsResult.with_cache_scope_spec self cache_scope
+
+/--
+info: 'Theorems.model.ListToolsResult.with_cache_scope' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListToolsResult.with_cache_scope
+
+end rmcp.model.ListToolsResult
+
+/-! ## Tool-call API (D01–D11): D08–D11, in source order -/
 
 namespace rmcp.model.CallToolRequestParams
 
@@ -7165,6 +7909,658 @@ info: 'Theorems.model.CreateMessageResult.validate' depends on axioms: [propext,
 #print axioms Theorems.model.CreateMessageResult.validate
 
 end rmcp.model.CreateMessageResult
+
+/-! ## Second half of `model.rs` (MH01–MH39): MH14–MH39, in source order -/
+
+namespace rmcp.model.GetPromptResult
+
+/-- **Spec theorem for `rmcp::model::GetPromptResult::default`** (MH14, `Default`)
+
+`Self::new(Vec::new())` (upstream lines 4559–4563; patched 4704–4708): `result_type`
+`Some(ResultType::COMPLETE)` (not `None`, MHR11), `description` and `meta` `None`, `messages`
+empty. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptResult.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.GetPromptResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, description := none,
+          messages := alloc.vec.Vec.new model.prompt.PromptMessage, «meta» := none } ⦄ :=
+  rmcp.model.GetPromptResult.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.GetPromptResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptResult.Insts.CoreDefaultDefault.default
+
+/-- **Spec theorem for `rmcp::model::GetPromptResult::with_description`** (MH16)
+
+`self` with `description := Some(description.into())`, every other field (`result_type`,
+`messages`, `meta`) unchanged (upstream lines 4577–4580; patched 4722–4725): the converted string
+stored exactly (no trimming, any text), replacing a previous description (MHR10). Premise: the
+caller's conversion returns `description_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptResult.with_description
+    {D : Type} (coreconvertIntoDStringInst : core.convert.Into D String)
+    (self : model.GetPromptResult) (description : D) (description_string : String)
+    (h_description_into : coreconvertIntoDStringInst.into description = ok description_string) :
+    with_description coreconvertIntoDStringInst self description ⦃
+      (result : model.GetPromptResult) =>
+      result = { self with description := some description_string } ⦄ :=
+  rmcp.model.GetPromptResult.with_description_spec coreconvertIntoDStringInst self description
+    description_string h_description_into
+
+/--
+info: 'Theorems.model.GetPromptResult.with_description' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptResult.with_description
+
+/-- **MH16 failure companion**: if the caller's conversion fails with `e`, `with_description`
+fails with `e` (line 4578, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptResult.with_description_fail
+    {D : Type} (coreconvertIntoDStringInst : core.convert.Into D String)
+    (self : model.GetPromptResult) (description : D) (e : Error)
+    (h_description_into : coreconvertIntoDStringInst.into description = fail e) :
+    with_description coreconvertIntoDStringInst self description = fail e :=
+  rmcp.model.GetPromptResult.with_description_fail coreconvertIntoDStringInst self description e
+    h_description_into
+
+/--
+info: 'Theorems.model.GetPromptResult.with_description_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptResult.with_description_fail
+
+end rmcp.model.GetPromptResult
+
+namespace rmcp.model.GetTaskParams
+
+/-- **Spec theorem for `rmcp::model::GetTaskParams::new`** (MH17)
+
+Exactly the struct of upstream lines 4602–4607 (patched 4747–4752): `meta` `None`, `task_id` the
+result of the caller's `Into<String>` conversion (line 4605), stored exactly (no trimming, any
+text, `""` included, MHR9). Premise: the caller's conversion returns `task_id_string` (caller
+code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetTaskParams.new
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (task_id : T0) (task_id_string : String)
+    (h_task_id_into : coreconvertIntoT0StringInst.into task_id = ok task_id_string) :
+    new coreconvertIntoT0StringInst task_id ⦃ (result : model.GetTaskParams) =>
+      result = { «meta» := none, task_id := task_id_string } ⦄ :=
+  rmcp.model.GetTaskParams.new_spec coreconvertIntoT0StringInst task_id task_id_string
+    h_task_id_into
+
+/--
+info: 'Theorems.model.GetTaskParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetTaskParams.new
+
+/-- **MH17 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 4605, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetTaskParams.new_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (task_id : T0) (e : Error)
+    (h_task_id_into : coreconvertIntoT0StringInst.into task_id = fail e) :
+    new coreconvertIntoT0StringInst task_id = fail e :=
+  rmcp.model.GetTaskParams.new_fail coreconvertIntoT0StringInst task_id e h_task_id_into
+
+/--
+info: 'Theorems.model.GetTaskParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetTaskParams.new_fail
+
+end rmcp.model.GetTaskParams
+
+namespace rmcp.model.UpdateTaskParams
+
+/-- **Spec theorem for `rmcp::model::UpdateTaskParams::new`** (MH18)
+
+Exactly the struct of upstream lines 4640–4646 (patched 4785–4791): `meta` `None`, `task_id` the
+result of the caller's `Into<String>` conversion (line 4643), stored exactly (no trimming, MHR9),
+`input_responses` the argument unchanged (any map, `{}` included; its keys are not compared with
+outstanding input requests, although the field doc, lines 4633–4635, says each key MUST correspond
+to one, MHR8, bug H64). Premise: the caller's conversion returns `task_id_string` (caller code).
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.UpdateTaskParams.new
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (task_id : T0)
+    (input_responses :
+      alloc.collections.btree.map.BTreeMap String serde_json.value.Value alloc.alloc.Global)
+    (task_id_string : String)
+    (h_task_id_into : coreconvertIntoT0StringInst.into task_id = ok task_id_string) :
+    new coreconvertIntoT0StringInst task_id input_responses ⦃
+      (result : model.UpdateTaskParams) =>
+      result = { «meta» := none, task_id := task_id_string, input_responses } ⦄ :=
+  rmcp.model.UpdateTaskParams.new_spec coreconvertIntoT0StringInst task_id input_responses
+    task_id_string h_task_id_into
+
+/--
+info: 'Theorems.model.UpdateTaskParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.UpdateTaskParams.new
+
+/-- **MH18 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 4643, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.UpdateTaskParams.new_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (task_id : T0)
+    (input_responses :
+      alloc.collections.btree.map.BTreeMap String serde_json.value.Value alloc.alloc.Global)
+    (e : Error) (h_task_id_into : coreconvertIntoT0StringInst.into task_id = fail e) :
+    new coreconvertIntoT0StringInst task_id input_responses = fail e :=
+  rmcp.model.UpdateTaskParams.new_fail coreconvertIntoT0StringInst task_id input_responses e
+    h_task_id_into
+
+/--
+info: 'Theorems.model.UpdateTaskParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.UpdateTaskParams.new_fail
+
+end rmcp.model.UpdateTaskParams
+
+namespace rmcp.model.CancelTaskParams
+
+/-- **Spec theorem for `rmcp::model::CancelTaskParams::new`** (MH19)
+
+Exactly the struct of upstream lines 4673–4678 (patched 4818–4823): `meta` `None`, `task_id` the
+result of the caller's `Into<String>` conversion (line 4676), stored exactly (no trimming, any
+text, MHR9). Premise: the caller's conversion returns `task_id_string` (caller code). Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.CancelTaskParams.new
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (task_id : T0) (task_id_string : String)
+    (h_task_id_into : coreconvertIntoT0StringInst.into task_id = ok task_id_string) :
+    new coreconvertIntoT0StringInst task_id ⦃ (result : model.CancelTaskParams) =>
+      result = { «meta» := none, task_id := task_id_string } ⦄ :=
+  rmcp.model.CancelTaskParams.new_spec coreconvertIntoT0StringInst task_id task_id_string
+    h_task_id_into
+
+/--
+info: 'Theorems.model.CancelTaskParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CancelTaskParams.new
+
+/-- **MH19 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 4676, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CancelTaskParams.new_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (task_id : T0) (e : Error)
+    (h_task_id_into : coreconvertIntoT0StringInst.into task_id = fail e) :
+    new coreconvertIntoT0StringInst task_id = fail e :=
+  rmcp.model.CancelTaskParams.new_fail coreconvertIntoT0StringInst task_id e h_task_id_into
+
+/--
+info: 'Theorems.model.CancelTaskParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CancelTaskParams.new_fail
+
+end rmcp.model.CancelTaskParams
+
+namespace rmcp.model.TaskStatusNotificationParams
+
+/-- **Spec theorem for `rmcp::model::TaskStatusNotificationParams::with_meta`** (MH21)
+
+`self` with `meta := Some(meta)`, `task` unchanged (upstream lines 4716–4719; patched 4861–4864):
+a previous meta is replaced as a whole, not merged; the setter cannot clear it (MHR10). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.TaskStatusNotificationParams.with_meta
+    (self : model.TaskStatusNotificationParams)
+    («meta» : model.meta.NotificationMetaObject) :
+    with_meta self «meta» ⦃ (result : model.TaskStatusNotificationParams) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.TaskStatusNotificationParams.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.TaskStatusNotificationParams.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.TaskStatusNotificationParams.with_meta
+
+end rmcp.model.TaskStatusNotificationParams
+
+namespace rmcp.model.TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask
+
+/-- **Spec theorem for `<TaskStatusNotificationParams as From<DetailedTask>>::from`** (MH22)
+
+`Self::new(task)` (upstream lines 4722–4726; patched 4867–4871): `meta` `None`, `task` the
+argument unchanged. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask.from
+    (task : model.task.DetailedTask) :
+    «from» task ⦃ (result : model.TaskStatusNotificationParams) =>
+      result = { «meta» := none, task } ⦄ :=
+  rmcp.model.TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask.from_spec task
+
+/--
+info: 'Theorems.model.TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask.from' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask.from
+
+end rmcp.model.TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask
+
+namespace rmcp.model.ListSkillsResult
+
+/-- **Spec theorem for `rmcp::model::ListSkillsResult::default`** (MH23, `Default`)
+
+The hand-written `Default` of the `paginated_result!` body, upstream lines 1940–1944 (expansion at
+lines 4753–4755; patched 1958–1962): `result_type` `Some(ResultType::COMPLETE)` (MHR11), `meta`,
+`next_cursor`, `ttl_ms` and `cache_scope` `None` (MHR4, bug H58), `skills` empty. No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListSkillsResult.Insts.CoreDefaultDefault.default :
+    Insts.CoreDefaultDefault.default ⦃ (result : model.ListSkillsResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none,
+          skills := alloc.vec.Vec.new model.skill.Skill } ⦄ :=
+  rmcp.model.ListSkillsResult.Insts.CoreDefaultDefault.default_spec
+
+/--
+info: 'Theorems.model.ListSkillsResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListSkillsResult.Insts.CoreDefaultDefault.default
+
+/-- **Spec theorem for `rmcp::model::ListSkillsResult::with_ttl_ms`** (MH25)
+
+`self` with `ttl_ms := Some(ttl_ms)`, every other field unchanged (`paginated_result!` body,
+upstream lines 1959–1962; expansion at lines 4753–4755; patched 1977–1980; any `u64`; replaces a
+previous value, MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListSkillsResult.with_ttl_ms
+    (self : model.ListSkillsResult) (ttl_ms : Std.U64) :
+    with_ttl_ms self ttl_ms ⦃ (result : model.ListSkillsResult) =>
+      result = { self with ttl_ms := some ttl_ms } ⦄ :=
+  rmcp.model.ListSkillsResult.with_ttl_ms_spec self ttl_ms
+
+/--
+info: 'Theorems.model.ListSkillsResult.with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListSkillsResult.with_ttl_ms
+
+/-- **Spec theorem for `rmcp::model::ListSkillsResult::with_cache_scope`** (MH26)
+
+`self` with `cache_scope := Some(cache_scope)`, every other field unchanged (`paginated_result!`
+body, upstream lines 1965–1968; expansion at lines 4753–4755; patched 1983–1986; replaces a
+previous value, MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListSkillsResult.with_cache_scope
+    (self : model.ListSkillsResult) (cache_scope : model.CacheScope) :
+    with_cache_scope self cache_scope ⦃ (result : model.ListSkillsResult) =>
+      result = { self with cache_scope := some cache_scope } ⦄ :=
+  rmcp.model.ListSkillsResult.with_cache_scope_spec self cache_scope
+
+/--
+info: 'Theorems.model.ListSkillsResult.with_cache_scope' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListSkillsResult.with_cache_scope
+
+end rmcp.model.ListSkillsResult
+
+namespace rmcp.model.GetSkillRequestParams
+
+/-- **Spec theorem for `rmcp::model::GetSkillRequestParams::new`** (MH27)
+
+Exactly the struct of upstream lines 4771–4776 (patched 4916–4921): `meta` `None`, `uri` the
+result of the caller's `Into<String>` conversion (line 4774), stored exactly (no trimming; any
+text, not checked to be the URI of a `SKILL.md`, MHR9). Premise: the caller's conversion returns
+`uri_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetSkillRequestParams.new
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (uri_string : String)
+    (h_uri_into : coreconvertIntoT0StringInst.into uri = ok uri_string) :
+    new coreconvertIntoT0StringInst uri ⦃ (result : model.GetSkillRequestParams) =>
+      result = { «meta» := none, uri := uri_string } ⦄ :=
+  rmcp.model.GetSkillRequestParams.new_spec coreconvertIntoT0StringInst uri uri_string h_uri_into
+
+/--
+info: 'Theorems.model.GetSkillRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetSkillRequestParams.new
+
+/-- **MH27 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 4774, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetSkillRequestParams.new_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (e : Error) (h_uri_into : coreconvertIntoT0StringInst.into uri = fail e) :
+    new coreconvertIntoT0StringInst uri = fail e :=
+  rmcp.model.GetSkillRequestParams.new_fail coreconvertIntoT0StringInst uri e h_uri_into
+
+/--
+info: 'Theorems.model.GetSkillRequestParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetSkillRequestParams.new_fail
+
+/-- **Spec theorem for `rmcp::model::GetSkillRequestParams::with_meta`** (MH28)
+
+`self` with `meta := Some(meta)`, `uri` unchanged (upstream lines 4778–4781; patched 4923–4926):
+a previous meta is replaced as a whole, not merged; the setter cannot clear it (MHR10). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetSkillRequestParams.with_meta (self : model.GetSkillRequestParams)
+    («meta» : model.meta.RequestMetaObject) :
+    with_meta self «meta» ⦃ (result : model.GetSkillRequestParams) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.GetSkillRequestParams.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.GetSkillRequestParams.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetSkillRequestParams.with_meta
+
+end rmcp.model.GetSkillRequestParams
+
+namespace rmcp.model.ReadResourceDirectoryRequestParams
+
+/-- **Spec theorem for `rmcp::model::ReadResourceDirectoryRequestParams::new`** (MH29)
+
+Exactly the struct of upstream lines 4812–4818 (patched 4957–4963): `meta` and `cursor` `None`,
+`uri` the result of the caller's `Into<String>` conversion (line 4816), stored exactly (no
+trimming; any text, not checked to be a URI, MHR9). Premise: the caller's conversion returns
+`uri_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceDirectoryRequestParams.new
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (uri_string : String)
+    (h_uri_into : coreconvertIntoT0StringInst.into uri = ok uri_string) :
+    new coreconvertIntoT0StringInst uri ⦃ (result : model.ReadResourceDirectoryRequestParams) =>
+      result = { «meta» := none, cursor := none, uri := uri_string } ⦄ :=
+  rmcp.model.ReadResourceDirectoryRequestParams.new_spec coreconvertIntoT0StringInst uri uri_string
+    h_uri_into
+
+/--
+info: 'Theorems.model.ReadResourceDirectoryRequestParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceDirectoryRequestParams.new
+
+/-- **MH29 failure companion**: if the caller's conversion fails with `e`, `new` fails with `e`
+(line 4816, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceDirectoryRequestParams.new_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (uri : T0) (e : Error) (h_uri_into : coreconvertIntoT0StringInst.into uri = fail e) :
+    new coreconvertIntoT0StringInst uri = fail e :=
+  rmcp.model.ReadResourceDirectoryRequestParams.new_fail coreconvertIntoT0StringInst uri e
+    h_uri_into
+
+/--
+info: 'Theorems.model.ReadResourceDirectoryRequestParams.new_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceDirectoryRequestParams.new_fail
+
+/-- **Spec theorem for `rmcp::model::ReadResourceDirectoryRequestParams::with_cursor`** (MH30)
+
+`self` with `cursor := Some(cursor.into())`, every other field (`meta`, `uri`) unchanged (upstream
+lines 4820–4823; patched 4965–4968; `Cursor` is `String`, line 1843): the converted string stored
+exactly (no trimming, any text, `""` included), replacing a previous cursor; the setter takes the
+bare value and cannot clear the cursor (unlike RP01, MHR10). Premise: the caller's conversion
+returns `cursor_string` (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceDirectoryRequestParams.with_cursor
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.ReadResourceDirectoryRequestParams) (cursor : T0) (cursor_string : String)
+    (h_cursor_into : coreconvertIntoT0StringInst.into cursor = ok cursor_string) :
+    with_cursor coreconvertIntoT0StringInst self cursor ⦃
+      (result : model.ReadResourceDirectoryRequestParams) =>
+      result = { self with cursor := some cursor_string } ⦄ :=
+  rmcp.model.ReadResourceDirectoryRequestParams.with_cursor_spec coreconvertIntoT0StringInst self
+    cursor cursor_string h_cursor_into
+
+/--
+info: 'Theorems.model.ReadResourceDirectoryRequestParams.with_cursor' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceDirectoryRequestParams.with_cursor
+
+/-- **MH30 failure companion**: if the caller's conversion fails with `e`, `with_cursor` fails with
+`e` (line 4821, the only fallible step). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceDirectoryRequestParams.with_cursor_fail
+    {T0 : Type} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+    (self : model.ReadResourceDirectoryRequestParams) (cursor : T0) (e : Error)
+    (h_cursor_into : coreconvertIntoT0StringInst.into cursor = fail e) :
+    with_cursor coreconvertIntoT0StringInst self cursor = fail e :=
+  rmcp.model.ReadResourceDirectoryRequestParams.with_cursor_fail coreconvertIntoT0StringInst self
+    cursor e h_cursor_into
+
+/--
+info: 'Theorems.model.ReadResourceDirectoryRequestParams.with_cursor_fail' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceDirectoryRequestParams.with_cursor_fail
+
+/-- **Spec theorem for `rmcp::model::ReadResourceDirectoryRequestParams::with_meta`** (MH31)
+
+`self` with `meta := Some(meta)`, every other field (`cursor`, `uri`) unchanged (upstream lines
+4825–4828; patched 4970–4973): a previous meta is replaced as a whole, not merged; the setter
+cannot clear it (MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceDirectoryRequestParams.with_meta
+    (self : model.ReadResourceDirectoryRequestParams)
+    («meta» : model.meta.RequestMetaObject) :
+    with_meta self «meta» ⦃ (result : model.ReadResourceDirectoryRequestParams) =>
+      result = { self with «meta» := some «meta» } ⦄ :=
+  rmcp.model.ReadResourceDirectoryRequestParams.with_meta_spec self «meta»
+
+/--
+info: 'Theorems.model.ReadResourceDirectoryRequestParams.with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceDirectoryRequestParams.with_meta
+
+end rmcp.model.ReadResourceDirectoryRequestParams
+
+namespace rmcp.model.ClientRequest
+
+/-- **Spec theorem for `rmcp::model::ClientRequest::method`** (MH32)
+
+The returned `&str` has the UTF-8 bytes of `Defs.ModelRest.clientRequestMethod self` (upstream lines
+4931–4956; patched 5076–5101): for each of the 21 typed variants the literal of its method marker
+type (`r.method.as_str()`, the `ConstString::as_str` default returning `VALUE`, line 81; the
+`const_string!` literals, e.g. `"tools/call"` line 4404), independently of the request's params and
+extensions; for `CustomRequest(c)` the bytes of the stored `c.method`, verbatim (line 4954; `""`,
+whitespace and standard names included, MHR1, bug H63). Premise (M): a custom request's method has
+at most `usize::MAX` UTF-8 bytes (the `String::as_str` model; every Rust `String`). Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ClientRequest.method (self : model.ClientRequest)
+    (h_size : ∀ c, self = .CustomRequest c → UsizeFits c.method) :
+    method self ⦃ (result : Str) =>
+      result.val = utf8Bytes (clientRequestMethod self) ⦄ :=
+  rmcp.model.ClientRequest.method_spec self h_size
+
+/--
+info: 'Theorems.model.ClientRequest.method' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ClientRequest.method
+
+/-- **MH32 failure companion** (Lean only): a custom request whose method has more than
+`usize::MAX` UTF-8 bytes fails with `maximumSizeExceeded` (the `String::as_str` model, line 4954;
+no Rust `String` is that long). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ClientRequest.method_fail
+    (c : model.CustomRequest) (h_big : Usize.max < c.method.utf8ByteSize) :
+    method (.CustomRequest c) = fail .maximumSizeExceeded :=
+  rmcp.model.ClientRequest.method_fail c h_big
+
+/--
+info: 'Theorems.model.ClientRequest.method_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ClientRequest.method_fail
+
+end rmcp.model.ClientRequest
+
+namespace rmcp.model.ClientResult
+
+/-- **Spec theorem for `rmcp::model::ClientResult::empty`** (MH33)
+
+`ClientResult::EmptyResult(EmptyResult {})` (upstream lines 4978–4980; patched 5123–5125; the unit
+argument is ignored, MHR12). Linkage `patch-18` through the type `CreateMessageResult` of the enum
+(decision MHD5). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ClientResult.empty :
+    empty () ⦃ (result : model.ClientResult) => result = .EmptyResult () ⦄ :=
+  rmcp.model.ClientResult.empty_spec
+
+/--
+info: 'Theorems.model.ClientResult.empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ClientResult.empty
+
+end rmcp.model.ClientResult
+
+namespace rmcp.model.ServerResult
+
+/-- **Spec theorem for `rmcp::model::ServerResult::empty`** (MH34)
+
+`ServerResult::EmptyResult(EmptyResult {})` (upstream lines 5037–5039; patched 5182–5184; the unit
+argument is ignored, MHR12). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.empty :
+    empty () ⦃ (result : model.ServerResult) => result = .EmptyResult () ⦄ :=
+  rmcp.model.ServerResult.empty_spec
+
+/--
+info: 'Theorems.model.ServerResult.empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.empty
+
+/-- **Spec theorem for `rmcp::model::ServerResult::task_ack`** (MH35)
+
+`ServerResult::TaskAckResult(TaskAckResult::new())` (upstream lines 5043–5045; patched
+5188–5190): the acknowledgement `{ result_type: ResultType::COMPLETE, meta: None }` (Q14,
+`task.rs` lines 426–430; the text of `COMPLETE` is `"complete"`, `model.rs` line 1033), as the
+method doc says (lines 5041–5042). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.task_ack :
+    task_ack () ⦃ (result : model.ServerResult) =>
+      result = .TaskAckResult { result_type := model.ResultType.COMPLETE, «meta» := none } ⦄ :=
+  rmcp.model.ServerResult.task_ack_spec
+
+/--
+info: 'Theorems.model.ServerResult.task_ack' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.task_ack
+
+/-- **Spec theorem for `rmcp::model::ServerResult::strip_result_type_for_legacy_peer`** (MH36,
+patch 21)
+
+The result is `Defs.ModelRest.legacyStripped self` (upstream lines 5068–5083; patched 5213–5235,
+hunk T1 at 5227–5234): on the ten variants `CompleteResult`, `GetPromptResult`,
+`ListPromptsResult`, `ListResourcesResult`, `ListResourceTemplatesResult`, `ReadResourceResult`,
+`ListToolsResult`, `CallToolResult`, `ListSkillsResult`, `GetSkillResult` (lines 5069–5079) the
+discriminator becomes `None` exactly when it is present and its bytes are those of `"complete"`
+(`take_if` with `is_complete`, line 5082; Q15, lines 1048–1050), and is kept otherwise; every other
+field is unchanged; the ten other variants are returned unchanged (`_ => return`, line 5080;
+MHR2). The `&mut self` of Rust is the returned value. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.strip_result_type_for_legacy_peer
+    (self : model.ServerResult) :
+    strip_result_type_for_legacy_peer self ⦃ (result : model.ServerResult) =>
+      result = legacyStripped self ⦄ :=
+  rmcp.model.ServerResult.strip_result_type_for_legacy_peer_spec self
+
+/--
+info: 'Theorems.model.ServerResult.strip_result_type_for_legacy_peer' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.strip_result_type_for_legacy_peer
+
+/-- **Spec theorem for `rmcp::model::ServerResult::fill_missing_cache_hints`** (MH37)
+
+The result is `Defs.ModelRest.hintsFilled self` (upstream lines 5112–5140; patched 5264–5292): on
+the seven variants `ListToolsResult`, `ListPromptsResult`, `ListResourcesResult`,
+`ListResourceTemplatesResult`, `ReadResourceResult`, `ListSkillsResult`, `GetSkillResult` (lines
+5113–5130), when the discriminator is absent or exactly `"complete"` (lines 5133–5137, Q15), a
+missing `ttl_ms` becomes `Some(0)` and a missing `cache_scope` `Some(CacheScope::Private)`
+(`get_or_insert`, lines 5138–5139), a present one is kept; every other field, the discriminator
+included, is unchanged; with any other discriminator, and on the thirteen other variants (`_ =>
+return`, line 5131), the result is unchanged (MHR3, MHR15). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ServerResult.fill_missing_cache_hints (self : model.ServerResult) :
+    fill_missing_cache_hints self ⦃ (result : model.ServerResult) =>
+      result = hintsFilled self ⦄ :=
+  rmcp.model.ServerResult.fill_missing_cache_hints_spec self
+
+/--
+info: 'Theorems.model.ServerResult.fill_missing_cache_hints' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.fill_missing_cache_hints
+
+end rmcp.model.ServerResult
+
+namespace rmcp.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification
+
+/-- **Spec theorem for `<ServerNotification as TryInto<CancelledNotification>>::try_into`** (MH38)
+
+`Ok(t)` for `CancelledNotification(t)`, the envelope moved unchanged (its params, `request_id: None`
+included, and its extensions), and `Err(self)` for each of the nine other variants, the
+notification returned unchanged (upstream lines 5145–5154; patched 5297–5306; MHR5). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into
+    (self : model.ServerNotification) :
+    try_into self ⦃ (result : core.result.Result (model.Notification
+      model.CancelledNotificationMethod model.CancelledNotificationParam)
+      model.ServerNotification) =>
+      match self with
+      | .CancelledNotification t => result = .Ok t
+      | _ => result = .Err self ⦄ :=
+  rmcp.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into_spec
+    self
+
+/--
+info: 'Theorems.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into
+
+end rmcp.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification
+
+namespace rmcp.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification
+
+/-- **Spec theorem for `<ClientNotification as TryInto<CancelledNotification>>::try_into`** (MH39)
+
+`Ok(t)` for `CancelledNotification(t)`, the envelope moved unchanged (`request_id: None`
+included), and `Err(self)` for each of the four other variants, the notification returned
+unchanged (upstream lines 5156–5165; patched 5308–5317; MHR5). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into
+    (self : model.ClientNotification) :
+    try_into self ⦃ (result : core.result.Result (model.Notification
+      model.CancelledNotificationMethod model.CancelledNotificationParam)
+      model.ClientNotification) =>
+      match self with
+      | .CancelledNotification t => result = .Ok t
+      | _ => result = .Err self ⦄ :=
+  rmcp.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into_spec
+    self
+
+/--
+info: 'Theorems.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into
+
+end rmcp.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification
 
 /-! ## Compositions: the joint lemmas, C03, the completion API and the subscription filter API
 compositions -/
@@ -7668,40 +9064,6 @@ info: 'Theorems.model.InitializeRequestParams.default_eq_new' depends on axioms:
 #print axioms Theorems.model.InitializeRequestParams.default_eq_new
 
 end rmcp.model.InitializeRequestParams
-
-namespace rmcp.model.DiscoverResult
-
-/-- **`with_server_info`, then `server_info`, for a value that round-trips** (I18, I16; patch-02
-test `i17_discover_result_server_info`): if the server information `server_info` itself survives
-the opaque serde round trip (premise (RT) `h_rt` on this value only; no round trip is assumed for
-other values, `formal/docs/TRUSTED_BASE.md`, "Serde outcomes", decision YD1), reading it back
-after `with_server_info` gives `Some(server_info)` (upstream lines 1533–1536, 1528–1530,
-1523–1525, 1497–1506; patched through hunks D1, D2; recorded behaviour IR8). (RT) concerns opaque
-constants, so no Lean proof can discharge it; it is backed only by the Rust tests
-`i17_external_models` and `i17_discover_result_server_info`. Premise (KF): the meta of `self`, if
-present, satisfies `KeysFit` (met by every Rust map). Placement: top-level composition
-(`with_server_info` is top-level), `Specs` (patch-17). -/
-theorem _root_.Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode
-    (self : model.DiscoverResult)
-    (server_info : model.Implementation) (h_keys : ∀ m, self.meta = some m → KeysFit m)
-    (h_rt : ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation server_info) =
-      some server_info) :
-    (do
-      let r ← with_server_info self server_info
-      DiscoverResult.server_info r) ⦃ (result : Option model.Implementation) =>
-      result = some server_info ⦄ :=
-  rmcp.model.DiscoverResult.server_info_with_server_info_of_decode_encode self server_info h_keys
-    h_rt
-
-/--
-info: 'Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode
-
-end rmcp.model.DiscoverResult
 
 namespace rmcp.model.ServerPeerInfo
 
@@ -8555,82 +9917,7 @@ info: 'Theorems.model.SubscriptionsListenResultMeta.server_info_of_keys_fit' dep
 
 end rmcp.model.SubscriptionsListenResultMeta
 
-namespace rmcp.model.ListResourcesResult
-
-/-- **RP05 = RP06 applied to the empty vector**: `ListResourcesResult::default()` is
-`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3: not
-the field-wise derived default, `result_type` is `Some(COMPLETE)`). No premise. Placement:
-top-level, `Specs`. -/
-theorem _root_.Theorems.model.ListResourcesResult.default_eq_with_all_items :
-    Insts.CoreDefaultDefault.default =
-      with_all_items (alloc.vec.Vec.new model.resource.Resource) :=
-  rmcp.model.ListResourcesResult.default_eq_with_all_items
-
-/--
-info: 'Theorems.model.ListResourcesResult.default_eq_with_all_items' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ListResourcesResult.default_eq_with_all_items
-
-end rmcp.model.ListResourcesResult
-
-namespace rmcp.model.ListResourceTemplatesResult
-
-/-- **RP09 = RP10 applied to the empty vector**: `ListResourceTemplatesResult::default()` is
-`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3). No
-premise. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items :
-    Insts.CoreDefaultDefault.default =
-      with_all_items (alloc.vec.Vec.new model.resource.ResourceTemplate) :=
-  rmcp.model.ListResourceTemplatesResult.default_eq_with_all_items
-
-/--
-info: 'Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items
-
-end rmcp.model.ListResourceTemplatesResult
-
-namespace rmcp.model.ListPromptsResult
-
-/-- **RP32 = RP33 applied to the empty vector**: `ListPromptsResult::default()` is
-`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3). No
-premise. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.model.ListPromptsResult.default_eq_with_all_items :
-    Insts.CoreDefaultDefault.default = with_all_items (alloc.vec.Vec.new model.prompt.Prompt) :=
-  rmcp.model.ListPromptsResult.default_eq_with_all_items
-
-/--
-info: 'Theorems.model.ListPromptsResult.default_eq_with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ListPromptsResult.default_eq_with_all_items
-
-end rmcp.model.ListPromptsResult
-
 namespace rmcp.model.SubscriptionsListenResult
-
-/-- **RP29 = RP28 ∘ RP23**: `complete(id)` is `new(SubscriptionsListenResultMeta::new(id))`, as
-computations, for every id (upstream lines 2591–2593; also when the encoding fails, both sides
-then fail alike; RPR10, bug H60). No premise. Placement: top-level, `Specs` (patch-20). -/
-theorem _root_.Theorems.model.SubscriptionsListenResult.complete_eq_new
-    (subscription_id : model.NumberOrString) :
-    complete subscription_id =
-      (do
-        let m ← model.SubscriptionsListenResultMeta.new subscription_id
-        new m) :=
-  rmcp.model.SubscriptionsListenResult.complete_eq_new subscription_id
-
-/--
-info: 'Theorems.model.SubscriptionsListenResult.complete_eq_new' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.SubscriptionsListenResult.complete_eq_new
 
 /-- **RP24 ∘ RP29**: the subscription id of `complete(id)` reads back as `Some(id)` (upstream lines
 2591–2593, 2483–2490, 2493–2497; the meta of RP29 holds only the subscription-id key, so no key
@@ -8656,28 +9943,6 @@ info: 'Theorems.model.SubscriptionsListenResult.subscription_id_meta_complete' d
 end rmcp.model.SubscriptionsListenResult
 
 namespace rmcp.model.SubscriptionsListenResultMeta
-
-/-- **RP24 ∘ RP23**: `SubscriptionsListenResultMeta::new(id).subscription_id()` is `Some(id)`
-(upstream lines 2483–2490, 2493–2497; the `NumberOrString` encoding of `into_json_value` decodes
-back to the id: a number to the same `i64`, a string to the same text). Premise (U) on the id.
-Placement: top-level, `Specs` (patch-20). -/
-theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id_new
-    (subscription_id : model.NumberOrString)
-    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
-    (do
-      let m ← new subscription_id
-      model.SubscriptionsListenResultMeta.subscription_id m) ⦃
-      (result : Option model.NumberOrString) =>
-      result = some subscription_id ⦄ :=
-  rmcp.model.SubscriptionsListenResultMeta.subscription_id_new subscription_id h_id
-
-/--
-info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id_new' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id_new
 
 /-- **RP24 ∘ RP25**: `set_subscription_id(id)`, then `subscription_id()`, gives `Some(id)`,
 whatever `self` held under the key before (upstream lines 2500–2505, 2493–2497). Premises (KF) on
@@ -8811,3 +10076,588 @@ info: 'Theorems.model.SubscriptionsListenResultMeta.server_info_set_subscription
 #print axioms Theorems.model.SubscriptionsListenResultMeta.server_info_set_subscription_id
 
 end rmcp.model.SubscriptionsListenResultMeta
+
+/-! ## Corollaries and compositions of the second half of `model.rs` (MH01–MH39) -/
+
+namespace rmcp.model.ClientRequest
+
+/-- **MH32 on a custom request**: `method()` of `CustomRequest(c)` is `c.method` verbatim, whatever
+it is: `""`, a string with surrounding whitespace, or the name of a standard request such as
+`"tools/call"` (line 4954; MHR1, bug H63: as `ClientRequest` deserializes untagged, a standard-named
+request whose params fail to parse lands here, so `method()` cannot tell it from the typed request).
+Premise (M). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ClientRequest.method_customRequest
+    (c : model.CustomRequest) (h_size : UsizeFits c.method) :
+    method (.CustomRequest c) ⦃ (result : Str) => result.val = utf8Bytes c.method ⦄ :=
+  rmcp.model.ClientRequest.method_customRequest c h_size
+
+/--
+info: 'Theorems.model.ClientRequest.method_customRequest' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ClientRequest.method_customRequest
+
+end rmcp.model.ClientRequest
+
+namespace rmcp.model.ServerResult
+
+/-- **MH36, the discriminator**: on the ten variants with an optional discriminator, the one after
+the call is `stripComplete` of the one before (`None` for exactly `"complete"`, else unchanged); the
+other variants have none before and after (upstream lines 5069–5082). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.strip_result_type_for_legacy_peer_resultTypeField
+    (self : model.ServerResult) :
+    strip_result_type_for_legacy_peer self ⦃ (result : model.ServerResult) =>
+      resultTypeField result = (resultTypeField self).map stripComplete ⦄ :=
+  rmcp.model.ServerResult.strip_result_type_for_legacy_peer_resultTypeField self
+
+/--
+info: 'Theorems.model.ServerResult.strip_result_type_for_legacy_peer_resultTypeField' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.strip_result_type_for_legacy_peer_resultTypeField
+
+/-- **MH36 on the other ten variants**: `DiscoverResult`, `InitializeResult`,
+`SubscriptionsListenResult`, `ElicitResult`, `CreateTaskResult`, `GetTaskResult`,
+`InputRequiredResult`, `TaskAckResult`, `EmptyResult` and `CustomResult` are returned unchanged
+(the `_ => return` arm, line 5080), whatever discriminator they carry: a `TaskAckResult` or
+`GetTaskResult` keeps `"complete"`, a `CustomResult` keeps its JSON (MHR2). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.strip_result_type_for_legacy_peer_eq_self_of_resultTypeField_eq_none
+    (self : model.ServerResult) (h : resultTypeField self = none) :
+    strip_result_type_for_legacy_peer self ⦃ (result : model.ServerResult) => result = self ⦄ :=
+  rmcp.model.ServerResult.strip_result_type_for_legacy_peer_eq_self_of_resultTypeField_eq_none self
+    h
+
+/--
+info: 'Theorems.model.ServerResult.strip_result_type_for_legacy_peer_eq_self_of_resultTypeField_eq_none' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.strip_result_type_for_legacy_peer_eq_self_of_resultTypeField_eq_none
+
+/-- **MH37, the hints**: on the seven cacheable variants, `(result_type, ttl_ms, cache_scope)` after
+the call is `fillCacheHints` of the triple before; the other variants have none before and after
+(upstream lines 5113–5139). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.fill_missing_cache_hints_cacheHints
+    (self : model.ServerResult) :
+    fill_missing_cache_hints self ⦃ (result : model.ServerResult) =>
+      cacheHints result = (cacheHints self).map fillCacheHints ⦄ :=
+  rmcp.model.ServerResult.fill_missing_cache_hints_cacheHints self
+
+/--
+info: 'Theorems.model.ServerResult.fill_missing_cache_hints_cacheHints' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.fill_missing_cache_hints_cacheHints
+
+/-- **MH37 on the other thirteen variants**: they are returned unchanged (the `_ => return` arm,
+line 5131), `DiscoverResult` (whose hints are not optional), `CompleteResult`, `GetPromptResult`
+and `CallToolResult` included. No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.fill_missing_cache_hints_eq_self_of_cacheHints_eq_none
+    (self : model.ServerResult)
+    (h : cacheHints self = none) :
+    fill_missing_cache_hints self ⦃ (result : model.ServerResult) => result = self ⦄ :=
+  rmcp.model.ServerResult.fill_missing_cache_hints_eq_self_of_cacheHints_eq_none self h
+
+/--
+info: 'Theorems.model.ServerResult.fill_missing_cache_hints_eq_self_of_cacheHints_eq_none' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.fill_missing_cache_hints_eq_self_of_cacheHints_eq_none
+
+/-- **MH37 keeps handler-set hints**: if both hints are set, the result is unchanged, whatever their
+values (`ttl_ms` `0` or `u64::MAX`, `cache_scope` `Public` included) and whatever the
+discriminator (the doc, line 5096: "Hints the handler set are kept"; `get_or_insert` on `Some`,
+lines 5138–5139; MHR3). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.fill_missing_cache_hints_eq_self_of_hints_set
+    (self : model.ServerResult)
+    (result_type : Option model.ResultType) (ttl_ms : Std.U64) (cache_scope : model.CacheScope)
+    (h : cacheHints self = some (result_type, some ttl_ms, some cache_scope)) :
+    fill_missing_cache_hints self ⦃ (result : model.ServerResult) => result = self ⦄ :=
+  rmcp.model.ServerResult.fill_missing_cache_hints_eq_self_of_hints_set self result_type ttl_ms
+    cache_scope h
+
+/--
+info: 'Theorems.model.ServerResult.fill_missing_cache_hints_eq_self_of_hints_set' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.fill_missing_cache_hints_eq_self_of_hints_set
+
+end rmcp.model.ServerResult
+
+namespace rmcp.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification
+
+/-- **MH38 on a custom notification**: `Err` of the same notification, whatever its method,
+`"notifications/cancelled"` included (only the typed variant converts, line 5148; MHR5). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into_customNotification
+    (c : model.CustomNotification) :
+    try_into (.CustomNotification c) ⦃ (result : core.result.Result (model.Notification
+      model.CancelledNotificationMethod model.CancelledNotificationParam)
+      model.ServerNotification) =>
+      result = .Err (.CustomNotification c) ⦄ :=
+  rmcp.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into_customNotification
+    c
+
+/--
+info: 'Theorems.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into_customNotification' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into_customNotification
+
+end rmcp.model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification
+
+namespace rmcp.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification
+
+/-- **MH39 on a custom notification**: `Err` of the same notification, whatever its method,
+`"notifications/cancelled"` included (line 5159; MHR5). No premise. Placement: top-level,
+`Specs`. -/
+theorem _root_.Theorems.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into_customNotification
+    (c : model.CustomNotification) :
+    try_into (.CustomNotification c) ⦃ (result : core.result.Result (model.Notification
+      model.CancelledNotificationMethod model.CancelledNotificationParam)
+      model.ClientNotification) =>
+      result = .Err (.CustomNotification c) ⦄ :=
+  rmcp.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into_customNotification
+    c
+
+/--
+info: 'Theorems.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into_customNotification' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into_customNotification
+
+end rmcp.model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification
+
+namespace rmcp.model.Root
+
+/-- **MH02 ∘ MH02**: `with_name(a).with_name(b)` has `name: Some(b.into())`, every other field of
+`self` unchanged (upstream lines 3844–3847: the second assignment replaces the first; MHR10).
+Premise: both conversions return the strings named (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Root.with_name_with_name
+    {T0 T1 : Type} (inst₁ : core.convert.Into T0 String)
+    (inst₂ : core.convert.Into T1 String) (self : model.Root) (name₁ : T0) (name₂ : T1)
+    (s₁ s₂ : String) (h₁ : inst₁.into name₁ = ok s₁) (h₂ : inst₂.into name₂ = ok s₂) :
+    (do
+      let r ← with_name inst₁ self name₁
+      with_name inst₂ r name₂) ⦃ (result : model.Root) =>
+      result = { self with «name» := some s₂ } ⦄ :=
+  rmcp.model.Root.with_name_with_name inst₁ inst₂ self name₁ name₂ s₁ s₂ h₁ h₂
+
+/--
+info: 'Theorems.model.Root.with_name_with_name' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Root.with_name_with_name
+
+/-- **MH03 ∘ MH03**: `with_meta(a).with_meta(b)` has `meta: Some(b)`, `uri` and `name` unchanged
+(upstream lines 3850–3853: the second assignment replaces the first, no merge; MHR10; decision
+MHD11). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.Root.with_meta_with_meta
+    (self : model.Root) (meta₁ meta₂ : model.meta.MetaObject) :
+    (do
+      let r ← with_meta self meta₁
+      with_meta r meta₂) ⦃ (result : model.Root) =>
+      result = { self with «meta» := some meta₂ } ⦄ :=
+  rmcp.model.Root.with_meta_with_meta self meta₁ meta₂
+
+/--
+info: 'Theorems.model.Root.with_meta_with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.Root.with_meta_with_meta
+
+end rmcp.model.Root
+
+namespace rmcp.model.ListRootsResult
+
+/-- **MH05 ∘ MH05**: `with_meta(a).with_meta(b)` has `meta: Some(b)`, `roots` unchanged (upstream
+lines 3884–3887; MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListRootsResult.with_meta_with_meta
+    (self : model.ListRootsResult) (meta₁ meta₂ : model.meta.MetaObject) :
+    (do
+      let r ← with_meta self meta₁
+      with_meta r meta₂) ⦃ (result : model.ListRootsResult) =>
+      result = { self with «meta» := some meta₂ } ⦄ :=
+  rmcp.model.ListRootsResult.with_meta_with_meta self meta₁ meta₂
+
+/--
+info: 'Theorems.model.ListRootsResult.with_meta_with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListRootsResult.with_meta_with_meta
+
+end rmcp.model.ListRootsResult
+
+namespace rmcp.model.ElicitResult
+
+/-- **MH08 ∘ MH08**: `with_content(a).with_content(b)` has `content: Some(b)`, `action` and `meta`
+unchanged (upstream lines 4103–4106; MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ElicitResult.with_content_with_content (self : model.ElicitResult)
+    (content₁ content₂ : serde_json.value.Value) :
+    (do
+      let r ← with_content self content₁
+      with_content r content₂) ⦃ (result : model.ElicitResult) =>
+      result = { self with content := some content₂ } ⦄ :=
+  rmcp.model.ElicitResult.with_content_with_content self content₁ content₂
+
+/--
+info: 'Theorems.model.ElicitResult.with_content_with_content' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ElicitResult.with_content_with_content
+
+/-- **MH09 ∘ MH09**: `with_meta(a).with_meta(b)` has `meta: Some(b)`, `action` and `content`
+unchanged (upstream lines 4109–4112; MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ElicitResult.with_meta_with_meta
+    (self : model.ElicitResult) (meta₁ meta₂ : model.meta.MetaObject) :
+    (do
+      let r ← with_meta self meta₁
+      with_meta r meta₂) ⦃ (result : model.ElicitResult) =>
+      result = { self with «meta» := some meta₂ } ⦄ :=
+  rmcp.model.ElicitResult.with_meta_with_meta self meta₁ meta₂
+
+/--
+info: 'Theorems.model.ElicitResult.with_meta_with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ElicitResult.with_meta_with_meta
+
+end rmcp.model.ElicitResult
+
+namespace rmcp.model.ListToolsResult
+
+/-- **MH12 ∘ MH12**: `with_ttl_ms(a).with_ttl_ms(b)` has `ttl_ms: Some(b)`, every other field
+unchanged (`paginated_result!` body, upstream lines 1959–1962; expansion at lines 4398–4402;
+MHR10; decision MHD11). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListToolsResult.with_ttl_ms_with_ttl_ms
+    (self : model.ListToolsResult) (ttl_ms₁ ttl_ms₂ : Std.U64) :
+    (do
+      let r ← with_ttl_ms self ttl_ms₁
+      with_ttl_ms r ttl_ms₂) ⦃ (result : model.ListToolsResult) =>
+      result = { self with ttl_ms := some ttl_ms₂ } ⦄ :=
+  rmcp.model.ListToolsResult.with_ttl_ms_with_ttl_ms self ttl_ms₁ ttl_ms₂
+
+/--
+info: 'Theorems.model.ListToolsResult.with_ttl_ms_with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListToolsResult.with_ttl_ms_with_ttl_ms
+
+/-- **MH13 ∘ MH13**: `with_cache_scope(a).with_cache_scope(b)` has `cache_scope: Some(b)`, every
+other field unchanged (`paginated_result!` body, upstream lines 1965–1968; expansion at lines
+4398–4402; MHR10; decision MHD11). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListToolsResult.with_cache_scope_with_cache_scope
+    (self : model.ListToolsResult)
+    (cache_scope₁ cache_scope₂ : model.CacheScope) :
+    (do
+      let r ← with_cache_scope self cache_scope₁
+      with_cache_scope r cache_scope₂) ⦃ (result : model.ListToolsResult) =>
+      result = { self with cache_scope := some cache_scope₂ } ⦄ :=
+  rmcp.model.ListToolsResult.with_cache_scope_with_cache_scope self cache_scope₁ cache_scope₂
+
+/--
+info: 'Theorems.model.ListToolsResult.with_cache_scope_with_cache_scope' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListToolsResult.with_cache_scope_with_cache_scope
+
+end rmcp.model.ListToolsResult
+
+namespace rmcp.model.GetPromptResult
+
+/-- **MH16 ∘ MH16**: `with_description(a).with_description(b)` has `description: Some(b.into())`,
+every other field unchanged (upstream lines 4577–4580; MHR10). Premise: both conversions return the
+strings named (caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetPromptResult.with_description_with_description
+    {D₁ D₂ : Type} (inst₁ : core.convert.Into D₁ String)
+    (inst₂ : core.convert.Into D₂ String) (self : model.GetPromptResult) (description₁ : D₁)
+    (description₂ : D₂) (s₁ s₂ : String) (h₁ : inst₁.into description₁ = ok s₁)
+    (h₂ : inst₂.into description₂ = ok s₂) :
+    (do
+      let r ← with_description inst₁ self description₁
+      with_description inst₂ r description₂) ⦃ (result : model.GetPromptResult) =>
+      result = { self with description := some s₂ } ⦄ :=
+  rmcp.model.GetPromptResult.with_description_with_description inst₁ inst₂ self description₁
+    description₂ s₁ s₂ h₁ h₂
+
+/--
+info: 'Theorems.model.GetPromptResult.with_description_with_description' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptResult.with_description_with_description
+
+end rmcp.model.GetPromptResult
+
+namespace rmcp.model.TaskStatusNotificationParams
+
+/-- **MH21 ∘ MH21**: `with_meta(a).with_meta(b)` has `meta: Some(b)`, `task` unchanged (upstream
+lines 4716–4719; MHR10; decision MHD11). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.TaskStatusNotificationParams.with_meta_with_meta
+    (self : model.TaskStatusNotificationParams)
+    (meta₁ meta₂ : model.meta.NotificationMetaObject) :
+    (do
+      let r ← with_meta self meta₁
+      with_meta r meta₂) ⦃ (result : model.TaskStatusNotificationParams) =>
+      result = { self with «meta» := some meta₂ } ⦄ :=
+  rmcp.model.TaskStatusNotificationParams.with_meta_with_meta self meta₁ meta₂
+
+/--
+info: 'Theorems.model.TaskStatusNotificationParams.with_meta_with_meta' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.TaskStatusNotificationParams.with_meta_with_meta
+
+end rmcp.model.TaskStatusNotificationParams
+
+namespace rmcp.model.ListSkillsResult
+
+/-- **MH25 ∘ MH25**: `with_ttl_ms(a).with_ttl_ms(b)` has `ttl_ms: Some(b)`, every other field
+unchanged (`paginated_result!` body, upstream lines 1959–1962; expansion at lines 4753–4755;
+MHR10; decision MHD11). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListSkillsResult.with_ttl_ms_with_ttl_ms
+    (self : model.ListSkillsResult) (ttl_ms₁ ttl_ms₂ : Std.U64) :
+    (do
+      let r ← with_ttl_ms self ttl_ms₁
+      with_ttl_ms r ttl_ms₂) ⦃ (result : model.ListSkillsResult) =>
+      result = { self with ttl_ms := some ttl_ms₂ } ⦄ :=
+  rmcp.model.ListSkillsResult.with_ttl_ms_with_ttl_ms self ttl_ms₁ ttl_ms₂
+
+/--
+info: 'Theorems.model.ListSkillsResult.with_ttl_ms_with_ttl_ms' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListSkillsResult.with_ttl_ms_with_ttl_ms
+
+/-- **MH26 ∘ MH26**: `with_cache_scope(a).with_cache_scope(b)` has `cache_scope: Some(b)`, every
+other field unchanged (`paginated_result!` body, upstream lines 1965–1968; expansion at lines
+4753–4755; MHR10; decision MHD11). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListSkillsResult.with_cache_scope_with_cache_scope
+    (self : model.ListSkillsResult)
+    (cache_scope₁ cache_scope₂ : model.CacheScope) :
+    (do
+      let r ← with_cache_scope self cache_scope₁
+      with_cache_scope r cache_scope₂) ⦃ (result : model.ListSkillsResult) =>
+      result = { self with cache_scope := some cache_scope₂ } ⦄ :=
+  rmcp.model.ListSkillsResult.with_cache_scope_with_cache_scope self cache_scope₁ cache_scope₂
+
+/--
+info: 'Theorems.model.ListSkillsResult.with_cache_scope_with_cache_scope' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListSkillsResult.with_cache_scope_with_cache_scope
+
+end rmcp.model.ListSkillsResult
+
+namespace rmcp.model.GetSkillRequestParams
+
+/-- **MH28 ∘ MH28**: `with_meta(a).with_meta(b)` has `meta: Some(b)`, `uri` unchanged (upstream
+lines 4778–4781; MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.GetSkillRequestParams.with_meta_with_meta
+    (self : model.GetSkillRequestParams)
+    (meta₁ meta₂ : model.meta.RequestMetaObject) :
+    (do
+      let r ← with_meta self meta₁
+      with_meta r meta₂) ⦃ (result : model.GetSkillRequestParams) =>
+      result = { self with «meta» := some meta₂ } ⦄ :=
+  rmcp.model.GetSkillRequestParams.with_meta_with_meta self meta₁ meta₂
+
+/--
+info: 'Theorems.model.GetSkillRequestParams.with_meta_with_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetSkillRequestParams.with_meta_with_meta
+
+end rmcp.model.GetSkillRequestParams
+
+namespace rmcp.model.ReadResourceDirectoryRequestParams
+
+/-- **MH30 ∘ MH30**: `with_cursor(a).with_cursor(b)` has `cursor: Some(b.into())`, `meta` and `uri`
+unchanged (upstream lines 4820–4823; MHR10). Premise: both conversions return the strings named
+(caller code). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceDirectoryRequestParams.with_cursor_with_cursor
+    {T0 T1 : Type} (inst₁ : core.convert.Into T0 String)
+    (inst₂ : core.convert.Into T1 String) (self : model.ReadResourceDirectoryRequestParams)
+    (cursor₁ : T0) (cursor₂ : T1) (s₁ s₂ : String) (h₁ : inst₁.into cursor₁ = ok s₁)
+    (h₂ : inst₂.into cursor₂ = ok s₂) :
+    (do
+      let r ← with_cursor inst₁ self cursor₁
+      with_cursor inst₂ r cursor₂) ⦃ (result : model.ReadResourceDirectoryRequestParams) =>
+      result = { self with cursor := some s₂ } ⦄ :=
+  rmcp.model.ReadResourceDirectoryRequestParams.with_cursor_with_cursor inst₁ inst₂ self cursor₁
+    cursor₂ s₁ s₂ h₁ h₂
+
+/--
+info: 'Theorems.model.ReadResourceDirectoryRequestParams.with_cursor_with_cursor' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceDirectoryRequestParams.with_cursor_with_cursor
+
+/-- **MH31 ∘ MH31**: `with_meta(a).with_meta(b)` has `meta: Some(b)`, `cursor` and `uri` unchanged
+(upstream lines 4825–4828; MHR10). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ReadResourceDirectoryRequestParams.with_meta_with_meta
+    (self : model.ReadResourceDirectoryRequestParams)
+    (meta₁ meta₂ : model.meta.RequestMetaObject) :
+    (do
+      let r ← with_meta self meta₁
+      with_meta r meta₂) ⦃ (result : model.ReadResourceDirectoryRequestParams) =>
+      result = { self with «meta» := some meta₂ } ⦄ :=
+  rmcp.model.ReadResourceDirectoryRequestParams.with_meta_with_meta self meta₁ meta₂
+
+/--
+info: 'Theorems.model.ReadResourceDirectoryRequestParams.with_meta_with_meta' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ReadResourceDirectoryRequestParams.with_meta_with_meta
+
+end rmcp.model.ReadResourceDirectoryRequestParams
+
+namespace rmcp.model.ServerResult
+
+/-- **MH36 ∘ MH36**: stripping twice is stripping once (upstream lines 5068–5083: a stripped
+discriminator is `None` and stays so; a kept one is not `"complete"`; MHR14). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.strip_result_type_for_legacy_peer_idem
+    (self : model.ServerResult) :
+    (do
+      let r ← strip_result_type_for_legacy_peer self
+      strip_result_type_for_legacy_peer r) ⦃ (result : model.ServerResult) =>
+      result = legacyStripped self ⦄ :=
+  rmcp.model.ServerResult.strip_result_type_for_legacy_peer_idem self
+
+/--
+info: 'Theorems.model.ServerResult.strip_result_type_for_legacy_peer_idem' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.strip_result_type_for_legacy_peer_idem
+
+/-- **MH37 ∘ MH37**: filling twice is filling once (upstream lines 5112–5140: after the first call
+both hints of a cacheable result are set and the discriminator is unchanged; MHR15). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.fill_missing_cache_hints_idem
+    (self : model.ServerResult) :
+    (do
+      let r ← fill_missing_cache_hints self
+      fill_missing_cache_hints r) ⦃ (result : model.ServerResult) =>
+      result = hintsFilled self ⦄ :=
+  rmcp.model.ServerResult.fill_missing_cache_hints_idem self
+
+/--
+info: 'Theorems.model.ServerResult.fill_missing_cache_hints_idem' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.fill_missing_cache_hints_idem
+
+/-- **MH36 ∘ MH35**: the task acknowledgement keeps its `"complete"` discriminator when stripped
+for a legacy peer (upstream lines 5043–5045, 5080: `TaskAckResult` is not among the ten variants;
+MHR2). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.strip_result_type_for_legacy_peer_task_ack :
+    (do
+      let r ← task_ack ()
+      strip_result_type_for_legacy_peer r) ⦃ (result : model.ServerResult) =>
+      result = .TaskAckResult { result_type := model.ResultType.COMPLETE, «meta» := none } ⦄ :=
+  rmcp.model.ServerResult.strip_result_type_for_legacy_peer_task_ack
+
+/--
+info: 'Theorems.model.ServerResult.strip_result_type_for_legacy_peer_task_ack' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.strip_result_type_for_legacy_peer_task_ack
+
+/-- **MH36 ∘ D02** (the doc example, upstream lines 5059–5067): stripping
+`CallToolResult(CallToolResult::success(content))` removes its `"complete"` discriminator and keeps
+the rest of D02's struct (`content`, `is_error: Some(false)`, no structured content, no meta). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.strip_result_type_for_legacy_peer_callToolResult_success
+    (content : alloc.vec.Vec model.content.ContentBlock) :
+    (do
+      let c ← model.CallToolResult.success content
+      strip_result_type_for_legacy_peer (.CallToolResult c)) ⦃ (result : model.ServerResult) =>
+      result = .CallToolResult
+        { result_type := none, content, structured_content := none, is_error := some false,
+          «meta» := none } ⦄ :=
+  rmcp.model.ServerResult.strip_result_type_for_legacy_peer_callToolResult_success content
+
+/--
+info: 'Theorems.model.ServerResult.strip_result_type_for_legacy_peer_callToolResult_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.strip_result_type_for_legacy_peer_callToolResult_success
+
+/-- **MH37 ∘ RP05** (the doc example, upstream lines 5100–5111): filling
+`ListResourcesResult(ListResourcesResult::default())` gives `ttl_ms: Some(0)` and `cache_scope:
+Some(Private)`, every other field as RP05 (`Some(COMPLETE)`, no meta, no cursor, no resources). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.fill_missing_cache_hints_listResourcesResult_default :
+    (do
+      let r ← model.ListResourcesResult.Insts.CoreDefaultDefault.default
+      fill_missing_cache_hints (.ListResourcesResult r)) ⦃ (result : model.ServerResult) =>
+      result = .ListResourcesResult
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := some 0#u64, cache_scope := some .Private,
+          resources := alloc.vec.Vec.new model.resource.Resource } ⦄ :=
+  rmcp.model.ServerResult.fill_missing_cache_hints_listResourcesResult_default
+
+/--
+info: 'Theorems.model.ServerResult.fill_missing_cache_hints_listResourcesResult_default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.fill_missing_cache_hints_listResourcesResult_default
+
+/-- **MH37 ∘ MH10**: filling `ListToolsResult(ListToolsResult::default())` gives `ttl_ms: Some(0)`
+and `cache_scope: Some(Private)` (the server handler's compensation of MHR4, bug H58, for a
+`2026-07-28` peer, `handler/server.rs` lines 315–318; `model.rs` lines 5138–5139). No premise.
+Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ServerResult.fill_missing_cache_hints_listToolsResult_default :
+    (do
+      let r ← model.ListToolsResult.Insts.CoreDefaultDefault.default
+      fill_missing_cache_hints (.ListToolsResult r)) ⦃ (result : model.ServerResult) =>
+      result = .ListToolsResult
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := some 0#u64, cache_scope := some .Private,
+          tools := alloc.vec.Vec.new model.tool.Tool } ⦄ :=
+  rmcp.model.ServerResult.fill_missing_cache_hints_listToolsResult_default
+
+/--
+info: 'Theorems.model.ServerResult.fill_missing_cache_hints_listToolsResult_default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ServerResult.fill_missing_cache_hints_listToolsResult_default
+
+end rmcp.model.ServerResult

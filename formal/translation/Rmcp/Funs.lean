@@ -8592,6 +8592,16 @@ def model.tool.Tool.schema_as_json_value
   let m1 ← serde_json.map.MapStringValue.Insts.CoreCloneClone.clone m
   model.tool.prim.object_value m1
 
+/-- [rmcp::model::ConstString::as_str]:
+    Source: 'crates/rmcp/src/model.rs', lines 82:4-84:5
+    Visibility: public -/
+@[trait_default]
+def model.ConstString.as_str.default
+  {Self : Type _} (ConstStringInst : model.ConstString Self) (self : Self) :
+  Result Str
+  := do
+  ConstStringInst.VALUE
+
 /-- [rmcp::model::{rmcp::model::ProtocolVersion}::LATEST]
     Source: 'crates/rmcp/src/model.rs', lines 178:4-178:48
     Visibility: public -/
@@ -8871,6 +8881,40 @@ def model.ResultType.is_task (self : model.ResultType) : Result Bool := do
   alloc.borrow.Cow1StrString.Insts.CoreCmpPartialEqShared0Str.eq self (toStr
     "task")
 
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::InitializeResultMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1234:0-1234:52
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.InitializeResultMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "initialize"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::InitializeResultMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1234:0-1234:52
+    Visibility: public -/
+def model.InitializeResultMethod.Insts.CoreDefaultDefault.default
+  : Result model.InitializeResultMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::InitializeResultMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1234:0-1234:52 -/
+@[reducible]
+def model.InitializeResultMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.InitializeResultMethod := {
+  default := model.InitializeResultMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::InitializeResultMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1234:0-1234:52 -/
+@[reducible]
+impl_def model.InitializeResultMethod.Insts.RmcpModelConstString :
+  model.ConstString model.InitializeResultMethod := {
+  VALUE := ok model.InitializeResultMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.InitializeResultMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.InitializeResultMethod.Insts.RmcpModelConstString
+}
+
 /-- [rmcp::model::{rmcp::model::InitializeRequestParams}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 1265:4-1272:5
     Visibility: public -/
@@ -9005,6 +9049,40 @@ def model.ServerPeerInfo.Insts.CoreConvertFromInitializeResult.from
       instructions := result.instructions,
       «meta» := result.meta
     }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::DiscoverRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1456:0-1456:56
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.DiscoverRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "server/discover"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::DiscoverRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1456:0-1456:56
+    Visibility: public -/
+def model.DiscoverRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.DiscoverRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::DiscoverRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1456:0-1456:56 -/
+@[reducible]
+def model.DiscoverRequestMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.DiscoverRequestMethod := {
+  default := model.DiscoverRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::DiscoverRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1456:0-1456:56 -/
+@[reducible]
+impl_def model.DiscoverRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.DiscoverRequestMethod := {
+  VALUE := ok model.DiscoverRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.DiscoverRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.DiscoverRequestMethod.Insts.RmcpModelConstString
+}
 
 /-- [rmcp::model::SERVER_INFO_META_KEY]
     Source: 'crates/rmcp/src/model.rs', lines 1510:0-1510:72 -/
@@ -9324,6 +9402,39 @@ def model.PaginatedRequestParams.with_cursor
   := do
   ok { self with cursor }
 
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::PingRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1807:0-1807:41
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.PingRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "ping"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::PingRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1807:0-1807:41
+    Visibility: public -/
+def model.PingRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.PingRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::PingRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1807:0-1807:41 -/
+@[reducible]
+def model.PingRequestMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.PingRequestMethod := {
+  default := model.PingRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::PingRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1807:0-1807:41 -/
+@[reducible]
+impl_def model.PingRequestMethod.Insts.RmcpModelConstString : model.ConstString
+  model.PingRequestMethod := {
+  VALUE := ok model.PingRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst := model.PingRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.PingRequestMethod.Insts.RmcpModelConstString
+}
+
 /-- [rmcp::model::{rmcp::model::ProgressNotificationParam}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 1836:4-1844:5
     Visibility: public -/
@@ -9359,6 +9470,40 @@ def model.ProgressNotificationParam.with_message
   := do
   let s ← coreconvertIntoT0StringInst.into message
   ok { self with message := (some s) }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListResourcesRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1995:0-1995:60
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ListResourcesRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "resources/list"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListResourcesRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1995:0-1995:60
+    Visibility: public -/
+def model.ListResourcesRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.ListResourcesRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::ListResourcesRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1995:0-1995:60 -/
+@[reducible]
+def model.ListResourcesRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.ListResourcesRequestMethod := {
+  default := model.ListResourcesRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListResourcesRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1995:0-1995:60 -/
+@[reducible]
+impl_def model.ListResourcesRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.ListResourcesRequestMethod := {
+  VALUE := ok model.ListResourcesRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.ListResourcesRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.ListResourcesRequestMethod.Insts.RmcpModelConstString
+}
 
 /-- [rmcp::model::{rmcp::model::ListResourcesResult}::with_all_items]:
     Source: 'crates/rmcp/src/model.rs', lines 1965:12-1974:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2000:0-2002:2
@@ -9404,6 +9549,43 @@ def model.ListResourcesResult.with_cache_scope
   := do
   ok { self with cache_scope := (some cache_scope) }
 
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListResourceTemplatesRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2004:0-2004:78
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ListResourceTemplatesRequestMethod.Insts.RmcpModelConstString.VALUE
+  : Str :=
+  toStr "resources/templates/list"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListResourceTemplatesRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2004:0-2004:78
+    Visibility: public -/
+def model.ListResourceTemplatesRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.ListResourceTemplatesRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::ListResourceTemplatesRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2004:0-2004:78 -/
+@[reducible]
+def model.ListResourceTemplatesRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.ListResourceTemplatesRequestMethod := {
+  default :=
+    model.ListResourceTemplatesRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListResourceTemplatesRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2004:0-2004:78 -/
+@[reducible]
+impl_def model.ListResourceTemplatesRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.ListResourceTemplatesRequestMethod := {
+  VALUE := ok
+    model.ListResourceTemplatesRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.ListResourceTemplatesRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.ListResourceTemplatesRequestMethod.Insts.RmcpModelConstString
+}
+
 /-- [rmcp::model::{rmcp::model::ListResourceTemplatesResult}::with_all_items]:
     Source: 'crates/rmcp/src/model.rs', lines 1965:12-1974:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2009:0-2011:2
     Visibility: public -/
@@ -9448,6 +9630,40 @@ def model.ListResourceTemplatesResult.with_cache_scope
   Result model.ListResourceTemplatesResult
   := do
   ok { self with cache_scope := (some cache_scope) }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ReadResourceRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2013:0-2013:59
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ReadResourceRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "resources/read"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ReadResourceRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2013:0-2013:59
+    Visibility: public -/
+def model.ReadResourceRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.ReadResourceRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::ReadResourceRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2013:0-2013:59 -/
+@[reducible]
+def model.ReadResourceRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.ReadResourceRequestMethod := {
+  default := model.ReadResourceRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ReadResourceRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2013:0-2013:59 -/
+@[reducible]
+impl_def model.ReadResourceRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.ReadResourceRequestMethod := {
+  VALUE := ok model.ReadResourceRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.ReadResourceRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.ReadResourceRequestMethod.Insts.RmcpModelConstString
+}
 
 /-- [rmcp::model::{rmcp::model::ReadResourceRequestParams}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 2036:4-2043:5
@@ -9532,6 +9748,40 @@ def model.ReadResourceResult.with_cache_scope
   := do
   ok { self with cache_scope := (some cache_scope) }
 
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::SubscribeRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2148:0-2148:61
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.SubscribeRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "resources/subscribe"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::SubscribeRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2148:0-2148:61
+    Visibility: public -/
+def model.SubscribeRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.SubscribeRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::SubscribeRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2148:0-2148:61 -/
+@[reducible]
+def model.SubscribeRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.SubscribeRequestMethod := {
+  default := model.SubscribeRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::SubscribeRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2148:0-2148:61 -/
+@[reducible]
+impl_def model.SubscribeRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.SubscribeRequestMethod := {
+  VALUE := ok model.SubscribeRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.SubscribeRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.SubscribeRequestMethod.Insts.RmcpModelConstString
+}
+
 /-- [rmcp::model::{rmcp::model::SubscribeRequestParams}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 2164:4-2169:5
     Visibility: public -/
@@ -9542,6 +9792,40 @@ def model.SubscribeRequestParams.new
   := do
   let s ← coreconvertIntoT0StringInst.into uri
   ok { «meta» := none, uri := s }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::UnsubscribeRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2187:0-2187:65
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.UnsubscribeRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "resources/unsubscribe"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::UnsubscribeRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2187:0-2187:65
+    Visibility: public -/
+def model.UnsubscribeRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.UnsubscribeRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::UnsubscribeRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2187:0-2187:65 -/
+@[reducible]
+def model.UnsubscribeRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.UnsubscribeRequestMethod := {
+  default := model.UnsubscribeRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::UnsubscribeRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2187:0-2187:65 -/
+@[reducible]
+impl_def model.UnsubscribeRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.UnsubscribeRequestMethod := {
+  VALUE := ok model.UnsubscribeRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.UnsubscribeRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.UnsubscribeRequestMethod.Insts.RmcpModelConstString
+}
 
 /-- [rmcp::model::{rmcp::model::UnsubscribeRequestParams}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 2203:4-2208:5
@@ -10259,6 +10543,43 @@ def model.SubscriptionFilterBuilder.build
   := do
   ok self.filter
 
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::SubscriptionsListenRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2441:0-2441:72
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.SubscriptionsListenRequestMethod.Insts.RmcpModelConstString.VALUE
+  : Str :=
+  toStr "subscriptions/listen"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::SubscriptionsListenRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2441:0-2441:72
+    Visibility: public -/
+def model.SubscriptionsListenRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.SubscriptionsListenRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::SubscriptionsListenRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2441:0-2441:72 -/
+@[reducible]
+def model.SubscriptionsListenRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.SubscriptionsListenRequestMethod := {
+  default :=
+    model.SubscriptionsListenRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::SubscriptionsListenRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2441:0-2441:72 -/
+@[reducible]
+impl_def model.SubscriptionsListenRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.SubscriptionsListenRequestMethod := {
+  VALUE := ok
+    model.SubscriptionsListenRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.SubscriptionsListenRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.SubscriptionsListenRequestMethod.Insts.RmcpModelConstString
+}
+
 /-- [rmcp::model::{rmcp::model::SubscriptionsListenRequestParams}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 2486:4-2491:5
     Visibility: public -/
@@ -10418,6 +10739,40 @@ def model.SubscriptionsAcknowledgedNotificationParams.with_meta
   := do
   ok { self with «meta» := (some «meta») }
 
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListPromptsRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2685:0-2685:56
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ListPromptsRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "prompts/list"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListPromptsRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2685:0-2685:56
+    Visibility: public -/
+def model.ListPromptsRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.ListPromptsRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::ListPromptsRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2685:0-2685:56 -/
+@[reducible]
+def model.ListPromptsRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.ListPromptsRequestMethod := {
+  default := model.ListPromptsRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListPromptsRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2685:0-2685:56 -/
+@[reducible]
+impl_def model.ListPromptsRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.ListPromptsRequestMethod := {
+  VALUE := ok model.ListPromptsRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.ListPromptsRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.ListPromptsRequestMethod.Insts.RmcpModelConstString
+}
+
 /-- [rmcp::model::{rmcp::model::ListPromptsResult}::with_all_items]:
     Source: 'crates/rmcp/src/model.rs', lines 1965:12-1974:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2690:0-2692:2
     Visibility: public -/
@@ -10460,6 +10815,40 @@ def model.ListPromptsResult.with_cache_scope
   Result model.ListPromptsResult
   := do
   ok { self with cache_scope := (some cache_scope) }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::GetPromptRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2694:0-2694:53
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.GetPromptRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "prompts/get"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::GetPromptRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2694:0-2694:53
+    Visibility: public -/
+def model.GetPromptRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.GetPromptRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::GetPromptRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2694:0-2694:53 -/
+@[reducible]
+def model.GetPromptRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.GetPromptRequestMethod := {
+  default := model.GetPromptRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::GetPromptRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2694:0-2694:53 -/
+@[reducible]
+impl_def model.GetPromptRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.GetPromptRequestMethod := {
+  VALUE := ok model.GetPromptRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.GetPromptRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.GetPromptRequestMethod.Insts.RmcpModelConstString
+}
 
 /-- [rmcp::model::{rmcp::model::GetPromptRequestParams}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 2718:4-2726:5
@@ -10520,6 +10909,40 @@ def model.GetPromptRequestParams.with_request_state
   := do
   let s ← coreconvertIntoT0StringInst.into request_state
   ok { self with request_state := (some s) }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::SetLevelRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2797:0-2797:57
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.SetLevelRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "logging/setLevel"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::SetLevelRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2797:0-2797:57
+    Visibility: public -/
+def model.SetLevelRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.SetLevelRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::SetLevelRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2797:0-2797:57 -/
+@[reducible]
+def model.SetLevelRequestMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.SetLevelRequestMethod := {
+  default := model.SetLevelRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::SetLevelRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2797:0-2797:57 -/
+@[reducible]
+impl_def model.SetLevelRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.SetLevelRequestMethod := {
+  VALUE := ok model.SetLevelRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.SetLevelRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.SetLevelRequestMethod.Insts.RmcpModelConstString
+}
 
 /-- [rmcp::model::{rmcp::model::SetLevelRequestParams}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 2817:4-2819:5
@@ -11899,6 +12322,40 @@ def model.PromptReference.with_title
   let s ← coreconvertIntoT0StringInst.into title
   ok { self with title := (some s) }
 
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::CompleteRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 3932:0-3932:60
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.CompleteRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "completion/complete"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::CompleteRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 3932:0-3932:60
+    Visibility: public -/
+def model.CompleteRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.CompleteRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::CompleteRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 3932:0-3932:60 -/
+@[reducible]
+def model.CompleteRequestMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.CompleteRequestMethod := {
+  default := model.CompleteRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::CompleteRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 3932:0-3932:60 -/
+@[reducible]
+impl_def model.CompleteRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.CompleteRequestMethod := {
+  VALUE := ok model.CompleteRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.CompleteRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.CompleteRequestMethod.Insts.RmcpModelConstString
+}
+
 /-- [rmcp::model::{rmcp::model::ArgumentInfo}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 3943:4-3948:5
     Visibility: public -/
@@ -11911,6 +12368,97 @@ def model.ArgumentInfo.new
   let s ← coreconvertIntoT0StringInst.into «name»
   let s1 ← coreconvertIntoT1StringInst.into value
   ok { «name» := s, value := s1 }
+
+/-- [rmcp::model::{rmcp::model::Root}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 3972:4-3978:5
+    Visibility: public -/
+def model.Root.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (uri : T0) :
+  Result model.Root
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri
+  ok { uri := s, «name» := none, «meta» := none }
+
+/-- [rmcp::model::{rmcp::model::Root}::with_name]:
+    Source: 'crates/rmcp/src/model.rs', lines 3981:4-3984:5
+    Visibility: public -/
+def model.Root.with_name
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.Root) («name» : T0) :
+  Result model.Root
+  := do
+  let s ← coreconvertIntoT0StringInst.into «name»
+  ok { self with «name» := (some s) }
+
+/-- [rmcp::model::{rmcp::model::Root}::with_meta]:
+    Source: 'crates/rmcp/src/model.rs', lines 3987:4-3990:5
+    Visibility: public -/
+def model.Root.with_meta
+  (self : model.Root) («meta» : model.meta.MetaObject) :
+  Result model.Root
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::{rmcp::model::ListRootsResult}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4016:4-4018:5
+    Visibility: public -/
+def model.ListRootsResult.new
+  (roots : alloc.vec.Vec model.Root) : Result model.ListRootsResult := do
+  ok { roots, «meta» := none }
+
+/-- [rmcp::model::{rmcp::model::ListRootsResult}::with_meta]:
+    Source: 'crates/rmcp/src/model.rs', lines 4021:4-4024:5
+    Visibility: public -/
+def model.ListRootsResult.with_meta
+  (self : model.ListRootsResult) («meta» : model.meta.MetaObject) :
+  Result model.ListRootsResult
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::{impl core::convert::TryFrom<rmcp::model::ElicitRequestParamsWire, serde_json::error::Error> for rmcp::model::ElicitRequestParams}::try_from]:
+    Source: 'crates/rmcp/src/model.rs', lines 4091:4-4119:5
+    Visibility: public -/
+def
+  model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from
+  (value : model.ElicitRequestParamsWire) :
+  Result (core.result.Result model.ElicitRequestParams serde_json.error.Error)
+  := do
+  match value with
+  | model.ElicitRequestParamsWire.Form «meta» message es =>
+    ok (core.result.Result.Ok (model.ElicitRequestParams.FormElicitationParams
+      «meta» message es))
+  | model.ElicitRequestParamsWire.Url «meta» message url elicitation_id =>
+    ok (core.result.Result.Ok (model.ElicitRequestParams.UrlElicitationParams
+      «meta» message url elicitation_id))
+  | model.ElicitRequestParamsWire.LegacyForm «meta» message es =>
+    ok (core.result.Result.Ok (model.ElicitRequestParams.FormElicitationParams
+      «meta» message es))
+
+/-- [rmcp::model::{rmcp::model::ElicitResult}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4231:4-4237:5
+    Visibility: public -/
+def model.ElicitResult.new
+  (action : model.ElicitationAction) : Result model.ElicitResult := do
+  ok { action, content := none, «meta» := none }
+
+/-- [rmcp::model::{rmcp::model::ElicitResult}::with_content]:
+    Source: 'crates/rmcp/src/model.rs', lines 4240:4-4243:5
+    Visibility: public -/
+def model.ElicitResult.with_content
+  (self : model.ElicitResult) (content : serde_json.value.Value) :
+  Result model.ElicitResult
+  := do
+  ok { self with content := (some content) }
+
+/-- [rmcp::model::{rmcp::model::ElicitResult}::with_meta]:
+    Source: 'crates/rmcp/src/model.rs', lines 4246:4-4249:5
+    Visibility: public -/
+def model.ElicitResult.with_meta
+  (self : model.ElicitResult) («meta» : model.meta.MetaObject) :
+  Result model.ElicitResult
+  := do
+  ok { self with «meta» := (some «meta») }
 
 /-- [rmcp::model::{impl core::default::Default for rmcp::model::CallToolResult}::default]:
     Source: 'crates/rmcp/src/model.rs', lines 4365:4-4373:5
@@ -12041,6 +12589,115 @@ def model.CallToolResult.into_typed
   | some value =>
     serde_json.value.from_value serde_coredeDeserializeOwnedInst value
 
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListToolsRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4531:0-4531:52
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ListToolsRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "tools/list"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListToolsRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4531:0-4531:52
+    Visibility: public -/
+def model.ListToolsRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.ListToolsRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::ListToolsRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4531:0-4531:52 -/
+@[reducible]
+def model.ListToolsRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.ListToolsRequestMethod := {
+  default := model.ListToolsRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListToolsRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4531:0-4531:52 -/
+@[reducible]
+impl_def model.ListToolsRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.ListToolsRequestMethod := {
+  VALUE := ok model.ListToolsRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.ListToolsRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.ListToolsRequestMethod.Insts.RmcpModelConstString
+}
+
+/-- [rmcp::model::{rmcp::model::ListToolsResult}::with_all_items]:
+    Source: 'crates/rmcp/src/model.rs', lines 1965:12-1974:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4535:0-4539:1
+    Visibility: public -/
+def model.ListToolsResult.with_all_items
+  (items : alloc.vec.Vec model.tool.Tool) : Result model.ListToolsResult := do
+  ok
+    {
+      result_type := (some model.ResultType.COMPLETE),
+      «meta» := none,
+      next_cursor := none,
+      ttl_ms := none,
+      cache_scope := none,
+      tools := items
+    }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListToolsResult}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 1959:12-1961:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4535:0-4539:1
+    Visibility: public -/
+def model.ListToolsResult.Insts.CoreDefaultDefault.default
+  : Result model.ListToolsResult := do
+  let v ← alloc.vec.Vec.Insts.CoreDefaultDefault.default model.tool.Tool
+  model.ListToolsResult.with_all_items v
+
+/-- [rmcp::model::{rmcp::model::ListToolsResult}::with_ttl_ms]:
+    Source: 'crates/rmcp/src/model.rs', lines 1977:12-1980:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4535:0-4539:1
+    Visibility: public -/
+def model.ListToolsResult.with_ttl_ms
+  (self : model.ListToolsResult) (ttl_ms : Std.U64) :
+  Result model.ListToolsResult
+  := do
+  ok { self with ttl_ms := (some ttl_ms) }
+
+/-- [rmcp::model::{rmcp::model::ListToolsResult}::with_cache_scope]:
+    Source: 'crates/rmcp/src/model.rs', lines 1983:12-1986:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4535:0-4539:1
+    Visibility: public -/
+def model.ListToolsResult.with_cache_scope
+  (self : model.ListToolsResult) (cache_scope : model.CacheScope) :
+  Result model.ListToolsResult
+  := do
+  ok { self with cache_scope := (some cache_scope) }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::CallToolRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4541:0-4541:51
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.CallToolRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "tools/call"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::CallToolRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4541:0-4541:51
+    Visibility: public -/
+def model.CallToolRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.CallToolRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::CallToolRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4541:0-4541:51 -/
+@[reducible]
+def model.CallToolRequestMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.CallToolRequestMethod := {
+  default := model.CallToolRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::CallToolRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4541:0-4541:51 -/
+@[reducible]
+impl_def model.CallToolRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.CallToolRequestMethod := {
+  VALUE := ok model.CallToolRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.CallToolRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.CallToolRequestMethod.Insts.RmcpModelConstString
+}
+
 /-- [rmcp::model::{rmcp::model::CallToolRequestParams}::new]:
     Source: 'crates/rmcp/src/model.rs', lines 4571:4-4579:5
     Visibility: public -/
@@ -12140,6 +12797,481 @@ def model.CreateMessageResult.validate
         alloc.string.String.Insts.CoreConvertFromShared0Str (toStr
         "CreateMessageResult role must be \'assistant\'")
     ok (core.result.Result.Err s)
+
+/-- [rmcp::model::{rmcp::model::GetPromptResult}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4712:4-4719:5
+    Visibility: public -/
+def model.GetPromptResult.new
+  (messages : alloc.vec.Vec model.prompt.PromptMessage) :
+  Result model.GetPromptResult
+  := do
+  ok
+    {
+      result_type := (some model.ResultType.COMPLETE),
+      description := none,
+      messages,
+      «meta» := none
+    }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::GetPromptResult}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 4705:4-4707:5
+    Visibility: public -/
+def model.GetPromptResult.Insts.CoreDefaultDefault.default
+  : Result model.GetPromptResult := do
+  model.GetPromptResult.new (alloc.vec.Vec.new model.prompt.PromptMessage)
+
+/-- [rmcp::model::{rmcp::model::GetPromptResult}::with_description]:
+    Source: 'crates/rmcp/src/model.rs', lines 4722:4-4725:5
+    Visibility: public -/
+def model.GetPromptResult.with_description
+  {D : Type _} (coreconvertIntoDStringInst : core.convert.Into D String)
+  (self : model.GetPromptResult) (description : D) :
+  Result model.GetPromptResult
+  := do
+  let s ← coreconvertIntoDStringInst.into description
+  ok { self with description := (some s) }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::GetTaskMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4732:0-4732:42
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.GetTaskMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "tasks/get"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::GetTaskMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4732:0-4732:42
+    Visibility: public -/
+def model.GetTaskMethod.Insts.CoreDefaultDefault.default
+  : Result model.GetTaskMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::GetTaskMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4732:0-4732:42 -/
+@[reducible]
+def model.GetTaskMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.GetTaskMethod := {
+  default := model.GetTaskMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::GetTaskMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4732:0-4732:42 -/
+@[reducible]
+impl_def model.GetTaskMethod.Insts.RmcpModelConstString : model.ConstString
+  model.GetTaskMethod := {
+  VALUE := ok model.GetTaskMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst := model.GetTaskMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.GetTaskMethod.Insts.RmcpModelConstString
+}
+
+/-- [rmcp::model::{rmcp::model::GetTaskParams}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4747:4-4752:5
+    Visibility: public -/
+def model.GetTaskParams.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (task_id : T0) :
+  Result model.GetTaskParams
+  := do
+  let s ← coreconvertIntoT0StringInst.into task_id
+  ok { «meta» := none, task_id := s }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::UpdateTaskMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4764:0-4764:48
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.UpdateTaskMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "tasks/update"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::UpdateTaskMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4764:0-4764:48
+    Visibility: public -/
+def model.UpdateTaskMethod.Insts.CoreDefaultDefault.default
+  : Result model.UpdateTaskMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::UpdateTaskMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4764:0-4764:48 -/
+@[reducible]
+def model.UpdateTaskMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.UpdateTaskMethod := {
+  default := model.UpdateTaskMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::UpdateTaskMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4764:0-4764:48 -/
+@[reducible]
+impl_def model.UpdateTaskMethod.Insts.RmcpModelConstString : model.ConstString
+  model.UpdateTaskMethod := {
+  VALUE := ok model.UpdateTaskMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst := model.UpdateTaskMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.UpdateTaskMethod.Insts.RmcpModelConstString
+}
+
+/-- [rmcp::model::{rmcp::model::UpdateTaskParams}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4785:4-4791:5
+    Visibility: public -/
+def model.UpdateTaskParams.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (task_id : T0)
+  (input_responses : alloc.collections.btree.map.BTreeMap String
+  serde_json.value.Value alloc.alloc.Global) :
+  Result model.UpdateTaskParams
+  := do
+  let s ← coreconvertIntoT0StringInst.into task_id
+  ok { «meta» := none, task_id := s, input_responses }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::CancelTaskMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4803:0-4803:48
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.CancelTaskMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "tasks/cancel"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::CancelTaskMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4803:0-4803:48
+    Visibility: public -/
+def model.CancelTaskMethod.Insts.CoreDefaultDefault.default
+  : Result model.CancelTaskMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::CancelTaskMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4803:0-4803:48 -/
+@[reducible]
+def model.CancelTaskMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.CancelTaskMethod := {
+  default := model.CancelTaskMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::CancelTaskMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4803:0-4803:48 -/
+@[reducible]
+impl_def model.CancelTaskMethod.Insts.RmcpModelConstString : model.ConstString
+  model.CancelTaskMethod := {
+  VALUE := ok model.CancelTaskMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst := model.CancelTaskMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.CancelTaskMethod.Insts.RmcpModelConstString
+}
+
+/-- [rmcp::model::{rmcp::model::CancelTaskParams}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4818:4-4823:5
+    Visibility: public -/
+def model.CancelTaskParams.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (task_id : T0) :
+  Result model.CancelTaskParams
+  := do
+  let s ← coreconvertIntoT0StringInst.into task_id
+  ok { «meta» := none, task_id := s }
+
+/-- [rmcp::model::{rmcp::model::TaskStatusNotificationParams}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4857:4-4859:5
+    Visibility: public -/
+def model.TaskStatusNotificationParams.new
+  (task : model.task.DetailedTask) :
+  Result model.TaskStatusNotificationParams
+  := do
+  ok { «meta» := none, task }
+
+/-- [rmcp::model::{rmcp::model::TaskStatusNotificationParams}::with_meta]:
+    Source: 'crates/rmcp/src/model.rs', lines 4861:4-4864:5
+    Visibility: public -/
+def model.TaskStatusNotificationParams.with_meta
+  (self : model.TaskStatusNotificationParams)
+  («meta» : model.meta.NotificationMetaObject) :
+  Result model.TaskStatusNotificationParams
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::{impl core::convert::From<rmcp::model::task::DetailedTask> for rmcp::model::TaskStatusNotificationParams}::from]:
+    Source: 'crates/rmcp/src/model.rs', lines 4868:4-4870:5
+    Visibility: public -/
+def model.TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask.from
+  (task : model.task.DetailedTask) :
+  Result model.TaskStatusNotificationParams
+  := do
+  model.TaskStatusNotificationParams.new task
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListSkillsRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4894:0-4894:54
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ListSkillsRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "skills/list"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListSkillsRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4894:0-4894:54
+    Visibility: public -/
+def model.ListSkillsRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.ListSkillsRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::ListSkillsRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4894:0-4894:54 -/
+@[reducible]
+def model.ListSkillsRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.ListSkillsRequestMethod := {
+  default := model.ListSkillsRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ListSkillsRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4894:0-4894:54 -/
+@[reducible]
+impl_def model.ListSkillsRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.ListSkillsRequestMethod := {
+  VALUE := ok model.ListSkillsRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.ListSkillsRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.ListSkillsRequestMethod.Insts.RmcpModelConstString
+}
+
+/-- [rmcp::model::{rmcp::model::ListSkillsResult}::with_all_items]:
+    Source: 'crates/rmcp/src/model.rs', lines 1965:12-1974:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4898:0-4900:2
+    Visibility: public -/
+def model.ListSkillsResult.with_all_items
+  (items : alloc.vec.Vec model.skill.Skill) :
+  Result model.ListSkillsResult
+  := do
+  ok
+    {
+      result_type := (some model.ResultType.COMPLETE),
+      «meta» := none,
+      next_cursor := none,
+      ttl_ms := none,
+      cache_scope := none,
+      skills := items
+    }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListSkillsResult}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 1959:12-1961:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4898:0-4900:2
+    Visibility: public -/
+def model.ListSkillsResult.Insts.CoreDefaultDefault.default
+  : Result model.ListSkillsResult := do
+  let v ← alloc.vec.Vec.Insts.CoreDefaultDefault.default model.skill.Skill
+  model.ListSkillsResult.with_all_items v
+
+/-- [rmcp::model::{rmcp::model::ListSkillsResult}::with_ttl_ms]:
+    Source: 'crates/rmcp/src/model.rs', lines 1977:12-1980:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4898:0-4900:2
+    Visibility: public -/
+def model.ListSkillsResult.with_ttl_ms
+  (self : model.ListSkillsResult) (ttl_ms : Std.U64) :
+  Result model.ListSkillsResult
+  := do
+  ok { self with ttl_ms := (some ttl_ms) }
+
+/-- [rmcp::model::{rmcp::model::ListSkillsResult}::with_cache_scope]:
+    Source: 'crates/rmcp/src/model.rs', lines 1983:12-1986:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4898:0-4900:2
+    Visibility: public -/
+def model.ListSkillsResult.with_cache_scope
+  (self : model.ListSkillsResult) (cache_scope : model.CacheScope) :
+  Result model.ListSkillsResult
+  := do
+  ok { self with cache_scope := (some cache_scope) }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::GetSkillRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4902:0-4902:51
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.GetSkillRequestMethod.Insts.RmcpModelConstString.VALUE : Str :=
+  toStr "skills/get"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::GetSkillRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4902:0-4902:51
+    Visibility: public -/
+def model.GetSkillRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.GetSkillRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::GetSkillRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4902:0-4902:51 -/
+@[reducible]
+def model.GetSkillRequestMethod.Insts.CoreDefaultDefault : core.default.Default
+  model.GetSkillRequestMethod := {
+  default := model.GetSkillRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::GetSkillRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4902:0-4902:51 -/
+@[reducible]
+impl_def model.GetSkillRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.GetSkillRequestMethod := {
+  VALUE := ok model.GetSkillRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.GetSkillRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.GetSkillRequestMethod.Insts.RmcpModelConstString
+}
+
+/-- [rmcp::model::{rmcp::model::GetSkillRequestParams}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4916:4-4921:5
+    Visibility: public -/
+def model.GetSkillRequestParams.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (uri : T0) :
+  Result model.GetSkillRequestParams
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri
+  ok { «meta» := none, uri := s }
+
+/-- [rmcp::model::{rmcp::model::GetSkillRequestParams}::with_meta]:
+    Source: 'crates/rmcp/src/model.rs', lines 4923:4-4926:5
+    Visibility: public -/
+def model.GetSkillRequestParams.with_meta
+  (self : model.GetSkillRequestParams)
+  («meta» : model.meta.RequestMetaObject) :
+  Result model.GetSkillRequestParams
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ReadResourceDirectoryRequestMethod}::VALUE]
+    Source: 'crates/rmcp/src/model.rs', lines 94:12-94:39; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4941:0-4941:78
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ReadResourceDirectoryRequestMethod.Insts.RmcpModelConstString.VALUE
+  : Str :=
+  toStr "resources/directory/read"
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ReadResourceDirectoryRequestMethod}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4941:0-4941:78
+    Visibility: public -/
+def model.ReadResourceDirectoryRequestMethod.Insts.CoreDefaultDefault.default
+  : Result model.ReadResourceDirectoryRequestMethod := do
+  ok ()
+
+/-- Trait implementation: [rmcp::model::{impl core::default::Default for rmcp::model::ReadResourceDirectoryRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4941:0-4941:78 -/
+@[reducible]
+def model.ReadResourceDirectoryRequestMethod.Insts.CoreDefaultDefault :
+  core.default.Default model.ReadResourceDirectoryRequestMethod := {
+  default :=
+    model.ReadResourceDirectoryRequestMethod.Insts.CoreDefaultDefault.default
+}
+
+/-- Trait implementation: [rmcp::model::{impl rmcp::model::ConstString for rmcp::model::ReadResourceDirectoryRequestMethod}]
+    Source: 'crates/rmcp/src/model.rs', lines 93:8-95:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4941:0-4941:78 -/
+@[reducible]
+impl_def model.ReadResourceDirectoryRequestMethod.Insts.RmcpModelConstString :
+  model.ConstString model.ReadResourceDirectoryRequestMethod := {
+  VALUE := ok
+    model.ReadResourceDirectoryRequestMethod.Insts.RmcpModelConstString.VALUE
+  coredefaultDefaultInst :=
+    model.ReadResourceDirectoryRequestMethod.Insts.CoreDefaultDefault
+  as_str := model.ConstString.as_str.default
+    model.ReadResourceDirectoryRequestMethod.Insts.RmcpModelConstString
+}
+
+/-- [rmcp::model::{rmcp::model::ReadResourceDirectoryRequestParams}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 4957:4-4963:5
+    Visibility: public -/
+def model.ReadResourceDirectoryRequestParams.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (uri : T0) :
+  Result model.ReadResourceDirectoryRequestParams
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri
+  ok { «meta» := none, cursor := none, uri := s }
+
+/-- [rmcp::model::{rmcp::model::ReadResourceDirectoryRequestParams}::with_cursor]:
+    Source: 'crates/rmcp/src/model.rs', lines 4965:4-4968:5
+    Visibility: public -/
+def model.ReadResourceDirectoryRequestParams.with_cursor
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.ReadResourceDirectoryRequestParams) (cursor : T0) :
+  Result model.ReadResourceDirectoryRequestParams
+  := do
+  let s ← coreconvertIntoT0StringInst.into cursor
+  ok { self with cursor := (some s) }
+
+/-- [rmcp::model::{rmcp::model::ReadResourceDirectoryRequestParams}::with_meta]:
+    Source: 'crates/rmcp/src/model.rs', lines 4970:4-4973:5
+    Visibility: public -/
+def model.ReadResourceDirectoryRequestParams.with_meta
+  (self : model.ReadResourceDirectoryRequestParams)
+  («meta» : model.meta.RequestMetaObject) :
+  Result model.ReadResourceDirectoryRequestParams
+  := do
+  ok { self with «meta» := (some «meta») }
+
+/-- [rmcp::model::{rmcp::model::ClientRequest}::method]:
+    Source: 'crates/rmcp/src/model.rs', lines 5076:4-5101:5
+    Visibility: public -/
+def model.ClientRequest.method (self : model.ClientRequest) : Result Str := do
+  match self with
+  | model.ClientRequest.PingRequest r =>
+    model.ConstString.as_str.default
+      model.PingRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.InitializeRequest r =>
+    model.ConstString.as_str.default
+      model.InitializeResultMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.DiscoverRequest r =>
+    model.ConstString.as_str.default
+      model.DiscoverRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.CompleteRequest r =>
+    model.ConstString.as_str.default
+      model.CompleteRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.SetLevelRequest r =>
+    model.ConstString.as_str.default
+      model.SetLevelRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.GetPromptRequest r =>
+    model.ConstString.as_str.default
+      model.GetPromptRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.ListPromptsRequest r =>
+    model.ConstString.as_str.default
+      model.ListPromptsRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.ListResourcesRequest r =>
+    model.ConstString.as_str.default
+      model.ListResourcesRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.ListResourceTemplatesRequest r =>
+    model.ConstString.as_str.default
+      model.ListResourceTemplatesRequestMethod.Insts.RmcpModelConstString
+      r.method
+  | model.ClientRequest.ReadResourceRequest r =>
+    model.ConstString.as_str.default
+      model.ReadResourceRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.SubscriptionsListenRequest r =>
+    model.ConstString.as_str.default
+      model.SubscriptionsListenRequestMethod.Insts.RmcpModelConstString
+      r.method
+  | model.ClientRequest.SubscribeRequest r =>
+    model.ConstString.as_str.default
+      model.SubscribeRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.UnsubscribeRequest r =>
+    model.ConstString.as_str.default
+      model.UnsubscribeRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.CallToolRequest r =>
+    model.ConstString.as_str.default
+      model.CallToolRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.ListToolsRequest r =>
+    model.ConstString.as_str.default
+      model.ListToolsRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.GetTaskRequest r =>
+    model.ConstString.as_str.default
+      model.GetTaskMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.UpdateTaskRequest r =>
+    model.ConstString.as_str.default
+      model.UpdateTaskMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.CancelTaskRequest r =>
+    model.ConstString.as_str.default
+      model.CancelTaskMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.ListSkillsRequest r =>
+    model.ConstString.as_str.default
+      model.ListSkillsRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.GetSkillRequest r =>
+    model.ConstString.as_str.default
+      model.GetSkillRequestMethod.Insts.RmcpModelConstString r.method
+  | model.ClientRequest.ReadResourceDirectoryRequest r =>
+    model.ConstString.as_str.default
+      model.ReadResourceDirectoryRequestMethod.Insts.RmcpModelConstString
+      r.method
+  | model.ClientRequest.CustomRequest r => alloc.string.String.as_str r.method
+
+/-- [rmcp::model::{rmcp::model::ClientResult}::empty]:
+    Source: 'crates/rmcp/src/model.rs', lines 5123:4-5125:5
+    Visibility: public -/
+def model.ClientResult.empty (_ : Unit) : Result model.ClientResult := do
+  ok (model.ClientResult.EmptyResult ())
 
 /-- [rmcp::model::{impl core::convert::From<rmcp::model::DiscoverResult> for rmcp::model::ServerResult}::from]:
     Source: 'crates/rmcp/src/model.rs', lines 5039:12-5041:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5153:0-5179:1
@@ -12280,6 +13412,389 @@ def model.ServerResult.Insts.CoreConvertFromEmptyObject.from
 def model.ServerResult.Insts.CoreConvertFromCustomResult.from
   (value : model.CustomResult) : Result model.ServerResult := do
   ok (model.ServerResult.CustomResult value)
+
+/-- [rmcp::model::{rmcp::model::ServerResult}::empty]:
+    Source: 'crates/rmcp/src/model.rs', lines 5182:4-5184:5
+    Visibility: public -/
+def model.ServerResult.empty (_ : Unit) : Result model.ServerResult := do
+  ok (model.ServerResult.EmptyResult ())
+
+/-- [rmcp::model::{rmcp::model::ServerResult}::task_ack]:
+    Source: 'crates/rmcp/src/model.rs', lines 5188:4-5190:5
+    Visibility: public -/
+def model.ServerResult.task_ack (_ : Unit) : Result model.ServerResult := do
+  let tar ← model.task.TaskAckResult.new
+  ok (model.ServerResult.TaskAckResult tar)
+
+/-- [rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ResultType,), bool> for rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer::{closure}<'_0, '_1>}::call_once]:
+    Source: 'crates/rmcp/src/model.rs', lines 5231:25-5231:64 -/
+def
+  model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool.call_once
+  (c : model.ServerResult.strip_result_type_for_legacy_peer.closure)
+  (tupled_args : model.ResultType) :
+  Result Bool
+  := do
+  model.ResultType.is_complete tupled_args
+
+/-- Trait implementation: [rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ResultType,), bool> for rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer::{closure}<'_0, '_1>}]
+    Source: 'crates/rmcp/src/model.rs', lines 5231:25-5231:64 -/
+@[reducible]
+def
+  model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+  : core.ops.function.FnOnce
+  model.ServerResult.strip_result_type_for_legacy_peer.closure model.ResultType
+  Bool := {
+  call_once :=
+    model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool.call_once
+}
+
+/-- [rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer]:
+    Source: 'crates/rmcp/src/model.rs', lines 5213:4-5235:5
+    Visibility: public -/
+def model.ServerResult.strip_result_type_for_legacy_peer
+  (self : model.ServerResult) : Result model.ServerResult := do
+  match self with
+  | model.ServerResult.DiscoverResult _ => ok self
+  | model.ServerResult.InitializeResult _ => ok self
+  | model.ServerResult.CompleteResult cr =>
+    let o ← core.option.Option.as_ref cr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take cr.result_type
+      ok (model.ServerResult.CompleteResult { cr with result_type })
+    else ok self
+  | model.ServerResult.GetPromptResult gpr =>
+    let o ← core.option.Option.as_ref gpr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take gpr.result_type
+      ok (model.ServerResult.GetPromptResult { gpr with result_type })
+    else ok self
+  | model.ServerResult.ListPromptsResult lpr =>
+    let o ← core.option.Option.as_ref lpr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take lpr.result_type
+      ok (model.ServerResult.ListPromptsResult { lpr with result_type })
+    else ok self
+  | model.ServerResult.ListResourcesResult lrr =>
+    let o ← core.option.Option.as_ref lrr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take lrr.result_type
+      ok (model.ServerResult.ListResourcesResult { lrr with result_type })
+    else ok self
+  | model.ServerResult.ListResourceTemplatesResult lrtr =>
+    let o ← core.option.Option.as_ref lrtr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take lrtr.result_type
+      ok (model.ServerResult.ListResourceTemplatesResult
+        { lrtr with result_type })
+    else ok self
+  | model.ServerResult.ReadResourceResult rrr =>
+    let o ← core.option.Option.as_ref rrr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take rrr.result_type
+      ok (model.ServerResult.ReadResourceResult { rrr with result_type })
+    else ok self
+  | model.ServerResult.SubscriptionsListenResult _ => ok self
+  | model.ServerResult.ListToolsResult ltr =>
+    let o ← core.option.Option.as_ref ltr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take ltr.result_type
+      ok (model.ServerResult.ListToolsResult { ltr with result_type })
+    else ok self
+  | model.ServerResult.ListSkillsResult lsr =>
+    let o ← core.option.Option.as_ref lsr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take lsr.result_type
+      ok (model.ServerResult.ListSkillsResult { lsr with result_type })
+    else ok self
+  | model.ServerResult.GetSkillResult gsr =>
+    let o ← core.option.Option.as_ref gsr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take gsr.result_type
+      ok (model.ServerResult.GetSkillResult { gsr with result_type })
+    else ok self
+  | model.ServerResult.ElicitResult _ => ok self
+  | model.ServerResult.CreateTaskResult _ => ok self
+  | model.ServerResult.GetTaskResult _ => ok self
+  | model.ServerResult.CallToolResult ctr =>
+    let o ← core.option.Option.as_ref ctr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then
+      let (_, result_type) := core.option.Option.take ctr.result_type
+      ok (model.ServerResult.CallToolResult { ctr with result_type })
+    else ok self
+  | model.ServerResult.InputRequiredResult _ => ok self
+  | model.ServerResult.TaskAckResult _ => ok self
+  | model.ServerResult.EmptyResult _ => ok self
+  | model.ServerResult.CustomResult _ => ok self
+
+/-- [rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ResultType,), bool> for rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints::{closure}<'_0, '_1>}::call_once]:
+    Source: 'crates/rmcp/src/model.rs', lines 5287:44-5287:64 -/
+def
+  model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool.call_once
+  (c : model.ServerResult.fill_missing_cache_hints.closure)
+  (tupled_args : model.ResultType) :
+  Result Bool
+  := do
+  let b ← model.ResultType.is_complete tupled_args
+  ok (¬ b)
+
+/-- Trait implementation: [rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ResultType,), bool> for rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints::{closure}<'_0, '_1>}]
+    Source: 'crates/rmcp/src/model.rs', lines 5287:44-5287:64 -/
+@[reducible]
+def
+  model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+  : core.ops.function.FnOnce
+  model.ServerResult.fill_missing_cache_hints.closure model.ResultType Bool
+  := {
+  call_once :=
+    model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool.call_once
+}
+
+/-- [rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints]:
+    Source: 'crates/rmcp/src/model.rs', lines 5264:4-5292:5
+    Visibility: public -/
+def model.ServerResult.fill_missing_cache_hints
+  (self : model.ServerResult) : Result model.ServerResult := do
+  match self with
+  | model.ServerResult.DiscoverResult _ => ok self
+  | model.ServerResult.InitializeResult _ => ok self
+  | model.ServerResult.CompleteResult _ => ok self
+  | model.ServerResult.GetPromptResult _ => ok self
+  | model.ServerResult.ListPromptsResult lpr =>
+    let o ← core.option.Option.as_ref lpr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then ok self
+    else
+      let (i, get_or_insert_back) ←
+        core.option.Option.get_or_insert lpr.ttl_ms 0#u64
+      let (cs, get_or_insert_back1) ←
+        core.option.Option.get_or_insert lpr.cache_scope
+          model.CacheScope.Private
+      let ttl_ms := get_or_insert_back i
+      let cache_scope := get_or_insert_back1 cs
+      ok (model.ServerResult.ListPromptsResult
+        { lpr with ttl_ms, cache_scope })
+  | model.ServerResult.ListResourcesResult lrr =>
+    let o ← core.option.Option.as_ref lrr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then ok self
+    else
+      let (i, get_or_insert_back) ←
+        core.option.Option.get_or_insert lrr.ttl_ms 0#u64
+      let (cs, get_or_insert_back1) ←
+        core.option.Option.get_or_insert lrr.cache_scope
+          model.CacheScope.Private
+      let ttl_ms := get_or_insert_back i
+      let cache_scope := get_or_insert_back1 cs
+      ok (model.ServerResult.ListResourcesResult
+        { lrr with ttl_ms, cache_scope })
+  | model.ServerResult.ListResourceTemplatesResult lrtr =>
+    let o ← core.option.Option.as_ref lrtr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then ok self
+    else
+      let (i, get_or_insert_back) ←
+        core.option.Option.get_or_insert lrtr.ttl_ms 0#u64
+      let (cs, get_or_insert_back1) ←
+        core.option.Option.get_or_insert lrtr.cache_scope
+          model.CacheScope.Private
+      let ttl_ms := get_or_insert_back i
+      let cache_scope := get_or_insert_back1 cs
+      ok (model.ServerResult.ListResourceTemplatesResult
+        { lrtr with ttl_ms, cache_scope })
+  | model.ServerResult.ReadResourceResult rrr =>
+    let o ← core.option.Option.as_ref rrr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then ok self
+    else
+      let (i, get_or_insert_back) ←
+        core.option.Option.get_or_insert rrr.ttl_ms 0#u64
+      let (cs, get_or_insert_back1) ←
+        core.option.Option.get_or_insert rrr.cache_scope
+          model.CacheScope.Private
+      let ttl_ms := get_or_insert_back i
+      let cache_scope := get_or_insert_back1 cs
+      ok (model.ServerResult.ReadResourceResult
+        { rrr with ttl_ms, cache_scope })
+  | model.ServerResult.SubscriptionsListenResult _ => ok self
+  | model.ServerResult.ListToolsResult ltr =>
+    let o ← core.option.Option.as_ref ltr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then ok self
+    else
+      let (i, get_or_insert_back) ←
+        core.option.Option.get_or_insert ltr.ttl_ms 0#u64
+      let (cs, get_or_insert_back1) ←
+        core.option.Option.get_or_insert ltr.cache_scope
+          model.CacheScope.Private
+      let ttl_ms := get_or_insert_back i
+      let cache_scope := get_or_insert_back1 cs
+      ok (model.ServerResult.ListToolsResult { ltr with ttl_ms, cache_scope })
+  | model.ServerResult.ListSkillsResult lsr =>
+    let o ← core.option.Option.as_ref lsr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then ok self
+    else
+      let (i, get_or_insert_back) ←
+        core.option.Option.get_or_insert lsr.ttl_ms 0#u64
+      let (cs, get_or_insert_back1) ←
+        core.option.Option.get_or_insert lsr.cache_scope
+          model.CacheScope.Private
+      let ttl_ms := get_or_insert_back i
+      let cache_scope := get_or_insert_back1 cs
+      ok (model.ServerResult.ListSkillsResult { lsr with ttl_ms, cache_scope })
+  | model.ServerResult.GetSkillResult gsr =>
+    let o ← core.option.Option.as_ref gsr.result_type
+    let b ←
+      core.option.Option.is_some_and
+        model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool
+        o ()
+    if b
+    then ok self
+    else
+      let (i, get_or_insert_back) ←
+        core.option.Option.get_or_insert gsr.ttl_ms 0#u64
+      let (cs, get_or_insert_back1) ←
+        core.option.Option.get_or_insert gsr.cache_scope
+          model.CacheScope.Private
+      let ttl_ms := get_or_insert_back i
+      let cache_scope := get_or_insert_back1 cs
+      ok (model.ServerResult.GetSkillResult { gsr with ttl_ms, cache_scope })
+  | model.ServerResult.ElicitResult _ => ok self
+  | model.ServerResult.CreateTaskResult _ => ok self
+  | model.ServerResult.GetTaskResult _ => ok self
+  | model.ServerResult.CallToolResult _ => ok self
+  | model.ServerResult.InputRequiredResult _ => ok self
+  | model.ServerResult.TaskAckResult _ => ok self
+  | model.ServerResult.EmptyResult _ => ok self
+  | model.ServerResult.CustomResult _ => ok self
+
+/-- [rmcp::model::{impl core::convert::TryInto<rmcp::model::Notification<rmcp::model::CancelledNotificationMethod, rmcp::model::CancelledNotificationParam>, rmcp::model::ServerNotification> for rmcp::model::ServerNotification}::try_into]:
+    Source: 'crates/rmcp/src/model.rs', lines 5299:4-5305:5
+    Visibility: public -/
+def
+  model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into
+  (self : model.ServerNotification) :
+  Result (core.result.Result (model.Notification
+    model.CancelledNotificationMethod model.CancelledNotificationParam)
+    model.ServerNotification)
+  := do
+  match self with
+  | model.ServerNotification.CancelledNotification t =>
+    ok (core.result.Result.Ok t)
+  | model.ServerNotification.ProgressNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ServerNotification.LoggingMessageNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ServerNotification.ResourceUpdatedNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ServerNotification.ResourceListChangedNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ServerNotification.ToolListChangedNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ServerNotification.PromptListChangedNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ServerNotification.SubscriptionsAcknowledgedNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ServerNotification.TaskStatusNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ServerNotification.CustomNotification _ =>
+    ok (core.result.Result.Err self)
+
+/-- [rmcp::model::{impl core::convert::TryInto<rmcp::model::Notification<rmcp::model::CancelledNotificationMethod, rmcp::model::CancelledNotificationParam>, rmcp::model::ClientNotification> for rmcp::model::ClientNotification}::try_into]:
+    Source: 'crates/rmcp/src/model.rs', lines 5310:4-5316:5
+    Visibility: public -/
+def
+  model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into
+  (self : model.ClientNotification) :
+  Result (core.result.Result (model.Notification
+    model.CancelledNotificationMethod model.CancelledNotificationParam)
+    model.ClientNotification)
+  := do
+  match self with
+  | model.ClientNotification.CancelledNotification t =>
+    ok (core.result.Result.Ok t)
+  | model.ClientNotification.ProgressNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ClientNotification.InitializedNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ClientNotification.RootsListChangedNotification _ =>
+    ok (core.result.Result.Err self)
+  | model.ClientNotification.CustomNotification _ =>
+    ok (core.result.Result.Err self)
 
 /-- [rmcp::transport::async_rw::without_carriage_return]:
     Source: 'crates/rmcp/src/transport/async_rw.rs', lines 385:0-387:1 -/

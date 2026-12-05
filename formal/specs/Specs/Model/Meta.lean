@@ -69,15 +69,15 @@ Y23, Y27), Y09 `RequestMetaObject::new` (Y10, Y11), Y13 `set_progress_token` (Y1
 `protocol_version` and Y18 `client_capabilities` (Y22), Y15 `set_protocol_version`, Y17
 `set_client_info` and Y19 `set_client_capabilities` (Y11), and Y01 `MetaObject::new` (RP23
 `SubscriptionsListenResultMeta::new` of `model.rs`): 9 statements and the 8 compositions that
-involve one of them go to `proofs/Proofs/Internal/Model/Meta.lean`. Top-level (no target calls
-them; the `RequestParamsMeta` default methods and the `GetMeta` impls that call some of them are
-not targets): Y02–Y07, Y10–Y12, Y16, Y20–Y27: 18 statements and 9 compositions of top-level
-functions go to `Specs/Model/Meta.lean`. Y01 `MetaObject::new` is called by no `meta.rs` target
+involve one of them go to `proofs/Proofs/Internal/Model/Meta.lean`. Top-level (no target calls them;
+the `RequestParamsMeta` default methods and the `GetMeta` impls that call some of them are not
+targets): Y02–Y07, Y10–Y12, Y16, Y20–Y27: 18 statements and 9 compositions of top-level functions go
+to `Specs/Model/Meta.lean`. Y01 `MetaObject::new` is called by no `meta.rs` target
 (`RequestMetaObject::new` and `NotificationMetaObject::new` use the derived `Default`, upstream
 lines 390, 609, translated as `MetaObject::default`) but by RP23
-`SubscriptionsListenResultMeta::new` of `model.rs` (`Rmcp/Funs.lean` line 10294; decision RPD5,
-2026-12-04), so it became intermediate and its statement moved unchanged to the internal file (its
-docstring still reads "Y01, top-level", as signed off).
+`SubscriptionsListenResultMeta::new` of `model.rs` (`Rmcp/Funs.lean` with sha256 `06c978d7…`, line
+10615; decision RPD5, 2026-12-04), so it became intermediate and its statement moved unchanged to
+the internal file (its docstring still reads "Y01, top-level", as signed off).
 
 ## What the statements promise
 

@@ -21,6 +21,9 @@ Section "Rewrites for flag tests" (2026-12-02, subscription filter API,
 `Proofs.Model.Subscriptions`): equations for `Option<bool> == Some(true)`
 (`CoreCmpPartialEqOption.eq_some_true`), `Option::is_some_and` with such a test, `bool::then` with
 a closure that returns, and `Option::flatten` of `if c then Some(x) else None`.
+
+Section "`Option::get_or_insert`" (2026-12-05, second half of `model.rs`,
+`Proofs.Model.ModelRest`): the model of `Option::get_or_insert` (decision MHD3) as an equation.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -152,3 +155,11 @@ theorem core.option.OptionOption.flatten_ite_some {α : Type} (c : Prop) [Decida
     core.option.OptionOption.flatten (if c then some x else none) =
       ok (if c then x else none) := by
   split <;> rfl
+
+/-! ## `Option::get_or_insert` -/
+
+/-- `Option::get_or_insert(v)`: the payload of `Some x` (`v` is unused) or `v` for `None`, and the
+backward function that stores the final value as `Some`. Never fails. -/
+theorem core.option.Option.get_or_insert_eq {T : Type} (self : Option T) (value : T) :
+    core.option.Option.get_or_insert self value = ok (self.getD value, fun x => some x) := by
+  cases self <;> rfl

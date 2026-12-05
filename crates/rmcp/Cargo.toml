@@ -631,10 +631,10 @@ start_from = [
   # rmcp::model::prim), and RP26, RP27 (SubscriptionsListenResultMeta::{server_info,
   # set_server_info}), which call the patch-17 helpers server_info_from_meta and
   # set_server_info_on_meta (linkage patch-17, no hunk of their own). Not targets: the
-  # RequestParamsMeta impls (as FD3), the custom Deserialize, the JsonSchema impl and the Deref and
-  # DerefMut impls of SubscriptionsListenResultMeta (RPD3), the serde and schemars impls and the derived
-  # impls; ListToolsResult and ListSkillsResult (the other two paginated_result! expansions, upstream
-  # lines ~4398 and ~4753) belong to the second half.
+  # RequestParamsMeta impls (as FD3), the custom Deserialize and the JsonSchema impl (RPD3) and the
+  # Deref and DerefMut impls (RPD2) of SubscriptionsListenResultMeta, the serde and schemars impls
+  # and the derived impls; ListToolsResult and ListSkillsResult (the other two paginated_result!
+  # expansions, upstream lines ~4398 and ~4753) belong to the second half (MH10-MH13, MH23-MH26).
   "rmcp::model::PaginatedRequestParams::with_cursor",  # RP01
   "rmcp::model::ProgressNotificationParam::new",  # RP02
   "rmcp::model::ProgressNotificationParam::with_total",  # RP03
@@ -678,6 +678,65 @@ start_from = [
   "rmcp::model::SetLevelRequestParams::new",  # RP41
   "rmcp::model::LoggingMessageNotificationParam::new",  # RP42
   "rmcp::model::LoggingMessageNotificationParam::with_logger",  # RP43
+  # The second half of model.rs (Root, ListRootsResult, the TryFrom<ElicitRequestParamsWire> of
+  # ElicitRequestParams, ElicitResult, the paginated_result! expansions ListToolsResult and
+  # ListSkillsResult (Default, with_all_items, with_ttl_ms, with_cache_scope of each),
+  # GetPromptResult, GetTaskParams, UpdateTaskParams, CancelTaskParams,
+  # TaskStatusNotificationParams, GetSkillRequestParams, ReadResourceDirectoryRequestParams,
+  # ClientRequest::method, ClientResult::empty, ServerResult::{empty, task_ack,
+  # strip_result_type_for_legacy_peer, fill_missing_cache_hints} and the two
+  # TryInto<CancelledNotification>; MH01-MH39 in Rust source order; human decisions MHD1-MHD4,
+  # lead decisions MHD5, MHD6, 2026-12-05). All ORIGINAL except MH36
+  # (ServerResult::strip_result_type_for_legacy_peer), which needs
+  # formal/trusted/patches/21-modelrest.patch (MHD1; hunk T1: `Option::take_if` with a closure
+  # over `&mut ResultType` does not build in Lean, Aeneas gives the closure's FnOnce instance the
+  # wrong output type; the same test on `as_ref()` with `is_some_and`, then `take()`), and MH33
+  # (ClientResult::empty; patch 18, MHD5), whose enum carries CreateMessageResult with the field
+  # renamed by hunk R1 of patch 18 (linkage patch-18, no hunk of its own, as RPD4). MH32, MH38
+  # and MH39 reach the request and notification envelopes, whose field `extensions` needs the
+  # opaque type rmcp::model::extension::Extensions below (MHD2). Not targets: the Deref and
+  # DerefMut impls of TaskStatusNotificationParams (translate unmodified, measured; MHD3, as RPD2),
+  # the RequestParamsMeta impls (MHD4, as FD3), the ts_union! From impls, the serde and schemars
+  # impls and the derived impls (MHD4); the const_string! marker types and their impls (MHD6).
+  "rmcp::model::Root::new",  # MH01
+  "rmcp::model::Root::with_name",  # MH02
+  "rmcp::model::Root::with_meta",  # MH03
+  "rmcp::model::ListRootsResult::new",  # MH04
+  "rmcp::model::ListRootsResult::with_meta",  # MH05
+  "{impl core::convert::TryFrom for rmcp::model::ElicitRequestParams}::try_from",  # MH06
+  "rmcp::model::ElicitResult::new",  # MH07
+  "rmcp::model::ElicitResult::with_content",  # MH08
+  "rmcp::model::ElicitResult::with_meta",  # MH09
+  "{impl core::default::Default for rmcp::model::ListToolsResult}::default",  # MH10
+  "rmcp::model::ListToolsResult::with_all_items",  # MH11
+  "rmcp::model::ListToolsResult::with_ttl_ms",  # MH12
+  "rmcp::model::ListToolsResult::with_cache_scope",  # MH13
+  "{impl core::default::Default for rmcp::model::GetPromptResult}::default",  # MH14
+  "rmcp::model::GetPromptResult::new",  # MH15
+  "rmcp::model::GetPromptResult::with_description",  # MH16
+  "rmcp::model::GetTaskParams::new",  # MH17
+  "rmcp::model::UpdateTaskParams::new",  # MH18
+  "rmcp::model::CancelTaskParams::new",  # MH19
+  "rmcp::model::TaskStatusNotificationParams::new",  # MH20
+  "rmcp::model::TaskStatusNotificationParams::with_meta",  # MH21
+  "{impl core::convert::From for rmcp::model::TaskStatusNotificationParams}::from",  # MH22
+  "{impl core::default::Default for rmcp::model::ListSkillsResult}::default",  # MH23
+  "rmcp::model::ListSkillsResult::with_all_items",  # MH24
+  "rmcp::model::ListSkillsResult::with_ttl_ms",  # MH25
+  "rmcp::model::ListSkillsResult::with_cache_scope",  # MH26
+  "rmcp::model::GetSkillRequestParams::new",  # MH27
+  "rmcp::model::GetSkillRequestParams::with_meta",  # MH28
+  "rmcp::model::ReadResourceDirectoryRequestParams::new",  # MH29
+  "rmcp::model::ReadResourceDirectoryRequestParams::with_cursor",  # MH30
+  "rmcp::model::ReadResourceDirectoryRequestParams::with_meta",  # MH31
+  "rmcp::model::ClientRequest::method",  # MH32
+  "rmcp::model::ClientResult::empty",  # MH33 (patch 18, MHD5)
+  "rmcp::model::ServerResult::empty",  # MH34
+  "rmcp::model::ServerResult::task_ack",  # MH35
+  "rmcp::model::ServerResult::strip_result_type_for_legacy_peer",  # MH36
+  "rmcp::model::ServerResult::fill_missing_cache_hints",  # MH37
+  "{impl core::convert::TryInto for rmcp::model::ServerNotification}::try_into",  # MH38
+  "{impl core::convert::TryInto for rmcp::model::ClientNotification}::try_into",  # MH39
 ]
 hide_marker_traits = true
 exclude = [
@@ -764,6 +823,13 @@ opaque = [
   # read the variant or status; none inspects an InputRequest. Lean model: an abstract type in
   # formal/trusted/Rmcp/TypesExternal.lean.
   "rmcp::model::mrtr::InputRequest",
+  # Human decision MHD2 (2026-12-05; MH32, MH38, MH39): the type only, as InputRequest (QD1). Its
+  # field `map: Option<Box<AnyMap>>` holds `Box<dyn AnyClone + Send + Sync>` trait objects, which
+  # Aeneas does not translate ("Dynamic trait types are not supported yet"). The request and
+  # notification envelopes (Request, RequestOptionalParam, RequestNoParam, Notification,
+  # NotificationNoParam, CustomRequest, CustomNotification) carry one in their field `extensions`;
+  # no target reads it. Lean model: the abstract type of formal/trusted/Rmcp/TypesExternal.lean.
+  "rmcp::model::extension::Extensions",
   # Created by translation patch 11: the one-line wrapper of the `Value::Object` constructor of
   # Tool::schema_as_json_value (Aeneas cannot build a variant of the external enum
   # serde_json::Value); Lean model: formal/trusted/Rmcp/FunsExternal.lean.

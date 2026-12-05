@@ -31,7 +31,9 @@ tool-call targets D01-D11 and of the paths that 19-toolcall.patch rewrites, with
 of their external models (human decisions DD1, DD2, DD2a, 2026-12-04), and boundary cases of the
 model.rs request/notification parameter builders RP01-RP43 and of the paths that
 20-reqparams.patch rewrites, with the Rust evidence of their external models (human decisions
-RPD1-RPD3, 2026-12-04)
+RPD1-RPD3, 2026-12-04), and boundary cases of the model.rs second half MH01-MH39 and of the path
+that 21-modelrest.patch rewrites, with the Rust evidence of its external model (human decisions
+MHD1-MHD3, 2026-12-05)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -1003,6 +1005,89 @@ four (E, F, G, K) survived, and the vectors -2^53, -(2^53-1), -1e300 and -0.0 as
 untrimmed string " a\t" (in rp20_id_vectors and the decoding cases) were added: all 20 mutants
 killed, the tests passing with patches 01-20 and 01-19 (971 passed each).
 
+MH tests (14, human decisions MHD1-MHD3, 2026-12-05; model.rs, in the new mod
+modelrest_boundary_tests at the end of the file, after mod reqparams_boundary_tests, gated by
+#[allow(deprecated)] for the SEP-2577 Roots/Logging types (Root, ListRootsResult,
+SetLevelRequestParams, LoggingLevel and LoggingMessageNotificationParam), with the
+helpers mh21_meta, mh21_request_meta, mh21_notification_meta, mh21_task, mh21_skill,
+mh21_result_types (absent, COMPLETE, INPUT_REQUIRED, TASK, an owned "complete", "Complete",
+"complete ", "", "x-custom" and "incomplete"), mh21_is_complete, mh21_strippable (the ten variants with an optional
+discriminator), mh21_other_results (the ten variants without one, DiscoverResult with
+hints set), mh21_opt and mh21_cacheable (the
+seven cacheable variants)): named mh21_<subject>; they back 21-modelrest.patch (hunk T1) and the
+targets MH01-MH39 (MH36 through patch 21; MH33 linkage patch-18 through the type
+CreateMessageResult of hunk R1, lead decision MHD5; the others ORIGINAL), and the model of
+Option::get_or_insert. They use only the upstream API, so they compile and run with and without
+patch 21. Expected values from the upstream source at 7caec76 (model.rs lines 3833-5164 and the
+const_string! literals) and the standard library, not from the Lean models.
+- mh21_roots (MH01-MH05: new sets the URI to its argument, no name or meta; Root::with_name and
+  Root::with_meta set their field to the argument, a later call replacing an earlier one;
+  ListRootsResult::with_meta (called once) sets the meta),
+  mh21_elicit_request_params_try_from (MH06: Form and LegacyForm to
+  FormElicitationParams, Url to UrlElicitationParams, every field moved, with and without meta;
+  distinct message "msg" and elicitation id "eid", so a field swap fails),
+  mh21_elicit_result (MH07-MH09: new sets the action, no content or meta; with_content sets the
+  content to the argument, a later call replacing an earlier one; with_meta (called once) sets the
+  meta; the action kept), mh21_paginated_results (MH10-MH13, MH23-MH26: Default is
+  with_all_items(vec![]); with_ttl_ms and with_cache_scope replace their field only, compared
+  with the whole value, which holds together with the RP tests of the shared paginated_result!
+  macro), mh21_get_prompt_result (MH14-MH16: new sets the messages and result type complete;
+  with_description sets the description, a later call replacing an earlier one, the messages and
+  result type kept (meta is None throughout, so a with_description that also cleared meta would
+  pass)), mh21_task_params
+  (MH17-MH19: new sets the task id and the responses, no meta),
+  mh21_task_status_notification_params (MH20-MH22, and the Deref/DerefMut impls, not targets),
+  mh21_skill_and_directory_params (MH27-MH31: new sets the URI, no cursor or meta; with_cursor
+  and GetSkillRequestParams::with_meta set their field to the argument, a later call replacing an
+  earlier one; ReadResourceDirectoryRequestParams::with_meta sets the meta and keeps the cursor).
+  What these builder tests do not check (human decision MHD7, 2026-12-05: no tests added after
+  the round cap): their string arguments have no surrounding whitespace, so that a constructor or
+  setter stores its argument unchanged rather than trimmed is not checked; and in a chain of
+  setters, a setter's effect on a field that a later call in the chain sets is not checked (a
+  with_name, with_content or with_cursor that also cleared meta would pass); a setter's effect on
+  a field that is None before and after the call is not checked (a with_description that also
+  cleared meta would pass; for the paginated with_ttl_ms and with_cache_scope only the RP tests
+  catch it, through the shared macro); and for ListRootsResult::with_meta, ElicitResult::with_meta
+  and ReadResourceDirectoryRequestParams::with_meta, that a later call replaces an earlier one is
+  not checked. The Lean statements fix all of these.
+- mh21_client_request_method (MH32: the method string of each of the 22 variants, and of
+  CustomRequest with "", "x/custom", "tools/list" and " x/y ", returned verbatim).
+- mh21_empty_results (MH33-MH35).
+- mh21_strip_result_type (MH36, hunk T1: on the ten variants a "complete" discriminator, borrowed
+  or owned, is removed, every other value kept and nothing else changed, also when applied twice;
+  the ten other variants unchanged).
+- mh21_fill_missing_cache_hints (MH37: on the seven cacheable variants with an absent or complete
+  discriminator a missing ttl becomes 0 and a missing scope Private, set hints kept (0, 9,
+  u64::MAX; Public, Private); with any other discriminator nothing changes; CompleteResult,
+  GetPromptResult, CallToolResult and the ten other variants unchanged).
+- mh21_try_into_cancelled (MH38, MH39: Ok of the cancelled notification, a u32 inserted into its
+  extensions kept; Err of the notification itself for each of the nine other ServerNotification
+  variants (Progress, LoggingMessage, ResourceUpdated, ResourceListChanged, ToolListChanged,
+  PromptListChanged, SubscriptionsAcknowledged, TaskStatus, Custom) and the four other
+  ClientNotification variants (Progress, Initialized, RootsListChanged, Custom); the Custom one has
+  the method "notifications/cancelled" and a u32 in its extensions, kept through the Err arm).
+- mh21_external_models_option (the model of Option::get_or_insert: on Some the payload, the
+  argument dropped and the payload kept (drop ids: only the argument, id 2, is dropped by the call,
+  the payload, id 1, stays), the write-back Some through the returned borrow; on None the
+  argument; take_if equals the T1 form on the ten discriminators).
+They pass on the copy with patches 01-20 and with patches 01-21; recorded run (2026-12-05,
+translation round 1), the cargo test command of the GD3 paragraph with RUSTUP_TOOLCHAIN=nightly-2026-11-25:
+985 passed, 0 failed on both copies (971 before plus the fourteen MH tests). Mutation check
+(2026-12-05, copy with patches 01-21, filtered to model::modelrest_boundary_tests; each mutant
+alone, non-test code only): 7 mutants of hunk T1, all killed by mh21_strip_result_type (the first
+seven of the eight listed in the header of 21-modelrest.patch). Translation round 1 (2026-12-05, T1-2, T1-3): three mutants of
+upstream code, each killed: the Ok arm of ServerNotification's try_into clearing the extensions
+and the Err arm of ClientNotification's clearing a custom notification's extensions (both by
+mh21_try_into_cancelled), and fill_missing_cache_hints resetting a DiscoverResult's ttl (by
+mh21_fill_missing_cache_hints). Translation round 2 (2026-12-05, R2b-1 to R2b-3): five more, each killed:
+M09 the Url arm of ElicitRequestParams::try_from swapping message and elicitation_id (by
+mh21_elicit_request_params_try_from), M13 the CustomRequest arm of ClientRequest::method
+returning `r.method.trim()` (by mh21_client_request_method), T1h hunk T1 and F1
+fill_missing_cache_hints testing `ends_with("complete")` instead of is_complete (by
+mh21_strip_result_type and mh21_fill_missing_cache_hints, through "incomplete"), and, on the test
+side, the get_or_insert call replaced by an assignment `d = Some(..)` (by
+mh21_external_models_option: id 1 is dropped instead of id 2).
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -1166,15 +1251,19 @@ The RP tests are a new module at the end of model.rs, after toolcall_boundary_te
 thirteen of them the check was run on 2026-12-04 (scripts/aeneas-translate.sh on a scratch clone
 with patches 01-20, exit 0, against the same run without the module): Funs.lean, Types.lean, the
 two External templates and translation.json are byte-identical.
+The MH tests are a new module at the end of model.rs, after reqparams_boundary_tests; with all
+fourteen of them the check was run on 2026-12-05 (scripts/aeneas-translate.sh in a scratch clone
+with patches 01-21, exit 0, against the same run without the module): Funs.lean, Types.lean, the
+two External templates and translation.json are byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..21c70f2 100644
+index 315f83c..98c84ae 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,2732 @@ mod tests {
+@@ -6284,4 +6284,3560 @@ mod tests {
              result
          );
      }
@@ -3905,6 +3994,834 @@ index 315f83c..21c70f2 100644
 +        }
 +        let null = LoggingMessageNotificationParam::new(LoggingLevel::Info, Value::Null);
 +        assert_eq!(null.data, Value::Null);
++    }
++}
++
++#[cfg(test)]
++// SEP-2577 deprecates the Roots/Logging types used here: Root, ListRootsResult,
++// SetLevelRequestParams, LoggingLevel and LoggingMessageNotificationParam.
++#[allow(deprecated)]
++mod modelrest_boundary_tests {
++    // ---- Patch 02 (MH tests): boundary cases of the model.rs second half MH01-MH39 (upstream
++    // lines 3833-5164) and of the path that 21-modelrest.patch rewrites (hunk T1: the
++    // `result_type.take_if(|result_type| result_type.is_complete())` of
++    // ServerResult::strip_result_type_for_legacy_peer, as `as_ref().is_some_and(..)` then
++    // `take()`). Upstream API only, so they compile and run with and without patch 21. Expected
++    // values from the upstream source at 7caec76 (model.rs, the const_string! literals) and the
++    // Rust standard library (Option::{take_if, get_or_insert}), not from the Lean models. ----
++    use std::{
++        borrow::Cow,
++        collections::BTreeMap,
++        ops::{Deref, DerefMut},
++    };
++
++    use serde_json::json;
++
++    use super::*;
++
++    fn mh21_meta() -> MetaObject {
++        let mut meta = MetaObject::new();
++        meta.insert("m".to_owned(), json!(1));
++        meta
++    }
++
++    fn mh21_request_meta() -> RequestMetaObject {
++        let mut meta = RequestMetaObject::new();
++        meta.insert("k".to_owned(), json!("v"));
++        meta
++    }
++
++    fn mh21_notification_meta() -> NotificationMetaObject {
++        let mut meta = NotificationMetaObject::new();
++        meta.insert("n".to_owned(), json!(1));
++        meta
++    }
++
++    fn mh21_task() -> DetailedTask {
++        DetailedTask::new(
++            Task::new("t1", TaskStatus::Working, "c", "u"),
++            TaskPayload::Working,
++        )
++    }
++
++    fn mh21_skill() -> Skill {
++        Skill::new(
++            "skill://s/SKILL.md",
++            SkillFrontmatter::new("s", "d"),
++            SkillResources::Dynamic,
++        )
++    }
++
++    // The discriminators the two ServerResult methods test: absent, the three constants, an
++    // owned "complete" (equal to COMPLETE), and values that are not "complete" (case, padding,
++    // empty, a custom extension value, "incomplete").
++    fn mh21_result_types() -> Vec<Option<ResultType>> {
++        vec![
++            None,
++            Some(ResultType::COMPLETE),
++            Some(ResultType::INPUT_REQUIRED),
++            Some(ResultType::TASK),
++            Some(ResultType(Cow::Owned("complete".to_owned()))),
++            Some(ResultType(Cow::Borrowed("Complete"))),
++            Some(ResultType(Cow::Borrowed("complete "))),
++            Some(ResultType(Cow::Borrowed(""))),
++            Some(ResultType(Cow::Borrowed("x-custom"))),
++            Some(ResultType(Cow::Borrowed("incomplete"))),
++        ]
++    }
++
++    fn mh21_is_complete(rt: &Option<ResultType>) -> bool {
++        matches!(rt, Some(t) if t.as_str() == "complete")
++    }
++
++    // The ten variants that carry `result_type: Option<ResultType>`, in the order of
++    // strip_result_type_for_legacy_peer, each with every optional field set where it has one.
++    fn mh21_strippable(rt: &Option<ResultType>) -> Vec<ServerResult> {
++        let mut complete = CompleteResult::default();
++        complete.result_type = rt.clone();
++        complete.meta = Some(mh21_meta());
++        let mut prompt = GetPromptResult::new(vec![]).with_description("d");
++        prompt.result_type = rt.clone();
++        let mut prompts = ListPromptsResult::default()
++            .with_ttl_ms(7)
++            .with_cache_scope(CacheScope::Public);
++        prompts.result_type = rt.clone();
++        prompts.next_cursor = Some("c".to_owned());
++        let mut resources = ListResourcesResult::default().with_ttl_ms(7);
++        resources.result_type = rt.clone();
++        let mut templates =
++            ListResourceTemplatesResult::default().with_cache_scope(CacheScope::Private);
++        templates.result_type = rt.clone();
++        let mut read = ReadResourceResult::new(vec![]).with_ttl_ms(3);
++        read.result_type = rt.clone();
++        let mut tools = ListToolsResult::default();
++        tools.result_type = rt.clone();
++        tools.meta = Some(mh21_meta());
++        let mut call = CallToolResult::success(vec![]);
++        call.result_type = rt.clone();
++        let mut skills = ListSkillsResult::default().with_ttl_ms(u64::MAX);
++        skills.result_type = rt.clone();
++        let mut skill = GetSkillResult::new(mh21_skill());
++        skill.result_type = rt.clone();
++        vec![
++            ServerResult::CompleteResult(complete),
++            ServerResult::GetPromptResult(prompt),
++            ServerResult::ListPromptsResult(prompts),
++            ServerResult::ListResourcesResult(resources),
++            ServerResult::ListResourceTemplatesResult(templates),
++            ServerResult::ReadResourceResult(read),
++            ServerResult::ListToolsResult(tools),
++            ServerResult::CallToolResult(call),
++            ServerResult::ListSkillsResult(skills),
++            ServerResult::GetSkillResult(skill),
++        ]
++    }
++
++    // The ten variants without an optional `result_type` (both methods leave them unchanged);
++    // DiscoverResult has hints set, so a fill or a reset would be visible.
++    fn mh21_other_results() -> Vec<ServerResult> {
++        let mut discover = DiscoverResult::new(
++            vec![ProtocolVersion::default()],
++            ServerCapabilities::default(),
++        );
++        (discover.ttl_ms, discover.cache_scope) = (5, CacheScope::Public);
++        vec![
++            ServerResult::DiscoverResult(discover),
++            ServerResult::InitializeResult(InitializeResult::default()),
++            ServerResult::SubscriptionsListenResult(SubscriptionsListenResult::complete(
++                NumberOrString::Number(1),
++            )),
++            ServerResult::ElicitResult(ElicitResult::new(ElicitationAction::Accept)),
++            ServerResult::CreateTaskResult(CreateTaskResult::new(Task::new(
++                "t",
++                TaskStatus::Working,
++                "c",
++                "u",
++            ))),
++            ServerResult::GetTaskResult(GetTaskResult::new(mh21_task())),
++            ServerResult::InputRequiredResult(InputRequiredResult::new(None, Some("s".to_owned()))),
++            ServerResult::TaskAckResult(TaskAckResult::new()),
++            ServerResult::EmptyResult(EmptyObject {}),
++            ServerResult::CustomResult(CustomResult::new(json!({"resultType": "complete"}))),
++        ]
++    }
++
++    #[test]
++    fn mh21_roots() {
++        // MH01-MH05: new sets the URI to its argument, no name or meta; Root::with_name and
++        // Root::with_meta set their field to the argument, a later call replacing an earlier one;
++        // ListRootsResult::with_meta (called once) sets the meta. Arguments have no surrounding
++        // whitespace, and a setter's effect on a field set later in the chain is not checked
++        // here; the Lean statements fix both.
++        let r = Root::new("file:///a");
++        assert_eq!(
++            (r.uri.as_str(), &r.name, &r.meta),
++            ("file:///a", &None, &None)
++        );
++        let r = r
++            .with_name("x")
++            .with_name(String::from("日"))
++            .with_meta(MetaObject::new())
++            .with_meta(mh21_meta());
++        assert_eq!(
++            r,
++            Root {
++                uri: "file:///a".to_owned(),
++                name: Some("日".to_owned()),
++                meta: Some(mh21_meta()),
++            }
++        );
++        let l = ListRootsResult::new(vec![r.clone(), Root::new("")]);
++        assert_eq!((l.roots.len(), &l.meta), (2, &None));
++        let l = l.with_meta(mh21_meta());
++        assert_eq!(l.roots, vec![r, Root::new("")]);
++        assert_eq!(l.meta, Some(mh21_meta()));
++        assert_eq!(ListRootsResult::new(vec![]), ListRootsResult::default());
++    }
++
++    #[test]
++    fn mh21_elicit_request_params_try_from() {
++        // MH06: Form and LegacyForm become FormElicitationParams, Url UrlElicitationParams, every
++        // field moved; never an error.
++        let schema = ElicitationSchema::new(BTreeMap::new());
++        for meta in [None, Some(mh21_request_meta())] {
++            for wire in [
++                ElicitRequestParamsWire::Form {
++                    meta: meta.clone(),
++                    message: "m".to_owned(),
++                    requested_schema: schema.clone(),
++                },
++                ElicitRequestParamsWire::LegacyForm {
++                    meta: meta.clone(),
++                    message: "m".to_owned(),
++                    requested_schema: schema.clone(),
++                },
++            ] {
++                assert_eq!(
++                    ElicitRequestParams::try_from(wire).unwrap(),
++                    ElicitRequestParams::FormElicitationParams {
++                        meta: meta.clone(),
++                        message: "m".to_owned(),
++                        requested_schema: schema.clone(),
++                    }
++                );
++            }
++            let url = ElicitRequestParamsWire::Url {
++                meta: meta.clone(),
++                message: "msg".to_owned(),
++                url: "https://e/x".to_owned(),
++                elicitation_id: "eid".to_owned(),
++            };
++            assert_eq!(
++                ElicitRequestParams::try_from(url).unwrap(),
++                ElicitRequestParams::UrlElicitationParams {
++                    meta: meta.clone(),
++                    message: "msg".to_owned(),
++                    url: "https://e/x".to_owned(),
++                    elicitation_id: "eid".to_owned(),
++                }
++            );
++        }
++    }
++
++    #[test]
++    fn mh21_elicit_result() {
++        // MH07-MH09: new sets the action, no content or meta; with_content sets the content to
++        // the argument, a later call replacing an earlier one; with_meta (called once) sets the
++        // meta; the action kept. A setter's effect on a field set later in the chain is not
++        // checked here; the Lean statements fix it.
++        for action in [
++            ElicitationAction::Accept,
++            ElicitationAction::Decline,
++            ElicitationAction::Cancel,
++        ] {
++            let r = ElicitResult::new(action.clone());
++            assert_eq!((&r.action, &r.content, &r.meta), (&action, &None, &None));
++            let r = r
++                .with_content(json!(1))
++                .with_content(Value::Null)
++                .with_meta(mh21_meta());
++            assert_eq!(
++                (&r.action, &r.content, &r.meta),
++                (&action, &Some(Value::Null), &Some(mh21_meta()))
++            );
++        }
++    }
++
++    #[test]
++    fn mh21_paginated_results() {
++        // MH10-MH13 (ListToolsResult), MH23-MH26 (ListSkillsResult): Default is
++        // with_all_items(vec![]); with_all_items sets the items and result type complete only;
++        // with_ttl_ms and with_cache_scope replace their field only.
++        let t = ListToolsResult::default();
++        assert_eq!(t, ListToolsResult::with_all_items(vec![]));
++        assert_eq!(
++            (
++                &t.result_type,
++                &t.meta,
++                &t.next_cursor,
++                &t.ttl_ms,
++                &t.cache_scope
++            ),
++            (&Some(ResultType::COMPLETE), &None, &None, &None, &None)
++        );
++        let tool = Tool::new("n", "d", JsonObject::new());
++        let t = ListToolsResult::with_all_items(vec![tool.clone()]);
++        assert_eq!(t.tools, vec![tool]);
++        let mut base = t.clone();
++        base.next_cursor = Some("c".to_owned());
++        let t = base.clone().with_ttl_ms(0).with_ttl_ms(u64::MAX);
++        assert_eq!(
++            t,
++            ListToolsResult {
++                ttl_ms: Some(u64::MAX),
++                ..base.clone()
++            }
++        );
++        let t = base
++            .clone()
++            .with_cache_scope(CacheScope::Public)
++            .with_cache_scope(CacheScope::Private);
++        assert_eq!(
++            t,
++            ListToolsResult {
++                cache_scope: Some(CacheScope::Private),
++                ..base
++            }
++        );
++
++        let s = ListSkillsResult::default();
++        assert_eq!(s, ListSkillsResult::with_all_items(vec![]));
++        assert_eq!(
++            (
++                &s.result_type,
++                &s.meta,
++                &s.next_cursor,
++                &s.ttl_ms,
++                &s.cache_scope
++            ),
++            (&Some(ResultType::COMPLETE), &None, &None, &None, &None)
++        );
++        let s = ListSkillsResult::with_all_items(vec![mh21_skill()]);
++        assert_eq!(s.skills, vec![mh21_skill()]);
++        let t = s.clone().with_ttl_ms(5);
++        assert_eq!(
++            t,
++            ListSkillsResult {
++                ttl_ms: Some(5),
++                ..s.clone()
++            }
++        );
++        let t = s.clone().with_cache_scope(CacheScope::Public);
++        assert_eq!(
++            t,
++            ListSkillsResult {
++                cache_scope: Some(CacheScope::Public),
++                ..s
++            }
++        );
++    }
++
++    #[test]
++    fn mh21_get_prompt_result() {
++        // MH14-MH16: Default is new(vec![]); new sets the messages and result type complete, no
++        // description or meta; with_description sets the description to the argument, a later
++        // call replacing an earlier one, the messages and result type kept (meta is None
++        // throughout, so a with_description that also cleared meta would pass). Arguments have no
++        // surrounding whitespace (a trim is not checked here; the Lean statements fix both).
++        assert_eq!(GetPromptResult::default(), GetPromptResult::new(vec![]));
++        let msg = PromptMessage::new_text(Role::User, "hi");
++        let r = GetPromptResult::new(vec![msg.clone()]);
++        assert_eq!(
++            (&r.result_type, &r.description, &r.messages, &r.meta),
++            (
++                &Some(ResultType::COMPLETE),
++                &None,
++                &vec![msg.clone()],
++                &None
++            )
++        );
++        let r = r.with_description("a").with_description(String::from(""));
++        assert_eq!(r.description.as_deref(), Some(""));
++        assert_eq!(r.messages, vec![msg]);
++        assert_eq!(
++            (&r.result_type, &r.meta),
++            (&Some(ResultType::COMPLETE), &None)
++        );
++    }
++
++    #[test]
++    fn mh21_task_params() {
++        // MH17-MH19: new sets the task id to its argument (and the responses), no meta. Arguments
++        // have no surrounding whitespace (a trim is not checked here; the Lean statements fix it).
++        let g = GetTaskParams::new("t");
++        assert_eq!((g.task_id.as_str(), &g.meta), ("t", &None));
++        let mut responses = InputResponses::new();
++        responses.insert("q".to_owned(), json!({"a": 1}));
++        let u = UpdateTaskParams::new(String::from("日"), responses.clone());
++        assert_eq!(
++            (u.task_id.as_str(), &u.input_responses, &u.meta),
++            ("日", &responses, &None)
++        );
++        let c = CancelTaskParams::new("");
++        assert_eq!((c.task_id.as_str(), &c.meta), ("", &None));
++    }
++
++    #[test]
++    fn mh21_task_status_notification_params() {
++        // MH20-MH22: new and From set the task only; with_meta replaces the meta only. The Deref
++        // and DerefMut impls (measured, not targets) read and write the task.
++        let p = TaskStatusNotificationParams::new(mh21_task());
++        assert_eq!((&p.task, &p.meta), (&mh21_task(), &None));
++        assert_eq!(TaskStatusNotificationParams::from(mh21_task()), p);
++        let mut p = p
++            .with_meta(NotificationMetaObject::new())
++            .with_meta(mh21_notification_meta());
++        assert_eq!(
++            (&p.task, &p.meta),
++            (&mh21_task(), &Some(mh21_notification_meta()))
++        );
++        assert_eq!(p.deref().task.task_id, "t1");
++        p.deref_mut().task.task_id = "t2".to_owned();
++        assert_eq!(p.task.task.task_id, "t2");
++        assert_eq!(p.meta, Some(mh21_notification_meta()));
++    }
++
++    #[test]
++    fn mh21_skill_and_directory_params() {
++        // MH27-MH31: new sets the URI to its argument, no cursor or meta; with_cursor and
++        // GetSkillRequestParams::with_meta set their field to the argument, a later call replacing
++        // an earlier one; ReadResourceDirectoryRequestParams::with_meta sets the meta and keeps
++        // the cursor (that a second call replaces the meta is not checked). Arguments have no
++        // surrounding whitespace, and a setter's effect on a field set later in the chain is not
++        // checked here; the Lean statements fix both.
++        let g = GetSkillRequestParams::new("skill://a");
++        assert_eq!((g.uri.as_str(), &g.meta), ("skill://a", &None));
++        let g = g
++            .with_meta(RequestMetaObject::new())
++            .with_meta(mh21_request_meta());
++        assert_eq!(
++            (g.uri.as_str(), &g.meta),
++            ("skill://a", &Some(mh21_request_meta()))
++        );
++        let d = ReadResourceDirectoryRequestParams::new(String::from("file:///d/"));
++        assert_eq!(
++            (d.uri.as_str(), &d.cursor, &d.meta),
++            ("file:///d/", &None, &None)
++        );
++        let d = d
++            .with_cursor("c1")
++            .with_cursor(String::from(""))
++            .with_meta(mh21_request_meta());
++        assert_eq!(
++            (d.uri.as_str(), &d.cursor, &d.meta),
++            (
++                "file:///d/",
++                &Some(String::new()),
++                &Some(mh21_request_meta())
++            )
++        );
++        let d = d.with_meta(RequestMetaObject::new());
++        assert_eq!(d.cursor.as_deref(), Some(""));
++    }
++
++    fn mh21_opt<M: Default, P>() -> RequestOptionalParam<M, P> {
++        RequestOptionalParam {
++            method: M::default(),
++            params: None,
++            extensions: Extensions::default(),
++        }
++    }
++
++    #[test]
++    fn mh21_client_request_method() {
++        // MH32: the method string of each of the 22 variants (the const_string! literals; the
++        // method field of CustomRequest).
++        let cases: Vec<(ClientRequest, &str)> = vec![
++            (
++                ClientRequest::PingRequest(RequestNoParam {
++                    method: PingRequestMethod,
++                    extensions: Extensions::default(),
++                }),
++                "ping",
++            ),
++            (
++                ClientRequest::InitializeRequest(Request::new(InitializeRequestParams::new(
++                    ClientCapabilities::default(),
++                    Implementation::new("c", "1"),
++                ))),
++                "initialize",
++            ),
++            (
++                ClientRequest::DiscoverRequest(Request::new(DiscoverRequestParams::default())),
++                "server/discover",
++            ),
++            (
++                ClientRequest::CompleteRequest(Request::new(CompleteRequestParams::new(
++                    Reference::for_prompt("p"),
++                    ArgumentInfo::new("a", "v"),
++                ))),
++                "completion/complete",
++            ),
++            (
++                ClientRequest::SetLevelRequest(Request::new(SetLevelRequestParams::new(
++                    LoggingLevel::Info,
++                ))),
++                "logging/setLevel",
++            ),
++            (
++                ClientRequest::GetPromptRequest(Request::new(GetPromptRequestParams::new("p"))),
++                "prompts/get",
++            ),
++            (
++                ClientRequest::ListPromptsRequest(mh21_opt()),
++                "prompts/list",
++            ),
++            (
++                ClientRequest::ListResourcesRequest(mh21_opt()),
++                "resources/list",
++            ),
++            (
++                ClientRequest::ListResourceTemplatesRequest(mh21_opt()),
++                "resources/templates/list",
++            ),
++            (
++                ClientRequest::ReadResourceRequest(Request::new(ReadResourceRequestParams::new(
++                    "u",
++                ))),
++                "resources/read",
++            ),
++            (
++                ClientRequest::SubscriptionsListenRequest(Request::new(
++                    SubscriptionsListenRequestParams::new(SubscriptionFilter::default()),
++                )),
++                "subscriptions/listen",
++            ),
++            (
++                ClientRequest::SubscribeRequest(Request::new(SubscribeRequestParams::new("u"))),
++                "resources/subscribe",
++            ),
++            (
++                ClientRequest::UnsubscribeRequest(Request::new(UnsubscribeRequestParams::new("u"))),
++                "resources/unsubscribe",
++            ),
++            (
++                ClientRequest::CallToolRequest(Request::new(CallToolRequestParams::new("t"))),
++                "tools/call",
++            ),
++            (ClientRequest::ListToolsRequest(mh21_opt()), "tools/list"),
++            (
++                ClientRequest::GetTaskRequest(Request::new(GetTaskParams::new("t"))),
++                "tasks/get",
++            ),
++            (
++                ClientRequest::UpdateTaskRequest(Request::new(UpdateTaskParams::new(
++                    "t",
++                    InputResponses::new(),
++                ))),
++                "tasks/update",
++            ),
++            (
++                ClientRequest::CancelTaskRequest(Request::new(CancelTaskParams::new("t"))),
++                "tasks/cancel",
++            ),
++            (ClientRequest::ListSkillsRequest(mh21_opt()), "skills/list"),
++            (
++                ClientRequest::GetSkillRequest(Request::new(GetSkillRequestParams::new("u"))),
++                "skills/get",
++            ),
++            (
++                ClientRequest::ReadResourceDirectoryRequest(Request::new(
++                    ReadResourceDirectoryRequestParams::new("u"),
++                )),
++                "resources/directory/read",
++            ),
++            (
++                ClientRequest::CustomRequest(CustomRequest::new("x/custom", None)),
++                "x/custom",
++            ),
++            (
++                ClientRequest::CustomRequest(CustomRequest::new("", None)),
++                "",
++            ),
++            (
++                ClientRequest::CustomRequest(CustomRequest::new("tools/list", Some(json!(1)))),
++                "tools/list",
++            ),
++            (
++                ClientRequest::CustomRequest(CustomRequest::new(" x/y ", None)),
++                " x/y ",
++            ),
++        ];
++        for (request, method) in &cases {
++            assert_eq!(request.method(), *method);
++        }
++    }
++
++    #[test]
++    fn mh21_empty_results() {
++        // MH33-MH35: the empty results and the task acknowledgement.
++        assert!(matches!(
++            ClientResult::empty(()),
++            ClientResult::EmptyResult(EmptyObject {})
++        ));
++        assert!(matches!(
++            ServerResult::empty(()),
++            ServerResult::EmptyResult(EmptyObject {})
++        ));
++        let ServerResult::TaskAckResult(ack) = ServerResult::task_ack(()) else {
++            panic!("task_ack is not a TaskAckResult")
++        };
++        assert_eq!(ack, TaskAckResult::new());
++        assert_eq!(
++            (&ack.result_type, &ack.meta),
++            (&ResultType::COMPLETE, &None)
++        );
++    }
++
++    #[test]
++    fn mh21_strip_result_type() {
++        // MH36, hunk T1: on the ten variants with an optional discriminator, a "complete" one
++        // (borrowed or owned) is removed and every other value (absent, "input_required",
++        // "task", "Complete", "complete ", "", a custom value, "incomplete") kept; nothing else
++        // changes. Every other variant is unchanged.
++        for rt in mh21_result_types() {
++            let expected = if mh21_is_complete(&rt) {
++                None
++            } else {
++                rt.clone()
++            };
++            for (mut r, e) in mh21_strippable(&rt)
++                .into_iter()
++                .zip(mh21_strippable(&expected))
++            {
++                r.strip_result_type_for_legacy_peer();
++                assert_eq!(format!("{r:?}"), format!("{e:?}"), "{rt:?}");
++                r.strip_result_type_for_legacy_peer();
++                assert_eq!(format!("{r:?}"), format!("{e:?}"), "{rt:?} twice");
++            }
++        }
++        for mut r in mh21_other_results() {
++            let before = format!("{r:?}");
++            r.strip_result_type_for_legacy_peer();
++            assert_eq!(format!("{r:?}"), before);
++        }
++    }
++
++    // The seven cacheable variants of fill_missing_cache_hints with the given discriminator and
++    // hints.
++    fn mh21_cacheable(
++        rt: &Option<ResultType>,
++        ttl: Option<u64>,
++        scope: Option<CacheScope>,
++    ) -> Vec<ServerResult> {
++        let mut tools = ListToolsResult::default();
++        (tools.result_type, tools.ttl_ms, tools.cache_scope) = (rt.clone(), ttl, scope.clone());
++        let mut prompts = ListPromptsResult::default();
++        (prompts.result_type, prompts.ttl_ms, prompts.cache_scope) =
++            (rt.clone(), ttl, scope.clone());
++        let mut resources = ListResourcesResult::default();
++        (
++            resources.result_type,
++            resources.ttl_ms,
++            resources.cache_scope,
++        ) = (rt.clone(), ttl, scope.clone());
++        let mut templates = ListResourceTemplatesResult::default();
++        (
++            templates.result_type,
++            templates.ttl_ms,
++            templates.cache_scope,
++        ) = (rt.clone(), ttl, scope.clone());
++        let mut read = ReadResourceResult::new(vec![]);
++        (read.result_type, read.ttl_ms, read.cache_scope) = (rt.clone(), ttl, scope.clone());
++        let mut skills = ListSkillsResult::default();
++        (skills.result_type, skills.ttl_ms, skills.cache_scope) = (rt.clone(), ttl, scope.clone());
++        let mut skill = GetSkillResult::new(mh21_skill());
++        (skill.result_type, skill.ttl_ms, skill.cache_scope) = (rt.clone(), ttl, scope);
++        vec![
++            ServerResult::ListToolsResult(tools),
++            ServerResult::ListPromptsResult(prompts),
++            ServerResult::ListResourcesResult(resources),
++            ServerResult::ListResourceTemplatesResult(templates),
++            ServerResult::ReadResourceResult(read),
++            ServerResult::ListSkillsResult(skills),
++            ServerResult::GetSkillResult(skill),
++        ]
++    }
++
++    #[test]
++    fn mh21_fill_missing_cache_hints() {
++        // MH37: on the seven cacheable variants whose discriminator is absent or "complete", a
++        // missing ttl becomes 0 and a missing scope Private, set hints are kept; with any other
++        // discriminator nothing changes. CompleteResult, GetPromptResult, CallToolResult and every
++        // variant without an optional discriminator are unchanged.
++        for rt in mh21_result_types() {
++            let fills = rt.is_none() || mh21_is_complete(&rt);
++            for ttl in [None, Some(0), Some(9), Some(u64::MAX)] {
++                for scope in [None, Some(CacheScope::Public), Some(CacheScope::Private)] {
++                    let (ettl, escope) = if fills {
++                        (
++                            Some(ttl.unwrap_or(0)),
++                            Some(scope.clone().unwrap_or(CacheScope::Private)),
++                        )
++                    } else {
++                        (ttl, scope.clone())
++                    };
++                    for (mut r, e) in mh21_cacheable(&rt, ttl, scope.clone())
++                        .into_iter()
++                        .zip(mh21_cacheable(&rt, ettl, escope))
++                    {
++                        r.fill_missing_cache_hints();
++                        assert_eq!(format!("{r:?}"), format!("{e:?}"), "{rt:?} {ttl:?}");
++                    }
++                }
++            }
++            for mut r in mh21_strippable(&rt).into_iter().filter(|r| {
++                matches!(
++                    r,
++                    ServerResult::CompleteResult(_)
++                        | ServerResult::GetPromptResult(_)
++                        | ServerResult::CallToolResult(_)
++                )
++            }) {
++                let before = format!("{r:?}");
++                r.fill_missing_cache_hints();
++                assert_eq!(format!("{r:?}"), before);
++            }
++        }
++        for mut r in mh21_other_results() {
++            let before = format!("{r:?}");
++            r.fill_missing_cache_hints();
++            assert_eq!(format!("{r:?}"), before);
++        }
++    }
++
++    #[test]
++    fn mh21_try_into_cancelled() {
++        // MH38, MH39: Ok of the cancelled notification, Err of the notification itself for every
++        // other variant (ServerNotification: the nine others; ClientNotification: the four
++        // others), a custom "notifications/cancelled" included; the extensions move with it.
++        let mut cancelled = CancelledNotification::new(CancelledNotificationParam::new(
++            Some(NumberOrString::Number(3)),
++            Some("r".to_owned()),
++        ));
++        cancelled.extensions.insert(7u32);
++        let s: Result<CancelledNotification, ServerNotification> =
++            ServerNotification::CancelledNotification(cancelled.clone()).try_into();
++        let s = s.unwrap();
++        assert_eq!(format!("{s:?}"), format!("{cancelled:?}"));
++        assert_eq!(s.extensions.get::<u32>(), Some(&7));
++        let c: Result<CancelledNotification, ClientNotification> =
++            ClientNotification::CancelledNotification(cancelled.clone()).try_into();
++        let c = c.unwrap();
++        assert_eq!(format!("{c:?}"), format!("{cancelled:?}"));
++        assert_eq!(c.extensions.get::<u32>(), Some(&7));
++        let mut custom =
++            CustomNotification::new("notifications/cancelled", Some(json!({"requestId": 3})));
++        custom.extensions.insert(7u32);
++        for n in [
++            ServerNotification::ProgressNotification(ProgressNotification::new(
++                ProgressNotificationParam::new(ProgressToken(NumberOrString::Number(1)), 0.5),
++            )),
++            ServerNotification::LoggingMessageNotification(Notification::new(
++                LoggingMessageNotificationParam::new(LoggingLevel::Info, json!(1)),
++            )),
++            ServerNotification::ResourceUpdatedNotification(Notification::new(
++                ResourceUpdatedNotificationParam::new("u"),
++            )),
++            ServerNotification::ResourceListChangedNotification(NotificationNoParam {
++                method: ResourceListChangedNotificationMethod,
++                extensions: Extensions::default(),
++            }),
++            ServerNotification::ToolListChangedNotification(NotificationNoParam {
++                method: ToolListChangedNotificationMethod,
++                extensions: Extensions::default(),
++            }),
++            ServerNotification::PromptListChangedNotification(NotificationNoParam {
++                method: PromptListChangedNotificationMethod,
++                extensions: Extensions::default(),
++            }),
++            ServerNotification::SubscriptionsAcknowledgedNotification(Notification::new(
++                SubscriptionsAcknowledgedNotificationParams::new(SubscriptionFilter::default()),
++            )),
++            ServerNotification::TaskStatusNotification(Notification::new(
++                TaskStatusNotificationParams::new(mh21_task()),
++            )),
++            ServerNotification::CustomNotification(custom.clone()),
++        ] {
++            let before = format!("{n:?}");
++            let r: Result<CancelledNotification, ServerNotification> = n.try_into();
++            let e = r.unwrap_err();
++            assert_eq!(format!("{e:?}"), before);
++            if let ServerNotification::CustomNotification(e) = e {
++                assert_eq!(e.extensions.get::<u32>(), Some(&7));
++            }
++        }
++        for n in [
++            ClientNotification::ProgressNotification(ProgressNotification::new(
++                ProgressNotificationParam::new(ProgressToken(NumberOrString::Number(1)), 0.5),
++            )),
++            ClientNotification::InitializedNotification(NotificationNoParam {
++                method: InitializedNotificationMethod,
++                extensions: Extensions::default(),
++            }),
++            ClientNotification::RootsListChangedNotification(NotificationNoParam {
++                method: RootsListChangedNotificationMethod,
++                extensions: Extensions::default(),
++            }),
++            ClientNotification::CustomNotification(custom.clone()),
++        ] {
++            let before = format!("{n:?}");
++            let r: Result<CancelledNotification, ClientNotification> = n.try_into();
++            let e = r.unwrap_err();
++            assert_eq!(format!("{e:?}"), before);
++            if let ClientNotification::CustomNotification(e) = e {
++                assert_eq!(e.extensions.get::<u32>(), Some(&7));
++            }
++        }
++    }
++
++    #[test]
++    fn mh21_external_models_option() {
++        // The model of Option::get_or_insert (MH37): on Some the payload, the argument dropped;
++        // on None the argument; the returned borrow writes back as Some in both cases.
++        let mut o = Some(4u64);
++        assert_eq!(*o.get_or_insert(0), 4);
++        assert_eq!(o, Some(4));
++        *o.get_or_insert(0) += 1;
++        assert_eq!(o, Some(5));
++        // Which value is dropped: the argument (id 2), the payload (id 1) kept.
++        struct Counted(u32, std::rc::Rc<std::cell::RefCell<Vec<u32>>>);
++        impl Drop for Counted {
++            fn drop(&mut self) {
++                self.1.borrow_mut().push(self.0);
++            }
++        }
++        let dropped = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
++        let mut d = Some(Counted(1, dropped.clone()));
++        let _ = d.get_or_insert(Counted(2, dropped.clone()));
++        assert_eq!(*dropped.borrow(), vec![2]);
++        assert_eq!(d.as_ref().map(|c| c.0), Some(1));
++        drop(d);
++        assert_eq!(*dropped.borrow(), vec![2, 1]);
++        let mut o: Option<u64> = None;
++        *o.get_or_insert(0) += 2;
++        assert_eq!(o, Some(2));
++        let mut s = Some(CacheScope::Public);
++        assert_eq!(*s.get_or_insert(CacheScope::Private), CacheScope::Public);
++        // Hunk T1 relies on take_if being "test on the payload, then take" with a predicate that
++        // does not change the payload (ResultType::is_complete takes &self).
++        for rt in mh21_result_types() {
++            let mut a = rt.clone();
++            let ta = a.take_if(|t| t.is_complete());
++            let mut b = rt.clone();
++            let tb = if b.as_ref().is_some_and(|t| t.is_complete()) {
++                b.take()
++            } else {
++                None
++            };
++            assert_eq!((a, ta), (b, tb));
++        }
 +    }
  }
 diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs

@@ -29,21 +29,25 @@ Rust source file, each statement restated as a `theorem` in the `Theorems` names
 with `#guard_msgs` on `#print axioms` (plan Section 5; human decision 2026-11-24). Maintained by
 hand; nothing imports this library. Start at `formal/specs/README.md`. Spec files: `Specs.Model`
 (M01–M05, M09–M14, the Section 16.1 joint lemmas, C03, and the top-level statements of the
-completion, subscription filter, initialization and discovery, sampling and tool-call APIs and of
-the request/notification parameter builders RP01–RP43 of `model.rs`: 65 statements for RP01–RP43,
-signed off and proved 2026-12-04, decision RPS1; see its module docstring) and `Specs.Model.Task`
-(M08), and `Specs.Model.RequestState` (the top-level public `request_state.rs` functions R01–R04,
-R06, R07, R09, R11–R13, R15), and `Specs.Model.Skill` (the top-level public `skill.rs` functions
-K01–K03, K05, K06, K08–K11, K16–K20, with their corollaries and compositions; signed off
-2026-11-25), and `Specs.Model.ElicitationSchema`
-(the 64 top-level elicitation schema builders of `elicitation_schema.rs` among X01–X75, with their
-failing cases and the compositions of top-level functions: 86 statements; signed off and proved
-2026-11-28), and `Specs.Model.Meta` (the 18 top-level `_meta` helpers of `meta.rs` among Y01–Y27 and
-the 9 compositions of top-level functions: 27 statements; signed off and proved 2026-11-29; Y01
-`MetaObject::new`, called by RP23, moved to `Proofs.Internal.Model.Meta`, decision RPD5), and, in
-`Specs.Model.Task` after M08, the Tasks API of `task.rs` (the 12 top-level functions among Q01–Q16,
-the 3 failure companions of Q01 and the 4 compositions of top-level functions: 19 statements; signed
-off and proved 2026-11-29, decision QS1), and `Specs.Model.Tool` (the tool model of `tool.rs`,
+completion, subscription filter, initialization and discovery, sampling and tool-call APIs, of the
+request/notification parameter builders RP01–RP43 of `model.rs` (60 statements, signed off and
+proved 2026-12-04, decision RPS1; 65 until five compositions moved to `Proofs.Internal.Model`,
+decision MHD9a) and of the second half of `model.rs` MH01–MH39 (72 statements, signed off and proved
+2026-12-05, decision MHS1; the I16 ∘ I18 composition of the initialization API also moved to
+`Proofs.Internal.Model`, decision MHD9a); see its module docstring) and `Specs.Model.Task` (M08),
+and `Specs.Model.RequestState` (the top-level public `request_state.rs` functions R01–R04, R06, R07,
+R09, R11–R13, R15), and `Specs.Model.Skill` (the top-level public `skill.rs` functions K01–K03, K05,
+K06, K08–K11, K16–K20, with their corollaries and compositions; signed off 2026-11-25), and
+`Specs.Model.ElicitationSchema` (the 64 top-level elicitation schema builders of
+`elicitation_schema.rs` among X01–X75, with their failing cases and the compositions of top-level
+functions: 86 statements; signed off and proved 2026-11-28), and `Specs.Model.Meta` (the 18
+top-level `_meta` helpers of `meta.rs` among Y01–Y27 and the 9 compositions of top-level functions:
+27 statements; signed off and proved 2026-11-29; Y01 `MetaObject::new`, called by RP23, moved to
+`Proofs.Internal.Model.Meta`, decision RPD5), and, in `Specs.Model.Task` after M08, the Tasks API of
+`task.rs` (the 10 top-level functions among Q01–Q16, the 3 failure companions of Q01 and the 2
+compositions of top-level functions: 15 statements; signed off and proved 2026-11-29, decision QS1;
+Q14, Q15 and the compositions Q12+Q15, Q14+Q15, called or reached by MH35–MH37, moved to
+`Proofs.Internal.Model.Task`, decision MHD8), and `Specs.Model.Tool` (the tool model of `tool.rs`,
 L01–L18, all top-level, with the failure companions of L03, L10, L11, L12 and the compositions: 34
 statements; signed off and proved 2026-11-30, decision LS1), and `Specs.Model.Resource` (the
 resource model of `resource.rs`, U01–U19, all top-level, with the failure companions of U01–U04,
@@ -68,10 +72,10 @@ among J01–J47: 45 statements; signed off and proved 2026-12-01, decision JS1; 
 about the intermediate J10, J32 `build` and the 12 compositions are in
 `Proofs.Internal.Model.Capabilities`). Statements about intermediate public functions (called by a
 top-level one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16, X22, X25, X30, X46, X47,
-X48, X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, B01, B04, B07, B10, B14, B15, B17, B23, V11,
-J10, J32, F07, F14, I01, I02, I16, I17, I31, O05, O11–O14, O23, O35, RP06, RP10, RP23, RP28, RP33),
-the trait impls of the private
-`DetailedTaskWire` (Q08, Q09), the consequences of the `Defs.Skill` and `Defs.ElicitationSchema`
-models, private, crate-internal and patch-only functions and the laws of the external models are in
-`formal/proofs/Proofs/Internal/`, imported from `Proofs`.
+X48, X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, Q14, Q15, B01, B04, B07, B10, B14, B15, B17,
+B23, V11, J10, J32, F07, F14, I01, I02, I16, I17, I31, O05, O11–O14, O23, O35, RP06, RP10, RP23,
+RP28, RP33, MH11, MH15, MH20, MH24) and the compositions that mention them, the trait impls of the
+private `DetailedTaskWire` (Q08, Q09) and `ElicitRequestParamsWire` (MH06), the consequences of the
+`Defs.Skill` and `Defs.ElicitationSchema` models, private, crate-internal and patch-only functions
+and the laws of the external models are in `formal/proofs/Proofs/Internal/`, imported from `Proofs`.
 -/
