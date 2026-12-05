@@ -111,32 +111,33 @@ what Aeneas models as failure (with `overflow-checks=false`, `i + 1#usize` would
 
 The Charon settings (`start_from`, `exclude`, `opaque`) are in `[package.metadata.charon]` of
 `crates/rmcp/Cargo.toml`, each entry with its reason; the pinned Charon reads them itself. The
-script fails if that table has any other key (Charon ignores a misspelt key and accepts keys such
-as `include` or `rustc.flags` that widen the translation) or an empty list, or if the LLBC was
-produced for another target. Since Charon `0.1.324` (pinned: `0.1.329`) the LLBC no longer
-records Charon's options (lead decision **N1**), so the script requires the preset `Aeneas` and
-`runtime_checks.overflow_checks = true` in the LLBC and checks `translation.json` against the
-lists: no item matches an `exclude` pattern; every function matching an `opaque` pattern has no
-body and every local function without a body matches one; every type or global matching an
-`opaque` pattern is emitted into an `*External_Template.lean` file and every local one emitted
-there matches one; every `start_from` pattern matches an item. Since patch 10 (decision QD2), a
-trait-impl method is a start point of the form `{impl Trait for Type}::method` (Charon accepts an
-impl only as the first path element, without the trait's generic arguments); the script checks that
-each such pattern names exactly one local function. Since patch 12 (decision BD2), an impl glob
-`{impl Trait for _}::method` is allowed only when listed in `IMPL_MULTI` of
-`scripts/aeneas-translate.sh`, and must name exactly the methods listed there: the one entry,
-`{impl rmcp::model::content::IntoContents for _}::into_contents`, reaches B28–B30, as Charon cannot
-name the impl for `()` (B30) otherwise. Since decision VD1, an `IMPL_MULTI` entry may also be a
-typed pattern `{impl Trait for Type}::method`, which must name exactly the listed impls of the trait
-for that type: Charon's `--start-from` refuses trait arguments ("does not support trait generics"),
-so the ten `From` impls of `mrtr.rs` (V01–V10) are reached through four entries
-`{impl core::convert::From for T}::from`, for `CallToolResponse`, `GetPromptResponse`,
-`ReadResourceResponse` and `ServerResult`. The `ServerResult` entry also lists the 20 `From` impls
-that `ts_union!` generates in `model.rs`; they are translated but are not targets (decision VD2).
-Since decision OD6 (patch 18), the self type of an impl pattern may spell its type arguments, as
-Charon accepts and the settings check compares: O04 and O09/O10 start from
+script fails if that table has any other key (Charon ignores a misspelt key and accepts keys such as
+`include` or `rustc.flags` that widen the translation) or an empty list, or if the LLBC was produced
+for another target. Since Charon `0.1.324` (pinned: `0.1.329`) the LLBC no longer records Charon's
+options (lead decision **N1**), so the script requires the preset `Aeneas` and
+`runtime_checks.overflow_checks = true` in the LLBC and checks `translation.json` against the lists:
+no item matches an `exclude` pattern; every function matching an `opaque` pattern has no body and
+every local function without a body matches one; every type or global matching an `opaque` pattern
+is emitted into an `*External_Template.lean` file and every local one emitted there matches one;
+every `start_from` pattern matches an item. Since patch 10 (decision QD2), a trait-impl method is a
+start point of the form `{impl Trait for Type}::method` (Charon accepts an impl only as the first
+path element, without the trait's generic arguments); the script checks that each such pattern names
+exactly one local function. Since patch 12 (decision BD2), an impl glob `{impl Trait for _}::method`
+is allowed only when listed in `IMPL_MULTI` of `scripts/aeneas-translate.sh`, and must name exactly
+the methods listed there: the one entry, `{impl rmcp::model::content::IntoContents for
+_}::into_contents`, reaches B28–B30, as Charon cannot name the impl for `()` (B30) otherwise. Since
+decision VD1, an `IMPL_MULTI` entry may also be a typed pattern `{impl Trait for Type}::method`,
+which must name exactly the listed impls of the trait for that type: Charon's `--start-from` refuses
+trait arguments ("does not support trait generics"), so the ten `From` impls of `mrtr.rs` (V01–V10)
+are reached through four entries `{impl core::convert::From for T}::from`, for `CallToolResponse`,
+`GetPromptResponse`, `ReadResourceResponse` and `ServerResult`. The `ServerResult` entry also lists
+the 20 `From` impls that `ts_union!` generates in `model.rs`; they are translated but are not
+targets (decision VD2). Since decision OD6 (patch 18), the self type of an impl pattern may spell
+its type arguments, as Charon accepts and the settings check compares: O04 and O09/O10 start from
 `SamplingContent<T>`, O24 from `SamplingContent<rmcp::model::SamplingMessageContentBlock>`; two
-typed `IMPL_MULTI` entries reach O09/O10 and O20–O22.
+typed `IMPL_MULTI` entries reach O09/O10 and O20–O22. `rmcp::model::extension::Extensions` is
+opaque, the type only (MHD2; dynamic trait types). It is the third SDK item in `SDK_OPAQUE` of
+`scripts/check-original-linkage.sh`, and its template block is the first entry of `SDK_EXTERNAL`.
 
 ## Commands
 
@@ -173,23 +174,27 @@ in the `patch17` set and `PATCH17_TARGETS`); O05, O34, O42–O45, the patch-18 s
 `model.rs`; D04, D05, D07, the patch-19 tool-call targets of `model.rs`; RP23–RP25
 `SubscriptionsListenResultMeta::{new, subscription_id, set_subscription_id}` and RP29
 `SubscriptionsListenResult::complete`, the patch-20 targets of the request/notification parameter
-builders of `model.rs` (the `patch20` set); the `IMPL_MULTI` start point of B28–B30 (decision BD2)
-and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are
-`ORIGINAL`) and the opaque entries that exist only in the patched copy
-(`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
-`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
-`rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17 it also holds the serde
-wrappers `implementation_from_value` and `implementation_to_value`, since patch 18 the error texts
-`unmatched_tool_result_message` and `unbalanced_tool_use_message`, since patch 19 the wrappers
-`value_to_string` and `null_value`, since patch 20 the wrappers `request_id_to_value` and
-`request_id_from_value`), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
-`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`; patches 16, 17, 18, 19
-and 20 add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
-`RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
-fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
-`PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
-`PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS` or
-`PATCH20_TARGETS` translates from the unmodified source, which would mean the patch list disagrees
+builders of `model.rs` (the `patch20` set); MH36 `ServerResult::strip_result_type_for_legacy_peer`,
+the patch-21 target of the second half of `model.rs` (the `patch21` set), and MH33
+`ClientResult::empty`, which reaches the type `CreateMessageResult` of hunk R1 of patch 18 without a
+hunk of its own (lead decision MHD5; in the `patch18` set and `PATCH18_TARGETS`); the `IMPL_MULTI`
+start point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of V01–V10 (decision
+VD1) are kept, as these targets are `ORIGINAL`) and the opaque entries that exist only in the
+patched copy (`…::request_state_wire::prim`, `…::request_state::_::now_ms`,
+`rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`,
+`rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17
+it also holds the serde wrappers `implementation_from_value` and `implementation_to_value`, since
+patch 18 the error texts `unmatched_tool_result_message` and `unbalanced_tool_use_message`, since
+patch 19 the wrappers `value_to_string` and `null_value`, since patch 20 the wrappers
+`request_id_to_value` and `request_id_from_value`),
+`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`, `rmcp::transport::auth::prim`,
+`rmcp::transport::common::mcp_headers::prim`; patches 16, 17, 18, 19, 20 and 21 add none), and
+translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no
+patch; only ORIGINAL targets checked; the translate script then also fails if a target in
+`PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`,
+`PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`, `PATCH15_TARGETS`,
+`PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`, `PATCH20_TARGETS` or
+`PATCH21_TARGETS` translates from the unmodified source, which would mean the patch list disagrees
 with the call graph). These switches are refused unless the output goes to a scratch directory
 outside the repository. Then:
 
@@ -197,10 +202,12 @@ outside the repository. Then:
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
   table equal those of upstream `7caec76`, and `crates/`, `Cargo.toml` and `formal/translation/` are
   clean. A patch to the body of an `opaque` SDK item would be invisible, so the SDK-side opaque list
-  must be exactly the types `AuthorizationManager` (**H4**) and `rmcp::model::mrtr::InputRequest`
-  (decision QD1; the unmodified-source types template may declare exactly its one abstract-type
-  block) and the SDK-side `exclude` list (without the `rmcp::model::request_state` entries) exactly
-  `["serde"]`.
+  must be exactly the types `AuthorizationManager` (**H4**), `rmcp::model::mrtr::InputRequest`
+  (decision QD1) and `rmcp::model::extension::Extensions` (decision MHD2), in this order
+  (`SDK_OPAQUE`); the unmodified-source types template may declare exactly their two abstract-type
+  blocks, in Aeneas's order, `Extensions` first, then `InputRequest` (`SDK_EXTERNAL`), and no other
+  block citing `crates/rmcp/src` in a template; and the SDK-side `exclude` list (without the
+  `rmcp::model::request_state` entries) exactly `["serde"]`.
 - **Step 4, text pre-check** (fail-closed, not the guarantee): every block of the unpatched
   translation equals the committed one up to the `Source:` field, and no committed-only declaration,
   nor a name Lean generates for a committed-only structure, inductive or class (`mk`, `rec`,
@@ -227,38 +234,41 @@ outside the repository. Then:
   `env1` (committed), each with its own generated External templates as externals
   (`scripts/linkage/repair_template.py` repairs the one known template printing bug, a fn item as
   `FnOnce` printed `A → R → A → R`, identically on both sides), reusing `formal/.lake/packages`. It
-  fails unless `Aeneas.olean` and `Mathlib.olean` are already built there (run
-  `lake exe cache get && lake build Aeneas` in `formal` first), so it writes only inside
-  `<scratch-dir>`. Since decision OD3 (patch 18) both environments set `autoImplicit = false`, as
-  `formal/lakefile.toml` does for `Rmcp`, and declare the root types `F32` and `F64`, which the
-  generated templates do not declare, as `opaque … : Type` (no axiom; the same two declarations on
-  both sides); without them an undeclared `F32` became an implicit variable per declaration and
-  neither environment built. `scripts/linkage/Dump.lean` and `compare_env.py` then require: every
-  non-auxiliary constant of `Rmcp.Types`/`Rmcp.Funs` of env0 exists in env1 with the same module,
-  kind, universe parameters, canonical type and canonical body (binder names, hygiene and metadata
-  dropped; auxiliary constants and theorems replaced by their content); every external of env0 has
-  the same type in env1; instance and reducibility entries of env0 are unchanged (a new instance
-  only a generated `SizeOf` (`<T>._sizeOf_inst`) or `Aeneas.Std.Discriminant` (`instDiscriminant…`)
-  instance of a committed-only inductive, default priority, global, in `Rmcp.Types`); no persistent
-  environment extension grows except those measured to grow with new declarations (`GROW_OK`, per
-  module), so notation, macros, syntax, `export` and unification hints may not; every constant only
-  env1 declares is under `rmcp.` or is such an instance. Step 5 first runs
-  `scripts/lean-guard.sh sources` and stops if it fails (it runs Lean on committed code); the CI
-  stale-translation check is its other gate. Stated limits: (1) the hand-written
-  `trusted/Rmcp/*.lean` (both sides use the templates); (2) attributes that committed code attaches
-  to existing constants (`simp`, `inline`, `grind`, `elab_as_elim`; `implemented_by` is banned),
-  which change proof automation or compilation hints, not what any constant is. Dependency
-  resolution beyond `PINNED_DEPS` is shared by both sides, not pinned by the check. A widened
-  standard-library instance (step 4) passes step 5 only if each committed-only field is
-  definitionally equal, with the hand-written models, to the value the unmodified side gets, or is
-  projected by no definition reachable from the unmodified-source translation or the models
-  (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
-  users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (81 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
-  for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
-  forwarding-instance rule of decision ID2 and two for the linkage environment of decision OD3;
-  patches 13, 14 and 15 add none, decisions PD1, JD1 and
-  FD1). Since decision ZD4 the case "b committed-only instance field naming another function" is
+  fails unless `Aeneas.olean` and `Mathlib.olean` are already built there (run `lake exe cache get
+  && lake build Aeneas` in `formal` first), so it writes only inside `<scratch-dir>`. Since decision
+  OD3 (patch 18) both environments set `autoImplicit = false`, as `formal/lakefile.toml` does for
+  `Rmcp`, and declare the root types `F32` and `F64`, which the generated templates do not declare,
+  as `opaque … : Type` (no axiom; the same two declarations on both sides); without them an
+  undeclared `F32` became an implicit variable per declaration and neither environment built.
+  `scripts/linkage/Dump.lean` and `compare_env.py` then require: every non-auxiliary constant of
+  `Rmcp.Types`/`Rmcp.Funs` of env0 exists in env1 with the same module, kind, universe parameters,
+  canonical type and canonical body (binder names, hygiene and metadata dropped; auxiliary constants
+  and theorems replaced by their content); every external of env0 has the same type in env1;
+  instance and reducibility entries of env0 are unchanged (a new instance only a generated `SizeOf`
+  (`<T>._sizeOf_inst`) or `Aeneas.Std.Discriminant` (`instDiscriminant…`) instance of a
+  committed-only inductive, default priority, global, in `Rmcp.Types`); no persistent environment
+  extension grows except those measured to grow with new declarations (`GROW_OK`, per module), so
+  notation, macros, syntax, `export` and unification hints may not; every constant only env1
+  declares is under `rmcp.` or is such an instance. Step 5 first runs `scripts/lean-guard.sh
+  sources` and stops if it fails (it runs Lean on committed code); the CI stale-translation check is
+  its other gate. Stated limits: (1) the hand-written `trusted/Rmcp/*.lean` (both sides use the
+  templates); (2) attributes that committed code attaches to existing constants (`simp`, `inline`,
+  `grind`, `elab_as_elim`; `implemented_by` is banned), which change proof automation or compilation
+  hints, not what any constant is. Dependency resolution beyond `PINNED_DEPS` is shared by both
+  sides, not pinned by the check. A widened standard-library instance (step 4) passes step 5 only if
+  each committed-only field is definitionally equal, with the hand-written models, to the value the
+  unmodified side gets, or is projected by no definition reachable from the unmodified-source
+  translation or the models (`scripts/linkage/Widen.lean`); code outside both environments
+  (`specs/`, `proofs/`, downstream users) is not inspected. The controls of the elicitation-stage
+  rules run with `scripts/linkage/controls.py` (87 cases: 59 before decision BD2, six for
+  `IMPL_MULTI` (BD2), five for its typed entries (VD1), one for decision ZD4, eight negative cases
+  of the SDK forwarding-instance rule of decision ID2, two for the linkage environment of decision
+  OD3 and six negative cases for the `Extensions` block of decision MHD2: either block alone, the
+  `Extensions` block with other source lines or another type, the two blocks in the other order, and
+  the `Extensions` block in the functions template; patches 13, 14 and 15 add none, decisions PD1,
+  JD1 and FD1). Since decision MHD2 the cases "InputRequest block accepted" and "a second SDK block
+  refused" are named "the Extensions and InputRequest blocks accepted" and "a third SDK block
+  refused". Since decision ZD4 the case "b committed-only instance field naming another function" is
   rebuilt, as the ORIGINAL Z05 makes the `Clone` instance of `String` translated on both sides: the
   unmodified side drops that instance block, both sides drop the instance from the Z05 block, and a
   positive twin ("… naming the same function") is added. Since decision ID2 the two MR1 cases "b
@@ -359,13 +369,13 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   The check is textual: **comments and docstrings count**. Prose must avoid "axiom", "admit",
   "extern", "unsafe", "sorry", "syntax", "macro", "elab", "initialize", "IO", "simproc", "trace",
   "plausible"; write "assumption" or "trusted statement", "placeholder" or "unproved", "foreign",
-  "unchecked", "grammar" or "notation", "set up" or "create", "input/output", "follow" or
-  "record". One exception: a banned word in a generated file is excused only at a line pinned,
-  with the word and the line's exact text, in the trusted file `trusted/translation-pins.txt`, and
-  only while the file has the sha256 pinned there (one entry today: the T06 comparison with the
-  MCP method name "initialize"). An edit together with an updated pin is caught only by the
-  byte-for-byte regeneration in `aeneas-translation.yml` and by review, which reads each pinned
-  line in context;
+  "unchecked", "grammar" or "notation", "set up" or "create", "input/output", "follow" or "record".
+  One exception: a banned word in a generated file is excused only at a line pinned, with the word
+  and the line's exact text, in the trusted file `trusted/translation-pins.txt`, and only while the
+  file has the sha256 pinned there (two entries today, both the MCP method name "initialize": the
+  T06 comparison and the `VALUE` of `InitializeResultMethod` that MH32 reaches). An edit together
+  with an updated pin is caught only by the byte-for-byte regeneration in `aeneas-translation.yml`
+  and by review, which reads each pinned line in context;
 - a file under `trusted/` contains an `rmcp`-namespace identifier or `export` (see [`TRUSTED_BASE.md`, "Namespace rule for
   `trusted/`"](TRUSTED_BASE.md#namespace-rule-for-trusted));
 - the `lake build` log has any line with `warning:` or `error:` (the allowlist is empty), or no

@@ -93,6 +93,7 @@ public import Proofs.Model.Initialization
 public import Proofs.Model.Sampling
 public import Proofs.Model.ToolCall
 public import Proofs.Model.ReqParams
+public import Proofs.Model.ModelRest
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -196,13 +197,14 @@ parameter builders of `model.rs` call it), with their internal-only definitions 
 
 Tasks API (2026-11-29): `Proofs.External.Task` proves the laws of the patch-10 models reached by
 Q01–Q16 of `model/task.rs` (`Option::ok_or_else`, `PartialEq<&str>` of `Cow<str>`, the three
-`task::prim` messages; human decision QD2); all exact, none about an opaque constant, and they
-are not restated. `Proofs.Model.Task.{Common, Builders, DetailedTask, Results}` prove Q01–Q16 of
+`task::prim` messages; human decision QD2); all exact, none about an opaque constant, and they are
+not restated. `Proofs.Model.Task.{Common, Builders, DetailedTask, Results}` prove Q01–Q16 of
 `model/task.rs` and `ResultType::{is_complete, is_task}` of `model.rs` (Q09 through patch 10, the
-others `ORIGINAL`), the failure companions of Q01, the compositions and the corollaries
-(statements signed off 2026-11-29, decision QS1). The 19 top-level statements are restated in
-`Specs.Model.Task` (after M08), the 9 others in `Proofs.Internal.Model.Task`, with their
-internal-only definitions in `Proofs.Defs.Task`.
+others `ORIGINAL`), the failure companions of Q01, the compositions and the corollaries (statements
+signed off 2026-11-29, decision QS1). The 15 top-level statements are restated in `Specs.Model.Task`
+(after M08), the 13 others in `Proofs.Internal.Model.Task` (Q14, Q15 and the compositions Q12+Q15,
+Q14+Q15 since 2026-12-05, decision MHD8: the second half of `model.rs` calls Q14 and Q15), with
+their internal-only definitions in `Proofs.Defs.Task`.
 
 Tool model (2026-11-30): `Proofs.Model.Tool` proves L01–L18 of `model/tool.rs` (L18 through patch
 11, the others `ORIGINAL`), the failure companions of L03, L10, L11, L12 and the compositions

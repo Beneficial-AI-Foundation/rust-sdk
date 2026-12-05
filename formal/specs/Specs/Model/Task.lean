@@ -46,20 +46,24 @@ upstream `7caec76`.
 For M08: definitions used: none beyond plain Lean; external models used: none; native-code
 assumptions reached: none. For Q01–Q16 see "Provenance" below.
 
-Statements here: M08 (line 38), then the top-level Tasks API statements below (Q01–Q16).
+Statements here: M08 (line 38), then the top-level Tasks API statements below (Q01–Q16; Q14, Q15 and
+the compositions Q12+Q15, Q14+Q15 are in the internal file since decision MHD8).
 
 ## Tasks API (Q01–Q16): top-level functions
 
-The Tasks API of `task.rs` and `ResultType::{is_complete, is_task}` of `model.rs` (translation
-patch 10, human decisions QD1–QD3). This part states only the **top-level** public functions:
-those that no other verified function calls (human decision 2026-11-28). The intermediate Q05
-`TaskPayload::status` (called by Q06) and Q13 `<TaskAckResult as Default>::default` (called by
-Q14), the conversions Q08/Q09 of the private `DetailedTaskWire`, and the compositions and
-corollaries that mention them are in `formal/proofs/Proofs/Internal/Model/Task.lean`. The theorem
-docstrings below are unchanged signed-off text.
+The Tasks API of `task.rs` and `ResultType::{is_complete, is_task}` of `model.rs` (translation patch
+10, human decisions QD1–QD3). This part states only the **top-level** public functions: those that
+no other verified function calls (human decision 2026-11-28). The intermediate Q05
+`TaskPayload::status` (called by Q06), Q13 `<TaskAckResult as Default>::default` (called by Q14),
+Q14 `TaskAckResult::new` (called by MH35 `ServerResult::task_ack`) and Q15 `ResultType::is_complete`
+(called by MH36 `ServerResult::strip_result_type_for_legacy_peer` and MH37
+`ServerResult::fill_missing_cache_hints`; decision MHD8, 2026-12-05), the conversions Q08/Q09 of the
+private `DetailedTaskWire`, and the compositions and corollaries that mention them are in
+`formal/proofs/Proofs/Internal/Model/Task.lean`. The theorem docstrings below are unchanged
+signed-off text.
 
 One row per theorem below; the theorem is `Theorems.task.<Statement>` without `_spec`
-(`Theorems.model.ResultType.<function>` for Q15, Q16, functions of `model.rs`).
+(`Theorems.model.ResultType.<function>` for Q16, a function of `model.rs`; Q15 is internal).
 
 | ID | Function | Statement | Guarantee | Premises | Class |
 |---|---|---|---|---|---|
@@ -73,32 +77,32 @@ One row per theorem below; the theorem is `Theorems.task.<Statement>` without `_
 | Q10 | `CreateTaskResult::new` | `CreateTaskResult.new_spec` | `{TASK, task, None}`, text `"task"` | none | top-level |
 | Q11 | `CreateTaskResult::with_meta` | `CreateTaskResult.with_meta_spec` | `meta := Some(meta)`, other fields unchanged (S5) | none | top-level |
 | Q12 | `GetTaskResult::new` | `GetTaskResult.new_spec` | `{COMPLETE, None, task}`, text `"complete"` (S4) | none | top-level |
-| Q14 | `TaskAckResult::new` | `TaskAckResult.new_spec` | as Q13 (S5) | none | top-level |
-| Q15 | `ResultType::is_complete` | `ResultType.is_complete_spec` | `true` iff the `Cow`'s bytes are `"complete"` (borrowed or owned) | none | top-level |
 | Q16 | `ResultType::is_task` | `ResultType.is_task_spec` | `true` iff the `Cow`'s bytes are `"task"` | none | top-level |
 | Q06+Q07 | `new`, then `status` | `DetailedTask.status_new` | `payloadStatus payload` | none | top-level composition |
 | Q10+Q16 | `CreateTaskResult::new`, then `is_task` | `CreateTaskResult.is_task_result_type_new` | `true` | none | top-level composition |
-| Q12+Q15 | `GetTaskResult::new`, then `is_complete` | `GetTaskResult.is_complete_result_type_new` | `true` | none | top-level composition |
-| Q14+Q15 | `TaskAckResult::new`, then `is_complete` | `TaskAckResult.is_complete_result_type_new` | `true` | none | top-level composition |
 
-So 12 top-level targets, the 3 failure companions of Q01 and the 4 compositions of top-level
-functions: 19 statements. The other 9 (Q05, Q08, Q09, Q13, 3 compositions, 2 corollaries) are in
-the internal file.
+So 10 top-level targets, the 3 failure companions of Q01 and the 2 compositions of top-level
+functions: 15 statements. The other 13 (Q05, Q08, Q09, Q13, Q14, Q15, 5 compositions, 2 corollaries)
+are in the internal file; Q14, Q15 and the compositions Q12+Q15 and Q14+Q15 were top-level until the
+second half of `model.rs` (decision MHD8, 2026-12-05; previously 19 and 9).
 
 ### Placement (top-level rule, `formal/specs/README.md`)
 
 A target is **top-level** if no other target calls it (computed from the bodies in
-`Rmcp/Funs.lean`), otherwise **intermediate**. Calls among the targets: Q06 calls Q05
-(`Funs.lean`, `DetailedTask.new`: `let ts ← model.task.TaskPayload.status payload`); Q14 calls Q13
-(`TaskAckResult.new` is `TaskAckResult.Insts.CoreDefaultDefault.default`). No target calls
-Q01–Q04, Q06–Q12, Q14, Q15, Q16. `is_complete`/`is_task` are called by no target (callers at
-`7caec76`: `task.rs` lines 312 and 405, the custom `Deserialize` impls; `model.rs` lines 4200,
-5082, 5135; `service/client.rs` line 678; and the test `mrtr.rs` line 364; none is a target,
-decision QD3); Q08/Q09 only by the `Serialize`/`Deserialize` impls of `DetailedTask`, lines
-247–258, not targets. Q08 and Q09 are trait impls whose `DetailedTaskWire` is a private struct
-(upstream line 189); outside the module `model::task` neither impl is callable, so by the rule for
-private and crate-internal functions they are in the internal file with the three compositions and
-two corollaries that mention them (lead decision 2026-11-29, private-function rule).
+`Rmcp/Funs.lean`), otherwise **intermediate**. Calls among the targets: Q06 calls Q05 (`Funs.lean`,
+`DetailedTask.new`: `let ts ← model.task.TaskPayload.status payload`); Q14 calls Q13
+(`TaskAckResult.new` is `TaskAckResult.Insts.CoreDefaultDefault.default`). Since the second half of
+`model.rs` (decision MHD8, 2026-12-05), MH35 `ServerResult::task_ack` calls Q14 (`model.rs`
+line 5044) and MH36 and MH37 call Q15 through their closures (`model.rs` lines 5082, 5135), so Q14
+and Q15 are intermediate too. No target calls Q01–Q04, Q06–Q12, Q16. `is_task` is called by no
+target, and `is_complete` by no target other than MH36, MH37 (callers at `7caec76`: `task.rs` lines
+312 and 405, the custom `Deserialize` impls; `model.rs` line 4200, the custom `Deserialize` of
+`CallToolResult`; `service/client.rs` line 678; and the test `mrtr.rs` line 364; none is a target,
+decision QD3); Q08/Q09 only by the `Serialize`/`Deserialize` impls of `DetailedTask`, lines 247–258,
+not targets. Q08 and Q09 are trait impls whose `DetailedTaskWire` is a private struct (upstream line
+189); outside the module `model::task` neither impl is callable, so by the rule for private and
+crate-internal functions they are in the internal file with the three compositions and two
+corollaries that mention them (lead decision 2026-11-29, private-function rule).
 
 ### What the statements promise
 
@@ -116,7 +120,8 @@ diverging conversion is not stated).
   The `Into` instance is quantified over; no model of `From<&str> for String` is used. Side
   effects of the conversion are not described. (Q02's single-conversion failure is not stated;
   precedent meta `h_value_into`.)
-* No other premise. Q15/Q16 need none (the model of `PartialEq<&str> for Cow<str>` is total).
+* No other premise. Q15/Q16 need none (the model of `PartialEq<&str> for Cow<str>` is total; Q15 is
+  in the internal file).
 
 **Opaque payloads.** For an `InputRequest` (an abstract type, decision QD1) and for the
 `JsonObject` payloads, the statements say only that the value is moved unchanged (Lean
@@ -149,7 +154,9 @@ caller `Into` side effects.
 Classified on 2026-11-29 (decision QS2): S1 is bug **H24** and S5 is bug **H25**, both of low
 severity; S2, S3 and S6 are recorded behaviours, not bugs; S4 and S7 concern serde and are not
 covered. Each is stated exactly; the theorem docstrings keep the labels S1–S7. The statements named
-in S1, S2 and S5 that are not in this file are in `formal/proofs/Proofs/Internal/Model/Task.lean`.
+in S1, S2, S4 and S5 that are not in this file are in
+`formal/proofs/Proofs/Internal/Model/Task.lean` (for S4 and S5, since decision MHD8: Q14
+`TaskAckResult.new_spec` and the compositions `…is_complete_result_type_new`).
 
 * **S1** (bug H24, low severity; public fields of `DetailedTask` let `task.status` and `payload`
   disagree; the doc comment, upstream line 166, says "Its `status` always agrees with the payload";
@@ -240,25 +247,25 @@ No Rust test: the Q01 failure companions (a panicking `Into` is caller code) and
 ### Provenance
 
 *Proofs.* Each statement is restated as a theorem `Theorems.task.<Type>.<function>`
-(`Theorems.model.ResultType.<function>` for Q15, Q16; compositions and companions keep the name of
-their statement), proved by its spec theorem in
+(`Theorems.model.ResultType.<function>` for Q16, and Q15 in the internal file; compositions and
+companions keep the name of their statement), proved by its spec theorem in
 `formal/proofs/Proofs/Model/Task/{Builders,DetailedTask,Results}.lean` (with the lemmas of
 `Proofs.Model.Task.Common` and the external-model laws of `Proofs.External.Task`), and followed by
 the assumptions its proof depends on, checked by `#print axioms` under `#guard_msgs`. The restated
 text is that of the signed-off statements; the restatements of functions stay in the namespace of
 the function (`theorem _root_.Theorems.…`), so that the statement text is unchanged.
 
-*Sign-off.* The 28 statements (19 here, 9 in `formal/proofs/Proofs/Internal/Model/Task.lean`) and
-the definitions `Defs.Task` (`formal/specs/Defs/Task.lean` and the internal-only part in
-`formal/proofs/Proofs/Defs/Task.lean`): signed off by the spec owner (Hoang Le Truong) on
-2026-11-29 (decision QS1); drafted by AI (Claude Code, `claude-opus-5-5`), specification stage
-revision 5 (after review rounds 1–4).
+*Sign-off.* The 28 statements (15 here, 13 in `formal/proofs/Proofs/Internal/Model/Task.lean` since
+decision MHD8; 19 and 9 when signed off) and the definitions `Defs.Task`
+(`formal/specs/Defs/Task.lean` and the internal-only part in `formal/proofs/Proofs/Defs/Task.lean`):
+signed off by the spec owner (Hoang Le Truong) on 2026-11-29 (decision QS1); drafted by AI (Claude
+Code, `claude-opus-5-5`), specification stage revision 5 (after review rounds 1–4).
 
 *Definitions:* `Defs.Task` (`payloadStatus`, `resultTypeBytes`, `resultTypeComplete`,
 `resultTypeTask`) and `Defs.utf8Bytes`. *External models used* (`trusted/Rmcp/FunsExternal.lean`,
-section "`task.rs` Tasks API", all exact): `PartialEq<&str>` of `Cow<str>` (Q15, Q16); and,
-through the internal Q09, `Option::ok_or_else` and the three `task::prim` messages. No statement
-reaches a native-code assumption.
+section "`task.rs` Tasks API", all exact): `PartialEq<&str>` of `Cow<str>` (Q16, and the internal
+Q15); and, through the internal Q09, `Option::ok_or_else` and the three `task::prim` messages. No
+statement reaches a native-code assumption.
 
 *Linkage and line citations.* "upstream line" is `crates/rmcp/src/model/task.rs` at `7caec76`
 (blob `bbdd1c9`); `model.rs` lines are upstream `7caec76` (the generated `Source:` lines of
@@ -549,47 +556,13 @@ info: 'Theorems.task.GetTaskResult.new' depends on axioms: [propext, Classical.c
 
 end rmcp.model.task.GetTaskResult
 
-/-! ## Q14: `TaskAckResult::new` (upstream lines 426–430) -/
+/-! ## Q16: `ResultType::is_task` (`model.rs` lines 1052–1055)
 
-namespace rmcp.model.task.TaskAckResult
-
-/-- **Spec theorem for `rmcp::model::task::TaskAckResult::new`** (Q14, top-level)
-
-`Self::default()` (upstream lines 427–429): `{ result_type: ResultType::COMPLETE, meta: None }`,
-the text of the result type `"complete"`. No premise. -/
-theorem _root_.Theorems.task.TaskAckResult.new :
-    new ⦃ (result : model.task.TaskAckResult) =>
-      result = { result_type := model.ResultType.COMPLETE, «meta» := none } ∧
-      resultTypeBytes result.result_type = utf8Bytes resultTypeComplete ⦄ :=
-  rmcp.model.task.TaskAckResult.new_spec
-
-/--
-info: 'Theorems.task.TaskAckResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.task.TaskAckResult.new
-
-end rmcp.model.task.TaskAckResult
-
-/-! ## Q15, Q16: `ResultType::{is_complete, is_task}` (`model.rs` lines 1047–1055) -/
+Q14 `TaskAckResult::new` (before this section) and Q15 `ResultType::is_complete` (lines 1047–1050,
+before Q16) are in `formal/proofs/Proofs/Internal/Model/Task.lean` since decision MHD8 (2026-12-05),
+their text unchanged. -/
 
 namespace rmcp.model.ResultType
-
-/-- **Spec theorem for `rmcp::model::ResultType::is_complete`** (Q15, top-level)
-
-`true` exactly when the bytes of the `str` the `Cow` dereferences to (borrowed, or the owned
-`String`'s UTF-8) are those of `"complete"` (`model.rs` lines 1048–1050: `self.0 == "complete"`).
-No premise. -/
-theorem _root_.Theorems.model.ResultType.is_complete (self : model.ResultType) :
-    is_complete self ⦃ (result : Bool) =>
-      (result = true ↔ resultTypeBytes self = utf8Bytes resultTypeComplete) ⦄ :=
-  rmcp.model.ResultType.is_complete_spec self
-
-/--
-info: 'Theorems.model.ResultType.is_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ResultType.is_complete
 
 /-- **Spec theorem for `rmcp::model::ResultType::is_task`** (Q16, top-level)
 
@@ -608,7 +581,12 @@ info: 'Theorems.model.ResultType.is_task' depends on axioms: [propext, Classical
 
 end rmcp.model.ResultType
 
-/-! ## Compositions of top-level functions -/
+/-! ## Compositions of top-level functions
+
+The compositions Q12+Q15 `GetTaskResult.is_complete_result_type_new` and Q14+Q15
+`TaskAckResult.is_complete_result_type_new`, formerly at the end of this section, mention the
+intermediate Q14, Q15 and are in `formal/proofs/Proofs/Internal/Model/Task.lean` since decision MHD8
+(2026-12-05), their text unchanged. -/
 
 /-- **Q06 + Q07**: the status of `DetailedTask::new(task, payload)` is the payload's status,
 whatever `task.status` was (upstream lines 174–182; S3; the unit test
@@ -642,34 +620,3 @@ info: 'Theorems.task.CreateTaskResult.is_task_result_type_new' depends on axioms
 -/
 #guard_msgs in
 #print axioms Theorems.task.CreateTaskResult.is_task_result_type_new
-
-/-- **Q12 + Q15**: the result type of `GetTaskResult::new(task)` passes `is_complete` (upstream
-lines 363–369, `model.rs` lines 1033, 1048–1050). No premise. -/
-theorem Theorems.task.GetTaskResult.is_complete_result_type_new (task : model.task.DetailedTask) :
-    (do
-      let r ← rmcp.model.task.GetTaskResult.new task
-      rmcp.model.ResultType.is_complete r.result_type) ⦃ (result : Bool) =>
-      result = true ⦄ :=
-  rmcp.model.task.GetTaskResult.is_complete_result_type_new task
-
-/--
-info: 'Theorems.task.GetTaskResult.is_complete_result_type_new' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.task.GetTaskResult.is_complete_result_type_new
-
-/-- **Q14 + Q15**: the result type of `TaskAckResult::new()` passes `is_complete` (upstream lines
-418–429, `model.rs` lines 1033, 1048–1050), the check of the custom `Deserialize` (line 405, not
-covered). No premise. -/
-theorem Theorems.task.TaskAckResult.is_complete_result_type_new :
-    (do
-      let r ← rmcp.model.task.TaskAckResult.new
-      rmcp.model.ResultType.is_complete r.result_type) ⦃ (result : Bool) =>
-      result = true ⦄ :=
-  rmcp.model.task.TaskAckResult.is_complete_result_type_new
-
-/--
-info: 'Theorems.task.TaskAckResult.is_complete_result_type_new' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.task.TaskAckResult.is_complete_result_type_new

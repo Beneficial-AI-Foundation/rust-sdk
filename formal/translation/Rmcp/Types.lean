@@ -1612,11 +1612,57 @@ Unit
 def model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure :=
 Unit
 
+/-- Trait declaration: [rmcp::model::ConstString]
+    Source: 'crates/rmcp/src/model.rs', lines 80:0-85:1
+    Visibility: public -/
+structure model.ConstString (Self : Type _) where
+  VALUE : Result Str
+  coredefaultDefaultInst : core.default.Default Self
+  as_str : Self → Result Str
+
 /-- [rmcp::model::JsonRpcVersion2_0]
     Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 144:0-144:40
     Visibility: public -/
 @[reducible]
 def model.JsonRpcVersion2_0 := Unit
+
+/-- [rmcp::model::Request]
+    Source: 'crates/rmcp/src/model.rs', lines 462:0-471:1
+    Visibility: public -/
+structure model.Request (M : Type _) (P : Type _) where
+  method : M
+  params : P
+  extensions : model.extension.Extensions
+
+/-- [rmcp::model::RequestOptionalParam]
+    Source: 'crates/rmcp/src/model.rs', lines 495:0-505:1
+    Visibility: public -/
+structure model.RequestOptionalParam (M : Type _) (P : Type _) where
+  method : M
+  params : Option P
+  extensions : model.extension.Extensions
+
+/-- [rmcp::model::RequestNoParam]
+    Source: 'crates/rmcp/src/model.rs', lines 520:0-528:1
+    Visibility: public -/
+structure model.RequestNoParam (M : Type _) where
+  method : M
+  extensions : model.extension.Extensions
+
+/-- [rmcp::model::Notification]
+    Source: 'crates/rmcp/src/model.rs', lines 541:0-550:1
+    Visibility: public -/
+structure model.Notification (M : Type _) (P : Type _) where
+  method : M
+  params : P
+  extensions : model.extension.Extensions
+
+/-- [rmcp::model::NotificationNoParam]
+    Source: 'crates/rmcp/src/model.rs', lines 565:0-573:1
+    Visibility: public -/
+structure model.NotificationNoParam (M : Type _) where
+  method : M
+  extensions : model.extension.Extensions
 
 /-- [rmcp::model::JsonRpcRequest]
     Source: 'crates/rmcp/src/model.rs', lines 578:0-583:1
@@ -1676,6 +1722,48 @@ inductive model.JsonRpcMessage (Req : Type _) (Resp : Type _) (Noti : Type _)
   model.JsonRpcMessage Req Resp Noti
 | Error : model.JsonRpcError → model.JsonRpcMessage Req Resp Noti
 
+/-- [rmcp::model::CancelledNotificationParam]
+    Source: 'crates/rmcp/src/model.rs', lines 1130:0-1137:1
+    Visibility: public -/
+structure model.CancelledNotificationParam where
+  request_id : Option model.NumberOrString
+  reason : Option String
+  «meta» : Option model.meta.NotificationMetaObject
+
+/-- [rmcp::model::CancelledNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1149:0-1149:70
+    Visibility: public -/
+@[reducible]
+def model.CancelledNotificationMethod := Unit
+
+/-- [rmcp::model::CustomNotification]
+    Source: 'crates/rmcp/src/model.rs', lines 1169:0-1178:1
+    Visibility: public -/
+structure model.CustomNotification where
+  method : String
+  params : Option serde_json.value.Value
+  extensions : model.extension.Extensions
+
+/-- [rmcp::model::CustomRequest]
+    Source: 'crates/rmcp/src/model.rs', lines 1205:0-1214:1
+    Visibility: public -/
+structure model.CustomRequest where
+  method : String
+  params : Option serde_json.value.Value
+  extensions : model.extension.Extensions
+
+/-- [rmcp::model::InitializeResultMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1234:0-1234:52
+    Visibility: public -/
+@[reducible]
+def model.InitializeResultMethod := Unit
+
+/-- [rmcp::model::InitializedNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1239:0-1239:74
+    Visibility: public -/
+@[reducible]
+def model.InitializedNotificationMethod := Unit
+
 /-- [rmcp::model::InitializeRequestParams]
     Source: 'crates/rmcp/src/model.rs', lines 1251:0-1261:1
     Visibility: public -/
@@ -1695,6 +1783,18 @@ structure model.ServerPeerInfo where
   instructions : Option String
   «meta» : Option model.meta.MetaObject
 
+/-- [rmcp::model::DiscoverRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1456:0-1456:56
+    Visibility: public -/
+@[reducible]
+def model.DiscoverRequestMethod := Unit
+
+/-- [rmcp::model::DiscoverRequestParams]
+    Source: 'crates/rmcp/src/model.rs', lines 1462:0-1462:35
+    Visibility: public -/
+@[reducible]
+def model.DiscoverRequestParams := Unit
+
 /-- [rmcp::model::server_info_from_meta::{closure}]
     Source: 'crates/rmcp/src/model.rs', lines 1518:18-1518:64 -/
 @[reducible]
@@ -1707,6 +1807,18 @@ structure model.PaginatedRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   cursor : Option String
 
+/-- [rmcp::model::PingRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1807:0-1807:41
+    Visibility: public -/
+@[reducible]
+def model.PingRequestMethod := Unit
+
+/-- [rmcp::model::ProgressNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1810:0-1810:68
+    Visibility: public -/
+@[reducible]
+def model.ProgressNotificationMethod := Unit
+
 /-- [rmcp::model::ProgressNotificationParam]
     Source: 'crates/rmcp/src/model.rs', lines 1815:0-1832:1
     Visibility: public -/
@@ -1716,6 +1828,24 @@ structure model.ProgressNotificationParam where
   total : Option F64
   message : Option String
   «meta» : Option model.meta.NotificationMetaObject
+
+/-- [rmcp::model::ListResourcesRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1995:0-1995:60
+    Visibility: public -/
+@[reducible]
+def model.ListResourcesRequestMethod := Unit
+
+/-- [rmcp::model::ListResourceTemplatesRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2004:0-2004:78
+    Visibility: public -/
+@[reducible]
+def model.ListResourceTemplatesRequestMethod := Unit
+
+/-- [rmcp::model::ReadResourceRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2013:0-2013:59
+    Visibility: public -/
+@[reducible]
+def model.ReadResourceRequestMethod := Unit
 
 /-- [rmcp::model::ReadResourceRequestParams]
     Source: 'crates/rmcp/src/model.rs', lines 2019:0-2032:1
@@ -1727,6 +1857,18 @@ structure model.ReadResourceRequestParams where
     serde_json.value.Value alloc.alloc.Global)
   request_state : Option String
 
+/-- [rmcp::model::ResourceListChangedNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2143:0-2143:93
+    Visibility: public -/
+@[reducible]
+def model.ResourceListChangedNotificationMethod := Unit
+
+/-- [rmcp::model::SubscribeRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2148:0-2148:61
+    Visibility: public -/
+@[reducible]
+def model.SubscribeRequestMethod := Unit
+
 /-- [rmcp::model::SubscribeRequestParams]
     Source: 'crates/rmcp/src/model.rs', lines 2154:0-2160:1
     Visibility: public -/
@@ -1734,12 +1876,24 @@ structure model.SubscribeRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   uri : String
 
+/-- [rmcp::model::UnsubscribeRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2187:0-2187:65
+    Visibility: public -/
+@[reducible]
+def model.UnsubscribeRequestMethod := Unit
+
 /-- [rmcp::model::UnsubscribeRequestParams]
     Source: 'crates/rmcp/src/model.rs', lines 2193:0-2199:1
     Visibility: public -/
 structure model.UnsubscribeRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   uri : String
+
+/-- [rmcp::model::ResourceUpdatedNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2226:0-2226:84
+    Visibility: public -/
+@[reducible]
+def model.ResourceUpdatedNotificationMethod := Unit
 
 /-- [rmcp::model::ResourceUpdatedNotificationParam]
     Source: 'crates/rmcp/src/model.rs', lines 2232:0-2237:1
@@ -1825,6 +1979,12 @@ def model.SubscriptionFilter.supported_by.closure_1 := Unit
 @[reducible]
 def model.SubscriptionFilter.supported_by.closure := Unit
 
+/-- [rmcp::model::SubscriptionsListenRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2441:0-2441:72
+    Visibility: public -/
+@[reducible]
+def model.SubscriptionsListenRequestMethod := Unit
+
 /-- [rmcp::model::SubscriptionsListenRequestParams]
     Source: 'crates/rmcp/src/model.rs', lines 2472:0-2482:1
     Visibility: public -/
@@ -1837,12 +1997,30 @@ structure model.SubscriptionsListenRequestParams where
 @[reducible]
 def model.SubscriptionsListenResultMeta.subscription_id.closure := Unit
 
+/-- [rmcp::model::SubscriptionsAcknowledgedNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2643:0-2645:1
+    Visibility: public -/
+@[reducible]
+def model.SubscriptionsAcknowledgedNotificationMethod := Unit
+
 /-- [rmcp::model::SubscriptionsAcknowledgedNotificationParams]
     Source: 'crates/rmcp/src/model.rs', lines 2652:0-2657:1
     Visibility: public -/
 structure model.SubscriptionsAcknowledgedNotificationParams where
   «meta» : Option model.meta.NotificationMetaObject
   notifications : model.SubscriptionFilter
+
+/-- [rmcp::model::ListPromptsRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2685:0-2685:56
+    Visibility: public -/
+@[reducible]
+def model.ListPromptsRequestMethod := Unit
+
+/-- [rmcp::model::GetPromptRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2694:0-2694:53
+    Visibility: public -/
+@[reducible]
+def model.GetPromptRequestMethod := Unit
 
 /-- [rmcp::model::GetPromptRequestParams]
     Source: 'crates/rmcp/src/model.rs', lines 2700:0-2714:1
@@ -1855,12 +2033,36 @@ structure model.GetPromptRequestParams where
     serde_json.value.Value alloc.alloc.Global)
   request_state : Option String
 
+/-- [rmcp::model::PromptListChangedNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2765:0-2765:89
+    Visibility: public -/
+@[reducible]
+def model.PromptListChangedNotificationMethod := Unit
+
+/-- [rmcp::model::ToolListChangedNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2769:0-2769:85
+    Visibility: public -/
+@[reducible]
+def model.ToolListChangedNotificationMethod := Unit
+
+/-- [rmcp::model::SetLevelRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2797:0-2797:57
+    Visibility: public -/
+@[reducible]
+def model.SetLevelRequestMethod := Unit
+
 /-- [rmcp::model::SetLevelRequestParams]
     Source: 'crates/rmcp/src/model.rs', lines 2807:0-2813:1
     Visibility: public -/
 structure model.SetLevelRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   level : model.LoggingLevel
+
+/-- [rmcp::model::LoggingMessageNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2838:0-2838:73
+    Visibility: public -/
+@[reducible]
+def model.LoggingMessageNotificationMethod := Unit
 
 /-- [rmcp::model::LoggingMessageNotificationParam]
     Source: 'crates/rmcp/src/model.rs', lines 2848:0-2858:1
@@ -2020,6 +2222,83 @@ structure model.CompleteRequestParams where
   argument : model.ArgumentInfo
   context : Option model.CompletionContext
 
+/-- [rmcp::model::CompleteRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 3932:0-3932:60
+    Visibility: public -/
+@[reducible]
+def model.CompleteRequestMethod := Unit
+
+/-- [rmcp::model::Root]
+    Source: 'crates/rmcp/src/model.rs', lines 3962:0-3968:1
+    Visibility: public -/
+structure model.Root where
+  uri : String
+  «name» : Option String
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::ListRootsResult]
+    Source: 'crates/rmcp/src/model.rs', lines 4008:0-4012:1
+    Visibility: public -/
+structure model.ListRootsResult where
+  roots : alloc.vec.Vec model.Root
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::RootsListChangedNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4027:0-4027:86
+    Visibility: public -/
+@[reducible]
+def model.RootsListChangedNotificationMethod := Unit
+
+/-- [rmcp::model::ElicitRequestParamsWire]
+    Source: 'crates/rmcp/src/model.rs', lines 4062:0-4086:1 -/
+@[discriminant isize]
+inductive model.ElicitRequestParamsWire where
+| Form :
+  Option model.meta.RequestMetaObject →
+  String →
+  model.elicitation_schema.ElicitationSchema →
+  model.ElicitRequestParamsWire
+| Url :
+  Option model.meta.RequestMetaObject →
+  String →
+  String →
+  String →
+  model.ElicitRequestParamsWire
+| LegacyForm :
+  Option model.meta.RequestMetaObject →
+  String →
+  model.elicitation_schema.ElicitationSchema →
+  model.ElicitRequestParamsWire
+
+/-- [rmcp::model::ElicitRequestParams]
+    Source: 'crates/rmcp/src/model.rs', lines 4156:0-4189:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.ElicitRequestParams where
+| FormElicitationParams :
+  Option model.meta.RequestMetaObject →
+  String →
+  model.elicitation_schema.ElicitationSchema →
+  model.ElicitRequestParams
+| UrlElicitationParams :
+  Option model.meta.RequestMetaObject →
+  String →
+  String →
+  String →
+  model.ElicitRequestParams
+
+/-- [rmcp::model::ListToolsRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4531:0-4531:52
+    Visibility: public -/
+@[reducible]
+def model.ListToolsRequestMethod := Unit
+
+/-- [rmcp::model::CallToolRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4541:0-4541:51
+    Visibility: public -/
+@[reducible]
+def model.CallToolRequestMethod := Unit
+
 /-- [rmcp::model::CallToolRequestParams]
     Source: 'crates/rmcp/src/model.rs', lines 4550:0-4567:1
     Visibility: public -/
@@ -2038,6 +2317,254 @@ structure model.CreateMessageResult where
   model_id : String
   stop_reason : Option String
   message : model.SamplingMessage
+
+/-- [rmcp::model::GetTaskMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4732:0-4732:42
+    Visibility: public -/
+@[reducible]
+def model.GetTaskMethod := Unit
+
+/-- [rmcp::model::GetTaskParams]
+    Source: 'crates/rmcp/src/model.rs', lines 4739:0-4744:1
+    Visibility: public -/
+structure model.GetTaskParams where
+  «meta» : Option model.meta.RequestMetaObject
+  task_id : String
+
+/-- [rmcp::model::UpdateTaskMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4764:0-4764:48
+    Visibility: public -/
+@[reducible]
+def model.UpdateTaskMethod := Unit
+
+/-- [rmcp::model::UpdateTaskParams]
+    Source: 'crates/rmcp/src/model.rs', lines 4773:0-4782:1
+    Visibility: public -/
+structure model.UpdateTaskParams where
+  «meta» : Option model.meta.RequestMetaObject
+  task_id : String
+  input_responses : alloc.collections.btree.map.BTreeMap String
+    serde_json.value.Value alloc.alloc.Global
+
+/-- [rmcp::model::CancelTaskMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4803:0-4803:48
+    Visibility: public -/
+@[reducible]
+def model.CancelTaskMethod := Unit
+
+/-- [rmcp::model::CancelTaskParams]
+    Source: 'crates/rmcp/src/model.rs', lines 4810:0-4815:1
+    Visibility: public -/
+structure model.CancelTaskParams where
+  «meta» : Option model.meta.RequestMetaObject
+  task_id : String
+
+/-- [rmcp::model::TaskStatusNotificationMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4838:0-4838:67
+    Visibility: public -/
+@[reducible]
+def model.TaskStatusNotificationMethod := Unit
+
+/-- [rmcp::model::TaskStatusNotificationParams]
+    Source: 'crates/rmcp/src/model.rs', lines 4849:0-4854:1
+    Visibility: public -/
+structure model.TaskStatusNotificationParams where
+  «meta» : Option model.meta.NotificationMetaObject
+  task : model.task.DetailedTask
+
+/-- [rmcp::model::ListSkillsRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4894:0-4894:54
+    Visibility: public -/
+@[reducible]
+def model.ListSkillsRequestMethod := Unit
+
+/-- [rmcp::model::GetSkillRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4902:0-4902:51
+    Visibility: public -/
+@[reducible]
+def model.GetSkillRequestMethod := Unit
+
+/-- [rmcp::model::GetSkillRequestParams]
+    Source: 'crates/rmcp/src/model.rs', lines 4908:0-4913:1
+    Visibility: public -/
+structure model.GetSkillRequestParams where
+  «meta» : Option model.meta.RequestMetaObject
+  uri : String
+
+/-- [rmcp::model::ReadResourceDirectoryRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4941:0-4941:78
+    Visibility: public -/
+@[reducible]
+def model.ReadResourceDirectoryRequestMethod := Unit
+
+/-- [rmcp::model::ReadResourceDirectoryRequestParams]
+    Source: 'crates/rmcp/src/model.rs', lines 4947:0-4954:1
+    Visibility: public -/
+structure model.ReadResourceDirectoryRequestParams where
+  «meta» : Option model.meta.RequestMetaObject
+  cursor : Option String
+  uri : String
+
+/-- [rmcp::model::ClientRequest]
+    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5049:0-5073:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.ClientRequest where
+| PingRequest :
+  model.RequestNoParam model.PingRequestMethod →
+  model.ClientRequest
+| InitializeRequest :
+  model.Request model.InitializeResultMethod model.InitializeRequestParams →
+  model.ClientRequest
+| DiscoverRequest :
+  model.Request model.DiscoverRequestMethod model.DiscoverRequestParams →
+  model.ClientRequest
+| CompleteRequest :
+  model.Request model.CompleteRequestMethod model.CompleteRequestParams →
+  model.ClientRequest
+| SetLevelRequest :
+  model.Request model.SetLevelRequestMethod model.SetLevelRequestParams →
+  model.ClientRequest
+| GetPromptRequest :
+  model.Request model.GetPromptRequestMethod model.GetPromptRequestParams →
+  model.ClientRequest
+| ListPromptsRequest :
+  model.RequestOptionalParam model.ListPromptsRequestMethod
+    model.PaginatedRequestParams →
+  model.ClientRequest
+| ListResourcesRequest :
+  model.RequestOptionalParam model.ListResourcesRequestMethod
+    model.PaginatedRequestParams →
+  model.ClientRequest
+| ListResourceTemplatesRequest :
+  model.RequestOptionalParam model.ListResourceTemplatesRequestMethod
+    model.PaginatedRequestParams →
+  model.ClientRequest
+| ReadResourceRequest :
+  model.Request model.ReadResourceRequestMethod model.ReadResourceRequestParams
+    →
+  model.ClientRequest
+| SubscriptionsListenRequest :
+  model.Request model.SubscriptionsListenRequestMethod
+    model.SubscriptionsListenRequestParams →
+  model.ClientRequest
+| SubscribeRequest :
+  model.Request model.SubscribeRequestMethod model.SubscribeRequestParams →
+  model.ClientRequest
+| UnsubscribeRequest :
+  model.Request model.UnsubscribeRequestMethod model.UnsubscribeRequestParams
+    →
+  model.ClientRequest
+| CallToolRequest :
+  model.Request model.CallToolRequestMethod model.CallToolRequestParams →
+  model.ClientRequest
+| ListToolsRequest :
+  model.RequestOptionalParam model.ListToolsRequestMethod
+    model.PaginatedRequestParams →
+  model.ClientRequest
+| GetTaskRequest :
+  model.Request model.GetTaskMethod model.GetTaskParams →
+  model.ClientRequest
+| UpdateTaskRequest :
+  model.Request model.UpdateTaskMethod model.UpdateTaskParams →
+  model.ClientRequest
+| CancelTaskRequest :
+  model.Request model.CancelTaskMethod model.CancelTaskParams →
+  model.ClientRequest
+| ListSkillsRequest :
+  model.RequestOptionalParam model.ListSkillsRequestMethod
+    model.PaginatedRequestParams →
+  model.ClientRequest
+| GetSkillRequest :
+  model.Request model.GetSkillRequestMethod model.GetSkillRequestParams →
+  model.ClientRequest
+| ReadResourceDirectoryRequest :
+  model.Request model.ReadResourceDirectoryRequestMethod
+    model.ReadResourceDirectoryRequestParams →
+  model.ClientRequest
+| CustomRequest : model.CustomRequest → model.ClientRequest
+
+/-- [rmcp::model::ClientNotification]
+    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5104:0-5111:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.ClientNotification where
+| CancelledNotification :
+  model.Notification model.CancelledNotificationMethod
+    model.CancelledNotificationParam →
+  model.ClientNotification
+| ProgressNotification :
+  model.Notification model.ProgressNotificationMethod
+    model.ProgressNotificationParam →
+  model.ClientNotification
+| InitializedNotification :
+  model.NotificationNoParam model.InitializedNotificationMethod →
+  model.ClientNotification
+| RootsListChangedNotification :
+  model.NotificationNoParam model.RootsListChangedNotificationMethod →
+  model.ClientNotification
+| CustomNotification : model.CustomNotification → model.ClientNotification
+
+/-- [rmcp::model::ClientResult]
+    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5113:0-5120:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.ClientResult where
+| CreateMessageResult : model.CreateMessageResult → model.ClientResult
+| ListRootsResult : model.ListRootsResult → model.ClientResult
+| ElicitResult : model.ElicitResult → model.ClientResult
+| EmptyResult : model.EmptyObject → model.ClientResult
+| CustomResult : model.CustomResult → model.ClientResult
+
+/-- [rmcp::model::ServerNotification]
+    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5139:0-5151:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.ServerNotification where
+| CancelledNotification :
+  model.Notification model.CancelledNotificationMethod
+    model.CancelledNotificationParam →
+  model.ServerNotification
+| ProgressNotification :
+  model.Notification model.ProgressNotificationMethod
+    model.ProgressNotificationParam →
+  model.ServerNotification
+| LoggingMessageNotification :
+  model.Notification model.LoggingMessageNotificationMethod
+    model.LoggingMessageNotificationParam →
+  model.ServerNotification
+| ResourceUpdatedNotification :
+  model.Notification model.ResourceUpdatedNotificationMethod
+    model.ResourceUpdatedNotificationParam →
+  model.ServerNotification
+| ResourceListChangedNotification :
+  model.NotificationNoParam model.ResourceListChangedNotificationMethod →
+  model.ServerNotification
+| ToolListChangedNotification :
+  model.NotificationNoParam model.ToolListChangedNotificationMethod →
+  model.ServerNotification
+| PromptListChangedNotification :
+  model.NotificationNoParam model.PromptListChangedNotificationMethod →
+  model.ServerNotification
+| SubscriptionsAcknowledgedNotification :
+  model.Notification model.SubscriptionsAcknowledgedNotificationMethod
+    model.SubscriptionsAcknowledgedNotificationParams →
+  model.ServerNotification
+| TaskStatusNotification :
+  model.Notification model.TaskStatusNotificationMethod
+    model.TaskStatusNotificationParams →
+  model.ServerNotification
+| CustomNotification : model.CustomNotification → model.ServerNotification
+
+/-- [rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer::{closure}]
+    Source: 'crates/rmcp/src/model.rs', lines 5231:25-5231:64 -/
+@[reducible]
+def model.ServerResult.strip_result_type_for_legacy_peer.closure := Unit
+
+/-- [rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints::{closure}]
+    Source: 'crates/rmcp/src/model.rs', lines 5287:44-5287:64 -/
+@[reducible]
+def model.ServerResult.fill_missing_cache_hints.closure := Unit
 
 /-- [rmcp::transport::auth::metadata_resolver::AddressClass]
     Source: 'crates/rmcp/src/transport/auth/metadata_resolver.rs', lines 34:0-39:1 -/

@@ -39,8 +39,10 @@ carriers `ExtModel.F64Carrier` and `ExtModel.F32Carrier`. Translation patch 09 (
 Y01–Y27 of `meta.rs`, human decision YD1) replaced the abstract `serde_json::Value` by an
 inductive mirror of the Rust enum and added the inductive `serde_json::Number`. Translation
 patch 10 (targets Q01–Q16 of `task.rs`, human decision QD1) added the `rmcp` enum `InputRequest`
-as an abstract type over the `opaque` carrier `ExtModel.InputRequestCarrier` (last section).
-This module declares no axiom.
+as an abstract type over the `opaque` carrier `ExtModel.InputRequestCarrier`. Translation patch
+21 (targets MH01–MH39 of the second half of `model.rs`, human decision MHD2) added the `rmcp`
+type `Extensions` as an abstract type over the `opaque` carrier `ExtModel.ExtensionsCarrier`
+(last section). This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
@@ -658,3 +660,40 @@ recurses. -/ def model.mrtr.InputRequest : Type := ExtModel.InputRequestCarrier.
 /-- An `InputRequest` exists (the carrier's property). -/
 instance model.mrtr.instNonemptyInputRequest : Nonempty model.mrtr.InputRequest :=
   ExtModel.InputRequestCarrier.property
+
+/-! ## Types of the second half of `model.rs` (MH01–MH39, translation patch 21, human decision MHD2)
+
+The type `Extensions` of `model/extension.rs` is opaque in the Charon settings (the type only,
+human decision MHD2, 2026-12-05, as `InputRequest` above, decision QD1): an abstract type over an
+`opaque` carrier. Needed only by the
+targets MH32 `ClientRequest::method`, MH38 and MH39 (`TryInto<CancelledNotification>` of
+`ServerNotification` and `ClientNotification`), whose enums carry request and notification
+envelopes with an `extensions` field. -/
+
+/-- The carrier of `model.extension.Extensions`: an opaque type together with the fact that it has
+an element (`NonemptyType`; `Extensions::new()`, `model/extension.rs` lines 50–54, returns one).
+Opaque, adds no axiom. -/
+opaque ExtModel.ExtensionsCarrier : NonemptyType
+
+/-- [rmcp::model::extension::Extensions]
+    Source: 'crates/rmcp/src/model/extension.rs', lines 43:0-47:1
+    Visibility: public
+
+**Model: an abstract type.** The Rust type is `struct Extensions { map: Option<Box<AnyMap>> }`
+with `AnyMap = HashMap<TypeId, Box<dyn AnyClone + Send + Sync>, BuildHasherDefault<IdHasher>>`
+(`model/extension.rs` lines 14 and 43–47), a map of trait objects, which Aeneas cannot translate
+("Dynamic trait types are not supported yet", measured); it is opaque in the Charon settings
+(human decision MHD2). The targets reach request and notification envelopes that carry an
+`Extensions` (the field `extensions` of `Request`, `RequestNoParam`, `RequestOptionalParam`,
+`Notification`, `NotificationNoParam`, `CustomRequest` and `CustomNotification`): MH32
+`ClientRequest::method` borrows the envelope and reads only its field `method`; MH38 and MH39 move
+the envelope (into `Ok` or back into `Err`) unchanged. None reads, compares, clones or builds an
+`Extensions`. Drop glue is not modelled (stated exception, `formal/docs/TRUSTED_BASE.md`):
+dropping an envelope runs the destructors of the `Box<dyn AnyClone + Send + Sync>` values of its
+`Extensions` (arbitrary user types inserted with `Extensions::insert`); no target drops an
+envelope (MH38 and MH39 return it in both arms, MH32 only borrows it). -/
+def model.extension.Extensions : Type := ExtModel.ExtensionsCarrier.type
+
+/-- An `Extensions` exists (the carrier's property). -/
+instance model.extension.instNonemptyExtensions : Nonempty model.extension.Extensions :=
+  ExtModel.ExtensionsCarrier.property

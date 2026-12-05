@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Fifty-four bugs (H7–H20, H22–H61), all in upstream `7caec76`, none **reported upstream yet**
+Fifty-seven bugs (H7–H20, H22–H64), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -41,10 +41,10 @@ off and proved on 2026-12-01 (`specs/Specs/Model.lean`). H48–H50 (low severity
 cycle of the initialization and discovery API of `model.rs` (decision IS2, 2026-12-02); the
 statements of H48 and H49 were signed off and proved on 2026-12-02 (`specs/Specs/Model.lean`,
 `proofs/Proofs/Internal/Model.lean`); H50 concerns `negotiate_protocol_version` of
-`service/server.rs`, which is not a target, and was found while specifying (no statement).
-H51–H53 (low severity) were found in the cycle of the sampling API of `model.rs` (decision OS2,
-2026-12-03); the statements of H51 and H52 were signed off and proved on 2026-12-03
-(`specs/Specs/Model.lean`, `proofs/Proofs/Internal/Model.lean`); H53 concerns the SDK's callers of
+`service/server.rs`, which is not a target, and was found while specifying (no statement). H51–H53
+(low severity) were found in the cycle of the sampling API of `model.rs` (decision OS2, 2026-12-03);
+the statements of H51 and H52 were signed off and proved on 2026-12-03 (`specs/Specs/Model.lean`,
+`proofs/Proofs/Internal/Model.lean`); H53 concerns the SDK's callers of
 `CreateMessageRequestParams::validate` and `CreateMessageResult::validate`, which are not targets,
 and was found while specifying (no statement). H54–H57 (low severity) were found in the cycle of the
 tool-call API of `model.rs` (decision DS2, 2026-12-04); their statements were signed off and proved
@@ -55,7 +55,11 @@ post-release review, H58–H60 kept as bugs, decisions RPS3, RPS4 and RPS7, 2026
 classified in RPS2, its wording narrowed (text correction)); the statements of H58–H60 were signed
 off and proved on 2026-12-04 (`specs/Specs/Model.lean`, `proofs/Proofs/Internal/Model.lean`); H61
 concerns the `DerefMut` of `SubscriptionsListenResultMeta`, which is not a target (decision RPD2),
-and has no statement.
+and has no statement. H62–H64 (low severity) were found in the cycle of the second half of
+`model.rs` (decision MHS2, 2026-12-05), which also extended H58 to `ListToolsResult` and
+`ListSkillsResult` (MHR4); their statements were signed off and proved on 2026-12-05
+(`specs/Specs/Model.lean`; for the H58 extension also MH11, MH24 in
+`proofs/Proofs/Internal/Model.lean`).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -395,29 +399,37 @@ and has no statement.
 
 - **H58: result constructors leave the 2026-07-28 caching fields absent.** `with_all_items` (the
   `paginated_result!` body, `model.rs` lines 1947–1956, generated for `ListResourcesResult`,
-  `ListResourceTemplatesResult` and `ListPromptsResult`) and `ReadResourceResult::new` (lines
-  2099–2107) set `result_type` to `Some(ResultType::COMPLETE)`, as the `result_type` field docs
-  announce (lines 1903–1910, 2061–2068), but set `ttl_ms` and `cache_scope` (and `meta`; for the
-  paginated results also `next_cursor`) to `None`, although their field docs (lines 1919–1921 and
-  1928–1930; `ReadResourceResult`, lines 2073–2075 and 2082–2084) call them "Required by spec
-  version 2026-07-28, but optional here to maintain compatibility with older spec versions". The
+  `ListResourceTemplatesResult` and `ListPromptsResult`, and, found in the cycle of the second half
+  of `model.rs` (MHR4, decision MHS2), for `ListToolsResult` and `ListSkillsResult`, invocation
+  lines 4398–4402 and 4753–4755) and `ReadResourceResult::new` (lines 2099–2107) set `result_type`
+  to `Some(ResultType::COMPLETE)`, as the `result_type` field docs announce (lines 1903–1910,
+  2061–2068), but set `ttl_ms` and `cache_scope` (and `meta`; for the paginated results also
+  `next_cursor`) to `None`, although their field docs (lines 1919–1921 and 1928–1930;
+  `ReadResourceResult`, lines 2073–2075 and 2082–2084) call them "Required by spec version
+  2026-07-28, but optional here to maintain compatibility with older spec versions". The
   `ServerHandler` dispatch compensates: before answering a peer on 2026-07-28 or later it calls
   `ServerResult::fill_missing_cache_hints` (lines 5085–5140; its only caller, `handler/server.rs`
-  lines 315–321), which fills missing hints with `ttlMs: 0` and `cacheScope: "private"`. A result
-  that does not pass through it omits `ttlMs`/`cacheScope` on the wire: one returned by a custom
-  `Service<RoleServer>`, one serialized directly, and the `prompts/list` answer of the SDK's own
-  `rmcp::handler::server::router::Router`, which answers that request itself with
-  `ListPromptsResult { prompts, ..Default::default() }` (`handler/server/router.rs` lines 142–148;
-  also `tools/list`, next cycle) (decisions RPS3, RPS7). By default (`ClientCacheConfig`
-  `default_ttl` zero, `service/client/cache.rs`) the rmcp client does not cache such a result; it
-  treats an absent `cacheScope` as private (`service/client/cache.rs` lines 274–278), but a client
-  that applies the model's wire default for an absent `cacheScope` (`Public`, `model.rs` lines
-  1845–1847) and a positive default TTL may share such a result across users; the compensated answer
-  (`ttlMs: 0`, `cacheScope: "private"`, lines 5138–5139) is never shared. The `Default` of the three
-  paginated results (lines 1940–1944) is `with_all_items` of an empty vector and inherits it (RPR4;
+  lines 315–321), which fills missing hints with `ttlMs: 0` and `cacheScope: "private"` on these six
+  result types (and on `GetSkillResult`; MHR3). A result that does not pass through it omits
+  `ttlMs`/`cacheScope` on the wire: one returned by a custom `Service<RoleServer>`, one serialized
+  directly, and the `prompts/list` and `tools/list` answers of the SDK's own
+  `rmcp::handler::server::router::Router`, which answers these requests itself with
+  `ListPromptsResult { prompts, ..Default::default() }` and `ListToolsResult { tools,
+  ..Default::default() }` (`handler/server/router.rs` lines 142–148 and 119–124; the `tools/list`
+  case recorded as MHR4) (decisions RPS3, RPS7, MHS2). By default (`ClientCacheConfig` `default_ttl`
+  zero, `service/client/cache.rs`) the rmcp client does not cache such a result; it treats an absent
+  `cacheScope` as private (`service/client/cache.rs` lines 274–278), but a client that applies the
+  model's wire default for an absent `cacheScope` (`Public`, `model.rs` lines 1845–1847) and a
+  positive default TTL may share such a result across users; the compensated answer (`ttlMs: 0`,
+  `cacheScope: "private"`, lines 5138–5139) is never shared. The `Default` of the five paginated
+  results (lines 1940–1944) is `with_all_items` of an empty vector and inherits it (RPR4;
   `ListResourcesResult.with_all_items`, `ListResourceTemplatesResult.with_all_items`,
   `ListPromptsResult.with_all_items`, `ReadResourceResult.new`, the three
-  `Insts.CoreDefaultDefault.default`; RP tests `rp20_paginated_results`, `rp20_read_resource`).
+  `Insts.CoreDefaultDefault.default`; RP tests `rp20_paginated_results`, `rp20_read_resource`; MHR4:
+  `ListToolsResult.with_all_items`, `ListSkillsResult.with_all_items`, their
+  `Insts.CoreDefaultDefault.default` and
+  `ServerResult.fill_missing_cache_hints_listToolsResult_default`; MH test
+  `mh21_paginated_results`).
 - **H59: `SubscriptionsListenResultMeta::subscription_id` conflates an absent and an invalid id.**
   `subscription_id` (lines 2493–2497) returns `None` both when the key
   `"io.modelcontextprotocol/subscriptionId"` is absent and when its value does not decode as a
@@ -450,6 +462,33 @@ and has no statement.
   with a value that does not decode as a `RequestId`, after which `subscription_id()` is `None` and
   the value no longer deserializes from its own serialization (RPR11; the `Deref`/`DerefMut` impls
   are not targets, decision RPD2, so no Lean statement covers it).
+- **H62: `ElicitResult::with_content` stores the content whatever the action.** `with_content`
+  (lines 4103–4106) sets `content` to `Some(content)` for every action, so
+  `ElicitResult::new(Decline).with_content(v)` carries content, against the field doc (lines
+  4081–4083: "The actual data provided by the user, if they accepted the request. … Only present
+  when action is Accept."); the type does not keep its documented invariant (compare H61). A server
+  or agent that reads `content` without checking `action` could act on data from a declined or
+  cancelled elicitation, and a client host that attaches content unconditionally sends data the user
+  declined; the SDK's typed `Peer::elicit` checks the action before reading the content (through
+  `elicit_with_timeout`, `service/server.rs` lines 1179, 1282–1295) (MHR7; `ElicitResult.new`,
+  `ElicitResult.with_content`, `with_content_with_content`; MH test `mh21_elicit_result`).
+- **H63: `ClientRequest::method` returns a custom request's method verbatim.** For a typed variant
+  `method` (lines 4931–4956) returns the literal of its marker type, for `CustomRequest(c)` the
+  stored `c.method` unchanged (line 4954): any UTF-8, `""`, surrounding whitespace, control
+  characters, newlines and standard names included. As `ClientRequest` deserializes untagged (lines
+  4875–4876; not covered), a request named `"tools/call"` whose params do not deserialize as
+  `CallToolRequestParams` becomes `CustomRequest`, and `method()` still returns `"tools/call"`: a
+  gateway or middleware that authorises or logs by `method()` cannot tell it from the typed request
+  (dispatched to `call_tool`; the custom one goes to `on_custom_request`, `handler/server.rs` lines
+  254–257), and a log or policy keyed on `method()` is exposed to control characters and newlines.
+  No SDK code calls `method()` (MHR1; `ClientRequest.method`, `method_fail`, `method_customRequest`;
+  MH test `mh21_client_request_method`).
+- **H64: `UpdateTaskParams::new` does not check the response keys.** `new` (lines 4640–4646) stores
+  `input_responses` unchanged (any map, `{}` included), although the field doc (lines 4633–4635)
+  says "Each key MUST correspond to a currently-outstanding `inputRequests` key"; the constructor
+  has no access to the outstanding requests, so the receiving server must reject responses to
+  requests it did not make (not covered) (MHR8; `UpdateTaskParams.new`, `new_fail`; MH test
+  `mh21_task_params`).
 
 ## Recorded behaviours, not bugs
 
@@ -757,3 +796,62 @@ builders store as given: `SetLevelRequestParams::new` (lines 2770–2772) and
 store the level and the `data` value unchanged (any `Value`, `null` included), `with_logger` stores
 any name, and the types are `#[deprecated]` (SEP-2577) but fully functional (RPR12; RP41–RP43; RP
 test `rp20_logging`).
+
+In the second half of `model.rs` (decision MHS2; the spec owner classified MHR7, MHR1 and MHR8 as
+bugs H62, H63 and H64, MHR4 as part of bug H58, and the others as recorded behaviours; there is no
+MHR13): `ServerResult::strip_result_type_for_legacy_peer` (lines 5068–5083) removes the
+discriminator only when its bytes are exactly `"complete"` (borrowed or owned; `"Complete"`,
+`"complete "`, `""`, `"incomplete"`, `"input_required"`, `"task"` and custom values are kept) and
+only on the ten variants `CompleteResult`, `GetPromptResult`, `ListPromptsResult`,
+`ListResourcesResult`, `ListResourceTemplatesResult`, `ReadResourceResult`, `ListToolsResult`,
+`CallToolResult`, `ListSkillsResult` and `GetSkillResult`; `TaskAckResult`, `GetTaskResult`,
+`CreateTaskResult`, `DiscoverResult`, `SubscriptionsListenResult` and `InputRequiredResult` keep
+theirs (not optional), and a `CustomResult` keeps any `"resultType"` key through the `_ => return`
+arm (line 5080); the doc's reason that results whose discriminator carries meaning are already gated
+to `2026-07-28`+ sessions (lines 5052–5054) holds in the server handler only for
+`InputRequiredResult`, while `CreateTaskResult` and `GetTaskResult`/`TaskAckResult` are gated by the
+tasks capability, so a strict legacy peer may report a completed `tasks/update` or `tasks/cancel` as
+failed (MHR2; MH36, its two corollaries, `strip_result_type_for_legacy_peer_task_ack`; MH test
+`mh21_strip_result_type`); `fill_missing_cache_hints` (lines 5112–5140) fills seven variants
+(`ListToolsResult`, `ListPromptsResult`, `ListResourcesResult`, `ListResourceTemplatesResult`,
+`ReadResourceResult`, `ListSkillsResult`, `GetSkillResult`; the doc, lines 5087–5089, names the
+first five) only when the discriminator is absent or exactly `"complete"`, keeps a hint the handler
+set whatever its value (`u64::MAX`, `Public`), and fills a missing scope with `Private`, although
+`CacheScope`'s doc (line 1847) reads an absent scope as `Public`, the more conservative value as the
+doc of the function says (lines 5094–5096) (MHR3; MH37 and its corollaries; MH test
+`mh21_fill_missing_cache_hints`); the `TryInto<CancelledNotification>` impls of `ServerNotification`
+and `ClientNotification` (lines 5145–5165) return `Ok(t)` exactly for `CancelledNotification(t)`,
+whatever `t` holds, and `Err(self)` for every other variant, including a `CustomNotification` whose
+method is `"notifications/cancelled"`; the SDK uses the conversion only on notifications it sends
+itself (`service.rs` lines 1566–1573) (MHR5; MH38, MH39 and their corollaries; MH test
+`mh21_try_into_cancelled`); the elicitation wire conversion `TryFrom<ElicitRequestParamsWire>`
+(lines 3954–3982) never fails and checks nothing: `Form` and the mode-less `LegacyForm` both become
+`FormElicitationParams`, `Url` becomes `UrlElicitationParams` with `url` and `elicitation_id` moved
+unchecked, so a client host must check the URL a server asks the user to open (MHR6; MH06,
+`try_from_legacyForm`; MH test `mh21_elicit_request_params_try_from`); identifiers are stored
+unchecked: `Root::new`, `GetSkillRequestParams::new` and `ReadResourceDirectoryRequestParams::new`
+accept any string as `uri` (`""` included; no `SKILL.md` check in `GetSkillRequestParams::new`,
+unlike the server's `get_skill` gate, `handler/server.rs` lines 283–289), and `GetTaskParams::new`,
+`UpdateTaskParams::new`, `CancelTaskParams::new` any task id, each stored exactly, every other field
+`None` (`UpdateTaskParams::new` also stores `input_responses` as given, H64) (MHR9; MH01, MH17–MH19,
+MH27, MH29; MH tests `mh21_roots`, `mh21_task_params`, `mh21_skill_and_directory_params`); the
+setters replace without checks or merge: each `with_*` setter replaces its one field with
+`Some(argument)` and touches no other, a later call replacing an earlier value, `with_meta` (MH03,
+MH05, MH09, MH21, MH28, MH31) replaces a previous meta as a whole, dropping keys a host set earlier,
+and cannot clear it, and `with_cursor` (MH30) takes the bare value, unlike RP01 (MHR10; the fourteen
+setters and their `…_with_…` compositions; MH tests `mh21_roots`, `mh21_elicit_result`,
+`mh21_paginated_results`, `mh21_get_prompt_result`, `mh21_task_status_notification_params`,
+`mh21_skill_and_directory_params`); the `Default`s of `ListToolsResult`, `ListSkillsResult`
+(`paginated_result!`, lines 1940–1944) and `GetPromptResult` (lines 4559–4563) are
+`with_all_items(Vec::new())` and `new(Vec::new())`, so they carry `result_type: Some(COMPLETE)`, not
+the `None` of a derived `Default` (MHR11; MH10, MH14, MH23 and the identities; MH tests
+`mh21_paginated_results`, `mh21_get_prompt_result`); `ClientResult::empty(())` and
+`ServerResult::empty(())` are `EmptyResult({})`, the argument ignored, and
+`ServerResult::task_ack(())` is `TaskAckResult(TaskAckResult::new())`, with the documented
+`COMPLETE` and no meta (MHR12; MH33–MH35; MH test `mh21_empty_results`); stripping is idempotent and
+changes only the discriminator of the ten variants (MHR14; `strip_result_type_for_legacy_peer_idem`,
+`strip_result_type_for_legacy_peer_eq_self_of_resultTypeField_eq_none`; MH test
+`mh21_strip_result_type`); and on the seven cacheable variants a discriminator other than absent or
+exactly `"complete"` leaves missing hints missing (lines 5133–5137: "Only complete results are
+cacheable"), and filling is idempotent (stated in Lean only) (MHR15; MH37,
+`fill_missing_cache_hints_idem`; MH test `mh21_fill_missing_cache_hints`).

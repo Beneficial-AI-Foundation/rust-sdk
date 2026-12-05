@@ -25,11 +25,12 @@ Six groups, each case with its expected outcome (exit status and a message):
     as in step 5): a committed-only field that is definitionally equal (passes), one that differs
     but is projected by nothing (passes), and ones projected by a definition of env0, by a `match`
     of env0, and by a hand-written external model only (each fails).
- D. the text step again, on copies with an edited External template: the allowance of the one
-    SDK block of the opaque type InputRequest (human decision QD1, 2026-11-29; SDK_EXTERNAL of
-    check-original-linkage.sh) accepts exactly that block and refuses another SDK type, a second
-    SDK block, the block with another type or other source lines, and the block in the functions
-    template;
+ D. the text step again, on copies with an edited External template: the allowance of the
+    SDK blocks of the opaque types InputRequest (human decision QD1, 2026-11-29) and Extensions
+    (human decision MHD2, 2026-12-05; SDK_EXTERNAL of check-original-linkage.sh) accepts exactly
+    those two blocks in Aeneas's order and refuses another SDK type, a third SDK block, either
+    block alone, the two blocks in the other order, either block with another type or other source
+    lines, and either block in the functions template;
  E. the Charon settings check of scripts/aeneas-translate.sh (extracted from the script), on
     synthetic translation.json files: the impl start points `{impl Trait for Type}::method` (human
     decision QD2, 2026-11-29: implpath, the trait arguments dropped, nested ones included; exactly
@@ -434,7 +435,7 @@ synthetic("positive", {1, 2}, None,
            "2 std trait instance(s) equal up to committed-only fields"])
 
 # ---------------------------------------------------------------------------------------------
-# D. The InputRequest template allowance (QD1), on the text step of group A.
+# D. The InputRequest (QD1) and Extensions (MHD2) template allowance, on the text step of group A.
 def tmpl_case(name, edits, expect):
     """EDITS: (file, old, new) applied to both sides (the blocks stay equal, so only the SDK
     template check can fail)."""
@@ -458,15 +459,28 @@ TX, FX = "TypesExternal_Template.lean", "FunsExternal_Template.lean"
 IRB = ("/-- [rmcp::model::mrtr::InputRequest]\n    Source: 'crates/rmcp/src/model/mrtr.rs', lines "
        "66:0-73:1\n    Visibility: public -/\naxiom model.mrtr.InputRequest : Type\n")
 SDKX = "declares an SDK item as external"
-tmpl_case("InputRequest block accepted", [], None)
+tmpl_case("the Extensions and InputRequest blocks accepted", [], None)
 tmpl_case("another SDK type refused", [(TX, IRB, IRB.replace("InputRequest", "InputResponse"))], SDKX)
-tmpl_case("a second SDK block refused", [(TX, IRB, IRB + "\n" + IRB.replace("mrtr::InputRequest",
+tmpl_case("a third SDK block refused", [(TX, IRB, IRB + "\n" + IRB.replace("mrtr::InputRequest",
           "task::Task").replace("mrtr.InputRequest", "task.Task").replace("mrtr.rs", "task.rs"))], SDKX)
 tmpl_case("the block with another type refused", [(TX, IRB, IRB.replace(": Type\n", ": Type → Type\n"))],
           SDKX)
 tmpl_case("the block with other source lines refused", [(TX, IRB, IRB.replace("73:1", "74:1"))], SDKX)
 tmpl_case("the block in the functions template refused",
           [(TX, IRB + "\n", ""), (FX, "open rmcp\n", "open rmcp\n\n" + IRB)], FX + " of the unmodified source " + SDKX)
+# Human decision MHD2 (2026-12-05): the other allowed block, of the opaque type Extensions, first
+# in the template (Aeneas's order).
+EXB = ("/-- [rmcp::model::extension::Extensions]\n    Source: 'crates/rmcp/src/model/extension.rs', "
+       "lines 43:0-47:1\n    Visibility: public -/\naxiom model.extension.Extensions : Type\n")
+tmpl_case("the Extensions block alone refused", [(TX, IRB + "\n", "")], SDKX)
+tmpl_case("the InputRequest block alone refused", [(TX, EXB + "\n", "")], SDKX)
+tmpl_case("the Extensions block with other source lines refused", [(TX, EXB, EXB.replace("47:1", "48:1"))],
+          SDKX)
+tmpl_case("the Extensions block with another type refused",
+          [(TX, EXB, EXB.replace(": Type\n", ": Type → Type\n"))], SDKX)
+tmpl_case("the two blocks in the other order refused", [(TX, EXB + "\n" + IRB, IRB + "\n" + EXB)], SDKX)
+tmpl_case("the Extensions block in the functions template refused",
+          [(TX, EXB + "\n", ""), (FX, "open rmcp\n", "open rmcp\n\n" + EXB)], FX + " of the unmodified source " + SDKX)
 
 # ---------------------------------------------------------------------------------------------
 # E. The impl start points of the Charon settings check (QD2), on synthetic translations.

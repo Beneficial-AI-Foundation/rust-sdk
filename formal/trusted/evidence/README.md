@@ -3931,6 +3931,73 @@ Negative check (2026-12-04, before RPD2): with RP26, RP27 removed from `patch17`
 `Icon` and `Implementation` that the unmodified `server_info_from_meta` reaches, `initialization-4`).
 Controls (`scripts/linkage/controls.py`): 81 of 81.
 
+## Second half of `model.rs` (translation patch 21, targets MH01–MH39)
+
+Adopted by human decision MHD1, 2026-12-05 (hunk T1 of `21-modelrest.patch` as drafted, scope
+MH01–MH39, the MH tests of `02-phase2-tests.patch`), with MHD2 (the type `Extensions` opaque),
+MHD3 (the `get_or_insert` model; the `Deref`/`DerefMut` of `TaskStatusNotificationParams` not
+targets), MHD4 (the non-targets) and the lead decisions MHD5 (MH33 linkage `patch-18`) and MHD6
+(the `const_string!` marker types and their impls not covered); measured 2026-12-05. Targets of
+`crates/rmcp/src/model.rs` (Rust source order, upstream lines 3833–5164 at `7caec76`): MH01–MH03
+`Root::{new, with_name, with_meta}` (3835, 3844, 3850); MH04, MH05 `ListRootsResult::{new,
+with_meta}` (3879, 3884); MH06 `TryFrom<ElicitRequestParamsWire> for ElicitRequestParams`
+(3951–3983); MH07–MH09 `ElicitResult::{new, with_content, with_meta}` (4094, 4103, 4109); MH10–MH13
+`ListToolsResult` (the `paginated_result!` expansion at 4398: `Default`, `with_all_items`,
+`with_ttl_ms`, `with_cache_scope`); MH14–MH16 `Default for GetPromptResult` and
+`GetPromptResult::{new, with_description}` (4559–4581); MH17–MH19 `GetTaskParams::new`,
+`UpdateTaskParams::new`, `CancelTaskParams::new` (4602, 4640, 4673); MH20–MH22
+`TaskStatusNotificationParams::{new, with_meta}` and its `From<DetailedTask>` (4711–4726);
+MH23–MH26 `ListSkillsResult` (the expansion at 4753); MH27, MH28 `GetSkillRequestParams::{new,
+with_meta}` (4771, 4778); MH29–MH31 `ReadResourceDirectoryRequestParams::{new, with_cursor,
+with_meta}` (4812, 4820, 4825); MH32 `ClientRequest::method` (4931–4956); MH33 `ClientResult::empty`
+(4978); MH34–MH37 `ServerResult::{empty, task_ack, strip_result_type_for_legacy_peer,
+fill_missing_cache_hints}` (5037–5141); MH38, MH39 `TryInto<CancelledNotification>` for
+`ServerNotification` and `ClientNotification` (5145–5164). MH36 translates through hunk T1 of
+patch 21 (linkage `patch-21`); MH33 reaches the type `CreateMessageResult`, whose field `model`
+hunk R1 of patch 18 renames (linkage `patch-18`, no hunk of its own, lead decision MHD5, as RPD4); the other 37
+translate from the unmodified source (linkage `ORIGINAL`, checked by `scripts/check-original-linkage.sh`). Not covered: the `Deref` and
+`DerefMut` impls of `TaskStatusNotificationParams` (translate unmodified, measured; MHD3, as RPD2),
+the `RequestParamsMeta` impls (MHD4, as FD3), the `ts_union!` `From` impls (MHD4), the
+`const_string!` marker types and their `ConstString`, `Default`, serde and schemars impls (MHD6;
+their `VALUE` literals are translated and reached by MH32), the serde, schemars and derived impls.
+
+| Model | Source |
+|---|---|
+| `core.option.Option.get_or_insert`: exact (`some x ↦ x`, `none ↦ value`, write-back `some`) | `rust-src` `nightly-2026-11-25` `core/src/option.rs` lines 1753–1758 (`get_or_insert_with(const \|\| value)`), 1807–1834 |
+| type `model.extension.Extensions`: abstract (`NonemptyType` carrier `ExtModel.ExtensionsCarrier`) | `rmcp` `model/extension.rs` lines 14 and 43–47 |
+
+One new `opaque` constant (`ExtModel.ExtensionsCarrier`, the carrier of the abstract type; no
+value is computed from it; 37 `opaque` constants in all), no axiom. `Extensions` is opaque in the Charon settings for the same
+reason as `InputRequest` (decision QD1): its map holds `Box<dyn AnyClone + Send + Sync>` trait
+objects ("Dynamic trait types are not supported yet", `formal/trusted/issues/aeneas-modelrest.md`
+Issue 2). MH32 borrows the envelope and reads only its field `method`; MH38 and MH39 move the
+envelope unchanged into `Ok` or back into `Err`; none reads, compares, clones or builds an
+`Extensions`. Stated exception (as for `InputRequest`): drop glue is not modelled; dropping an
+envelope runs the destructors of the `Box<dyn AnyClone + Send + Sync>` values of its `Extensions`
+(arbitrary user types inserted with `Extensions::insert`), and no target drops one (MH32 only
+borrows, MH38 and MH39 return the envelope in both arms).
+
+Tests (patch 02, mod `modelrest_boundary_tests`, 14 `mh21_*` tests): `mh21_external_models_option`
+checks std's `get_or_insert` on `Some` (the payload kept and the argument dropped: values with
+ids record their drops, and the call drops only the argument, id 2, while the payload, id 1,
+stays in the option; the write-back `Some` through the returned borrow, `Some(4)` to `Some(5)`)
+and `None` (argument stored, write-back through the returned borrow), the behaviour the model
+encodes, and that `take_if` equals the form of hunk T1 on ten discriminators;
+`mh21_fill_missing_cache_hints` exercises std's `get_or_insert` through MH37 on the seven
+cacheable variants (the Rust behaviour the model encodes, not the Lean model); `mh21_try_into_cancelled` checks that a value inserted into the
+`Extensions` of a cancelled notification survives the `Ok` arm of MH38 and MH39, and that of a
+custom notification the `Err` arm. 985 library tests pass on the patch-01..20 and the
+patch-01..21 copy, and the 12 tests of `crates/rmcp/tests/test_result_type_wire.rs` on both.
+
+Linkage: MH36 is dropped from the unmodified-source run (`patch21`, `PATCH21_TARGETS`), MH33 likewise
+(`patch18`, `PATCH18_TARGETS`, MHD5). `scripts/check-original-linkage.sh` exit 0 (2026-12-05, a
+committed scratch copy; unmodified-source run 353 of 353 `Type::method` patterns, "all 436 targets
+defined"; the two SDK blocks of `SDK_EXTERNAL`, `Extensions` and `InputRequest`, accepted). Negative
+check (2026-12-05): with MH33 left in the ORIGINAL set the script exits 1, the unmodified-source
+`Types.lean` block of `CreateMessageResult` (field `model`) differing from the committed one
+(`model_id`, hunk R1). Controls (`scripts/linkage/controls.py`): 87 of 87 (six new cases of the
+`Extensions` block, including the block order and the block in the functions template).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

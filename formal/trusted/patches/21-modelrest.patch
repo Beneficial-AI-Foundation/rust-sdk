@@ -1,0 +1,99 @@
+Translation patch: the `result_type.take_if(|result_type| result_type.is_complete())` of
+`ServerResult::strip_result_type_for_legacy_peer` in crates/rmcp/src/model.rs, so that MH36
+translates and builds (human decision MHD1, 2026-12-05: adopted as drafted, hunk T1, scope
+MH01-MH39; linkage patch-21 for MH36 ServerResult::strip_result_type_for_legacy_peer). MH33
+ClientResult::empty is not touched but its enum ClientResult carries CreateMessageResult, whose
+field `model` hunk R1 of patch 18 renames (linkage patch-18, no hunk of its own, lead decision
+MHD5, as RPD4; measured: the unmodified-source run of the
+linkage check differs exactly in the Types.lean block of CreateMessageResult). The other 37
+targets MH01-MH32, MH34, MH35, MH37-MH39 translate unmodified and are not touched (linkage
+ORIGINAL, certified by scripts/check-original-linkage.sh); MH32, MH38 and MH39 need the Charon
+opaque entry of the type rmcp::model::extension::Extensions (human decision MHD2; not part of this
+patch). Not targets (human decisions MHD3 and MHD4, lead decision MHD6, 2026-12-05): the Deref and
+DerefMut impls of TaskStatusNotificationParams (they translate unmodified, measured; as RPD2), the
+RequestParamsMeta impls of ElicitRequestParams, GetTaskParams, UpdateTaskParams,
+CancelTaskParams, GetSkillRequestParams and ReadResourceDirectoryRequestParams (as FD3), the
+ts_union! From impls, the const_string! marker types and their impls (MHD6), the derived, serde
+and schemars impls.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-20 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/model.rs only (blob 5a493d4 upstream;
+9b92963 after patches 01-20, where 02-phase2-tests.patch appends test code at the end of the file,
+with the MH tests of this cycle; 9678c0c after this patch). The one diff hunk (lines 5224-5230 of
+the patch-01..20 copy; upstream line 5082) lies after every earlier non-test model.rs hunk (patch
+01 at line 16, patches 15-20 between lines 263 and 4655 of their copies, the module prim of
+patches 15 and 17-20 included) and before the test code that patch 02 appends at the end of the
+file, so it applies at its recorded lines with or without patch 02's model.rs hunk. Generated with
+git diff from the patch-01..20 copy; rustfmt of nightly-2026-09-17 with the repository
+rustfmt.toml reports no change in the patched file (the pinned nightly-2026-11-25 has no rustfmt
+component installed).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(39 start_from entries for MH01-MH39: 32 in the `Type::method` form and seven impl patterns, the
+Default of ListToolsResult, GetPromptResult and ListSkillsResult, the TryFrom of
+ElicitRequestParams, the From of TaskStatusNotificationParams and the TryInto of ServerNotification
+and ClientNotification; the new opaque entry rmcp::model::extension::Extensions), TARGETS and
+PATCH21_TARGETS (and MH33 in PATCH18_TARGETS) of scripts/aeneas-translate.sh, the patch21 set (and
+MH33 in the patch18 set) and SDK_OPAQUE/SDK_EXTERNAL of
+scripts/check-original-linkage.sh, the controls of scripts/linkage/controls.py, the translation
+pin, the external model of Option::get_or_insert in formal/trusted/Rmcp/FunsExternal.lean (MH37,
+no hunk) and the abstract type Extensions in formal/trusted/Rmcp/TypesExternal.lean.
+
+Change (non-test lines only; no test is added or changed):
+ T1  MH36 ServerResult::strip_result_type_for_legacy_peer: the statement
+     `result_type.take_if(|result_type| result_type.is_complete());` becomes
+     `if result_type.as_ref().is_some_and(|result_type| result_type.is_complete()) {
+     result_type.take(); }` (rustfmt layout), with a two-line comment.
+
+Why the hunk is needed (measured 2026-12-05 in a scratch clone; reproducer in
+formal/trusted/issues/aeneas-modelrest.md, Issue 1, modelrest-1):
+ T1  Unmodified, Charon and Aeneas exit 0, but lake build Rmcp fails: Aeneas translates the
+     closure's call_once with the mutable borrow as an extra output (`closure → ResultType →
+     Result (Bool × ResultType)`) and puts it in an instance of `FnOnce closure ResultType Bool`
+     ("Type mismatch"), and `core.option.Option.take_if` has no library model; its template
+     signature takes that instance, so no model could see the closure's write-back. No upstream
+     issue has been filed; the draft is in the issue file.
+
+Why the behaviour is unchanged:
+ T1  `Option::take_if` is `if self.as_mut().is_some_and(predicate) { self.take() } else { None }`
+     (core/src/option.rs lines 1934-1939 of rust-src nightly-2026-11-25). The predicate,
+     `ResultType::is_complete`, takes `&self` and changes nothing, so evaluating it on
+     `as_ref()` instead of `as_mut()` gives the same boolean and leaves the payload unchanged; the
+     option is then taken (set to None) exactly when it is `Some` and complete, as before, and
+     the value returned by `take_if`/`take` is discarded in both forms. No other effect.
+ Backed by the patch-02 boundary tests (MH tests mh21_*, which also pass on the copy with patches
+ 01-20, 985 library tests each) and the 12 upstream integration tests of
+ crates/rmcp/tests/test_result_type_wire.rs (three call strip_result_type_for_legacy_peer: a
+ complete CallToolResult and a complete paginated result lose the field, a custom value is kept;
+ the others check the wire form of resultType; 12 passed with and without this patch);
+ the test mh21_external_models_option compares take_if with the rewritten form on ten
+ discriminators. Mutation check (2026-12-05, each mutant alone, filtered to
+ model::modelrest_boundary_tests): eight mutants of T1 (no take, negated predicate,
+ unconditional take, prefix match, case-insensitive match, replace by TASK, is_input_required,
+ suffix match `ends_with("complete")`), all killed by mh21_strip_result_type.
+
+Warnings: none new; `cargo clippy --locked --no-default-features --features <translated>,macros
+--lib` gives the same warnings on the patch-01..20 and the patch-01..21 copy.
+
+diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
+index 9b92963..9678c0c 100644
+--- a/crates/rmcp/src/model.rs
++++ b/crates/rmcp/src/model.rs
+@@ -5224,7 +5224,14 @@ impl ServerResult {
+             ServerResult::GetSkillResult(r) => &mut r.result_type,
+             _ => return,
+         };
+-        result_type.take_if(|result_type| result_type.is_complete());
++        // Translation patch 21 (hunk T1): `take_if` with its `FnOnce(&mut ResultType) -> bool`
++        // closure does not build in Lean; the same test on a shared borrow, then `take`.
++        if result_type
++            .as_ref()
++            .is_some_and(|result_type| result_type.is_complete())
++        {
++            result_type.take();
++        }
+     }
+ 
+     /// Fill in the SEP-2549 caching hints a cacheable result is missing.

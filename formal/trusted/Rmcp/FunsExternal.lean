@@ -5216,3 +5216,43 @@ value. -/
 def model.prim.request_id_from_value (value : serde_json.value.Value) :
     Result (Option model.NumberOrString) :=
   ExtModel.decodeNumberOrString value
+
+/-! ## `model.rs` second half (MH01–MH39, translation patch 21)
+
+External functions reached by the targets MH01–MH39 of `crates/rmcp/src/model.rs` (upstream lines
+3833–5164: `Root`, `ListRootsResult`, `TryFrom<ElicitRequestParamsWire>` for
+`ElicitRequestParams`, `ElicitResult`, `ListToolsResult`, `GetPromptResult`, `GetTaskParams`,
+`UpdateTaskParams`, `CancelTaskParams`, `TaskStatusNotificationParams`, `ListSkillsResult`,
+`GetSkillRequestParams`, `ReadResourceDirectoryRequestParams`, `ClientRequest::method`,
+`ClientResult::empty`, `ServerResult::{empty, task_ack, strip_result_type_for_legacy_peer,
+fill_missing_cache_hints}` and the two `TryInto<CancelledNotification>` of `ServerNotification` and
+`ClientNotification` (MH38, MH39); human decision MHD1, 2026-12-05: MH36
+`strip_result_type_for_legacy_peer` through hunk T1 of translation patch 21, MH33
+`ClientResult::empty` linkage `patch-18` through the type `CreateMessageResult` of hunk R1 (lead
+decision MHD5), every other target `ORIGINAL`): one function of `Option`, `get_or_insert` (MH37
+`fill_missing_cache_hints`). The other functions they reach have models already or come from the
+Aeneas library: `Option::as_ref` and `Option::is_some_and` (MH36 through hunk T1, MH37),
+`Option::take` (MH36 through hunk T1; library), `ResultType::is_complete` (translated),
+`TaskAckResult::new` (MH35; translated, Q targets), the `Default` of `Vec` (MH10, MH23),
+`Vec::new` (MH14; library), the `ConstString::as_str` default with the translated `VALUE`s and
+`String::as_str` (MH32), and the caller's `Into<String>` instances (MH01, MH02, MH16–MH19, MH27,
+MH29, MH30); MH38 and MH39 call no external function. Exact model (human decision MHD3,
+2026-12-05), no `opaque` constant, no axiom. -/
+
+/-- [core::option::{core::option::Option<T>}::get_or_insert]:
+    Source: '/rustc/library/core/src/option.rs', lines 1753:4-1755:28
+    Name pattern: [core::option::{core::option::Option<@T>}::get_or_insert]
+    Visibility: public
+
+**Model:** as the `get_or_insert_with` model with a closure returning `value`
+(`self.get_or_insert_with(const || value)`, lines 1753–1758 in `rust-src` of `nightly-2026-11-25`,
+and `get_or_insert_with`, lines 1807–1834): on `some x`, the payload `x` (`value` is dropped); on
+`none`, `value`; in both cases the backward function stores the final value of the returned
+mutable borrow as `some`. Never fails. Stated exception: the drop glue of the unused `value` on
+`some x` is not modelled; the instantiations reached (`u64` and `CacheScope`, MH37) have none. -/
+@[rust_fun "core::option::{core::option::Option<@T>}::get_or_insert"]
+def core.option.Option.get_or_insert {T : Type _} (self : Option T) (value : T) :
+    Result (T × (T → Option T)) :=
+  match self with
+  | some x => ok (x, fun x' => some x')
+  | none => ok (value, fun x' => some x')

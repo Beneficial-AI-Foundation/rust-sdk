@@ -11,22 +11,25 @@ public import Proofs.Model.Subscriptions
 public import Proofs.Model.Initialization
 public import Proofs.Model.Sampling
 public import Proofs.Model.ReqParams
+public import Proofs.Model.ModelRest
 
 @[expose] public section
 
 /-!
 # Internal spec file for crates/rmcp/src/model.rs (M06, M07; F07, F14; Z03a; I01, I02, I04a,
-I04b, I16a, I17a, I16, I17, I31; O05, O11–O14, O23, O34a–O34f, O35; RP06, RP10, RP23, RP28, RP33)
+I04b, I16a, I17a, I16, I17, I31; O05, O11–O14, O23, O34a–O34f, O35; RP06, RP10, RP23, RP28, RP33;
+MH06, MH11, MH15, MH20, MH24)
 
 These are guarantees about crate-internal (`pub(crate)`) functions (M06, M07) and about the
 intermediate public functions F07 `CompletionInfo::new` and F14 `CompleteResult::new` (called by
 other verified functions) with the statements that mention them, and about the private, patch-only
 helper Z03a `SubscriptionFilter::accepted_uris`, and about the intermediate, private or patch-only
 functions of the initialization and discovery API (I01, I02, I04a, I04b, I16a, I17a, I16, I17, I31),
-of the sampling API (O05, O11–O14, O23, O34a–O34f, O35) and of the request/notification parameter
-builders (RP06, RP10, RP23, RP28, RP33), kept out of `formal/specs/`, which
-holds only the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level public
-functions of `model.rs` are in `formal/specs/Specs/Model.lean`. Index of all guarantees:
+of the sampling API (O05, O11–O14, O23, O34a–O34f, O35), of the request/notification parameter
+builders (RP06, RP10, RP23, RP28, RP33) and of the second half of `model.rs` (MH06, MH11, MH15,
+MH20, MH24), with the compositions that mention them, kept out of `formal/specs/`, which holds only
+the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level public functions of
+`model.rs` are in `formal/specs/Specs/Model.lean`. Index of all guarantees:
 `formal/specs/README.md`.
 
 | ID | Function | Guarantee | Assumptions |
@@ -48,6 +51,7 @@ functions of `model.rs` are in `formal/specs/Specs/Model.lean`. Index of all gua
 | I17 | `DiscoverResult::set_server_info` | meta created if absent, the key set to `encodeImplementation info` | none |
 | I31 | `Implementation::from_build_env` | `rmcp 3.10.0`, the optional fields `None` (IR3, bug H48) | none |
 | I16 ∘ I17 | `set_server_info`, then `server_info` | `decodeImplementationOwned (encodeImplementation info)` (IR8) | every key fits |
+| I16 ∘ I18 | `with_server_info`, then `server_info`, for an `info` that round-trips | `Some(info)` (IR8; moved here, decision MHD9a) | every key fits, (h) |
 | O05 | `SamplingContent::iter` (patch 18) | the items: `[x]` for `Single(x)`, `v` for `Multiple(v)` | none |
 | O11 | `SamplingMessageContentBlock::text` | `Text {text, None, None}`; `_fail` | caller code |
 | O12 | `SamplingMessageContentBlock::tool_use` | `ToolUse {id, name, input, None}`; `_fail_id`, `_fail_name` | caller code |
@@ -67,37 +71,56 @@ functions of `model.rs` are in `formal/specs/Specs/Model.lean`. Index of all gua
 | RP23 | `SubscriptionsListenResultMeta::new` (patch 20) | the one entry subscription-id key ↦ the id's JSON value (RPR7); `_fail` | (g) |
 | RP28 | `SubscriptionsListenResult::new` | `{COMPLETE, meta}`, the meta unchanged (RPR10, bug H60) | none |
 | RP33 | `ListPromptsResult::with_all_items` | as RP06 (RPR4, bug H58) | none |
+| RP05 = RP06 | `ListResourcesResult::default()` | `= with_all_items(Vec::new())` (RPR3; moved here, decision MHD9a) | none |
+| RP09 = RP10 | `ListResourceTemplatesResult::default()` | as RP05 = RP06 (moved here, decision MHD9a) | none |
+| RP32 = RP33 | `ListPromptsResult::default()` | as RP05 = RP06 (moved here, decision MHD9a) | none |
+| RP29 = RP28 ∘ RP23 | `SubscriptionsListenResult::complete(id)` | `= new(SubscriptionsListenResultMeta::new(id))` (moved here, decision MHD9a) | none |
+| RP24 ∘ RP23 | `SubscriptionsListenResultMeta::new(id).subscription_id()` | `Some(id)` (moved here, decision MHD9a) | (g) |
+| MH06 | `TryFrom<ElicitRequestParamsWire> for ElicitRequestParams` (private type) | always `Ok`; `Form`, `LegacyForm` to `FormElicitationParams`, `Url` to `UrlElicitationParams`, fields moved (MHR6) | none |
+| MH06 | `LegacyForm` = `Form` | the same computation (MHR6) | none |
+| MH11 | `ListToolsResult::with_all_items` | `{Some(COMPLETE), None, None, None, None, items}` (MHR4, bug H58) | none |
+| MH15 | `GetPromptResult::new` | `{Some(COMPLETE), None, messages, None}` | none |
+| MH20 | `TaskStatusNotificationParams::new` | `{None, task}` | none |
+| MH24 | `ListSkillsResult::with_all_items` | as MH11 (MHR4, bug H58) | none |
+| MH10 = MH11 | `ListToolsResult::default()` | `= with_all_items(Vec::new())` (MHR11) | none |
+| MH14 = MH15 | `GetPromptResult::default()` | `= new(Vec::new())` (MHR11) | none |
+| MH22 = MH20 | `TaskStatusNotificationParams::from(task)` | `= new(task)` | none |
+| MH23 = MH24 | `ListSkillsResult::default()` | `= with_all_items(Vec::new())` (MHR11) | none |
 
 Each row says that the call does not panic and that its result satisfies the guarantee. (a) the
 value of its bytes under `Defs.parseI64` (the grammar of `i64::from_str`: an optional `+` or `-`,
 then one or more ASCII digits, in the `i64` range), `None` if rejected. (b) the two ids are equal,
-or `self` is `Number(n)` and the response id is a string whose `Defs.parseI64` value is `n`.
-(c) the message `"Too many completion values: <n> (max: 100)"`, `n` the number of values in
-decimal (`"Too many completion values: 101 (max: 100)"` at 101). (d) `Defs.Meta.VersionFits self`
-(an owned text has at most `usize::MAX` bytes), its negation for `as_str_fail`. (e) the keys
-that the lookup borrows before the key `"io.modelcontextprotocol/serverInfo"` fit
-(`Defs.Skill.UsizeFits`; the exact success condition), its negation for the `_fail` companions,
-`Defs.Meta.KeysFit` for the `_of_keys_fit` corollaries. (f) the size premises (B), (C), (E), (T)
-of the sampling API (`Defs.Sampling.BalanceFits`, `PendingFits`, `MessageFits`; Lean-only bounds and
-the `isize::MAX` bound of the error texts), their complements for the `_fail` companions. (g) (U):
-a string id's `Arc<str>` has UTF-8 bytes (`ExtModel.IsUtf8`, as every Rust `str`), its negation
-for `new_fail` (`fail undef`, Lean only).
+or `self` is `Number(n)` and the response id is a string whose `Defs.parseI64` value is `n`. (c) the
+message `"Too many completion values: <n> (max: 100)"`, `n` the number of values in decimal (`"Too
+many completion values: 101 (max: 100)"` at 101). (d) `Defs.Meta.VersionFits self` (an owned text
+has at most `usize::MAX` bytes), its negation for `as_str_fail`. (e) the keys that the lookup
+borrows before the key `"io.modelcontextprotocol/serverInfo"` fit (`Defs.Skill.UsizeFits`; the exact
+success condition), its negation for the `_fail` companions, `Defs.Meta.KeysFit` for the
+`_of_keys_fit` corollaries. (f) the size premises (B), (C), (E), (T) of the sampling API
+(`Defs.Sampling.BalanceFits`, `PendingFits`, `MessageFits`; Lean-only bounds and the `isize::MAX`
+bound of the error texts), their complements for the `_fail` companions. (g) (U): a string id's
+`Arc<str>` has UTF-8 bytes (`ExtModel.IsUtf8`, as every Rust `str`), its negation for `new_fail`
+(`fail undef`, Lean only). (h) the round trip `decodeImplementationOwned (encodeImplementation info)
+= some info` of the specific `info` (review rule "Serde outcomes").
 
 The I rows are the statements of the initialization and discovery API (signed off 2026-12-02,
 decision IS1; proved in `Proofs/Model/Initialization.lean`) about functions that another target
-calls or that are private or patch-only: I01 `Default for ProtocolVersion` (called by I05, I07,
-I23, I24), I02 `as_str` (I03, I04, I04b; also by `meta.rs` Y15, Y22), I16 `server_info` (I22), I17
+calls or that are private or patch-only: I01 `Default for ProtocolVersion` (called by I05, I07, I23,
+I24), I02 `as_str` (I03, I04, I04b; also by `meta.rs` Y15, Y22), I16 `server_info` (I22), I17
 `set_server_info` (I18, I19), I31 `from_build_env` (I07, I23, I24, I29); the patch-only I04a, I04b
-(hunk K1 of translation patch 17, patched lines 274–284, reached from I04 only) and the private
-I16a `server_info_from_meta` (hunk D1, patched 1516–1519) and I17a `set_server_info_on_meta` (hunk
-D2, patched 1521–1524), with their failure companions, the corollaries under "every key fits" and
-the composition I16 ∘ I17. Each is restated as `Theorems.model.<Type>.<name>` (the spec theorem's
-name without `_spec`; `Theorems.model.server_info_from_meta` for the functions at module level).
-The top-level statements, the premises in full, the external models
-(`prim::implementation_from_value`, `prim::implementation_to_value` of patch 17, the `Cow`/`String`
-deref, the `str` order, `Map::get`, `Map::insert`, `Option::get_or_insert_default`) and the bugs
-(IR3 = H48, IR4 = H49, IR10 = H50, decision IS2) and recorded behaviours are in
-`formal/specs/Specs/Model.lean`, section "Initialization and discovery API (I01–I35)".
+(hunk K1 of translation patch 17, patched lines 274–284, reached from I04 only) and the private I16a
+`server_info_from_meta` (hunk D1, patched 1516–1519) and I17a `set_server_info_on_meta` (hunk D2,
+patched 1521–1524), with their failure companions, the corollaries under "every key fits", the
+composition I16 ∘ I17 and, since decision MHD9a (2026-12-05), the composition I16 ∘ I18
+(`server_info_with_server_info_of_decode_encode`, which mentions I16; signed off as top-level and
+moved here unchanged, so its docstring still reads "Placement: top-level"). Each is restated as
+`Theorems.model.<Type>.<name>` (the spec theorem's name without `_spec`;
+`Theorems.model.server_info_from_meta` for the functions at module level). The top-level statements,
+the premises in full, the external models (`prim::implementation_from_value`,
+`prim::implementation_to_value` of patch 17, the `Cow`/`String` deref, the `str` order, `Map::get`,
+`Map::insert`, `Option::get_or_insert_default`) and the bugs (IR3 = H48, IR4 = H49, IR10 = H50,
+decision IS2) and recorded behaviours are in `formal/specs/Specs/Model.lean`, section
+"Initialization and discovery API (I01–I35)".
 
 The O rows are the statements of the sampling API (signed off 2026-12-03, decision OS1; proved in
 `Proofs/Model/Sampling.lean`) about functions that another target calls or that are private or
@@ -145,13 +168,35 @@ The RP rows are the statements of the request/notification parameter builders (s
 2026-12-04, decision RPS1; proved in `Proofs/Model/ReqParams.lean`) about intermediate functions:
 RP06 `ListResourcesResult::with_all_items` (called by RP05 `Default`), RP10
 `ListResourceTemplatesResult::with_all_items` (RP09), RP33 `ListPromptsResult::with_all_items`
-(RP32), RP23 `SubscriptionsListenResultMeta::new` (RP29 `complete`; hunk S1 of translation patch
-20, `patch-20`) with its failure companion, and RP28 `SubscriptionsListenResult::new` (RP29). Each
-is restated as `Theorems.model.<Type>.<name>` (the spec theorem's name without `_spec`). The
-top-level statements, the premises in full, the external models (`prim::request_id_to_value` of
-patch 20, `MetaObject::new`, Y01, `Map::insert`) and the bugs (RPR4 = H58, RPR8 = H59, RPR10 =
-H60, RPR11 = H61, decision RPS2) and recorded behaviours are in `formal/specs/Specs/Model.lean`,
-section "Request/notification parameter builders (RP01–RP43)".
+(RP32), RP23 `SubscriptionsListenResultMeta::new` (RP29 `complete`; hunk S1 of translation patch 20,
+`patch-20`) with its failure companion, and RP28 `SubscriptionsListenResult::new` (RP29), and, since
+decision MHD9a (2026-12-05), the five compositions that mention them: the three
+`default_eq_with_all_items` (RP05 = RP06, RP09 = RP10, RP32 = RP33), `complete_eq_new` (RP29 = RP28
+∘ RP23) and `subscription_id_new` (RP24 ∘ RP23), signed off as top-level and moved here unchanged
+(their docstrings still read "Placement: top-level, `Specs`"). Each is restated as
+`Theorems.model.<Type>.<name>` (the spec theorem's name without `_spec`). The top-level statements,
+the premises in full, the external models (`prim::request_id_to_value` of patch 20,
+`MetaObject::new`, Y01, `Map::insert`) and the bugs (RPR4 = H58, RPR8 = H59, RPR10 = H60, RPR11 =
+H61, decision RPS2) and recorded behaviours are in `formal/specs/Specs/Model.lean`, section
+"Request/notification parameter builders (RP01–RP43)".
+
+The MH rows are the statements of the second half of `model.rs` (signed off 2026-12-05, decision
+MHS1; proved in `Proofs/Model/ModelRest.lean`) about intermediate and private functions: MH11
+`ListToolsResult::with_all_items` (called by MH10 `Default`), MH15 `GetPromptResult::new` (MH14
+`Default`), MH20 `TaskStatusNotificationParams::new` (MH22 `From<DetailedTask>`) and MH24
+`ListSkillsResult::with_all_items` (MH23 `Default`), all `ORIGINAL`; the trait impl MH06
+`TryFrom<ElicitRequestParamsWire> for ElicitRequestParams` on the private enum
+`ElicitRequestParamsWire` (upstream line 3925; reached only through the derived `Deserialize` of
+`ElicitRequestParams`, line 4016; private-function rule, decision MHD10) with its corollary
+`try_from_legacyForm`; and the four identities that mention MH11, MH15, MH20, MH24
+(`default_eq_with_all_items` twice, `default_eq_new`, `from_eq_new`; decision MHD9). Each is
+restated as `Theorems.model.<Type>.<name>` (the spec theorem's name without `_spec`); the `#print
+axioms` lists of `try_from_legacyForm` and `from_eq_new` are `[propext, Quot.sound]`, the other
+eight the usual three. The top-level statements, the premises, the definitions
+(`formal/specs/Defs/ModelRest.lean`), the external models (`Option::get_or_insert`, the abstract
+`Extensions`) and the bugs (MHR7 = H62, MHR1 = H63, MHR8 = H64, MHR4 part of H58, decision MHS2) and
+recorded behaviours are in `formal/specs/Specs/Model.lean`, section "Second half of `model.rs`
+(MH01–MH39)".
 
 Restated from `formal/specs/Specs/Model.lean` on 2026-11-24, when `formal/specs/` was restricted
 to the public API; the statements and their `#print axioms` checks are unchanged. Each is a
@@ -188,7 +233,14 @@ signed-off draft); then F07 `new_spec`, `new_of_length_eq_100`, `new_of_length_e
 `accepted_uris_spec` (patched lines 2302–2310); then the 29 statements of the sampling API in the
 order of the signed-off draft (patched source order): O05 (upstream 2966), O11–O13 (3055–3065, with
 their companions), O14 (3069, with `new_fail`), O23 (3134), O34c, O34a, O34b, O34d, O34e, O34f
-(patched 3376–3465, each with its companions), O35 (3425) and the composition `default_eq_new`.
+(patched 3376–3465, each with its companions), O35 (3425) and the composition `default_eq_new`; then
+the 11 statements of the request/notification parameter builders: RP06 with RP05 = RP06, RP10 with
+RP09 = RP10, RP23 with its `_fail` and RP24 ∘ RP23, RP28 with RP29 = RP28 ∘ RP23, RP33 with RP32 =
+RP33; then the 10 statements of the second half of `model.rs`: MH06 (line 3954) with
+`try_from_legacyForm`, MH11 (expansion at lines 4398–4402), MH15 (4567), MH20 (4712), MH24
+(expansion at lines 4753–4755), and the four identities `ListToolsResult.default_eq_with_all_items`,
+`GetPromptResult.default_eq_new`, `TaskStatusNotificationParams.from_eq_new`,
+`ListSkillsResult.default_eq_with_all_items`. The composition I16 ∘ I18 follows I16 ∘ I17.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -600,6 +652,38 @@ info: 'Theorems.model.DiscoverResult.server_info_set_server_info' depends on axi
 -/
 #guard_msgs in
 #print axioms Theorems.model.DiscoverResult.server_info_set_server_info
+
+-- Moved here unchanged from `formal/specs/Specs/Model.lean` (decision MHD9a); the signed-off
+-- docstring's "top-level" predates the move.
+/-- **`with_server_info`, then `server_info`, for a value that round-trips** (I18, I16; patch-02
+test `i17_discover_result_server_info`): if the server information `server_info` itself survives
+the opaque serde round trip (premise (RT) `h_rt` on this value only; no round trip is assumed for
+other values, `formal/docs/TRUSTED_BASE.md`, "Serde outcomes", decision YD1), reading it back
+after `with_server_info` gives `Some(server_info)` (upstream lines 1533–1536, 1528–1530,
+1523–1525, 1497–1506; patched through hunks D1, D2; recorded behaviour IR8). (RT) concerns opaque
+constants, so no Lean proof can discharge it; it is backed only by the Rust tests
+`i17_external_models` and `i17_discover_result_server_info`. Premise (KF): the meta of `self`, if
+present, satisfies `KeysFit` (met by every Rust map). Placement: top-level composition
+(`with_server_info` is top-level), `Specs` (patch-17). -/
+theorem _root_.Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode
+    (self : model.DiscoverResult)
+    (server_info : model.Implementation) (h_keys : ∀ m, self.meta = some m → KeysFit m)
+    (h_rt : ExtModel.decodeImplementationOwned (ExtModel.encodeImplementation server_info) =
+      some server_info) :
+    (do
+      let r ← with_server_info self server_info
+      DiscoverResult.server_info r) ⦃ (result : Option model.Implementation) =>
+      result = some server_info ⦄ :=
+  rmcp.model.DiscoverResult.server_info_with_server_info_of_decode_encode self server_info h_keys
+    h_rt
+
+/--
+info: 'Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.DiscoverResult.server_info_with_server_info_of_decode_encode
 
 end rmcp.model.DiscoverResult
 
@@ -1432,6 +1516,25 @@ info: 'Theorems.model.ListResourcesResult.with_all_items' depends on axioms: [pr
 #guard_msgs in
 #print axioms Theorems.model.ListResourcesResult.with_all_items
 
+-- Moved here unchanged from `formal/specs/Specs/Model.lean` (decision MHD9a); the signed-off
+-- docstring's "top-level" predates the move.
+/-- **RP05 = RP06 applied to the empty vector**: `ListResourcesResult::default()` is
+`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3: not
+the field-wise derived default, `result_type` is `Some(COMPLETE)`). No premise. Placement:
+top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourcesResult.default_eq_with_all_items :
+    Insts.CoreDefaultDefault.default =
+      with_all_items (alloc.vec.Vec.new model.resource.Resource) :=
+  rmcp.model.ListResourcesResult.default_eq_with_all_items
+
+/--
+info: 'Theorems.model.ListResourcesResult.default_eq_with_all_items' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourcesResult.default_eq_with_all_items
+
 end rmcp.model.ListResourcesResult
 
 namespace rmcp.model.ListResourceTemplatesResult
@@ -1456,6 +1559,24 @@ info: 'Theorems.model.ListResourceTemplatesResult.with_all_items' depends on axi
 -/
 #guard_msgs in
 #print axioms Theorems.model.ListResourceTemplatesResult.with_all_items
+
+-- Moved here unchanged from `formal/specs/Specs/Model.lean` (decision MHD9a); the signed-off
+-- docstring's "top-level" predates the move.
+/-- **RP09 = RP10 applied to the empty vector**: `ListResourceTemplatesResult::default()` is
+`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items :
+    Insts.CoreDefaultDefault.default =
+      with_all_items (alloc.vec.Vec.new model.resource.ResourceTemplate) :=
+  rmcp.model.ListResourceTemplatesResult.default_eq_with_all_items
+
+/--
+info: 'Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListResourceTemplatesResult.default_eq_with_all_items
 
 end rmcp.model.ListResourceTemplatesResult
 
@@ -1502,6 +1623,30 @@ info: 'Theorems.model.SubscriptionsListenResultMeta.new_fail' depends on axioms:
 #guard_msgs in
 #print axioms Theorems.model.SubscriptionsListenResultMeta.new_fail
 
+-- Moved here unchanged from `formal/specs/Specs/Model.lean` (decision MHD9a); the signed-off
+-- docstring's "top-level" predates the move.
+/-- **RP24 ∘ RP23**: `SubscriptionsListenResultMeta::new(id).subscription_id()` is `Some(id)`
+(upstream lines 2483–2490, 2493–2497; the `NumberOrString` encoding of `into_json_value` decodes
+back to the id: a number to the same `i64`, a string to the same text). Premise (U) on the id.
+Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResultMeta.subscription_id_new
+    (subscription_id : model.NumberOrString)
+    (h_id : ∀ s, subscription_id = .String s → ExtModel.IsUtf8 s.data.val) :
+    (do
+      let m ← new subscription_id
+      model.SubscriptionsListenResultMeta.subscription_id m) ⦃
+      (result : Option model.NumberOrString) =>
+      result = some subscription_id ⦄ :=
+  rmcp.model.SubscriptionsListenResultMeta.subscription_id_new subscription_id h_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResultMeta.subscription_id_new' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResultMeta.subscription_id_new
+
 end rmcp.model.SubscriptionsListenResultMeta
 
 namespace rmcp.model.SubscriptionsListenResult
@@ -1523,6 +1668,25 @@ info: 'Theorems.model.SubscriptionsListenResult.new' depends on axioms: [propext
 -/
 #guard_msgs in
 #print axioms Theorems.model.SubscriptionsListenResult.new
+
+-- Moved here unchanged from `formal/specs/Specs/Model.lean` (decision MHD9a); the signed-off
+-- docstring's "top-level" predates the move.
+/-- **RP29 = RP28 ∘ RP23**: `complete(id)` is `new(SubscriptionsListenResultMeta::new(id))`, as
+computations, for every id (upstream lines 2591–2593; also when the encoding fails, both sides
+then fail alike; RPR10, bug H60). No premise. Placement: top-level, `Specs` (patch-20). -/
+theorem _root_.Theorems.model.SubscriptionsListenResult.complete_eq_new
+    (subscription_id : model.NumberOrString) :
+    complete subscription_id =
+      (do
+        let m ← model.SubscriptionsListenResultMeta.new subscription_id
+        new m) :=
+  rmcp.model.SubscriptionsListenResult.complete_eq_new subscription_id
+
+/--
+info: 'Theorems.model.SubscriptionsListenResult.complete_eq_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.SubscriptionsListenResult.complete_eq_new
 
 end rmcp.model.SubscriptionsListenResult
 
@@ -1548,4 +1712,238 @@ info: 'Theorems.model.ListPromptsResult.with_all_items' depends on axioms: [prop
 #guard_msgs in
 #print axioms Theorems.model.ListPromptsResult.with_all_items
 
+-- Moved here unchanged from `formal/specs/Specs/Model.lean` (decision MHD9a); the signed-off
+-- docstring's "top-level" predates the move.
+/-- **RP32 = RP33 applied to the empty vector**: `ListPromptsResult::default()` is
+`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; RPR3). No
+premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ListPromptsResult.default_eq_with_all_items :
+    Insts.CoreDefaultDefault.default = with_all_items (alloc.vec.Vec.new model.prompt.Prompt) :=
+  rmcp.model.ListPromptsResult.default_eq_with_all_items
+
+/--
+info: 'Theorems.model.ListPromptsResult.default_eq_with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListPromptsResult.default_eq_with_all_items
+
 end rmcp.model.ListPromptsResult
+
+/-! ## Second half of `model.rs` (MH01–MH39): MH06, MH11, MH15, MH20, MH24 and the statements
+that mention them -/
+
+namespace rmcp.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError
+
+/-- **Spec theorem for `<ElicitRequestParams as TryFrom<ElicitRequestParamsWire>>::try_from`**
+(MH06)
+
+Always `Ok` (upstream lines 3954–3982; patched 4091–4119; the `Err` type `serde_json::Error` is
+never built): `Form { meta, message, requested_schema }` and the mode-less `LegacyForm { meta,
+message, requested_schema }` (lines 3956–3969) both give `FormElicitationParams` with the three
+fields moved unchanged; `Url { meta, message, url, elicitation_id }` (lines 3970–3980) gives
+`UrlElicitationParams` with the four fields moved unchanged, in the same positions (no field is
+swapped; `url` and `elicitation_id` unchecked, `""` allowed, MHR6). No premise. Placement:
+internal (`ElicitRequestParamsWire` is a private enum, line 3925; precedent Q08/Q09),
+`Internal`. -/
+theorem _root_.Theorems.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from
+    (value : model.ElicitRequestParamsWire) :
+    try_from value ⦃ (result : core.result.Result model.ElicitRequestParams
+      serde_json.error.Error) =>
+      result = .Ok (match value with
+        | .Form «meta» message requested_schema =>
+          .FormElicitationParams «meta» message requested_schema
+        | .Url «meta» message url elicitation_id =>
+          .UrlElicitationParams «meta» message url elicitation_id
+        | .LegacyForm «meta» message requested_schema =>
+          .FormElicitationParams «meta» message requested_schema) ⦄ :=
+  rmcp.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from_spec
+    value
+
+/--
+info: 'Theorems.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from
+
+/-- **MH06, `LegacyForm` = `Form`**: the mode-less legacy wire form converts exactly as the tagged
+form with the same fields, as computations (the or-pattern of upstream lines 3956–3964, MHR6). No
+premise. Placement: internal, `Internal`. -/
+theorem _root_.Theorems.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from_legacyForm
+    («meta» : Option model.meta.RequestMetaObject) (message : String)
+    (requested_schema : model.elicitation_schema.ElicitationSchema) :
+    try_from (.LegacyForm «meta» message requested_schema) =
+      try_from (.Form «meta» message requested_schema) :=
+  rmcp.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from_legacyForm
+    «meta» message requested_schema
+
+/--
+info: 'Theorems.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from_legacyForm' depends on axioms: [propext,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from_legacyForm
+
+end rmcp.model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError
+
+namespace rmcp.model.ListToolsResult
+
+/-- **Spec theorem for `rmcp::model::ListToolsResult::with_all_items`** (MH11)
+
+Exactly the struct of the `paginated_result!` body, upstream lines 1947–1956 (expansion at lines
+4398–4402; patched 1965–1974, 4535–4539): `result_type` `Some(ResultType::COMPLETE)`, `meta`,
+`next_cursor`, `ttl_ms` and `cache_scope` `None` (MHR4, extends bug H58), `tools` the argument
+unchanged (empty allowed, tools not checked). No premise. Placement: intermediate (called by MH10
+`Default`), `Internal`. -/
+theorem _root_.Theorems.model.ListToolsResult.with_all_items
+    (items : alloc.vec.Vec model.tool.Tool) :
+    with_all_items items ⦃ (result : model.ListToolsResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none, tools := items } ⦄ :=
+  rmcp.model.ListToolsResult.with_all_items_spec items
+
+/--
+info: 'Theorems.model.ListToolsResult.with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListToolsResult.with_all_items
+
+end rmcp.model.ListToolsResult
+
+namespace rmcp.model.GetPromptResult
+
+/-- **Spec theorem for `rmcp::model::GetPromptResult::new`** (MH15)
+
+Exactly the struct of upstream lines 4567–4574 (patched 4712–4719): `result_type`
+`Some(ResultType::COMPLETE)`, `description` and `meta` `None`, `messages` the argument unchanged
+(empty allowed). No premise. Placement: intermediate (called by MH14 `Default`), `Internal`. -/
+theorem _root_.Theorems.model.GetPromptResult.new
+    (messages : alloc.vec.Vec model.prompt.PromptMessage) :
+    new messages ⦃ (result : model.GetPromptResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, description := none, messages,
+          «meta» := none } ⦄ :=
+  rmcp.model.GetPromptResult.new_spec messages
+
+/--
+info: 'Theorems.model.GetPromptResult.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptResult.new
+
+end rmcp.model.GetPromptResult
+
+namespace rmcp.model.TaskStatusNotificationParams
+
+/-- **Spec theorem for `rmcp::model::TaskStatusNotificationParams::new`** (MH20)
+
+Exactly the struct of upstream lines 4712–4714 (patched 4857–4859): `meta` `None`, `task` the
+argument unchanged (its status not compared with its payload; the `InputRequest`s it may hold are
+moved, decision QD1). No premise. Placement: intermediate (called by MH22), `Internal`. -/
+theorem _root_.Theorems.model.TaskStatusNotificationParams.new (task : model.task.DetailedTask) :
+    new task ⦃ (result : model.TaskStatusNotificationParams) =>
+      result = { «meta» := none, task } ⦄ :=
+  rmcp.model.TaskStatusNotificationParams.new_spec task
+
+/--
+info: 'Theorems.model.TaskStatusNotificationParams.new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.TaskStatusNotificationParams.new
+
+end rmcp.model.TaskStatusNotificationParams
+
+namespace rmcp.model.ListSkillsResult
+
+/-- **Spec theorem for `rmcp::model::ListSkillsResult::with_all_items`** (MH24)
+
+Exactly the struct of the `paginated_result!` body, upstream lines 1947–1956 (expansion at lines
+4753–4755; patched 1965–1974, 4898–4900): `result_type` `Some(ResultType::COMPLETE)`, `meta`,
+`next_cursor`, `ttl_ms` and `cache_scope` `None` (MHR4, extends bug H58), `skills` the argument
+unchanged (empty allowed; not validated, unlike the server handler's `validate_skills`). No
+premise. Placement: intermediate (called by MH23 `Default`), `Internal`. -/
+theorem _root_.Theorems.model.ListSkillsResult.with_all_items
+    (items : alloc.vec.Vec model.skill.Skill) :
+    with_all_items items ⦃ (result : model.ListSkillsResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
+          ttl_ms := none, cache_scope := none, skills := items } ⦄ :=
+  rmcp.model.ListSkillsResult.with_all_items_spec items
+
+/--
+info: 'Theorems.model.ListSkillsResult.with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListSkillsResult.with_all_items
+
+end rmcp.model.ListSkillsResult
+
+namespace rmcp.model.ListToolsResult
+
+/-- **MH10 = MH11 applied to the empty vector**: `ListToolsResult::default()` is
+`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; MHR11).
+No premise. Placement: mentions the intermediate MH11, `Internal`. -/
+theorem _root_.Theorems.model.ListToolsResult.default_eq_with_all_items :
+    Insts.CoreDefaultDefault.default = with_all_items (alloc.vec.Vec.new model.tool.Tool) :=
+  rmcp.model.ListToolsResult.default_eq_with_all_items
+
+/--
+info: 'Theorems.model.ListToolsResult.default_eq_with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListToolsResult.default_eq_with_all_items
+
+end rmcp.model.ListToolsResult
+
+namespace rmcp.model.GetPromptResult
+
+/-- **MH14 = MH15 applied to the empty vector**: `GetPromptResult::default()` is
+`GetPromptResult::new(Vec::new())`, as computations (upstream lines 4559–4563; MHR11). No premise.
+Placement: mentions the intermediate MH15, `Internal`. -/
+theorem _root_.Theorems.model.GetPromptResult.default_eq_new :
+    Insts.CoreDefaultDefault.default = new (alloc.vec.Vec.new model.prompt.PromptMessage) :=
+  rmcp.model.GetPromptResult.default_eq_new
+
+/--
+info: 'Theorems.model.GetPromptResult.default_eq_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.GetPromptResult.default_eq_new
+
+end rmcp.model.GetPromptResult
+
+namespace rmcp.model.TaskStatusNotificationParams
+
+/-- **MH22 = MH20**: `TaskStatusNotificationParams::from(task)` is `new(task)`, as computations
+(upstream lines 4722–4726). No premise. Placement: mentions the intermediate MH20, `Internal`. -/
+theorem _root_.Theorems.model.TaskStatusNotificationParams.from_eq_new
+    (task : model.task.DetailedTask) :
+    Insts.CoreConvertFromDetailedTask.from task = new task :=
+  rmcp.model.TaskStatusNotificationParams.from_eq_new task
+
+/--
+info: 'Theorems.model.TaskStatusNotificationParams.from_eq_new' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.TaskStatusNotificationParams.from_eq_new
+
+end rmcp.model.TaskStatusNotificationParams
+
+namespace rmcp.model.ListSkillsResult
+
+/-- **MH23 = MH24 applied to the empty vector**: `ListSkillsResult::default()` is
+`with_all_items(Vec::new())`, as computations (`paginated_result!` body, lines 1940–1944; MHR11).
+No premise. Placement: mentions the intermediate MH24, `Internal`. -/
+theorem _root_.Theorems.model.ListSkillsResult.default_eq_with_all_items :
+    Insts.CoreDefaultDefault.default = with_all_items (alloc.vec.Vec.new model.skill.Skill) :=
+  rmcp.model.ListSkillsResult.default_eq_with_all_items
+
+/--
+info: 'Theorems.model.ListSkillsResult.default_eq_with_all_items' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ListSkillsResult.default_eq_with_all_items
+
+end rmcp.model.ListSkillsResult

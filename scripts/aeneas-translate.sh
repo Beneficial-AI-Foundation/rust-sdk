@@ -706,6 +706,49 @@ TARGETS=(
   model.SetLevelRequestParams.new  # RP41
   model.LoggingMessageNotificationParam.new  # RP42
   model.LoggingMessageNotificationParam.with_logger  # RP43
+  # model.rs second half (MH01-MH39 in Rust source order; human decisions MHD1-MHD4, lead
+  # decisions MHD5, MHD6): MH36 needs formal/trusted/patches/21-modelrest.patch (MHD1), MH33
+  # reaches the type CreateMessageResult of patch 18 (hunk R1, linkage patch-18, no hunk of its
+  # own; MHD5); the others are ORIGINAL
+  model.Root.new  # MH01
+  model.Root.with_name  # MH02
+  model.Root.with_meta  # MH03
+  model.ListRootsResult.new  # MH04
+  model.ListRootsResult.with_meta  # MH05
+  model.ElicitRequestParams.Insts.CoreConvertTryFromElicitRequestParamsWireError.try_from  # MH06
+  model.ElicitResult.new  # MH07
+  model.ElicitResult.with_content  # MH08
+  model.ElicitResult.with_meta  # MH09
+  model.ListToolsResult.Insts.CoreDefaultDefault.default  # MH10
+  model.ListToolsResult.with_all_items  # MH11
+  model.ListToolsResult.with_ttl_ms  # MH12
+  model.ListToolsResult.with_cache_scope  # MH13
+  model.GetPromptResult.Insts.CoreDefaultDefault.default  # MH14
+  model.GetPromptResult.new  # MH15
+  model.GetPromptResult.with_description  # MH16
+  model.GetTaskParams.new  # MH17
+  model.UpdateTaskParams.new  # MH18
+  model.CancelTaskParams.new  # MH19
+  model.TaskStatusNotificationParams.new  # MH20
+  model.TaskStatusNotificationParams.with_meta  # MH21
+  model.TaskStatusNotificationParams.Insts.CoreConvertFromDetailedTask.from  # MH22
+  model.ListSkillsResult.Insts.CoreDefaultDefault.default  # MH23
+  model.ListSkillsResult.with_all_items  # MH24
+  model.ListSkillsResult.with_ttl_ms  # MH25
+  model.ListSkillsResult.with_cache_scope  # MH26
+  model.GetSkillRequestParams.new  # MH27
+  model.GetSkillRequestParams.with_meta  # MH28
+  model.ReadResourceDirectoryRequestParams.new  # MH29
+  model.ReadResourceDirectoryRequestParams.with_cursor  # MH30
+  model.ReadResourceDirectoryRequestParams.with_meta  # MH31
+  model.ClientRequest.method  # MH32
+  model.ClientResult.empty  # MH33 (patch 18, MHD5: carries CreateMessageResult, hunk R1)
+  model.ServerResult.empty  # MH34
+  model.ServerResult.task_ack  # MH35
+  model.ServerResult.strip_result_type_for_legacy_peer  # MH36 (patch 21)
+  model.ServerResult.fill_missing_cache_hints  # MH37
+  model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into  # MH38
+  model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into  # MH39
 )
 
 
@@ -801,11 +844,12 @@ PATCH17_TARGETS=" model.ProtocolVersion.known_up_to model.DiscoverResult.server_
   model.DiscoverResult.from_server_info model.ServerPeerInfo.from_discover_result
   model.SubscriptionsListenResultMeta.server_info model.SubscriptionsListenResultMeta.set_server_info "
 # Likewise the model.rs sampling targets of translation patch 18 (O05, O34 with its private helper,
-# O42-O45; the other O targets are ORIGINAL).
+# O42-O45; the other O targets are ORIGINAL), and MH33 ClientResult::empty, which reaches the type
+# of hunk R1 (lead decision MHD5).
 PATCH18_TARGETS=" model.SamplingContent.iter model.CreateMessageRequestParams.validate
   model.CreateMessageRequestParams.validate_tool_use_result_balance model.CreateMessageResult.new
   model.CreateMessageResult.with_stop_reason model.CreateMessageResult.with_model
-  model.CreateMessageResult.validate "
+  model.CreateMessageResult.validate model.ClientResult.empty "
 # Likewise the model.rs tool-call targets of translation patch 19 (D04, D05, D07; the other D
 # targets are ORIGINAL).
 PATCH19_TARGETS=" model.CallToolResult.structured model.CallToolResult.structured_error
@@ -814,12 +858,15 @@ PATCH19_TARGETS=" model.CallToolResult.structured model.CallToolResult.structure
 # RP29; RP26, RP27 are in PATCH17_TARGETS, the other RP targets are ORIGINAL).
 PATCH20_TARGETS=" model.SubscriptionsListenResultMeta.new model.SubscriptionsListenResultMeta.subscription_id
   model.SubscriptionsListenResultMeta.set_subscription_id model.SubscriptionsListenResult.complete "
+# Likewise the model.rs second-half target of translation patch 21 (MH36; MH33 is in
+# PATCH18_TARGETS, lead decision MHD5; the other MH targets are ORIGINAL).
+PATCH21_TARGETS=" model.ServerResult.strip_result_type_for_legacy_peer "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -851,9 +898,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
