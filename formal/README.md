@@ -23,20 +23,20 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for twenty-two areas of `rmcp` (the request-state codec, the JSON-RPC model,
+Lean proves, for twenty-three areas of `rmcp` (the request-state codec, the JSON-RPC model,
 transports and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
 resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
 `_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
 model, the MRTR model, the capability builders, the completion API, the subscription filter API, the
-initialization and discovery API, the sampling API, the tool-call API and the request/notification
-parameter builders), that under the premises its statement states each translated call returns
-without panicking and with exactly the result the statement gives; for many functions a companion
-statement (`f x = fail …`) also states inputs on which the code fails or panics (e.g.
-`build_unchecked`, bug H20), and the other failing inputs are excluded by premises or listed as
-stated exceptions. In all:
-1189 restated theorems. The project declares no trusted axiom and no native-code axiom; what it
-trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Fifty-four upstream bugs were
-found on the way (below).
+initialization and discovery API, the sampling API, the tool-call API, the request/notification
+parameter builders and the second half of `model.rs` (MH01–MH39)), that under the premises its
+statement states each translated call returns without panicking and with exactly the result the
+statement gives; for many functions a companion statement (`f x = fail …`) also states inputs on
+which the code fails or panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are
+excluded by premises or listed as stated exceptions. In all: 1271 restated theorems. The project
+declares no trusted axiom and no native-code axiom; what it trusts is listed in
+[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Fifty-seven upstream bugs were found on the way
+(below).
 
 ## The contract
 
@@ -62,7 +62,7 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | SEP-2243 header-value encoding (`mcp_headers.rs`) | G01–G04 | 39 | `patch-07` | [internal](specs/README.md#internal-guarantees) |
 | Elicitation schema builders | X01–X75 | 109 | 65 `ORIGINAL`; 10 `patch-08` | [public](specs/README.md#public-guarantees) |
 | `_meta` helpers (`meta.rs`) | Y01–Y27 | 44 | Y01, Y09, Y24 `ORIGINAL`; 24 `patch-09` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
-| Task model (`task.rs`) | Q01–Q16 | 28 | Q09 `patch-10`; 15 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
+| Task model (`task.rs`) | Q01–Q16 | 28 | Q09 `patch-10`; 15 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Tool model (`tool.rs`) | L01–L18 | 34 | L18 `patch-11`; 17 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Resource model (`resource.rs`) | U01–U19 | 36 | 19 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Content model (`content.rs`) | B01–B30 | 49 | B21 `patch-12`; 29 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
@@ -75,21 +75,22 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Sampling API (`model.rs`) | O01–O45 (internal O34a–O34f) | 100 | O05, O34, O42–O45 `patch-18` (O34b–O34f patch-only); 39 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Tool-call API (`model.rs`) | D01–D11 | 26 | D04, D05, D07 `patch-19`; 8 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Request/notification parameter builders (`model.rs`) | RP01–RP43 | 71 | RP23–RP25, RP29 `patch-20`; RP26, RP27 `patch-17`; 37 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
+| Second half of `model.rs` | MH01–MH39 | 82 | MH36 `patch-21`; MH33 `patch-18`; 37 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (1189 in all: 660 about the top-level public API, 148
-about intermediate public functions and the skills and elicitation models, 264 about private,
+The statement counts are restated theorems (1271 in all: 722 about the top-level public API, 166
+about intermediate public functions and the skills and elicitation models, 266 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
-glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and
-which in `proofs/Proofs/Internal/`: [`specs/README.md`, "Functions by
+glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and which in
+`proofs/Proofs/Internal/`: [`specs/README.md`, "Functions by
 group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
-Fifty-four bugs (H7–H20, H22–H61), all in upstream `7caec76`, none **reported upstream yet**
-(reporting needs the project owner's go-ahead; H9 is to be reported privately first). The
-statements describe the code as it is. Each bug, its source lines, the statements that show it
-and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
+Fifty-seven bugs (H7–H20, H22–H64), all in upstream `7caec76`, none **reported upstream yet**
+(reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
+describe the code as it is. Each bug, its source lines, the statements that show it and the cycle
+that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
 - **H7:** the `async_rw` method lists miss six core MCP names.
 - **H8:** `is_disallowed_metadata_ipv4` does not block `240.0.0.0/4`.
@@ -184,17 +185,18 @@ and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **H57:** the doc of `CallToolResult::into_typed` says it converts the `structured_content` part,
   but without structured content it decodes the first text block or `null`.
 - **H58:** the result constructors `with_all_items` (of `ListResourcesResult`,
-  `ListResourceTemplatesResult`, `ListPromptsResult`, and so their `Default`s) and
-  `ReadResourceResult::new` leave `ttl_ms` and `cache_scope` `None`; the field docs say "Required by
-  spec version 2026-07-28, but optional here to maintain compatibility with older spec versions".
-  The `ServerHandler` dispatch fills missing hints before answering a 2026-07-28 peer
+  `ListResourceTemplatesResult`, `ListPromptsResult`, and, found with the second half of `model.rs`,
+  `ListToolsResult` and `ListSkillsResult`, and so their `Default`s) and `ReadResourceResult::new`
+  leave `ttl_ms` and `cache_scope` `None`; the field docs say "Required by spec version 2026-07-28,
+  but optional here to maintain compatibility with older spec versions". The `ServerHandler`
+  dispatch fills missing hints of all these result types before answering a 2026-07-28 peer
   (`fill_missing_cache_hints`); a result that does not pass through it lacks them when sent to a
-  2026-07-28 peer: one from a custom `Service`, one serialized directly, or the `prompts/list`
-  answer of the SDK's own `Router` (also `tools/list`, next cycle). By default the rmcp client does
-  not cache such a result, and it treats an absent `cacheScope` as private; a client that applies
-  the model's wire default for an absent `cacheScope` (`Public`, `model.rs` lines 1845–1847) and a
-  positive default TTL may share such a result across users, while the compensated answer
-  (`ttlMs: 0`, `private`) is never shared.
+  2026-07-28 peer: one from a custom `Service`, one serialized directly, or the `prompts/list` and
+  `tools/list` answers of the SDK's own `Router`. By default the rmcp client does not cache such a
+  result, and it treats an absent `cacheScope` as private; a client that applies the model's wire
+  default for an absent `cacheScope` (`Public`, `model.rs` lines 1845–1847) and a positive default
+  TTL may share such a result across users, while the compensated answer (`ttlMs: 0`, `private`) is
+  never shared.
 - **H59:** `SubscriptionsListenResultMeta::subscription_id` returns `None` both for an absent key
   and for a value that does not decode as a `RequestId`; both states arise only after mutation
   through the public `DerefMut` (H61).
@@ -206,6 +208,16 @@ and the cycle that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **H61:** the public `DerefMut` of `SubscriptionsListenResultMeta` lets a caller remove the
   subscription-id key or overwrite it with an undecodable value, after which the value no longer
   deserializes through its own `Deserialize` (no Lean statement; `DerefMut` is not a target).
+- **H62:** `ElicitResult::with_content` stores the content whatever the action, so a declined or
+  cancelled result can carry content, although the field doc says "Only present when action is
+  Accept."
+- **H63:** `ClientRequest::method` returns a custom request's method verbatim (control characters
+  and newlines included); by the untagged `Deserialize` (not covered, read from the source, lines
+  4875–4876), a `tools/call` request whose params do not deserialize becomes `CustomRequest` and
+  still reports `"tools/call"`, so a policy or log keyed on `method()` cannot tell it from the typed
+  request.
+- **H64:** `UpdateTaskParams::new` does not check that the `input_responses` keys correspond to
+  outstanding input requests, though the field doc says each key MUST.
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -274,14 +286,26 @@ Recorded behaviours, not bugs (details in
   arguments, `input_responses` and `request_state` not paired); on the wire (not stated, the custom
   `Deserialize` is not a target) `"structuredContent": null` counts as present while
   `"content": null` and `"isError": null` count as absent;
-- request/notification parameter builders of `model.rs` (decision RPS2): `with_cursor(None)`
-  clears the cursor; the progress values are stored unchecked (`F64` only moved); the `Default` of
-  a paginated result is `with_all_items` of an empty vector, so `result_type: Some(COMPLETE)`; the
+- request/notification parameter builders of `model.rs` (decision RPS2): `with_cursor(None)` clears
+  the cursor; the progress values are stored unchecked (`F64` only moved); the `Default` of a
+  paginated result is `with_all_items` of an empty vector, so `result_type: Some(COMPLETE)`; the
   setters replace without checks (`with_meta` cannot clear, `input_responses` and `request_state`
-  not paired); URIs and names are not validated; the subscription id is stored as its JSON value
-  and `set_subscription_id` replaces that key only; `server_info` of the listen-result meta is
-  `None` for an absent key and for a value that does not decode (as IR5); the logging builders
-  store the level, the data and the logger name as given.
+  not paired); URIs and names are not validated; the subscription id is stored as its JSON value and
+  `set_subscription_id` replaces that key only; `server_info` of the listen-result meta is `None`
+  for an absent key and for a value that does not decode (as IR5); the logging builders store the
+  level, the data and the logger name as given;
+- second half of `model.rs` (decision MHS2): `strip_result_type_for_legacy_peer` strips only exactly
+  `"complete"` and only on ten result variants (the task results keep theirs, so a strict legacy
+  peer may report a completed `tasks/update` or `tasks/cancel` as failed);
+  `fill_missing_cache_hints` fills seven variants, only complete results, keeps hints already set
+  and fills a missing scope with `Private`, although an absent scope reads as `Public` on the wire;
+  the `TryInto<CancelledNotification>` impls convert only the typed variant, not a custom
+  notification named `notifications/cancelled`; the elicitation wire conversion never fails and
+  checks no URL; URIs and task ids are stored unchecked; the setters replace without checks or merge
+  (`with_meta` drops earlier keys); the `Default`s of `ListToolsResult`, `ListSkillsResult` and
+  `GetPromptResult` carry `result_type: Some(COMPLETE)`; the empty results ignore their argument and
+  `task_ack` is `TaskAckResult::new()`; stripping and filling are idempotent, and a non-complete
+  result gets no hints.
 
 ## Quick start
 
@@ -299,11 +323,14 @@ scripts/check-original-linkage.sh <scratch-dir>    # ORIGINAL linkage check
 
 ## What is proved and how it is built
 
-Each guarantee (see "What this is") holds under the stated premises of its statement. The Rust
-code is translated by Charon and Aeneas from a patched copy of the crate
-(`scripts/aeneas-translate.sh`); the translation is committed and
-regenerated byte for byte by CI; proofs are checked by Lean's kernel, and `scripts/lean-guard.sh`
-audits the sources, the build log and every constant's axioms.
+Each guarantee (see "What this is") holds under the stated premises of its statement. The Rust code
+is translated by Charon and Aeneas from a patched copy of the crate (`scripts/aeneas-translate.sh`);
+the translation is committed and regenerated byte for byte by CI; proofs are checked by Lean's
+kernel, and `scripts/lean-guard.sh` audits the sources, the build log and every constant's axioms.
+Nothing of the second half of `model.rs` has run in CI yet: its translation (patch 21, the
+`Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy tests
+(the 14 `mh21_*`) and its linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`) have run locally
+only, until they are pushed.
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -312,10 +339,10 @@ The link between the patched and the unpatched code is tested, not proved: the p
 regression tests run on the patched copy (`patched-tests.yml`), and a differential run of upstream
 against the patched copy found no difference. If the refactor lands upstream, patch 01 can be
 deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13,
-14, 15, 16, 17, 18, 19 and 20 are small behaviour-preserving rewrites (each hunk is explained in the
-patch header; for patch 16 hunk S3, under the Rust-level iterator condition of decisions ZD5–ZD5c).
-Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the patched copy builds only on
-a nightly toolchain (`nightly-2026-11-25`).
+14, 15, 16, 17, 18, 19, 20 and 21 are small behaviour-preserving rewrites (each hunk is explained in
+the patch header; for patch 16 hunk S3, under the Rust-level iterator condition of decisions
+ZD5–ZD5c). Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the patched copy
+builds only on a nightly toolchain (`nightly-2026-11-25`).
 
 **Toolchain.** Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust `nightly-2026-11-25`,
 Lean `v4.36.0` (human decisions AU1–AU3); the history of the toolchain and what the upgrade of
@@ -468,12 +495,25 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `PaginatedRequestParams` and `GetPromptRequestParams`, the other derived, serde and `schemars`
   impls (decisions RPD2, RPD3; so the wire forms); `ListToolsResult` and `ListSkillsResult`, the
   other two `paginated_result!` expansions (not targets of this cycle, RPD3; they are MH10–MH13 and
-  MH23–MH26 of the cycle of the second half of `model.rs`, specification in progress); the values of
-  the `F64` fields of `ProgressNotificationParam` (decision XD3); what the opaque
-  `decodeImplementationOwned`, `encodeImplementation` and `f64IntegralToI64` return; a stack
-  overflow on a deeply nested `Value`; drop glue of replaced fields; allocation failure; the full
-  list is in the module docstring of `specs/Specs/Model.lean`, section "Request/notification
-  parameter builders (RP01–RP43)".
+  MH23–MH26 of the second half of `model.rs`, below); the values of the `F64` fields of
+  `ProgressNotificationParam` (decision XD3); what the opaque `decodeImplementationOwned`,
+  `encodeImplementation` and `f64IntegralToI64` return; a stack overflow on a deeply nested `Value`;
+  drop glue of replaced fields; allocation failure; the full list is in the module docstring of
+  `specs/Specs/Model.lean`, section "Request/notification parameter builders (RP01–RP43)".
+- In the second half of `model.rs`: the `Deref`/`DerefMut` of `TaskStatusNotificationParams` (lines
+  4728–4740; they translate unmodified (measured) but are not in the committed translation; not
+  targets, decision MHD3), the six `RequestParamsMeta` impls (of `ElicitRequestParams`,
+  `GetTaskParams`, `UpdateTaskParams`, `CancelTaskParams`, `GetSkillRequestParams`,
+  `ReadResourceDirectoryRequestParams`), the `ts_union!` `From` impls (lines 4884–4899) and the
+  serde, `schemars` and derived impls (decision MHD4; so the wire forms, among them the untagged
+  `Deserialize` of `ClientRequest`, `ClientNotification`, `ServerNotification` and `ServerResult`
+  and the `try_from` path of `ElicitRequestParams`), the 13 `const_string!` marker types in range
+  with their impls, the `ConstString::as_str` default and the `VALUE` constants that MH32 reaches
+  (decision MHD6); for MH32, which `&str` is returned (only its bytes are stated); the call sites of
+  MH36 and MH37 in the server handler; drop glue of replaced fields, of the unused argument of
+  `Option::get_or_insert` and of `Extensions` (stated exceptions); allocation failure; the full list
+  is in the module docstring of `specs/Specs/Model.lean`, section "Second half of `model.rs`
+  (MH01–MH39)".
 - `seal_json`, `seal_json_with` (R16–R17): excluded, blocked upstream (Aeneas does not support the
   mutually recursive `serde_core::ser` traits; they would also need the variant-constructor
   workaround of patch 03 hunk 2). Also excluded: `Error` for `RequestStateError`, the
@@ -550,8 +590,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   and the private I16a, I17a; the serde wrappers in the module `prim` of patch 15 with the new
   opaque decoder `decodeImplementationOwned` and the reused `encodeImplementation`; the linkage rule
   for committed-only SDK forwarding instances; ID1–ID4), specified (67 statements, signed off
-  2026-12-02, decision IS1) and proved; bugs H48–H50 and recorded behaviours (IS2). Still open: the
-  draft upstream Aeneas issues in `trusted/issues/aeneas-initialization.md`, not filed.
+  2026-12-02, decision IS1) and proved; bugs H48–H50 and recorded behaviours (IS2); the composition
+  I16 ∘ I18 moved to the internal file (decision MHD9a). Still open: the draft upstream Aeneas
+  issues in `trusted/issues/aeneas-initialization.md`, not filed.
 - **Sampling API of `model.rs` (O01–O45)**: translated (patch 18, hunks E1, V1, V2, R1–R3; O05,
   O34, O42–O45 `patch-18`, the other 39 `ORIGINAL`, the private O34a and the patch-only helpers
   O34b–O34f; the two `format!` texts in the module `prim` of patch 15; the patched copy
@@ -576,14 +617,23 @@ of `lakefile.toml` by the lead; nothing blocks it.
   (RPS2; after the post-release review, H58–H60 kept (RPS3, RPS4, RPS7); H61 as classified in RPS2,
   its wording narrowed (text correction)) and recorded behaviours (RPS2). Still open: the draft
   upstream Aeneas issues in `trusted/issues/aeneas-reqparams.md`, not filed; `ListToolsResult` and
-  `ListSkillsResult` are in the cycle of the second half of `model.rs` (MH10–MH13, MH23–MH26;
-  specification in progress).
+  `ListSkillsResult` are covered by the second half of `model.rs` (MH10–MH13, MH23–MH26); five of
+  the compositions moved to the internal file (decision MHD9a).
 - **Second half of `model.rs` (MH01–MH39)**: translated (patch 21, hunk T1; MH36 `patch-21`, MH33
   `patch-18` through the type of hunk R1 of patch 18 (lead decision MHD5), the other 37 `ORIGINAL`;
   the type `Extensions` opaque in the Charon settings, an abstract type over the new opaque carrier
   `ExtensionsCarrier` (37 `opaque` constants); the exact model of `Option::get_or_insert`; the
-  `const_string!` marker types not covered; MHD1–MHD6), specification pending. Still open: the draft
-  upstream Aeneas issues in `trusted/issues/aeneas-modelrest.md`, not filed.
+  `const_string!` marker types not covered; MHD1–MHD7), specified (82 statements, signed off
+  2026-12-05, decision MHS1) and proved; bugs H62–H64, H58 extended to `ListToolsResult` and
+  `ListSkillsResult` (MHR4), and recorded behaviours (MHS2); Q14, Q15 and the compositions Q12+Q15,
+  Q14+Q15 of the task model moved to the internal file (MHD8), as did the composition I16 ∘ I18 and
+  five request/notification compositions (MHD9a). Still open: the draft upstream Aeneas issues in
+  `trusted/issues/aeneas-modelrest.md`, not filed; one rule for restating the equations of the
+  `Option::get_or_insert`, `get_or_insert_with` and `get_or_insert_default` models (decision MHD12:
+  none is restated); nothing of this area has run in CI yet: its translation (patch 21, the
+  `Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy tests
+  (the 14 `mh21_*`) and its linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`) have run
+  locally only, until they are pushed (see "CI on GitHub").
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
@@ -600,11 +650,13 @@ of `lakefile.toml` by the lead; nothing blocks it.
   targets, the 17 ORIGINAL completion targets, the 10 ORIGINAL subscription targets, the 29 ORIGINAL
   initialization targets, the 39 ORIGINAL sampling targets, the 8 ORIGINAL tool-call targets, the 37
   ORIGINAL request/notification parameter targets) is checked by that CI step as well as by local
-  runs; the 37 ORIGINAL targets of the second half of `model.rs` are checked by local runs until
-  they are pushed. Still to do: show each CI check failing once on a throwaway branch, and reproduce the
-  results from a fresh clone.
+  runs. Nothing of the second half of `model.rs` has run in CI yet: its translation (patch 21, the
+  `Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy tests
+  (the 14 `mh21_*`) and its linkage (the 37 ORIGINAL targets, MH33 `patch-18`, MH36 `patch-21`) have
+  run locally only, until they are pushed. Still to do: show each CI check failing once on a
+  throwaway branch, and reproduce the results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22–H61**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H64**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human

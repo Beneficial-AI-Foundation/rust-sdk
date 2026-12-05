@@ -357,7 +357,18 @@ may promise a result where Rust panics or behaves otherwise.
   `deserialize_cache_scope`, the derived `Default` of `PaginatedRequestParams` and
   `GetPromptRequestParams` and the other derived, serde and `schemars` impls are not targets (RPD2,
   RPD3); `ListToolsResult` and `ListSkillsResult` were deferred (RPD3) to the cycle of the second
-  half of `model.rs` (MH10–MH13, MH23–MH26; specification in progress). No new `opaque` constant.
+  half of `model.rs` (MH10–MH13, MH23–MH26, next bullet). No new `opaque` constant.
+- **Second half of `model.rs`** (patch 21, decisions MHD1–MHD7): the drop of the replaced
+  `MetaObject`/`RequestMetaObject`/`NotificationMetaObject` or `Value` fields in MH03, MH05, MH08,
+  MH09, MH21, MH28 and MH31 is not modelled (as every drop; a deeply nested `Value` recurses when
+  dropped, and a stack overflow there is not modelled); nor is the drop of the unused value of
+  `Option::get_or_insert` (the argument, dropped when the option is `Some`), whose instantiations in
+  MH37, `u64` and `CacheScope`, have no drop glue; the drop glue of `Extensions` is the bullet
+  "`Extensions` drops" below. Allocation failure is not modelled. The `Deref`/`DerefMut` of
+  `TaskStatusNotificationParams` (MHD3), the six `RequestParamsMeta` impls, the `ts_union!` `From`
+  impls and the serde, `schemars` and derived impls (MHD4), and the 13 `const_string!` marker types
+  with their impls, the `ConstString::as_str` default and the `VALUE` constants that MH32 reaches
+  (MHD6) are not targets. The only new `opaque` constant is `ExtensionsCarrier` (37 in all).
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -643,7 +654,8 @@ summary).
 >   no patch; this rests on `scripts/check-original-linkage.sh` (the committed translation,
 >   generated from the patched copy, equals block for block the translation of unmodified `7caec76`
 >   for the Phase 2 targets, and likewise for every other `ORIGINAL` target): passes locally and in
->   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05).
+>   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05); the 37 `ORIGINAL` targets of the
+>   second half of `model.rs` so far by local runs only (CI pending until they are pushed).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
