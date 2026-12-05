@@ -50,10 +50,12 @@ and was found while specifying (no statement). H54–H57 (low severity) were fou
 tool-call API of `model.rs` (decision DS2, 2026-12-04); their statements were signed off and proved
 on 2026-12-04 (`specs/Specs/Model.lean`); H57 concerns the Rust doc comment of
 `CallToolResult::into_typed`. H58–H61 (low severity) were found in the cycle of the
-request/notification parameter builders of `model.rs` (decision RPS2, 2026-12-04); the statements
-of H58–H60 were signed off and proved on 2026-12-04 (`specs/Specs/Model.lean`,
-`proofs/Proofs/Internal/Model.lean`); H61 concerns the `DerefMut` of
-`SubscriptionsListenResultMeta`, which is not a target (decision RPD2), and has no statement.
+request/notification parameter builders of `model.rs` (decision RPS2, 2026-12-04; after the
+post-release review, H58–H60 kept as bugs, decisions RPS3, RPS4 and RPS7, 2026-12-05, and H61 as
+classified in RPS2, its wording narrowed (text correction)); the statements of H58–H60 were signed
+off and proved on 2026-12-04 (`specs/Specs/Model.lean`, `proofs/Proofs/Internal/Model.lean`); H61
+concerns the `DerefMut` of `SubscriptionsListenResultMeta`, which is not a target (decision RPD2),
+and has no statement.
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -395,38 +397,59 @@ of H58–H60 were signed off and proved on 2026-12-04 (`specs/Specs/Model.lean`,
   `paginated_result!` body, `model.rs` lines 1947–1956, generated for `ListResourcesResult`,
   `ListResourceTemplatesResult` and `ListPromptsResult`) and `ReadResourceResult::new` (lines
   2099–2107) set `result_type` to `Some(ResultType::COMPLETE)`, as the `result_type` field docs
-  announce (lines 1903–1910, 2061–2068), but set `ttl_ms` and `cache_scope` (and `meta`; for the paginated
-  results also `next_cursor`) to `None`, although their field docs (lines 1919–1921 and 1928–1930; `ReadResourceResult`,
-  lines 2073–2075 and 2082–2084) call them "Required by spec version 2026-07-28, but optional
-  here"; a result built by these constructors alone omits `ttlMs`/`cacheScope` on the wire. The
-  `Default` of the three paginated results (lines 1940–1944) is `with_all_items` of an empty vector
-  and inherits it (RPR4; `ListResourcesResult.with_all_items`,
-  `ListResourceTemplatesResult.with_all_items`, `ListPromptsResult.with_all_items`,
-  `ReadResourceResult.new`, the three `Insts.CoreDefaultDefault.default`; RP tests
-  `rp20_paginated_results`, `rp20_read_resource`).
+  announce (lines 1903–1910, 2061–2068), but set `ttl_ms` and `cache_scope` (and `meta`; for the
+  paginated results also `next_cursor`) to `None`, although their field docs (lines 1919–1921 and
+  1928–1930; `ReadResourceResult`, lines 2073–2075 and 2082–2084) call them "Required by spec
+  version 2026-07-28, but optional here to maintain compatibility with older spec versions". The
+  `ServerHandler` dispatch compensates: before answering a peer on 2026-07-28 or later it calls
+  `ServerResult::fill_missing_cache_hints` (lines 5085–5140; its only caller, `handler/server.rs`
+  lines 315–321), which fills missing hints with `ttlMs: 0` and `cacheScope: "private"`. A result
+  that does not pass through it omits `ttlMs`/`cacheScope` on the wire: one returned by a custom
+  `Service<RoleServer>`, one serialized directly, and the `prompts/list` answer of the SDK's own
+  `rmcp::handler::server::router::Router`, which answers that request itself with
+  `ListPromptsResult { prompts, ..Default::default() }` (`handler/server/router.rs` lines 142–148;
+  also `tools/list`, next cycle) (decisions RPS3, RPS7). By default (`ClientCacheConfig`
+  `default_ttl` zero, `service/client/cache.rs`) the rmcp client does not cache such a result; it
+  treats an absent `cacheScope` as private (`service/client/cache.rs` lines 274–278), but a client
+  that applies the model's wire default for an absent `cacheScope` (`Public`, `model.rs` lines
+  1845–1847) and a positive default TTL may share such a result across users; the compensated answer
+  (`ttlMs: 0`, `cacheScope: "private"`, lines 5138–5139) is never shared. The `Default` of the three
+  paginated results (lines 1940–1944) is `with_all_items` of an empty vector and inherits it (RPR4;
+  `ListResourcesResult.with_all_items`, `ListResourceTemplatesResult.with_all_items`,
+  `ListPromptsResult.with_all_items`, `ReadResourceResult.new`, the three
+  `Insts.CoreDefaultDefault.default`; RP tests `rp20_paginated_results`, `rp20_read_resource`).
 - **H59: `SubscriptionsListenResultMeta::subscription_id` conflates an absent and an invalid id.**
   `subscription_id` (lines 2493–2497) returns `None` both when the key
   `"io.modelcontextprotocol/subscriptionId"` is absent and when its value does not decode as a
   `RequestId` (`RequestId::deserialize(value).ok()`): `null`, booleans, arrays, objects, a `PosInt`
   above `i64::MAX`, a non-integral float or one of magnitude `≥ 2^53` give `None`, while an integral
   float below `2^53` gives `Number` and a JSON string gives `String` (`"7"` is `String("7")`, not
-  `Number(7)`); the doc says "if the metadata remains valid" (line 2492) (RPR8;
+  `Number(7)`); the doc's condition "if the metadata remains valid" (line 2492) covers the `None`,
+  so the complaint is only that the two cases look the same. From outside the crate both states
+  arise only after mutation through the public `DerefMut` (H61): the field is private and `new`,
+  `set_subscription_id` and the custom `Deserialize` keep a decodable id; the rmcp client then fails
+  closed (a `None` id is a mismatch, `UnexpectedResponse`; `service/client.rs`) (RPR8;
   `SubscriptionsListenResultMeta.subscription_id` with `_fail_key`, `_fail_value` and
   `subscription_id_of_keys_fit`; RP test `rp20_subscriptions_listen_result_meta`).
-- **H60: `SubscriptionsListenResult::complete` omits the server information.** `complete(id)`
-  (lines 2591–2593) is `new(SubscriptionsListenResultMeta::new(id))`: result type `COMPLETE` and a
-  meta holding only the subscription id, although the `JsonSchema` of the meta (lines 2558–2561, the
-  text at line 2559) describes the server-info key as one that servers "SHOULD include ... on every
-  response"; `SubscriptionsListenResult::new` (lines 2583–2588) takes any meta unchanged, with no
-  check that it holds a decodable id (RPR10; `SubscriptionsListenResult.complete`, `new`,
-  `complete_eq_new`, `subscription_id_meta_complete`; RP test `rp20_subscriptions_listen_result`).
+- **H60: `SubscriptionsListenResult::complete` omits the server information.** `complete(id)` (lines
+  2591–2593) is `new(SubscriptionsListenResultMeta::new(id))`: result type `COMPLETE` and a meta
+  holding only the subscription id, although the `JsonSchema` of the meta (lines 2558–2561, the text
+  at line 2559) says of the server-info key "Identifies the server software producing the response.
+  Servers SHOULD include this field on every response unless specifically configured not to do so.";
+  `SubscriptionsListenResult::new` (lines 2583–2588) takes any meta unchanged, with no check that it
+  holds a decodable id (RPR10; `SubscriptionsListenResult.complete`, `new`, `complete_eq_new`,
+  `subscription_id_meta_complete`; RP test `rp20_subscriptions_listen_result`). The SDK's server
+  handler adds the server information right after `complete` (`handler/server.rs` lines 209–213),
+  and the SDK's `Router` passes `subscriptions/listen` on to the handler (`handler/server/router.rs`
+  line 149), so every SDK path adds it; only a custom `Service` that returns `complete(id)` directly
+  (as upstream's test server, `tests/test_subscriptions.rs` line 296) lacks it.
 - **H61: the public `DerefMut` of `SubscriptionsListenResultMeta` can break its invariant.** The
   custom `Deserialize` (lines 2518–2530) accepts a map only if the subscription-id key is present
   and its value decodes as a `RequestId`, and `new`/`set_subscription_id` establish that; but the
-  public `DerefMut` to `MetaObject` (lines 2540–2544) lets a caller remove or overwrite the key,
-  after which `subscription_id()` is `None` and the value no longer deserializes from its own
-  serialization (RPR11; the `Deref`/`DerefMut` impls are not targets, decision RPD2, so no Lean
-  statement covers it).
+  public `DerefMut` to `MetaObject` (lines 2540–2544) lets a caller remove the key or overwrite it
+  with a value that does not decode as a `RequestId`, after which `subscription_id()` is `None` and
+  the value no longer deserializes from its own serialization (RPR11; the `Deref`/`DerefMut` impls
+  are not targets, decision RPD2, so no Lean statement covers it).
 
 ## Recorded behaviours, not bugs
 
@@ -684,16 +707,18 @@ the custom `Deserialize for CallToolResult`, lines 4177–4225, is not a target,
 covers it).
 
 In the request/notification parameter builders of `model.rs` (decision RPS2; the spec owner
-classified RPR4, RPR8, RPR10 and RPR11 as bugs H58–H61 and the others as recorded behaviours):
-`with_cursor` takes an `Option` and replaces: `with_cursor(None)` clears a previous cursor and
-`with_cursor(Some(c))` replaces it (lines 1770–1773, `self.cursor = cursor`), unlike the other
-`with_*` setters of the cycle, which take the bare value and store `Some`; the cursor text is not
-checked and `meta` is untouched (RPR1; RP01; RP test `rp20_paginated_request_params`); progress
-values are stored unchecked: `ProgressNotificationParam::new` and `with_total` (lines 1818–1826,
-1829–1832) store the `f64` arguments as given, with no check that `progress` increases (the field
-doc, line 1799), that `total ≥ progress` or that either is finite or non-negative (NaN, the
-infinities and `-0.0` kept, Rust test only; the Lean statements say only that the `F64` is moved,
-decision XD3), and `new` sets `total`, `message` and `meta` to `None` (RPR2; RP02, RP03; RP test
+classified RPR4, RPR8, RPR10 and RPR11 as bugs H58–H61 and the others as recorded behaviours; after
+the post-release review, H58–H60 kept (decisions RPS3, RPS4 and RPS7) and H61 as classified in RPS2,
+its wording narrowed (text correction)): `with_cursor` takes an `Option` and replaces:
+`with_cursor(None)` clears a previous cursor and `with_cursor(Some(c))` replaces it (lines
+1770–1773, `self.cursor = cursor`), unlike the other `with_*` setters of the cycle, which take the
+bare value and store `Some`; the cursor text is not checked and `meta` is untouched (RPR1; RP01; RP
+test `rp20_paginated_request_params`); progress values are stored unchecked:
+`ProgressNotificationParam::new` and `with_total` (lines 1818–1826, 1829–1832) store the `f64`
+arguments as given, with no check that `progress` increases (the field doc, line 1799), that
+`total ≥ progress` or that either is finite or non-negative (NaN, the infinities and `-0.0` kept,
+Rust test only; the Lean statements say only that the `F64` is moved, decision XD3), and `new` sets
+`total`, `message` and `meta` to `None` (RPR2; RP02, RP03; RP test
 `rp20_progress_notification_param`); the `Default` of a paginated result is not all-`None`: the
 hand-written `impl Default` of `paginated_result!` (lines 1940–1944) is
 `with_all_items(Default::default())`, so `ListResourcesResult::default()`,

@@ -54,15 +54,16 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   opaque module `prim` holding the original expressions.
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–20 add and change no test; patch 02 holds the boundary tests of patches 06,
-07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and of the `resource.rs` builders and
-their model (decision UD1), which need no translation patch. Each patch is tested, not proved, to
-preserve behaviour. Hunk S3 of patch 16 agrees with upstream only under a Rust-level condition on
-the caller's iterator (human decisions ZD5–ZD5c; "Stated exceptions of the external models",
-"Subscription filter API of `model.rs`"). The start point of B30 (the `IntoContents` impl for `()`,
-which Charon cannot name) is the impl glob `{impl rmcp::model::content::IntoContents for
-_}::into_contents`, which `scripts/aeneas-translate.sh` accepts only through its `IMPL_MULTI` list,
-naming exactly B28–B30 (a script setting, not a patch; decision BD2; [`TOOLCHAIN.md`, "Translated
+unchanged. Patches 03–20 add and change no test; patch 02 holds the boundary tests of patches 03
+(R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20, and of the
+`resource.rs` builders and their model (decision UD1), which need no translation patch. Each patch
+is tested, not proved, to preserve behaviour. Hunk S3 of patch 16 agrees with upstream only under a
+Rust-level condition on the caller's iterator (human decisions ZD5–ZD5c; "Stated exceptions of the
+external models", "Subscription filter API of `model.rs`"). The start point of B30 (the
+`IntoContents` impl for `()`, which Charon cannot name) is the impl glob
+`{impl rmcp::model::content::IntoContents for _}::into_contents`, which
+`scripts/aeneas-translate.sh` accepts only through its `IMPL_MULTI` list, naming exactly B28–B30 (a
+script setting, not a patch; decision BD2; [`TOOLCHAIN.md`, "Translated
 configuration"](TOOLCHAIN.md#translated-configuration), and its 6 controls under "The linkage
 check"). Likewise the ten `From` impls of `mrtr.rs` (V01–V10), all `ORIGINAL`, start from four typed
 `IMPL_MULTI` entries `{impl core::convert::From for T}::from`, each naming exactly its listed impls
@@ -378,10 +379,13 @@ may promise a result where Rust panics or behaves otherwise.
   is not modelled.
 - **Caller code**: caller conversions or closures with side effects outside their state are not
   covered (K04, K05, K08–K10; key (I) of `specs/README.md` for R04–R06, R11, R12, R15).
+- **`HashMap::new` random source**: the panic of `hashmap_random_keys` when the operating
+  system's random source fails is not modelled (`formal/trusted/Rmcp/FunsExternal.lean`,
+  `HashMap::new`; exception (N) of `specs/README.md`, R15).
+- **Caller `Drop`**: drops are not translated; a caller `Drop` impl that panics is not covered
+  (key (P) of `specs/README.md`, R11, R12, R15).
 - **Patch-induced premises** of K13/K16 (`NfkcFits`, `hlen`): patch 04 under ["What each patch
   changes"](../trusted/patches/README.md#what-each-patch-changes) and in the patch header.
-
-None of these changes a result of the translated targets within the premises of their statements.
 
 ## Review rules
 
@@ -628,8 +632,8 @@ summary).
 >   specified (109 statements X01–X75, signed off and proved 2026-11-28, decision XS6). Phase 2 uses
 >   no patch; this rests on `scripts/check-original-linkage.sh` (the committed translation,
 >   generated from the patched copy, equals block for block the translation of unmodified `7caec76`
->   for the Phase 2 targets, and likewise for every other `ORIGINAL` target): passes locally, CI
->   pending (S22).
+>   for the Phase 2 targets, and likewise for every other `ORIGINAL` target): passes locally and in
+>   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
@@ -672,12 +676,15 @@ summary).
 >   modelled. For such inputs a statement may promise a result where Rust panics. The models also
 >   state representation choices that change no result of the targets (`Arc` equality checks pointer
 >   equality first; `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8
->   `Str` bytes; `HashMap::get` assumes `Hash`/`Eq` agree; the clock is opaque; for `serde_json`
->   (patches 09–11, `resource.rs`, `content.rs`, `prompt.rs`, `mrtr.rs`, `capabilities.rs`, the
->   subscription filter API, the initialization and discovery API, the tool-call API and the
->   request/notification parameter builders): stack overflow on deeply nested values, `to_value` of
->   `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup): complete
->   list in ["Stated exceptions of the external models"](#stated-exceptions-of-the-external-models).
+>   `Str` bytes; `HashMap::get` assumes `Hash`/`Eq` agree; for `serde_json` (patches 09–11,
+>   `resource.rs`, `content.rs`, `prompt.rs`, `mrtr.rs`, `capabilities.rs`, the subscription filter
+>   API, the initialization and discovery API, the tool-call API and the request/notification
+>   parameter builders): `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`,
+>   `Map::get` a first-match lookup); other stated exceptions can change a result, among them the
+>   clock (one opaque reading), stack overflow on deeply nested `serde_json` values, the
+>   `HashMap::new` random-source panic (N) and a panicking caller `Drop` (P) or `Deserialize` impl:
+>   complete list in
+>   ["Stated exceptions of the external models"](#stated-exceptions-of-the-external-models).
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; ["Review rules"](#review-rules)
 >   above): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,
 >   `open_with`, `open_json`, `open_json_with`, `seal` and `seal_with` pure in the model. Only

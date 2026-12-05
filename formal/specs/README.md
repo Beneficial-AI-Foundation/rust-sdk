@@ -11,10 +11,14 @@
 > `capabilities.rs` (J01–J47), the completion API of `model.rs` (F01–F21), the subscription filter
 > API of `model.rs` (Z01–Z13), the initialization and discovery API of `model.rs` (I01–I35), the
 > sampling API of `model.rs` (O01–O45), the tool-call API of `model.rs` (D01–D11) and the
-> request/notification parameter builders of `model.rs` (RP01–RP43), that the translated call does
-> not panic and returns what the statement says. Phase 2, 13 of the `skill.rs` functions, N01, N08,
-> 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19
-> resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14 MRTR-model
+> request/notification parameter builders of `model.rs` (RP01–RP43), that under the premises a
+> statement states the translated call does not panic and returns what the statement says; for many
+> functions a companion statement (`f x = fail …`) also states inputs on which the code fails or
+> panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are excluded by premises or
+> are stated exceptions ("Not covered"; `../docs/TRUSTED_BASE.md`). Phase 2, 13 of the `skill.rs`
+> functions, N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17
+> tool-model targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model
+> targets, the 14 MRTR-model
 > targets, 45 capability-builder targets, 17 completion targets, 10 subscription targets, 29
 > initialization targets, 39 sampling targets, 8 tool-call targets and 37 request/notification
 > parameter targets are upstream `7caec76` unmodified; the others are about a copy with translation
@@ -96,7 +100,8 @@ the skills functions K01–K04, K08–K12, K17–K20 are about upstream rmcp com
 `scripts/check-original-linkage.sh`, which checks that the committed translation, generated from
 the patched copy, equals block for block the translation of unmodified `7caec76` for these
 targets (and that K05–K07, K13–K16, which need translation patch 04, do not translate from the
-unmodified source); it passes locally, and its CI run (step S22) is pending (the records say "pending S22").
+unmodified source); it passes locally and in CI (the translation workflow, step S22; passed on
+`main` at the merge of BAIF PR #41, 2026-12-05).
 Phase 1 (IDs W, E, S15) and the public `request_state.rs` statements (IDs R; R01–R15 except
 `seal_at` and `open_json_with` have the same text upstream, ten lines lower) are about a
 **patched copy**: `7caec76` plus translation patch 01
@@ -1952,8 +1957,8 @@ Rust documentation. Used by: the proofs of all statements above.
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other
->   `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes locally, CI
->   pending).
+>   `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes locally and
+>   in CI, in the translation workflow, on `main` at the merge of BAIF PR #41, 2026-12-05).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 36 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
@@ -2062,10 +2067,20 @@ the statements describe the code as it is):
   silently get `Ok`; its doc says it converts the `structured_content` part, but it falls back to
   the first text block or `null`), H58–H61 in the request/notification parameter builders
   (`model.rs`: `with_all_items` and `ReadResourceResult::new` leave `ttl_ms` and `cache_scope`
-  `None`, although the field docs call them required by spec version 2026-07-28;
+  `None`, while the field docs say "Required by spec version 2026-07-28, but optional here to
+  maintain compatibility with older spec versions", and the `ServerHandler` dispatch fills missing
+  hints before answering a 2026-07-28 peer (`fill_missing_cache_hints`), but a custom `Service`,
+  direct serialization and the `prompts/list` answer of the SDK's own `Router` (also `tools/list`,
+  next cycle) bypass it, and a client that applies the model's wire default for an absent
+  `cacheScope` (`Public`) and a positive default TTL may share such a result across users, while the
+  compensated answer (`ttlMs: 0`, `private`) is never shared;
   `SubscriptionsListenResultMeta::subscription_id` gives `None` both for an absent key and for a
-  value that does not decode; `SubscriptionsListenResult::complete` omits the server information
-  that servers SHOULD include; H61, without a statement: the public `DerefMut` of
-  `SubscriptionsListenResultMeta` can remove the subscription-id key, after which the value no
+  value that does not decode, both states reachable only after mutation through the public
+  `DerefMut` (H61); `SubscriptionsListenResult::complete` omits the server information, of which the
+  meta's schema says "Identifies the server software producing the response. Servers SHOULD include
+  this field on every response unless specifically configured not to do so."; every SDK path adds it
+  right after `complete`, so only a custom `Service` returning `complete(id)` directly lacks it;
+  H61, without a statement: the public `DerefMut` of `SubscriptionsListenResultMeta` lets a caller
+  remove the subscription-id key or overwrite it with an undecodable value, after which the value no
   longer deserializes). H21 (unchecked single bounds and defaults) is a recorded behaviour, not a
   bug (decision XS7).
