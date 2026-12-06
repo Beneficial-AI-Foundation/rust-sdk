@@ -190,7 +190,7 @@ I/O that stays opaque).
 | Patch | Rust files | Targets (linkage) | Kind | Works around | Tests in 02 | Retire when |
 |---|---|---|---|---|---|---|
 | [`01-request-state-wire.patch`](01-request-state-wire.patch) | `model.rs`, `model/request_state.rs`, `model/request_state_wire.rs` (new) | W01–W15, E01–E04, E07–E11, E09a, R01–R08 (`patch-01`; base of R09–R15) | refactor (rule D2) | nothing: the reviewed `request_state_wire` refactor did not land in the SDK source | none (its own byte-identity regression tests are in the patch) | the refactor lands upstream (D2): delete the patch, the targets become `ORIGINAL` |
-| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 184 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
+| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 190 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
 | [`03-request-state-public.patch`](03-request-state-public.patch) | `model/request_state.rs` | R09–R15 (`patch-03`) | Aeneas workaround | hunk 1: "Unreachable" on a `match` of a field read through a shared reference; hunk 2: "Arrow types are not supported yet" for a variant constructor used as a function. No issue file (reproducers kept outside the repository) | 12 (R09–R12, R15) | Aeneas translates both forms: delete the hunk, re-translate, check the targets |
 | [`04-skill-public.patch`](04-skill-public.patch) | `model/skill.rs` | K05–K07, K13–K16 (`patch-04`) | `prim` wrappers + Aeneas workarounds | per hunk (header, "Why each hunk is needed"): H1 Charon "GATs cannot work with the `--lift-associated-types` option" on hybrid-array (`Sha256::digest`, iterating the hash); H2 early return inside a loop (`Skill::validate`); H3, H5–H7 "Unimplemented" on the `Pattern` trait (generic associated type: `strip_suffix`, `rsplit`, `next_back` of `Split`, `split_once`, `split`, `strip_prefix`); H8 a loan and its borrow in one region abstraction (`validate_skills`); H4, H9 not needed to translate, kept by human decision (2026-11-25) to keep the models small (no streaming NFKC iterator `Recompositions`; no `ne` externals). No issue file | none (upstream tests; differential review) | H1: Charon handles those GATs; H2: early returns in loops translate; H3, H5–H7: the `Pattern` trait translates; H8: that loan pattern translates. H4, H9 never retire by an upstream fix (kept by decision; only a new human decision removes them). The `prim` wrappers of SHA-256, NFKC and percent-encoding stay while those crates are modelled, not translated |
 | [`05-metadata-resolver.patch`](05-metadata-resolver.patch) | `transport/auth/metadata_resolver.rs`, `transport/auth.rs` | N03–N07, N09–N11 and the helpers `with_base_url`, `proxy_host`, `allowed_addresses` (`patch-05`) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): H1–H3, H6 dynamic trait types (`Arc<dyn Resolve>`, reqwest's `Resolving`); H2 also an internal error on a match guard and the unsized cast `Arc<[String; 0]> -> Arc<[String]>`; H3 also the environment read `std::env::var` (I/O); H6 also the async block and the unmodelled `Iterator::filter`; H4 the `Iterator::chain` internal error, `str::contains` (`Pattern`), `FnOnce` of the fn item `normalize_host`, and `format!` (replaced to keep the models small); H5 `chain`; H7 a local `url` shadowing the namespace in the Lean output (a build error); H8, H9 `Pattern` (`trim_end_matches`, `ends_with`); the closure of AU4 (a fn item breaks Aeneas). No issue file | none (differential tests) | H7: Aeneas qualifies names shadowed by locals (`_root_.url…`); H1, H2, H6: `dyn` trait types translate (and the H2 guard and cast, the H6 `filter`); H4, H5: `chain`, `Pattern` and fn items as closures translate; H8, H9: `Pattern` translates. H3 never retires: the environment read and the DNS lookup are I/O and stay in the opaque `prim::proxy_env_values`/`system_lookup` |
@@ -240,13 +240,13 @@ it avoids and why the computed values are unchanged. None is proved equivalent t
 code. Patches 03–21 add and change no test; patch 02 holds the boundary tests of patches 03, 06,
 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 21 (those of patch 03: the 12 tests of
 R09–R12 and R15), and of the `resource.rs` builders and their model (decision
-UD1).
+UD1) and the `model/annotated.rs` builders and their chrono models (decisions AND3–AND5).
 
 - **01** (rule D2): the `request_state_wire` refactor of `RequestStateCodec` and its
   byte-identity regression tests (non-test lines equal those of the original refactor commit
   `f8fb6a7`), reviewed and signed off; its equivalence with the unpatched code is tested
   (regression tests, about 2.9M differential `open` calls).
-- **02** (test only, H3): 184 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
+- **02** (test only, H3): 190 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
   upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5 for patch 07, 7 for
   patch 08, 10 for patch 09, 7 for patch 10, 3 for patch 11, 4 for the `resource.rs` builders
   U01–U19 and their model, decision UD1, 7 for patch 12 and the `content.rs` targets B01–B30
@@ -260,8 +260,9 @@ UD1).
   tool-call targets D01–D11 and their models, DD tests, and 13 for patch 20 and the `model.rs`
   request/notification parameter builders RP01–RP43 and their models, decision RPD1, RP tests, and
   14 for patch 21 and the second half of `model.rs` MH01–MH39 and its model, decision MHD1, MH
-  tests). It changes no translated item (the re-translation is byte-identical); 985 library tests
-  pass on the patched copy.
+  tests, and 6 for the `model/annotated.rs` targets AN01–AN05 and their chrono models, no
+  translation patch, decisions AND3–AND5, AN tests). It changes no translated item (the
+  re-translation is byte-identical); 991 library tests pass on the patched copy.
 - **03** (+6/−2 lines of `request_state.rs`; reviewed and signed off 2026-11-24): `let ttl =
   options.ttl;` before the `match` in `seal_at` (matching on a field read through a shared
   reference stops Aeneas with "Unreachable"; the value is `Copy`), and an explicit `match` in

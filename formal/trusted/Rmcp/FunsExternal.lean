@@ -325,10 +325,19 @@ private `seal_at` (human decision 2026-11-25; it replaces the earlier wording "t
 translated `seal_at` at `nowMs`"). Their docstrings state the one-reading caveat and the
 inherited exceptions. Besides these, only the model's own spec theorem
 `model.request_state.RequestStateCodec.now_ms_spec` (postcondition `result = nowMs`; human
-decision 2026-11-25) names `now_ms` and `nowMs`. No other statement names `nowMs`, and no
-statement has a premise or conclusion about its value or relates two clock readings; the
-internal statements of `seal_at` (R10a) and of its round trip with `open_at` (R10b) use explicit
-times. -/
+decision 2026-11-25) names `now_ms` and `nowMs`. In addition (human decisions AND7, AND7a, AND7b
+and AND7c, 2026-12-06; the governing text is `formal/docs/TRUSTED_BASE.md`, "Review rules"),
+only (i) the spec theorem of AN04 `model.annotated.Annotations.with_timestamp_now` and its
+restatement and (ii) the unrestated step lemma `chrono.offset.utc.Utc.now_spec` may mention
+`with_timestamp_now`, `chrono.offset.utc.Utc.now`, `nowMs`, `nowSubmilliNanos` or the
+`Defs` definition of the `Utc::now` model value, each only with the conclusion stated in
+`TRUSTED_BASE.md`, "Review rules": AN04, that the result is `self` with `last_modified := some
+(ExtModel.rfc3339 …)` of that model value at offset 0; `now_spec`, that the result is that model
+value. Of these names that definition itself names only `nowMs` and `nowSubmilliNanos`; any mention
+of it counts as a mention of both (AND7c). No other statement names `nowMs`; no statement has a
+premise or conclusion about the values of `nowMs` or `nowSubmilliNanos`, and none relates two
+clock readings or two calls of `with_timestamp_now` or `Utc::now`; the internal statements of
+`seal_at` (R10a) and of its round trip with `open_at` (R10b) use explicit times. -/
 opaque nowMs : Std.I64
 
 end ExtModel
@@ -794,7 +803,14 @@ mention the functions `rmcp.model.request_state.RequestStateCodec.now_ms`,
 theorems of `open`/`open_with`, `open_json`/`open_json_with` and `seal`/`seal_with`, their
 restatements and the listed `_of_length_le` corollaries; human decisions 2026-11-24, extended
 2026-11-25), and the model's own spec theorem `now_ms_spec` (`result = nowMs`; human decision
-2026-11-25). -/
+2026-11-25). The same reading feeds the model of `Utc::now` (`chrono.offset.utc.Utc.now`, human
+decision AND4); in addition to the exceptions above, only the mentions listed at `ExtModel.nowMs`
+under human decisions AND7, AND7a, AND7b and AND7c may name it (the spec theorem of AN04
+`model.annotated.Annotations.with_timestamp_now` and its restatement and the step lemma
+`chrono.offset.utc.Utc.now_spec`, each only with the conclusions stated there; the `Defs` definition
+of the `Utc::now` model value names only `nowMs` and `nowSubmilliNanos` of these, and a mention of
+it counts as a mention of `nowMs` and `nowSubmilliNanos`; `formal/docs/TRUSTED_BASE.md`, "Review
+rules"). -/
 def model.request_state.RequestStateCodec.now_ms : Result Std.I64 :=
   ok ExtModel.nowMs
 
@@ -5256,3 +5272,232 @@ def core.option.Option.get_or_insert {T : Type _} (self : Option T) (value : T) 
   match self with
   | some x => ok (x, fun x' => some x')
   | none => ok (value, fun x' => some x')
+
+/-! ## `annotated.rs` builders (AN01–AN05, no translation patch)
+
+The targets of `model/annotated.rs` (human decisions AND1–AND7, AND7a–AND7c, 2026-12-06; every
+target `ORIGINAL`; AND1 `extension.rs` not covered, AND2 `Annotations::for_resource` not a target,
+AND6 the derived `Default` AN05 a target) reach the opaque crate `chrono` (`chrono 0.4.45`, pinned
+in `PINNED_DEPS`): AN03 `Annotations::with_timestamp` calls `DateTime::<Utc>::to_rfc3339` with the
+instance `TimeZone for Utc`, AN04 `with_timestamp_now` calls `Utc::now` and then AN03. The
+instance's methods `Clone`, `Offset::fix` and `TimeZone::{from_offset, offset_from_*}` have exact
+models; its `Debug` model is total but not exact (it writes nothing, where chrono writes `Z`, as
+`ParseIntError`'s; it is reached only as a field of the `TimeZone` instance AN03 passes to
+`to_rfc3339`, through its `Offset` instance, and no target calls it); `to_rfc3339` calls `fix`
+through the instance and then the opaque formatter `ExtModel.rfc3339` (AND3); `Utc::now` builds
+the reading of `ExtModel.nowMs` (whole milliseconds) refined by the opaque
+`ExtModel.nowSubmilliNanos` (the nanoseconds within that millisecond; AND4), so that the clock is
+still one reading (the clock rule, extended by AND7, AND7a, AND7b and AND7c,
+`formal/docs/TRUSTED_BASE.md`, "Review rules": only the statements listed at `ExtModel.nowMs`
+mention `with_timestamp_now`, `Utc::now`, `nowMs`, `nowSubmilliNanos` or the `Defs` definition of
+the `Utc::now` model value, each only with the conclusions stated there; that definition names only
+`nowMs` and `nowSubmilliNanos` of these, and any other mention of it counts as a mention of both; no
+statement relates two calls, and no statement states a law of `ExtModel.rfc3339`). AN01, AN02 and
+AN05 call no external function except the `Default` of `Option` (AN05, an earlier model); AN02 only
+moves its `F32` (float rule). The chrono types are plain structures (`Rmcp.TypesExternal`, AND5);
+two `opaque` constants (`nowSubmilliNanos`, `rfc3339`; 37 → 39 in all), no axiom. -/
+
+namespace ExtModel
+
+/-- **Clock reading, sub-millisecond part** (opaque): the nanoseconds within the millisecond of
+the one clock reading whose whole milliseconds are `nowMs`, that is
+`Utc::now().timestamp_subsec_nanos() % 1_000_000` of the reading for which `nowMs` is
+`Utc::now().timestamp_millis()` (`chrono-0.4.45/src/datetime/mod.rs` lines 231–234:
+`timestamp() * 1000 + timestamp_subsec_millis()`). Its type bounds it by `1_000_000`.
+Opaque because the clock is I/O (human decision AND4). With `nowMs` it is one reading, so
+`Utc::now` and every reader of `now_ms` agree in the model (in Rust they are distinct readings).
+Review rule: the clock rule as extended by human decisions AND7, AND7a, AND7b and AND7c
+(`formal/docs/TRUSTED_BASE.md`, "Review rules"; the list is at `nowMs`): only the spec theorem
+of AN04 `model.annotated.Annotations.with_timestamp_now` and its restatement and the step lemma
+`chrono.offset.utc.Utc.now_spec` may mention it or the `Defs` definition of the `Utc::now` model
+value, each only with the conclusions stated there; that definition names only `nowMs` and
+`nowSubmilliNanos` of these. No statement has a premise or conclusion about its value, and none
+relates two calls of `with_timestamp_now` or `Utc::now`. -/
+opaque nowSubmilliNanos : {n : Nat // n < 1000000} := ⟨0, by decide⟩
+
+/-- **RFC 3339 text** (opaque): `rfc3339 utc off` is the text that chrono's `write_rfc3339`
+writes for the date and time `utc` (in UTC) shifted to local time by `off`
+(`DateTime::to_rfc3339`, `chrono-0.4.45/src/datetime/mod.rs` lines 634–642: the local date and
+time `overflowing_naive_local()`, i.e. `utc` plus `off` without a range check, and the offset;
+`src/format/formatting.rs` lines 504–564 with `SecondsFormat::AutoSi` and `use_z = false`):
+`YYYY-MM-DDTHH:MM:SS`, a year outside `0..=9999` with its sign and at least four digits
+(`{year:+05}`), a leap second as second `60`, then `.` and 3, 6 or 9 digits when the nanoseconds
+are not zero (the fewest that are exact), then the offset as `+HH:MM` or `-HH:MM` (`+00:00` for
+UTC, never `Z`), its seconds rounded to the nearest minute (`(off + 30) / 60` of the absolute
+offset, `OffsetFormat::format` with `OffsetPrecision::Minutes`, `formatting.rs` lines 412–416).
+Opaque (human decision AND3): the calendar arithmetic and the decimal formatting are not modelled;
+no statement states a law of it (no injectivity, length or format fact; human decision AND7); AN03
+concludes only that the result is `self` with `last_modified := some (rfc3339 …)` (human decision
+AND7c). -/
+opaque rfc3339 : chrono.naive.datetime.NaiveDateTime → chrono.offset.fixed.FixedOffset → String
+
+end ExtModel
+
+/-- [chrono::offset::utc::{impl core::clone::Clone for chrono::offset::utc::Utc}::clone]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 43:15-43:20
+    Name pattern: [chrono::offset::utc::{core::clone::Clone<chrono::offset::utc::Utc>}::clone]
+    Visibility: public
+
+**Model:** the value itself (the derived `Clone` of the unit struct `Utc`, `utc.rs` lines 43–52).
+Exact. -/
+@[rust_fun
+  "chrono::offset::utc::{core::clone::Clone<chrono::offset::utc::Utc>}::clone"]
+def chrono.offset.utc.Utc.Insts.CoreCloneClone.clone (self : chrono.offset.utc.Utc) :
+    Result chrono.offset.utc.Utc :=
+  ok self
+
+/-- [chrono::offset::utc::{chrono::offset::utc::Utc}::now]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 95:4-95:33
+    Name pattern: [chrono::offset::utc::{chrono::offset::utc::Utc}::now]
+    Visibility: public
+
+**Model:** `ok` of the `DateTime<Utc>` of the one clock reading: the timestamp
+`nowMs / 1000` (floor division) and the sub-second nanoseconds
+`(nowMs % 1000) * 1_000_000 + nowSubmilliNanos` (below `1_000_000_000`), the offset `Utc`.
+`Utc::now` (`utc.rs` lines 95–99, the non-wasm branch) reads `SystemTime::now()`, takes the
+duration since the Unix epoch and builds `DateTime::from_timestamp(secs, subsec_nanos)` with the
+offset `Utc`; `nowMs` is that reading's `timestamp_millis()` (`timestamp() * 1000 +
+timestamp_subsec_millis()`, `datetime/mod.rs` lines 231–234), so the timestamp and the
+milliseconds of the sub-second part are recovered exactly and the rest is
+`ExtModel.nowSubmilliNanos`. Environmental assumption (stated exception, not modelled, as at
+`now_ms`): `Utc::now` panics if the system clock is before 1970 or outside chrono's range (lines
+96–98: `expect("system time before Unix epoch")` and `from_timestamp(..).unwrap()`); the model
+assumes a clock within that range. One reading for every call (in Rust each call reads the
+clock anew), hence the clock rule as extended by human decisions AND7, AND7a, AND7b and AND7c
+(`formal/docs/TRUSTED_BASE.md`, "Review rules"; the list is at `ExtModel.nowMs`): this model and
+`model.annotated.Annotations.with_timestamp_now` itself are restricted, only the listed
+statements mention them, each only with the conclusions stated there, and no statement relates
+two calls. -/
+@[rust_fun "chrono::offset::utc::{chrono::offset::utc::Utc}::now"]
+def chrono.offset.utc.Utc.now :
+    Result (chrono.datetime.DateTime chrono.offset.utc.Utc chrono.offset.utc.Utc) :=
+  ok { dtUtc := { utcTimestamp := ExtModel.nowMs.val / 1000
+                  utcSubsecNanos := (ExtModel.nowMs.val % 1000).toNat * 1000000
+                    + ExtModel.nowSubmilliNanos.val }
+       dtOffset := {} }
+
+/-- [chrono::offset::utc::{impl core::fmt::Debug for chrono::offset::utc::Utc}::fmt]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 143:4-143:56
+    Name pattern: [chrono::offset::utc::{core::fmt::Debug<chrono::offset::utc::Utc>}::fmt]
+    Visibility: public
+
+**Model (total, not exact; a stated exception, as `ParseIntError`'s `Debug`):** `Ok(())` and the
+formatter unchanged; the text `Z` written (`write!(f, "Z")`, lines 142–146) is not modelled.
+`core::fmt::Formatter` is opaque in the Aeneas library, so no exact model exists. It is reached
+only as a field of the instance `Offset for Utc` (the `Debug` supertrait); no target calls it. -/
+@[rust_fun
+  "chrono::offset::utc::{core::fmt::Debug<chrono::offset::utc::Utc>}::fmt"]
+def chrono.offset.utc.Utc.Insts.CoreFmtDebug.fmt (_self : chrono.offset.utc.Utc)
+    (f : core.fmt.Formatter) :
+    Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter) :=
+  ok (core.result.Result.Ok (), f)
+
+/-- [chrono::offset::utc::{impl chrono::offset::Offset for chrono::offset::utc::Utc}::fix]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 137:4-137:32
+    Name pattern: [chrono::offset::utc::{chrono::offset::Offset<chrono::offset::utc::Utc>}::fix]
+    Visibility: public
+
+**Model:** the offset `0` (`FixedOffset::east_opt(0).unwrap()`, lines 136–140; `east_opt`
+accepts `0`, `offset/fixed.rs` lines 62–68, so the `unwrap` never panics). Exact. -/
+@[rust_fun
+  "chrono::offset::utc::{chrono::offset::Offset<chrono::offset::utc::Utc>}::fix"]
+def chrono.offset.utc.Utc.Insts.ChronoOffsetOffset.fix (_self : chrono.offset.utc.Utc) :
+    Result chrono.offset.fixed.FixedOffset :=
+  ok { offsetLocalMinusUtc := 0#i32 }
+
+/-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::from_offset]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 117:4-117:39
+    Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::from_offset]
+    Visibility: public
+
+**Model:** `Utc` (lines 117–119). Exact. -/
+@[rust_fun
+  "chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::from_offset"]
+def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.from_offset
+    (_state : chrono.offset.utc.Utc) : Result chrono.offset.utc.Utc :=
+  ok {}
+
+/-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_local_date]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 121:4-121:80
+    Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_local_date]
+    Visibility: public
+
+**Model:** `LocalResult::Single(Utc)` (lines 121–123; `MappedLocalTime` is an alias of
+`LocalResult`, `offset/mod.rs` line 77). Exact. -/
+@[rust_fun
+  "chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_local_date"]
+def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_local_date
+    (_self : chrono.offset.utc.Utc) (_local : chrono.naive.date.NaiveDate) :
+    Result (chrono.offset.LocalResult chrono.offset.utc.Utc) :=
+  ok (chrono.offset.LocalResult.Single {})
+
+/-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_local_datetime]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 124:4-124:88
+    Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_local_datetime]
+    Visibility: public
+
+**Model:** `LocalResult::Single(Utc)` (lines 124–126). Exact. -/
+@[rust_fun
+  "chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_local_datetime"]
+def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_local_datetime
+    (_self : chrono.offset.utc.Utc) (_local : chrono.naive.datetime.NaiveDateTime) :
+    Result (chrono.offset.LocalResult chrono.offset.utc.Utc) :=
+  ok (chrono.offset.LocalResult.Single {})
+
+/-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_utc_date]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 128:4-128:59
+    Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_utc_date]
+    Visibility: public
+
+**Model:** `Utc` (lines 128–130). Exact. -/
+@[rust_fun
+  "chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_utc_date"]
+def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_date
+    (_self : chrono.offset.utc.Utc) (_utc : chrono.naive.date.NaiveDate) :
+    Result chrono.offset.utc.Utc :=
+  ok {}
+
+/-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_utc_datetime]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 131:4-131:67
+    Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_utc_datetime]
+    Visibility: public
+
+**Model:** `Utc` (lines 131–133). Exact. -/
+@[rust_fun
+  "chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_utc_datetime"]
+def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_datetime
+    (_self : chrono.offset.utc.Utc) (_utc : chrono.naive.datetime.NaiveDateTime) :
+    Result chrono.offset.utc.Utc :=
+  ok {}
+
+/-- [chrono::datetime::{chrono::datetime::DateTime<Tz, Clause0_Offset>}::to_rfc3339]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/datetime/mod.rs', lines 634:4-634:38
+    Name pattern: [chrono::datetime::{chrono::datetime::DateTime<@Tz, @Clause0_Offset>}::to_rfc3339]
+    Visibility: public
+
+**Model:** `off`, the `fix` of the stored offset through the instance (`Offset::fix`; Rust
+`self.offset.fix()`, `datetime/mod.rs` lines 590 and 638), then
+`ok (ExtModel.rfc3339 self.dtUtc off)`. `to_rfc3339` (lines 634–642) computes
+`overflowing_naive_local()` (`self.datetime.overflowing_add_offset(self.offset.fix())`, lines
+589–591) and `self.offset.fix()` again, then `write_rfc3339(..., SecondsFormat::AutoSi, false)`
+into a `String` and `expect`s success. The `expect` never panics: writing to a `String` never
+fails (`impl fmt::Write for String`, `/rustc/library/alloc/src/string.rs` lines 3588–3600:
+`write_str` and `write_char` push and return `Ok(())`, so `write!` into it fails only if a
+`Display` impl does, and the integer `Display` impls (the `i32` year, `format/formatting.rs`
+line 517; the `u32` fraction digits, lines 547–551) cannot fail), and the only other `Err` of
+`write_rfc3339` (`formatting.rs` lines 504–564, with `OffsetFormat::format`, lines 395–469) is
+`write_hundreds` with `n ≥ 100` (lines 614–623, the check at 615–617), unreachable
+for chrono values: it receives the century and the year within the century (a year in `0..=9999`),
+the month, the day, the hour, the minute, the second (at most `60`, a leap second), and the offset's
+hours and minutes (`|local_minus_utc| < 86_400`, `offset/fixed.rs` lines 62–68, so at most `24`
+hours after rounding), all below `100`. The two `fix` calls are one in the model: the instance
+reached (`Offset for Utc`) has the exact, pure model `ok 0` above, so calling it once or twice is
+the same. Stated exceptions: the text is the opaque `ExtModel.rfc3339`; the allocation of the
+`String` (capacity 32) is not modelled. -/
+@[rust_fun
+  "chrono::datetime::{chrono::datetime::DateTime<@Tz, @Clause0_Offset>}::to_rfc3339"]
+def chrono.datetime.DateTime.to_rfc3339 {Tz : Type} {Clause0_Offset : Type}
+    (offsetTimeZoneInst : chrono.offset.TimeZone Tz Clause0_Offset)
+    (self : chrono.datetime.DateTime Tz Clause0_Offset) : Result String := do
+  let off ← offsetTimeZoneInst.OffsetInst.fix self.dtOffset
+  ok (ExtModel.rfc3339 self.dtUtc off)

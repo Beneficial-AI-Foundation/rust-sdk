@@ -2111,17 +2111,20 @@ Rust documentation. Used by: the proofs of all statements above.
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other `ORIGINAL`
 >   target use none (checked by `scripts/check-original-linkage.sh`: passes locally and in CI, in
 >   the translation workflow, on `main` at the merge of BAIF PR #41, 2026-12-05; the 37 `ORIGINAL`
->   targets of the second half of `model.rs` so far by local runs only, until they are pushed).
->   Nothing of the second half of `model.rs` has run in CI yet: its translation (patch 21, the
->   `Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy
->   tests (the 14 `mh21_*`) and its linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`) have
->   run locally only, until they are pushed.
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 37 `opaque`
+>   targets of the second half of `model.rs` and the 5 `ORIGINAL` targets of `model/annotated.rs`
+>   (AN01–AN05) so far by local runs only, until they are pushed). Nothing of the second half of
+>   `model.rs` has run in CI yet: its translation (patch 21, the `Extensions` opaque entry), the
+>   Lean build and guards of its 82 statements, its patched-copy tests (the 14 `mh21_*`) and its
+>   linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`) have run locally only, until they are
+>   pushed; the same holds for `model/annotated.rs` (AN01–AN05: translation, build and guards, the
+>   6 `an_*`, 5 `ORIGINAL`).
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 39 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
 >   exceptions.
-> - **The clock:** one opaque reading `ExtModel.nowMs`; no statement constrains its value or
->   relates two readings.
+> - **The clock:** one opaque reading `ExtModel.nowMs` (with its sub-millisecond part
+>   `ExtModel.nowSubmilliNanos` for `Annotations::with_timestamp_now`,
+>   decisions AND4, AND7–AND7c); no statement constrains its value or relates two readings.
 > - **No native-code assumption** since the Aeneas upgrade of 2026-11-24
 >   (`native-axioms.lock` is empty).
 > - **The translation pin** `trusted/translation-pins.txt`.

@@ -121,6 +121,36 @@ inductive alloc.borrow.Cow (B : Type _) (Clause0_Owned : Type _) where
 | Borrowed : B → alloc.borrow.Cow B Clause0_Owned
 | Owned : Clause0_Owned → alloc.borrow.Cow B Clause0_Owned
 
+/-- Trait declaration: [chrono::offset::Offset]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/mod.rs', lines 291:0-291:44
+    Name pattern: [chrono::offset::Offset]
+    Visibility: public -/
+@[rust_trait "chrono::offset::Offset"
+  (parentClauses := ["corecloneCloneInst", "corefmtDebugInst"])]
+structure chrono.offset.Offset (Self : Type _) where
+  corecloneCloneInst : core.clone.Clone Self
+  corefmtDebugInst : core.fmt.Debug Self
+  fix : Self → Result chrono.offset.fixed.FixedOffset
+
+/-- Trait declaration: [chrono::offset::TimeZone]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/mod.rs', lines 299:0-299:33
+    Name pattern: [chrono::offset::TimeZone]
+    Visibility: public -/
+@[rust_trait "chrono::offset::TimeZone"
+  (parentClauses := ["corecloneCloneInst", "OffsetInst"])]
+structure chrono.offset.TimeZone (Self : Type _) (Self_Offset : Type _) where
+  corecloneCloneInst : core.clone.Clone Self
+  OffsetInst : chrono.offset.Offset Self_Offset
+  from_offset : Self_Offset → Result Self
+  offset_from_local_date : Self → chrono.naive.date.NaiveDate → Result
+    (chrono.offset.LocalResult Self_Offset)
+  offset_from_local_datetime : Self → chrono.naive.datetime.NaiveDateTime →
+    Result (chrono.offset.LocalResult Self_Offset)
+  offset_from_utc_date : Self → chrono.naive.date.NaiveDate → Result
+    Self_Offset
+  offset_from_utc_datetime : Self → chrono.naive.datetime.NaiveDateTime →
+    Result Self_Offset
+
 /-- Trait declaration: [serde_core::de::Error]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/mod.rs', lines 165:8-165:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/mod.rs', lines 304:0-304:45
     Name pattern: [serde_core::de::Error]

@@ -3998,6 +3998,110 @@ check (2026-12-05): with MH33 left in the ORIGINAL set the script exits 1, the u
 (`model_id`, hunk R1). Controls (`scripts/linkage/controls.py`): 87 of 87 (six new cases of the
 `Extensions` block, including the block order and the block in the functions template).
 
+## `annotated.rs` builder externals (no translation patch, targets AN01–AN05)
+
+Adopted at the translation stage (2026-12-06) under human decisions AND1 (`extension.rs` not
+covered, `Extensions` stays opaque), AND2 (`Annotations::for_resource` not a target: its assert
+compares an `f32`, float rule), AND3 (`DateTime<Utc>::to_rfc3339` an opaque formatter,
+`ExtModel.rfc3339`), AND4 (`Utc::now` the reading `nowMs` plus the opaque
+`ExtModel.nowSubmilliNanos`), AND5 (the chrono types as plain structures, opaque constants 37 → 39,
+no axiom), AND6 (AN05 a target) and AND7, refined by AND7a (restricts `with_timestamp_now`), AND7b
+(allows the step lemma and the `Defs` value; AN04's conclusion form) and AND7c (bounds that
+definition; allows AN03's exact result) (the clock rule extended to `with_timestamp_now`; governing
+text in `formal/docs/TRUSTED_BASE.md`, "Review rules": in addition to the earlier exceptions, only
+AN04's spec theorem and its restatement and the unrestated step lemma
+`chrono.offset.utc.Utc.now_spec` mention `with_timestamp_now`, `Utc::now`, `nowMs`,
+`nowSubmilliNanos` or the `Defs` definition of the `Utc::now` model value, each only with the
+conclusions stated there; that definition names only `nowMs` and `nowSubmilliNanos` of these; no
+statement relates two calls; no law of `ExtModel.rfc3339`, and AN03 concludes only that the result
+is `self` with `last_modified := some (rfc3339 …)`). Every target of
+`crates/rmcp/src/model/annotated.rs` translates from the unmodified source (linkage `ORIGINAL`,
+certified by `scripts/check-original-linkage.sh`); no translation patch. Targets (upstream lines at
+`7caec76`): AN01 `Annotations::with_audience` (48–51), AN02 `with_priority` (53–56; the `f32` is
+only moved, float rule), AN03 `with_timestamp` (59–62), AN04 `with_timestamp_now` (65–67), AN05 the
+derived `Default for Annotations` (line 13, the `#[derive]` above the struct; AND6: the first
+derived `Default` made a target, the earlier `Default` targets being hand-written or macro-generated
+impls). The type `Annotations` was already translated (reached from `resource.rs` and `content.rs`).
+Not covered: `for_resource` (AND2), the derived `Debug`, `Clone`, `PartialEq`, the serde and
+schemars impls, and upstream's `mod tests`.
+
+Models, in `formal/trusted/Rmcp/TypesExternal.lean` and `FunsExternal.lean` (sections "Types of
+the `annotated.rs` builders" and "`annotated.rs` builders"), with their sources (`chrono 0.4.45`,
+pinned in `PINNED_DEPS`; paths relative to the crate root):
+
+| Model | Source |
+|---|---|
+| type `chrono.offset.utc.Utc`: the unit structure (exact) | `src/offset/utc.rs` line 52 |
+| type `chrono.offset.fixed.FixedOffset`: the field `local_minus_utc : i32` (invariant `\|x\| < 86_400` not carried) | `src/offset/fixed.rs` lines 30–32, 62–68 |
+| type `chrono.offset.LocalResult T`: the enum `Single`, `Ambiguous`, `None` (exact) | `src/offset/mod.rs` lines 81–95 |
+| type `chrono.naive.date.NaiveDate`: the day number `num_days_from_ce` (`Int`; a change of representation from the private `yof`) | `src/naive/date/mod.rs` lines 102–104; `src/traits.rs` lines 252–267 |
+| type `chrono.naive.datetime.NaiveDateTime`: `and_utc().timestamp()` (`Int`) and `timestamp_subsec_nanos()` (`Nat`; a change of representation from the private `date`, `time`) | `src/naive/datetime/mod.rs` lines 76–79; `src/naive/time/mod.rs` lines 220–223 |
+| type `chrono.datetime.DateTime Tz Off`: the fields `datetime` (UTC) and `offset` | `src/datetime/mod.rs` lines 56–59 |
+| `Utc` `Clone`: the value (exact) | `src/offset/utc.rs` line 43 (derived) |
+| `Utc` `Debug::fmt`: total, `Ok(())`, the text `Z` not modelled (as `ParseIntError`'s `Debug`) | `src/offset/utc.rs` lines 142–146 |
+| `Offset::fix` for `Utc`: `FixedOffset` 0 (exact; `east_opt(0)` is `Some`) | `src/offset/utc.rs` lines 136–140; `src/offset/fixed.rs` lines 62–68 |
+| `TimeZone` for `Utc`: `from_offset`, `offset_from_utc_date`, `offset_from_utc_datetime` give `Utc`; `offset_from_local_date`, `offset_from_local_datetime` give `Single(Utc)` (exact) | `src/offset/utc.rs` lines 114–134 |
+| `Utc::now`: `ok` of the timestamp `nowMs / 1000` and sub-second nanoseconds `(nowMs % 1000) * 1_000_000 + nowSubmilliNanos`, offset `Utc` (one clock reading with `now_ms`; AND4) | `src/offset/utc.rs` lines 95–99; `src/datetime/mod.rs` lines 231–234 (`timestamp_millis`) |
+| `DateTime::to_rfc3339`: `fix` of the stored offset through the instance (lines 590, 638), then `ok (rfc3339 datetime off)` (AND3); the `expect` never panics (`write_hundreds`, the only `Err`, needs `n ≥ 100`, unreachable for chrono values; `String` writes return `Ok` and the integer `Display` impls cannot fail) | `src/datetime/mod.rs` lines 589–591, 634–642; `src/format/formatting.rs` lines 395–469, 504–564, 517, 547–551, 613–623; `alloc/src/string.rs` lines 3588–3600 (`rust-src`) |
+
+Two new `opaque` constants (39 in all), no axiom: `ExtModel.nowSubmilliNanos : {n : Nat // n <
+1000000}` (the nanoseconds within the millisecond of the one clock reading whose milliseconds are
+`nowMs`; I/O, AND4, under the clock rule as extended by AND7, AND7a, AND7b and AND7c) and
+`ExtModel.rfc3339 : NaiveDateTime → FixedOffset → String` (the RFC 3339 text; opaque by AND3). No
+new type carrier: each chrono type is a structure or an inductive (AND5). Stated exceptions:
+`Utc::now` panics before 1970 or outside chrono's range (as at `now_ms`); the model types are wider
+than chrono's (values outside its range and leap-second counts at a second other than 59 have no
+Rust counterpart; only `Utc::now` builds one, below `1_000_000_000` nanoseconds); `to_rfc3339`'s two
+`fix` calls are one in the model (the `Utc` instance's `fix` is pure); the `String` allocation is
+not modelled.
+
+Translation runs (2026-12-06, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone at `334014f` with these and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0 twice (1608 translated items, 525 `start_from` patterns
+matched, 425 of 425 `Type::method` patterns; "all 577 targets defined in Funs.lean; no sorry";
+`Funs.lean` sha256 `8e767eac04324057a7fcecae63e367aab9e13c0b8e0d777b3050ddf2e949bf64`; the second
+run, with the AN tests of patch 02, byte-identical to the first, without them). Every target has a
+`def` with a body in `Funs.lean`: `model.annotated.Annotations.with_audience`, `.with_priority`,
+`.with_timestamp`, `.with_timestamp_now`,
+`model.annotated.Annotations.Insts.CoreDefaultDefault.default`. New in the translation: the trait
+declarations `chrono.offset.Offset`, `chrono.offset.TimeZone` (`Types.lean`), the instances `Clone`,
+`Debug`, `Offset`, `TimeZone` of `Utc` (`Funs.lean`), and in the templates the six chrono types and
+ten chrono functions modelled above.
+
+Blob ids of `crates/rmcp/src/model/annotated.rs` (`git hash-object`, abbreviated): upstream
+`65b31a1`; after patch 02 `905c6fe` (the new test module `annotated_boundary_tests` after the
+upstream `mod tests`; no other patch touches the file).
+
+Tests. `annotated.rs` has an upstream `mod tests` (6 tests, serde and one `with_timestamp` round
+trip); patch 02 appends `annotated_boundary_tests` with six AN tests `an_*`. Recorded run
+(2026-12-06, `nightly-2026-11-25`, the resolution checked by `scripts/aeneas-translate.sh
+--check-deps`): `cargo test --locked --no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
+991 passed, 0 failed with patches 01–21 (985 before plus the six AN tests).
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| AN01, AN02, AN05 | `an_with_audience`, `an_with_priority` (any `f32`, NaN and the infinities included, bits kept, no range check), `an_default` |
+| `to_rfc3339`, `rfc3339` (AN03) | `an_with_timestamp` (nine exact texts: `+00:00`, 0/3/6/9 fraction digits, a leap second as `:60`, years 0, -1, 10000) and `an_external_models_chrono` (the text of a `DateTime<Utc>` equals that of the same instant at `FixedOffset` 0) |
+| `Utc::now`, `nowMs`, `nowSubmilliNanos` (AN04) | `an_with_timestamp_now` (a parseable text between two readings, assuming the wall clock does not step backwards between them: `SystemTime` is not monotonic) and `an_external_models_chrono` (timestamp and nanoseconds recovered from `timestamp_millis` and the nanoseconds within the millisecond, for `Utc::now()` and four fixed instants, negative ones included) |
+| `Utc` `Clone`, `Debug`, `fix`, `TimeZone` methods; the `NaiveDate`, `NaiveDateTime` representations | `an_external_models_chrono` |
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib`
+with the `dev` and the `test` profile (2026-12-06, `nightly-2026-11-25`): exit 0 on both, 29
+and 62 lines starting with `warning`, none in `annotated.rs`.
+
+**Linkage of the `annotated.rs` targets** (plan Section 19). All five are start points (four in
+the `Type::method` form, AN05 as `{impl core::default::Default for
+rmcp::model::annotated::Annotations}::default`), translated from the unmodified source. No new
+linkage rule: no patch, no opaque SDK type, no Charon `opaque` entry (`chrono` is opaque
+already), no new template allowance. Run (2026-12-06, scratch clone with these and the lead-owned
+changes committed): `scripts/check-original-linkage.sh` exit 0 (the unmodified-source run: 357 of
+357 `Type::method` patterns, "all 441 targets defined"; Funs.lean 644 blocks: 638 identical, 6
+std trait instances equal up to committed-only fields; Types.lean 230, the templates 81 and 23
+(the six chrono types included), identical; 3084 constants and 100 externals elaborated).
+Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-12-06): 87 of 87
+cases have their expected outcome; no new case (no new rule).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

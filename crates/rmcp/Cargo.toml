@@ -737,6 +737,18 @@ start_from = [
   "rmcp::model::ServerResult::fill_missing_cache_hints",  # MH37
   "{impl core::convert::TryInto for rmcp::model::ServerNotification}::try_into",  # MH38
   "{impl core::convert::TryInto for rmcp::model::ClientNotification}::try_into",  # MH39
+  # The Annotations builders of model/annotated.rs (AN01-AN04 in Rust source order, then AN05;
+  # human decisions AND1-AND7, 2026-12-06). extension.rs is not covered (AND1).
+  # Annotations::for_resource is not a target (AND2: its assert compares an f32; float rule); the
+  # timestamp formatting DateTime<Utc>::to_rfc3339 (opaque formatter, AND3) and the clock Utc::now
+  # (AND4) are calls into the opaque crate chrono, modelled in formal/trusted (AND5). The derived
+  # Default (AN05, line 13) is a target by AND6, the first derived Default made a target; the other
+  # derived impls and the serde and schemars impls are not targets.
+  "rmcp::model::annotated::Annotations::with_audience",  # AN01
+  "rmcp::model::annotated::Annotations::with_priority",  # AN02
+  "rmcp::model::annotated::Annotations::with_timestamp",  # AN03
+  "rmcp::model::annotated::Annotations::with_timestamp_now",  # AN04
+  "{impl core::default::Default for rmcp::model::annotated::Annotations}::default",  # AN05
 ]
 hide_marker_traits = true
 exclude = [
