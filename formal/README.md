@@ -23,20 +23,20 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for twenty-three areas of `rmcp` (the request-state codec, the JSON-RPC model,
+Lean proves, for twenty-four areas of `rmcp` (the request-state codec, the JSON-RPC model,
 transports and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
 resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
 `_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
 model, the MRTR model, the capability builders, the completion API, the subscription filter API, the
 initialization and discovery API, the sampling API, the tool-call API, the request/notification
-parameter builders and the second half of `model.rs` (MH01–MH39)), that under the premises its
-statement states each translated call returns without panicking and with exactly the result the
-statement gives; for many functions a companion statement (`f x = fail …`) also states inputs on
-which the code fails or panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are
-excluded by premises or listed as stated exceptions. In all: 1271 restated theorems. The project
-declares no trusted axiom and no native-code axiom; what it trusts is listed in
-[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Fifty-seven upstream bugs were found on the way
-(below).
+parameter builders, the second half of `model.rs` (MH01–MH39) and the `Annotations` builders of
+`model/annotated.rs` (AN01–AN05)), that under the premises its statement states each translated call
+returns without panicking and with exactly the result the statement gives; for many functions a
+companion statement (`f x = fail …`) also states inputs on which the code fails or panics (e.g.
+`build_unchecked`, bug H20), and the other failing inputs are excluded by premises or listed as
+stated exceptions. In all: 1283 restated theorems. The project declares no trusted axiom and no
+native-code axiom; what it trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md).
+Fifty-nine upstream bugs were found on the way (below).
 
 ## The contract
 
@@ -76,9 +76,10 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Tool-call API (`model.rs`) | D01–D11 | 26 | D04, D05, D07 `patch-19`; 8 `ORIGINAL` | [public](specs/README.md#public-guarantees) |
 | Request/notification parameter builders (`model.rs`) | RP01–RP43 | 71 | RP23–RP25, RP29 `patch-20`; RP26, RP27 `patch-17`; 37 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Second half of `model.rs` | MH01–MH39 | 82 | MH36 `patch-21`; MH33 `patch-18`; 37 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
+| `Annotations` builders (`model/annotated.rs`) | AN01–AN05 | 12 | 5 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (1271 in all: 722 about the top-level public API, 166
+The statement counts are restated theorems (1283 in all: 731 about the top-level public API, 169
 about intermediate public functions and the skills and elicitation models, 266 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and which in
@@ -87,7 +88,7 @@ group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
-Fifty-seven bugs (H7–H20, H22–H64), all in upstream `7caec76`, none **reported upstream yet**
+Fifty-nine bugs (H7–H20, H22–H66), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. Each bug, its source lines, the statements that show it and the cycle
 that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
@@ -218,6 +219,13 @@ that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
   request.
 - **H64:** `UpdateTaskParams::new` does not check that the `input_responses` keys correspond to
   outstanding input requests, though the field doc says each key MUST.
+- **H65:** `Annotations::with_priority` stores any `f32` unchecked (NaN, `±inf`, outside
+  `0.0..=1.0`), which `for_resource` rejects with a panic, and a received priority is not
+  range-checked either (a huge wire number such as `1e39` becomes `inf`).
+- **H66:** outside the years `0..=9999` (e.g. `+10000-…`, `-0001-…`, chrono's `MIN_UTC`/`MAX_UTC`)
+  `Annotations::with_timestamp` writes `lastModified` with a signed year that is not RFC 3339,
+  although its doc says "serialized as RFC 3339" (its offset `+00:00`, never `Z`, is valid RFC
+  3339).
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -305,7 +313,14 @@ Recorded behaviours, not bugs (details in
   (`with_meta` drops earlier keys); the `Default`s of `ListToolsResult`, `ListSkillsResult` and
   `GetPromptResult` carry `result_type: Some(COMPLETE)`; the empty results ignore their argument and
   `task_ack` is `TaskAckResult::new()`; stripping and filling are idempotent, and a non-complete
-  result gets no hints.
+  result gets no hints;
+- `model/annotated.rs` (decision ANS2): a non-finite priority serializes as `null` and reads back as
+  `None`, so `Some(NaN)` and `Some(±inf)` do not round-trip (a huge wire number read as `inf` is
+  part of H65); `with_audience(vec![])` stores `Some([])`, not `None`, and keeps duplicates;
+  `with_timestamp` overwrites any earlier `last_modified`, including a verbatim string kept by
+  `Deserialize`, and writes second `60` for chrono's leap-second representation also at an instant
+  that is not a leap second (not part of H66); `with_timestamp_now` reads the wall clock (not
+  monotonic) and panics before 1970 or outside chrono's range; no setter can clear its field.
 
 ## Quick start
 
@@ -329,8 +344,9 @@ the translation is committed and regenerated byte for byte by CI; proofs are che
 kernel, and `scripts/lean-guard.sh` audits the sources, the build log and every constant's axioms.
 Nothing of the second half of `model.rs` has run in CI yet: its translation (patch 21, the
 `Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy tests
-(the 14 `mh21_*`) and its linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`) have run locally
-only, until they are pushed.
+(the 14 `mh21_*`) and its linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`), and likewise of
+`model/annotated.rs` (AN01–AN05: translation, the Lean build and guards of its 12 statements, the 6
+`an_*`, 5 `ORIGINAL`), have run locally only, until they are pushed.
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -379,6 +395,18 @@ of `lakefile.toml` by the lead; nothing blocks it.
 
 ## Not covered
 
+- `model/extension.rs` (`Extensions`: `new`, `insert`, `get`, `get_mut`, `get_or_insert*`,
+  `remove`, `clear`, `is_empty`, `len`, `extend` and the `AnyClone` helpers): a map of
+  `Box<dyn AnyClone + Send + Sync>` trait objects keyed by `TypeId`, which Aeneas does not translate
+  ("Dynamic trait types are not supported yet"); the type stays opaque (decisions MHD2, AND1).
+- `Annotations::for_resource` (`model/annotated.rs` lines 36–46): it panics unless `priority` is in
+  `0.0..=1.0` (NaN included in the panic), an `f32` comparison that the float rule keeps out of
+  every statement (decision AND2); the serde, `schemars` and other derived impls of `Annotations`
+  except `Default` (AN05); the `lastModified` text itself (the opaque `rfc3339`, of which no
+  statement states a law, AND7; bug H66 rests on Rust evidence), any relation between two clock
+  readings and the `Utc::now` panic before 1970 or outside chrono's range (inherited exception (K));
+  drop glue of the replaced fields; allocation failure; the full list is in the module docstring of
+  `specs/Specs/Model/Annotated.lean`, section "Not covered".
 - `JsonRpcMessage::insert_extension` (`meta.rs` lines 700–719): generic over `T: Clone + Send + Sync
   + 'static`, it inserts into the `http::Extensions` type map of a request or notification, keyed by
   `TypeId` and holding boxed trait objects, which have no model here; and
@@ -540,6 +568,22 @@ of `lakefile.toml` by the lead; nothing blocks it.
 
 ## Open items
 
+- **`Annotations` builders of `model/annotated.rs` (AN01–AN05)**: translated (no patch; all five
+  `ORIGINAL`; the chrono types as structures, the opaque `nowSubmilliNanos` and `rfc3339`, 39
+  `opaque` constants; decisions AND1–AND7c), specified (12 restated statements and 10 unrestated
+  chrono model lemmas, signed off 2026-12-06, decision ANS1) and proved; bugs H65, H66 and recorded
+  behaviours (ANS2). Still open: patch-02 vectors for the Rust-only facts of H65, ANR2, ANR3, H66
+  and the `:60` text of ANR4 (decision ANS3; patch 02 builds with serde_json's `arbitrary_precision`
+  on through rmcp's dev-dependencies, so vectors there could pin only facts that do not depend on
+  that feature: `f32::MAX` written `3.4028235e+38` and read back, `1e39` read as `inf`, NaN and
+  `±inf` written `null` and read as `None`, the `MIN_UTC`/`MAX_UTC` texts, and, added by the owner
+  on 2026-12-06, `with_audience(vec![])` serialized as `"audience": []`, unlike an absent audience
+  (ANR3), and the second `60` written for chrono's leap-second representation at an instant that is
+  not a leap second, e.g. `2025-01-12T15:00:60.500+00:00` (ANR4)); `model/extension.rs` and
+  `Annotations::for_resource` stay not covered (AND1, AND2); nothing of this area has run in CI yet:
+  its translation, the Lean build and guards of its 12 statements, its patched-copy tests (the 6
+  `an_*`) and its linkage (5 `ORIGINAL`) have run locally only, until they are pushed (see "CI on
+  GitHub").
 - **`_meta` helpers of `meta.rs` (Y01–Y27)**: translated (patch 09; Y01, Y09, Y24 `ORIGINAL`, the
   other 24 `patch-09`), specified (44 statements, signed off 2026-11-29, decision YS1) and proved;
   S1–S5 are recorded behaviours (YS2). Still open: the draft upstream Aeneas issues in
@@ -653,10 +697,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   runs. Nothing of the second half of `model.rs` has run in CI yet: its translation (patch 21, the
   `Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy tests
   (the 14 `mh21_*`) and its linkage (the 37 ORIGINAL targets, MH33 `patch-18`, MH36 `patch-21`) have
-  run locally only, until they are pushed. Still to do: show each CI check failing once on a
-  throwaway branch, and reproduce the results from a fresh clone.
+  run locally only, until they are pushed; the same holds for `model/annotated.rs` (AN01–AN05: its
+  translation, the Lean build and guards of its 12 statements, the 6 `an_*` tests and the 5 ORIGINAL
+  linkages). Still to do: show each CI check failing once on a throwaway branch, and reproduce the
+  results from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22–H64**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H66**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human

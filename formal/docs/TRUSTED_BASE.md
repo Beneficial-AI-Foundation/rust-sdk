@@ -9,7 +9,7 @@ spec statement means (see [`TOOLCHAIN.md`, "What CI checks"](TOOLCHAIN.md#what-c
 
 Summary: Charon, Aeneas and Lean (see "Tools"); the translated configuration; the translation
 patches; the external models; the codec-state premises; the statements in `specs/` and
-`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 37 `opaque`
+`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 39 `opaque`
 constants.**
 
 **Patches** (`trusted/patches/`, applied by `scripts/apply-patches.sh` with `patch -p1 -F 0` in
@@ -20,7 +20,7 @@ around, its boundary tests, when it can be retired and what it changes, is the
 changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
-- `02-phase2-tests.patch` (test only, **H3**): 184 `#[cfg(test)]` boundary tests; no linkage
+- `02-phase2-tests.patch` (test only, **H3**): 190 `#[cfg(test)]` boundary tests; no linkage
   effect, the re-translation is byte-identical.
 - `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
   patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
@@ -58,7 +58,8 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 Each patch header explains every hunk: the error it avoids and why the computed values are
 unchanged. Patches 03–21 add and change no test; patch 02 holds the boundary tests of patches 03
 (R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 21, and of the
-`resource.rs` builders and their model (decision UD1), which need no translation patch. Each patch
+`resource.rs` builders and their model (decision UD1) and the `model/annotated.rs` builders and
+their chrono models (decisions AND3–AND5), which need no translation patch. Each patch
 is tested, not proved, to preserve behaviour. Hunk S3 of patch 16 agrees with upstream only under a
 Rust-level condition on the caller's iterator (human decisions ZD5–ZD5c; "Stated exceptions of the
 external models", "Subscription filter API of `model.rs`"). The start point of B30 (the
@@ -105,7 +106,7 @@ per model in [`trusted/evidence/README.md`](../trusted/evidence/README.md)). Eac
 `structure` (or an abstract type over an `opaque` carrier), each external function a definition
 with the generated name and signature (keeping the template's `@[rust_type]`/`@[rust_fun]`
 attribute where it has one). They declare **no axiom** (human decision 2026-11-23). What a model
-cannot compute is one of 37 `opaque` constants, which add no axiom:
+cannot compute is one of 39 `opaque` constants, which add no axiom:
 
 | Area | Models | `opaque` constants |
 |---|---|---|
@@ -131,18 +132,22 @@ cannot compute is one of 37 `opaque` constants, which add no axiom:
 | Patch 19 (`model.rs` tool-call API, DD2, DD2a) | `model.prim.value_to_string` (`ExtModel.growString (ExtModel.jsonText value)`: the exact compact JSON text of `serde_json 1.0.154`, `null`, `true`/`false`, integers in decimal, strings escaped by `ExtModel.jsonEscapeChar` (`"`, `\` and the controls below `U+0020`; `/`, `U+007F` and non-ASCII verbatim), arrays and objects in the map's key order, no whitespace; only a float's text is opaque; D04, D05), `model.prim.null_value` (exact: `ok Value.Null`; D07), `serde_json::from_value` (`ok (ExtModel.serdeJsonFromValue inst value)`; D07) and `serde_json::from_str` (`ok (ExtModel.serdeJsonFromStr inst s.val)`; D07), the caller's `Deserialize` impl and `serde_json`'s parser as two separate opaque outcomes | `f64JsonText` (the text of a finite `f64`, `null` for NaN and the infinities; its type bounds it by `ExtModel.f64JsonTextMaxBytes` = 24 UTF-8 bytes, `zmij 1.0.23` `BUFFER_SIZE`, decision DD2a), `serdeJsonFromValue`, `serdeJsonFromStr` |
 | Patch 20 (`model.rs` request/notification parameter builders, RPD1) | `model.prim.request_id_to_value` (`ExtModel.encodeNumberOrString subscription_id`, the original `subscription_id.into_json_value()`: `Value::Number` of `ExtModel.numberOfI64` for a number, `Value::String` of the same bytes for a string, `ToString` of `Arc<str>` through `Display` writing the text unchanged; `fail undef` on non-UTF-8 bytes, the `str::to_owned` of the codec; RP23, RP25, RP29) and `model.prim.request_id_from_value` (`ExtModel.decodeNumberOrString value`, the original `RequestId::deserialize(value).ok()` on a `&Value`, the same expression and deserializer as `model.meta.prim.decode_request_id` of patch 09; RP24): both exact, the reviewed `NumberOrString` codecs of patch 09 reused (decision YD1), the float case through the opaque `ExtModel.f64IntegralToI64`; every other function the targets reach has an earlier model (`Vec::default`, `str::to_owned`, `Map::get`, `Map::insert`, `Option::and_then`, the patch-17 wrappers for RP26, RP27) or comes from the Aeneas library; the `f64` fields of `ProgressNotificationParam` (RP02, RP03) are only moved (float rule) | none |
 | Patch 21 (`model.rs` second half MH01–MH39, MHD2, MHD3) | `core.option.Option.get_or_insert`: exact model. On `some x`, the payload `x` (the argument is dropped); on `none`, the argument. In both cases the backward function stores the final value of the returned mutable borrow as `some` (`core/src/option.rs` lines 1753–1758 and 1807–1834, `rust-src` nightly-2026-11-25). No `opaque` constant. Backed by `mh21_external_models_option` and `mh21_fill_missing_cache_hints` (MH37; MHD3). Type `model.extension.Extensions`: an abstract type over the `opaque` carrier `ExtModel.ExtensionsCarrier : NonemptyType`, as `InputRequest` (QD1). The Rust type is a map of `Box<dyn AnyClone + Send + Sync>` trait objects (`model/extension.rs` lines 14 and 43–47), which Aeneas cannot translate; it is opaque in the Charon settings, the type only. The targets MH32 (borrows the envelope and reads its `method`), MH38 and MH39 (move the envelope into `Ok` or back into `Err`) never read, compare, clone or build an `Extensions`. Adds one `opaque` constant (37 in all) and no axiom (MHD2). Patch 21 itself (hunk T1, MH36) needs no model: `Option::as_ref`, `Option::is_some_and` and `Option::take` have earlier models or come from the Aeneas library | `ExtensionsCarrier : NonemptyType` |
+| `annotated.rs` builders AN01–AN05 (no patch, AND3–AND5) | chrono types as plain structures (AND5): `Utc` (unit), `FixedOffset` (offset in seconds), `LocalResult`, `NaiveDate` (days from CE), `NaiveDateTime` (UTC timestamp and sub-second nanoseconds), `DateTime` (UTC date-time and offset); a superset of chrono's range, built only by `Utc::now`. Exact models of `Clone` of `Utc`, `Utc::fix` (offset 0), `from_offset`, the four `offset_from_*` (`Utc`, `Single Utc`); `Debug` of `Utc` total, not exact (writes nothing). `Utc::now`: the one clock reading (AND4), timestamp `nowMs / 1000` (floor) and sub-second nanoseconds `(nowMs % 1000) * 10^6 + nowSubmilliNanos` (exact inverse of `timestamp_millis`, chrono `datetime/mod.rs` lines 231–234; AND4). `DateTime::to_rfc3339`: `fix` of the stored offset (`datetime/mod.rs` lines 590, 638), then `ok (rfc3339 dtUtc offset)`; Rust's two `fix` calls are one in the model (`Utc::fix` is pure). The `f32` setter AN02 moves an `F32` unchanged (float rule). Backed by `an_external_models_chrono`, `an_with_timestamp`, `an_with_timestamp_now` (patch 02). Adds two `opaque` constants (39 in all), no axiom | `nowSubmilliNanos : {n : Nat // n < 1000000}` (the nanoseconds within the millisecond of the reading whose milliseconds are `nowMs`; I/O), `rfc3339 : NaiveDateTime → FixedOffset → String` (the `write_rfc3339` text, `AutoSi`, no `Z`, of the UTC date-time shifted by the offset; calendar arithmetic and decimal formatting not modelled, AND3) |
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
 of `core`/`alloc` were re-checked against nightly-2026-09-17 (lead decision **N9**) and, in the
 Aeneas upgrade of 2026-11-29, all of them against nightly-2026-11-25 (human decision **AU2**; no
-behaviour change; record in `trusted/evidence/README.md`). The laws of
-the models are proved in `proofs/Proofs/External/` and restated in
-`proofs/Proofs/Internal/External.lean`. The placeholder values of `sha256`, `nfkc` and
-`generalCategory` (32 zero bytes, the identity, `Unassigned`) are what compiled evaluation
-returns, so evaluating or differentially testing anything that reaches them is meaningless. What
-an auditor trusts is that each definition describes its Rust function, with the exceptions below
-and in its docstring.
+behaviour change; record in `trusted/evidence/README.md`). The laws of the models are proved in
+`proofs/Proofs/External/`; 117 of them are restated in `proofs/Proofs/Internal/External.lean`; the
+others are not (e.g. `model.request_state.RequestStateCodec.now_ms_spec`,
+`core.option.Option.get_or_insert_eq` (MHD12) and the ten chrono model lemmas of `annotated.rs`
+(AND7b, ANSD2), of which the proofs use only `to_rfc3339_spec` and `now_spec`; see
+`specs/README.md`, `annotated.rs` section). The placeholder values of `sha256`, `nfkc` and
+`generalCategory` (32 zero bytes, the identity, `Unassigned`) are what compiled evaluation returns,
+so evaluating or differentially testing anything that reaches them is meaningless. What an auditor
+trusts is that each definition describes its Rust function, with the exceptions below and in its
+docstring.
 
 ## Stated exceptions of the external models
 
@@ -157,8 +162,15 @@ may promise a result where Rust panics or behaves otherwise.
 - **Allocation failure** is not modelled: `ok` from a `String`/`Vec` model means "returns, or
   aborts or panics for memory reasons". `HashSet::with_capacity` does not model hashbrown's
   capacity-overflow panic.
-- **Clock.** `Utc::now` is opaque (`nowMs`); it panics if the clock is before 1970 or outside
-  chrono's range, which is not modelled.
+- **Clock.** `Utc::now` is opaque (`nowMs`, and for `annotated.rs` also `nowSubmilliNanos`); it
+  panics if the clock is before 1970 or outside chrono's range, which is not modelled. The chrono
+  model types `NaiveDate`/`NaiveDateTime` are wider than chrono's range and change its
+  representation (days from the common era; UTC timestamp and sub-second nanoseconds, as `Ipv6Addr`
+  below), and `FixedOffset` does not carry chrono's bound `|offset| < 86 400` seconds; AN03 and
+  AN04 range over these superset values (AND5).
+- **`Debug` of `chrono::Utc`** is total, not exact: the model writes nothing, chrono writes `Z`
+  (`offset/utc.rs` lines 142–146); it is reached only as a field of the `TimeZone` instance that
+  AN03 passes to `to_rfc3339`, and no target calls it.
 - **`Arc`**: the model's `PartialEq` has no pointer-equality fast path (the only instance used is
   `str`, where the result is the same).
 - **`Ipv6Addr`** is stored as eight segments instead of sixteen octets.
@@ -369,6 +381,12 @@ may promise a result where Rust panics or behaves otherwise.
   impls and the serde, `schemars` and derived impls (MHD4), and the 13 `const_string!` marker types
   with their impls, the `ConstString::as_str` default and the `VALUE` constants that MH32 reaches
   (MHD6) are not targets. The only new `opaque` constant is `ExtensionsCarrier` (37 in all).
+- **`annotated.rs` builders** (no patch, decisions AND1–AND7): `extension.rs` is not covered
+  (`Box<dyn AnyClone>` trait objects, AND1) and `Annotations::for_resource` is not a target (its
+  assertion compares an `f32`; float rule, AND2). The `String` allocation of `to_rfc3339` and the
+  drop of the replaced `audience`/`last_modified` are not modelled. The serde, `schemars` and other
+  derived impls are not targets. New `opaque` constants: `nowSubmilliNanos` and `rfc3339` (39 in
+  all).
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -435,6 +453,22 @@ review; other files cite them by name.
   `model.request_state.RequestStateCodec.now_ms_spec` (`result = ExtModel.nowMs`) names `now_ms`
   and `nowMs`. No statement has a premise or conclusion about the value of `nowMs`, and none
   relates two clock readings. R10a and R10b use explicit times.
+  Extension (human decisions AND7, AND7a, AND7b and AND7c, 2026-12-06): in addition to the
+  exceptions above, only (i) the spec theorem of `model.annotated.Annotations.with_timestamp_now`
+  (AN04) and its restatement and (ii) the unrestated step lemma `chrono.offset.utc.Utc.now_spec` in
+  `proofs/Proofs/External/` may mention `model.annotated.Annotations.with_timestamp_now`,
+  `chrono.offset.utc.Utc.now`, `ExtModel.nowMs`, `ExtModel.nowSubmilliNanos` or the `Defs`
+  definition of the `Utc::now` model value; of these names that definition itself names only `nowMs`
+  and `nowSubmilliNanos`, and any other mention of it counts as a mention of both (AND7c). AN04
+  concludes only that the result is `self` with `last_modified := some (ExtModel.rfc3339 …)` of
+  that model value at offset 0 (the value of `with_timestamp` at it, written through the `Defs`
+  definition, so the statement names no intermediate function and stays top-level, AND7b);
+  `now_spec` concludes only that the result is that model value. Their docstrings state the
+  one-reading caveat. No statement has a premise or conclusion about the values of `nowMs` or
+  `nowSubmilliNanos`, and none relates two calls of `with_timestamp_now` or `Utc::now`. No
+  statement states a law of `ExtModel.rfc3339` (no injectivity, length or format fact, AND7); AN03
+  concludes only that the result is `self` with `last_modified := some (rfc3339 …)` of the
+  timestamp (directly or through the `to_rfc3339` model; AND7c).
 - **`randomState`.** No statement has a premise or conclusion about its value or about the
   `hash_builder` of a map built by `HashMap::new`, and none states or relies on the equality (or
   inequality) of maps, or codecs containing them, built by distinct `HashMap::new` calls (e.g. two
@@ -655,7 +689,8 @@ summary).
 >   generated from the patched copy, equals block for block the translation of unmodified `7caec76`
 >   for the Phase 2 targets, and likewise for every other `ORIGINAL` target): passes locally and in
 >   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05); the 37 `ORIGINAL` targets of the
->   second half of `model.rs` so far by local runs only (CI pending until they are pushed).
+>   second half of `model.rs` and the 5 `ORIGINAL` targets of `model/annotated.rs` (AN01–AN05) so
+>   far by local runs only (CI pending until they are pushed).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
@@ -684,13 +719,15 @@ summary).
 >   `model.rs` the two `prim` wrappers `request_id_to_value`, `request_id_from_value`, through the
 >   `NumberOrString` codecs of patch 09, no new `opaque` constant; for the second half of `model.rs`
 >   the exact `Option::get_or_insert` and the abstract `Extensions` over the new opaque carrier
->   `ExtensionsCarrier`): definitions, structures and 37 `opaque` constants (patch 04 adds SHA-256,
+>   `ExtensionsCarrier`; for `annotated.rs` the chrono structures and the opaque `nowSubmilliNanos`
+>   and `rfc3339`): definitions, structures and 39 `opaque` constants (patch 04 adds SHA-256,
 >   NFKC and the Unicode General_Category, whose laws enter statements only as premises; patches 05
 >   and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings and the
 >   issuer-URL rewrite; patch 10 the carrier `InputRequestCarrier`; patch 17 the owned-value decoder
 >   `decodeImplementationOwned`; patch 18 the predicate `nonAsciiDebugEscaped`; patch 19
 >   `f64JsonText`, `serdeJsonFromValue`, `serdeJsonFromStr`; the second half of `model.rs` the
->   carrier `ExtensionsCarrier`; list in "External models" above), no trusted axiom (`axioms.lock`
+>   carrier `ExtensionsCarrier`; `annotated.rs` `nowSubmilliNanos` and `rfc3339`; list in "External
+>   models" above), no trusted axiom (`axioms.lock`
 >   is empty). They do not appear in `#print axioms`; their fidelity rests on review and their cited
 >   sources. Stated exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory"
 >   and "Size convention"): the models make no claim about inputs of `2^61` bytes or more, which
@@ -721,6 +758,14 @@ summary).
 >   explicit times). The model of
 >   `now_ms` always returns, while Rust's `Utc::now` panics for a clock before 1970 or outside
 >   chrono's range (exception (K)).
+>   Extended to `Annotations::with_timestamp_now` (AN04; AND4, AND7–AND7c): the same reading with
+>   its sub-millisecond part `ExtModel.nowSubmilliNanos`; besides the statements above, only the
+>   AN04 spec theorem and restatement and the step lemma `Utc.now_spec` may name
+>   `with_timestamp_now`, `Utc::now`, `nowMs`, `nowSubmilliNanos` or the `Defs` definition of the
+>   `Utc::now` value (which of these names only `nowMs` and `nowSubmilliNanos`), each only with the
+>   conclusion stated in "Review rules"; no statement has a premise or conclusion about the
+>   reading's value or relates two of its calls; no law of the opaque `ExtModel.rfc3339`, and AN03
+>   concludes only that its result is `self` with `last_modified := some (rfc3339 …)`.
 > - **No native-code assumption** since the Aeneas upgrade of 2026-11-24:
 >   [`formal/trusted/native-axioms.lock`](../trusted/native-axioms.lock) is empty, because the
 >   `toStr` of `nightly-2026.11.24-fb44cb4` (and of the pinned `nightly-2026.11.28-b434e6e`)

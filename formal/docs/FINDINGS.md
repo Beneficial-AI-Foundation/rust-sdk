@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Fifty-seven bugs (H7–H20, H22–H64), all in upstream `7caec76`, none **reported upstream yet**
+Fifty-nine bugs (H7–H20, H22–H66), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -59,7 +59,15 @@ and has no statement. H62–H64 (low severity) were found in the cycle of the se
 `model.rs` (decision MHS2, 2026-12-05), which also extended H58 to `ListToolsResult` and
 `ListSkillsResult` (MHR4); their statements were signed off and proved on 2026-12-05
 (`specs/Specs/Model.lean`; for the H58 extension also MH11, MH24 in
-`proofs/Proofs/Internal/Model.lean`).
+`proofs/Proofs/Internal/Model.lean`). H65 and H66 (low severity) were found in the
+`model/annotated.rs` cycle (decision ANS2, 2026-12-06); their statements were signed off and proved
+on 2026-12-06 (`specs/Specs/Model/Annotated.lean`; for H66 AN03 in
+`proofs/Proofs/Internal/Model/Annotated.lean`). These facts rest on Rust evidence only: the
+`for_resource` comparison, the bound and the receive side of H65, the text of H66, the `:60` text of
+ANR4, ANR2, part of ANR3, the `Deserialize` part of ANR5, the wall clock and panic of ANR6 and the
+routes of ANR7 other than `Default` (the serde impls and `for_resource` are not targets, the opaque
+`rfc3339` has no law, AND7, and the model has one clock reading; module docstring of
+`specs/Specs/Model/Annotated.lean`, "Recorded behaviours").
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -489,6 +497,66 @@ and has no statement. H62–H64 (low severity) were found in the cycle of the se
   has no access to the outstanding requests, so the receiving server must reject responses to
   requests it did not make (not covered) (MHR8; `UpdateTaskParams.new`, `new_fail`; MH test
   `mh21_task_params`).
+- **H65: `Annotations::with_priority` stores any priority unchecked, and a received one is not
+  range-checked either.** `with_priority` (`model/annotated.rs` lines 53–56) sets `priority` to
+  `Some(priority)` for every `f32`: NaN, `±inf` and values outside `0.0..=1.0` are stored, where
+  `for_resource` (lines 36–46, the `assert!` at lines 37–40, documented at 33–35; not a target,
+  AND2) panics; `-0.0` is accepted by both. The SDK's generated schema
+  (`crates/rmcp/tests/test_message_schema/server_json_rpc_message_schema_current.json`,
+  `Annotations.priority`, lines 59–65) states no bound; the inclusive bound `0` to `1` comes from
+  the MCP specification, of which no copy is pinned in this repository. On the receive side rmcp
+  accepts unchecked any JSON number that serde_json reads as a finite `f64`
+  (`json_float::option_f32`, `serde_impl.rs` lines 38–43, no range check) and narrows it with `value
+  as f32` (line 42), so an `f64` of magnitude at least `2^128 − 2^103` (about `3.4028236e38`, the
+  midpoint between `f32::MAX` and `2^128`), e.g. `{"priority": 1e39}`, becomes `Some(±inf)`,
+  although the doc comment of `json_float` (lines 11–13) says its deserializers reject infinities
+  (ANR2). Numbers far beyond `f64` are rejected: in the translated configuration (serde_json 1.0.154
+  without `arbitrary_precision`) by serde_json's parser (`de.rs` lines 639–672, not correctly
+  rounded near `f64::MAX`), and with `arbitrary_precision`, which Cargo turns on in rmcp whenever
+  any crate of the build enables it (rmcp's own test build does, through its dev-dependencies), by
+  `to_f64` (`serde_impl.rs` lines 18–24); near `f64::MAX` the two configurations differ. A received
+  priority is never NaN (JSON has none). The builder gives a malicious server no new capability (it
+  can send any JSON); it matters for an honest server that passes a computed value unchecked, and
+  for a host that ranks context by priority, which must clamp it (which also maps `±inf` to the
+  bounds; unclamped arithmetic can turn an infinite priority into NaN, e.g. `inf - inf`) or ignore
+  it: a server can claim e.g. `2.0` or `-1.0` to push its content ahead of (or behind) others (ANR1,
+  the receive side also ANR2; `Annotations.with_priority`, `with_priority_with_priority`,
+  `with_priority_default`, whole-value equality under the float rule; patch 02 `an_with_priority`,
+  each of these values with its bits kept). Rust evidence only: the `for_resource` comparison, the
+  bound and the receive side (the sources above; upstream tests `decimal_narrows_to_the_nearest_f32`
+  and `fields_reject_anything_but_a_finite_number` of `serde_impl.rs`, which build with
+  `arbitrary_precision` on, so no repository test covers the parser branch of the translated
+  configuration or `1e39` read as `inf`; probes outside the repository corroborate; vectors
+  deferred, decision ANS3).
+- **H66: outside the years `0..=9999`, `Annotations::with_timestamp` writes a signed year, which is
+  not RFC 3339.** `with_timestamp` (lines 59–62) stores `timestamp.to_rfc3339()`, chrono's
+  `write_rfc3339` with `SecondsFormat::AutoSi` and `use_z = false`
+  (`chrono-0.4.45/src/datetime/mod.rs` line 639): the offset is always `+00:00`, never `Z`
+  (`format/formatting.rs` lines 557–563; valid RFC 3339, §5.6, and not part of the bug: the spec
+  owner confirmed on 2026-12-06 that it is descriptive only); 0, 3, 6 or 9 fraction digits, the
+  fewest exact (lines 544–553); a leap second as second `60` (lines 526–537; also at an instant that
+  is not a leap second, a recorded behaviour under ANR4 and not part of H66, see "Recorded
+  behaviours, not bugs", `model/annotated.rs`); and a year outside `0..=9999` with a sign and at
+  least four digits (`{year:+05}`, lines 511–518; `+10000-01-01T00:00:00+00:00`,
+  `-0001-12-31T23:59:59+00:00`), which is not RFC 3339 (§5.6, `date-fullyear = 4DIGIT`) and which
+  chrono's own `DateTime::parse_from_rfc3339` (`datetime/mod.rs` lines 1071–1073) rejects: it reads
+  the year as exactly four ASCII digits (`format/parse.rs` lines 197–204, 262–267). The method docs
+  say "serialized as RFC 3339" (`annotated.rs` lines 58 and 64), as does chrono's doc of
+  `to_rfc3339` (line 631); chrono's own extreme values reach the non-RFC form:
+  `DateTime::<Utc>::MIN_UTC` gives `-262143-01-01T00:00:00+00:00` and `MAX_UTC`
+  `+262142-12-31T23:59:59.999999999+00:00`, both rejected by `parse_from_rfc3339`. The timestamp may
+  be influenced by a third party, e.g. a file modification time converted by chrono's
+  `From<SystemTime> for DateTime<Utc>` (`datetime/mod.rs` lines 1920–1932), which gives any instant
+  in chrono's range; an extreme one yields a `lastModified` that strict non-rmcp peers may reject
+  (possibly the whole message or resource list) and lenient ones may misread (rmcp itself keeps
+  `lastModified` verbatim), and freshness-based ranking or caching can be misled.
+  `with_timestamp_now` cannot reach these years with a sane clock, and no SDK code other than it
+  (line 66) calls `with_timestamp` (ANR4; `Annotations.with_timestamp`, internal, states only that
+  the field becomes `Some` of `ExtModel.rfc3339` of the timestamp at the offset `0`). Rust evidence
+  only: the text, as `ExtModel.rfc3339` is opaque and no statement states a law of it (AND7); patch
+  02 `an_with_timestamp` (all texts listed, the signed years `+10000` and `-0001` included; no
+  patch-02 test of `MIN_UTC` or `MAX_UTC`, decision ANS3), the chrono sources above and probes
+  outside the repository (the `MIN_UTC`/`MAX_UTC` texts and the rejection of each signed-year text).
 
 ## Recorded behaviours, not bugs
 
@@ -855,3 +923,58 @@ changes only the discriminator of the ten variants (MHR14; `strip_result_type_fo
 exactly `"complete"` leaves missing hints missing (lines 5133–5137: "Only complete results are
 cacheable"), and filling is idempotent (stated in Lean only) (MHR15; MH37,
 `fill_missing_cache_hints_idem`; MH test `mh21_fill_missing_cache_hints`).
+
+In `model/annotated.rs` (decision ANS2; the spec owner classified ANR1 and ANR4 as bugs H65 and H66,
+and ANR2, ANR3, ANR5, ANR6 and ANR7 as recorded behaviours): a non-finite priority serializes as
+`"priority": null` (serde_json 1.0.154 `ser.rs` lines 155–166, `value/from.rs` lines 42–44; the
+field is `Some`, so `skip_serializing_if`, `annotated.rs` line 23, does not skip it), and `null`
+reads back as `None` (`json_float::option_f32` through `option_f64`, `serde_impl.rs` lines 30–43),
+so `Some(NaN)` and `Some(±inf)` do not round-trip; a received `f64` of magnitude at least
+`2^128 − 2^103` narrows to `±inf` (part of the receive side of H65), which re-serializes as `null`
+and then reads as `None`, so the sender believes it set a priority and the receiver sees none (or an
+infinite one, before re-serialization); an `f64` above `f32::MAX` and below that midpoint narrows to
+`f32::MAX`, which serde_json writes `3.4028235e+38` (as a `to_value` result without
+`arbitrary_precision`, `3.4028234663852886e+38`) and reads back as `f32::MAX`; the derived
+`PartialEq` makes annotations with a NaN priority unequal to themselves, so equality-based
+deduplication never matches them (ANR2; patch 02 `an_with_priority` for the stored NaN and
+`PartialEq`; upstream test `optional_fields_read_absent_as_none` of `serde_impl.rs` for `null` and
+an absent field reading as `None`; the serialization of a non-finite priority, `1e39` read as `inf`
+and the `f32::MAX` texts rest on the sources and probes only, no repository test covers them,
+decision ANS3); `with_audience(vec![])` stores `Some([])`, not `None`, which serializes as
+`"audience": []`, distinct from an absent audience (`skip_serializing_if = "Option::is_none"`, line
+18, skips only `None`), and duplicates are kept (`[User, Assistant, User]`); an empty audience is
+ambiguous to a host (intended for nobody, or unrestricted) (ANR3; AN01, `with_audience_vec_new`,
+`with_audience_default`; patch 02 `an_with_audience`; the serialization rests on the source and a
+probe, no patch-02 test, decision ANS3); `with_timestamp` overwrites any earlier `last_modified`,
+including a verbatim date-only or invalid string kept by `Deserialize` (upstream tests
+`preserves_date_only_last_modified_verbatim`, lines 81–85, and
+`invalid_last_modified_string_is_preserved`, lines 106–110), so a proxy or server that re-stamps
+forwarded annotations erases the origin's freshness claim, and `lastModified` read from the wire is
+unvalidated text, never a checked date (ANR5; AN03, `with_timestamp_with_timestamp`; patch 02
+`an_with_timestamp`); `with_timestamp` writes second `60` whenever the `DateTime` carries chrono's
+leap-second representation (nanoseconds at least `10^9`; chrono 0.4.45 `format/formatting.rs` lines
+527–531), which chrono allows at second 59 of any minute (`naive/time/mod.rs` lines 429–431) and
+which `parse_from_rfc3339` produces from `:60` at any minute (`format/parse.rs` lines 229–232), so
+the text can have `:60` at an instant that is not a leap second (e.g.
+`2025-01-12T15:00:60.500+00:00`), which RFC 3339 allows only at a leap second; `with_timestamp_now`
+and `From<SystemTime>` cannot reach it (their nanoseconds stay below `10^9`), only a value built by
+the caller or peer text parsed by chrono; by the spec owner's decision of 2026-12-06 it is recorded
+under ANR4 and is not part of H66 (Rust evidence only: the chrono sources and a reviewer probe
+outside the repository; no patch-02 test, decision ANS3); a strict RFC 3339 validator may reject
+such a `lastModified`, and a server that re-stamps timestamps it parsed from peer text with chrono
+relays the `:60` unchanged (low); `with_timestamp_now` reads the wall clock
+(`Utc::now`, `SystemTime::now()`, not monotonic; chrono `offset/utc.rs` lines 95–99) and panics if
+the clock is before 1970 or outside chrono's range (lines 96–98), which is not modelled (inherited
+exception (K) of AN04; the model has one reading for every call); `lastModified` is only the
+server's clock claim (skewed, stepped back or forged), not a basis for ordering, expiry or security
+decisions, and a server with a pre-1970 clock panics when building annotations (ANR6;
+`Annotations.with_timestamp_now`; patch 02 `an_with_timestamp_now`, between two readings, assuming
+the clock does not step back); and no setter can clear its field: AN01–AN03 always store `some …`
+(lines 49, 54, 60), and AN04 through AN03; the routes to `None` are none of them a setter:
+deserializing an absent or `null` field (upstream tests `missing_last_modified_is_none` and
+`null_last_modified_is_none`, lines 94–104), `for_resource` (`audience: None`, line 44; not a
+target), assigning the `pub` field (`#[non_exhaustive]`, line 16, forbids a struct literal outside
+the crate, not an assignment), `Option::take` or `mem::take`, and `Default` (AN05); so code that
+sanitizes annotations from an untrusted server must use one of these, as replacing the audience with
+`vec![]` gives `Some([])` (ANR7, precedents ZR11 and RPR5; AN01–AN03 and the `with_*_default`
+compositions; patch 02 `an_with_audience`, `an_with_priority`, `an_with_timestamp`).

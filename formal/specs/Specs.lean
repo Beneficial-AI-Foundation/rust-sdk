@@ -17,6 +17,7 @@ public import Specs.Model.Content
 public import Specs.Model.Prompt
 public import Specs.Model.Mrtr
 public import Specs.Model.Capabilities
+public import Specs.Model.Annotated
 
 @[expose] public section
 
@@ -70,12 +71,16 @@ statements about the intermediate V11 are in `Proofs.Internal.Model.Mrtr`), and
 `Specs.Model.Capabilities` (the capability builders of `capabilities.rs`, the 45 top-level targets
 among J01–J47: 45 statements; signed off and proved 2026-12-01, decision JS1; the 14 statements
 about the intermediate J10, J32 `build` and the 12 compositions are in
-`Proofs.Internal.Model.Capabilities`). Statements about intermediate public functions (called by a
-top-level one: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16, X22, X25, X30, X46, X47,
-X48, X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, Q14, Q15, B01, B04, B07, B10, B14, B15, B17,
-B23, V11, J10, J32, F07, F14, I01, I02, I16, I17, I31, O05, O11–O14, O23, O35, RP06, RP10, RP23,
-RP28, RP33, MH11, MH15, MH20, MH24) and the compositions that mention them, the trait impls of the
-private `DetailedTaskWire` (Q08, Q09) and `ElicitRequestParamsWire` (MH06), the consequences of the
-`Defs.Skill` and `Defs.ElicitationSchema` models, private, crate-internal and patch-only functions
-and the laws of the external models are in `formal/proofs/Proofs/Internal/`, imported from `Proofs`.
+`Proofs.Internal.Model.Capabilities`), and `Specs.Model.Annotated` (the annotations of
+`annotated.rs`, AN01, AN02, AN04, AN05, with the corollary `with_audience_vec_new` and the
+compositions of top-level functions: 9 statements; signed off and proved 2026-12-06; the 3
+statements about the intermediate AN03 are in `Proofs.Internal.Model.Annotated`). Statements about
+intermediate public functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15,
+X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13,
+Q14, Q15, B01, B04, B07, B10, B14, B15, B17, B23, V11, J10, J32, F07, F14, I01, I02, I16, I17, I31,
+O05, O11–O14, O23, O35, RP06, RP10, RP23, RP28, RP33, MH11, MH15, MH20, MH24, AN03) and the
+compositions that mention them, the trait impls of the private `DetailedTaskWire` (Q08, Q09) and
+`ElicitRequestParamsWire` (MH06), the consequences of the `Defs.Skill` and `Defs.ElicitationSchema`
+models, private, crate-internal and patch-only functions and the laws of the external models are in
+`formal/proofs/Proofs/Internal/`, imported from `Proofs`.
 -/

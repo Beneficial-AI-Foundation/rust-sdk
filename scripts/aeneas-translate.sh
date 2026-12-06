@@ -749,6 +749,13 @@ TARGETS=(
   model.ServerResult.fill_missing_cache_hints  # MH37
   model.ServerNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamServerNotification.try_into  # MH38
   model.ClientNotification.Insts.CoreConvertTryIntoNotificationCancelledNotificationMethodCancelledNotificationParamClientNotification.try_into  # MH39
+  # model/annotated.rs (AN01-AN04 in Rust source order, then the derived Default AN05; human
+  # decisions AND1-AND7): all ORIGINAL
+  model.annotated.Annotations.with_audience  # AN01
+  model.annotated.Annotations.with_priority  # AN02
+  model.annotated.Annotations.with_timestamp  # AN03
+  model.annotated.Annotations.with_timestamp_now  # AN04
+  model.annotated.Annotations.Insts.CoreDefaultDefault.default  # AN05
 )
 
 

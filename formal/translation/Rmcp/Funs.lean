@@ -348,6 +348,57 @@ def alloc.vec.Vec.Insts.CoreDefaultDefault (T : Type _) : core.default.Default
   default := alloc.vec.Vec.Insts.CoreDefaultDefault.default T
 }
 
+/-- Trait implementation: [chrono::offset::utc::{impl core::clone::Clone for chrono::offset::utc::Utc}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 43:15-43:20
+    Name pattern: [core::clone::Clone<chrono::offset::utc::Utc>] -/
+@[reducible, rust_trait_impl "core::clone::Clone<chrono::offset::utc::Utc>"]
+def chrono.offset.utc.Utc.Insts.CoreCloneClone : core.clone.Clone
+  chrono.offset.utc.Utc := {
+  clone := chrono.offset.utc.Utc.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [chrono::offset::utc::{impl core::fmt::Debug for chrono::offset::utc::Utc}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 142:0-142:23
+    Name pattern: [core::fmt::Debug<chrono::offset::utc::Utc>] -/
+@[reducible, rust_trait_impl "core::fmt::Debug<chrono::offset::utc::Utc>"]
+def chrono.offset.utc.Utc.Insts.CoreFmtDebug : core.fmt.Debug
+  chrono.offset.utc.Utc := {
+  fmt := chrono.offset.utc.Utc.Insts.CoreFmtDebug.fmt
+}
+
+/-- Trait implementation: [chrono::offset::utc::{impl chrono::offset::Offset for chrono::offset::utc::Utc}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 136:0-136:19
+    Name pattern: [chrono::offset::Offset<chrono::offset::utc::Utc>] -/
+@[reducible, rust_trait_impl
+  "chrono::offset::Offset<chrono::offset::utc::Utc>"]
+def chrono.offset.utc.Utc.Insts.ChronoOffsetOffset : chrono.offset.Offset
+  chrono.offset.utc.Utc := {
+  corecloneCloneInst := chrono.offset.utc.Utc.Insts.CoreCloneClone
+  corefmtDebugInst := chrono.offset.utc.Utc.Insts.CoreFmtDebug
+  fix := chrono.offset.utc.Utc.Insts.ChronoOffsetOffset.fix
+}
+
+/-- Trait implementation: [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 114:0-114:21
+    Name pattern: [chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>] -/
+@[reducible, rust_trait_impl
+  "chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>"]
+def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc :
+  chrono.offset.TimeZone chrono.offset.utc.Utc chrono.offset.utc.Utc := {
+  corecloneCloneInst := chrono.offset.utc.Utc.Insts.CoreCloneClone
+  OffsetInst := chrono.offset.utc.Utc.Insts.ChronoOffsetOffset
+  from_offset :=
+    chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.from_offset
+  offset_from_local_date :=
+    chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_local_date
+  offset_from_local_datetime :=
+    chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_local_datetime
+  offset_from_utc_date :=
+    chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_date
+  offset_from_utc_datetime :=
+    chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_datetime
+}
+
 /-- Trait implementation: [url::{impl core::cmp::PartialEq<url::Url> for url::Url}]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/url-2.5.9/src/lib.rs', lines 2831:0-2831:22
     Name pattern: [core::cmp::PartialEq<url::Url, url::Url>] -/
@@ -393,6 +444,60 @@ def zeroize.Zeroizing.Insts.CoreCloneClone {Z : Type _} (ZeroizeInst :
   clone := zeroize.Zeroizing.Insts.CoreCloneClone.clone ZeroizeInst
     corecloneCloneInst
 }
+
+/-- [rmcp::model::annotated::{impl core::default::Default for rmcp::model::annotated::Annotations}::default]:
+    Source: 'crates/rmcp/src/model/annotated.rs', lines 13:58-13:65
+    Visibility: public -/
+def model.annotated.Annotations.Insts.CoreDefaultDefault.default
+  : Result model.annotated.Annotations := do
+  let o ←
+    core.option.Option.Insts.CoreDefaultDefault.default (alloc.vec.Vec
+      model.Role)
+  let o1 ← core.option.Option.Insts.CoreDefaultDefault.default F32
+  let o2 ← core.option.Option.Insts.CoreDefaultDefault.default String
+  ok { audience := o, priority := o1, last_modified := o2 }
+
+/-- [rmcp::model::annotated::{rmcp::model::annotated::Annotations}::with_audience]:
+    Source: 'crates/rmcp/src/model/annotated.rs', lines 48:4-51:5
+    Visibility: public -/
+def model.annotated.Annotations.with_audience
+  (self : model.annotated.Annotations) (audience : alloc.vec.Vec model.Role) :
+  Result model.annotated.Annotations
+  := do
+  ok { self with audience := (some audience) }
+
+/-- [rmcp::model::annotated::{rmcp::model::annotated::Annotations}::with_priority]:
+    Source: 'crates/rmcp/src/model/annotated.rs', lines 53:4-56:5
+    Visibility: public -/
+def model.annotated.Annotations.with_priority
+  (self : model.annotated.Annotations) (priority : F32) :
+  Result model.annotated.Annotations
+  := do
+  ok { self with priority := (some priority) }
+
+/-- [rmcp::model::annotated::{rmcp::model::annotated::Annotations}::with_timestamp]:
+    Source: 'crates/rmcp/src/model/annotated.rs', lines 59:4-62:5
+    Visibility: public -/
+def model.annotated.Annotations.with_timestamp
+  (self : model.annotated.Annotations)
+  (timestamp : chrono.datetime.DateTime chrono.offset.utc.Utc
+  chrono.offset.utc.Utc) :
+  Result model.annotated.Annotations
+  := do
+  let s ←
+    chrono.datetime.DateTime.to_rfc3339
+      chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc timestamp
+  ok { self with last_modified := (some s) }
+
+/-- [rmcp::model::annotated::{rmcp::model::annotated::Annotations}::with_timestamp_now]:
+    Source: 'crates/rmcp/src/model/annotated.rs', lines 65:4-67:5
+    Visibility: public -/
+def model.annotated.Annotations.with_timestamp_now
+  (self : model.annotated.Annotations) :
+  Result model.annotated.Annotations
+  := do
+  let dt ← chrono.offset.utc.Utc.now
+  model.annotated.Annotations.with_timestamp self dt
 
 /-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::PromptsCapability}::default]:
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 35:58-35:65

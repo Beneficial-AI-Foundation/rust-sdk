@@ -33,12 +33,15 @@ model.rs request/notification parameter builders RP01-RP43 and of the paths that
 20-reqparams.patch rewrites, with the Rust evidence of their external models (human decisions
 RPD1-RPD3, 2026-12-04), and boundary cases of the model.rs second half MH01-MH39 and of the path
 that 21-modelrest.patch rewrites, with the Rust evidence of its external model (human decisions
-MHD1-MHD3, 2026-12-05)
+MHD1-MHD3, 2026-12-05), and boundary cases of the annotated.rs targets AN01-AN05 (all ORIGINAL,
+no translation patch) with the Rust evidence of their chrono models (human decisions AND1-AND7
+and AND7a, 2026-12-06)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
-patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/capabilities.rs,
+patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/annotated.rs,
+crates/rmcp/src/model/capabilities.rs,
 crates/rmcp/src/model/content.rs,
 crates/rmcp/src/model/elicitation_schema.rs,
 crates/rmcp/src/model/meta.rs, crates/rmcp/src/model/prompt.rs,
@@ -74,16 +77,18 @@ to this tool.rs hunk requires regenerating patch 11; tool.rs is
 blob 01bba9d after this patch (patches 01-10) and 689e72b after patch 11. No translation
 patch touches resource.rs (upstream blob 9c27dce); this patch appends a new #[cfg(test)] mod
 resource_boundary_tests after its upstream mod tests, at the end of the file; resource.rs is
-blob c7db625 after this patch. content.rs (upstream blob 11b2f0e) is touched by no other patch
-but 12-content.patch; this patch appends a new #[cfg(test)] mod content_boundary_tests after its
-upstream mod tests, at the end of the file; content.rs is blob 42ec586 after this patch (patches
-01-11) and 0c920ba after patch 12, whose one hunk (lines 297-303) lies before this hunk, so it
-applies at its recorded lines with or without this hunk. prompt.rs (upstream blob 062655a) is
-touched by no other patch but 13-prompt.patch; this patch appends a new #[cfg(test)] mod
-prompt_boundary_tests after its upstream mod tests, at the end of the file; prompt.rs is blob
-c831496 after this patch (patches 01-12) and 0eb672f after patch 13, whose hunk P1 (lines 38-59,
-two diff hunks) lies before this hunk, so it applies at its recorded lines with or without this
-hunk. capabilities.rs (upstream blob 4efb7a5) is touched by no other patch but
+blob c7db625 after this patch. Likewise no translation patch touches annotated.rs (upstream blob
+65b31a1); this patch appends a new #[cfg(test)] mod annotated_boundary_tests after its upstream mod
+tests, at the end of the file; annotated.rs is blob 905c6fe after this patch. content.rs (upstream
+blob 11b2f0e) is touched by no other patch but 12-content.patch; this patch appends a new
+#[cfg(test)] mod content_boundary_tests after its upstream mod tests, at the end of the file;
+content.rs is blob 42ec586 after this patch (patches 01-11) and 0c920ba after patch 12, whose one
+hunk (lines 297-303) lies before this hunk, so it applies at its recorded lines with or without this
+hunk. prompt.rs (upstream blob 062655a) is touched by no other patch but 13-prompt.patch; this patch
+appends a new #[cfg(test)] mod prompt_boundary_tests after its upstream mod tests, at the end of the
+file; prompt.rs is blob c831496 after this patch (patches 01-12) and 0eb672f after patch 13, whose
+hunk P1 (lines 38-59, two diff hunks) lies before this hunk, so it applies at its recorded lines
+with or without this hunk. capabilities.rs (upstream blob 4efb7a5) is touched by no other patch but
 14-capabilities.patch; this patch appends a new #[cfg(test)] mod capabilities_boundary_tests after
 its upstream mod test, at the end of the file; capabilities.rs is blob f512f15 after this patch
 (patches 01-13) and 26fd7bc after patch 14, whose hunks C1 and C2 (lines 445-454 and 499-508,
@@ -114,6 +119,8 @@ model/request_state.rs (mod tests, after patch 01's tests), model/task.rs, async
 #[cfg(test)] mod phase2_boundary_tests at the end of tower.rs and a new #[cfg(test)] mod
 tool_boundary_tests at the end of model/tool.rs and a new #[cfg(test)] mod
 resource_boundary_tests at the end of model/resource.rs, after its upstream mod tests, and a new
+#[cfg(test)] mod annotated_boundary_tests at the end of model/annotated.rs, after its upstream
+mod tests, and a new
 #[cfg(test)] mod content_boundary_tests at the end of model/content.rs, after its upstream mod
 tests, and a new #[cfg(test)] mod prompt_boundary_tests at the end of model/prompt.rs, after its
 upstream mod tests, and a new #[cfg(test)] mod capabilities_boundary_tests at the end of
@@ -1088,6 +1095,51 @@ mh21_strip_result_type and mh21_fill_missing_cache_hints, through "incomplete"),
 side, the get_or_insert call replaced by an assignment `d = Some(..)` (by
 mh21_external_models_option: id 1 is dropped instead of id 2).
 
+AN tests (6, human decisions AND1-AND7 and AND7a, 2026-12-06: AND1 extension.rs not covered,
+AND2 for_resource not a target, AND3 to_rfc3339 an opaque formatter, AND4 Utc::now the reading
+nowMs plus an opaque sub-millisecond part, AND5 the chrono types as plain structures, AND6 the
+derived Default (AN05) a target, AND7/AND7a the clock rule extended to with_timestamp_now;
+annotated.rs, in the new mod
+annotated_boundary_tests at the end of the file, after the upstream mod tests, not
+feature-gated, with the helpers an_full (every field set, last_modified the date-only
+"2025-01-12") and an_utc (a DateTime<Utc> from date, time and nanoseconds)): named
+an_<subject>; they back the targets AN01-AN05 (all ORIGINAL; no translation patch) and they are
+the Rust evidence of the chrono models (formal/trusted/evidence/README.md). Expected values from
+the upstream source at 7caec76 (annotated.rs lines 13 and 48-67) and chrono 0.4.45
+(offset/utc.rs, offset/fixed.rs, datetime/mod.rs, format/formatting.rs), not from the Lean
+models.
+- an_default (AN05: every field None).
+- an_with_audience (AN01: Some of the argument, also Some(vec![]) for an empty vector, order and
+  duplicates kept; the other fields kept).
+- an_with_priority (AN02: Some of the argument with the same bits for 0.0, -0.0, 1.0, -1.0, 2.0,
+  f32::MIN_POSITIVE, f32::MAX, the infinities and NaN, no range check (unlike for_resource,
+  which asserts 0.0..=1.0 and is not a target, AND2); the other fields kept; an Annotations with a
+  NaN priority is not equal to its clone under the derived PartialEq).
+- an_with_timestamp (AN03: Some(timestamp.to_rfc3339()), replacing the date-only value and an
+  earlier timestamp; the other fields kept; the exact text for nine instants: offset +00:00,
+  never Z; no fraction, 3, 6 or 9 digits (".120", ".123456", ".000000001"); a leap second
+  (1_500_000_000 ns at 23:59:59) as "23:59:60.500"; years 1970, 0 ("0000"), -1 ("-0001") and
+  10000 ("+10000")).
+- an_with_timestamp_now (AN04: an RFC 3339 text ending in +00:00 that parses to an instant
+  between two Utc::now() readings around the call and formats back to itself; the date-only value
+  replaced; the other fields kept; it assumes the wall clock does not step backwards between the
+  two readings, SystemTime not being monotonic).
+- an_external_models_chrono (the chrono models: Clone of Utc the value; Utc.fix() the offset 0,
+  local_minus_utc 0; from_offset and offset_from_utc_date/_datetime Utc; offset_from_local_date/
+  _datetime LocalResult::Single(Utc); Debug of Utc "Z" (not modelled); to_rfc3339 of a
+  DateTime<Utc> equal to that of the same instant at FixedOffset 0, and at +05:30 and -08:00 the
+  local time with that offset; the representation of NaiveDateTime by (and_utc().timestamp(),
+  timestamp_subsec_nanos()) for four instants, a leap second and a negative timestamp included,
+  and of NaiveDate by num_days_from_ce for five day numbers (1 is 0001-01-01); the Utc::now model:
+  timestamp() = timestamp_millis().div_euclid(1000) and timestamp_subsec_nanos() =
+  timestamp_millis().rem_euclid(1000) * 1_000_000 + timestamp_subsec_nanos() % 1_000_000 for
+  Utc::now() and four fixed instants, negative ones included).
+They pass on the copy with patches 01-21 and this patch; recorded run (2026-12-06, translation
+scout), the cargo test command of the GD3 paragraph with RUSTUP_TOOLCHAIN=nightly-2026-11-25:
+991 passed, 0 failed (985 before plus the six AN tests); clippy (same toolchain and features,
+--lib, once with the dev and once with the test profile) exits 0 on both, with 29 and 62 lines
+starting with "warning", none in annotated.rs.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -1126,6 +1178,9 @@ models of patch 11.
 The resource.rs targets U01-U19 translate unmodified (no translation patch); the UD tests pin
 their field selection, which no upstream test of resource.rs checks beyond serialization, and
 back the external model `From<&str>` of `String` that U16 reaches.
+The annotated.rs targets AN01-AN05 likewise translate unmodified; the AN tests pin their field
+selection and the exact RFC 3339 text, which the upstream tests check only through one
+serialization round trip, and back the chrono models that AN03 and AN04 reach.
 Patch 12 replaces the `to_string` of the MIME-type literal of content.rs by `to_owned` (C1);
 decision BD1 adopts it, and decision BD2 the same kind of Rust tests (the exact value of
 embedded_text and the field selection of every target, which no upstream test of content.rs
@@ -1255,6 +1310,10 @@ The MH tests are a new module at the end of model.rs, after reqparams_boundary_t
 fourteen of them the check was run on 2026-12-05 (scripts/aeneas-translate.sh in a scratch clone
 with patches 01-21, exit 0, against the same run without the module): Funs.lean, Types.lean, the
 two External templates and translation.json are byte-identical.
+The AN tests are a new module at the end of annotated.rs, after its upstream mod tests; with all
+six of them the check was run on 2026-12-06 (scripts/aeneas-translate.sh in a scratch clone with
+patches 01-21, exit 0, against the same run without the hunk): Funs.lean, Types.lean, the two
+External templates and translation.json are byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
@@ -4824,6 +4883,243 @@ index 315f83c..98c84ae 100644
 +        }
 +    }
  }
+diff --git a/crates/rmcp/src/model/annotated.rs b/crates/rmcp/src/model/annotated.rs
+index 65b31a1..905c6fe 100644
+--- a/crates/rmcp/src/model/annotated.rs
++++ b/crates/rmcp/src/model/annotated.rs
+@@ -121,3 +121,232 @@ mod tests {
+         assert_eq!(round_tripped, annotations);
+     }
+ }
++
++#[cfg(test)]
++mod annotated_boundary_tests {
++    // ---- Patch 02 (AN tests): boundary cases of the annotated.rs targets AN01-AN05 (upstream
++    // lines 13 and 48-67, all ORIGINAL, no translation patch; human decisions AND1-AND7 and
++    // AND7a, 2026-12-06) and the Rust evidence of the chrono models of formal/trusted/Rmcp
++    // (TypesExternal.lean and FunsExternal.lean, section "annotated.rs builders"). Expected
++    // values from the upstream source at 7caec76 and chrono 0.4.45, not from the Lean models.
++    use chrono::{DateTime, Datelike, FixedOffset, LocalResult, NaiveDate, Offset, TimeZone, Utc};
++
++    use super::*;
++
++    fn an_full() -> Annotations {
++        Annotations {
++            audience: Some(vec![Role::Assistant]),
++            priority: Some(0.25),
++            last_modified: Some("2025-01-12".to_owned()),
++        }
++    }
++
++    fn an_utc(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32, ns: u32) -> DateTime<Utc> {
++        NaiveDate::from_ymd_opt(y, mo, d)
++            .unwrap()
++            .and_hms_nano_opt(h, mi, s, ns)
++            .unwrap()
++            .and_utc()
++    }
++
++    #[test]
++    fn an_default() {
++        // AN05: the derived Default sets every field to None.
++        let a = Annotations::default();
++        assert_eq!(a.audience, None);
++        assert_eq!(a.priority, None);
++        assert_eq!(a.last_modified, None);
++    }
++
++    #[test]
++    fn an_with_audience() {
++        // AN01: Some(audience), also for an empty vector; replaces an earlier audience; the other
++        // fields kept.
++        let a = Annotations::default().with_audience(vec![]);
++        assert_eq!(a.audience, Some(vec![]));
++        assert_eq!((a.priority, a.last_modified), (None, None));
++        let a = an_full().with_audience(vec![Role::User, Role::Assistant, Role::User]);
++        assert_eq!(
++            a.audience,
++            Some(vec![Role::User, Role::Assistant, Role::User])
++        );
++        assert_eq!(a.priority, Some(0.25));
++        assert_eq!(a.last_modified.as_deref(), Some("2025-01-12"));
++    }
++
++    #[test]
++    fn an_with_priority() {
++        // AN02: Some(priority) for any f32, with no range check (for_resource asserts
++        // 0.0..=1.0): NaN, the infinities, negative zero, values outside 0..=1; the bits kept;
++        // replaces an earlier priority; the other fields kept.
++        for p in [
++            0.0f32,
++            -0.0,
++            1.0,
++            -1.0,
++            2.0,
++            f32::MIN_POSITIVE,
++            f32::MAX,
++            f32::INFINITY,
++            f32::NEG_INFINITY,
++            f32::NAN,
++        ] {
++            let a = an_full().with_priority(p);
++            assert_eq!(a.priority.map(f32::to_bits), Some(p.to_bits()));
++            assert_eq!(a.audience, Some(vec![Role::Assistant]));
++            assert_eq!(a.last_modified.as_deref(), Some("2025-01-12"));
++        }
++        let a = Annotations::default().with_priority(f32::NAN);
++        assert!(a.priority.unwrap().is_nan());
++        assert_ne!(a, a.clone()); // derived PartialEq on a NaN priority
++        assert_eq!((a.audience, a.last_modified), (None, None));
++    }
++
++    #[test]
++    fn an_with_timestamp() {
++        // AN03: Some(timestamp.to_rfc3339()), overwriting an earlier value (also a date-only
++        // string kept verbatim by Deserialize); the other fields kept. The RFC 3339 text: offset
++        // +00:00 (never Z), the fewest exact fractional digits (0, 3, 6 or 9), a leap second as
++        // second 60, a signed year outside 0..=9999.
++        let cases = [
++            (
++                an_utc(2025, 1, 12, 15, 0, 58, 0),
++                "2025-01-12T15:00:58+00:00",
++            ),
++            (
++                an_utc(2025, 1, 12, 15, 0, 58, 120_000_000),
++                "2025-01-12T15:00:58.120+00:00",
++            ),
++            (
++                an_utc(2025, 1, 12, 15, 0, 58, 123_456_000),
++                "2025-01-12T15:00:58.123456+00:00",
++            ),
++            (
++                an_utc(2025, 1, 12, 15, 0, 58, 1),
++                "2025-01-12T15:00:58.000000001+00:00",
++            ),
++            (
++                an_utc(2016, 12, 31, 23, 59, 59, 1_500_000_000),
++                "2016-12-31T23:59:60.500+00:00",
++            ),
++            (an_utc(1970, 1, 1, 0, 0, 0, 0), "1970-01-01T00:00:00+00:00"),
++            (an_utc(0, 1, 1, 0, 0, 0, 0), "0000-01-01T00:00:00+00:00"),
++            (
++                an_utc(-1, 12, 31, 23, 59, 59, 0),
++                "-0001-12-31T23:59:59+00:00",
++            ),
++            (
++                an_utc(10000, 1, 1, 0, 0, 0, 0),
++                "+10000-01-01T00:00:00+00:00",
++            ),
++        ];
++        for (ts, text) in cases {
++            assert_eq!(ts.to_rfc3339(), text);
++            let a = an_full().with_timestamp(ts);
++            assert_eq!(a.last_modified.as_deref(), Some(text));
++            assert_eq!(a.audience, Some(vec![Role::Assistant]));
++            assert_eq!(a.priority, Some(0.25));
++            let a = Annotations::default().with_timestamp(ts);
++            assert_eq!(a.last_modified.as_deref(), Some(text));
++            assert_eq!((a.audience, a.priority), (None, None));
++        }
++        // a later call replaces an earlier one
++        let a = Annotations::default()
++            .with_timestamp(cases[0].0)
++            .with_timestamp(cases[1].0);
++        assert_eq!(a.last_modified.as_deref(), Some(cases[1].1));
++    }
++
++    #[test]
++    fn an_with_timestamp_now() {
++        // AN04: with_timestamp(Utc::now()): an RFC 3339 text in UTC between two readings
++        // around the call, overwriting an earlier value; the other fields kept. The check
++        // assumes the wall clock does not step backwards between the two readings (Utc::now
++        // reads SystemTime, which is not monotonic).
++        let before = Utc::now();
++        let a = an_full().with_timestamp_now();
++        let after = Utc::now();
++        let text = a.last_modified.clone().unwrap();
++        assert_ne!(text, "2025-01-12");
++        assert!(text.ends_with("+00:00"), "{text}");
++        let parsed = DateTime::parse_from_rfc3339(&text)
++            .unwrap()
++            .with_timezone(&Utc);
++        assert!(before <= parsed && parsed <= after);
++        assert_eq!(parsed.to_rfc3339(), text);
++        assert_eq!(a.audience, Some(vec![Role::Assistant]));
++        assert_eq!(a.priority, Some(0.25));
++    }
++
++    #[test]
++    fn an_external_models_chrono() {
++        // The Utc instance models: Clone the value, fix() the offset 0, from_offset and
++        // offset_from_utc_* Utc, offset_from_local_* Single(Utc), Debug "Z" (not modelled).
++        let d = NaiveDate::from_ymd_opt(2025, 1, 12).unwrap();
++        let ndt = d.and_hms_opt(15, 0, 58).unwrap();
++        #[allow(clippy::clone_on_copy)]
++        let c = Utc.clone();
++        assert_eq!(c, Utc);
++        assert_eq!(Utc.fix(), FixedOffset::east_opt(0).unwrap());
++        assert_eq!(Utc.fix().local_minus_utc(), 0);
++        assert_eq!(Utc::from_offset(&Utc), Utc);
++        assert_eq!(Utc.offset_from_local_date(&d), LocalResult::Single(Utc));
++        assert_eq!(
++            Utc.offset_from_local_datetime(&ndt),
++            LocalResult::Single(Utc)
++        );
++        assert_eq!(Utc.offset_from_utc_date(&d), Utc);
++        assert_eq!(Utc.offset_from_utc_datetime(&ndt), Utc);
++        assert_eq!(format!("{Utc:?}"), "Z");
++        // to_rfc3339: the text depends only on the UTC date and time and the fixed offset.
++        let zero = FixedOffset::east_opt(0).unwrap();
++        let east = FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
++        let west = FixedOffset::west_opt(8 * 3600).unwrap();
++        let ts = an_utc(2025, 1, 12, 15, 0, 58, 120_000_000);
++        assert_eq!(ts.to_rfc3339(), ts.with_timezone(&zero).to_rfc3339());
++        assert_eq!(
++            ts.with_timezone(&east).to_rfc3339(),
++            "2025-01-12T20:30:58.120+05:30"
++        );
++        assert_eq!(
++            ts.with_timezone(&west).to_rfc3339(),
++            "2025-01-12T07:00:58.120-08:00"
++        );
++        // NaiveDateTime by (timestamp, sub-second nanoseconds) and NaiveDate by
++        // num_days_from_ce: each determines the value (leap second included).
++        for (secs, nanos) in [
++            (0i64, 0u32),
++            (1_736_694_058, 120_000_000),
++            (-1, 999_999_999),
++            (1_483_228_799, 1_500_000_000),
++        ] {
++            let n = DateTime::from_timestamp(secs, nanos).unwrap().naive_utc();
++            assert_eq!(n.and_utc().timestamp(), secs);
++            assert_eq!(n.and_utc().timestamp_subsec_nanos(), nanos);
++        }
++        for days in [1, 0, -365, 739_263, 3_652_059] {
++            let date = NaiveDate::from_num_days_from_ce_opt(days).unwrap();
++            assert_eq!(date.num_days_from_ce(), days);
++        }
++        assert_eq!(
++            NaiveDate::from_ymd_opt(1, 1, 1).unwrap().num_days_from_ce(),
++            1
++        );
++        // Utc::now: the timestamp and sub-second nanoseconds are recovered from
++        // timestamp_millis (floor division) and the nanoseconds within the millisecond.
++        for dt in [
++            Utc::now(),
++            an_utc(2025, 1, 12, 15, 0, 58, 123_456_789),
++            DateTime::from_timestamp(-1, 999_999_999).unwrap(),
++            DateTime::from_timestamp(-2, 1).unwrap(),
++            DateTime::from_timestamp(0, 0).unwrap(),
++        ] {
++            let ms = dt.timestamp_millis();
++            assert_eq!(dt.timestamp(), ms.div_euclid(1000));
++            assert_eq!(
++                dt.timestamp_subsec_nanos(),
++                ms.rem_euclid(1000) as u32 * 1_000_000 + dt.timestamp_subsec_nanos() % 1_000_000
++            );
++        }
++    }
++}
 diff --git a/crates/rmcp/src/model/capabilities.rs b/crates/rmcp/src/model/capabilities.rs
 index 4efb7a5..f512f15 100644
 --- a/crates/rmcp/src/model/capabilities.rs

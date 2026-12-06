@@ -41,8 +41,10 @@ inductive mirror of the Rust enum and added the inductive `serde_json::Number`. 
 patch 10 (targets Q01–Q16 of `task.rs`, human decision QD1) added the `rmcp` enum `InputRequest`
 as an abstract type over the `opaque` carrier `ExtModel.InputRequestCarrier`. Translation patch
 21 (targets MH01–MH39 of the second half of `model.rs`, human decision MHD2) added the `rmcp`
-type `Extensions` as an abstract type over the `opaque` carrier `ExtModel.ExtensionsCarrier`
-(last section). This module declares no axiom.
+type `Extensions` as an abstract type over the `opaque` carrier `ExtModel.ExtensionsCarrier`.
+The targets AN01–AN05 of `annotated.rs` (no patch, human decision AND5) added six `chrono`
+types without a carrier: the structures `Utc`, `FixedOffset`, `NaiveDate`, `NaiveDateTime`,
+`DateTime` and the inductive `LocalResult` (last section). This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
@@ -697,3 +699,106 @@ def model.extension.Extensions : Type := ExtModel.ExtensionsCarrier.type
 /-- An `Extensions` exists (the carrier's property). -/
 instance model.extension.instNonemptyExtensions : Nonempty model.extension.Extensions :=
   ExtModel.ExtensionsCarrier.property
+
+/-! ## Types of the `annotated.rs` builders (AN01–AN05, no translation patch, human decision AND5)
+
+`chrono` is opaque in the Charon settings (signatures only). AN03 `Annotations::with_timestamp`
+takes a `DateTime<Utc>` and calls `DateTime::to_rfc3339`, AN04 `with_timestamp_now` calls
+`Utc::now`; the translation names `DateTime<Utc>` and the trait instance `TimeZone for Utc`,
+whose method signatures name `NaiveDate`, `NaiveDateTime`, `FixedOffset` and `LocalResult`.
+Each is a `structure` or `inductive` here, with no `opaque` carrier: `Utc`, `FixedOffset` and
+`LocalResult` field for field (a unit struct, the one `i32` of the struct, the public enum),
+exact up to the stated exceptions (`FixedOffset` does not carry chrono's bound
+`|offset| < 86 400` s; `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
+models"), `DateTime` by its two fields, and `NaiveDateTime` and `NaiveDate` by public
+observables of chrono (`and_utc().timestamp()` with `timestamp_subsec_nanos()`, and
+`Datelike::num_days_from_ce()`) instead of their private packed fields. Only the clock reading
+and the RFC 3339 text are `opaque` constants
+(`ExtModel.nowSubmilliNanos`, `ExtModel.rfc3339`, `Rmcp.FunsExternal`). -/
+
+/-- [chrono::offset::utc::Utc]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 52:0-52:14
+
+**Model: the unit struct** `pub struct Utc;` (`utc.rs` line 52). Exact: one value. -/
+@[rust_type "chrono::offset::utc::Utc"]
+structure chrono.offset.utc.Utc : Type where
+
+/-- [chrono::offset::fixed::FixedOffset]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/fixed.rs', lines 30:0-30:22
+
+**Model: the one field of the Rust struct** `pub struct FixedOffset { local_minus_utc: i32 }`
+(`fixed.rs` lines 30–32), the offset in seconds (public as `FixedOffset::local_minus_utc()`).
+The field is named `offsetLocalMinusUtc` because the generated name of that method would be
+`chrono.offset.fixed.FixedOffset.local_minus_utc`. The invariant `-86_400 < local_minus_utc <
+86_400` (`FixedOffset::east_opt`, lines 62–68) is not part of the type (as for `HashMap`); the
+one model that builds an offset (`Utc::fix`) builds `0`. -/
+@[rust_type "chrono::offset::fixed::FixedOffset"]
+structure chrono.offset.fixed.FixedOffset : Type where
+  /-- The offset of local time from UTC in seconds (`local_minus_utc`). -/
+  offsetLocalMinusUtc : Std.I32
+
+/-- [chrono::offset::LocalResult]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/mod.rs', lines 81:0-81:23
+
+**Model: the Rust enum, constructor for constructor, with the Rust variant names**
+(`pub enum LocalResult<T> { Single(T), Ambiguous(T, T), None }`, `offset/mod.rs` lines 81–95).
+Exact. -/
+@[rust_type "chrono::offset::LocalResult"]
+inductive chrono.offset.LocalResult (T : Type) : Type where
+  /-- `LocalResult::Single(t)`. -/
+  | Single (t : T)
+  /-- `LocalResult::Ambiguous(earliest, latest)`. -/
+  | Ambiguous (earliest latest : T)
+  /-- `LocalResult::None`. -/
+  | None
+
+/-- [chrono::naive::date::NaiveDate]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/naive/date/mod.rs', lines 102:0-102:20
+
+**Model: the day number** `Datelike::num_days_from_ce()` (public, `src/traits.rs` lines
+252–267; 1 for January 1 of year 1 in the proleptic Gregorian calendar), instead of the
+private packed field `yof: NonZeroI32` ((year << 13) | ordinal and flags, lines 102–104): a
+stated change of representation (as `Ipv6Addr`). Within chrono's range the day number
+determines the date and conversely. The type is wider than the Rust type (an `Int`, chrono's
+range is about ±262 000 years); no translated target and no model builds or reads a `NaiveDate`
+(it only appears in the signatures of `TimeZone for Utc`, whose models ignore it). -/
+@[rust_type "chrono::naive::date::NaiveDate"]
+structure chrono.naive.date.NaiveDate : Type where
+  /-- The day number from the common era (`num_days_from_ce()`). -/
+  dateDaysFromCe : Int
+
+/-- [chrono::naive::datetime::NaiveDateTime]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/naive/datetime/mod.rs', lines 76:0-76:24
+
+**Model: the Unix timestamp and the sub-second nanoseconds** of the date and time read as UTC
+(`and_utc().timestamp()` and `and_utc().timestamp_subsec_nanos()`, both public), instead of the
+private fields `date: NaiveDate, time: NaiveTime` (lines 76–79; `NaiveTime { secs: u32, frac:
+u32 }`): a stated change of representation (as `Ipv6Addr`). Within chrono's range the pair
+determines the value and conversely; a leap second is a sub-second count from `1_000_000_000` up
+to `1_999_999_999` at a timestamp whose second of the minute is 59 (chrono's representation of
+leap seconds, `naive/time/mod.rs`). The type is wider than the Rust type (an `Int` and a `Nat`):
+values outside chrono's range, and leap-second counts at other seconds, have no Rust
+counterpart. The only model that builds a value is `Utc::now` (a sub-second count below
+`1_000_000_000`); no model reads one except the opaque `ExtModel.rfc3339`. -/
+@[rust_type "chrono::naive::datetime::NaiveDateTime"]
+structure chrono.naive.datetime.NaiveDateTime : Type where
+  /-- Whole seconds since 1970-01-01T00:00:00 read as UTC (`and_utc().timestamp()`). -/
+  utcTimestamp : Int
+  /-- Nanoseconds past that second (`and_utc().timestamp_subsec_nanos()`). -/
+  utcSubsecNanos : Nat
+
+/-- [chrono::datetime::DateTime]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/datetime/mod.rs', lines 56:0-56:33
+
+**Model: the two fields of the Rust struct** `pub struct DateTime<Tz: TimeZone> { datetime:
+NaiveDateTime, offset: Tz::Offset }` (`datetime/mod.rs` lines 56–59), with the parameter
+`Clause0_Offset` for `Tz::Offset` as the translation passes it (for `Utc`, `Utc`); `datetime` is
+the date and time in UTC (the model `NaiveDateTime` above). The fields are named `dtUtc` and
+`dtOffset` because the generated name of the method `DateTime::offset` would be
+`chrono.datetime.DateTime.offset`. Exact up to the representation of `NaiveDateTime`. -/
+@[rust_type "chrono::datetime::DateTime"]
+structure chrono.datetime.DateTime (Tz : Type) (Clause0_Offset : Type) : Type where
+  /-- The date and time in UTC (`datetime`). -/
+  dtUtc : chrono.naive.datetime.NaiveDateTime
+  /-- The offset (`offset: Tz::Offset`). -/
+  dtOffset : Clause0_Offset
