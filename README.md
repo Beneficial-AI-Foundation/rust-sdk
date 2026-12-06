@@ -15,11 +15,10 @@ panic and, under the stated premises, returns exactly what its specification say
   helpers, the task model, the tool model, the resource model, the content model, the prompt model,
   the MRTR model, the capability builders, the completion API, the subscription filter API, the
   initialization and discovery API, the sampling API, the tool-call API, the request/notification
-  parameter builders and the second half of `model.rs` (MH01–MH39, among them roots, elicitation
-  results, task parameters, the client request and server result helpers). Each guarantee is a Lean
-  theorem,
-  indexed in [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is
-  about.
+  parameter builders, the second half of `model.rs` (MH01–MH39, among them roots, elicitation
+  results, task parameters, the client request and server result helpers) and the `Annotations`
+  builders of `model/annotated.rs` (AN01–AN05). Each guarantee is a Lean theorem, indexed in
+  [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
 - **What you have to trust**: Lean's kernel, Charon and Aeneas, the translated configuration, a few

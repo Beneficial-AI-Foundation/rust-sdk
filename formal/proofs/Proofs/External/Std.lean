@@ -810,12 +810,17 @@ and the corollaries `open_with_spec_of_length_le`, `seal_with_spec_of_length_le`
 `seal_spec_of_length_le` (human decisions 2026-11-24, extended 2026-11-25; wording in
 `formal/docs/TRUSTED_BASE.md`, "Review rules"), and the model's own spec theorem
 `model.request_state.RequestStateCodec.now_ms_spec` below (`result = ExtModel.nowMs`, nothing
-else; human decision 2026-11-25). -/
+else; human decision 2026-11-25). Extension for `Annotations::with_timestamp_now` (AN04; human
+decisions AND4, AND7–AND7c): besides these, only the spec theorem of AN04, its restatement and the
+unrestated step lemma `chrono.offset.utc.Utc.now_spec` (`formal/proofs/Proofs/External/Chrono.lean`)
+mention `ExtModel.nowMs`, together with its sub-millisecond part `ExtModel.nowSubmilliNanos`, both
+through `Defs.Annotated.utcNow`; none of them names `now_ms`. -/
 
 /-- **Spec theorem for `RequestStateCodec::now_ms`**: the one clock reading `ExtModel.nowMs`
 (an opaque constant). The only statement besides the listed exceptions that names `now_ms` or
-`nowMs` (human decision 2026-11-25); it says nothing about the value and relates no two
-readings. -/
+`nowMs` (human decision 2026-11-25), apart from the AN04 extension above, whose statements mention
+`nowMs` through `Defs.Annotated.utcNow` (AND7–AND7c); it says nothing about the value and relates no
+two readings. -/
 theorem model.request_state.RequestStateCodec.now_ms_spec :
     model.request_state.RequestStateCodec.now_ms ⦃ (result : I64) => result = nowMs ⦄ := by
   simp only [model.request_state.RequestStateCodec.now_ms, WP.spec_ok]

@@ -11,34 +11,35 @@
 > `capabilities.rs` (J01–J47), the completion API of `model.rs` (F01–F21), the subscription filter
 > API of `model.rs` (Z01–Z13), the initialization and discovery API of `model.rs` (I01–I35), the
 > sampling API of `model.rs` (O01–O45), the tool-call API of `model.rs` (D01–D11), the
-> request/notification parameter builders of `model.rs` (RP01–RP43) and the second half of
-> `model.rs` (MH01–MH39), that under the premises a statement states the translated call does not
-> panic and returns what the statement says; for many functions a companion statement (`f x = fail
-> …`) also states inputs on which the code fails or panics (e.g. `build_unchecked`, bug H20), and
-> the other failing inputs are excluded by premises or are stated exceptions ("Not covered";
-> `../docs/TRUSTED_BASE.md`). Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the
-> elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19
-> resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14 MRTR-model
-> targets, 45 capability-builder targets, 17 completion targets, 10 subscription targets, 29
-> initialization targets, 39 sampling targets, 8 tool-call targets, 37 request/notification
-> parameter targets and 37 targets of the second half of `model.rs` are upstream `7caec76`
-> unmodified; the others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03
-> for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08
-> for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for
-> L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12, 16 for Z03, Z04, Z09 and
-> the patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a and the patch-only I04a, I04b, and RP26,
-> RP27, 18 for O05, O34, O42–O45, O34a and the patch-only O34b–O34f, and MH33, 19 for D04, D05, D07,
-> 20 for RP23–RP25, RP29, 21 for MH36). 722 guarantees are about the top-level public API (`Specs/`:
-> 31 before the skills API, 21 for it, 86 for the elicitation builders, 27 for the `_meta` helpers,
-> 15 for the task model, 34 for the tool model, 36 for the resource model, 30 for the content model,
-> 27 for the prompt model, 21 for the MRTR model, 45 for the capability builders, 43 for the
-> completion API, 26 for the subscription filter API, 51 for the initialization and discovery API,
-> 71 for the sampling API, 26 for the tool-call API, 60 for the request/notification parameter
-> builders, 72 for the second half of `model.rs`; public functions that no other verified function
-> calls), 166 about the intermediate public functions that a top-level one calls (with their
+> request/notification parameter builders of `model.rs` (RP01–RP43), the second half of `model.rs`
+> (MH01–MH39) and the `Annotations` builders of `model/annotated.rs` (AN01–AN05), that under the
+> premises a statement states the translated call does not panic and returns what the statement
+> says; for many functions a companion statement (`f x = fail …`) also states inputs on which the
+> code fails or panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are excluded
+> by premises or are stated exceptions ("Not covered"; `../docs/TRUSTED_BASE.md`). Phase 2, 13 of
+> the `skill.rs` functions, N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model
+> targets, 17 tool-model targets, 19 resource-model targets, 29 content-model targets, 12
+> prompt-model targets, the 14 MRTR-model targets, 45 capability-builder targets, 17 completion
+> targets, 10 subscription targets, 29 initialization targets, 39 sampling targets, 8 tool-call
+> targets, 37 request/notification parameter targets, 37 targets of the second half of `model.rs`
+> and the 5 `Annotations` targets are upstream `7caec76` unmodified; the others are about a copy
+> with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16,
+> 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75,
+> 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for
+> J30, J44, 15 for F07–F09, F12, 16 for Z03, Z04, Z09 and the patch-only Z03a, 17 for I04, I16–I19,
+> I22, I16a, I17a and the patch-only I04a, I04b, and RP26, RP27, 18 for O05, O34, O42–O45, O34a and
+> the patch-only O34b–O34f, and MH33, 19 for D04, D05, D07, 20 for RP23–RP25, RP29, 21 for MH36).
+> 731 guarantees are about the top-level public API (`Specs/`: 31 before the skills API, 21 for it,
+> 86 for the elicitation builders, 27 for the `_meta` helpers, 15 for the task model, 34 for the
+> tool model, 36 for the resource model, 30 for the content model, 27 for the prompt model, 21 for
+> the MRTR model, 45 for the capability builders, 43 for the completion API, 26 for the subscription
+> filter API, 51 for the initialization and discovery API, 71 for the sampling API, 26 for the
+> tool-call API, 60 for the request/notification parameter builders, 72 for the second half of
+> `model.rs`, 9 for the `Annotations` builders; public functions that no other verified function
+> calls), 169 about the intermediate public functions that a top-level one calls (with their
 > corollaries and compositions) and the skills and elicitation models, 266 about private,
 > crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 1271 restated theorems (the lemmas about the external models in
+> `../proofs/Proofs/Internal/`): 1283 restated theorems (the lemmas about the external models in
 > `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
 > is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
 > R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
@@ -79,12 +80,15 @@
 > MH01–MH39, signed off and proved on 2026-12-05 (not covered: the `Deref`/`DerefMut` of
 > `TaskStatusNotificationParams`, the six `RequestParamsMeta` impls, the `ts_union!` `From` impls,
 > the `const_string!` marker types, the `ConstString::as_str` default and the `VALUE` constants
-> (MHD6), the serde, `schemars` and derived impls). Main trust items: Charon/Aeneas/Lean, the
-> translated configuration, patches 01 and 03–21, the hand-written models (including the one clock
-> reading of `open`, `open_json` and `seal`, and the opaque SHA-256, NFKC and General_Category
+> (MHD6), the serde, `schemars` and derived impls); the `Annotations` builders AN01–AN05, signed off
+> and proved on 2026-12-06 (not covered: `Annotations::for_resource`, `model/extension.rs`, the
+> serde, `schemars` and derived impls other than `Default`, the `lastModified` text and any relation
+> between two clock readings). Main trust items: Charon/Aeneas/Lean, the translated configuration,
+> patches 01 and 03–21, the hand-written models (including the one clock reading of `open`,
+> `open_json`, `seal` and `with_timestamp_now`, and the opaque SHA-256, NFKC and General_Category
 > functions); no native-code assumption remains (35 were locked until the Aeneas upgrade of
-> 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Fifty-seven bugs found
-> (H7–H20, H22–H64; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the
+> 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Fifty-nine bugs found
+> (H7–H20, H22–H66; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the
 > elicitation builders, two (H24, H25) in the task model, one (H26) in the tool model, five
 > (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt
 > model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46,
@@ -94,8 +98,9 @@
 > (H54–H57) in the tool-call API, four (H58–H61) in the request/notification parameter builders (H61
 > in the `DerefMut` of `SubscriptionsListenResultMeta`, not a target; H58 extended to
 > `ListToolsResult` and `ListSkillsResult` of the second half of `model.rs`), three (H62–H64) in the
-> second half of `model.rs`; none in the request-state codec, `skill.rs`, `meta.rs` or the
-> subscription filter API. H21 is a recorded behaviour, not a bug (decision XS7).
+> second half of `model.rs`, two (H65, H66) in the `Annotations` builders; none in the request-state
+> codec, `skill.rs`, `meta.rs` or the subscription filter API. H21 is a recorded behaviour, not a
+> bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -169,6 +174,7 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Tool-call API | D01–D11 (26 statements) | `Default for CallToolResult`, `CallToolResult::{success, error, structured, structured_error, with_meta, into_typed}` and `CallToolRequestParams::{new, with_arguments, with_input_responses, with_request_state}` of `model.rs`, with `into_typed` when structured content is present, two vectors of the JSON text of `structured`/`structured_error`, `into_typed` after each constructor and two vectors of `into_typed` after `success` | D04, D05, D07 `patch-19`; others `ORIGINAL` |
 | Request/notification parameter builders | RP01–RP43 (71 statements) | `PaginatedRequestParams::with_cursor`, `ProgressNotificationParam::{new, with_total, with_message}`, for `ListResourcesResult`, `ListResourceTemplatesResult` and `ListPromptsResult` (the `paginated_result!` expansions) `Default`, `with_all_items`, `with_ttl_ms`, `with_cache_scope`, `ReadResourceRequestParams::{new, with_meta, with_input_responses, with_request_state}`, `ReadResourceResult::{new, with_ttl_ms, with_cache_scope}`, `SubscribeRequestParams::new`, `UnsubscribeRequestParams::new`, `ResourceUpdatedNotificationParam::new`, `SubscriptionsListenResultMeta::{new, subscription_id, set_subscription_id, server_info, set_server_info}`, `SubscriptionsListenResult::{new, complete}`, `SubscriptionsAcknowledgedNotificationParams::{new, with_meta}`, `GetPromptRequestParams::{new, with_arguments, with_meta, with_input_responses, with_request_state}`, `SetLevelRequestParams::new` and `LoggingMessageNotificationParam::{new, with_logger}` of `model.rs`, with the reads under "every key fits", `default()` = `with_all_items(Vec::new())`, `complete` = `new` of `SubscriptionsListenResultMeta::new`, and the subscription-id and server-info round trips and frame properties | RP23–RP25, RP29 `patch-20`; RP26, RP27 `patch-17`; others `ORIGINAL` |
 | Second half of `model.rs` | MH01–MH39 (82 statements) | `Root::{new, with_name, with_meta}`, `ListRootsResult::{new, with_meta}`, `TryFrom<ElicitRequestParamsWire> for ElicitRequestParams` (private wire type), `ElicitResult::{new, with_content, with_meta}`, for `ListToolsResult` and `ListSkillsResult` (the `paginated_result!` expansions) `Default`, `with_all_items`, `with_ttl_ms`, `with_cache_scope`, `Default for GetPromptResult`, `GetPromptResult::{new, with_description}`, `GetTaskParams::new`, `UpdateTaskParams::new`, `CancelTaskParams::new`, `TaskStatusNotificationParams::{new, with_meta}`, `From<DetailedTask> for TaskStatusNotificationParams`, `GetSkillRequestParams::{new, with_meta}`, `ReadResourceDirectoryRequestParams::{new, with_cursor, with_meta}`, `ClientRequest::method`, `ClientResult::empty`, `ServerResult::{empty, task_ack, strip_result_type_for_legacy_peer, fill_missing_cache_hints}` and `TryInto<CancelledNotification>` for `ServerNotification` and `ClientNotification` of `model.rs`, with the custom-request method, the discriminator and cache-hint corollaries, `default()` = `with_all_items(Vec::new())` or `new(Vec::new())`, `from` = `new`, the fourteen setter replacements, strip and fill idempotent, and strip or fill after `task_ack`, `CallToolResult::success` and the `Default`s of `ListResourcesResult` and `ListToolsResult` | MH36 `patch-21`; MH33 `patch-18`; others `ORIGINAL` |
+| `Annotations` builders | AN01–AN05 (12 statements) | `Default for Annotations` and `Annotations::{with_audience, with_priority, with_timestamp, with_timestamp_now}` of `model/annotated.rs`, with `with_audience(vec![])`, the three later-call replacements and the three setters on `Default` | `ORIGINAL` |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
@@ -178,12 +184,12 @@ Y17–Y19, and Q05, Q13, Q14, Q15 of `task.rs`, B01, B04, B07, B10, B14, B15, B1
 `content.rs`, V11 of `mrtr.rs`, J10, J32 of `capabilities.rs`, F07, F14 of the completion API of
 `model.rs`, I01, I02, I16, I17, I31 of the initialization and discovery API of `model.rs`, O05,
 O11–O14, O23, O35 of the sampling API of `model.rs`, RP06, RP10, RP23, RP28, RP33 of the
-request/notification parameter builders of `model.rs` and MH11, MH15, MH20, MH24 of the second half
-of `model.rs`, called by a top-level one, with the compositions that mention them), private,
-crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04, the N group,
-Z03a, I04a, I04b, I16a, I17a, O34a–O34f and MH06) and the laws of the external models are in
-`proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
-unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
+request/notification parameter builders of `model.rs`, MH11, MH15, MH20, MH24 of the second half of
+`model.rs` and AN03 of `annotated.rs`, called by a top-level one, with the compositions that mention
+them), private, crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10,
+G01–G04, the N group, Z03a, I04a, I04b, I16a, I17a, O34a–O34f and MH06) and the laws of the external
+models are in `proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05
+and E06 are unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
 ## Public guarantees
 
@@ -1482,6 +1488,52 @@ and MHR15 are recorded behaviours, not bugs (decision MHS2;
 | MH37 ∘ RP05 | `ListResourcesResult(default())`, then fill (doc example) | `ttl_ms: Some(0)`, `cache_scope: Some(Private)`, the rest as RP05. | none | [`…ServerResult.fill_missing_cache_hints_listResourcesResult_default`](Specs/Model.lean) |
 | MH37 ∘ MH10 | `ListToolsResult(default())`, then fill | `ttl_ms: Some(0)`, `cache_scope: Some(Private)`, the rest as MH10 (MHR4, bug H58). | none | [`…ServerResult.fill_missing_cache_hints_listToolsResult_default`](Specs/Model.lean) |
 
+**`Annotations` builders, top-level public API** —
+[`Specs/Model/Annotated.lean`](Specs/Model/Annotated.lean) (`crates/rmcp/src/model/annotated.rs`,
+upstream lines 13 and 48–67; of the five targets AN01–AN05, the four top-level ones AN01, AN02, AN04
+and AN05 with the corollary `with_audience_vec_new` and the four compositions that name only them: 9
+theorems; the intermediate AN03 `Annotations::with_timestamp`, called by AN04 (upstream line 66),
+and the two compositions that name it are under "Internal guarantees"). All five are about the
+**unmodified** source (no translation patch). Signed off by the spec owner on 2026-12-06 (decision
+ANS1). Definitions: [`Defs/Annotated.lean`](Defs/Annotated.lean) (`utcNow`, the value of the
+`Utc::now` model; signed off with the statements), with the opaque `ExtModel.rfc3339` of the trusted
+base, of which no statement states a law (AND7). The ten lemmas about the chrono models that AN03
+and AN04 reach are proved in
+[`../proofs/Proofs/External/Chrono.lean`](../proofs/Proofs/External/Chrono.lean) and not restated
+(AND7b, ANSD2). `F32` is abstract (float rule, XD3): AN02 says which field is set to which value,
+nothing about the float. No restated statement has a premise, and no target fails in the model, so
+there is no failure companion. **Clock** (the clock rule extended by AND7–AND7c,
+[`../docs/TRUSTED_BASE.md`, "Review rules"](../docs/TRUSTED_BASE.md#review-rules)): only AN04 and
+the unrestated step lemma `chrono.offset.utc.Utc.now_spec` mention `with_timestamp_now`, `Utc::now`
+or `Defs.Annotated.utcNow` (which names only `nowMs` and `nowSubmilliNanos`); AN04 holds for the
+model's one clock reading and says nothing about two calls (in Rust each call reads the clock anew).
+Inherited exception, **not a premise**: **(K)** in this section is exception (K) of the
+request-state table above together with the stated exception "Clock" of
+[`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md): the system clock is before 1970 or outside
+chrono's range, where `Utc::now` panics (chrono `offset/utc.rs` lines 96–98), while its model always
+returns, so AN04 promises a result where Rust panics. Not covered (decisions AND1, AND2 and the
+file's "Not covered"): `Annotations::for_resource`, `model/extension.rs`, the serde, `schemars` and
+derived impls other than `Default` (so the wire forms), the `lastModified` text itself, any relation
+between two clock readings, the `wasm32` branch of `Utc::now`, drop glue and allocation failure.
+ANR1 and ANR4 are bugs H65 and H66; ANR2, ANR3, ANR5, ANR6 and ANR7 are recorded behaviours, not
+bugs (decision ANS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)); the `for_resource` comparison,
+the bound and the receive side of H65, the text of H66, the `:60` text of ANR4 (not part of H66),
+ANR2, part of ANR3 (its serialization), the `Deserialize` part of ANR5, the wall clock and panic of
+ANR6 and the routes of ANR7 other than `Default` rest on Rust evidence only (the file's "Recorded
+behaviours").
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| AN05 | `Default for Annotations` | `{None, None, None}` (ANR7). | none | [`Theorems.annotated.Annotations.Insts.CoreDefaultDefault.default`](Specs/Model/Annotated.lean) |
+| AN01 | `Annotations::with_audience` | `audience := Some(audience)`, every other field unchanged; any vector, duplicates kept (ANR3, ANR7). | none | [`…Annotations.with_audience`](Specs/Model/Annotated.lean) |
+| AN02 | `Annotations::with_priority` | `priority := Some(priority)`, every other field unchanged; any `f32`, unchecked: NaN, `±inf`, values outside `0.0..=1.0` (ANR1, bug H65; ANR2, ANR7). | none | [`…Annotations.with_priority`](Specs/Model/Annotated.lean) |
+| AN04 | `Annotations::with_timestamp_now` | `last_modified := Some(rfc3339 utcNow.dtUtc 0)`, every other field unchanged: the value of `with_timestamp` at the `Utc::now` model value (one reading; ANR6). | inherited exception (K) | [`…Annotations.with_timestamp_now`](Specs/Model/Annotated.lean) |
+| AN01 | `with_audience(vec![])` | `audience: Some([])`, not `None` (ANR3). | none | [`…Annotations.with_audience_vec_new`](Specs/Model/Annotated.lean) |
+| AN01 ∘ AN01 | `with_audience(a).with_audience(b)` | `audience := Some(b)`. | none | [`…Annotations.with_audience_with_audience`](Specs/Model/Annotated.lean) |
+| AN02 ∘ AN02 | `with_priority(a).with_priority(b)` | `priority := Some(b)`. | none | [`…Annotations.with_priority_with_priority`](Specs/Model/Annotated.lean) |
+| AN05 then AN01 | `Annotations::default().with_audience(a)` | `{Some(a), None, None}`, `Some([])` for the empty vector (ANR3). | none | [`…Annotations.with_audience_default`](Specs/Model/Annotated.lean) |
+| AN05 then AN02 | `Annotations::default().with_priority(p)` | `{None, Some(p), None}`, unchecked (ANR1, bug H65). | none | [`…Annotations.with_priority_default`](Specs/Model/Annotated.lean) |
+
 ## Internal guarantees
 
 Statements about functions that are not top-level public rmcp API. First the intermediate public
@@ -1848,6 +1900,18 @@ Keys as in "Second half of `model.rs`, top-level public API" above.
 | MH22 = MH20 | `TaskStatusNotificationParams::from(task)` | `= new(task)`. | none | [`…TaskStatusNotificationParams.from_eq_new`](../proofs/Proofs/Internal/Model.lean) |
 | MH23 = MH24 | `ListSkillsResult::default()` | `= with_all_items(Vec::new())` (MHR11). | none | [`…ListSkillsResult.default_eq_with_all_items`](../proofs/Proofs/Internal/Model.lean) |
 
+*`Annotations` builders* —
+[`Internal/Model/Annotated.lean`](../proofs/Proofs/Internal/Model/Annotated.lean) (`annotated.rs`).
+Called by: AN03 `Annotations::with_timestamp` by AN04 `with_timestamp_now` (upstream line 66). With
+the two compositions that name it (decision MHD9): 3 theorems. AN03 is `ORIGINAL`. Keys as in
+"`Annotations` builders, top-level public API" above.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| AN03 | `Annotations::with_timestamp` | `last_modified := Some(rfc3339 ts.dtUtc 0)`, every other field unchanged; the text is the opaque `rfc3339`, of which nothing is stated (ANR4, bug H66; ANR5, ANR7). | none | [`Theorems.annotated.Annotations.with_timestamp`](../proofs/Proofs/Internal/Model/Annotated.lean) |
+| AN03 ∘ AN03 | `with_timestamp(a).with_timestamp(b)` | `last_modified := Some(rfc3339 b.dtUtc 0)` (ANR5). | none | [`…Annotations.with_timestamp_with_timestamp`](../proofs/Proofs/Internal/Model/Annotated.lean) |
+| AN05 then AN03 | `Annotations::default().with_timestamp(ts)` | `{None, None, Some(rfc3339 ts.dtUtc 0)}`. | none | [`…Annotations.with_timestamp_default`](../proofs/Proofs/Internal/Model/Annotated.lean) |
+
 **Model, crate-internal** — [`Internal/Model.lean`](../proofs/Proofs/Internal/Model.lean)
 (`model.rs`, `pub(crate)`).
 
@@ -2183,7 +2247,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H64:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H66:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -2250,5 +2314,10 @@ the statements describe the code as it is):
   covered, read from the source, lines 4875–4876), a `tools/call` request whose params do not
   deserialize becomes `CustomRequest` and still reports `"tools/call"`, so a policy or log keyed on
   `method()` cannot tell it from the typed request; `UpdateTaskParams::new` does not check that the
-  `input_responses` keys correspond to outstanding input requests, as the field doc requires). H21
-  (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision XS7).
+  `input_responses` keys correspond to outstanding input requests, as the field doc requires), H65,
+  H66 in the `Annotations` builders (`annotated.rs`: `with_priority` stores any `f32` unchecked, and
+  a received priority is not range-checked either (a huge wire number becomes `inf`); outside the
+  years `0..=9999` (e.g. `+10000-…`, `-0001-…`, `MIN_UTC`/`MAX_UTC`) `with_timestamp` writes a
+  signed year that is not RFC 3339, although its docs say "serialized as RFC 3339"; its offset
+  `+00:00`, never `Z`, is valid RFC 3339). H21 (unchecked single bounds and defaults) is a recorded
+  behaviour, not a bug (decision XS7).

@@ -41,6 +41,7 @@ public import Proofs.External.Task
 public import Proofs.External.Resource
 public import Proofs.External.Vec
 public import Proofs.External.Json
+public import Proofs.External.Chrono
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength
@@ -94,6 +95,7 @@ public import Proofs.Model.Sampling
 public import Proofs.Model.ToolCall
 public import Proofs.Model.ReqParams
 public import Proofs.Model.ModelRest
+public import Proofs.Model.Annotated
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -126,6 +128,7 @@ public import Proofs.Internal.Model.Content
 public import Proofs.Internal.Model.Prompt
 public import Proofs.Internal.Model.Mrtr
 public import Proofs.Internal.Model.Capabilities
+public import Proofs.Internal.Model.Annotated
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -252,6 +255,15 @@ of `Option::as_ref`, `Option::as_mut`, `Option::get_or_insert_with`, `BTreeMap::
 `BTreeMap::contains_key` and `Default` of `PhantomData`. The 45 top-level statements are restated
 in `Specs.Model.Capabilities`, the 14 that mention the intermediate J10, J32 `build` in
 `Proofs.Internal.Model.Capabilities`.
+
+Annotations (2026-12-06): `Proofs.Model.Annotated` proves AN01–AN05 of `model/annotated.rs` (all
+`ORIGINAL`): the derived `Default` of `Annotations`, the setters `with_audience`, `with_priority`,
+`with_timestamp` and `with_timestamp_now`, the corollary `with_audience_vec_new` and six
+compositions (statements signed off 2026-12-06); of the ten unrestated chrono model lemmas of
+`Proofs.External.Chrono` the proofs use only `chrono.datetime.DateTime.to_rfc3339_spec` (AN03) and
+`chrono.offset.utc.Utc.now_spec` (AN04); the ten exist by human decisions AND7b (`now_spec`) and
+ANSD2 (the other nine). The 9 top-level statements are restated in `Specs.Model.Annotated`, the 3
+that mention the intermediate AN03 `with_timestamp` in `Proofs.Internal.Model.Annotated`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

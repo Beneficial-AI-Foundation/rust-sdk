@@ -138,13 +138,16 @@ cannot compute is one of 39 `opaque` constants, which add no axiom:
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
 of `core`/`alloc` were re-checked against nightly-2026-09-17 (lead decision **N9**) and, in the
 Aeneas upgrade of 2026-11-29, all of them against nightly-2026-11-25 (human decision **AU2**; no
-behaviour change; record in `trusted/evidence/README.md`). The laws of
-the models are proved in `proofs/Proofs/External/` and restated in
-`proofs/Proofs/Internal/External.lean`. The placeholder values of `sha256`, `nfkc` and
-`generalCategory` (32 zero bytes, the identity, `Unassigned`) are what compiled evaluation
-returns, so evaluating or differentially testing anything that reaches them is meaningless. What
-an auditor trusts is that each definition describes its Rust function, with the exceptions below
-and in its docstring.
+behaviour change; record in `trusted/evidence/README.md`). The laws of the models are proved in
+`proofs/Proofs/External/`; 117 of them are restated in `proofs/Proofs/Internal/External.lean`; the
+others are not (e.g. `model.request_state.RequestStateCodec.now_ms_spec`,
+`core.option.Option.get_or_insert_eq` (MHD12) and the ten chrono model lemmas of `annotated.rs`
+(AND7b, ANSD2), of which the proofs use only `to_rfc3339_spec` and `now_spec`; see
+`specs/README.md`, `annotated.rs` section). The placeholder values of `sha256`, `nfkc` and
+`generalCategory` (32 zero bytes, the identity, `Unassigned`) are what compiled evaluation returns,
+so evaluating or differentially testing anything that reaches them is meaningless. What an auditor
+trusts is that each definition describes its Rust function, with the exceptions below and in its
+docstring.
 
 ## Stated exceptions of the external models
 
