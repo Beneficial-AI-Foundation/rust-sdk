@@ -510,7 +510,7 @@ routes of ANR7 other than `Default` (the serde impls and `for_resource` are not 
   as f32` (line 42), so an `f64` of magnitude at least `2^128 − 2^103` (about `3.4028236e38`, the
   midpoint between `f32::MAX` and `2^128`), e.g. `{"priority": 1e39}`, becomes `Some(±inf)`,
   although the doc comment of `json_float` (lines 11–13) says its deserializers reject infinities
-  (ANR2). Numbers far beyond `f64` are rejected: in the translated configuration (serde_json 1.0.154
+  (ANR2). Numbers far beyond `f64` are rejected: in the translated configuration (serde_json 1.0.157
   without `arbitrary_precision`) by serde_json's parser (`de.rs` lines 639–672, not correctly
   rounded near `f64::MAX`), and with `arbitrary_precision`, which Cargo turns on in rmcp whenever
   any crate of the build enables it (rmcp's own test build does, through its dev-dependencies), by
@@ -926,7 +926,7 @@ cacheable"), and filling is idempotent (stated in Lean only) (MHR15; MH37,
 
 In `model/annotated.rs` (decision ANS2; the spec owner classified ANR1 and ANR4 as bugs H65 and H66,
 and ANR2, ANR3, ANR5, ANR6 and ANR7 as recorded behaviours): a non-finite priority serializes as
-`"priority": null` (serde_json 1.0.154 `ser.rs` lines 155–166, `value/from.rs` lines 42–44; the
+`"priority": null` (serde_json 1.0.157 `ser.rs` lines 155–166, `value/from.rs` lines 42–44; the
 field is `Some`, so `skip_serializing_if`, `annotated.rs` line 23, does not skip it), and `null`
 reads back as `None` (`json_float::option_f32` through `option_f64`, `serde_impl.rs` lines 30–43),
 so `Some(NaN)` and `Some(±inf)` do not round-trip; a received `f64` of magnitude at least

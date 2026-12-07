@@ -157,7 +157,7 @@ decision JD2, `formal/trusted/evidence/README.md`, "Capability builder externals
 
 Stated exceptions (decision JD2, `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
 models"): drop glue is not modelled, so the drop of a replaced JSON object on the success path,
-which recurses and may overflow the stack on a deeply nested value (`serde_json 1.0.154` has no
+which recurses and may overflow the stack on a deeply nested value (`serde_json 1.0.157` has no
 iterative `Drop`), is not stated: J12–J19 and J34–J37 (the previous value of `experimental`,
 `extensions`, `logging`, `completions`, possible since the fields are `pub`), J40, J41 (the previous
 `sampling`), J30, J44 (the previous settings of the tasks key, returned by `BTreeMap::insert` and

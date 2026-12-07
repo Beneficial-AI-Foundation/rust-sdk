@@ -136,7 +136,7 @@ is now `Excluded(start)`; changed in the Aeneas upgrade, human decision 2026-11-
 body, renamed panic helper), and comments);
 `/cargo/registry/…` is the crate at the version in the path. `scripts/aeneas-translate.sh`
 pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`,
-`digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.154` (plan Section 4) and, since
+`digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.157` (plan Section 4) and, since
 translation patch 04, `percent-encoding 2.3.2`, `unicode-normalization 0.1.26` and
 `unicode-general-category 1.1.0`, and since translation patch 05 `url 2.5.9`. The
 Rust tests that check the models are listed in `formal/trusted/evidence/README.md`.
@@ -1504,12 +1504,12 @@ noncomputable opaque ExtModel.serdeJsonFromSlice {T : Type} (inst : serde_core.d
   core.result.Result.Err (Classical.choice inferInstance)
 
 /-- [serde_json::de::from_slice]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/de.rs', lines 2667:0-2669:27
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/de.rs', lines 2787:0-2789:27
     Name pattern: [serde_json::de::from_slice]
     Visibility: public
 
 **Model:** `ok (serdeJsonFromSlice inst v)`, an opaque outcome (`from_trait(read::SliceRead::new
-(v))`, lines 2667–2672: `T::deserialize` on a slice deserializer, then `Deserializer::end`,
+(v))`, lines 2787–2792: `T::deserialize` on a slice deserializer, then `Deserializer::end`,
 which rejects trailing non-whitespace). Stated exceptions: the model claims that the call
 returns; a `Deserialize` impl of the caller's type that panics, aborts or does not terminate is
 not modelled (derived impls and `serde_json`'s own code return an `Err` instead of panicking;
@@ -1658,7 +1658,7 @@ computable by structural recursion, so it can be evaluated on small inputs (exam
 
 Crates cited (pinned in `scripts/aeneas-translate.sh`, `PINNED_DEPS`): `sha2 0.11.3`,
 `percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unicode-general-category 1.1.0`,
-`serde_json 1.0.154`; std's `hashbrown 0.17.1` as for `HashMap`. -/
+`serde_json 1.0.157`; std's `hashbrown 0.17.1` as for `HashMap`. -/
 
 namespace ExtModel
 
@@ -2540,7 +2540,7 @@ def alloc.vec.Vec.pop {T : Type} (_A : Type) (self : alloc.vec.Vec T) :
       omega))
 
 /-- [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::new]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/map.rs', lines 51:4-51:24
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 51:4-51:24
     Name pattern: [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::new]
     Visibility: public
 
@@ -2553,7 +2553,7 @@ def serde_json.map.MapStringValue.new :
   ok { entries := [] }
 
 /-- [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::insert]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/map.rs', lines 137:4-137:66
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 137:4-137:66
     Name pattern: [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::insert]
     Visibility: public
 
@@ -3883,7 +3883,7 @@ derived (de)serializers of `ClientCapabilities`, whose `experimental` and `exten
 sampling `tools`/`context` objects hold arbitrary `JsonObject`s (`model/capabilities.rs` at
 `7caec76`), i.e. in the opaque outcomes `decodeClientCapabilities` and
 `encodeClientCapabilities` (`Implementation` holds strings and icons only); nor is a stack
-overflow modelled when a deeply nested `Value` is dropped (`serde_json 1.0.154` has no iterative
+overflow modelled when a deeply nested `Value` is dropped (`serde_json 1.0.157` has no iterative
 `Drop` for `Value`): a value replaced by `Map::insert` or `prim::extend_map` in the setters and
 the `extend` targets, or the copy that `NumberOrString::deserialize` consumes; likewise dropping
 any value one of the listed traversals has just visited, e.g. the decoded `ClientCapabilities` in
@@ -3891,7 +3891,7 @@ any value one of the listed traversals has just visited, e.g. the decoded `Clien
 `Implementation` and `ClientCapabilities` return `ok`, i.e. `serde_json::to_value` never fails on
 these types (every map key is a `String`) and the `expect` never panics. What the four opaque
 outcomes satisfy (e.g. the round trip `decode (encode x) = some x`) enters a statement only as an
-explicit premise (review rule "serde outcomes"). Crates cited: `serde_json 1.0.154`,
+explicit premise (review rule "serde outcomes"). Crates cited: `serde_json 1.0.157`,
 `serde_core 1.0.229` (pinned); `rmcp` sources at `7caec76`. -/
 
 namespace ExtModel
@@ -3918,7 +3918,7 @@ opaque decodeClientCapabilities :
     serde_json.value.Value → Option model.capabilities.ClientCapabilities
 
 /-- **Encoded `Implementation`** (opaque): the `Ok` value of `serde_json::to_value(value)`
-(`value/mod.rs` lines 995–1000, the derived `Serialize` into the value `Serializer`). It always is
+(`value/mod.rs` lines 1022–1027, the derived `Serialize` into the value `Serializer`). It always is
 `Ok` for this type (string keys only, no fallible `Serialize`). The function after `:=` only
 shows that the type is inhabited; `opaque` hides it from proofs, and compiled evaluation returns
 `Value::Null`, so evaluating anything that reaches this constant is meaningless. -/
@@ -3933,7 +3933,7 @@ opaque encodeClientCapabilities :
     model.capabilities.ClientCapabilities → serde_json.value.Value :=
   fun _ => serde_json.value.Value.Null
 
-/-- `serde_json::Number::from(i: i64)` (`number.rs` lines 762–791, `impl_from_signed!`, without
+/-- `serde_json::Number::from(i: i64)` (`number.rs` lines 768–797, `impl_from_signed!`, without
 `arbitrary_precision`): `N::NegInt(i)` for `i < 0`, otherwise `N::PosInt(i as u64)` (the same
 bits). -/
 def numberOfI64 (i : Std.I64) : serde_json.number.Number :=
@@ -4020,7 +4020,7 @@ def core.option.Option.and_then {T : Type} {U : Type} {F : Type}
   | some x => opsfunctionFnOnceFTupleTOptionInst.call_once f x
 
 /-- [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::get]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/map.rs', lines 83:4-86:36
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 83:4-86:36
 
 **Model:** the value of the first entry whose key `k` satisfies `key == k.borrow()`
 (`ExtModel.HashMap.find`, the reviewed lookup of patch 03). The Rust function is
@@ -4040,7 +4040,7 @@ def serde_json.map.MapStringValue.get {Q : Type}
   ExtModel.HashMap.find coreborrowBorrowStringQInst corecmpEqInst key self.entries
 
 /-- [serde_json::map::{impl core::default::Default for serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::default]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/map.rs', lines 398:4-398:24
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 398:4-398:24
 
 **Model:** the empty map (`Map::new()`, lines 396–401; `Map { map: MapImpl::default() }`,
 lines 51–55). -/
@@ -4051,9 +4051,9 @@ def serde_json.map.MapStringValue.Insts.CoreDefaultDefault.default :
   ok { entries := [] }
 
 /-- [serde_json::value::{serde_json::value::Value}::as_str]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/value/mod.rs', lines 492:4-492:40
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/mod.rs', lines 519:4-519:40
 
-**Model:** the body (lines 492–497): the string of `Value::String`, `None` for every other
+**Model:** the body (lines 519–524): the string of `Value::String`, `None` for every other
 variant. -/
 @[rust_fun "serde_json::value::{serde_json::value::Value}::as_str"]
 def serde_json.value.Value.as_str (self : serde_json.value.Value) : Result (Option Str) :=
@@ -4283,7 +4283,7 @@ Exceptions (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the externa
 cycle close): a stack overflow on a deeply nested value is not modelled (it aborts the process),
 as for the `_meta` helpers and Q11 (the patch-10 section): (1) cloning a map clones every value with the
 derived `Clone` of `Value`, which recurses through nested arrays and objects (L18); (2) Rust drop
-glue is not modelled (the translation treats a drop as a no-op), and `serde_json 1.0.154` has no
+glue is not modelled (the translation treats a drop as a no-op), and `serde_json 1.0.157` has no
 iterative `Drop` for `Value` or `Map`, so dropping a deeply nested value recurses: in L13
 `with_raw_output_schema` when the previous `output_schema` (an `Option<Arc<JsonObject>>`) is
 replaced and that `Arc` was the last one to its map (`tool.rs` line 211), and in L16 `with_meta`
@@ -4293,7 +4293,7 @@ drops a `Value`: L12 drops only the previous title (`String`), L14 and L17 the p
 L03 the default's `None` title, L04–L07 an `Option<bool>`; L01, L02, L10, L11 build new values
 and L08, L09, L18 only borrow `self` (L18 moves the clone into the result). Conversions inside
 the caller's `Into` instances (L03, L10–L12) are the caller's code, not modelled here. Crates
-cited: `serde_json 1.0.154` (pinned); `rmcp` sources at `7caec76`. -/
+cited: `serde_json 1.0.157` (pinned); `rmcp` sources at `7caec76`. -/
 
 /-- [alloc::rcs::arc::{impl core::convert::AsRef<T> for alloc::rcs::arc::Arc<T>}::as_ref]:
     Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 4382:4-4382:26
@@ -4310,7 +4310,7 @@ def alloc.rcs.arc.Arc.Insts.CoreConvertAsRef.as_ref {T : Type} (_A : Type)
   ok self.data
 
 /-- [serde_json::map::{impl core::clone::Clone for serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::clone]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/map.rs', lines 405:4-405:27
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 405:4-405:27
     Name pattern: [serde_json::map::{core::clone::Clone<serde_json::map::Map<alloc::string::String, serde_json::value::Value>>}::clone]
     Visibility: public
 
@@ -4347,7 +4347,7 @@ no axiom.
 Exceptions (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
 cycle close): a stack overflow on a deeply nested value is not modelled (it aborts the process),
 as for the tool builders (the patch-11 section): Rust drop glue is not modelled (the translation
-treats a drop as a no-op), and `serde_json 1.0.154` has no iterative `Drop` for `Value` or `Map`,
+treats a drop as a no-op), and `serde_json 1.0.157` has no iterative `Drop` for `Value` or `Map`,
 so dropping a deeply nested value recurses: in U07 `Resource::with_meta` (`resource.rs` line
 81), U14 `ResourceTemplate::with_meta` (line 156) and U19 `ResourceContents::with_meta` (lines
 221–222), when the previous `meta` (an `Option<MetaObject>` map) is replaced. No other target
@@ -4356,7 +4356,7 @@ drops a `Value` on its success path: the other setters drop only a previous `Opt
 `f32` and a string); U01, U09, U16, U17 build new values. A panic in the caller's `into` unwinds
 and drops `self` (in the setters with an `Into` argument, possibly with its `_meta`), where the
 Lean result is already `fail`. Conversions inside the caller's `Into` instances are the caller's
-code, not modelled here. Crates cited: `serde_json 1.0.154` (pinned); `rmcp`
+code, not modelled here. Crates cited: `serde_json 1.0.157` (pinned); `rmcp`
 sources at `7caec76`. -/
 
 /-- [alloc::string::{impl core::convert::From<&'_0 str> for alloc::string::String}::from]:
@@ -4393,7 +4393,7 @@ instances, which the caller supplies. Exact model, no `opaque` constant, no axio
 Stated exception (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
 cycle close; human decision BD2, 2026-11-30): a stack overflow on a deeply nested value is not
 modelled (it aborts the process). Rust drop glue is not modelled (the translation treats a drop as a
-no-op), and `serde_json 1.0.154` has no iterative `Drop` for `Value` or `Map`, so dropping a deeply
+no-op), and `serde_json 1.0.157` has no iterative `Drop` for `Value` or `Map`, so dropping a deeply
 nested value recurses. This happens in B02, B05, B08 and B12 (`with_meta` of `TextContent`,
 `ImageContent`, `AudioContent` and `EmbeddedResource`, `content.rs` lines 46–49, 85–88, 124–127 and
 167–170) when the previous `_meta` (an `Option<MetaObject>` map) is replaced, as in U07, U14 and U19
@@ -4404,7 +4404,7 @@ the caller's `into` unwinds and drops the values already converted and the argum
 converted (in B14 the `input` map, which holds `Value`s; in B15 and B16 the blocks; in B21 the URI
 and the MIME type, which are `String`s), where the Lean result is already `fail`. What the caller's
 `Into` instances do is the caller's code, not modelled here.
-Crates cited: `serde_json 1.0.154` (pinned); `rmcp` sources at `7caec76`. -/
+Crates cited: `serde_json 1.0.157` (pinned); `rmcp` sources at `7caec76`. -/
 
 /-- [alloc::string::{alloc::string::String}::new]:
     Source: '/rustc/library/alloc/src/string.rs', lines 450:4-450:32
@@ -4719,7 +4719,7 @@ computed: the derived visitor code is neither translated nor modelled), and
 
 Stated exception (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", to
 be recorded there at the cycle's records stage; review finding IT4): `serde_json::Value` has a
-derived, recursive `Clone` and no iterative `Drop` (`serde_json 1.0.154`, `value/mod.rs` line
+derived, recursive `Clone` and no iterative `Drop` (`serde_json 1.0.157`, `value/mod.rs` line
 115), and the owned-`Value` deserializer drops ignored values (`value/de.rs` lines 505–511); a
 stack overflow on a deeply nested value under the server information key, in the clone that
 `implementation_from_value` makes, in the decoding of that clone, or when it or a replaced value is
@@ -4734,8 +4734,8 @@ namespace ExtModel
 `Implementation` with those of `Icon` and `IconTheme` (`crates/rmcp/src/model.rs` at `7caec76`:
 `IconTheme` lines 1616–1625, derive at 1616, `#[serde(rename_all = "lowercase")]`; `Icon` lines
 1636–1653, derive at 1636, `camelCase`; `Implementation` lines 1685–1700, derive at 1685,
-`camelCase`) run on the owned-`Value` deserializer (`serde_json 1.0.154`, `value/mod.rs` lines
-1037–1042, `T::deserialize(value)`; `value/de.rs` line 282 onward, `impl Deserializer for Value`),
+`camelCase`) run on the owned-`Value` deserializer (`serde_json 1.0.157`, `value/mod.rs` lines
+1064–1069, `T::deserialize(value)`; `value/de.rs` line 282 onward, `impl Deserializer for Value`),
 errors mapped to `none`. A separate constant from `decodeImplementation` (the `&Value`
 deserializer, `value/de.rs` line 817 onward, patch 09; human decision ID3, 2026-12-02): the two
 deserializers are different code (e.g. `deserialize_ignored_any`, lines 505–511 and 1032–1037),
@@ -4767,7 +4767,7 @@ I18 and I19).
 `model.meta.prim.encode_implementation` (patch 09), which is the same expression
 `serde_json::to_value(value)` on the same type with another `expect` message: `to_value` returns
 `Ok` for `Implementation` (string keys only, no fallible `Serialize`; `value/mod.rs` lines
-995–1000), so the `expect` never panics and its message is never shown. -/
+1022–1027), so the `expect` never panics and its message is never shown. -/
 def model.prim.implementation_to_value (server_info : model.Implementation) :
     Result serde_json.value.Value :=
   ok (ExtModel.encodeImplementation server_info)
@@ -4968,12 +4968,12 @@ value (the `structured_content` of D07 after its decoding, a replaced `_meta` in
 `arguments` in D09) recurses likewise. Review rule (as for `ExtModel.serdeJsonFromSlice`): no
 statement relates two calls of the decoders, for example by equating their outcomes, or relates
 them to `ExtModel.decodeImplementation`, `ExtModel.decodeImplementationOwned` or
-`ExtModel.serdeJsonFromSlice`. Crates cited: `serde_json 1.0.154` and `serde_core 1.0.229`
+`ExtModel.serdeJsonFromSlice`. Crates cited: `serde_json 1.0.157` and `serde_core 1.0.229`
 (pinned); `rust-src` of `nightly-2026-11-25`; `rmcp` sources at `7caec76`. -/
 
 namespace ExtModel
 
-/-- The largest byte length of the JSON text of an `f64` that `serde_json 1.0.154` writes: 24
+/-- The largest byte length of the JSON text of an `f64` that `serde_json 1.0.157` writes: 24
 (human decision DD2a, 2026-12-04). Derivation: `Formatter::write_f64` (`ser.rs` lines 1716–1723)
 writes `zmij::Buffer::format_finite` (`zmij 1.0.23`, the version the translated configuration
 resolves, `src/lib.rs` lines 1764–1771), a slice of the 24-byte buffer `BUFFER_SIZE` (line 125).
@@ -5005,7 +5005,7 @@ opaque f64JsonText : F64 → {s : String // s.utf8ByteSize ≤ f64JsonTextMaxByt
   fun _ => ⟨"null", by decide⟩
 
 /-- The JSON escape of the character `c` inside a string, as `format_escaped_str_contents` writes
-it (`serde_json 1.0.154`, `ser.rs` lines 2079–2132 with the table `ESCAPE`, lines 2135–2166, and
+it (`serde_json 1.0.157`, `ser.rs` lines 2079–2132 with the table `ESCAPE`, lines 2135–2166, and
 `Formatter::write_char_escape`, lines 1766–1801): `\"` for `"`, `\\` for `\`, `\b`, `\t`, `\n`,
 `\f`, `\r` for `U+0008`, `U+0009`, `U+000A`, `U+000C`, `U+000D`, `\u00` and two lower-case
 hexadecimal digits (`HEX_DIGITS = b"0123456789abcdef"`) for the other characters below
@@ -5034,7 +5034,7 @@ def jsonStringText (s : String) : String :=
   "\"" ++ String.join (s.toList.map jsonEscapeChar) ++ "\""
 
 /-- A JSON number (`Serialize for Number` without `arbitrary_precision`, `number.rs` lines
-372–383): a non-negative integer in decimal (`write_u64`, `itoa`, `ser.rs` lines 1655–1663), a
+378–389): a non-negative integer in decimal (`write_u64`, `itoa`, `ser.rs` lines 1655–1663), a
 negative integer in decimal with `-` (`write_i64`, lines 1600–1608), a float by
 `f64JsonText` (its text, at most `f64JsonTextMaxBytes` bytes). -/
 def jsonNumberText : serde_json.number.Number → String
@@ -5044,7 +5044,7 @@ def jsonNumberText : serde_json.number.Number → String
 
 mutual
 /-- **Compact JSON text of a `serde_json::Value`**: what `<Value as Display>::fmt` writes without
-the `#` flag (`value/mod.rs` lines 222–255: `ser::to_writer` with the `CompactFormatter`,
+the `#` flag (`value/mod.rs` lines 222–283: `ser::to_writer` with the `CompactFormatter`,
 `ser.rs` lines 2177–2184) for `Serialize for Value` (`value/ser.rs` lines 11–35): `null`,
 `true`/`false` (`write_null`, `write_bool`, `ser.rs` lines 1544–1561), the number
 (`jsonNumberText`), the string (`jsonStringText`), an array as `[` and its items separated by
@@ -5077,7 +5077,7 @@ end
 
 /-- **Outcome of `serde_json::from_value`** (opaque): `serdeJsonFromValue inst v` is what
 `serde_json::from_value::<T>(v)` returns for the `DeserializeOwned` instance `inst` of `T`
-(`value/mod.rs` lines 1037–1042: `T::deserialize(value)` on the owned-`Value` deserializer,
+(`value/mod.rs` lines 1064–1069: `T::deserialize(value)` on the owned-`Value` deserializer,
 `value/de.rs` line 282 onward): `Ok` of the value it builds or `Err` of a `serde_json` error.
 Opaque because it depends on the `Deserialize` impl of the caller's type `T` (arbitrary code) and
 on `serde_json`'s deserializer, neither of which is translated (plan Section 4). A function of
@@ -5091,8 +5091,8 @@ noncomputable opaque serdeJsonFromValue {T : Type} (inst : serde_core.de.Deseria
 
 /-- **Outcome of `serde_json::from_str`** (opaque): `serdeJsonFromStr inst s` is what
 `serde_json::from_str::<T>(s)` returns for the `Deserialize` instance `inst` of `T` and the
-string with UTF-8 bytes `s` (`de.rs` lines 2709–2714: `from_trait(read::StrRead::new(s))`,
-lines 2507–2518, `T::deserialize` on a string deserializer, then `Deserializer::end`, which
+string with UTF-8 bytes `s` (`de.rs` lines 2829–2834: `from_trait(read::StrRead::new(s))`,
+lines 2627–2638, `T::deserialize` on a string deserializer, then `Deserializer::end`, which
 rejects trailing non-whitespace). Opaque for the reasons of `serdeJsonFromValue`, with the same
 stated exception. A separate constant from `serdeJsonFromSlice`: `StrRead` and `SliceRead` are
 different readers (`read.rs`), and their agreement on UTF-8 input is not assumed. -/
@@ -5103,7 +5103,7 @@ noncomputable opaque serdeJsonFromStr {T : Type} (inst : serde_core.de.Deseriali
 end ExtModel
 
 /-- [serde_json::value::from_value]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/value/mod.rs', lines 1037:0-1039:24
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/mod.rs', lines 1064:0-1066:24
     Name pattern: [serde_json::value::from_value]
     Visibility: public
 
@@ -5119,7 +5119,7 @@ noncomputable def serde_json.value.from_value {T : Type}
   ok (ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst value)
 
 /-- [serde_json::de::from_str]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/de.rs', lines 2709:0-2711:27
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/de.rs', lines 2829:0-2831:27
     Name pattern: [serde_json::de::from_str]
     Visibility: public
 
@@ -5142,7 +5142,8 @@ capacity-overflow panic of a text longer than `isize::MAX` bytes (size conventio
 `ToString` for `T: Display` (`alloc/src/string.rs` lines 3013–3018 and 3026–3039: a new `String`,
 a `Formatter` with default options, so `alternate()` is false, and `Display::fmt`, whose error
 would panic with "a Display implementation returned an error unexpectedly"); `Display for Value`
-returns an error only if the serializer does, which it never does for a `Value` written into a
+returns an error only if the serializer or the final flush of its 128-byte buffer does (1.0.157
+`value/mod.rs` lines 238–253 and 282), neither of which happens for a `Value` written into a
 `String` (the writer never fails, every map key is a string, and a `Number` float is finite).
 `ToString` has no specialisation for `Value`. -/
 def model.prim.value_to_string (value : serde_json.value.Value) : Result String :=
@@ -5190,8 +5191,8 @@ Stated exceptions (as for the `RequestId` codecs of patch 09; for `formal/docs/T
 "Stated exceptions of the external models", at the cycle's records stage): `RequestId::deserialize`
 on a `&Value` first deserializes a copy of the whole value, and a stack overflow on a deeply nested
 value under the subscription-id key is not modelled (it aborts the process), nor is one when that
-copy, or a value replaced by `Map::insert` in RP25 or RP27, is dropped (`serde_json 1.0.154` has no
-iterative `Drop` for `Value`). Crates cited: `serde_json 1.0.154`, `serde_core 1.0.229` (pinned);
+copy, or a value replaced by `Map::insert` in RP25 or RP27, is dropped (`serde_json 1.0.157` has no
+iterative `Drop` for `Value`). Crates cited: `serde_json 1.0.157`, `serde_core 1.0.229` (pinned);
 `rust-src` of `nightly-2026-11-25`; `rmcp` sources at `7caec76`. -/
 
 /-- [rmcp::model::prim::request_id_to_value] (patch 20, hunk S1: the original
@@ -5201,7 +5202,7 @@ iterative `Drop` for `Value`). Crates cited: `serde_json 1.0.154`, `serde_core 1
 
 **Model:** `ExtModel.encodeNumberOrString subscription_id`. `NumberOrString::into_json_value`
 (`crates/rmcp/src/model.rs` lines 314–319 at `7caec76`) builds `Value::Number(Number::from(n))`
-for `Number(n)` (`ExtModel.numberOfI64`, `serde_json 1.0.154` `number.rs` lines 762–791) and
+for `Number(n)` (`ExtModel.numberOfI64`, `serde_json 1.0.157` `number.rs` lines 768–797) and
 `Value::String(s.to_string())` for `String(s)` with `s : Arc<str>`: `ToString` of `Arc<str>` is
 the generic `spec_to_string` (`rust-src` `alloc/src/string.rs` lines 3026–3041: a new `String` and
 a `Formatter` with default options; the `str` specialisations, lines 3160–3194, do not cover

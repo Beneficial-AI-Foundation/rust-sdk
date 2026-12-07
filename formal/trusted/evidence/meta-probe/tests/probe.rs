@@ -1,12 +1,12 @@
 //! Evidence probe of the patch-09 and patch-20 external models
 //! (formal/trusted/Rmcp/FunsExternal.lean, sections "`_meta` helpers" and "`model.rs`
-//! request/notification parameter builders") in the translated configuration: serde_json 1.0.154
-//! without `arbitrary_precision`, on the patched copy (patches 01-20). Expected values are computed
-//! from the upstream source (model.rs, meta.rs, serde_json), not from the Lean models; the vectors
-//! are those of the y09_* tests of 02-phase2-tests.patch, plus the `Number` representation facts
-//! the models rely on. `subscriptions_listen_result_meta_patch20` does the same for the two
-//! patch-20 models (section "`model.rs` request/notification parameter builders", targets
-//! RP23-RP25; vectors of the rp20_* tests), on the copy with patches 01-20.
+//! request/notification parameter builders") in the translated configuration: serde_json 1.0.157
+//! without `arbitrary_precision`, on the patched copy (every patch, 01-21). Expected values are
+//! computed from the upstream source (model.rs, meta.rs, serde_json), not from the Lean models;
+//! the vectors are those of the y09_* tests of 02-phase2-tests.patch, plus the `Number`
+//! representation facts the models rely on. `subscriptions_listen_result_meta_patch20` does the
+//! same for the two patch-20 models (section "`model.rs` request/notification parameter
+//! builders", targets RP23-RP25; vectors of the rp20_* tests), on the same copy.
 #![allow(deprecated)]
 use rmcp::model::*;
 use serde_json::{json, Number, Value};

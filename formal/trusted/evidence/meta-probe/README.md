@@ -4,7 +4,7 @@
 the `y09_*` tests of `02-phase2-tests.patch` run with another `serde_json::Number` than the
 translated configuration. This crate runs the same vectors (and the `Number` representation facts
 the Lean models of `formal/trusted/Rmcp/FunsExternal.lean` rely on) against the patched copy with
-serde_json 1.0.154 without that feature (`no_arbitrary_precision` checks it). Human decision YD6;
+serde_json 1.0.157 without that feature (`no_arbitrary_precision` checks it). Human decision YD6;
 evidence in `formal/trusted/evidence/README.md`, "`_meta` helper externals". CI:
 `.github/workflows/patched-tests.yml`, step "Run the meta probe". Locally, from the repository root:
 

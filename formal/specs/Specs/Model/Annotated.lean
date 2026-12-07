@@ -146,7 +146,8 @@ per call, not monotonic; chrono `offset/utc.rs` lines 95–99) and its panic, th
 receive-side parts of ANR1 and the other routes of ANR7 except `Default` (AN05), which is a Lean
 statement, are Rust-evidenced only: by the pinned sources cited and the patch-02 and upstream tests
 named. "Probe" means a scratch binary outside the repository (`serde_json = "=1.0.154"`,
-`chrono = "=0.4.45"`, run 2026-12-06; not a patch-02 test); it only corroborates the sources.
+`chrono = "=0.4.45"`, run 2026-12-06, re-run with `serde_json = "=1.0.157"` on 2026-12-07 with
+the same results; not a patch-02 test); it only corroborates the sources.
 
 - **ANR1** `with_priority` stores any `f32` with no check. NaN, `±inf` and values outside
   `0.0..=1.0` are stored, where `for_resource` (not a target, AND2; lines 36–46, the `assert!` at
@@ -161,7 +162,7 @@ named. "Probe" means a scratch binary outside the repository (`serde_json = "=1.
   passes a computed value unchecked. On the receive side rmcp accepts unchecked any JSON number that
   serde_json reads as a finite `f64` (`json_float::option_f32`, `serde_impl.rs` lines 38–43, no
   range check; ANR2 for numbers too large for `f32`). In the translated configuration (serde_json
-  1.0.154 without its `float_roundtrip` and `arbitrary_precision` features) numbers far beyond `f64`
+  1.0.157 without its `float_roundtrip` and `arbitrary_precision` features) numbers far beyond `f64`
   are rejected by serde_json's parser with `NumberOutOfRange` (`de.rs`: e.g. `1e400` at line 664 and
   `2e308` at line 652, exponents beyond `i32` at line 867; `as_f64` is then total, `number.rs` lines
   163–168, so `to_f64` does not fail). Near `f64::MAX` this parser (`f64_from_parts`, `de.rs` lines
@@ -185,7 +186,7 @@ named. "Probe" means a scratch binary outside the repository (`serde_json = "=1.
   (which also maps the `±inf` of ANR2 to the bounds; unclamped arithmetic can turn an infinite
   priority into NaN, e.g. `inf - inf`) or ignore it: a server can claim e.g. `2.0` or `-1.0` to push
   its content ahead of (or behind) others. The spec owner classified it as bug H65 (ANS2).
-- **ANR2** a non-finite priority serializes as `"priority": null` (serde_json 1.0.154 `ser.rs` lines
+- **ANR2** a non-finite priority serializes as `"priority": null` (serde_json 1.0.157 `ser.rs` lines
   155–166, `serialize_f32` writes `null` for NaN and `±inf`; `value/from.rs` lines 42–44, the same
   for `Value`; the field is `Some`, so `skip_serializing_if = "Option::is_none"`, `annotated.rs`
   line 23, does not skip it), and `null` deserializes back to `None`: the field's deserializer
@@ -203,12 +204,12 @@ named. "Probe" means a scratch binary outside the repository (`serde_json = "=1.
   do not round-trip, and a wire number read as an `f64` that large becomes infinite:
   `{"priority": 1e39}` deserializes to `Some(inf)`, which re-serializes as `{"priority":null}` and
   then reads as `None`. An `f64` above `f32::MAX` and below the midpoint narrows to `f32::MAX`.
-  Without `arbitrary_precision`, serde_json 1.0.154 writes `f32::MAX` as `3.4028235e+38`
+  Without `arbitrary_precision`, serde_json 1.0.157 writes `f32::MAX` as `3.4028235e+38`
   (`serialize_f32`, `ser.rs` lines 155–166; `write_f32`, lines 1691–1698, through `zmij`), and a
   `Value` built by `to_value` holds `f32::MAX as f64` (`value/ser.rs` lines 151–153, `value/from.rs`
   lines 42–44, `Number::from_f32` at `number.rs` lines 323–339), which is written
   `3.4028234663852886e+38` (`Value`'s `Serialize`, `value/ser.rs` line 20; `Number::serialize`,
-  `number.rs` lines 373–383; `serialize_f64`, `ser.rs` lines 169–180; `write_f64`, lines 1716–1723);
+  `number.rs` lines 379–389; `serialize_f64`, `ser.rs` lines 169–180; `write_f64`, lines 1716–1723);
   both read back as `f32::MAX`. With `arbitrary_precision` (ANR1) `from_f32` keeps `zmij`'s text of
   the `f32` (`number.rs` lines 330–333), so a `to_value` result is written `3.4028235e+38` (probe).
   The doc comment of `json_float` (`serde_impl.rs` lines 11–13) says its deserializers reject NaN

@@ -40,7 +40,7 @@ recorded below states its toolchain, the Phase 1 runs used `nightly-2026-06-01`)
 in
 `~/.cargo/registry/src/index.crates.io-*/`, at the versions pinned by
 `scripts/aeneas-translate.sh` (`hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`, `digest 0.11.3`,
-`zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.154`; plan Section 4), and std's
+`zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.157`; plan Section 4), and std's
 `hashbrown 0.17.1` per the toolchain's `library/Cargo.lock`. Test files: `wire` = `crates/rmcp/src/model/
 request_state_wire.rs`, `codec` = `crates/rmcp/src/model/request_state.rs`, both in the patched
 copy (patch 01 on origin/main 7caec76, `formal/trusted/patches/01-request-state-wire.patch`, D2
@@ -193,7 +193,7 @@ decision N8; the upgrade review found the semantics identical); the row is kept 
 | `DefaultHasher` (type, `write`, `finish`) | keys + written bytes; append; `sipHash13` | `std/src/hash/random.rs` 94, 125–142 | — |
 | `HashMap` (type), `HashMap::get` | association list; first entry with an equal key | `std/src/collections/hash/map.rs` 246–251, 1035–1041; hashbrown 0.17.1 `src/map.rs` (`get`, `Equivalent`) | `codec::rotation_keeps_previous_rs2_key_verifiable` (found and `UnknownKeyId`), `codec::multiple_legacy_fallbacks_are_supported`, `codec::kid_is_authenticated_even_when_ids_share_key_bytes`; with `Q = str`: `f15_completion_context` |
 | `HashMap` `Clone` | clone builder, allocator, entries | `map.rs` 1438–1440; hashbrown `impl Clone for HashMap` | (non-target) |
-| `Duration`, `FromUtf8Error`, `serde_json::Error` (types) | fields `{secs, nanos}`; `{bytes}` (the `error: Utf8Error` field is not modelled); `{err}` with opaque content | `core/src/time.rs` 81–84; `alloc/src/string.rs` 391–394; `serde_json-1.0.154/src/error.rs` 17–22 | — |
+| `Duration`, `FromUtf8Error`, `serde_json::Error` (types) | fields `{secs, nanos}`; `{bytes}` (the `error: Utf8Error` field is not modelled); `{err}` with opaque content | `core/src/time.rs` 81–84; `alloc/src/string.rs` 391–394; `serde_json-1.0.157/src/error.rs` 17–22 | — |
 
 `String` conventions (in `FunsExternal.lean`'s module docstring): out-of-memory is not
 modelled (plan Section 4, unlimited memory); growth beyond `isize::MAX` bytes is the
@@ -447,7 +447,7 @@ by translation patch 09).
 ### Opaque value (`serde_json::Value`)
 
 - **Model (Phase 2 to patch 08).** `def serde_json.value.Value := ExtModel.SerdeJsonValue`, an
-  `opaque` type (`serde_json-1.0.154/src/value/mod.rs` 116–176, `pub enum Value`). The targets
+  `opaque` type (`serde_json-1.0.157/src/value/mod.rs` 116–176, `pub enum Value`). The targets
   only move values (`ErrorData.data : Option Value`); no model creates, inspects or compares one.
   No evidence is needed beyond that observation (plan Section 18).
 - **Since translation patch 09** (human decision YD1, 2026-11-29) `Value` is an inductive mirror
@@ -462,7 +462,7 @@ targets R09–R15, variant A). Translation patch 03 and the removal of eight Cha
 `open_json`, `open_json_with` and `new_with_keyring` translate; the externals they newly reach are
 modelled below (14 functions, 2 types, 3 `opaque` constants, no axiom). Toolchain: Aeneas
 `nightly-2026.11.24-fb44cb4`, `rust-src` of `nightly-2026-09-17`, hashbrown 0.17.1 (the
-toolchain's `library/Cargo.lock`), `serde_json 1.0.154` and `serde_core 1.0.229` (both in
+toolchain's `library/Cargo.lock`), `serde_json 1.0.157` and `serde_core 1.0.229` (both in
 `PINNED_DEPS`). The docstrings in `formal/trusted/Rmcp/{Funs,Types}External.lean` are
 authoritative. Test names are relative to `model::request_state::tests::` and run with
 `cargo test -p rmcp --no-default-features --features request-state --lib model::request_state`
@@ -508,7 +508,7 @@ on the patched copy (`byte_identity::*` come from patch 01).
 | `String == str` (`PartialEq<str> for String`) | byte equality of `utf8 self` and `other` | `alloc/src/string.rs` 2740–2742, `impl_eq! { String, str }` 2763 | `key_rotation::multiple_legacy_fallbacks_are_supported`, `key_rotation::rolling_migration_is_bidirectionally_compatible` (the `any → false` path: a new kid is appended); since 2026-11-25 the `any → true` branch (de-duplication when the kid is already in `rs1_fallbacks`; `request_state.rs` lines 404–406 and 436–438 of the repository source, 394–396 and 426–428 of the patched copy: `if !rs1_fallbacks.iter().any(…) { rs1_fallbacks.push(…) }`) is pinned by patch 02's `public_api_boundaries::rs1_builders_keep_fallbacks_unique_and_ordered` (repeated `with_rs1_fallback("b")`, `with_rs1_signing("a")` twice, then `with_rs1_fallback("a")`: the list stays `["b", "a"]`), and the `false` path with order by `rs1_fallbacks_append_in_call_order_and_signing_registers_its_id`; before, only by reading the source and a scratch test |
 | `slice::Iter::any` (helper `ExtModel.sliceIterAny`) | call the `FnMut` on `slice[i..]` in order, stop at the first `true`, advance `i` by the consumed count | `core/src/slice/iter/macros.rs` 321–332, instantiated by `iterator!` in `core/src/slice/iter.rs` 140–148 | as for `String == str`, and `with_rs1_signing` in `key_rotation::rolling_migration_is_bidirectionally_compatible` (`any → false` only); since 2026-11-25 the `any → true` branch (de-duplication) is pinned by patch 02's `public_api_boundaries::rs1_builders_keep_fallbacks_unique_and_ordered` (both builders, a kid already in the list; stop at the first `true`), and the in-order `false` path by `rs1_fallbacks_append_in_call_order_and_signing_registers_its_id`; before, only by reading the source and a scratch test |
 | `Iterator::any` (default) | `next`/closure loop through `Aeneas.Std.loop`; stated exception: an overridden `try_fold` | `core/src/iter/traits/iterator.rs` 2897–2910 | — (declared by the template, called by no generated definition) |
-| `serde_json::from_slice` | `ok (serdeJsonFromSlice inst v)`; stated exceptions: a panicking or non-terminating caller `Deserialize` impl, and a non-deterministic or side-effecting one (global or thread-local state, RNG) | `serde_json-1.0.154/src/de.rs` 2667–2672 | `seal_open_roundtrips_json` (Ok), `key_rotation::serde_is_reached_only_after_integrity_verification` (invalid JSON → `Deserialization`; tampered → integrity error before serde) |
+| `serde_json::from_slice` | `ok (serdeJsonFromSlice inst v)`; stated exceptions: a panicking or non-terminating caller `Deserialize` impl, and a non-deterministic or side-effecting one (global or thread-local state, RNG) | `serde_json-1.0.157/src/de.rs` 2787–2792 | `seal_open_roundtrips_json` (Ok), `key_rotation::serde_is_reached_only_after_integrity_verification` (invalid JSON → `Deserialization`; tampered → integrity error before serde) |
 | `Error::source` (default) | `ok none` | `core/src/error.rs` 111–113 | — (declared by the template because the `serde_core` error traits have `Error` as supertrait; not called) |
 
 Changed docstrings (facts only): `core.time.Duration` is now read by `seal_at` through
@@ -959,12 +959,12 @@ list of the `HashSet` model), `bytesLt` (Rust's `Ord` of byte slices, hence of `
 lemmas `length_take_le_max`, `length_drop_le_max`.
 
 `serde_json::Map` is modelled exactly as the `BTreeMap` it is in this configuration
-(`Cargo.lock`: `serde_json 1.0.154` depends on `itoa`, `memchr`, `serde`, `serde_core`, `zmij`
+(`Cargo.lock`: `serde_json 1.0.157` depends on `itoa`, `memchr`, `serde`, `serde_core`, `zmij`
 only, so the `preserve_order` feature and `indexmap` are off; lead decision 2026-11-25): its
 entries are listed ascending by key in Rust's `String` order (`bytesLt` on the UTF-8 bytes), and
 `insert` replaces the value of an existing key in place or inserts the new key at its sorted
 position, so each Rust map has exactly one model value. Sources (pinned versions):
-`serde_json-1.0.154/src/map.rs` lines 28–29 and 38–39 (`#[cfg(not(feature = "preserve_order"))]
+`serde_json-1.0.157/src/map.rs` lines 28–29 and 38–39 (`#[cfg(not(feature = "preserve_order"))]
 type MapImpl<K, V> = BTreeMap<K, V>;`), 137–139 (`Map::insert` is `self.map.insert(k, v)`) and
 329–333 (`Map::keys` is `self.map.keys()`); the standard library of `nightly-2026-09-17`,
 `alloc/src/collections/btree/map.rs` line 2691 (`BTreeMap::iter`: "Gets an iterator over the
@@ -1497,6 +1497,119 @@ copy (patches 01–13), 2026-11-30: 906 passed, 0 failed, among them the HMAC-SH
 `rfc4231_hmac_sha256_vectors`, `hmac_sha256_verify_rejects_wrong_length_tags`,
 `s16_prim_rfc4231_verify_accepts_only_the_exact_tag`, `rs1_known_answer_is_unchanged` and
 `rs2_known_answer_matches_wire_specification`.
+
+**`serde_json 1.0.157`** (`PINNED_DEPS` bump from `1.0.154`, human decision SJ1, 2026-12-07).
+`serde_json` 1.0.155, 1.0.156 and 1.0.157 were published (none yanked), so a fresh resolution (CI
+resolves without a committed lockfile) picks `1.0.157` and the pin check of
+`scripts/aeneas-translate.sh` failed on every translation run. Source comparison of the two crates
+as published (`diff -r` of `serde_json-1.0.154` and `serde_json-1.0.157` in the cargo registry):
+`src/map.rs`, `src/ser.rs`, `src/value/from.rs`, `src/value/de.rs`, `src/value/ser.rs` and every
+other file under `src/` not listed here are byte-identical; outside `src/`, besides `build.rs` and
+the manifest (item (5)), the crate's `tests/test.rs`, the new `tests/regression/issue1364.rs` and
+the packaged `Cargo.lock` differ (none of them is built for rmcp). The changes: (1) `src/de.rs`:
+`parse_whitespace` (line 255) becomes `pub(crate)`; an unreachable `self.scratch.pop()` fallback
+(lines 1156–1159, now line 1156) is removed from `ignore_value` (`enclosing` is `None` only on the
+first iteration, when `scratch` is empty), so lines 1160–1292 move up by 3; a new `ignore_raw_value`
+(feature `raw_value` only) follows line 1292; and the map-key `deserialize_bool` (`MapKey`, 1.0.154
+lines 2243–2276, 1.0.157 lines 2361–2396) peeks at the first byte of the key instead of consuming
+it; the `t` and `f` branches now consume it with their own `eat_char` (lines 2376 and 2381) and
+behave as before. A `bool` map key is `Ok` only for `true` and `false` and `Err` otherwise, in both
+versions; for a key that does not start with `t` or `f` the error can change. With 1.0.154 the key's
+first byte was lost before `parse_str`, so in every configuration the error text changes whenever
+the key reads as a string (probe below: `{"yes": 1}` gives `invalid type: string "es", expected a
+boolean at line 1 column 6` with 1.0.154 and `string "yes"` with 1.0.157, same position), and for
+some keys also the category and position: for the 7-byte input `{"": 1}`, 1.0.154 gives `EOF while
+parsing a string at line 1 column 7` (category `Eof`; the closing quote was taken as the first byte
+and `parse_str` ran to the end of the input; column 6 for `{"":1}`), 1.0.157 `invalid type: string
+"", expected a boolean at line 1 column 3` (category `Data`, for both spellings). With 1.0.154 a key
+starting with a multi-byte character made `from_str` build a `&str` that starts with a UTF-8
+continuation byte (`StrRead::parse_str`, `read.rs` lines 744–751, `str::from_utf8_unchecked`):
+undefined behaviour, so 1.0.157 is a soundness fix (new upstream test
+`tests/regression/issue1364.rs`); `from_slice` checks the bytes and gave `invalid unicode code point
+at line 1 column 4` (category `Syntax`) for `{"éx": 1}`, where 1.0.157 gives `invalid type: string
+"éx", expected a boolean at line 1 column 6` (`Data`) with both readers. A key whose string fails
+after its first byte keeps its error (`{"a\x": 1}`: `invalid escape at line 1 column 5` in both
+versions). No rmcp type has a map with `bool` keys. Probe (2026-12-07, a scratch binary outside the
+repository, built once with `serde_json = "=1.0.154"` and once with `"=1.0.157"`, default features):
+`from_str::<HashMap<bool, i32>>` and `from_slice::<BTreeMap<bool, i32>>` of the inputs above, of
+`{"tx": 1}` (`expected ident at line 1 column 4`, category `Syntax`, in both versions) and of
+`{"true": 1}` (`Ok` in both). The number parser (`parse_integer`, `f64_from_parts`, lines 639–672,
+`parse_long_integer`, lines 714–738, the exponent check at line 867, `NumberOutOfRange` at lines 652
+and 664) is unchanged, at unchanged lines; `check_recursion!` is unchanged in its body and moves
+from line 1372 to 1490 (no citation gives its line); from line 1293 on the lines move by 118 to 120
+(`from_trait` 2507–2518 to 2627–2638, `from_slice` 2667–2672 to 2787–2792, `from_str` 2709–2714 to
+2829–2834). (2) `src/number.rs`: the `arbitrary_precision`-only `Number::from_string_unchecked`
+moves into a hidden trait `NumberTestingExt`, and the `arbitrary_precision` `deserialize_any` of
+`Number` (macro `deserialize_any!`, for `Number` and `&Number`) no longer accepts `f.to_string() ==
+self.n` as a second test for calling `visit_f64` (1.0.154 line 562, 1.0.157 line 568: only the
+`zmij` text counts; consequences below); the translated configuration, without
+`arbitrary_precision`, is unchanged (`N`, `as_i64`, `as_f64`, `from_f32` lines 22–339 unchanged;
+`Serialize for Number` 372–383 to 378–389, `impl_from_signed!` 762–791 to 768–797). (3)
+`src/value/mod.rs`: `<Value as Display>::fmt` collects the serializer's writes in a 128-byte buffer
+and passes it to the `Formatter` when the next write does not fit and at the end (a write longer
+than the buffer goes through directly after a flush), so the text written is the same, in the same
+order; only the `write_str` calls change (fewer, larger ones). Into a writer that never fails (a
+`String`, as for `to_string` and the model `ExtModel.jsonText`) the outcome is the same; into a
+failing `fmt::Write` the bytes it receives before the error can differ, and a writer whose failure
+depends on the number or the size of the calls rather than on the bytes received can see another
+`Ok`/`Err` (`fmt` 222–255 to 222–283; `as_str` 492–497 to 519–524, `to_value` 995–1000 to 1022–1027,
+`from_value` 1037–1042 to 1064–1069; `pub enum Value` 116–176 and the derived `Clone` at line 115
+unchanged; still no iterative `Drop`). (4) `src/raw.rs`, `src/read.rs`, `src/error.rs`: `RawValue`
+validates its text (feature `raw_value` only, with two new `ErrorCode` variants under that feature;
+`struct Error`, lines 17–22, unchanged). (5) `build.rs` and `src/lib.rs`: a generated hidden module
+`__private157`; the manifest (a dev-dependency `trybuild` 1.0.125) and `.cargo_vcs_info.json`. The
+dependencies and features are unchanged (`itoa`, `memchr`, `serde_core`, `zmij`, optional
+`indexmap`/`foldhash`): the fresh resolution keeps `zmij 1.0.23`, `serde_core 1.0.229`, `itoa
+1.0.19`, `memchr 2.8.4`, and no other pin is affected; `cargo tree -e normal,features -i serde_json`
+in the translated configuration: `alloc`, `default`, `std`. Every current citation of `serde_json`
+1.0.154 was re-checked against 1.0.157 and its line numbers updated (fix round 1 also corrected the
+`as_str` model docstring to lines 519–524 and the `as_f64` range of the patch-09 table to 132–171,
+which was wrong for both versions). Records that describe what was computed or run with 1.0.154 keep
+that version: the expected-value notes of patch 02 and of the `d19_*` and `rp20_*` tests, the probes
+and Rust vectors dated before 2026-12-07, and the `deps` of the reproducers of
+`formal/trusted/issues/aeneas-meta.md`, `aeneas-reqparams.md`, `aeneas-tool.md` and
+`aeneas-toolcall.md` (their `deps` markers are caret requirements, written as `serde_json =
+"1.0.154"` by `scripts/aeneas-issues.sh`, so a re-run resolves the latest version; the "(1.0.154)"
+next to them records what resolved then), and the DD1–DD6 row of `formal/docs/DECISIONS.md`; the
+reproducer `initialization-4`, which names the versions of the rmcp translation, now pins 1.0.157
+(re-run 2026-12-07: still present). `serde_json` is opaque (not translated): the regenerated
+`Funs.lean` and `Types.lean` are byte-identical (`Funs.lean` keeps its pin), and `translation.json`
+changes only in the 12 source paths (`serde_json-1.0.154` to `serde_json-1.0.157`) and the line
+ranges of `from_slice` (2787–2789), `from_str` (2829–2831), `as_str` (519) and `from_value`
+(1064–1066). Tests with `serde_json 1.0.157` resolved (`scripts/aeneas-translate.sh --check-deps`),
+`RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo test --locked` with the features of the translated
+configuration plus `macros` on the patched copy (patches 01–21), 2026-12-07: 991 passed, 0 failed;
+that build has `arbitrary_precision` on (rmcp's dev-dependencies). The meta probe (`meta-probe/`,
+without `arbitrary_precision`, `serde_json = "=1.0.157"`): its lock seeded from the checked
+`.llbc/work/Cargo.lock` as in CI, `cargo test --locked`, 7 passed, 0 failed,
+`no_arbitrary_precision` among them (`cargo tree -e features -i serde_json`: `alloc`, `default`,
+`std`). The probe of the `annotated.rs` float facts (ANR1, ANR2; a scratch binary outside the
+repository on the upstream `rmcp` source, built once with `serde_json = "=1.0.154"` and once with
+`"=1.0.157"`, each with and without `arbitrary_precision`) prints the same output for both versions
+in each configuration: `f32::MAX` written `3.4028235e+38` directly and `3.4028234663852886e+38`
+through `to_value` (without `arbitrary_precision`; `3.4028235e+38` with it); NaN and `±inf` written
+`null` and read back as `None`; `1e39`, `-1e39` and the midpoint minus 1 read as `±inf`; without
+`arbitrary_precision` `1e400`, `2e308`, `1e2147483648`, `1.7976931348623158e308` and
+`1.797693134862315649e308` rejected with `number out of range` and `1.79769313486231581e308` read as
+`f64::MAX`, narrowing to `inf`; with it the first three are still rejected, the next two read as
+`Some(inf)` and `1.79769313486231581e308` is rejected. The one difference in number handling, with
+`arbitrary_precision` only, is change (2): a `Value` number whose text equals Rust's `Display` of
+its `f64` but not `zmij`'s text (e.g. `0.0000001`, `zmij` `1e-7`, or the 40-digit `10^39`, `zmij`
+`1e+39`; not every 40-digit integer: `1234567890123456789012345678901234567890` fails both tests in
+both versions) is no longer visited as an `f64` by `deserialize_any` of the owned `Value` or of
+`&Value`, but as the `arbitrary_precision` number map. So an untagged enum, an internally tagged
+enum or a `#[serde(flatten)]` struct with an `f64` field goes from `Ok` to `Err` (fails closed), and
+`from_value::<Value>` keeps the text (`0.0000001`) instead of rewriting it as `zmij`'s (`1e-7`).
+Probe (2026-12-07, scratch binaries outside the repository, `serde_json` `=1.0.154` and `=1.0.157`
+with `arbitrary_precision`, `serde` derive): for `0.0000001` and `10^39`, `from_value` into each of
+the three types and `U::deserialize(&value)` of the untagged enum `U` are `Ok` with 1.0.154 and
+`Err` with 1.0.157, and `from_value::<Value>` and `Value::deserialize(&value)` give `1e-7`/`1e+39`
+with 1.0.154 and the original text with 1.0.157; `1e-7` and `0.5` behave the same in both. This is
+reachable in rmcp through D07 `CallToolResult::into_typed` (`crates/rmcp/src/model.rs` lines
+4371–4391 at `7caec76`, `serde_json::from_value` at line 4376) when a downstream build enables
+`arbitrary_precision`; rmcp's own float fields go through `json_float` (`serde_impl.rs` lines 11–43:
+`Number::deserialize`, then `as_f64`) and read the same `f64` in both versions. It changes no
+statement and no model; the translated configuration has no `arbitrary_precision`.
 
 ## Auth metadata externals (translation patch 06, targets A04–A10)
 
@@ -2214,7 +2327,7 @@ evaluating anything that reaches them is meaningless, as for `sha256`). No exist
 statement inspects a `Value`; changing its definition required no change to any proof file (`lake
 build --wfail Defs Proofs Specs Rmcp RmcpExternal` passes with only `Proofs.External.Meta` added).
 
-Models, with their Rust source (`serde_json 1.0.154`, `serde_core 1.0.229`, `rust-src` of
+Models, with their Rust source (`serde_json 1.0.157`, `serde_core 1.0.229`, `rust-src` of
 `nightly-2026-09-17`; `rmcp` lines refer to `7caec76`, where `model.rs` and `meta.rs` before
 `mod tests` are upstream):
 
@@ -2227,14 +2340,14 @@ Models, with their Rust source (`serde_json 1.0.154`, `serde_core 1.0.229`, `rus
 | `Option::and_then`: the body | `core/src/option.rs` lines 1539–1547 |
 | `Map<String, Value>::get` (`Q = str`): `ExtModel.HashMap.find` (first entry with an equal key), equal to the `BTreeMap` search for sorted distinct keys and `Ord` agreeing with `Eq` | `map.rs` lines 83–89 |
 | `Map<String, Value>::default`: no entries | `map.rs` lines 396–401, 51–55 |
-| `Value::as_str`: the string of `Value::String`, else `None` | `value/mod.rs` lines 492–497 |
+| `Value::as_str`: the string of `Value::String`, else `None` | `value/mod.rs` lines 519–524 |
 | `prim::string_value`: `Value::String(value)` | patch 09 |
 | `prim::extend_map`: each entry of `other`, ascending, inserted with the reviewed `ExtModel.mapInsert` (a key of `other` replaces the value) | `map.rs` lines 568–575; `alloc/src/collections/btree/map.rs` lines 2568–2574 (`BTreeMap::extend` = `insert` per pair) |
-| `prim::decode_progress_token`, `prim::decode_request_id`: `ExtModel.decodeNumberOrString` (`PosInt(u)`: `Number(u)` if `u ≤ i64::MAX`, else error; `NegInt(i)`: `Number(i)`; `Float(f)`: `f64IntegralToI64 f`; `String(s)`: `String(s.into())`; other: error, i.e. `None`) | `rmcp` `model.rs` lines 361–397 (`NumberOrString::deserialize`, `integral_f64_to_i64`), 428–432 (`ProgressToken`, transparent); `value/de.rs` lines 36–90 (the copy of the `&Value`), 820–832; `number.rs` lines 132–173 (`as_i64`, `as_u64`, `as_f64`) |
+| `prim::decode_progress_token`, `prim::decode_request_id`: `ExtModel.decodeNumberOrString` (`PosInt(u)`: `Number(u)` if `u ≤ i64::MAX`, else error; `NegInt(i)`: `Number(i)`; `Float(f)`: `f64IntegralToI64 f`; `String(s)`: `String(s.into())`; other: error, i.e. `None`) | `rmcp` `model.rs` lines 361–397 (`NumberOrString::deserialize`, `integral_f64_to_i64`), 428–432 (`ProgressToken`, transparent); `value/de.rs` lines 36–90 (the copy of the `&Value`), 820–832; `number.rs` lines 132–171 (`as_i64`, `as_u64`, `as_f64`) |
 | `prim::decode_protocol_version`: `Value::String(s)` only; a known version gives its `Cow::Borrowed` constant, any other string `Cow::Owned(s)` | `rmcp` `model.rs` lines 281–298; `value/de.rs` lines 918–933 |
 | `prim::decode_logging_level`: a variant name, as `Value::String(name)` or as the only entry `(name, null)` of an object; anything else `None` | `rmcp` `model.rs` lines 2730–2748 (derived, `rename_all = "lowercase"`); `value/de.rs` lines 857–877, 770–800 (`&Map` `deserialize_enum`), 1066–1071 (`unit_variant`), 953–960 (`deserialize_unit`) |
 | `prim::decode_implementation`, `prim::decode_client_capabilities`: `ok` of the opaque outcome | the derived `Deserialize` impls (not modelled) |
-| `prim::encode_progress_token`, `prim::encode_request_id`: `ExtModel.encodeNumberOrString` (`Number(i)`: `Value::Number(numberOfI64 i)`, `numberOfI64` = `NegInt` for `i < 0`, else `PosInt(i as u64)`; `String(s)`: `Value::String(s.to_owned())`) | `rmcp` `model.rs` lines 349–359; `value/ser.rs` lines 92–94, 168–170; `number.rs` lines 762–791; `value/mod.rs` lines 995–1000 (`to_value`) |
+| `prim::encode_progress_token`, `prim::encode_request_id`: `ExtModel.encodeNumberOrString` (`Number(i)`: `Value::Number(numberOfI64 i)`, `numberOfI64` = `NegInt` for `i < 0`, else `PosInt(i as u64)`; `String(s)`: `Value::String(s.to_owned())`) | `rmcp` `model.rs` lines 349–359; `value/ser.rs` lines 92–94, 168–170; `number.rs` lines 768–797; `value/mod.rs` lines 1022–1027 (`to_value`) |
 | `prim::encode_logging_level`: `Value::String` of the variant name | derived `Serialize`; `value/ser.rs` lines 188–195 (`serialize_unit_variant` = `serialize_str`) |
 | `prim::encode_implementation`, `prim::encode_client_capabilities`: `ok` of the opaque outcome (never `Err`, so the `expect` never panics: all map keys are `String`s) | the derived `Serialize` impls; `value/ser.rs` (only non-string map keys make it fail) |
 
@@ -2247,7 +2360,7 @@ array or object is not modelled (it aborts the process): in the `Value` deserial
 `extensions` and sampling `tools`/`context` (`model/capabilities.rs` at `7caec76`; the opaque
 outcomes `decodeClientCapabilities`, `encodeClientCapabilities`; review finding MR2);
 `Implementation` holds strings and icons only and needs no such exception; nor is a stack
-overflow modelled when a deeply nested `Value` is dropped (`serde_json` 1.0.154 has no iterative
+overflow modelled when a deeply nested `Value` is dropped (`serde_json` 1.0.157 has no iterative
 `Drop` for `Value`): a value replaced by `Map::insert` or `prim::extend_map` in the setters and
 the `extend` targets, or the copy that `NumberOrString::deserialize` consumes; likewise dropping
 any value one of the listed traversals has just visited, e.g. the decoded `ClientCapabilities` in
@@ -2321,7 +2434,7 @@ Translated configuration (no `arbitrary_precision`; human decision YD6). The cra
 runs the same vectors, and the representation facts the models rely on (`Value::from(i64)` is
 `NegInt` exactly for negative values, `from_f64` gives a float, `set_progress_token` stores
 `Number::from(i64)`, the opaque round trips), against the patched copy `.llbc/work/crates/rmcp`
-with exactly the translated features (passed as `rmcp/<feature>`) and `serde_json = "=1.0.154"`
+with exactly the translated features (passed as `rmcp/<feature>`) and `serde_json = "=1.0.157"`
 without `arbitrary_precision` (no rmcp dev-dependency is involved; the test
 `no_arbitrary_precision` checks it: `"1.50"` parses to a `Number` that prints `1.5`). CI:
 `patched-tests.yml`, step "Run the meta probe", after the library tests (review finding MR3): it
@@ -2331,7 +2444,7 @@ probe's `Cargo.lock` from the checked `.llbc/work/Cargo.lock` and requires every
 probe's lock (except `meta-probe`) to be in the seed with the same version and source;
 runs `cargo tree` and `cargo test` with `--locked`; and checks that the probe's dependencies come
 from crates.io except the path crate rmcp and that each `PINNED_DEPS` crate in the graph is
-present at its pinned version (`serde_json` 1.0.154 and `serde_core` 1.0.229 required). Recorded
+present at its pinned version (`serde_json` 1.0.157 and `serde_core` 1.0.229 required). Recorded
 run (2026-11-29, the CI step's script run locally on the patch-01..09 copy after
 `scripts/aeneas-translate.sh --check-deps`, `nightly-2026-09-17`): exit 0, 6 passed; controls: a
 `.cargo/config.toml` in `formal/trusted/evidence/` and a lock entry changed after seeding (itoa
@@ -2445,7 +2558,7 @@ The `?` of Q09 translates to `Try::branch` and `FromResidual::from_residual` of 
 
 Stated exceptions (to be listed in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
 models"): Rust drop glue is not modelled. (1) Dropping a deeply nested `serde_json::Value` recurses
-(`serde_json` 1.0.154 has no iterative `Drop`), so a stack overflow is possible: in Q09 when the
+(`serde_json` 1.0.157 has no iterative `Drop`), so a stack overflow is possible: in Q09 when the
 `InputRequests` map, `result` or `error` object that does not match the status, or the whole wire on
 the `Err` path, is dropped, and in Q11 when the previous `_meta` (a `MetaObject` map) is replaced.
 (2) Dropping an `InputRequest` runs the destructors of its `Extensions` values (`Box<dyn ..>` trait
@@ -2576,14 +2689,14 @@ Models, with their Rust source (`rust-src` of `nightly-2026-11-25`; `rmcp` lines
 | Model | Source |
 |---|---|
 | `<Arc<T> as AsRef<T>>::as_ref`: the shared value (`ok self.data`), as `Deref` | `alloc/src/rcs/arc.rs` lines 4380–4385 (`as_ref` is `self` coerced through `Deref`), 2563–2565 (`deref`) |
-| `<Map<String, Value> as Clone>::clone`: the same entries (`ok self`) | `serde_json-1.0.154` `src/map.rs` lines 403–409; `alloc/src/collections/btree/map.rs` lines 233–316 (`BTreeMap::clone`); `src/value/mod.rs` line 115 (derived `Clone` of `Value`) |
+| `<Map<String, Value> as Clone>::clone`: the same entries (`ok self`) | `serde_json-1.0.157` `src/map.rs` lines 403–409; `alloc/src/collections/btree/map.rs` lines 233–316 (`BTreeMap::clone`); `src/value/mod.rs` line 115 (derived `Clone` of `Value`) |
 | `prim::object_value`: the constructor `.Object map` | patch 11 (the expression of `tool.rs` line 257 upstream) |
 
 Stated exceptions (to be listed in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
 models"): a stack overflow on a deeply nested value is not modelled. (1) `Map::clone` clones every
 value with the derived, recursive `Clone` of `Value` (L18, on a deeply nested input schema; as for
 the `_meta` helpers). (2) Rust drop glue is not modelled: dropping a deeply nested
-`serde_json::Value` recurses (`serde_json` 1.0.154 has no iterative `Drop` for `Value` or `Map`), in
+`serde_json::Value` recurses (`serde_json` 1.0.157 has no iterative `Drop` for `Value` or `Map`), in
 L13 `with_raw_output_schema` when the previous `output_schema` is replaced and its `Arc` was the
 last one to the map (`tool.rs` line 211), and in L16 `with_meta` when the previous `_meta` (a
 `MetaObject` map) is replaced (line 229), as for Q11 (the patch-10 section). No other target drops a `Value`: L12
@@ -2693,7 +2806,7 @@ Model, with its Rust source (`rust-src` of `nightly-2026-11-25`; `rmcp` lines re
 
 Stated exceptions (to be listed in `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
 models"): a stack overflow on a deeply nested value is not modelled. Rust drop glue is not
-modelled: dropping a deeply nested `serde_json::Value` recurses (`serde_json` 1.0.154 has no
+modelled: dropping a deeply nested `serde_json::Value` recurses (`serde_json` 1.0.157 has no
 iterative `Drop` for `Value` or `Map`), in U07 `Resource::with_meta` (`resource.rs` line 81), U14
 `ResourceTemplate::with_meta` (line 156) and U19 `ResourceContents::with_meta` (lines 221–222)
 when the previous `_meta` (a `MetaObject` map) is replaced, as for L16 (the patch-11 section). No
@@ -2810,7 +2923,7 @@ is specialised to `String::from(s)` (`alloc/src/string.rs` lines 3013–3018 and
 Stated exception (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
 cycle close; human decision BD2, 2026-11-30): a stack overflow on a deeply nested value is not
 modelled (it aborts the process). Rust drop glue is not modelled (the translation treats a drop as a
-no-op), and `serde_json 1.0.154` has no iterative `Drop` for `Value` or `Map`, so dropping a deeply
+no-op), and `serde_json 1.0.157` has no iterative `Drop` for `Value` or `Map`, so dropping a deeply
 nested value recurses. This happens in B02, B05, B08 and B12 (`with_meta` of `TextContent`,
 `ImageContent`, `AudioContent` and `EmbeddedResource`, `content.rs` lines 46–49, 85–88, 124–127 and
 167–170) when the previous `_meta` (an `Option<MetaObject>` map) is replaced, as in U07, U14 and U19
@@ -2938,7 +3051,7 @@ nothing.
 
 Stated exception (for `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external models", at
 cycle close; decision PD1): a stack overflow on a deeply nested value is not modelled (it aborts the
-process). Rust drop glue is not modelled, and `serde_json 1.0.154` has no iterative `Drop` for
+process). Rust drop glue is not modelled, and `serde_json 1.0.157` has no iterative `Drop` for
 `Value` or `Map`, so dropping a deeply nested value recurses. On the success path this happens in
 P05 `Prompt::with_meta` (`prompt.rs` lines 73–76) when the previous `_meta` (an `Option<MetaObject>`
 map) is replaced, as in U07, U14, U19 and B02, B05, B08, B12. No other P target drops a `Value` on
@@ -3082,7 +3195,7 @@ by the reviewed models from `default`/`new` with `insert` keeps the order) and a
 `Borrow::borrow` of `K` (the model of `Borrow<str>` for `String` fails only for a string longer than
 `Usize.max` bytes, outside the size convention of `FunsExternal.lean`; review finding JT1a-3); the
 `Option::as_ref` merge above; and a stack overflow on a deeply nested value is not modelled (Rust
-drop glue is not modelled, and `serde_json 1.0.154` has no iterative `Drop` for `Value` or `Map`).
+drop glue is not modelled, and `serde_json 1.0.157` has no iterative `Drop` for `Value` or `Map`).
 On the success path a deeply nested value is dropped where a target replaces a JSON object already
 there: J12–J19 and J34–J37 (the previous value of the `JsonObject`-valued fields `experimental`,
 `extensions`, `logging`, `completions`; the typestate does not exclude a present value, since the
@@ -3503,8 +3616,8 @@ empty. The other functions the targets reach have reviewed models or come from t
 
 | Model | Source and argument |
 |---|---|
-| `model.prim.implementation_from_value`: `ok (ExtModel.decodeImplementationOwned value)` | the original `serde_json::from_value(value.clone()).ok()` (hunk D1); `serde_json 1.0.154` `value/mod.rs` lines 1037–1042 (`T::deserialize(value)` on the owned `Value`), `value/de.rs` line 282 onward (`impl Deserializer for Value`); the derived `Deserialize` of `Implementation`, `Icon`, `IconTheme` at `7caec76`. A new opaque outcome, not `decodeImplementation` of patch 09 (the `&Value` deserializer, `value/de.rs` line 817 onward: different code, e.g. `deserialize_ignored_any` drops the owned value, lines 505–511, and only visits the borrowed one, lines 1032–1037); their agreement is tested, not assumed (decision ID3) |
-| `model.prim.implementation_to_value`: `ok (ExtModel.encodeImplementation server_info)` | the original `serde_json::to_value(server_info).expect(..)` (hunk D2), the same expression on the same type as `meta::prim::encode_implementation` of patch 09 (reviewed, decision YD1); `to_value` (`value/mod.rs` lines 995–1000) is `Ok` for `Implementation` (string keys only), so the `expect` never panics |
+| `model.prim.implementation_from_value`: `ok (ExtModel.decodeImplementationOwned value)` | the original `serde_json::from_value(value.clone()).ok()` (hunk D1); `serde_json 1.0.157` `value/mod.rs` lines 1064–1069 (`T::deserialize(value)` on the owned `Value`), `value/de.rs` line 282 onward (`impl Deserializer for Value`); the derived `Deserialize` of `Implementation`, `Icon`, `IconTheme` at `7caec76`. A new opaque outcome, not `decodeImplementation` of patch 09 (the `&Value` deserializer, `value/de.rs` line 817 onward: different code, e.g. `deserialize_ignored_any` drops the owned value, lines 505–511, and only visits the borrowed one, lines 1032–1037); their agreement is tested, not assumed (decision ID3) |
+| `model.prim.implementation_to_value`: `ok (ExtModel.encodeImplementation server_info)` | the original `serde_json::to_value(server_info).expect(..)` (hunk D2), the same expression on the same type as `meta::prim::encode_implementation` of patch 09 (reviewed, decision YD1); `to_value` (`value/mod.rs` lines 1022–1027) is `Ok` for `Implementation` (string keys only), so the `expect` never panics |
 
 Stated exception (to be added to `formal/docs/TRUSTED_BASE.md`, "Stated exceptions of the external
 models"): a stack overflow on a deeply nested value under the server-information key, in the clone
@@ -3742,10 +3855,10 @@ and `ExtModel.serdeJsonFromStr`, the outcomes of the two generic decoders, as
 
 | Model | Source and argument |
 |---|---|
-| `model.prim.value_to_string`: `ExtModel.growString (ExtModel.jsonText value)`, the compact JSON text (`null`, `true`/`false`, integers in decimal, strings escaped by `ExtModel.jsonEscapeChar`, `[a,b]`, `{"k":v}` in the map's key order, no whitespace; a float by the opaque `ExtModel.f64JsonText`, at most 24 bytes (DD2a: `zmij 1.0.23` `src/lib.rs` lines 125, 320, 1509–1702, 1764–1771, the version the translated configuration resolves)) | hunk H1, the original `value.to_string()`: `alloc/src/string.rs` 3013–3018, 3026–3039 (`ToString` via `Display` with a default `Formatter`); `serde_json 1.0.154` `value/mod.rs` 222–255 (`Display`: `to_writer` unless `{:#}`), `value/ser.rs` 11–35 (`Serialize for Value`), `number.rs` 372–383, `ser.rs` 169–180, 284–370, 482–680, 1544–1561, 1600–1608, 1655–1663, 1716–1723, 1735–1801, 1822–1918, 2069–2166 (compact formatter, `format_escaped_str`, `ESCAPE`, `write_char_escape` with `HEX_DIGITS` lower case), `map.rs` 1055–1063 (iteration of the `BTreeMap`; no `preserve_order` in the translated or the test configuration, `cargo tree -e features -i serde_json`: `alloc`, `arbitrary_precision` (dev only), `default`, `std`) |
+| `model.prim.value_to_string`: `ExtModel.growString (ExtModel.jsonText value)`, the compact JSON text (`null`, `true`/`false`, integers in decimal, strings escaped by `ExtModel.jsonEscapeChar`, `[a,b]`, `{"k":v}` in the map's key order, no whitespace; a float by the opaque `ExtModel.f64JsonText`, at most 24 bytes (DD2a: `zmij 1.0.23` `src/lib.rs` lines 125, 320, 1509–1702, 1764–1771, the version the translated configuration resolves)) | hunk H1, the original `value.to_string()`: `alloc/src/string.rs` 3013–3018, 3026–3039 (`ToString` via `Display` with a default `Formatter`); `serde_json 1.0.157` `value/mod.rs` 222–283 (`Display`: `to_writer` unless `{:#}`), `value/ser.rs` 11–35 (`Serialize for Value`), `number.rs` 378–389, `ser.rs` 169–180, 284–370, 482–680, 1544–1561, 1600–1608, 1655–1663, 1716–1723, 1735–1801, 1822–1918, 2069–2166 (compact formatter, `format_escaped_str`, `ESCAPE`, `write_char_escape` with `HEX_DIGITS` lower case), `map.rs` 1055–1063 (iteration of the `BTreeMap`; no `preserve_order` in the translated or the test configuration, `cargo tree -e features -i serde_json`: `alloc`, `arbitrary_precision` (dev only), `default`, `std`) |
 | `model.prim.null_value`: `ok Value.Null` | hunk T1, the original `serde_json::Value::Null` |
-| `serde_json.value.from_value`: `ok (ExtModel.serdeJsonFromValue inst value)` | `value/mod.rs` 1037–1042 (`T::deserialize(value)`) |
-| `serde_json.de.from_str`: `ok (ExtModel.serdeJsonFromStr inst s.val)` | `de.rs` 2709–2714 (`from_trait(StrRead::new(s))`), 2507–2518 |
+| `serde_json.value.from_value`: `ok (ExtModel.serdeJsonFromValue inst value)` | `value/mod.rs` 1064–1069 (`T::deserialize(value)`) |
+| `serde_json.de.from_str`: `ok (ExtModel.serdeJsonFromStr inst s.val)` | `de.rs` 2829–2834 (`from_trait(StrRead::new(s))`), 2627–2638 |
 
 Stated exceptions: the stack overflow on a deeply nested value in the serializer, the
 deserializers, a clone or a drop is not modelled; a panicking, non-terminating, non-deterministic or
@@ -3791,7 +3904,7 @@ header).
 **Also run without `arbitrary_precision`** (tool-call translation review R1b-1, 2026-12-04). The
 rmcp dev-dependencies enable `serde_json/arbitrary_precision`, under which a `Number` is a decimal
 string, so the DD tests never run the integer path of the translated configuration (`N::PosInt` and
-`N::NegInt` through `serialize_u64` and `serialize_i64`, `number.rs` lines 372–383). The fifteen
+`N::NegInt` through `serialize_u64` and `serialize_i64`, `number.rs` lines 378–389). The fifteen
 `d19_json_vectors`, every ASCII character in a string (the escape rule of
 `d19_external_models_json_text`) and the integers `u64::MAX`, `i64::MIN`, `i64::MAX`, `-1`, `0`
 (each checked `is_u64` or `is_i64`) were run in a separate binary crate with `serde_json =
@@ -3861,7 +3974,7 @@ axiom.
 
 | Model | Source and argument |
 |---|---|
-| `model.prim.request_id_to_value`: `ExtModel.encodeNumberOrString subscription_id` | hunk S1, the original `subscription_id.into_json_value()`: `model.rs` lines 314–319 (`Value::Number(Number::from(n))`, `ExtModel.numberOfI64`, `serde_json 1.0.154` `number.rs` 762–791; `Value::String(s.to_string())`); rust-src of `nightly-2026-11-25` `alloc/src/string.rs` 3026–3041 (the generic `spec_to_string`; the `str` specialisations, 3160–3194, do not cover `Arc<str>`), `alloc/src/rcs/arc.rs` 3882–3886 (`Display for Arc<T>` delegates), `core/src/fmt/mod.rs` 2965–2969 and 1977–1981 (`Display for str` is `pad`, whose fast path writes the text unchanged): the same text as the `str::to_owned` of the model |
+| `model.prim.request_id_to_value`: `ExtModel.encodeNumberOrString subscription_id` | hunk S1, the original `subscription_id.into_json_value()`: `model.rs` lines 314–319 (`Value::Number(Number::from(n))`, `ExtModel.numberOfI64`, `serde_json 1.0.157` `number.rs` 768–797; `Value::String(s.to_string())`); rust-src of `nightly-2026-11-25` `alloc/src/string.rs` 3026–3041 (the generic `spec_to_string`; the `str` specialisations, 3160–3194, do not cover `Arc<str>`), `alloc/src/rcs/arc.rs` 3882–3886 (`Display for Arc<T>` delegates), `core/src/fmt/mod.rs` 2965–2969 and 1977–1981 (`Display for str` is `pad`, whose fast path writes the text unchanged): the same text as the `str::to_owned` of the model |
 | `model.prim.request_id_from_value`: `ExtModel.decodeNumberOrString value` | hunk S2, the original `RequestId::deserialize(value).ok()` on a `&Value`: the same expression on the same deserializer as `model.meta.prim.decode_request_id` (patch 09); `model.rs` lines 361–390 (`NumberOrString::deserialize`), 394–397 (`integral_f64_to_i64`, the opaque `ExtModel.f64IntegralToI64`) |
 
 Stated exceptions (as for the `RequestId` codecs of patch 09): a stack overflow on a deeply nested

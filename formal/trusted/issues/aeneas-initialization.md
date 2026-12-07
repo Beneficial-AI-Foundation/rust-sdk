@@ -174,13 +174,13 @@ Aeneas fails (measurement above). Even if they translated, the generic `serde_js
 opaque module `rmcp::model::prim` (of patch 15), modelled as `ok` of an opaque outcome.
 
 <!-- repro: id=initialization-4 patch=none crate=repro edition=2024
-     deps="serde==1.0.229,serde_derive==1.0.229,serde_json==1.0.154"
+     deps="serde==1.0.229,serde_derive==1.0.229,serde_json==1.0.157"
      charon="--opaque serde_json --opaque serde_core --exclude serde"
      note="hunks D1 and D2 stay while serde_json and serde_core are opaque (no model of the generic from_value/to_value), as the serde prim wrappers of patch 09; this reproducer shows the Aeneas errors on the derived visitors"
      expect="Inconsistent projection" expect="Unimplemented" -->
 **Reproducer** (whole-crate translation; dependencies `serde = "=1.0.229"`, `serde_derive =
 "=1.0.229"` (the derive macro without the `derive` feature of `serde`, which the `deps` field cannot
-enable) and `serde_json = "=1.0.154"`, the versions of the rmcp translation):
+enable) and `serde_json = "=1.0.157"`, the versions of the rmcp translation):
 
 ```rust
 use serde_derive::Deserialize;
@@ -201,6 +201,10 @@ Result: Charon exit 0, Aeneas exit 1: "Internal error: please file an issue" and
 body of '...Visitor... visit_...'", "Inconsistent projection: - pe:
 Generated_Expressions.PtrMetadata" (a `&[u8]`), and "Unimplemented" for
 `repro::_::{impl serde_core::de::Deserialize<'de> for repro::Implementation}::deserialize`.
+Measured on 2026-12-02 with `serde_json = "=1.0.154"`, the pin then; re-run on 2026-12-07 with
+`serde_json = "=1.0.157"` (pin bump SJ1; `scripts/aeneas-issues.sh initialization-4`, the bundle
+above, the lock resolving `serde_json 1.0.157`): STILL PRESENT, Charon exit 0, Aeneas exit 1, the
+same messages.
 
 **Retire when:** never by an Aeneas fix alone: D1 and D2 stay while `serde_json` and `serde_core`
 are opaque (as the serde wrappers of patch 09).
