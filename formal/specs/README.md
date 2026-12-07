@@ -494,7 +494,7 @@ other 24 about the copy with translation patch 09
 `prim` with the original serde calls and `Value::String`, and rewrites that keep the evaluation
 order and values), signed off by the spec owner on 2026-11-29 (decision YS1). Rust functions are
 `rmcp::model::meta::…`. Expected results are definitions of [`Defs/Meta.lean`](Defs/Meta.lean),
-written from the Rust and `serde_json` 1.0.154 sources: `stringAt` the JSON string under a key;
+written from the Rust and `serde_json` 1.0.157 sources: `stringAt` the JSON string under a key;
 `Inserted` "key set to the value, every other lookup unchanged, sorted if the map was"; `Extended`
 "every key of `other` takes its value, the others keep theirs" (for `other` with distinct keys);
 `NumberOrStringEncodes`/`NumberOrStringDecodes` the progress-token and request-id codec;
@@ -1258,7 +1258,7 @@ by two early returns and a final call in the same order and builds `Value::Null`
 by the spec owner on 2026-12-04 (decision DS1). Definitions: `Defs.ToolCall.JsonTextFits`
 ([`Defs/ToolCall.lean`](Defs/ToolCall.lean), signed off with the statements), `Defs.utf8Bytes`,
 `Defs.Skill.UsizeFits`. D04/D05 state the content as one text block holding the exact compact JSON
-text `ExtModel.jsonText` of the value (`serde_json 1.0.154`; only a float's text is the opaque
+text `ExtModel.jsonText` of the value (`serde_json 1.0.157`; only a float's text is the opaque
 `ExtModel.f64JsonText`, of at most 24 bytes, decision DD2a; the vectors hold no float). D07 says
 which opaque decoder (`ExtModel.serdeJsonFromValue`, `ExtModel.serdeJsonFromStr`) is applied to
 what, in the Rust order of its three cases; no statement opens a decoder or relates two decoder

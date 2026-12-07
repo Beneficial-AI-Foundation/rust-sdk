@@ -1662,7 +1662,7 @@ its `_fail` companion cover every input.
 
 `formal/trusted/Rmcp/FunsExternal.lean`, section "`model.rs` tool-call API (D01–D11, translation
 patch 19)" (decision DD2): `model.prim.value_to_string` (`ExtModel.growString (ExtModel.jsonText
-value)`: the compact JSON text, `serde_json 1.0.154`, with `ExtModel.jsonEscapeChar`,
+value)`: the compact JSON text, `serde_json 1.0.157`, with `ExtModel.jsonEscapeChar`,
 `ExtModel.jsonStringText`, `ExtModel.jsonNumberText`, `ExtModel.jsonItems`,
 `ExtModel.jsonMembers`, and the opaque `ExtModel.f64JsonText` for the text of a float, a text of at
 most `ExtModel.f64JsonTextMaxBytes` = 24 bytes, decision DD2a; D04, D05),

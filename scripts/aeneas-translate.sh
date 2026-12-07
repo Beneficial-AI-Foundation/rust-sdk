@@ -117,11 +117,11 @@ PINNED_DEPS=(
   "digest 0.11.3"
   "zeroize 1.9.2"
   "chrono 0.4.45"
-  "serde_json 1.0.154"
+  "serde_json 1.0.157"
   "serde_core 1.0.229"
   # Tool-call targets D01-D11 (translation patch 19, human decision DD2a): the bound of
   # ExtModel.f64JsonText cites zmij's float formatting (Buffer::format_finite, BUFFER_SIZE 24),
-  # which serde_json 1.0.154 calls for every finite f64.
+  # which serde_json 1.0.157 calls for every finite f64.
   "zmij 1.0.23"
   # Skills targets K01-K20 (translation patch 04): the models of prim::{percent_encode_controls,
   # percent_decode_utf8, nfkc} and of get_general_category cite these crates; the enum

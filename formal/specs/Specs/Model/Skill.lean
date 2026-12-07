@@ -142,10 +142,10 @@ a restated theorem. The keys of "Premises" and "Not covered" below also serve th
   `SkillResource.verify_eq_ok_iff` and `is_sha256_digest_sha256_digest`. No other statement
   hashes.
 * **(P)** `serde_json` feature `preserve_order` (K09, K09 cor.): the model is the `BTreeMap`
-  that `serde_json::Map` is in the translated configuration (`Cargo.lock`: `serde_json 1.0.154`
+  that `serde_json::Map` is in the translated configuration (`Cargo.lock`: `serde_json 1.0.157`
   without `indexmap`; `STATUS.md` at 9047c72, "`serde_json::Map`"). Cargo feature unification
   turns `preserve_order` on when any crate of a downstream build enables it; `serde_json::Map` is
-  then an `IndexMap` in insertion order (`serde_json-1.0.154/src/map.rs` lines 3–4 and 28–31).
+  then an `IndexMap` in insertion order (`serde_json-1.0.157/src/map.rs` lines 3–4 and 28–31).
   The lookup clause of K09 still holds then; the order clauses (`KeysSorted` in K09, the
   `ExtModel.mapInsert` entries of K09 cor.) do not. K08 (`extra` empty) holds either way.
 * **(H)** `HashSet::with_capacity` (K13, K16 and the compositions that call them): the random

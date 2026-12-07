@@ -46,7 +46,7 @@ bytes (`Defs.utf8Bytes`, the `val` of a `Str`).
 
 **Serde.** The values the setters store and the getters decode are described here from the
 `serde` impls at `7caec76` (`model.rs` lines 281–298 `ProtocolVersion`, 349–389
-`NumberOrString`, 428–432 `ProgressToken`, 2731–2748 `LoggingLevel`) and `serde_json 1.0.154`
+`NumberOrString`, 428–432 `ProgressToken`, 2731–2748 `LoggingLevel`) and `serde_json 1.0.157`
 (the `&Value` deserializer and the value serializer), independently of the trusted models of
 `meta::prim` in `trusted/Rmcp/FunsExternal.lean`. The derived (de)serializers of
 `Implementation` and `ClientCapabilities` appear only as the unopened opaque outcomes
@@ -157,7 +157,7 @@ def Extended (old other new : JsonObject) : Prop :=
 /-! ## Strings -/
 
 /-- The string of a JSON string value, `none` for every other value (`Value::as_str`,
-`serde_json` `value/mod.rs` lines 492–497). -/
+`serde_json` `value/mod.rs` lines 519–524). -/
 def stringOfValue : serde_json.value.Value → Option String
   | .String s => some s
   | _ => none
@@ -170,7 +170,7 @@ def stringAt (m : JsonObject) (k : String) : Option String :=
 /-! ## `NumberOrString` (progress token, request id) -/
 
 /-- The JSON number `serde_json` builds from an `i64` (`Number::from(i64)`, `number.rs` lines
-762–791, without `arbitrary_precision`): `NegInt(i)` for `i < 0`, otherwise `PosInt` of the same
+768–797, without `arbitrary_precision`): `NegInt(i)` for `i < 0`, otherwise `PosInt` of the same
 value (the same bits, read as `u64`). Written from that `serde_json` source and checked against
 it, not copied from the trusted model (it agrees with `ExtModel.numberOfI64`). -/
 def jsonNumberOfI64 (i : I64) : serde_json.number.Number :=
