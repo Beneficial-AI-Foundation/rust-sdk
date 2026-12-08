@@ -4215,6 +4215,134 @@ std trait instances equal up to committed-only fields; Types.lean 230, the templ
 Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-12-06): 87 of 87
 cases have their expected outcome; no new case (no new rule).
 
+## `handler/server` externals (translation patch 22, targets HS01–HS15)
+
+Measured and drafted at the translation stage (2026-12-07) under the human decisions HSD1–HSD8
+(2026-12-07; scope B, HSD1): the targets HS01 `validate_and_warn_tool_name`, HS02
+`validate_tool_name`, HS03 `ToolNameValidationResult::new`
+(`crates/rmcp/src/handler/server/tool_name_validation.rs`, upstream lines 20–133 at `7caec76`); HS04
+`negotiate_protocol_version` (`crates/rmcp/src/service/server.rs` lines 478–509, bug H50) with the
+helpers HS04a `fallback_version`, HS04b `newest_version_with_initialize` (upstream lines 511–518,
+rewritten), HS04c `newest_index_with_initialize` and HS04d `is_newer_with_initialize` (new functions
+of patch 22); HS05 `ErrorData::unsupported_protocol_version` (`model.rs` lines 692–704); HS06–HS10
+the five synchronous `IntoCallToolResult` impls (for `CallToolResult`, `InputRequiredResult`,
+`CallToolResponse`, `ErrorData` and `Result<T, E>`, `handler/server/tool.rs`); HS11–HS14 the four
+`IntoGetPromptResult` impls (for `GetPromptResult`, `InputRequiredResult`, `Vec<PromptMessage>` and
+`Result<T, ErrorData>`, `handler/server/prompt.rs`); HS15 the private `into_tool_argument_error`
+(`handler/server/router/tool.rs` lines 146–156). HS01, HS02, HS04, HS04a–HS04d, HS05 and HS15
+translate through `22-handler.patch` (hunks V1, S1–S3, J1, R1; linkage `patch-22`, HSD2); HS03 and
+HS06–HS14 from the unmodified source (linkage `ORIGINAL`). Not covered (HSD1): `Router`,
+`ToolRouter`, `PromptRouter`, the request contexts, the schema caches, the generic
+`IntoCallToolResult` for `T: IntoContents`.
+
+Models, in `formal/trusted/Rmcp/FunsExternal.lean` (section "`handler/server` tool names,
+version negotiation and result conversions"), with their sources (`rust-src` of
+`nightly-2026-11-25`; the `prim` functions are the original expressions, moved by patch 22):
+
+| Model | Source |
+|---|---|
+| `core.result.Result.and_then`: exact (`Ok t ↦ op(t)`, `Err e ↦ Err e`) | `core/src/result.rs` lines 1481–1489 |
+| `Clone` of `Cow`: exact (`Borrowed b ↦ Borrowed b`, `Owned o ↦ Owned(o.borrow().to_owned())`) | `alloc/src/borrow.rs` lines 197–205 |
+| `PartialEq` of `Cow`: exact (the two `Deref` models, then the `PartialEq` instance) | `alloc/src/borrow.rs` lines 386–395 |
+| `From<Cow<str>> for String`: exact (`into_owned` with the `str::to_owned` model) | `alloc/src/string.rs` lines 3442–3444 |
+| `From<&str> for Cow<str>`: exact (`Borrowed`) | `alloc/src/string.rs` lines 3463–3465 |
+| `router::tool::prim::starts_with`: exact (byte prefix) | `core/src/str/mod.rs` lines 1440–1442; `core/src/str/pattern.rs` lines 1030–1032 |
+| `tool_name_validation::prim::{contains, starts_with, ends_with}` with a `char`: exact (byte infix, prefix, suffix of its UTF-8 encoding) | `core/src/str/mod.rs` lines 1402–1404, 1440–1442, 1465–1470; `core/src/str/pattern.rs` lines 609, 632–644, 652–657, 1030–1062, 1077–1082 |
+| `tool_name_validation::prim::too_long_message`: exact (the literal with `len` in decimal) | `core/src/fmt/num.rs` lines 121–151, 622 (as patch 15) |
+| `tool_name_validation::prim::invalid_chars_message`: `none` iff every byte is allowed (exact on UTF-8), else `some` of the opaque `ExtModel.toolNameInvalidCharsMessage`; never fails (stated exception: the panics of `RandomState::new`) | patched `tool_name_validation.rs` lines 125–147 (the upstream code, lines 70–97); `std/src/collections/hash/set.rs` lines 149–151, 1182–1193; `std/src/hash/random.rs` lines 55–76, 146–152; `std/src/sys/random/linux.rs` lines 166–172 (`getrandom` with `insecure = true`: the panics at lines 127 and 159) |
+| `tool_name_validation::prim::issue_tool_name_warning`, `server::prim::{warn_no_initialize_version, debug_fallback}`: `ok ()` (the `tracing` events not modelled) | patched `tool_name_validation.rs` lines 150–168, `server.rs` lines 508–523 |
+| `model::prim::unsupported_protocol_version_data`: `ok` of the opaque `ExtModel.unsupportedProtocolVersionData` | patched `model.rs` lines 3802–3810 (the upstream `json!`, lines 699–702) |
+
+Two new `opaque` constants (41 in all), no axiom, under the no-content rule (HSD3; no statement
+states or depends on their values; a statement only names them as the value returned):
+`ExtModel.toolNameInvalidCharsMessage : List U8 → String` (the warning text; Rust lists the invalid
+characters in the iteration order of a `HashSet` with a fresh `RandomState`, so its text can vary
+between calls; the model makes it one text per name, as `ExtModel.randomState`, HSD8) and
+`ExtModel.unsupportedProtocolVersionData : ProtocolVersion → List ProtocolVersion → Value` (the
+`json!` object; an exact model is possible, `Value` being a mirror inductive, but the decision keeps
+it opaque). Stated exceptions: the side effects of the three event functions (their level, target,
+message and fields are pinned by the Rust tests, not by the model; the callsite module path, line,
+name and identity differ from upstream, HSD6); the panics of `RandomState::new` reached by the two
+`HashSet`s of `invalid_chars_message` (HS01, HS02): a failing operating-system random source on a
+thread's first `RandomState`, as for `HashMap::new` (exception (N), accepted for HS01 and HS02 on
+2026-12-08; TRUSTED_BASE, "Random source of `RandomState::new`"); the drops that patch 22 moves
+earlier (J1, S2, V1; patch header); allocation (memory convention); and the stack depth (HSD5a,
+2026-12-08, replacing the length premise of HSD5; no patch-induced premise): the recursion of hunk
+S3 takes a stack frame per element in a debug build (measured on aarch64-apple-darwin, debug
+profile, 2 MiB and 8 MiB threads: overflow between 21,210 and 21,987 and between 87,284 and 88,062
+entries, about 96 bytes per frame; 80 bytes on x86_64-unknown-linux-gnu in a reviewer's replica;
+callers' frames reduce the depth), so a very long supported-version list overflows the Rust stack,
+where upstream uses constant stack; the model has no stack, the abort is not modelled, and the HS04
+statements (and those of HS04a–HS04c) take no length premise (patch header, "Limits"). The
+`ExtModel.toolNameAllowedByte` predicate is a definition (the 65 allowed bytes).
+
+Translation runs (2026-12-07, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone at `15fc4c0` with these and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0 twice (1664 translated items, 540 `start_from` patterns
+matched, 427 of 427 `Type::method` patterns; "all 596 targets defined in Funs.lean; no sorry";
+`Funs.lean` sha256 `422c7fcb6462650fee34cf1a22031aa660f07e7c8c3fe59b179d4f5083b4d34b`; the two runs
+byte-identical, and a run without the HS tests of patch 02 byte-identical too). Every target has a
+`def` with a body in `Funs.lean`: `handler.server.tool_name_validation.validate_and_warn_tool_name`,
+`.validate_tool_name`, `.ToolNameValidationResult.new`, `service.server.negotiate_protocol_version`,
+`.fallback_version`, `.newest_version_with_initialize`, `.newest_index_with_initialize` (with
+`partial_fixpoint`, the first in the translation), `.is_newer_with_initialize`,
+`model.ErrorData.unsupported_protocol_version`, the five
+`….Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result`, the four
+`….Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result` and
+`handler.server.router.tool.into_tool_argument_error`. New in the templates: the 15 externals
+modelled above. `scripts/aeneas-translate.sh` pins `tracing 0.1.44` (`PINNED_DEPS`, HSD7), whose
+`src/macros.rs` the patch header cites.
+
+Blob ids (`git hash-object`, abbreviated; upstream; after patches 01–21; after patch 22):
+`handler/server/router/tool.rs` `f8fab02`, `ad08db6`, `39eecd5`;
+`handler/server/tool_name_validation.rs` `8ae04b6`, `84011c8`, `c3deb83`; `model.rs` `5a493d4`,
+`2fa4ca0`, `4108d71`; `service/server.rs` `4e62de6`, `4e62de6`, `c44c255`.
+
+Tests (patch 02, 15 `hs_*` tests in the new modules `tool_name_boundary_tests`,
+`tool_argument_error_boundary_tests` and `handler_boundary_tests`). Recorded run (2026-12-07,
+`nightly-2026-11-25`): `cargo test --locked --no-default-features --features
+request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
+1006 passed, 0 failed with patches 01–21 and with patches 01–22 (991 before plus the fifteen HS
+tests). Mutation check: 28 mutants of the lines of patch 22, each killed (patch 02 header).
+
+| Models (and target paths) | Exercised by |
+|---|---|
+| `router::tool::prim::starts_with`, `From<Cow<str>> for String` (HS15) | `hs_into_tool_argument_error` |
+| `char` `contains`/`starts_with`/`ends_with`, `too_long_message` (HS02) | `hs_validate_tool_name_length`, `hs_validate_tool_name_warnings` |
+| `invalid_chars_message`, `toolNameAllowedByte`, `toolNameInvalidCharsMessage` (HS02) | `hs_validate_tool_name_invalid_chars` (the set and the `None` case; the text only up to order) |
+| `issue_tool_name_warning` (HS01) | `hs_validate_and_warn_tool_name` (level, target, messages) |
+| `Clone`, `PartialEq` of `Cow` (through `ProtocolVersion`), S2, S3 (HS04, HS04a–d) | `hs_negotiate_echoes_client_version`, `hs_negotiate_prefers_handshake_fallback`, `hs_negotiate_newest_handshake_version` (ties told apart by the address of the borrowed text) |
+| `warn_no_initialize_version`, `debug_fallback` (HS04) | `hs_negotiate_tracing_events` |
+| `unsupported_protocol_version_data`, `From<&str> for Cow<str>` (HS05; HS10, the internal-error messages of its error branch) | `hs_unsupported_protocol_version`, `hs_negotiate_rejects_without_handshake_version`; `hs_into_call_tool_result_result` (HS10) |
+| `Result::and_then` (HS14), HS06–HS13 | `hs_into_call_tool_result_direct`, `hs_into_call_tool_result_result`, `hs_into_get_prompt_result` |
+
+**Clippy.** `cargo clippy --locked --no-default-features --features <translated>,macros --lib` with
+the `dev` and the `test` profile (2026-12-07, `nightly-2026-11-25`): exit 0 with and without patch
+22, 29 and 62 lines starting with `warning` on both, none in the code patch 22 adds or changes or in
+the three new test modules (the `match` of hunk S3 carries `#[allow(clippy::manual_map)]`).
+
+**Linkage of the HS targets** (plan Section 19). The 15 start points (HS06–HS14 in the `{impl Trait
+for Type}::method` form). `scripts/check-original-linkage.sh` drops the five patch-22 start points
+(`patch22`: HS01, HS02, HS04, HS05, HS15; the helpers HS04a–d are reached from HS04 only) and the
+three new `prim` opaque entries; the template allowance `SDK_EXTERNAL` keeps its two blocks, now in
+the order `InputRequest`, `Extensions` (Aeneas's order with the HS start points, HSD4), and
+`scripts/linkage/compare_env.py` allows the `partial_fixpoint` data of `Rmcp.Funs` to grow
+(`Lean.Elab.PartialFixpoint.eqnInfoExt`, `recExt`; HSD2), each by at most one entry (`GROW_MAX`).
+Run (2026-12-07, a fresh committed scratch clone of `c431a4f`, fix round 2 of the translation
+review, before this record was amended into it; the amendment changes only this paragraph):
+`scripts/check-original-linkage.sh` exit 0 (the unmodified-source run: 358 of 358 `Type::method`
+patterns, "all 451 targets defined" (441 before plus HS03 and HS06–HS14); Funs.lean 664 blocks: 658
+identical, 6 std trait instances equal up to committed-only fields; Types.lean 234, the templates 83
+and 23 (the two `SDK_EXTERNAL` blocks accepted in the new order) identical; 3136 constants and 102
+externals elaborated; "OK: the Phase 2 translation does not depend on any translation patch").
+Controls (`python3 -I scripts/linkage/controls.py <run> <controls-dir>`, 2026-12-07, same clone): 91
+of 91 cases have their expected outcome (the order-swap case of group D now swaps `InputRequest`,
+`Extensions`; the four new group-B cases of the extension counts, HSD2, are refused). On the same
+clone: `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` (3951 jobs), `scripts/lean-guard.sh`
+`sources`, `build-log`, `axioms` (0 trusted, 0 native-code axioms) and `aeneas-archive`, and
+`scripts/apply-patches.sh` into a scratch directory (the four blobs after patch 22 as recorded
+above) all exit 0.
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

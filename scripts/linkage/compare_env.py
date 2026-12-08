@@ -130,6 +130,10 @@ GROW_OK = {   # per module (review a7-3): an extension may grow only where it gr
         "_private.Lean.Util.CollectAxioms.0.Lean.exportedAxiomsExt", "reducibilityCore",
         "rustTraitDeclsArray", "rustTypesArray"},
     "Rmcp.Funs": {
+        # The `partial_fixpoint` of a recursion that only the committed translation has
+        # (newest_index_with_initialize, hunk S3 of translation patch 22; human decision
+        # HSD2, 2026-12-07): its equation info and recursion data (measured 2026-12-07).
+        "Lean.Elab.PartialFixpoint.eqnInfoExt", "recExt",
         "Aeneas.Std.globalSimpExt", "Lean.Compiler.LCNF.UnreachableBranches.functionSummariesExt",
         "Lean.Compiler.LCNF.baseExt", "Lean.Compiler.LCNF.impureSigExt", "Lean.Compiler.LCNF.monoExt",
         "Lean.Compiler.inlineAttrs", "Lean.IR.declMapExt", "Lean.Meta.Match.Extension.extension",
@@ -139,9 +143,13 @@ GROW_OK = {   # per module (review a7-3): an extension may grow only where it gr
         "_private.Lean.Util.CollectAxioms.0.Lean.exportedAxiomsExt", "reducibilityCore",
         "rustTraitImplsArray", "rust_loop", "rust_loop_body"},
 }
+# Bounded growth (review HST1-a-5): one approved `partial_fixpoint` (HSD2, HS04c), so each of its
+# two extensions may grow by at most 1; a further `partial_fixpoint` needs its own decision.
+GROW_MAX = {("Rmcp.Funs", "Lean.Elab.PartialFixpoint.eqnInfoExt"): 1, ("Rmcp.Funs", "recExt"): 1}
 for key in sorted(set(x0) | set(x1)):
     a, b = x0.get(key, 0), x1.get(key, 0)
-    if a != b and (b < a or key[1] not in GROW_OK.get(key[0], set())):
+    if a != b and (b < a or key[1] not in GROW_OK.get(key[0], set())
+                   or (key in GROW_MAX and b - a > GROW_MAX[key])):
         bad.append(f"{key[0]} exports {b} entries of {key[1]} where the unmodified source exports {a}")
 # Instances (human decision 2026-11-26, review a6-1/a6-2): every instance entry of env0's
 # translation modules is in env1 unchanged (name, priority, scoped/global, class, argument); an

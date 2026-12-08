@@ -136,6 +136,12 @@
 # drop the one patch-21 start point of model.rs (MH36
 # ServerResult::strip_result_type_for_legacy_peer; MH33 is in patch18, the other MH targets stay,
 # ORIGINAL; patch 21 adds no opaque entry);
+# drop the five patch-22 start points of handler/server, service/server.rs and model.rs (HS01
+# validate_and_warn_tool_name, HS02 validate_tool_name, HS04 negotiate_protocol_version, HS05
+# ErrorData::unsupported_protocol_version, HS15 into_tool_argument_error; HS03 and HS06-HS14 stay,
+# ORIGINAL) and the opaque entries ...::service::server::prim,
+# ...::handler::server::tool_name_validation::prim and ...::handler::server::router::tool::prim
+# (patch 22 also adds a function to the module prim of patch 15, whose opaque entry is dropped);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -388,12 +394,25 @@ if not patch20 <= set(meta["start_from"]):
 patch21 = {"rmcp::model::ServerResult::strip_result_type_for_legacy_peer"}
 if not patch21 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-21 start points {sorted(patch21 - set(meta['start_from']))}")
+# handler/server and service/server.rs start points of translation patch 22 (human decisions
+# HSD1-HSD2 of 2026-12-07, scope B: HS01 validate_and_warn_tool_name and HS02 validate_tool_name
+# through hunk V1, HS04 negotiate_protocol_version through hunks S1-S3 (its helpers HS04a-d are new
+# functions of the patch, reached from HS04 only), HS05 ErrorData::unsupported_protocol_version
+# through hunk J1, HS15 into_tool_argument_error through hunk R1; HS03 and HS06-HS14 are ORIGINAL).
+patch22 = {"rmcp::handler::server::tool_name_validation::validate_and_warn_tool_name",
+           "rmcp::handler::server::tool_name_validation::validate_tool_name",
+           "rmcp::service::server::negotiate_protocol_version",
+           "rmcp::model::ErrorData::unsupported_protocol_version",
+           "rmcp::handler::server::router::tool::into_tool_argument_error"}
+if not patch22 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-22 start points {sorted(patch22 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
          and s not in patch15 and s not in patch16 and s not in patch17
-         and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21]
+         and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21
+         and s not in patch22]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -402,7 +421,9 @@ opaque = [o for o in meta["opaque"] if o not in (
     "rmcp::transport::auth::metadata_resolver::prim", "rmcp::transport::auth::prim",
     "rmcp::transport::common::mcp_headers::prim", "rmcp::model::elicitation_schema::prim",
     "rmcp::model::meta::prim", "rmcp::model::task::prim", "rmcp::model::tool::prim",
-    "rmcp::model::prim")]
+    "rmcp::model::prim", "rmcp::service::server::prim",
+    "rmcp::handler::server::tool_name_validation::prim",
+    "rmcp::handler::server::router::tool::prim")]
 exclude = [e for e in meta["exclude"] if not e.startswith("rmcp::model::request_state")]
 hide = meta.get("hide_marker_traits", False)
 def arr(xs):
@@ -934,18 +955,19 @@ for fname in FILES:
 # emitted into the types template as an abstract type, `axiom .. : Type`, with no body to hide (its
 # Lean model: the abstract type of formal/trusted/Rmcp/TypesExternal.lean). This exact block,
 # source lines included (the source tree is pinned above), is an SDK block a template may hold.
-# Human decision MHD2 (2026-12-05): likewise the opaque SDK type Extensions, whose block comes
-# first in the template (Aeneas's order). The template's SDK blocks must be exactly these two, in
-# this order; any other block citing crates/rmcp/src/ in a template fails as before.
+# Human decision MHD2 (2026-12-05): likewise the opaque SDK type Extensions. The template's SDK
+# blocks must be exactly these two, in Aeneas's order (InputRequest first since the HS start points
+# of human decision HSD4, 2026-12-07; Extensions came first before); any other block citing
+# crates/rmcp/src/ in a template fails as before.
 SDK_EXTERNAL = {"TypesExternal_Template.lean": [
-    "/-- [rmcp::model::extension::Extensions]\n"
-    "    Source: 'crates/rmcp/src/model/extension.rs', lines 43:0-47:1\n"
-    "    Visibility: public -/\n"
-    "axiom model.extension.Extensions : Type",
     "/-- [rmcp::model::mrtr::InputRequest]\n"
     "    Source: 'crates/rmcp/src/model/mrtr.rs', lines 66:0-73:1\n"
     "    Visibility: public -/\n"
-    "axiom model.mrtr.InputRequest : Type"]}
+    "axiom model.mrtr.InputRequest : Type",
+    "/-- [rmcp::model::extension::Extensions]\n"
+    "    Source: 'crates/rmcp/src/model/extension.rs', lines 43:0-47:1\n"
+    "    Visibility: public -/\n"
+    "axiom model.extension.Extensions : Type"]}
 widened = {}
 bad = 0
 for fname in FILES:

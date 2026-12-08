@@ -1,0 +1,649 @@
+Translation patch: the tool-name validation of
+crates/rmcp/src/handler/server/tool_name_validation.rs, negotiate_protocol_version of
+crates/rmcp/src/service/server.rs, ErrorData::unsupported_protocol_version of
+crates/rmcp/src/model.rs and into_tool_argument_error of
+crates/rmcp/src/handler/server/router/tool.rs, so that HS01-HS15 translate and build with external
+models (human decisions HSD1-HSD8, 2026-12-07: scope B, HSD1; hunks V1, S1-S3, J1, R1, S3 an
+early-return recursion, the first `partial_fixpoint` of the translation, HSD2; two new opaque
+constants, the invalid-characters warning text and the unsupported-protocol-version data, under the
+no-content rule, HSD3; the stack depth of S3 a stated exception, HSD5a of 2026-12-08; the explicit
+event targets of S1 and V1, HSD6; the warning text one value per name, HSD8; the patch signed off by
+the human on 2026-12-08). Linkage patch-22 for HS01 validate_and_warn_tool_name and HS02
+validate_tool_name (V1), HS04 negotiate_protocol_version (S1, S2, S3) with its new private helpers
+HS04a fallback_version, HS04b newest_version_with_initialize (an upstream function, rewritten),
+HS04c newest_index_with_initialize and HS04d is_newer_with_initialize, HS05
+ErrorData::unsupported_protocol_version (J1) and HS15 into_tool_argument_error (R1). The other
+targets, HS03 ToolNameValidationResult::new, the five synchronous IntoCallToolResult impls HS06-HS10
+and the four IntoGetPromptResult impls HS11-HS14, translate unmodified and are not touched (linkage
+ORIGINAL, certified by scripts/check-original-linkage.sh).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-21 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). Files (blob upstream; after patches 01-21; after this patch):
+ - crates/rmcp/src/handler/server/router/tool.rs (f8fab02; ad08db6, where 02-phase2-tests.patch
+   appends a test module at the end of the file; 39eecd5). Hunk R1 at lines 145-160, the same
+   lines upstream.
+ - crates/rmcp/src/handler/server/tool_name_validation.rs (8ae04b6; 84011c8, where
+   02-phase2-tests.patch appends a test module at the end of the file; c3deb83). Hunk V1 at lines
+   6-13, 30-95 and 100-135, the same lines upstream; the new module prim goes before the upstream
+   mod tests.
+ - crates/rmcp/src/model.rs (5a493d4; 2fa4ca0 after patches 01, 02 and 15-21; 4108d71). Hunk J1
+   at lines 711-720 of the patch-01..21 copy (upstream lines 696-705) and at the end of the module
+   prim of patch 15 (lines 3797-3802 of the patch-01..21 copy, after the functions patches 15-21
+   add to it).
+ - crates/rmcp/src/service/server.rs (4e62de6, untouched by patches 01-21; c44c255). Hunks S1-S3
+   at lines 483-498 and 500-520, the same lines upstream.
+All hunks lie before the test code of patch 02, so they apply at their recorded lines with or
+without patch 02's hunks of these files; only the `index` lines name the patch-01..21 blobs.
+Generated with git diff from the patch-01..21 copy, formatted with rustfmt of nightly-2026-09-17
+and the repository rustfmt.toml (the pinned nightly-2026-11-25 has no rustfmt component
+installed).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(15 start_from entries for HS01-HS15, five of them in the `{impl Trait for Type}::method` form for
+HS06-HS10 and four for HS11-HS14; the opaque entries rmcp::service::server::prim,
+rmcp::handler::server::tool_name_validation::prim and rmcp::handler::server::router::tool::prim,
+and the extended comment of rmcp::model::prim), TARGETS and PATCH22_TARGETS of
+scripts/aeneas-translate.sh (with the `tracing 0.1.44` pin in PINNED_DEPS, HSD7), the patch22 set,
+the three dropped opaque entries and the two SDK_EXTERNAL blocks in Aeneas's new order
+(InputRequest, Extensions; HSD4) of scripts/check-original-linkage.sh, the two GROW_OK entries of
+scripts/linkage/compare_env.py for the `partial_fixpoint` of HS04c (HSD2), the translation pins,
+and the external models of the section "`handler/server` tool names, version negotiation and result
+conversions" in formal/trusted/Rmcp/FunsExternal.lean.
+
+Change (non-test lines only; no test is added or changed):
+ R1  router/tool.rs into_tool_argument_error (HS15):
+     `error.message.starts_with(TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX)` becomes
+     `prim::starts_with(&error.message, TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX)`; the new
+     private module prim (after the function, with a doc comment naming the hunk) holds
+     `starts_with(message: &str, prefix: &str) -> bool { message.starts_with(prefix) }`.
+ V1  tool_name_validation.rs validate_tool_name (HS02) and validate_and_warn_tool_name (HS01):
+     the `use std::collections::HashSet;` moves into the new module prim; every `"..".to_string()`
+     of a literal becomes `"..".to_owned()` (the `vec![..]` forms are kept); the `format!` of the
+     too-long message becomes `prim::too_long_message(name.len())`; `name.contains(' ')`,
+     `name.contains(',')`, `name.starts_with('-')`, `name.ends_with('-')`, `name.starts_with('.')`
+     and `name.ends_with('.')` become `prim::contains(name, ' ')`, ..., `prim::ends_with(name,
+     '.')`; the `HashSet` collection of the characters outside the allowed set, its `is_empty`
+     test and the `format!` of the warning become `if let Some(message) =
+     prim::invalid_chars_message(name) { warnings.push(message); .. }`, the body of the original
+     `if` otherwise unchanged; the private function issue_tool_name_warning moves into prim and
+     is called as `prim::issue_tool_name_warning(name, &result.warnings)`. The new module prim
+     (before the upstream mod tests, with a doc comment naming the hunk) holds too_long_message,
+     contains, starts_with, ends_with (each the original expression with the argument as
+     parameter), invalid_chars_message (the original HashSet code, returning `None` where the
+     original `if` is not taken and `Some` of the original message otherwise) and
+     issue_tool_name_warning (the original body, each of its five `tracing::warn!` with
+     `target: TARGET`, `const TARGET: &str = "rmcp::handler::server::tool_name_validation"`). The
+     original comments are kept.
+ J1  model.rs ErrorData::unsupported_protocol_version (HS05): the argument
+     `Some(serde_json::json!({"requested": requested, "supported": supported}))` becomes
+     `Some(prim::unsupported_protocol_version_data(requested, supported))`; the function
+     `unsupported_protocol_version_data(requested: super::ProtocolVersion, supported:
+     &[super::ProtocolVersion]) -> Value`, the original `json!`, is added at the end of the module
+     prim of patch 15 (with a two-line comment naming the hunk).
+ S1  service/server.rs negotiate_protocol_version (HS04): the `tracing::warn!` before the `Err`
+     return and the `tracing::debug!` before `Ok(negotiated)` become
+     `prim::warn_no_initialize_version(client_requested)` and `prim::debug_fallback(
+     client_requested, &negotiated)`; the new private module prim (after the function, with a doc
+     comment naming the hunk) holds the two original macro calls, each with
+     `target: "rmcp::service::server",` added as first argument, the same fields and messages.
+ S2  service/server.rs negotiate_protocol_version: `let fallback = if
+     preferred_fallback.has_initialize() { Some(preferred_fallback) } else {
+     newest_version_with_initialize(server_supported) };` becomes `let fallback =
+     fallback_version(preferred_fallback, server_supported);`, and the new private function
+     `fallback_version` (HS04a, with a doc comment naming the hunk) is `if
+     preferred_fallback.has_initialize() { return Some(preferred_fallback); }
+     newest_version_with_initialize(server_supported)`.
+ S3  service/server.rs newest_version_with_initialize (HS04b): the chain
+     `versions.iter().filter(|version| version.has_initialize()).max_by(|left, right|
+     left.as_str().cmp(right.as_str())).cloned()` becomes `match
+     newest_index_with_initialize(versions, 0, None) { Some(best) => Some(versions[best].clone()),
+     None => None }` (a three-line comment naming the hunk, a one-line comment and
+     `#[allow(clippy::manual_map)]`: the `match` avoids the external `Option::map` and a closure),
+     with two new private functions:
+     newest_index_with_initialize (HS04c; `if index >= versions.len() { return best; } if
+     is_newer_with_initialize(versions, index, best) { return newest_index_with_initialize(versions,
+     index + 1, Some(index)); } newest_index_with_initialize(versions, index + 1, best)`) and
+     is_newer_with_initialize (HS04d; `if !versions[index].has_initialize() { return false; } match
+     best { Some(best) => versions[best].as_str() <= versions[index].as_str(), None => true }`).
+
+Why each hunk is needed (measured 2026-12-07 in scratch clones, the final patch with one hunk
+reverted each, scripts/aeneas-translate.sh; the forms tried and the reproducers are recorded in
+formal/trusted/issues/aeneas-handler.md):
+ R1  Unmodified, Aeneas reports "Unimplemented" at core/src/str/pattern.rs lines 103:0-103:31
+     (the `Pattern` trait) and stops with "Fatal error: exception Aeneas.Errors.CFailure" (exit 2;
+     no target is generated): the `Pattern` gap worked around by the prim wrappers of patches 04,
+     06 and 07 (B2).
+ V1  Each part reverted alone: the `char` patterns (`contains`, `starts_with`, `ends_with` with a
+     `char`) give "Unimplemented" at core/src/str/mod.rs lines 1465:4-1467:53 (`str::ends_with`)
+     and at pattern.rs lines 103:0-103:31, then the fatal CFailure (exit 2). The `tracing` events
+     of issue_tool_name_warning inline give "Detected groups of mixed mutually recursive
+     definitions" (the `__CALLSITE` statics of tracing-0.1.44 src/macros.rs), as S1. The HashSet
+     code inline translates (exit 0) but reaches 17 externals with no exact model: the `format!`
+     path (`alloc::fmt::format`, `core::hint::must_use`, the `Display` of `String`, `&T` and
+     `char`; `core::fmt::Arguments` is `Unit` in the Aeneas library, as for patch 15), `Join` of
+     `[String]`, `Iterator::map` and `Map::next`, `Hash` of `char`, and `HashSet::{new,
+     from_iter, contains, is_empty, iter}`, its iterator's `next` and `RandomState::default`
+     (random iteration order). The too-long `format!` inline adds `alloc::fmt::format` and
+     `core::hint::must_use` (no exact model, as for patch 15). `to_string` instead of `to_owned`
+     translates but reaches the blanket `ToString for T` and `Display for str` (no exact model;
+     patch 12, hunk C1). The `vec![..]` forms translate with no new external and are kept.
+ J1  Unmodified, Aeneas stops with "Fatal error: exception Invalid_argument(\"Can't get the list
+     of fields of this adt: ...\")" for `serde_json::value::Value` (serde_json-1.0.157
+     src/value/mod.rs line 116, an opaque type of the opaque crate serde_json whose variants the
+     `json!` expansion builds; exit 2), as the prim wrappers of patches 09, 11, 17, 19 and 20.
+ S1  Unmodified, Aeneas reports "Detected groups of mixed mutually recursive definitions" (the
+     callsite statics `negotiate_protocol_version::__CALLSITE` of the `tracing` event forms,
+     tracing-0.1.44 src/macros.rs lines 885:8-896:10, grouped with the function) and stops with
+     "Can't get the list of fields of this adt" for tracing_core::callsite::Identifier (exit 2).
+     The events in a module of their own that is opaque need no translation.
+ S2  Unmodified (with S1 and S3 applied), Aeneas reports "Found a case of unsupported nested
+     borrows" at server.rs lines 486:19-490:5 (the `if` expression moving `preferred_fallback`
+     into `Some` in one branch and borrowing `server_supported` in the other) and does not
+     translate the body of negotiate_protocol_version (exit 1; reproducer handler-1, Issue 1 of
+     aeneas-handler.md). The same `if` with early returns in a function of its own translates.
+ S3  Unmodified (with S1 and S2 applied), Charon and Aeneas translate (exit 0), but the chain
+     reaches four externals with no model: the default methods `Iterator::filter` and
+     `Iterator::max_by` over the abstract `Iterator` of the Aeneas library, `Filter::next` (its
+     generated instance has fields the library structure lacks: Issue 2 of
+     aeneas-subscriptions.md, Issue 4 of aeneas-elicitation-schema.md) and `Option<&T>::cloned`;
+     `max_by` is a `fold` with a closure, which has no exact model over an abstract iterator.
+     A `while` loop that assigns `best = Some(index)` in an `if` gives "Not implemented" at the
+     `if` (exit 1; reproducer handler-2, Issue 2 of aeneas-handler.md). The early-return
+     recursion translates; Aeneas emits it with `partial_fixpoint` (the recursion decreases
+     `versions.len() - index`, which Aeneas does not prove).
+No upstream Aeneas issue has been filed.
+
+Why the behaviour is unchanged:
+ R1  `prim::starts_with(&error.message, PREFIX)` deref-coerces the `Cow<'static, str>` to the same
+     `&str` that the method call auto-derefs to and calls the same `str::starts_with`; it is still
+     evaluated only when `error.code == ErrorCode::INVALID_PARAMS` (the `&&` is kept).
+ V1  Every moved expression is evaluated at the same point, in the same order, on the same
+     values: `prim::contains(name, c)` is `name.contains(c)` with the same `char`, likewise
+     `starts_with` and `ends_with` (the `||` keeps the short circuit);
+     `prim::too_long_message(name.len())` is the same `format!` of the same `usize`.
+     invalid_chars_message builds the two `HashSet`s in the same order (so even the per-thread
+     `RandomState` keys advance the same way), inserts the same characters, and returns `None`
+     exactly where the original `if !invalid_chars.is_empty()` is not taken; otherwise it returns
+     `Some` of the same `format!`, which the caller pushes before the unchanged "Allowed
+     characters" warning and the unchanged return. `str::to_string` and `str::to_owned` return
+     the same `String` (rust-src alloc/src/string.rs lines 3160-3194, `SpecToString` for `str`,
+     lines 3350-3358 and alloc/src/str.rs lines 260-263; as patch 12, hunk C1).
+     issue_tool_name_warning has the same body; its five events keep their level, message and
+     fields and, through the explicit `target:`, the target they had (`module_path!()` of
+     tool_name_validation.rs; without it the target would become the module path of prim). What
+     changes is the callsite metadata a subscriber can read besides the target: the
+     `module_path()` (now ending in `::prim`), `line()`, the `name()` (`"event <file>:<line>"`,
+     tracing-0.1.44 src/macros.rs lines 885-891, so its line part) and the callsite identity; no
+     SDK code reads them (accepted, as for the events of patch 06, decisions AD2 and HSD6). Drops
+     move earlier: the two `HashSet`s (and, on the warning path, the list of quoted characters)
+     are dropped at the end of invalid_chars_message, before the caller pushes the warnings,
+     where the original dropped them at the return of validate_tool_name.
+ J1  The `json!` is the same expression on the same values: it borrows each value
+     (`$crate::to_value(&$other).unwrap()`, serde_json-1.0.157 src/macros.rs lines 278-280), in
+     both forms; `requested` is passed by value into the function, `supported` is the same slice;
+     the result is the same `Value` (for a `ProtocolVersion`, which serializes as its string,
+     `to_value` does not fail, so the `unwrap` of `json!` does not panic in either form). One
+     drop moves earlier: `requested` is dropped at the end of the prim function, before
+     `ErrorData::new`, where the original dropped it at the end of unsupported_protocol_version,
+     after `ErrorData::new`.
+ S1  The two events keep their level, message and fields (`client_requested = %..`, `negotiated =
+     %..`, formatted with `Display` only if the event is enabled) and, through `target:
+     "rmcp::service::server"`, their target (the module path of server.rs). They are emitted at the
+     same points, the warning before the `Err` return, the debug event before `Ok(negotiated)`.
+     The callsite metadata besides the target differs, as for V1.
+ S2  `fallback_version` evaluates `preferred_fallback.has_initialize()` and then exactly one of
+     `Some(preferred_fallback)` and `newest_version_with_initialize(server_supported)`, the same
+     as the `if` expression. One drop moves earlier: when the `else` branch is taken,
+     `preferred_fallback` is dropped at the end of fallback_version, before the WARN or DEBUG
+     event, where the original dropped it at the return of negotiate_protocol_version, after the
+     event.
+ Drops (J1, S2, V1): the moved drops free memory only (`Cow<'static, str>` strings, `HashSet`s,
+     `Vec<String>`); the SDK cannot observe their order, only a global allocator could; drops are
+     not modelled.
+ S3  The original `max_by` (core/src/iter/traits/iterator.rs lines 3361-3378, `reduce` of
+     `cmp::max_by`, lines 2718-2725 and core/src/cmp.rs lines 1791-1797:
+     `if compare(&v1, &v2).is_gt() { v1 } else { v2 }`) keeps the first version with the handshake
+     and replaces it by each later one with the handshake unless the kept one is strictly greater
+     (`str` `Ord`), so it returns the last of the greatest; `.cloned()` clones it
+     (core/src/option.rs lines 2162-2167). The recursion visits the indices in order, calls
+     `has_initialize` once per element as `filter` does, keeps the first index with the handshake
+     and replaces the kept index by each later one with the handshake for which `kept <= current`
+     (`PartialOrd::le` of `&str`, cmp.rs lines 2454-2456 and 1521-1523: `partial_cmp(..)
+     .is_some_and(Ordering::is_le)`, and `partial_cmp` of `str` is `Some(self.cmp(other))`,
+     core/src/str/traits.rs lines 48-53), i.e. unless `kept > current`: the same element, then
+     cloned. `versions[best]` and `versions[index]` are in bounds (`index < versions.len()` is
+     checked first, `best` is an earlier index). One difference is not in the values: the
+     recursion is not a loop, and in a debug build each call takes a stack frame (measured on
+     aarch64-apple-darwin, nightly-2026-11-25, debug profile, in spawned threads of 2 MiB and 8
+     MiB: the 2 MiB thread overflows between 21,210 and 21,987 entries, the 8 MiB one between
+     87,284 and 88,062, about 96 bytes per call; the process aborts with "stack overflow"), while
+     the original chain uses constant stack. The translated configuration targets
+     x86_64-unknown-linux-gnu, where a reviewer's replica measured an 80-byte debug frame, so the
+     aarch64 figures are the conservative ones; the frames of the callers above
+     negotiate_protocol_version reduce the depth further. In a release
+     build the tail calls were compiled to a loop (10,000,000 entries on a 2 MiB stack), which
+     Rust does not guarantee. The argument is the server's own list of supported versions
+     (`Service::supported_protocol_versions`, by default `ProtocolVersion::KNOWN_VERSIONS`,
+     service.rs lines 303-305 and 324-326); a list long enough to overflow the stack is a
+     behaviour difference, a stated exception of the models (below; HSD5a).
+
+Patch-induced premises: none; the stack depth of S3 is a stated exception (human decision HSD5a,
+2026-12-08, replacing the length premise of HSD5).
+Limits of the models of this patch (stated exceptions, not premises): the stack depth of S3 (HS04
+and its helpers HS04a-HS04c, which run the recursion): the model has no stack, a stack overflow,
+which aborts the process in Rust ("stack overflow"), is not modelled, and the statements take no
+length premise and hold for the model for every length of the list (HSD5a); the callsite metadata of
+the events moved by S1 and V1 other than the target (module path, line, name, identity) changes
+(HSD6); invalid_chars_message is modelled as never panicking, while the first `RandomState` of a
+thread reads the operating system's random source, which panics if it fails (as `HashMap::new`,
+exception (N), accepted for HS01 and HS02 by the human on 2026-12-08); the moved drops (J1, S2, V1)
+are not modelled; the three event functions are modelled as `ok ()`, their `tracing` side effects
+not modelled; the invalid-characters warning of V1 is one opaque text per name, while Rust's text
+can vary between calls (the characters in the iteration order of a `HashSet` with a fresh
+`RandomState`; HSD8).
+
+Warnings: none. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
+--features <the translated features>,macros --lib`, also with `--profile test`) reports the same
+warnings with and without this patch (29 and 62 lines starting with "warning"), none in the code
+this patch adds or changes; the `match` of S3 carries `#[allow(clippy::manual_map)]` (without it,
+one new manual_map warning).
+
+diff --git a/crates/rmcp/src/handler/server/router/tool.rs b/crates/rmcp/src/handler/server/router/tool.rs
+index ad08db6..39eecd5 100644
+--- a/crates/rmcp/src/handler/server/router/tool.rs
++++ b/crates/rmcp/src/handler/server/router/tool.rs
+@@ -145,9 +145,7 @@ const TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX: &str = "failed to deserialize
+ 
+ fn into_tool_argument_error(error: crate::ErrorData) -> Result<CallToolResponse, crate::ErrorData> {
+     if error.code == ErrorCode::INVALID_PARAMS
+-        && error
+-            .message
+-            .starts_with(TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX)
++        && prim::starts_with(&error.message, TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX)
+     {
+         return Ok(CallToolResult::error(vec![ContentBlock::text(error.message)]).into());
+     }
+@@ -155,6 +153,15 @@ fn into_tool_argument_error(error: crate::ErrorData) -> Result<CallToolResponse,
+     Err(error)
+ }
+ 
++/// Translation patch 22 (hunk R1): `str::starts_with` with a `&str` pattern, unchanged (opaque in
++/// the translation: Aeneas does not translate the `Pattern` trait); modelled in
++/// formal/trusted/Rmcp/FunsExternal.lean.
++mod prim {
++    pub(super) fn starts_with(message: &str, prefix: &str) -> bool {
++        message.starts_with(prefix)
++    }
++}
++
+ #[non_exhaustive]
+ pub struct ToolRoute<S> {
+     #[allow(clippy::type_complexity)]
+diff --git a/crates/rmcp/src/handler/server/tool_name_validation.rs b/crates/rmcp/src/handler/server/tool_name_validation.rs
+index 84011c8..c3deb83 100644
+--- a/crates/rmcp/src/handler/server/tool_name_validation.rs
++++ b/crates/rmcp/src/handler/server/tool_name_validation.rs
+@@ -6,8 +6,6 @@
+ //! (0-9), underscore (_), dash (-), and dot (.).
+ //! Tool names SHOULD NOT contain spaces, commas, or other special characters.
+ 
+-use std::collections::HashSet;
+-
+ /// Result of tool name validation containing validation status and warnings.
+ #[derive(Debug, Clone, PartialEq, Eq)]
+ struct ToolNameValidationResult {
+@@ -30,66 +28,43 @@ fn validate_tool_name(name: &str) -> ToolNameValidationResult {
+ 
+     // Check length
+     if name.is_empty() {
+-        return ToolNameValidationResult::new(false, vec!["Tool name cannot be empty".to_string()]);
++        return ToolNameValidationResult::new(false, vec!["Tool name cannot be empty".to_owned()]);
+     }
+ 
+     if name.len() > 128 {
+-        return ToolNameValidationResult::new(
+-            false,
+-            vec![format!(
+-                "Tool name exceeds maximum length of 128 characters (current: {})",
+-                name.len()
+-            )],
+-        );
++        return ToolNameValidationResult::new(false, vec![prim::too_long_message(name.len())]);
+     }
+ 
+     // Check for specific problematic patterns (these are warnings, not validation failures)
+-    if name.contains(' ') {
+-        warnings.push("Tool name contains spaces, which may cause parsing issues".to_string());
++    if prim::contains(name, ' ') {
++        warnings.push("Tool name contains spaces, which may cause parsing issues".to_owned());
+     }
+ 
+-    if name.contains(',') {
+-        warnings.push("Tool name contains commas, which may cause parsing issues".to_string());
++    if prim::contains(name, ',') {
++        warnings.push("Tool name contains commas, which may cause parsing issues".to_owned());
+     }
+ 
+     // Check for potentially confusing patterns (leading/trailing dashes, dots, slashes)
+-    if name.starts_with('-') || name.ends_with('-') {
++    if prim::starts_with(name, '-') || prim::ends_with(name, '-') {
+         warnings.push(
+             "Tool name starts or ends with a dash, which may cause parsing issues in some contexts"
+-                .to_string(),
++                .to_owned(),
+         );
+     }
+ 
+-    if name.starts_with('.') || name.ends_with('.') {
++    if prim::starts_with(name, '.') || prim::ends_with(name, '.') {
+         warnings.push(
+             "Tool name starts or ends with a dot, which may cause parsing issues in some contexts"
+-                .to_string(),
++                .to_owned(),
+         );
+     }
+ 
+     // Check for invalid characters
+-    let mut invalid_chars = HashSet::new();
+-    let valid_chars: HashSet<char> =
+-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"
+-            .chars()
+-            .collect();
+-
+-    for ch in name.chars() {
+-        if !valid_chars.contains(&ch) {
+-            invalid_chars.insert(ch);
+-        }
+-    }
+-
+-    if !invalid_chars.is_empty() {
+-        let invalid_chars_list: Vec<String> =
+-            invalid_chars.iter().map(|c| format!("\"{}\"", c)).collect();
+-        warnings.push(format!(
+-            "Tool name contains invalid characters: {}",
+-            invalid_chars_list.join(", ")
+-        ));
++    if let Some(message) = prim::invalid_chars_message(name) {
++        warnings.push(message);
+         warnings.push(
+             "Allowed characters are: A-Z, a-z, 0-9, underscore (_), dash (-), and dot (.)"
+-                .to_string(),
++                .to_owned(),
+         );
+ 
+         return ToolNameValidationResult::new(false, warnings);
+@@ -100,36 +75,99 @@ fn validate_tool_name(name: &str) -> ToolNameValidationResult {
+     if name.is_empty() || name.len() > 128 {
+         return ToolNameValidationResult::new(
+             false,
+-            vec!["Tool name length must be between 1 and 128 characters".to_string()],
++            vec!["Tool name length must be between 1 and 128 characters".to_owned()],
+         );
+     }
+ 
+     ToolNameValidationResult::new(true, warnings)
+ }
+ 
+-/// Issues warnings for non-conforming tool names.
+-fn issue_tool_name_warning(name: &str, warnings: &[String]) {
+-    tracing::warn!("Tool name validation warning for \"{}\":", name);
+-    for warning in warnings {
+-        tracing::warn!("  - {}", warning);
+-    }
+-    tracing::warn!("Tool registration will proceed, but this may cause compatibility issues.");
+-    tracing::warn!("Consider updating the tool name to conform to the MCP tool naming standard.");
+-    tracing::warn!(
+-        "See SEP: Specify Format for Tool Names (https://github.com/modelcontextprotocol/modelcontextprotocol/issues/986) for more details."
+-    );
+-}
+-
+ /// Validates a tool name and issues warnings for non-conforming names.
+ pub fn validate_and_warn_tool_name(name: &str) -> bool {
+     let result = validate_tool_name(name);
+ 
+     if !result.warnings.is_empty() {
+-        issue_tool_name_warning(name, &result.warnings);
++        prim::issue_tool_name_warning(name, &result.warnings);
+     }
+ 
+     result.is_valid
+ }
++
++/// Translation patch 22 (hunk V1): the original expressions of `validate_tool_name` and
++/// `issue_tool_name_warning` that Aeneas cannot translate (`format!`, the `Pattern` trait of
++/// `char`, `HashSet`, the `tracing` macros), unchanged except that the `tracing` events name the
++/// target they had there (the module path of this file); opaque in the translation, modelled in
++/// formal/trusted/Rmcp/FunsExternal.lean.
++mod prim {
++    use std::collections::HashSet;
++
++    pub(super) fn too_long_message(len: usize) -> String {
++        format!(
++            "Tool name exceeds maximum length of 128 characters (current: {})",
++            len
++        )
++    }
++
++    pub(super) fn contains(name: &str, c: char) -> bool {
++        name.contains(c)
++    }
++
++    pub(super) fn starts_with(name: &str, c: char) -> bool {
++        name.starts_with(c)
++    }
++
++    pub(super) fn ends_with(name: &str, c: char) -> bool {
++        name.ends_with(c)
++    }
++
++    /// The invalid-characters warning of `validate_tool_name`, `None` when every char of `name`
++    /// is allowed.
++    pub(super) fn invalid_chars_message(name: &str) -> Option<String> {
++        let mut invalid_chars = HashSet::new();
++        let valid_chars: HashSet<char> =
++            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"
++                .chars()
++                .collect();
++
++        for ch in name.chars() {
++            if !valid_chars.contains(&ch) {
++                invalid_chars.insert(ch);
++            }
++        }
++
++        if invalid_chars.is_empty() {
++            return None;
++        }
++        let invalid_chars_list: Vec<String> =
++            invalid_chars.iter().map(|c| format!("\"{}\"", c)).collect();
++        Some(format!(
++            "Tool name contains invalid characters: {}",
++            invalid_chars_list.join(", ")
++        ))
++    }
++
++    /// Issues warnings for non-conforming tool names.
++    pub(super) fn issue_tool_name_warning(name: &str, warnings: &[String]) {
++        const TARGET: &str = "rmcp::handler::server::tool_name_validation";
++        tracing::warn!(target: TARGET, "Tool name validation warning for \"{}\":", name);
++        for warning in warnings {
++            tracing::warn!(target: TARGET, "  - {}", warning);
++        }
++        tracing::warn!(
++            target: TARGET,
++            "Tool registration will proceed, but this may cause compatibility issues."
++        );
++        tracing::warn!(
++            target: TARGET,
++            "Consider updating the tool name to conform to the MCP tool naming standard."
++        );
++        tracing::warn!(
++            target: TARGET,
++            "See SEP: Specify Format for Tool Names (https://github.com/modelcontextprotocol/modelcontextprotocol/issues/986) for more details."
++        );
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
+index 2fa4ca0..4108d71 100644
+--- a/crates/rmcp/src/model.rs
++++ b/crates/rmcp/src/model.rs
+@@ -711,10 +711,9 @@ impl ErrorData {
+         Self::new(
+             ErrorCode::UNSUPPORTED_PROTOCOL_VERSION,
+             "Unsupported protocol version",
+-            Some(serde_json::json!({
+-                "requested": requested,
+-                "supported": supported,
+-            })),
++            Some(prim::unsupported_protocol_version_data(
++                requested, supported,
++            )),
+         )
+     }
+     /// Create a missing-required-capability error.
+@@ -3797,6 +3796,18 @@ mod prim {
+     pub(super) fn request_id_from_value(value: &Value) -> Option<RequestId> {
+         RequestId::deserialize(value).ok()
+     }
++
++    // Translation patch 22 (hunk J1): the `json!` of `ErrorData::unsupported_protocol_version`,
++    // unchanged (it builds variants of the opaque `serde_json::Value`).
++    pub(super) fn unsupported_protocol_version_data(
++        requested: super::ProtocolVersion,
++        supported: &[super::ProtocolVersion],
++    ) -> Value {
++        serde_json::json!({
++            "requested": requested,
++            "supported": supported,
++        })
++    }
+ }
+ 
+ #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+diff --git a/crates/rmcp/src/service/server.rs b/crates/rmcp/src/service/server.rs
+index 4e62de6..c44c255 100644
+--- a/crates/rmcp/src/service/server.rs
++++ b/crates/rmcp/src/service/server.rs
+@@ -483,16 +483,9 @@ pub(crate) fn negotiate_protocol_version(
+     if client_requested.has_initialize() && server_supported.contains(client_requested) {
+         return Ok(client_requested.clone());
+     }
+-    let fallback = if preferred_fallback.has_initialize() {
+-        Some(preferred_fallback)
+-    } else {
+-        newest_version_with_initialize(server_supported)
+-    };
++    let fallback = fallback_version(preferred_fallback, server_supported);
+     let Some(negotiated) = fallback else {
+-        tracing::warn!(
+-            client_requested = %client_requested,
+-            "server supports no protocol version with an initialize handshake; rejecting"
+-        );
++        prim::warn_no_initialize_version(client_requested);
+         return Err(ErrorData::unsupported_protocol_version(
+             client_requested.clone(),
+             server_supported,
+@@ -500,21 +493,87 @@ pub(crate) fn negotiate_protocol_version(
+     };
+     // Falling back is the designed answer for a pinned client, and stateless
+     // HTTP re-runs it on every request, so this is not a warning.
+-    tracing::debug!(
+-        client_requested = %client_requested,
+-        negotiated = %negotiated,
+-        "client requested a protocol version unavailable over initialize; falling back to a supported version"
+-    );
++    prim::debug_fallback(client_requested, &negotiated);
+     Ok(negotiated)
+ }
+ 
++/// Translation patch 22 (hunk S1): the two `tracing` events of `negotiate_protocol_version`,
++/// the original macro calls with the target they had there (the module path
++/// `rmcp::service::server`) made explicit; opaque in the translation (each macro expands to
++/// callsite statics that Aeneas cannot translate), modelled in
++/// formal/trusted/Rmcp/FunsExternal.lean.
++mod prim {
++    use crate::model::ProtocolVersion;
++
++    pub(super) fn warn_no_initialize_version(client_requested: &ProtocolVersion) {
++        tracing::warn!(
++            target: "rmcp::service::server",
++            client_requested = %client_requested,
++            "server supports no protocol version with an initialize handshake; rejecting"
++        );
++    }
++
++    pub(super) fn debug_fallback(client_requested: &ProtocolVersion, negotiated: &ProtocolVersion) {
++        tracing::debug!(
++            target: "rmcp::service::server",
++            client_requested = %client_requested,
++            negotiated = %negotiated,
++            "client requested a protocol version unavailable over initialize; falling back to a supported version"
++        );
++    }
++}
++
++/// Translation patch 22 (hunk S2): the `if` of `negotiate_protocol_version` that picks the
++/// fallback, unchanged, as a function of its own (Aeneas: unsupported nested borrows).
++fn fallback_version(
++    preferred_fallback: ProtocolVersion,
++    server_supported: &[ProtocolVersion],
++) -> Option<ProtocolVersion> {
++    if preferred_fallback.has_initialize() {
++        return Some(preferred_fallback);
++    }
++    newest_version_with_initialize(server_supported)
++}
++
+ /// The newest of `versions` that still has an `initialize` handshake.
++// Translation patch 22 (hunk S3): the `iter().filter(..).max_by(..).cloned()` chain as a
++// recursion over the index: the first version with the handshake, replaced by each later one
++// with the handshake that is not lexically smaller (`max_by` returns the last of equal maxima).
++// A `match` rather than `Option::map` with a closure, which would add an external and a closure.
++#[allow(clippy::manual_map)]
+ fn newest_version_with_initialize(versions: &[ProtocolVersion]) -> Option<ProtocolVersion> {
+-    versions
+-        .iter()
+-        .filter(|version| version.has_initialize())
+-        .max_by(|left, right| left.as_str().cmp(right.as_str()))
+-        .cloned()
++    match newest_index_with_initialize(versions, 0, None) {
++        Some(best) => Some(versions[best].clone()),
++        None => None,
++    }
++}
++
++fn newest_index_with_initialize(
++    versions: &[ProtocolVersion],
++    index: usize,
++    best: Option<usize>,
++) -> Option<usize> {
++    if index >= versions.len() {
++        return best;
++    }
++    if is_newer_with_initialize(versions, index, best) {
++        return newest_index_with_initialize(versions, index + 1, Some(index));
++    }
++    newest_index_with_initialize(versions, index + 1, best)
++}
++
++fn is_newer_with_initialize(
++    versions: &[ProtocolVersion],
++    index: usize,
++    best: Option<usize>,
++) -> bool {
++    if !versions[index].has_initialize() {
++        return false;
++    }
++    match best {
++        Some(best) => versions[best].as_str() <= versions[index].as_str(),
++        None => true,
++    }
+ }
+ 
+ fn missing_request_metadata_error(missing: &[&str]) -> ErrorData {

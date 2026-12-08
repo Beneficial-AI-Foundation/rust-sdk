@@ -84,7 +84,7 @@
 > and proved on 2026-12-06 (not covered: `Annotations::for_resource`, `model/extension.rs`, the
 > serde, `schemars` and derived impls other than `Default`, the `lastModified` text and any relation
 > between two clock readings). Main trust items: Charon/Aeneas/Lean, the translated configuration,
-> patches 01 and 03–21, the hand-written models (including the one clock reading of `open`,
+> patches 01 and 03–22, the hand-written models (including the one clock reading of `open`,
 > `open_json`, `seal` and `with_timestamp_now`, and the opaque SHA-256, NFKC and General_Category
 > functions); no native-code assumption remains (35 were locked until the Aeneas upgrade of
 > 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Fifty-nine bugs found
@@ -258,7 +258,8 @@ key of at least `2^61` bytes; **(J)** `open_json*`: the `serde_json::from_slice`
 **(I)** R04–R06 (R05 internal), R11, R12, R15: a caller conversion or iterator (`Into`, `AsRef`,
 `IntoIterator`) with side effects outside its argument or state (global or thread-local state,
 input/output), which the premises do not describe; **(P)** a caller `Drop` impl that panics (R11,
-R12, R15); **(N)** `HashMap::new` panics if the operating system's random source fails (R15).
+R12, R15); **(N)** `HashMap::new` panics if the operating system's random source fails (R15;
+likewise the `HashSet`s of `validate_tool_name`, `invalid_chars_message`, HS01, HS02).
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
@@ -2169,20 +2170,24 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–21 (registry:
+> - **Translation patches** 01 and 03–22 (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
->   condition of Z09 (decisions ZD5–ZD5c; a stated exception). Phase 2 and every other `ORIGINAL`
->   target use none (checked by `scripts/check-original-linkage.sh`: passes locally and in CI, in
->   the translation workflow, on `main` at the merge of BAIF PR #41, 2026-12-05; the 37 `ORIGINAL`
->   targets of the second half of `model.rs` and the 5 `ORIGINAL` targets of `model/annotated.rs`
->   (AN01–AN05) so far by local runs only, until they are pushed). Nothing of the second half of
+>   condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the recursion of hunk S3 of patch
+>   22 needs a stack frame per element, where upstream uses constant stack: a stated exception, with
+>   no length premise in the HS04 statements and those of HS04a–HS04c (decision HSD5a). Phase 2 and
+>   every other `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes
+>   locally and in CI, in the translation workflow, on `main` at the merge of BAIF PR #41,
+>   2026-12-05; the 37 `ORIGINAL` targets of the second half of `model.rs`, the 5 `ORIGINAL` targets
+>   of `model/annotated.rs` (AN01–AN05) and the 10 `ORIGINAL` targets of `handler/server` (HS03,
+>   HS06–HS14) so far by local runs only, until they are pushed). Nothing of the second half of
 >   `model.rs` has run in CI yet: its translation (patch 21, the `Extensions` opaque entry), the
 >   Lean build and guards of its 82 statements, its patched-copy tests (the 14 `mh21_*`) and its
 >   linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`) have run locally only, until they are
->   pushed; the same holds for `model/annotated.rs` (AN01–AN05: translation, build and guards, the
->   6 `an_*`, 5 `ORIGINAL`).
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 39 `opaque`
+>   pushed; the same holds for `model/annotated.rs` (AN01–AN05: translation, build and guards, the 6
+>   `an_*`, 5 `ORIGINAL`) and for the `handler/server` targets HS01–HS15 (translation patch 22,
+>   build and guards, the 15 `hs_*`, 10 `ORIGINAL`, 5 `patch-22`; specification pending).
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 41 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
 >   exceptions.

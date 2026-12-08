@@ -356,6 +356,23 @@ cmp_case("TR4 defeq, projected (accepted)", lines1, W,
          with_e("min", env0_projectors={"count": 1, "first": ["rmcp.control"]}),
          with_c("min", defeq=True, reason=""), None, "definitionally equal to the default")
 cmp_case("TR4 index differs", lines1, W, with_e("min", index=3), C, "structure or field index differs")
+# Extension counts (review HST2-a-2, HST2-b-1): GROW_OK and the GROW_MAX cap of the one approved
+# `partial_fixpoint` (decision HSD2); a second one, a well-founded recursion, or one in Types fails.
+def ext_edit(module, ext, n):
+    out, hit = [], False
+    for l in lines1:
+        o = json.loads(l)
+        if o.get("module") == module and o.get("ext") == ext:
+            o["n"], hit = n, True; l = json.dumps(o)
+        out.append(l)
+    return out if hit else out + [json.dumps({"ext": ext, "module": module, "n": n})]
+PF, FM = "Lean.Elab.PartialFixpoint.eqnInfoExt", "Rmcp.Funs"
+cmp_case("a second partial_fixpoint", ext_edit(FM, PF, 2), W, E, C, f"exports 2 entries of {PF}")
+cmp_case("a second recExt entry", ext_edit(FM, "recExt", 2), W, E, C, "exports 2 entries of recExt")
+cmp_case("a WF recursion", ext_edit(FM, "Lean.Elab.WF.eqnInfoExt", 1), W, E, C,
+         "exports 1 entries of Lean.Elab.WF.eqnInfoExt")
+cmp_case("a partial_fixpoint in Types", ext_edit("Rmcp.Types", PF, 1), W, E, C,
+         f"Rmcp.Types exports 1 entries of {PF}")
 
 # ---------------------------------------------------------------------------------------------
 # C. Widen.lean end to end on a synthetic translation.
@@ -468,8 +485,9 @@ tmpl_case("the block with another type refused", [(TX, IRB, IRB.replace(": Type\
 tmpl_case("the block with other source lines refused", [(TX, IRB, IRB.replace("73:1", "74:1"))], SDKX)
 tmpl_case("the block in the functions template refused",
           [(TX, IRB + "\n", ""), (FX, "open rmcp\n", "open rmcp\n\n" + IRB)], FX + " of the unmodified source " + SDKX)
-# Human decision MHD2 (2026-12-05): the other allowed block, of the opaque type Extensions, first
-# in the template (Aeneas's order).
+# Human decision MHD2 (2026-12-05): the other allowed block, of the opaque type Extensions, second
+# in the template (Aeneas's order since the HS start points, human decision HSD4 of 2026-12-07;
+# first before).
 EXB = ("/-- [rmcp::model::extension::Extensions]\n    Source: 'crates/rmcp/src/model/extension.rs', "
        "lines 43:0-47:1\n    Visibility: public -/\naxiom model.extension.Extensions : Type\n")
 tmpl_case("the Extensions block alone refused", [(TX, IRB + "\n", "")], SDKX)
@@ -478,7 +496,7 @@ tmpl_case("the Extensions block with other source lines refused", [(TX, EXB, EXB
           SDKX)
 tmpl_case("the Extensions block with another type refused",
           [(TX, EXB, EXB.replace(": Type\n", ": Type → Type\n"))], SDKX)
-tmpl_case("the two blocks in the other order refused", [(TX, EXB + "\n" + IRB, IRB + "\n" + EXB)], SDKX)
+tmpl_case("the two blocks in the other order refused", [(TX, IRB + "\n" + EXB, EXB + "\n" + IRB)], SDKX)
 tmpl_case("the Extensions block in the functions template refused",
           [(TX, EXB + "\n", ""), (FX, "open rmcp\n", "open rmcp\n\n" + EXB)], FX + " of the unmodified source " + SDKX)
 

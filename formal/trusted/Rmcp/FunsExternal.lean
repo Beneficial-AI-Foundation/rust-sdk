@@ -5502,3 +5502,301 @@ def chrono.datetime.DateTime.to_rfc3339 {Tz : Type} {Clause0_Offset : Type}
     (self : chrono.datetime.DateTime Tz Clause0_Offset) : Result String := do
   let off ← offsetTimeZoneInst.OffsetInst.fix self.dtOffset
   ok (ExtModel.rfc3339 self.dtUtc off)
+
+/-! ## `handler/server` tool names, version negotiation and result conversions (HS01–HS15,
+translation patch 22)
+
+External functions reached by the targets of human decision HSD1 (2026-12-07, scope B): HS01
+`validate_and_warn_tool_name`, HS02 `validate_tool_name` and HS03 `ToolNameValidationResult::new`
+of `crates/rmcp/src/handler/server/tool_name_validation.rs`; HS04 `negotiate_protocol_version` of
+`crates/rmcp/src/service/server.rs` with its helpers HS04a–HS04d (`fallback_version`,
+`newest_version_with_initialize`, `newest_index_with_initialize`, `is_newer_with_initialize`, new
+functions of patch 22); HS05 `ErrorData::unsupported_protocol_version` of `model.rs`; HS06–HS10
+the five sync `IntoCallToolResult` impls and HS11–HS14 the four sync `IntoGetPromptResult` impls;
+HS15 `into_tool_argument_error` of `router/tool.rs`. HS03 and HS06–HS14 are `ORIGINAL`; HS01,
+HS02, HS04, HS04a–HS04d, HS05 and HS15 go through translation patch 22 (hunks V1, S1–S3, J1, R1;
+HSD2).
+
+Patch 22 adds three private `prim` modules and a function to the module `prim` of `model.rs`, whose
+functions (`Source:` lines refer to the patched copy, patch 22 on top of patches 01–21) are opaque
+in the translation and modelled here: the `str` tests with a `char` pattern and the two messages of
+`validate_tool_name` (`tool_name_validation::prim`), the `json!` value of
+`unsupported_protocol_version` (`model::prim`), the `&str` prefix test of `into_tool_argument_error`
+(`router::tool::prim`) and three event functions
+(`tool_name_validation::prim::issue_tool_name_warning`, `server::prim::{warn_no_initialize_version,
+debug_fallback}`). The other functions reached are of the standard library: `Clone` and `PartialEq`
+of `Cow` (the derived `Clone` and `PartialEq` of `ProtocolVersion`), the two `From` impls between
+`&str`, `Cow<str>` and `String` (`From<&str> for Cow<str>` in HS05 and HS10, `From<Cow<str>> for
+String` in HS15), and `Result::and_then` (HS14).
+
+Two `opaque` constants (human decision HSD3; 39 → 41 in all): the invalid-characters warning
+`ExtModel.toolNameInvalidCharsMessage` and the error data `ExtModel.unsupportedProtocolVersionData`.
+No-content rule (HSD3): no statement states or depends on their values (no premise or conclusion
+about them beyond naming them as the value returned). Every other model is exact. Stated exceptions:
+the `tracing` side effects of the three event functions are not modelled (they return `()`; their
+callsite metadata other than the target differs from upstream, HSD6), and the invalid-characters
+warning is one fixed text per name, while Rust lists the characters in the iteration order of a
+`HashSet` with a fresh `RandomState`, so its text can vary between calls (as `ExtModel.randomState`,
+HSD8), and `invalid_chars_message` never fails, while Rust's `RandomState::new` panics if the
+operating system's random source fails (as `HashMap::new`, exception (N), accepted for HS01 and HS02
+on 2026-12-08). The stack depth of the recursion of hunk S3 is a stated exception of patch 22 (its
+header, "Limits"; TRUSTED_BASE, "Stated exceptions of the external models"), not of these models
+(HSD5a). No axiom. -/
+
+namespace ExtModel
+
+/-- Whether a byte is one of the characters `validate_tool_name` allows: `A`–`Z` (65–90), `a`–`z`
+(97–122), `0`–`9` (48–57), `.` (46), `_` (95) and `-` (45) (the set
+`"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"` of
+`tool_name_validation::prim::invalid_chars_message`). -/
+def toolNameAllowedByte (b : Std.U8) : Bool :=
+  (65 ≤ b.val && b.val ≤ 90) || (97 ≤ b.val && b.val ≤ 122) || (48 ≤ b.val && b.val ≤ 57) ||
+    b.val == 46 || b.val == 95 || b.val == 45
+
+/-- **Invalid-characters warning** (opaque, human decisions HSD3, HSD8): the text
+`Tool name contains invalid characters: "c1", "c2", …` that `validate_tool_name` pushes for a
+name (given by its UTF-8 bytes) with a character outside the allowed set, listing each such
+character once (`tool_name_validation::prim::invalid_chars_message`). Opaque because Rust lists
+the characters in the iteration order of a `HashSet` built with a fresh `RandomState` (random
+per call), and formats them with `format!`, which has no exact model (`core::fmt::Arguments` is
+`Unit` in the Aeneas library). The model makes it one fixed text per name (as
+`ExtModel.randomState`, HSD8); Rust's text can vary between calls. No-content rule: no
+statement states or depends on its value (its length, its prefix, the characters it lists, or
+equality between two names); a statement only names it as the warning returned. -/
+opaque toolNameInvalidCharsMessage : List Std.U8 → String
+
+/-- **Unsupported protocol version data** (opaque, human decision HSD3): the
+`serde_json::Value` that `ErrorData::unsupported_protocol_version` stores as `data`, the object
+`{"requested": requested, "supported": supported}` built by `json!` (`model::prim::
+unsupported_protocol_version_data`; `ProtocolVersion` serializes as its string, so `to_value`
+does not fail and the `unwrap` of `json!` does not panic). No-content rule: no statement states or
+depends on its value (no field, no shape, no relation between two calls); a statement only names
+it as the data returned. The default `Value::Null` only makes the type inhabited. -/
+opaque unsupportedProtocolVersionData :
+    model.ProtocolVersion → List model.ProtocolVersion → serde_json.value.Value :=
+  fun _ _ => serde_json.value.Value.Null
+
+end ExtModel
+
+/-- [core::result::{core::result::Result<T, E>}::and_then]:
+    Source: '/rustc/library/core/src/result.rs', lines 1481:4-1483:64
+    Name pattern: [core::result::{core::result::Result<@T, @E>}::and_then]
+    Visibility: public
+
+**Model:** the body (lines 1481–1489 in `rust-src` of `nightly-2026-11-25`): `op(t)` through the
+`FnOnce` instance for `Ok(t)` (its failure propagates), `Err(e)` for `Err(e)`. Exact. Written with
+`Aeneas.Std.Result.ok` (ordering note above). -/
+@[rust_fun "core::result::{core::result::Result<@T, @E>}::and_then"]
+def core.result.Result.and_then {T : Type} {E : Type} {U : Type} {F : Type}
+    (opsfunctionFnOnceFTupleTResultInst : core.ops.function.FnOnce F T (core.result.Result U E))
+    (self : core.result.Result T E) (op : F) : Result (core.result.Result U E) :=
+  match self with
+  | core.result.Result.Ok t => opsfunctionFnOnceFTupleTResultInst.call_once op t
+  | core.result.Result.Err e => Aeneas.Std.Result.ok (core.result.Result.Err e)
+
+/-- [alloc::borrow::{impl core::clone::Clone for alloc::borrow::Cow<'_0, B, Clause0_Owned>}::clone]:
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 197:4-197:27
+    Name pattern: [alloc::borrow::{core::clone::Clone<alloc::borrow::Cow<'0, @B, @Clause0_Owned>>}::clone]
+    Visibility: public
+
+**Model:** the body (lines 197–205): `Borrowed(b) ↦ Borrowed(b)`; `Owned(o) ↦ Owned(o.borrow()
+.to_owned())` through the `Borrow` and `ToOwned` of the `ToOwned` instance (their failure
+propagates). Exact. For `ProtocolVersion` (`Cow<'static, str>`) the instance is `ToOwned` of
+`str`, whose `to_owned` model returns the same text. -/
+@[rust_fun
+  "alloc::borrow::{core::clone::Clone<alloc::borrow::Cow<'0, @B, @Clause0_Owned>>}::clone"]
+def alloc.borrow.Cow.Insts.CoreCloneClone.clone {B : Type} {Clause0_Owned : Type}
+    (ToOwnedInst : alloc.borrow.ToOwned B Clause0_Owned)
+    (self : alloc.borrow.Cow B Clause0_Owned) : Result (alloc.borrow.Cow B Clause0_Owned) :=
+  match self with
+  | alloc.borrow.Cow.Borrowed b => ok (alloc.borrow.Cow.Borrowed b)
+  | alloc.borrow.Cow.Owned o => do
+    let b ← ToOwnedInst.coreborrowBorrowInst.borrow o
+    let o' ← ToOwnedInst.to_owned b
+    ok (alloc.borrow.Cow.Owned o')
+
+/-- [alloc::borrow::{impl core::cmp::PartialEq<alloc::borrow::Cow<'b, C, Clause2_Owned>> for alloc::borrow::Cow<'a, B, Clause1_Owned>}::eq]:
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 392:4-392:44
+    Name pattern: [alloc::borrow::{core::cmp::PartialEq<alloc::borrow::Cow<'a, @B, @Clause1_Owned>, alloc::borrow::Cow<'b, @C, @Clause2_Owned>>}::eq]
+    Visibility: public
+
+**Model:** the body (lines 386–395: `PartialEq::eq(&**self, &**other)`): both sides dereferenced
+with the `Deref` model of `Cow` (`alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref`), then compared
+with the `PartialEq<C>` instance of `B`; every failure propagates. Exact. -/
+@[rust_fun
+  "alloc::borrow::{core::cmp::PartialEq<alloc::borrow::Cow<'a, @B, @Clause1_Owned>, alloc::borrow::Cow<'b, @C, @Clause2_Owned>>}::eq"]
+def alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq {B : Type} {C : Type} {Clause1_Owned : Type}
+    {Clause2_Owned : Type} (corecmpPartialEqInst : core.cmp.PartialEq B C)
+    (ToOwnedInst : alloc.borrow.ToOwned B Clause1_Owned)
+    (ToOwnedInst1 : alloc.borrow.ToOwned C Clause2_Owned)
+    (self : alloc.borrow.Cow B Clause1_Owned) (other : alloc.borrow.Cow C Clause2_Owned) :
+    Result Bool := do
+  let a ← alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref ToOwnedInst self
+  let b ← alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref ToOwnedInst1 other
+  corecmpPartialEqInst.eq a b
+
+/-- [alloc::string::{impl core::convert::From<alloc::borrow::Cow<'a, str, alloc::string::String>> for alloc::string::String}::from]:
+    Source: '/rustc/library/alloc/src/string.rs', lines 3442:4-3442:38
+    Name pattern: [alloc::string::{core::convert::From<alloc::string::String, alloc::borrow::Cow<'a, str, alloc::string::String>>}::from]
+    Visibility: public
+
+**Model:** `s.into_owned()` (lines 3442–3444) with the `ToOwned` of `str`: `Borrowed(b)` gives the
+`str::to_owned` model of `b` (`Str.Insts.AllocBorrowToOwnedString.to_owned`; `fail undef` only
+for bytes that are not UTF-8, which no Rust `&str` is), `Owned(o)` gives `o`. Exact (the
+`into_owned` model `alloc.borrow.Cow.into_owned` with that instance, unfolded: the instance is
+defined in the translation, after this file). -/
+@[rust_fun
+  "alloc::string::{core::convert::From<alloc::string::String, alloc::borrow::Cow<'a, str, alloc::string::String>>}::from"]
+def alloc.string.String.Insts.CoreConvertFromCowAStrString.from
+    (s : alloc.borrow.Cow Str String) : Result String :=
+  match s with
+  | alloc.borrow.Cow.Borrowed b => Str.Insts.AllocBorrowToOwnedString.to_owned b
+  | alloc.borrow.Cow.Owned o => ok o
+
+/-- [alloc::string::{impl core::convert::From<&'a str> for alloc::borrow::Cow<'a, str, alloc::string::String>}::from]:
+    Source: '/rustc/library/alloc/src/string.rs', lines 3463:4-3463:39
+    Name pattern: [alloc::string::{core::convert::From<alloc::borrow::Cow<'a, str, alloc::string::String>, &'a str>}::from]
+    Visibility: public
+
+**Model:** `Cow::Borrowed(s)` (lines 3463–3465). Exact; never fails. -/
+@[rust_fun
+  "alloc::string::{core::convert::From<alloc::borrow::Cow<'a, str, alloc::string::String>, &'a str>}::from"]
+def alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr.from (s : Str) :
+    Result (alloc.borrow.Cow Str String) :=
+  ok (alloc.borrow.Cow.Borrowed s)
+
+/-- [rmcp::handler::server::router::tool::prim::starts_with] (patch 22, hunk R1: the original
+`error.message.starts_with(TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX)` of HS15).
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 160:4-162:5
+
+**Model:** whether the bytes of `pre` are a prefix of the bytes of `message`
+(`message.starts_with(prefix)` with a `&str` pattern: `core/src/str/mod.rs` lines 1440–1442,
+`pat.is_prefix_of(self)`, and `core/src/str/pattern.rs` lines 1030–1032:
+`haystack.as_bytes().starts_with(self.as_bytes())`). Defined on every `Str`; exact. -/
+def handler.server.router.tool.prim.starts_with (message : Str) (pre : Str) : Result Bool :=
+  ok (decide (pre.val <+: message.val))
+
+/-- [rmcp::handler::server::tool_name_validation::prim::too_long_message] (patch 22, hunk V1: the
+original `format!("Tool name exceeds maximum length of 128 characters (current: {})",
+name.len())` of HS02).
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 104:4-109:5
+
+**Model:** the literal text with `len` in decimal (`Display for usize`, generated by
+`impl_Display!` of `core/src/fmt/num.rs`, lines 121–151 and 622 in `rust-src` of
+`nightly-2026-11-25`: `f.pad_integral(true, "", digits)`, the decimal digits with no sign and no
+padding), which is Lean's `toString` of a `Nat`, as `model.prim.too_many_values_message` (patch
+15). The result has at most 82 bytes (the 61-byte prefix, at most 20 digits, `)`), so no
+capacity panic. Exact. -/
+def handler.server.tool_name_validation.prim.too_long_message (len : Std.Usize) :
+    Result String :=
+  ok ("Tool name exceeds maximum length of 128 characters (current: " ++ toString len.val ++ ")")
+
+/-- [rmcp::handler::server::tool_name_validation::prim::contains] (patch 22, hunk V1: the
+original `name.contains(' ')` and `name.contains(',')` of HS02).
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 111:4-113:5
+
+**Model:** whether the UTF-8 bytes of `c` occur contiguously in the bytes of `s` (Rust `name`)
+(`core/src/str/mod.rs` lines 1402–1404, `pat.is_contained_in(self)`; `impl Pattern for char`,
+`core/src/str/pattern.rs` lines 609 and 632–639: for `c < 128` a byte search
+`haystack.as_bytes().contains(&(c as u8))`, the one-byte infix test, otherwise the `&str`
+search of `c.encode_utf8(..)`, lines 1034–1062, the byte infix test as at
+`transport.auth.metadata_resolver.prim.contains`). Defined on every `Str`; exact. -/
+def handler.server.tool_name_validation.prim.contains (s : Str) (c : Char) : Result Bool :=
+  ok (decide (ExtModel.utf8 (String.singleton c) <:+: s.val))
+
+/-- [rmcp::handler::server::tool_name_validation::prim::starts_with] (patch 22, hunk V1: the
+original `name.starts_with('-')` and `name.starts_with('.')` of HS02).
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 115:4-117:5
+
+**Model:** whether the UTF-8 bytes of `c` are a prefix of the bytes of `s` (Rust `name`)
+(`core/src/str/mod.rs` lines 1440–1442, `pat.is_prefix_of(self)`; `impl Pattern for char`,
+`core/src/str/pattern.rs` lines 642–644: `self.encode_utf8(&mut [0u8; 4]).is_prefix_of(haystack)`,
+and lines 1030–1032: `haystack.as_bytes().starts_with(self.as_bytes())`). Defined on every
+`Str`; exact. -/
+def handler.server.tool_name_validation.prim.starts_with (s : Str) (c : Char) :
+    Result Bool :=
+  ok (decide (ExtModel.utf8 (String.singleton c) <+: s.val))
+
+/-- [rmcp::handler::server::tool_name_validation::prim::ends_with] (patch 22, hunk V1: the
+original `name.ends_with('-')` and `name.ends_with('.')` of HS02).
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 119:4-121:5
+
+**Model:** whether the UTF-8 bytes of `c` are a suffix of the bytes of `s` (Rust `name`)
+(`core/src/str/mod.rs` lines 1465–1470, `pat.is_suffix_of(self)`; `impl Pattern for char`,
+`core/src/str/pattern.rs` lines 652–657: `self.encode_utf8(&mut [0u8; 4]).is_suffix_of(haystack)`,
+and lines 1077–1082: `haystack.as_bytes().ends_with(self.as_bytes())`). Defined on every `Str`;
+exact. -/
+def handler.server.tool_name_validation.prim.ends_with (s : Str) (c : Char) :
+    Result Bool :=
+  ok (decide (ExtModel.utf8 (String.singleton c) <:+ s.val))
+
+/-- [rmcp::handler::server::tool_name_validation::prim::invalid_chars_message] (patch 22, hunk
+V1: the original `HashSet` collection of the characters outside the allowed set and the
+`format!` of the warning of HS02, returning `None` instead of the `is_empty` test).
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 125:4-147:5
+
+**Model:** `none` if every byte of `s` (Rust `name`) is allowed (`ExtModel.toolNameAllowedByte`),
+otherwise `some (ExtModel.toolNameInvalidCharsMessage s.val)`. The `None` case is exact on UTF-8
+(every Rust `&str`): `name.chars()` yields a char outside the set exactly when some byte is outside
+the set, because the allowed characters are ASCII, an ASCII char is its byte, and every byte of a
+non-ASCII char is at least 128. The text is the opaque constant (human decision HSD8; stated
+exception: one fixed text per name, while Rust's order of the listed characters follows a fresh
+`RandomState` per call). Stated exception, as for `HashMap::new` (exception (N)): the model never
+fails, while the two `HashSet`s take `RandomState::new` (`HashSet::new`,
+`std/src/collections/hash/set.rs` lines 149–151; `FromIterator`, lines 1182–1193; `Default for
+RandomState`, `std/src/hash/random.rs` lines 146–152, then `new`, lines 55–76): the first
+`RandomState` of a thread runs `hashmap_random_keys`, which panics if the operating system's random
+source fails (`std/src/sys/random/linux.rs` lines 166–172, `getrandom` with `insecure = true`:
+the panics at lines 127 and 159). Allocation is not modelled (memory convention). -/
+def handler.server.tool_name_validation.prim.invalid_chars_message (s : Str) :
+    Result (Option String) :=
+  if s.val.all ExtModel.toolNameAllowedByte then ok none
+  else ok (some (ExtModel.toolNameInvalidCharsMessage s.val))
+
+/-- [rmcp::handler::server::tool_name_validation::prim::issue_tool_name_warning] (patch 22, hunk
+V1: the original body of `issue_tool_name_warning` of HS01, with the target of its events made
+explicit).
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 150:4-168:5
+
+**Model:** `ok ()`. Stated exception: the side effect, one `tracing` event at level `WARN` naming
+`name`, one per warning and three fixed ones, all with target
+`rmcp::handler::server::tool_name_validation` (the target they have in the unpatched source), is
+not modelled; the function returns `()` and the events do not change any value of the translated
+code. A subscriber that panics or blocks is not modelled. -/
+def handler.server.tool_name_validation.prim.issue_tool_name_warning (_s : Str)
+    (_warnings : Slice String) : Result Unit :=
+  ok ()
+
+/-- [rmcp::model::prim::unsupported_protocol_version_data] (patch 22, hunk J1: the original
+`json!({"requested": requested, "supported": supported})` of HS05).
+    Source: 'crates/rmcp/src/model.rs', lines 3802:4-3810:5
+
+**Model:** `ok` of the opaque value `ExtModel.unsupportedProtocolVersionData requested supported`
+(human decision HSD3; no-content rule at the constant). Never fails: `json!` serializes each
+`ProtocolVersion` as its string (`to_value` of a string does not fail), so its `unwrap` does not
+panic. Allocation is not modelled (memory convention). -/
+def model.prim.unsupported_protocol_version_data (requested : model.ProtocolVersion)
+    (supported : Slice model.ProtocolVersion) : Result serde_json.value.Value :=
+  ok (ExtModel.unsupportedProtocolVersionData requested supported.val)
+
+/-- [rmcp::service::server::prim::warn_no_initialize_version] (patch 22, hunk S1: the original
+`warn!` event of HS04 when no handshake version is left, with its target made explicit).
+    Source: 'crates/rmcp/src/service/server.rs', lines 508:4-514:5
+
+**Model:** `ok ()`. Stated exception: the side effect, a `tracing` event at level `WARN` with
+target `rmcp::service::server` and the field `client_requested` (`ProtocolVersion`'s `Display`),
+is not modelled, as at `handler.server.tool_name_validation.prim.issue_tool_name_warning`. -/
+def service.server.prim.warn_no_initialize_version (_client_requested : model.ProtocolVersion) :
+    Result Unit :=
+  ok ()
+
+/-- [rmcp::service::server::prim::debug_fallback] (patch 22, hunk S1: the original `debug!`
+event of HS04 on a fallback, with its target made explicit).
+    Source: 'crates/rmcp/src/service/server.rs', lines 516:4-523:5
+
+**Model:** `ok ()`. Stated exception: the side effect, a `tracing` event at level `DEBUG` with
+target `rmcp::service::server` and the fields `client_requested` and `negotiated`, is not
+modelled, as at `handler.server.tool_name_validation.prim.issue_tool_name_warning`. -/
+def service.server.prim.debug_fallback (_client_requested : model.ProtocolVersion)
+    (_negotiated : model.ProtocolVersion) : Result Unit :=
+  ok ()

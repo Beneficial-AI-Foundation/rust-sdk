@@ -368,13 +368,56 @@ structure zeroize.DefaultIsZeroes (Self : Type _) where
   coremarkerCopyInst : core.marker.Copy Self
   coredefaultDefaultInst : core.default.Default Self
 
+/-- [rmcp::model::ErrorCode]
+    Source: 'crates/rmcp/src/model.rs', lines 647:0-647:30
+    Visibility: public -/
+@[reducible]
+def model.ErrorCode := Std.I32
+
+/-- [rmcp::model::ErrorData]
+    Source: 'crates/rmcp/src/model.rs', lines 670:0-681:1
+    Visibility: public -/
+structure model.ErrorData where
+  code : model.ErrorCode
+  message : alloc.borrow.Cow Str String
+  data : Option serde_json.value.Value
+
+/-- [rmcp::model::ResultType]
+    Source: 'crates/rmcp/src/model.rs', lines 1044:0-1044:41
+    Visibility: public -/
+@[reducible]
+def model.ResultType := alloc.borrow.Cow Str String
+
 /-- [rmcp::model::Role]
-    Source: 'crates/rmcp/src/model.rs', lines 2905:0-2910:1
+    Source: 'crates/rmcp/src/model.rs', lines 2904:0-2909:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.Role where
 | User : model.Role
 | Assistant : model.Role
+
+/-- [rmcp::model::IconTheme]
+    Source: 'crates/rmcp/src/model.rs', lines 1637:0-1642:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.IconTheme where
+| Light : model.IconTheme
+| Dark : model.IconTheme
+
+/-- [rmcp::model::Icon]
+    Source: 'crates/rmcp/src/model.rs', lines 1657:0-1670:1
+    Visibility: public -/
+structure model.Icon where
+  src : String
+  mime_type : Option String
+  sizes : Option (alloc.vec.Vec String)
+  theme : Option model.IconTheme
+
+/-- [rmcp::model::meta::MetaObject]
+    Source: 'crates/rmcp/src/model/meta.rs', lines 247:0-247:38
+    Visibility: public -/
+@[reducible]
+def model.meta.MetaObject := serde_json.map.Map String serde_json.value.Value
 
 /-- [rmcp::model::annotated::Annotations]
     Source: 'crates/rmcp/src/model/annotated.rs', lines 17:0-28:1
@@ -383,6 +426,198 @@ structure model.annotated.Annotations where
   audience : Option (alloc.vec.Vec model.Role)
   priority : Option F32
   last_modified : Option String
+
+/-- [rmcp::model::resource::Resource]
+    Source: 'crates/rmcp/src/model/resource.rs', lines 12:0-38:1
+    Visibility: public -/
+structure model.resource.Resource where
+  uri : String
+  «name» : String
+  title : Option String
+  description : Option String
+  mime_type : Option String
+  size : Option Std.U64
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::resource::ResourceContents]
+    Source: 'crates/rmcp/src/model/resource.rs', lines 171:0-190:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.resource.ResourceContents where
+| TextResourceContents :
+  String →
+  Option String →
+  String →
+  Option model.meta.MetaObject →
+  model.resource.ResourceContents
+| BlobResourceContents :
+  String →
+  Option String →
+  String →
+  Option model.meta.MetaObject →
+  model.resource.ResourceContents
+
+/-- [rmcp::model::content::EmbeddedResource]
+    Source: 'crates/rmcp/src/model/content.rs', lines 140:0-149:1
+    Visibility: public -/
+structure model.content.EmbeddedResource where
+  resource : model.resource.ResourceContents
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::content::AudioContent]
+    Source: 'crates/rmcp/src/model/content.rs', lines 101:0-112:1
+    Visibility: public -/
+structure model.content.AudioContent where
+  data : String
+  mime_type : String
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::content::ImageContent]
+    Source: 'crates/rmcp/src/model/content.rs', lines 62:0-73:1
+    Visibility: public -/
+structure model.content.ImageContent where
+  data : String
+  mime_type : String
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::content::TextContent]
+    Source: 'crates/rmcp/src/model/content.rs', lines 26:0-35:1
+    Visibility: public -/
+structure model.content.TextContent where
+  text : String
+  «meta» : Option model.meta.MetaObject
+  annotations : Option model.annotated.Annotations
+
+/-- [rmcp::model::content::ContentBlock]
+    Source: 'crates/rmcp/src/model/content.rs', lines 259:0-265:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.content.ContentBlock where
+| Text : model.content.TextContent → model.content.ContentBlock
+| Image : model.content.ImageContent → model.content.ContentBlock
+| Audio : model.content.AudioContent → model.content.ContentBlock
+| Resource : model.content.EmbeddedResource → model.content.ContentBlock
+| ResourceLink : model.resource.Resource → model.content.ContentBlock
+
+/-- [rmcp::model::prompt::PromptMessage]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 125:0-128:1
+    Visibility: public -/
+structure model.prompt.PromptMessage where
+  role : model.Role
+  content : model.content.ContentBlock
+
+/-- [rmcp::model::GetPromptResult]
+    Source: 'crates/rmcp/src/model.rs', lines 4695:0-4713:1
+    Visibility: public -/
+structure model.GetPromptResult where
+  result_type : Option model.ResultType
+  description : Option String
+  messages : alloc.vec.Vec model.prompt.PromptMessage
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::mrtr::InputRequiredResult]
+    Source: 'crates/rmcp/src/model/mrtr.rs', lines 229:0-246:1
+    Visibility: public -/
+structure model.mrtr.InputRequiredResult where
+  result_type : model.ResultType
+  input_requests : Option (alloc.collections.btree.map.BTreeMap String
+    model.mrtr.InputRequest alloc.alloc.Global)
+  request_state : Option String
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::mrtr::GetPromptResponse]
+    Source: 'crates/rmcp/src/model/mrtr.rs', lines 146:0-151:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.mrtr.GetPromptResponse where
+| Complete : model.GetPromptResult → model.mrtr.GetPromptResponse
+| InputRequired :
+  model.mrtr.InputRequiredResult →
+  model.mrtr.GetPromptResponse
+
+/-- Trait declaration: [rmcp::handler::server::prompt::IntoGetPromptResult]
+    Source: 'crates/rmcp/src/handler/server/prompt.rs', lines 93:0-95:1
+    Visibility: public -/
+structure handler.server.prompt.IntoGetPromptResult (Self : Type _) where
+  into_get_prompt_result : Self → Result (core.result.Result
+    model.mrtr.GetPromptResponse model.ErrorData)
+
+/-- [rmcp::handler::server::prompt::{impl rmcp::handler::server::prompt::IntoGetPromptResult for core::result::Result<T, rmcp::model::ErrorData>}::into_get_prompt_result::{closure}]
+    Source: 'crates/rmcp/src/handler/server/prompt.rs', lines 117:22-117:52 -/
+@[reducible]
+def handler.server.prompt.IntoGetPromptResultResultTErrorData.into_get_prompt_result.closure
+  (T : Type _) :=
+Unit
+
+/-- [rmcp::model::CallToolResult]
+    Source: 'crates/rmcp/src/model.rs', lines 4287:0-4314:1
+    Visibility: public -/
+structure model.CallToolResult where
+  result_type : Option model.ResultType
+  content : alloc.vec.Vec model.content.ContentBlock
+  structured_content : Option serde_json.value.Value
+  is_error : Option Bool
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::task::TaskStatus]
+    Source: 'crates/rmcp/src/model/task.rs', lines 21:0-34:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.task.TaskStatus where
+| Working : model.task.TaskStatus
+| InputRequired : model.task.TaskStatus
+| Completed : model.task.TaskStatus
+| Failed : model.task.TaskStatus
+| Cancelled : model.task.TaskStatus
+
+/-- [rmcp::model::task::Task]
+    Source: 'crates/rmcp/src/model/task.rs', lines 48:0-70:1
+    Visibility: public -/
+structure model.task.Task where
+  task_id : String
+  status : model.task.TaskStatus
+  status_message : Option String
+  created_at : String
+  last_updated_at : String
+  ttl_ms : Option Std.U64
+  poll_interval_ms : Option Std.U64
+
+/-- [rmcp::model::task::CreateTaskResult]
+    Source: 'crates/rmcp/src/model/task.rs', lines 281:0-289:1
+    Visibility: public -/
+structure model.task.CreateTaskResult where
+  result_type : model.ResultType
+  task : model.task.Task
+  «meta» : Option model.meta.MetaObject
+
+/-- [rmcp::model::mrtr::CallToolResponse]
+    Source: 'crates/rmcp/src/model/mrtr.rs', lines 105:0-113:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.mrtr.CallToolResponse where
+| Complete : model.CallToolResult → model.mrtr.CallToolResponse
+| InputRequired :
+  model.mrtr.InputRequiredResult →
+  model.mrtr.CallToolResponse
+| Task : model.task.CreateTaskResult → model.mrtr.CallToolResponse
+
+/-- Trait declaration: [rmcp::handler::server::tool::IntoCallToolResult]
+    Source: 'crates/rmcp/src/handler/server/tool.rs', lines 91:0-93:1
+    Visibility: public -/
+structure handler.server.tool.IntoCallToolResult (Self : Type _) where
+  into_call_tool_result : Self → Result (core.result.Result
+    model.mrtr.CallToolResponse model.ErrorData)
+
+/-- [rmcp::handler::server::tool_name_validation::ToolNameValidationResult]
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 11:0-16:1 -/
+structure handler.server.tool_name_validation.ToolNameValidationResult where
+  is_valid : Bool
+  warnings : alloc.vec.Vec String
 
 /-- [rmcp::model::capabilities::PromptsCapability]
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 39:0-42:1
@@ -530,64 +765,6 @@ def model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure (S :
   Type _) :=
 Unit
 
-/-- [rmcp::model::meta::MetaObject]
-    Source: 'crates/rmcp/src/model/meta.rs', lines 247:0-247:38
-    Visibility: public -/
-@[reducible]
-def model.meta.MetaObject := serde_json.map.Map String serde_json.value.Value
-
-/-- [rmcp::model::content::TextContent]
-    Source: 'crates/rmcp/src/model/content.rs', lines 26:0-35:1
-    Visibility: public -/
-structure model.content.TextContent where
-  text : String
-  «meta» : Option model.meta.MetaObject
-  annotations : Option model.annotated.Annotations
-
-/-- [rmcp::model::content::ImageContent]
-    Source: 'crates/rmcp/src/model/content.rs', lines 62:0-73:1
-    Visibility: public -/
-structure model.content.ImageContent where
-  data : String
-  mime_type : String
-  «meta» : Option model.meta.MetaObject
-  annotations : Option model.annotated.Annotations
-
-/-- [rmcp::model::content::AudioContent]
-    Source: 'crates/rmcp/src/model/content.rs', lines 101:0-112:1
-    Visibility: public -/
-structure model.content.AudioContent where
-  data : String
-  mime_type : String
-  «meta» : Option model.meta.MetaObject
-  annotations : Option model.annotated.Annotations
-
-/-- [rmcp::model::resource::ResourceContents]
-    Source: 'crates/rmcp/src/model/resource.rs', lines 171:0-190:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.resource.ResourceContents where
-| TextResourceContents :
-  String →
-  Option String →
-  String →
-  Option model.meta.MetaObject →
-  model.resource.ResourceContents
-| BlobResourceContents :
-  String →
-  Option String →
-  String →
-  Option model.meta.MetaObject →
-  model.resource.ResourceContents
-
-/-- [rmcp::model::content::EmbeddedResource]
-    Source: 'crates/rmcp/src/model/content.rs', lines 140:0-149:1
-    Visibility: public -/
-structure model.content.EmbeddedResource where
-  resource : model.resource.ResourceContents
-  «meta» : Option model.meta.MetaObject
-  annotations : Option model.annotated.Annotations
-
 /-- [rmcp::model::content::ToolUseContent]
     Source: 'crates/rmcp/src/model/content.rs', lines 187:0-193:1
     Visibility: public -/
@@ -596,48 +773,6 @@ structure model.content.ToolUseContent where
   «name» : String
   input : serde_json.map.Map String serde_json.value.Value
   «meta» : Option model.meta.MetaObject
-
-/-- [rmcp::model::IconTheme]
-    Source: 'crates/rmcp/src/model.rs', lines 1638:0-1643:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.IconTheme where
-| Light : model.IconTheme
-| Dark : model.IconTheme
-
-/-- [rmcp::model::Icon]
-    Source: 'crates/rmcp/src/model.rs', lines 1658:0-1671:1
-    Visibility: public -/
-structure model.Icon where
-  src : String
-  mime_type : Option String
-  sizes : Option (alloc.vec.Vec String)
-  theme : Option model.IconTheme
-
-/-- [rmcp::model::resource::Resource]
-    Source: 'crates/rmcp/src/model/resource.rs', lines 12:0-38:1
-    Visibility: public -/
-structure model.resource.Resource where
-  uri : String
-  «name» : String
-  title : Option String
-  description : Option String
-  mime_type : Option String
-  size : Option Std.U64
-  icons : Option (alloc.vec.Vec model.Icon)
-  «meta» : Option model.meta.MetaObject
-  annotations : Option model.annotated.Annotations
-
-/-- [rmcp::model::content::ContentBlock]
-    Source: 'crates/rmcp/src/model/content.rs', lines 259:0-265:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.content.ContentBlock where
-| Text : model.content.TextContent → model.content.ContentBlock
-| Image : model.content.ImageContent → model.content.ContentBlock
-| Audio : model.content.AudioContent → model.content.ContentBlock
-| Resource : model.content.EmbeddedResource → model.content.ContentBlock
-| ResourceLink : model.resource.Resource → model.content.ContentBlock
 
 /-- [rmcp::model::content::ToolResultContent]
     Source: 'crates/rmcp/src/model/content.rs', lines 204:0-213:1
@@ -956,7 +1091,7 @@ inductive model.NumberOrString where
 def model.ProgressToken := model.NumberOrString
 
 /-- [rmcp::model::Implementation]
-    Source: 'crates/rmcp/src/model.rs', lines 1707:0-1718:1
+    Source: 'crates/rmcp/src/model.rs', lines 1706:0-1717:1
     Visibility: public -/
 structure model.Implementation where
   «name» : String
@@ -993,7 +1128,7 @@ def model.meta.RequestMetaObject.client_info.closure := Unit
 def model.meta.RequestMetaObject.client_capabilities.closure := Unit
 
 /-- [rmcp::model::LoggingLevel]
-    Source: 'crates/rmcp/src/model.rs', lines 2786:0-2795:1
+    Source: 'crates/rmcp/src/model.rs', lines 2785:0-2794:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.LoggingLevel where
@@ -1022,76 +1157,8 @@ def model.meta.NotificationMetaObject := model.meta.MetaObject
 @[reducible]
 def model.meta.NotificationMetaObject.subscription_id.closure := Unit
 
-/-- [rmcp::model::ResultType]
-    Source: 'crates/rmcp/src/model.rs', lines 1045:0-1045:41
-    Visibility: public -/
-@[reducible]
-def model.ResultType := alloc.borrow.Cow Str String
-
-/-- [rmcp::model::CallToolResult]
-    Source: 'crates/rmcp/src/model.rs', lines 4276:0-4303:1
-    Visibility: public -/
-structure model.CallToolResult where
-  result_type : Option model.ResultType
-  content : alloc.vec.Vec model.content.ContentBlock
-  structured_content : Option serde_json.value.Value
-  is_error : Option Bool
-  «meta» : Option model.meta.MetaObject
-
-/-- [rmcp::model::task::TaskStatus]
-    Source: 'crates/rmcp/src/model/task.rs', lines 21:0-34:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.task.TaskStatus where
-| Working : model.task.TaskStatus
-| InputRequired : model.task.TaskStatus
-| Completed : model.task.TaskStatus
-| Failed : model.task.TaskStatus
-| Cancelled : model.task.TaskStatus
-
-/-- [rmcp::model::task::Task]
-    Source: 'crates/rmcp/src/model/task.rs', lines 48:0-70:1
-    Visibility: public -/
-structure model.task.Task where
-  task_id : String
-  status : model.task.TaskStatus
-  status_message : Option String
-  created_at : String
-  last_updated_at : String
-  ttl_ms : Option Std.U64
-  poll_interval_ms : Option Std.U64
-
-/-- [rmcp::model::task::CreateTaskResult]
-    Source: 'crates/rmcp/src/model/task.rs', lines 281:0-289:1
-    Visibility: public -/
-structure model.task.CreateTaskResult where
-  result_type : model.ResultType
-  task : model.task.Task
-  «meta» : Option model.meta.MetaObject
-
-/-- [rmcp::model::mrtr::InputRequiredResult]
-    Source: 'crates/rmcp/src/model/mrtr.rs', lines 229:0-246:1
-    Visibility: public -/
-structure model.mrtr.InputRequiredResult where
-  result_type : model.ResultType
-  input_requests : Option (alloc.collections.btree.map.BTreeMap String
-    model.mrtr.InputRequest alloc.alloc.Global)
-  request_state : Option String
-  «meta» : Option model.meta.MetaObject
-
-/-- [rmcp::model::mrtr::CallToolResponse]
-    Source: 'crates/rmcp/src/model/mrtr.rs', lines 105:0-113:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.mrtr.CallToolResponse where
-| Complete : model.CallToolResult → model.mrtr.CallToolResponse
-| InputRequired :
-  model.mrtr.InputRequiredResult →
-  model.mrtr.CallToolResponse
-| Task : model.task.CreateTaskResult → model.mrtr.CallToolResponse
-
 /-- [rmcp::model::CacheScope]
-    Source: 'crates/rmcp/src/model.rs', lines 1870:0-1876:1
+    Source: 'crates/rmcp/src/model.rs', lines 1869:0-1875:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.CacheScope where
@@ -1134,7 +1201,7 @@ structure model.skill.Skill where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::ListSkillsResult]
-    Source: 'crates/rmcp/src/model.rs', lines 1920:8-1956:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4898:0-4900:2
+    Source: 'crates/rmcp/src/model.rs', lines 1919:8-1955:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4909:0-4911:2
     Visibility: public -/
 structure model.ListSkillsResult where
   result_type : Option model.ResultType
@@ -1143,22 +1210,6 @@ structure model.ListSkillsResult where
   ttl_ms : Option Std.U64
   cache_scope : Option model.CacheScope
   skills : alloc.vec.Vec model.skill.Skill
-
-/-- [rmcp::model::prompt::PromptMessage]
-    Source: 'crates/rmcp/src/model/prompt.rs', lines 125:0-128:1
-    Visibility: public -/
-structure model.prompt.PromptMessage where
-  role : model.Role
-  content : model.content.ContentBlock
-
-/-- [rmcp::model::GetPromptResult]
-    Source: 'crates/rmcp/src/model.rs', lines 4684:0-4702:1
-    Visibility: public -/
-structure model.GetPromptResult where
-  result_type : Option model.ResultType
-  description : Option String
-  messages : alloc.vec.Vec model.prompt.PromptMessage
-  «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::tool::ToolAnnotations]
     Source: 'crates/rmcp/src/model/tool.rs', lines 54:0-92:1
@@ -1186,7 +1237,7 @@ structure model.tool.Tool where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::ListToolsResult]
-    Source: 'crates/rmcp/src/model.rs', lines 1920:8-1956:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4535:0-4539:1
+    Source: 'crates/rmcp/src/model.rs', lines 1919:8-1955:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4546:0-4550:1
     Visibility: public -/
 structure model.ListToolsResult where
   result_type : Option model.ResultType
@@ -1197,7 +1248,7 @@ structure model.ListToolsResult where
   tools : alloc.vec.Vec model.tool.Tool
 
 /-- [rmcp::model::ElicitationAction]
-    Source: 'crates/rmcp/src/model.rs', lines 4049:0-4056:1
+    Source: 'crates/rmcp/src/model.rs', lines 4060:0-4067:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ElicitationAction where
@@ -1206,7 +1257,7 @@ inductive model.ElicitationAction where
 | Cancel : model.ElicitationAction
 
 /-- [rmcp::model::ElicitResult]
-    Source: 'crates/rmcp/src/model.rs', lines 4214:0-4227:1
+    Source: 'crates/rmcp/src/model.rs', lines 4225:0-4238:1
     Visibility: public -/
 structure model.ElicitResult where
   action : model.ElicitationAction
@@ -1214,7 +1265,7 @@ structure model.ElicitResult where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::CompletionInfo]
-    Source: 'crates/rmcp/src/model.rs', lines 3681:0-3687:1
+    Source: 'crates/rmcp/src/model.rs', lines 3680:0-3686:1
     Visibility: public -/
 structure model.CompletionInfo where
   values : alloc.vec.Vec String
@@ -1222,7 +1273,7 @@ structure model.CompletionInfo where
   has_more : Option Bool
 
 /-- [rmcp::model::CompleteResult]
-    Source: 'crates/rmcp/src/model.rs', lines 3806:0-3822:1
+    Source: 'crates/rmcp/src/model.rs', lines 3817:0-3833:1
     Visibility: public -/
 structure model.CompleteResult where
   result_type : Option model.ResultType
@@ -1250,7 +1301,7 @@ structure model.prompt.Prompt where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::ListPromptsResult]
-    Source: 'crates/rmcp/src/model.rs', lines 1920:8-1956:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2690:0-2692:2
+    Source: 'crates/rmcp/src/model.rs', lines 1919:8-1955:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2689:0-2691:2
     Visibility: public -/
 structure model.ListPromptsResult where
   result_type : Option model.ResultType
@@ -1261,20 +1312,20 @@ structure model.ListPromptsResult where
   prompts : alloc.vec.Vec model.prompt.Prompt
 
 /-- [rmcp::model::SubscriptionsListenResultMeta]
-    Source: 'crates/rmcp/src/model.rs', lines 2520:0-2520:53
+    Source: 'crates/rmcp/src/model.rs', lines 2519:0-2519:53
     Visibility: public -/
 @[reducible]
 def model.SubscriptionsListenResultMeta := model.meta.MetaObject
 
 /-- [rmcp::model::SubscriptionsListenResult]
-    Source: 'crates/rmcp/src/model.rs', lines 2622:0-2626:1
+    Source: 'crates/rmcp/src/model.rs', lines 2621:0-2625:1
     Visibility: public -/
 structure model.SubscriptionsListenResult where
   result_type : model.ResultType
   «meta» : model.SubscriptionsListenResultMeta
 
 /-- [rmcp::model::ReadResourceResult]
-    Source: 'crates/rmcp/src/model.rs', lines 2078:0-2113:1
+    Source: 'crates/rmcp/src/model.rs', lines 2077:0-2112:1
     Visibility: public -/
 structure model.ReadResourceResult where
   result_type : Option model.ResultType
@@ -1297,7 +1348,7 @@ structure model.resource.ResourceTemplate where
   annotations : Option model.annotated.Annotations
 
 /-- [rmcp::model::ListResourceTemplatesResult]
-    Source: 'crates/rmcp/src/model.rs', lines 1920:8-1956:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2009:0-2011:2
+    Source: 'crates/rmcp/src/model.rs', lines 1919:8-1955:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2008:0-2010:2
     Visibility: public -/
 structure model.ListResourceTemplatesResult where
   result_type : Option model.ResultType
@@ -1308,7 +1359,7 @@ structure model.ListResourceTemplatesResult where
   resource_templates : alloc.vec.Vec model.resource.ResourceTemplate
 
 /-- [rmcp::model::ListResourcesResult]
-    Source: 'crates/rmcp/src/model.rs', lines 1920:8-1956:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2000:0-2002:2
+    Source: 'crates/rmcp/src/model.rs', lines 1919:8-1955:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1999:0-2001:2
     Visibility: public -/
 structure model.ListResourcesResult where
   result_type : Option model.ResultType
@@ -1319,7 +1370,7 @@ structure model.ListResourcesResult where
   resources : alloc.vec.Vec model.resource.Resource
 
 /-- [rmcp::model::DiscoverResult]
-    Source: 'crates/rmcp/src/model.rs', lines 1491:0-1508:1
+    Source: 'crates/rmcp/src/model.rs', lines 1490:0-1507:1
     Visibility: public -/
 structure model.DiscoverResult where
   result_type : model.ResultType
@@ -1331,7 +1382,7 @@ structure model.DiscoverResult where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::InitializeResult]
-    Source: 'crates/rmcp/src/model.rs', lines 1297:0-1309:1
+    Source: 'crates/rmcp/src/model.rs', lines 1296:0-1308:1
     Visibility: public -/
 structure model.InitializeResult where
   protocol_version : model.ProtocolVersion
@@ -1341,7 +1392,7 @@ structure model.InitializeResult where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::CustomResult]
-    Source: 'crates/rmcp/src/model.rs', lines 1113:0-1113:35
+    Source: 'crates/rmcp/src/model.rs', lines 1112:0-1112:35
     Visibility: public -/
 @[reducible]
 def model.CustomResult := serde_json.value.Value
@@ -1403,7 +1454,7 @@ structure model.skill.GetSkillResult where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::ServerResult]
-    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5153:0-5179:1
+    Source: 'crates/rmcp/src/model.rs', lines 5036:8-5038:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5164:0-5190:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ServerResult where
@@ -1431,16 +1482,6 @@ inductive model.ServerResult where
 | TaskAckResult : model.task.TaskAckResult → model.ServerResult
 | EmptyResult : model.EmptyObject → model.ServerResult
 | CustomResult : model.CustomResult → model.ServerResult
-
-/-- [rmcp::model::mrtr::GetPromptResponse]
-    Source: 'crates/rmcp/src/model/mrtr.rs', lines 146:0-151:1
-    Visibility: public -/
-@[discriminant isize]
-inductive model.mrtr.GetPromptResponse where
-| Complete : model.GetPromptResult → model.mrtr.GetPromptResponse
-| InputRequired :
-  model.mrtr.InputRequiredResult →
-  model.mrtr.GetPromptResponse
 
 /-- [rmcp::model::mrtr::ReadResourceResponse]
     Source: 'crates/rmcp/src/model/mrtr.rs', lines 177:0-182:1
@@ -1710,20 +1751,6 @@ structure model.JsonRpcResponse (R : Type _) where
   id : model.NumberOrString
   result : R
 
-/-- [rmcp::model::ErrorCode]
-    Source: 'crates/rmcp/src/model.rs', lines 647:0-647:30
-    Visibility: public -/
-@[reducible]
-def model.ErrorCode := Std.I32
-
-/-- [rmcp::model::ErrorData]
-    Source: 'crates/rmcp/src/model.rs', lines 670:0-681:1
-    Visibility: public -/
-structure model.ErrorData where
-  code : model.ErrorCode
-  message : alloc.borrow.Cow Str String
-  data : Option serde_json.value.Value
-
 /-- [rmcp::model::JsonRpcError]
     Source: 'crates/rmcp/src/model.rs', lines 609:0-617:1
     Visibility: public -/
@@ -1740,7 +1767,7 @@ structure model.JsonRpcNotification (N : Type _) where
   notification : N
 
 /-- [rmcp::model::JsonRpcMessage]
-    Source: 'crates/rmcp/src/model.rs', lines 791:0-800:1
+    Source: 'crates/rmcp/src/model.rs', lines 790:0-799:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.JsonRpcMessage (Req : Type _) (Resp : Type _) (Noti : Type _)
@@ -1753,7 +1780,7 @@ inductive model.JsonRpcMessage (Req : Type _) (Resp : Type _) (Noti : Type _)
 | Error : model.JsonRpcError → model.JsonRpcMessage Req Resp Noti
 
 /-- [rmcp::model::CancelledNotificationParam]
-    Source: 'crates/rmcp/src/model.rs', lines 1130:0-1137:1
+    Source: 'crates/rmcp/src/model.rs', lines 1129:0-1136:1
     Visibility: public -/
 structure model.CancelledNotificationParam where
   request_id : Option model.NumberOrString
@@ -1761,13 +1788,13 @@ structure model.CancelledNotificationParam where
   «meta» : Option model.meta.NotificationMetaObject
 
 /-- [rmcp::model::CancelledNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1149:0-1149:70
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1148:0-1148:70
     Visibility: public -/
 @[reducible]
 def model.CancelledNotificationMethod := Unit
 
 /-- [rmcp::model::CustomNotification]
-    Source: 'crates/rmcp/src/model.rs', lines 1169:0-1178:1
+    Source: 'crates/rmcp/src/model.rs', lines 1168:0-1177:1
     Visibility: public -/
 structure model.CustomNotification where
   method : String
@@ -1775,7 +1802,7 @@ structure model.CustomNotification where
   extensions : model.extension.Extensions
 
 /-- [rmcp::model::CustomRequest]
-    Source: 'crates/rmcp/src/model.rs', lines 1205:0-1214:1
+    Source: 'crates/rmcp/src/model.rs', lines 1204:0-1213:1
     Visibility: public -/
 structure model.CustomRequest where
   method : String
@@ -1783,19 +1810,19 @@ structure model.CustomRequest where
   extensions : model.extension.Extensions
 
 /-- [rmcp::model::InitializeResultMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1234:0-1234:52
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1233:0-1233:52
     Visibility: public -/
 @[reducible]
 def model.InitializeResultMethod := Unit
 
 /-- [rmcp::model::InitializedNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1239:0-1239:74
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1238:0-1238:74
     Visibility: public -/
 @[reducible]
 def model.InitializedNotificationMethod := Unit
 
 /-- [rmcp::model::InitializeRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 1251:0-1261:1
+    Source: 'crates/rmcp/src/model.rs', lines 1250:0-1260:1
     Visibility: public -/
 structure model.InitializeRequestParams where
   «meta» : Option model.meta.RequestMetaObject
@@ -1804,7 +1831,7 @@ structure model.InitializeRequestParams where
   client_info : model.Implementation
 
 /-- [rmcp::model::ServerPeerInfo]
-    Source: 'crates/rmcp/src/model.rs', lines 1403:0-1417:1
+    Source: 'crates/rmcp/src/model.rs', lines 1402:0-1416:1
     Visibility: public -/
 structure model.ServerPeerInfo where
   protocol_version : model.ProtocolVersion
@@ -1814,43 +1841,43 @@ structure model.ServerPeerInfo where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::DiscoverRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1456:0-1456:56
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1455:0-1455:56
     Visibility: public -/
 @[reducible]
 def model.DiscoverRequestMethod := Unit
 
 /-- [rmcp::model::DiscoverRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 1462:0-1462:35
+    Source: 'crates/rmcp/src/model.rs', lines 1461:0-1461:35
     Visibility: public -/
 @[reducible]
 def model.DiscoverRequestParams := Unit
 
 /-- [rmcp::model::server_info_from_meta::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 1518:18-1518:64 -/
+    Source: 'crates/rmcp/src/model.rs', lines 1517:18-1517:64 -/
 @[reducible]
 def model.server_info_from_meta.closure := Unit
 
 /-- [rmcp::model::PaginatedRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 1779:0-1785:1
+    Source: 'crates/rmcp/src/model.rs', lines 1778:0-1784:1
     Visibility: public -/
 structure model.PaginatedRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   cursor : Option String
 
 /-- [rmcp::model::PingRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1807:0-1807:41
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1806:0-1806:41
     Visibility: public -/
 @[reducible]
 def model.PingRequestMethod := Unit
 
 /-- [rmcp::model::ProgressNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1810:0-1810:68
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1809:0-1809:68
     Visibility: public -/
 @[reducible]
 def model.ProgressNotificationMethod := Unit
 
 /-- [rmcp::model::ProgressNotificationParam]
-    Source: 'crates/rmcp/src/model.rs', lines 1815:0-1832:1
+    Source: 'crates/rmcp/src/model.rs', lines 1814:0-1831:1
     Visibility: public -/
 structure model.ProgressNotificationParam where
   progress_token : model.ProgressToken
@@ -1860,25 +1887,25 @@ structure model.ProgressNotificationParam where
   «meta» : Option model.meta.NotificationMetaObject
 
 /-- [rmcp::model::ListResourcesRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1995:0-1995:60
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 1994:0-1994:60
     Visibility: public -/
 @[reducible]
 def model.ListResourcesRequestMethod := Unit
 
 /-- [rmcp::model::ListResourceTemplatesRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2004:0-2004:78
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2003:0-2003:78
     Visibility: public -/
 @[reducible]
 def model.ListResourceTemplatesRequestMethod := Unit
 
 /-- [rmcp::model::ReadResourceRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2013:0-2013:59
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2012:0-2012:59
     Visibility: public -/
 @[reducible]
 def model.ReadResourceRequestMethod := Unit
 
 /-- [rmcp::model::ReadResourceRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 2019:0-2032:1
+    Source: 'crates/rmcp/src/model.rs', lines 2018:0-2031:1
     Visibility: public -/
 structure model.ReadResourceRequestParams where
   «meta» : Option model.meta.RequestMetaObject
@@ -1888,52 +1915,52 @@ structure model.ReadResourceRequestParams where
   request_state : Option String
 
 /-- [rmcp::model::ResourceListChangedNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2143:0-2143:93
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2142:0-2142:93
     Visibility: public -/
 @[reducible]
 def model.ResourceListChangedNotificationMethod := Unit
 
 /-- [rmcp::model::SubscribeRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2148:0-2148:61
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2147:0-2147:61
     Visibility: public -/
 @[reducible]
 def model.SubscribeRequestMethod := Unit
 
 /-- [rmcp::model::SubscribeRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 2154:0-2160:1
+    Source: 'crates/rmcp/src/model.rs', lines 2153:0-2159:1
     Visibility: public -/
 structure model.SubscribeRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   uri : String
 
 /-- [rmcp::model::UnsubscribeRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2187:0-2187:65
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2186:0-2186:65
     Visibility: public -/
 @[reducible]
 def model.UnsubscribeRequestMethod := Unit
 
 /-- [rmcp::model::UnsubscribeRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 2193:0-2199:1
+    Source: 'crates/rmcp/src/model.rs', lines 2192:0-2198:1
     Visibility: public -/
 structure model.UnsubscribeRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   uri : String
 
 /-- [rmcp::model::ResourceUpdatedNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2226:0-2226:84
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2225:0-2225:84
     Visibility: public -/
 @[reducible]
 def model.ResourceUpdatedNotificationMethod := Unit
 
 /-- [rmcp::model::ResourceUpdatedNotificationParam]
-    Source: 'crates/rmcp/src/model.rs', lines 2232:0-2237:1
+    Source: 'crates/rmcp/src/model.rs', lines 2231:0-2236:1
     Visibility: public -/
 structure model.ResourceUpdatedNotificationParam where
   uri : String
   «meta» : Option model.meta.NotificationMetaObject
 
 /-- [rmcp::model::SubscriptionFilter]
-    Source: 'crates/rmcp/src/model.rs', lines 2262:0-2275:1
+    Source: 'crates/rmcp/src/model.rs', lines 2261:0-2274:1
     Visibility: public -/
 structure model.SubscriptionFilter where
   tools_list_changed : Option Bool
@@ -1942,118 +1969,118 @@ structure model.SubscriptionFilter where
   resource_subscriptions : Option (alloc.vec.Vec String)
 
 /-- [rmcp::model::SubscriptionFilterBuilder]
-    Source: 'crates/rmcp/src/model.rs', lines 2386:0-2388:1
+    Source: 'crates/rmcp/src/model.rs', lines 2385:0-2387:1
     Visibility: public -/
 structure model.SubscriptionFilterBuilder where
   filter : model.SubscriptionFilter
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure#1}]
-    Source: 'crates/rmcp/src/model.rs', lines 2299:20-2299:57 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2298:20-2298:57 -/
 @[reducible]
 def model.SubscriptionFilter.intersection.closure_1 := Unit
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2297:25-2297:76 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2296:25-2296:76 -/
 @[reducible]
 def model.SubscriptionFilter.intersection.closure.closure :=
   alloc.vec.Vec String
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2293:22-2298:13 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2292:22-2297:13 -/
 @[reducible]
 def model.SubscriptionFilter.intersection.closure := model.SubscriptionFilter
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2346:33-2346:68 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2345:33-2345:68 -/
 @[reducible]
 def model.SubscriptionFilter.is_subset_of.closure_1.closure.closure := String
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2342:32-2347:13 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2341:32-2346:13 -/
 @[reducible]
 def model.SubscriptionFilter.is_subset_of.closure_1.closure :=
   model.SubscriptionFilter
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}]
-    Source: 'crates/rmcp/src/model.rs', lines 2341:83-2348:9 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2340:83-2347:9 -/
 @[reducible]
 def model.SubscriptionFilter.is_subset_of.closure_1 := model.SubscriptionFilter
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2340:13-2340:90 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2339:13-2339:90 -/
 @[reducible]
 def model.SubscriptionFilter.is_subset_of.closure := Unit
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#4}]
-    Source: 'crates/rmcp/src/model.rs', lines 2377:22-2377:60 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2376:22-2376:60 -/
 @[reducible]
 def model.SubscriptionFilter.supported_by.closure_4 := model.SubscriptionFilter
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#3}]
-    Source: 'crates/rmcp/src/model.rs', lines 2376:29-2376:74 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2375:29-2375:74 -/
 @[reducible]
 def model.SubscriptionFilter.supported_by.closure_3 := Unit
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#2}]
-    Source: 'crates/rmcp/src/model.rs', lines 2371:33-2371:81 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2370:33-2370:81 -/
 @[reducible]
 def model.SubscriptionFilter.supported_by.closure_2 := Unit
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#1}]
-    Source: 'crates/rmcp/src/model.rs', lines 2365:33-2365:77 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2364:33-2364:77 -/
 @[reducible]
 def model.SubscriptionFilter.supported_by.closure_1 := Unit
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2359:33-2359:73 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2358:33-2358:73 -/
 @[reducible]
 def model.SubscriptionFilter.supported_by.closure := Unit
 
 /-- [rmcp::model::SubscriptionsListenRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2441:0-2441:72
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2440:0-2440:72
     Visibility: public -/
 @[reducible]
 def model.SubscriptionsListenRequestMethod := Unit
 
 /-- [rmcp::model::SubscriptionsListenRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 2472:0-2482:1
+    Source: 'crates/rmcp/src/model.rs', lines 2471:0-2481:1
     Visibility: public -/
 structure model.SubscriptionsListenRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   notifications : model.SubscriptionFilter
 
 /-- [rmcp::model::{rmcp::model::SubscriptionsListenResultMeta}::subscription_id::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2542:22-2542:64 -/
+    Source: 'crates/rmcp/src/model.rs', lines 2541:22-2541:64 -/
 @[reducible]
 def model.SubscriptionsListenResultMeta.subscription_id.closure := Unit
 
 /-- [rmcp::model::SubscriptionsAcknowledgedNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2643:0-2645:1
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2642:0-2644:1
     Visibility: public -/
 @[reducible]
 def model.SubscriptionsAcknowledgedNotificationMethod := Unit
 
 /-- [rmcp::model::SubscriptionsAcknowledgedNotificationParams]
-    Source: 'crates/rmcp/src/model.rs', lines 2652:0-2657:1
+    Source: 'crates/rmcp/src/model.rs', lines 2651:0-2656:1
     Visibility: public -/
 structure model.SubscriptionsAcknowledgedNotificationParams where
   «meta» : Option model.meta.NotificationMetaObject
   notifications : model.SubscriptionFilter
 
 /-- [rmcp::model::ListPromptsRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2685:0-2685:56
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2684:0-2684:56
     Visibility: public -/
 @[reducible]
 def model.ListPromptsRequestMethod := Unit
 
 /-- [rmcp::model::GetPromptRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2694:0-2694:53
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2693:0-2693:53
     Visibility: public -/
 @[reducible]
 def model.GetPromptRequestMethod := Unit
 
 /-- [rmcp::model::GetPromptRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 2700:0-2714:1
+    Source: 'crates/rmcp/src/model.rs', lines 2699:0-2713:1
     Visibility: public -/
 structure model.GetPromptRequestParams where
   «meta» : Option model.meta.RequestMetaObject
@@ -2064,38 +2091,38 @@ structure model.GetPromptRequestParams where
   request_state : Option String
 
 /-- [rmcp::model::PromptListChangedNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2765:0-2765:89
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2764:0-2764:89
     Visibility: public -/
 @[reducible]
 def model.PromptListChangedNotificationMethod := Unit
 
 /-- [rmcp::model::ToolListChangedNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2769:0-2769:85
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2768:0-2768:85
     Visibility: public -/
 @[reducible]
 def model.ToolListChangedNotificationMethod := Unit
 
 /-- [rmcp::model::SetLevelRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2797:0-2797:57
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2796:0-2796:57
     Visibility: public -/
 @[reducible]
 def model.SetLevelRequestMethod := Unit
 
 /-- [rmcp::model::SetLevelRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 2807:0-2813:1
+    Source: 'crates/rmcp/src/model.rs', lines 2806:0-2812:1
     Visibility: public -/
 structure model.SetLevelRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   level : model.LoggingLevel
 
 /-- [rmcp::model::LoggingMessageNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2838:0-2838:73
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2837:0-2837:73
     Visibility: public -/
 @[reducible]
 def model.LoggingMessageNotificationMethod := Unit
 
 /-- [rmcp::model::LoggingMessageNotificationParam]
-    Source: 'crates/rmcp/src/model.rs', lines 2848:0-2858:1
+    Source: 'crates/rmcp/src/model.rs', lines 2847:0-2857:1
     Visibility: public -/
 structure model.LoggingMessageNotificationParam where
   level : model.LoggingLevel
@@ -2104,7 +2131,7 @@ structure model.LoggingMessageNotificationParam where
   «meta» : Option model.meta.NotificationMetaObject
 
 /-- [rmcp::model::ToolChoiceMode]
-    Source: 'crates/rmcp/src/model.rs', lines 2917:0-2925:1
+    Source: 'crates/rmcp/src/model.rs', lines 2916:0-2924:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ToolChoiceMode where
@@ -2113,13 +2140,13 @@ inductive model.ToolChoiceMode where
 | None : model.ToolChoiceMode
 
 /-- [rmcp::model::ToolChoice]
-    Source: 'crates/rmcp/src/model.rs', lines 2936:0-2939:1
+    Source: 'crates/rmcp/src/model.rs', lines 2935:0-2938:1
     Visibility: public -/
 structure model.ToolChoice where
   mode : Option model.ToolChoiceMode
 
 /-- [rmcp::model::SamplingContent]
-    Source: 'crates/rmcp/src/model.rs', lines 2966:0-2969:1
+    Source: 'crates/rmcp/src/model.rs', lines 2965:0-2968:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.SamplingContent (T : Type _) where
@@ -2127,7 +2154,7 @@ inductive model.SamplingContent (T : Type _) where
 | Multiple : alloc.vec.Vec T → model.SamplingContent T
 
 /-- [rmcp::model::SamplingMessageContentBlock]
-    Source: 'crates/rmcp/src/model.rs', lines 3097:0-3105:1
+    Source: 'crates/rmcp/src/model.rs', lines 3096:0-3104:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.SamplingMessageContentBlock where
@@ -2140,7 +2167,7 @@ inductive model.SamplingMessageContentBlock where
   model.SamplingMessageContentBlock
 
 /-- [rmcp::model::SamplingMessage]
-    Source: 'crates/rmcp/src/model.rs', lines 3079:0-3086:1
+    Source: 'crates/rmcp/src/model.rs', lines 3078:0-3085:1
     Visibility: public -/
 structure model.SamplingMessage where
   role : model.Role
@@ -2148,7 +2175,7 @@ structure model.SamplingMessage where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::ContextInclusion]
-    Source: 'crates/rmcp/src/model.rs', lines 3218:0-3228:1
+    Source: 'crates/rmcp/src/model.rs', lines 3217:0-3227:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ContextInclusion where
@@ -2157,13 +2184,13 @@ inductive model.ContextInclusion where
 | ThisServer : model.ContextInclusion
 
 /-- [rmcp::model::ModelHint]
-    Source: 'crates/rmcp/src/model.rs', lines 3567:0-3571:1
+    Source: 'crates/rmcp/src/model.rs', lines 3566:0-3570:1
     Visibility: public -/
 structure model.ModelHint where
   «name» : Option String
 
 /-- [rmcp::model::ModelPreferences]
-    Source: 'crates/rmcp/src/model.rs', lines 3487:0-3512:1
+    Source: 'crates/rmcp/src/model.rs', lines 3486:0-3511:1
     Visibility: public -/
 structure model.ModelPreferences where
   hints : Option (alloc.vec.Vec model.ModelHint)
@@ -2172,7 +2199,7 @@ structure model.ModelPreferences where
   intelligence_priority : Option F32
 
 /-- [rmcp::model::CreateMessageRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 3246:0-3282:1
+    Source: 'crates/rmcp/src/model.rs', lines 3245:0-3281:1
     Visibility: public -/
 structure model.CreateMessageRequestParams where
   «meta» : Option model.meta.RequestMetaObject
@@ -2188,55 +2215,55 @@ structure model.CreateMessageRequestParams where
   tool_choice : Option model.ToolChoice
 
 /-- [rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{closure#1}]
-    Source: 'crates/rmcp/src/model.rs', lines 3405:21-3405:81 -/
+    Source: 'crates/rmcp/src/model.rs', lines 3404:21-3404:81 -/
 @[reducible]
 def model.CreateMessageRequestParams.validate_message.closure_1 := Unit
 
 /-- [rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 3400:17-3400:76 -/
+    Source: 'crates/rmcp/src/model.rs', lines 3399:17-3399:76 -/
 @[reducible]
 def model.CreateMessageRequestParams.validate_message.closure := Unit
 
 /-- [rmcp::model::{rmcp::model::CreateMessageRequestParams}::take_tool_result_ids::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 3467:44-3467:73 -/
+    Source: 'crates/rmcp/src/model.rs', lines 3466:44-3466:73 -/
 @[reducible]
 def model.CreateMessageRequestParams.take_tool_result_ids.closure :=
   model.content.ToolResultContent
 
 /-- [rmcp::model::CompletionContext]
-    Source: 'crates/rmcp/src/model.rs', lines 3594:0-3598:1
+    Source: 'crates/rmcp/src/model.rs', lines 3593:0-3597:1
     Visibility: public -/
 structure model.CompletionContext where
   arguments : Option (std.collections.hash.map.HashMap String String
     std.hash.random.RandomState alloc.alloc.Global)
 
 /-- [rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 3620:44-3620:67 -/
+    Source: 'crates/rmcp/src/model.rs', lines 3619:44-3619:67 -/
 @[reducible]
 def model.CompletionContext.has_arguments.closure := Unit
 
 /-- [rmcp::model::ArgumentInfo]
-    Source: 'crates/rmcp/src/model.rs', lines 3937:0-3940:1
+    Source: 'crates/rmcp/src/model.rs', lines 3948:0-3951:1
     Visibility: public -/
 structure model.ArgumentInfo where
   «name» : String
   value : String
 
 /-- [rmcp::model::PromptReference]
-    Source: 'crates/rmcp/src/model.rs', lines 3910:0-3914:1
+    Source: 'crates/rmcp/src/model.rs', lines 3921:0-3925:1
     Visibility: public -/
 structure model.PromptReference where
   «name» : String
   title : Option String
 
 /-- [rmcp::model::ResourceTemplateReference]
-    Source: 'crates/rmcp/src/model.rs', lines 3897:0-3899:1
+    Source: 'crates/rmcp/src/model.rs', lines 3908:0-3910:1
     Visibility: public -/
 structure model.ResourceTemplateReference where
   uri : String
 
 /-- [rmcp::model::Reference]
-    Source: 'crates/rmcp/src/model.rs', lines 3845:0-3850:1
+    Source: 'crates/rmcp/src/model.rs', lines 3856:0-3861:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.Reference where
@@ -2244,7 +2271,7 @@ inductive model.Reference where
 | Prompt : model.PromptReference → model.Reference
 
 /-- [rmcp::model::CompleteRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 3637:0-3646:1
+    Source: 'crates/rmcp/src/model.rs', lines 3636:0-3645:1
     Visibility: public -/
 structure model.CompleteRequestParams where
   «meta» : Option model.meta.RequestMetaObject
@@ -2253,13 +2280,13 @@ structure model.CompleteRequestParams where
   context : Option model.CompletionContext
 
 /-- [rmcp::model::CompleteRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 3932:0-3932:60
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 3943:0-3943:60
     Visibility: public -/
 @[reducible]
 def model.CompleteRequestMethod := Unit
 
 /-- [rmcp::model::Root]
-    Source: 'crates/rmcp/src/model.rs', lines 3962:0-3968:1
+    Source: 'crates/rmcp/src/model.rs', lines 3973:0-3979:1
     Visibility: public -/
 structure model.Root where
   uri : String
@@ -2267,20 +2294,20 @@ structure model.Root where
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::ListRootsResult]
-    Source: 'crates/rmcp/src/model.rs', lines 4008:0-4012:1
+    Source: 'crates/rmcp/src/model.rs', lines 4019:0-4023:1
     Visibility: public -/
 structure model.ListRootsResult where
   roots : alloc.vec.Vec model.Root
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::RootsListChangedNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4027:0-4027:86
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4038:0-4038:86
     Visibility: public -/
 @[reducible]
 def model.RootsListChangedNotificationMethod := Unit
 
 /-- [rmcp::model::ElicitRequestParamsWire]
-    Source: 'crates/rmcp/src/model.rs', lines 4062:0-4086:1 -/
+    Source: 'crates/rmcp/src/model.rs', lines 4073:0-4097:1 -/
 @[discriminant isize]
 inductive model.ElicitRequestParamsWire where
 | Form :
@@ -2301,7 +2328,7 @@ inductive model.ElicitRequestParamsWire where
   model.ElicitRequestParamsWire
 
 /-- [rmcp::model::ElicitRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 4156:0-4189:1
+    Source: 'crates/rmcp/src/model.rs', lines 4167:0-4200:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ElicitRequestParams where
@@ -2318,19 +2345,19 @@ inductive model.ElicitRequestParams where
   model.ElicitRequestParams
 
 /-- [rmcp::model::ListToolsRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4531:0-4531:52
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4542:0-4542:52
     Visibility: public -/
 @[reducible]
 def model.ListToolsRequestMethod := Unit
 
 /-- [rmcp::model::CallToolRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4541:0-4541:51
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4552:0-4552:51
     Visibility: public -/
 @[reducible]
 def model.CallToolRequestMethod := Unit
 
 /-- [rmcp::model::CallToolRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 4550:0-4567:1
+    Source: 'crates/rmcp/src/model.rs', lines 4561:0-4578:1
     Visibility: public -/
 structure model.CallToolRequestParams where
   «meta» : Option model.meta.RequestMetaObject
@@ -2341,7 +2368,7 @@ structure model.CallToolRequestParams where
   request_state : Option String
 
 /-- [rmcp::model::CreateMessageResult]
-    Source: 'crates/rmcp/src/model.rs', lines 4625:0-4637:1
+    Source: 'crates/rmcp/src/model.rs', lines 4636:0-4648:1
     Visibility: public -/
 structure model.CreateMessageResult where
   model_id : String
@@ -2349,26 +2376,26 @@ structure model.CreateMessageResult where
   message : model.SamplingMessage
 
 /-- [rmcp::model::GetTaskMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4732:0-4732:42
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4743:0-4743:42
     Visibility: public -/
 @[reducible]
 def model.GetTaskMethod := Unit
 
 /-- [rmcp::model::GetTaskParams]
-    Source: 'crates/rmcp/src/model.rs', lines 4739:0-4744:1
+    Source: 'crates/rmcp/src/model.rs', lines 4750:0-4755:1
     Visibility: public -/
 structure model.GetTaskParams where
   «meta» : Option model.meta.RequestMetaObject
   task_id : String
 
 /-- [rmcp::model::UpdateTaskMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4764:0-4764:48
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4775:0-4775:48
     Visibility: public -/
 @[reducible]
 def model.UpdateTaskMethod := Unit
 
 /-- [rmcp::model::UpdateTaskParams]
-    Source: 'crates/rmcp/src/model.rs', lines 4773:0-4782:1
+    Source: 'crates/rmcp/src/model.rs', lines 4784:0-4793:1
     Visibility: public -/
 structure model.UpdateTaskParams where
   «meta» : Option model.meta.RequestMetaObject
@@ -2377,58 +2404,58 @@ structure model.UpdateTaskParams where
     serde_json.value.Value alloc.alloc.Global
 
 /-- [rmcp::model::CancelTaskMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4803:0-4803:48
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4814:0-4814:48
     Visibility: public -/
 @[reducible]
 def model.CancelTaskMethod := Unit
 
 /-- [rmcp::model::CancelTaskParams]
-    Source: 'crates/rmcp/src/model.rs', lines 4810:0-4815:1
+    Source: 'crates/rmcp/src/model.rs', lines 4821:0-4826:1
     Visibility: public -/
 structure model.CancelTaskParams where
   «meta» : Option model.meta.RequestMetaObject
   task_id : String
 
 /-- [rmcp::model::TaskStatusNotificationMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4838:0-4838:67
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4849:0-4849:67
     Visibility: public -/
 @[reducible]
 def model.TaskStatusNotificationMethod := Unit
 
 /-- [rmcp::model::TaskStatusNotificationParams]
-    Source: 'crates/rmcp/src/model.rs', lines 4849:0-4854:1
+    Source: 'crates/rmcp/src/model.rs', lines 4860:0-4865:1
     Visibility: public -/
 structure model.TaskStatusNotificationParams where
   «meta» : Option model.meta.NotificationMetaObject
   task : model.task.DetailedTask
 
 /-- [rmcp::model::ListSkillsRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4894:0-4894:54
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4905:0-4905:54
     Visibility: public -/
 @[reducible]
 def model.ListSkillsRequestMethod := Unit
 
 /-- [rmcp::model::GetSkillRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4902:0-4902:51
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4913:0-4913:51
     Visibility: public -/
 @[reducible]
 def model.GetSkillRequestMethod := Unit
 
 /-- [rmcp::model::GetSkillRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 4908:0-4913:1
+    Source: 'crates/rmcp/src/model.rs', lines 4919:0-4924:1
     Visibility: public -/
 structure model.GetSkillRequestParams where
   «meta» : Option model.meta.RequestMetaObject
   uri : String
 
 /-- [rmcp::model::ReadResourceDirectoryRequestMethod]
-    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4941:0-4941:78
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4952:0-4952:78
     Visibility: public -/
 @[reducible]
 def model.ReadResourceDirectoryRequestMethod := Unit
 
 /-- [rmcp::model::ReadResourceDirectoryRequestParams]
-    Source: 'crates/rmcp/src/model.rs', lines 4947:0-4954:1
+    Source: 'crates/rmcp/src/model.rs', lines 4958:0-4965:1
     Visibility: public -/
 structure model.ReadResourceDirectoryRequestParams where
   «meta» : Option model.meta.RequestMetaObject
@@ -2436,7 +2463,7 @@ structure model.ReadResourceDirectoryRequestParams where
   uri : String
 
 /-- [rmcp::model::ClientRequest]
-    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5049:0-5073:1
+    Source: 'crates/rmcp/src/model.rs', lines 5036:8-5038:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5060:0-5084:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ClientRequest where
@@ -2515,7 +2542,7 @@ inductive model.ClientRequest where
 | CustomRequest : model.CustomRequest → model.ClientRequest
 
 /-- [rmcp::model::ClientNotification]
-    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5104:0-5111:1
+    Source: 'crates/rmcp/src/model.rs', lines 5036:8-5038:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5115:0-5122:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ClientNotification where
@@ -2536,7 +2563,7 @@ inductive model.ClientNotification where
 | CustomNotification : model.CustomNotification → model.ClientNotification
 
 /-- [rmcp::model::ClientResult]
-    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5113:0-5120:1
+    Source: 'crates/rmcp/src/model.rs', lines 5036:8-5038:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5124:0-5131:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ClientResult where
@@ -2547,7 +2574,7 @@ inductive model.ClientResult where
 | CustomResult : model.CustomResult → model.ClientResult
 
 /-- [rmcp::model::ServerNotification]
-    Source: 'crates/rmcp/src/model.rs', lines 5025:8-5027:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5139:0-5151:1
+    Source: 'crates/rmcp/src/model.rs', lines 5036:8-5038:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5150:0-5162:1
     Visibility: public -/
 @[discriminant isize]
 inductive model.ServerNotification where
@@ -2587,12 +2614,12 @@ inductive model.ServerNotification where
 | CustomNotification : model.CustomNotification → model.ServerNotification
 
 /-- [rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 5231:25-5231:64 -/
+    Source: 'crates/rmcp/src/model.rs', lines 5242:25-5242:64 -/
 @[reducible]
 def model.ServerResult.strip_result_type_for_legacy_peer.closure := Unit
 
 /-- [rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 5287:44-5287:64 -/
+    Source: 'crates/rmcp/src/model.rs', lines 5298:44-5298:64 -/
 @[reducible]
 def model.ServerResult.fill_missing_cache_hints.closure := Unit
 

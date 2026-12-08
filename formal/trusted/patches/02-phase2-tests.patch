@@ -35,12 +35,16 @@ RPD1-RPD3, 2026-12-04), and boundary cases of the model.rs second half MH01-MH39
 that 21-modelrest.patch rewrites, with the Rust evidence of its external model (human decisions
 MHD1-MHD3, 2026-12-05), and boundary cases of the annotated.rs targets AN01-AN05 (all ORIGINAL,
 no translation patch) with the Rust evidence of their chrono models (human decisions AND1-AND7
-and AND7a, 2026-12-06)
+and AND7a, 2026-12-06), and boundary cases of the handler/server targets HS01-HS15 and of the
+paths that 22-handler.patch rewrites, with the Rust evidence of their external models (human
+decisions of 2026-12-07, scope B)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
-patched). Files: crates/rmcp/src/model.rs, crates/rmcp/src/model/annotated.rs,
+patched). Files: crates/rmcp/src/handler/server/router/tool.rs,
+crates/rmcp/src/handler/server/tool_name_validation.rs,
+crates/rmcp/src/model.rs, crates/rmcp/src/model/annotated.rs,
 crates/rmcp/src/model/capabilities.rs,
 crates/rmcp/src/model/content.rs,
 crates/rmcp/src/model/elicitation_schema.rs,
@@ -110,6 +114,19 @@ With the RP tests, model.rs is blob 21c70f2 after this patch (patches 01-02), 2c
 patches 01-19 and 19d0ef1 after 20-reqparams.patch, whose hunks (lines 2523-2547, 3748-3754 and
 3783-3788 of the patch-01..19 copy) lie before this hunk, so it applies at its recorded lines with
 or without the new module.
+With the HS tests (a new #[cfg(test)] mod handler_boundary_tests at the end of model.rs, after
+mod modelrest_boundary_tests), model.rs is blob 3617332 after this patch (patches 01-02),
+2fa4ca0 after patches 01-21 and 4108d71 after 22-handler.patch, whose hunk J1 (lines 711-720 and
+3797-3802 of the patch-01..21 copy) lies before this hunk, so it applies at its recorded lines
+with or without the new module. router/tool.rs (upstream blob f8fab02) and
+tool_name_validation.rs (upstream blob 8ae04b6) are touched by no other patch but
+22-handler.patch; this patch appends a new #[cfg(test)] mod tool_argument_error_boundary_tests
+and a new #[cfg(test)] mod tool_name_boundary_tests after their upstream mod tests, at the end of
+each file; router/tool.rs is blob ad08db6 after this patch and 39eecd5 after patch 22, whose hunk
+R1 (lines 145-160) lies before this hunk; tool_name_validation.rs is blob 84011c8 after this
+patch and c3deb83 after patch 22, whose hunk V1 (lines 6-135; its module prim goes before the
+upstream mod tests) lies before this hunk; so patch 22 applies at its recorded lines with or
+without these hunks (its `index` lines name the blobs after this patch).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -127,7 +144,11 @@ upstream mod tests, and a new #[cfg(test)] mod capabilities_boundary_tests at th
 model/capabilities.rs, after its upstream mod test, and a new #[cfg(test)] mod
 completion_boundary_tests, a new #[cfg(test)] mod subscriptions_boundary_tests, a new
 #[cfg(test)] mod initialization_boundary_tests and a new #[cfg(test)] mod
-sampling_boundary_tests at the end of model.rs, after its mod tests (the
+sampling_boundary_tests at the end of model.rs, after its mod tests, and a new #[cfg(test)] mod
+handler_boundary_tests at the end of model.rs, and a new #[cfg(test)] mod
+tool_argument_error_boundary_tests at the end of handler/server/router/tool.rs and a new
+#[cfg(test)] mod tool_name_boundary_tests at the end of handler/server/tool_name_validation.rs,
+each after the upstream mod tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -1140,6 +1161,78 @@ scout), the cargo test command of the GD3 paragraph with RUSTUP_TOOLCHAIN=nightl
 --lib, once with the dev and once with the test profile) exits 0 on both, with 29 and 62 lines
 starting with "warning", none in annotated.rs.
 
+HS tests (15, human decisions HSD1-HSD3, 2026-12-07: scope B, HS01-HS15; translation patch 22 with
+hunks V1, S1-S3, J1, R1; two opaque constants under the no-content rule; in three new modules):
+named hs_<subject>; they back 22-handler.patch (each hunk) and the targets HS01-HS15 (HS01, HS02,
+HS04, HS05 and HS15 through patch 22, the others ORIGINAL), and the models of patch 22 (the prim
+functions, Clone and PartialEq of Cow, From<Cow<str>> for String, From<&str> for Cow<str>,
+Result::and_then). They use only the upstream API (the helpers of patch 22 are reached through
+negotiate_protocol_version), so they compile and run with and without patch 22. Expected values from
+the upstream source at 7caec76 (tool_name_validation.rs lines 20-133, service/server.rs lines
+478-518, model.rs lines 692-704, handler/server/tool.rs and prompt.rs, router/tool.rs lines 146-156)
+and the standard library, not from the Lean models. tool_name_validation.rs, mod
+tool_name_boundary_tests (helpers hs_check, hs_invalid, and HsEvents, a tracing subscriber that
+records the level, target and message of each event):
+- hs_tool_name_validation_result_new (HS03: the two fields as given).
+- hs_validate_tool_name_length (HS02: the length in bytes, checked before every other rule: ""
+  is empty, 128 bytes accepted, 129 rejected with the exact too-long message, also 65 two-byte
+  chars (130 bytes) against 64 (128 bytes)).
+- hs_validate_tool_name_warnings (HS02: the space, comma, dash and dot warnings in rule order,
+  each at most once; dashes and dots count only as first or last char, also next to multi-byte
+  chars).
+- hs_validate_tool_name_invalid_chars (HS02: each distinct char outside A-Z, a-z, 0-9, '_', '-',
+  '.' listed once, quoted with its Display, in some order, then the allowed-characters line;
+  every allowed char accepted, every other ASCII char reported).
+- hs_validate_and_warn_tool_name (HS01: the validity of validate_tool_name; no event without a
+  warning; otherwise one WARN event per warning between four fixed ones, all with the target
+  rmcp::handler::server::tool_name_validation and the exact messages).
+router/tool.rs, mod tool_argument_error_boundary_tests:
+- hs_into_tool_argument_error (HS15: an INVALID_PARAMS error whose message starts with the
+  deserialization prefix, borrowed or owned, also the bare prefix and a non-ASCII rest, becomes Ok
+  of a tool error result with the message as its one text block; the prefix without its colon,
+  in another case, after a space or a char, the empty message, or another code: Err of the error
+  unchanged).
+model.rs, mod handler_boundary_tests (helpers hs_owned, an owned ProtocolVersion; HsEvents, the
+recording subscriber, here with the fields; hs_capture; hs_text; hs_call; hs_prompt; and value
+builders):
+- hs_negotiate_echoes_client_version (HS04: a listed client version with the handshake is
+  echoed, whatever the fallback; also an owned clone of a listed text and texts that are not
+  dates; a listed client version without the handshake is not echoed).
+- hs_negotiate_prefers_handshake_fallback (HS04, hunk S2: a preferred fallback with the
+  handshake is returned unchecked against the list, bug H50).
+- hs_negotiate_newest_handshake_version (HS04b-d, hunk S3: the lexically greatest listed version
+  with the handshake, in any list order, versions without it skipped; of equal maxima the last
+  one, told apart by the address of the borrowed text; a list of 1002 entries).
+- hs_negotiate_rejects_without_handshake_version (HS04: Err of
+  unsupported_protocol_version(client, list), with the exact code, message and data).
+- hs_negotiate_tracing_events (HS04, hunk S1: no event on an echo; a DEBUG event on a fallback
+  and a WARN event on a rejection, each with the target rmcp::service::server and the exact
+  message and fields).
+- hs_unsupported_protocol_version (HS05, hunk J1: code -32022, the borrowed message, the data
+  {"requested": .., "supported": [..]} with the texts, quotes and non-ASCII included).
+- hs_into_call_tool_result_direct (HS06-HS09), hs_into_call_tool_result_result (HS10: Ok(v)
+  converts v; Err(e) converts e, and a Complete result gets is_error = Some(true) with every
+  other field kept, InputRequired and Task become internal errors, Err stays; nested results),
+  hs_into_get_prompt_result (HS11-HS14, HS14 through Result::and_then).
+They pass on the copy with patches 01-21 and this patch, and with patches 01-22; recorded run
+(2026-12-07, translation), the cargo test command of the GD3 paragraph with
+RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1006 passed, 0 failed on both copies (991 before plus the
+fifteen HS tests). Mutation check (2026-12-07, copy with patches 01-22, filtered to hs_; each
+mutant alone, non-test code only): 28 mutants of the lines patch 22 changes, all killed: R1
+(two: `contains`, `true`) by hs_into_tool_argument_error; V1 (eleven: the too-long text,
+`contains` -> `starts_with`, `starts_with` -> `contains`, `ends_with` -> `starts_with`, the empty
+test of the set, '_' removed from the allowed chars, the explicit target dropped from the first
+event, a WARN event at INFO, the warning call dropped, the space test on ',', the invalid-chars
+message not pushed) by the tool-name tests; S1 (four: the explicit target dropped, DEBUG at INFO,
+the field negotiated from the client, the WARN event dropped) by hs_negotiate_tracing_events; S2
+(two: the handshake test negated, the preferred fallback replaced by the newest listed one) and
+S3 (six: `<`, `>=`, the handshake check dropped, the first candidate refused, the start index 1,
+the recursion stopping at the first candidate) by the negotiate tests; J1 (two: the key
+"request", the length instead of the list) by hs_unsupported_protocol_version and
+hs_negotiate_rejects_without_handshake_version. clippy (same toolchain and features, --lib, dev
+and test profile) exits 0 on both copies, with 29 and 62 lines starting with "warning" (as
+before the HS tests), none in the three new modules.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -1231,6 +1324,13 @@ set_subscription_id} (S1) and the `RequestId::deserialize(value).ok()` of
 SubscriptionsListenResultMeta::subscription_id (S2) into the opaque prim module; the RP tests pin
 the stored value and the decoding of every vector, the field selection of every RP target, which no
 upstream library test checks, and back the two models of patch 20.
+Patch 22 moves the tracing events, the char patterns, the format! and HashSet code of the
+tool-name validation, the json! of unsupported_protocol_version and a starts_with into opaque
+prim modules (V1, S1, J1, R1) and rewrites the fallback choice and the newest-version search of
+negotiate_protocol_version (S2, S3); the HS tests pin the exact warnings, the events (level,
+target, message, fields), the negotiated version (ties included), the error data and the
+conversions of every HS target, which the upstream tests check only on a few names and
+versions, and back the models of patch 22.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -1314,15 +1414,367 @@ The AN tests are a new module at the end of annotated.rs, after its upstream mod
 six of them the check was run on 2026-12-06 (scripts/aeneas-translate.sh in a scratch clone with
 patches 01-21, exit 0, against the same run without the hunk): Funs.lean, Types.lean, the two
 External templates and translation.json are byte-identical.
+The HS tests are new modules at the end of model.rs (after modelrest_boundary_tests),
+router/tool.rs and tool_name_validation.rs (after their upstream mod tests); with all fifteen of
+them the check was run on 2026-12-07 (scripts/aeneas-translate.sh in a scratch clone with patches
+01-22, exit 0, against the same run without the three hunks): Funs.lean, Types.lean, the two
+External templates and translation.json are byte-identical.
 
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
+diff --git a/crates/rmcp/src/handler/server/router/tool.rs b/crates/rmcp/src/handler/server/router/tool.rs
+index f8fab02..ad08db6 100644
+--- a/crates/rmcp/src/handler/server/router/tool.rs
++++ b/crates/rmcp/src/handler/server/router/tool.rs
+@@ -724,3 +724,78 @@ mod tests {
+         assert_eq!(err.message, "tool not found");
+     }
+ }
++
++#[cfg(test)]
++mod tool_argument_error_boundary_tests {
++    // ---- Patch 02 (HS tests): boundary cases of the private into_tool_argument_error (HS15,
++    // handler/server/router/tool.rs upstream lines 146-155; human decisions of 2026-12-07, scope
++    // B) and of the `starts_with` that hunk R1 of translation patch 22 moves into the opaque module
++    // prim. Expected values from the upstream source at 7caec76, not from the Lean models.
++    use std::borrow::Cow;
++
++    use super::*;
++    use crate::model::ErrorData;
++
++    fn hs_result(r: Result<CallToolResponse, ErrorData>) -> Result<CallToolResult, ErrorData> {
++        r.map(|resp| match resp {
++            CallToolResponse::Complete(c) => c,
++            other => panic!("not complete: {other:?}"),
++        })
++    }
++
++    #[test]
++    fn hs_into_tool_argument_error() {
++        // An invalid-params error whose message starts with the prefix becomes a tool error
++        // result holding the message as its one text block; any other error is returned as is.
++        let prefix = TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX;
++        assert_eq!(prefix, "failed to deserialize parameters:");
++        for message in [
++            Cow::Borrowed(prefix),
++            Cow::Owned(format!("{prefix} missing field `x`")),
++            Cow::Owned(format!("{prefix}{prefix}")),
++            Cow::Owned(format!("{prefix}é")),
++        ] {
++            let e = ErrorData::new(
++                ErrorCode::INVALID_PARAMS,
++                message.clone(),
++                Some(serde_json::json!(1)),
++            );
++            assert_eq!(
++                hs_result(into_tool_argument_error(e)),
++                Ok(CallToolResult::error(vec![ContentBlock::text(
++                    message.into_owned()
++                )]))
++            );
++        }
++        for (code, message) in [
++            (
++                ErrorCode::INVALID_PARAMS,
++                "failed to deserialize parameters",
++            ),
++            (
++                ErrorCode::INVALID_PARAMS,
++                "Failed to deserialize parameters:",
++            ),
++            (
++                ErrorCode::INVALID_PARAMS,
++                " failed to deserialize parameters:",
++            ),
++            (
++                ErrorCode::INVALID_PARAMS,
++                "x failed to deserialize parameters:",
++            ),
++            (ErrorCode::INVALID_PARAMS, ""),
++            (
++                ErrorCode::INTERNAL_ERROR,
++                "failed to deserialize parameters: x",
++            ),
++            (
++                ErrorCode::INVALID_REQUEST,
++                "failed to deserialize parameters:",
++            ),
++        ] {
++            let e = ErrorData::new(code, message, Some(serde_json::json!({"k": message})));
++            assert_eq!(hs_result(into_tool_argument_error(e.clone())), Err(e));
++        }
++    }
++}
+diff --git a/crates/rmcp/src/handler/server/tool_name_validation.rs b/crates/rmcp/src/handler/server/tool_name_validation.rs
+index 8ae04b6..84011c8 100644
+--- a/crates/rmcp/src/handler/server/tool_name_validation.rs
++++ b/crates/rmcp/src/handler/server/tool_name_validation.rs
+@@ -259,3 +259,259 @@ mod tests {
+         assert!(result.is_valid);
+     }
+ }
++
++#[cfg(test)]
++mod tool_name_boundary_tests {
++    // ---- Patch 02 (HS tests): boundary cases of the tool-name validation targets HS01-HS03
++    // (handler/server/tool_name_validation.rs, upstream lines 20-133; human decisions of
++    // 2026-12-07, scope B) and of the paths that hunk V1 of translation patch 22 moves into the
++    // opaque module prim (the format! of the length warning, the char patterns, the set of
++    // invalid characters, the tracing events). Expected values from the upstream source at
++    // 7caec76, not from the Lean models.
++    use std::sync::{Arc, Mutex};
++
++    use super::*;
++
++    const SPACES: &str = "Tool name contains spaces, which may cause parsing issues";
++    const COMMAS: &str = "Tool name contains commas, which may cause parsing issues";
++    const DASH: &str =
++        "Tool name starts or ends with a dash, which may cause parsing issues in some contexts";
++    const DOT: &str =
++        "Tool name starts or ends with a dot, which may cause parsing issues in some contexts";
++    const ALLOWED: &str =
++        "Allowed characters are: A-Z, a-z, 0-9, underscore (_), dash (-), and dot (.)";
++    const TARGET: &str = "rmcp::handler::server::tool_name_validation";
++
++    fn hs_check(name: &str, is_valid: bool, warnings: &[&str]) {
++        let r = validate_tool_name(name);
++        assert_eq!(
++            (r.is_valid, r.warnings),
++            (
++                is_valid,
++                warnings.iter().map(|w| w.to_string()).collect::<Vec<_>>()
++            ),
++            "{name:?}"
++        );
++    }
++
++    /// The invalid-characters warning for exactly these distinct chars, in some order (the
++    /// order of a HashSet with a fresh RandomState).
++    fn hs_invalid(name: &str, chars: &[char]) -> (bool, Vec<String>) {
++        let r = validate_tool_name(name);
++        let msg = &r.warnings[r.warnings.len() - 2];
++        let list = msg
++            .strip_prefix("Tool name contains invalid characters: ")
++            .unwrap_or_else(|| panic!("{msg:?}"));
++        let mut got: Vec<String> = list.split(", ").map(str::to_owned).collect();
++        let mut want: Vec<String> = chars.iter().map(|c| format!("\"{c}\"")).collect();
++        got.sort();
++        want.sort();
++        assert_eq!(got, want, "{name:?}");
++        assert_eq!(
++            msg.len(),
++            "Tool name contains invalid characters: ".len()
++                + chars.iter().map(|c| c.len_utf8() + 2).sum::<usize>()
++                + 2 * (chars.len() - 1)
++        );
++        assert_eq!(r.warnings.last().map(String::as_str), Some(ALLOWED));
++        assert!(!r.is_valid);
++        (r.is_valid, r.warnings[..r.warnings.len() - 2].to_vec())
++    }
++
++    #[test]
++    fn hs_tool_name_validation_result_new() {
++        // HS03: the two fields as given.
++        for (is_valid, warnings) in [(true, vec![]), (false, vec!["a".to_owned(), String::new()])] {
++            let r = ToolNameValidationResult::new(is_valid, warnings.clone());
++            assert_eq!((r.is_valid, r.warnings), (is_valid, warnings));
++        }
++    }
++
++    #[test]
++    fn hs_validate_tool_name_length() {
++        // HS02, lines 30-42: the length in bytes, checked before every other rule.
++        hs_check("", false, &["Tool name cannot be empty"]);
++        hs_check("a", true, &[]);
++        hs_check(&"a".repeat(128), true, &[]);
++        hs_check(
++            &"a".repeat(129),
++            false,
++            &["Tool name exceeds maximum length of 128 characters (current: 129)"],
++        );
++        hs_check(
++            &"a".repeat(1000),
++            false,
++            &["Tool name exceeds maximum length of 128 characters (current: 1000)"],
++        );
++        hs_check(
++            &" -,.".repeat(40),
++            false,
++            &["Tool name exceeds maximum length of 128 characters (current: 160)"],
++        );
++        // 65 chars of two bytes: 130 bytes, too long; 64 of them: 128 bytes, not too long.
++        hs_check(
++            &"é".repeat(65),
++            false,
++            &["Tool name exceeds maximum length of 128 characters (current: 130)"],
++        );
++        assert_eq!(hs_invalid(&"é".repeat(64), &['é']), (false, vec![]));
++    }
++
++    #[test]
++    fn hs_validate_tool_name_warnings() {
++        // HS02, lines 44-71: the warnings in rule order; dashes and dots only at either end,
++        // each rule at most once.
++        hs_check("a-b.c_D9", true, &[]);
++        for name in ["-a", "a-", "-", "--", "-a-"] {
++            hs_check(name, true, &[DASH]);
++        }
++        for name in [".a", "a.", ".", "..", ".a."] {
++            hs_check(name, true, &[DOT]);
++        }
++        hs_check("-a.", true, &[DASH, DOT]);
++        hs_check(".a-", true, &[DASH, DOT]);
++        hs_check("-.", true, &[DASH, DOT]);
++        // A space or comma is also an invalid character.
++        assert_eq!(hs_invalid("a b", &[' ']), (false, vec![SPACES.to_owned()]));
++        assert_eq!(hs_invalid("a,b", &[',']), (false, vec![COMMAS.to_owned()]));
++        assert_eq!(hs_invalid(" ", &[' ']), (false, vec![SPACES.to_owned()]));
++        assert_eq!(
++            hs_invalid("- ,.", &[' ', ',']),
++            (
++                false,
++                vec![
++                    SPACES.to_owned(),
++                    COMMAS.to_owned(),
++                    DASH.to_owned(),
++                    DOT.to_owned()
++                ]
++            )
++        );
++        // Only the first and last char count, also next to multi-byte chars.
++        assert_eq!(hs_invalid("é-", &['é']), (false, vec![DASH.to_owned()]));
++        assert_eq!(hs_invalid(".é", &['é']), (false, vec![DOT.to_owned()]));
++        assert_eq!(hs_invalid("é-é", &['é']), (false, vec![]));
++    }
++
++    #[test]
++    fn hs_validate_tool_name_invalid_chars() {
++        // HS02, lines 73-98: each distinct char outside A-Z, a-z, 0-9, '_', '-', '.' once,
++        // quoted with its Display (no escaping), then the allowed-characters line.
++        for (name, chars) in [
++            ("a$b", &['$'][..]),
++            ("a$$b$", &['$']),
++            ("a$b%", &['$', '%']),
++            ("tool/name", &['/']),
++            ("café", &['é']),
++            ("日本", &['日', '本']),
++            ("a\"b", &['"']),
++            ("a\u{0}b", &['\u{0}']),
++            ("a\u{1F600}", &['\u{1F600}']),
++            ("Ab_9", &[]),
++        ] {
++            if chars.is_empty() {
++                hs_check(name, true, &[]);
++            } else {
++                assert_eq!(hs_invalid(name, chars), (false, vec![]));
++            }
++        }
++        // Every allowed char is accepted, and each ASCII char outside the set is reported.
++        let allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
++        hs_check(allowed, true, &[]);
++        for b in 0u8..128 {
++            let c = char::from(b);
++            if allowed.contains(c) || c == '-' || c == '.' {
++                continue;
++            }
++            let name = format!("a{c}a");
++            let (_, rest) = hs_invalid(&name, &[c]);
++            let expected: Vec<String> = match c {
++                ' ' => vec![SPACES.to_owned()],
++                ',' => vec![COMMAS.to_owned()],
++                _ => vec![],
++            };
++            assert_eq!(rest, expected, "{name:?}");
++        }
++    }
++
++    /// The level, target and message of each `tracing` event.
++    #[derive(Clone, Default)]
++    struct HsEvents(Arc<Mutex<Vec<(tracing::Level, String, String)>>>);
++
++    struct HsMessage(String);
++
++    impl tracing::field::Visit for HsMessage {
++        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
++            self.0.push_str(&format!("{}={:?};", field.name(), value));
++        }
++    }
++
++    impl tracing::Subscriber for HsEvents {
++        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
++            true
++        }
++        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
++            tracing::span::Id::from_u64(1)
++        }
++        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
++        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
++        fn event(&self, event: &tracing::Event<'_>) {
++            let mut message = HsMessage(String::new());
++            event.record(&mut message);
++            self.0.lock().unwrap().push((
++                *event.metadata().level(),
++                event.metadata().target().to_owned(),
++                message.0,
++            ));
++        }
++        fn enter(&self, _: &tracing::span::Id) {}
++        fn exit(&self, _: &tracing::span::Id) {}
++    }
++
++    #[test]
++    fn hs_validate_and_warn_tool_name() {
++        // HS01: the validity of validate_tool_name; when there is a warning, one WARN event per
++        // warning between four fixed ones (one before, three after), with the target of the
++        // module (hunk V1).
++        let warn = |m: &str| {
++            (
++                tracing::Level::WARN,
++                TARGET.to_owned(),
++                format!("message={m};"),
++            )
++        };
++        let tail = [
++            warn("Tool registration will proceed, but this may cause compatibility issues."),
++            warn("Consider updating the tool name to conform to the MCP tool naming standard."),
++            warn(
++                "See SEP: Specify Format for Tool Names \
++                 (https://github.com/modelcontextprotocol/modelcontextprotocol/issues/986) for \
++                 more details.",
++            ),
++        ];
++        for (name, valid, warnings) in [
++            ("ok_name", true, vec![]),
++            ("-a", true, vec![DASH.to_owned()]),
++            ("", false, vec!["Tool name cannot be empty".to_owned()]),
++            ("-a.", true, vec![DASH.to_owned(), DOT.to_owned()]),
++            ("a b", false, validate_tool_name("a b").warnings),
++        ] {
++            let events = HsEvents::default();
++            let got = tracing::subscriber::with_default(events.clone(), || {
++                validate_and_warn_tool_name(name)
++            });
++            assert_eq!(got, valid, "{name:?}");
++            let recorded = events.0.lock().unwrap().clone();
++            if warnings.is_empty() {
++                assert_eq!(recorded, vec![], "{name:?}");
++                continue;
++            }
++            let mut expected = vec![warn(&format!(
++                "Tool name validation warning for \"{name}\":"
++            ))];
++            expected.extend(warnings.iter().map(|w| warn(&format!("  - {w}"))));
++            expected.extend(tail.iter().cloned());
++            assert_eq!(recorded, expected, "{name:?}");
++        }
++    }
++}
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..98c84ae 100644
+index 315f83c..3617332 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,3560 @@ mod tests {
+@@ -6284,4 +6284,4100 @@ mod tests {
              result
          );
      }
@@ -4881,6 +5333,546 @@ index 315f83c..98c84ae 100644
 +            };
 +            assert_eq!((a, ta), (b, tb));
 +        }
++    }
++}
++
++#[cfg(test)]
++mod handler_boundary_tests {
++    // ---- Patch 02 (HS tests): boundary cases of the handler/server targets HS04-HS14 (human
++    // decisions of 2026-12-07, scope B): negotiate_protocol_version (service/server.rs, HS04, with
++    // its helpers HS04a-d of translation patch 22, hunks S1-S3) and the error it builds,
++    // ErrorData::unsupported_protocol_version (HS05, hunk J1), the five synchronous
++    // IntoCallToolResult impls of handler/server/tool.rs (HS06-HS10) and the four
++    // IntoGetPromptResult impls of handler/server/prompt.rs (HS11-HS14). In this module because
++    // the tie case of HS04 needs an owned ProtocolVersion with a known text, which only model.rs
++    // can build. Expected values from the upstream source at 7caec76, not from the Lean models.
++    use std::{
++        borrow::Cow,
++        sync::{Arc, Mutex},
++    };
++
++    use serde_json::json;
++
++    use super::*;
++    use crate::{
++        handler::server::{prompt::IntoGetPromptResult, tool::IntoCallToolResult},
++        service::negotiate_protocol_version,
++    };
++
++    /// An owned `ProtocolVersion` (the `Deserialize` impl borrows the five known texts).
++    fn hs_owned(s: &str) -> ProtocolVersion {
++        ProtocolVersion(Cow::Owned(s.to_owned()))
++    }
++
++    /// The level, target and recorded fields of each `tracing` event.
++    #[derive(Clone, Default)]
++    struct HsEvents(Arc<Mutex<Vec<(tracing::Level, String, String)>>>);
++
++    struct HsFields(String);
++
++    impl tracing::field::Visit for HsFields {
++        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
++            self.0.push_str(&format!("{}={:?};", field.name(), value));
++        }
++    }
++
++    impl tracing::Subscriber for HsEvents {
++        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
++            true
++        }
++        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
++            tracing::span::Id::from_u64(1)
++        }
++        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
++        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
++        fn event(&self, event: &tracing::Event<'_>) {
++            let mut fields = HsFields(String::new());
++            event.record(&mut fields);
++            self.0.lock().unwrap().push((
++                *event.metadata().level(),
++                event.metadata().target().to_owned(),
++                fields.0,
++            ));
++        }
++        fn enter(&self, _: &tracing::span::Id) {}
++        fn exit(&self, _: &tracing::span::Id) {}
++    }
++
++    fn hs_capture<R>(f: impl FnOnce() -> R) -> (R, Vec<(tracing::Level, String, String)>) {
++        let events = HsEvents::default();
++        let result = tracing::subscriber::with_default(events.clone(), f);
++        let recorded = events.0.lock().unwrap().clone();
++        (result, recorded)
++    }
++
++    fn hs_text(r: Result<ProtocolVersion, ErrorData>) -> Result<String, ErrorData> {
++        r.map(|v| v.as_str().to_owned())
++    }
++
++    #[test]
++    fn hs_negotiate_echoes_client_version() {
++        // HS04, line 483: a client version with the handshake that the list contains is echoed
++        // (a clone of the client's value), whatever the fallback.
++        let list = [ProtocolVersion::V_2024_11_05, ProtocolVersion::V_2025_06_18];
++        for preferred in [
++            ProtocolVersion::V_2024_11_05,
++            ProtocolVersion::V_2026_07_28,
++            hs_owned("draft"),
++        ] {
++            assert_eq!(
++                hs_text(negotiate_protocol_version(
++                    &ProtocolVersion::V_2025_06_18,
++                    preferred,
++                    &list
++                )),
++                Ok("2025-06-18".to_owned())
++            );
++        }
++        // The clone of an owned client value with a text the list holds borrowed.
++        let client = hs_owned("2025-06-18");
++        let got =
++            negotiate_protocol_version(&client, ProtocolVersion::V_2024_11_05, &list).unwrap();
++        assert_eq!(got.as_str(), "2025-06-18");
++        assert_ne!(got.as_str().as_ptr(), list[1].as_str().as_ptr());
++        // Not lexically dated: "" and "1.0" have the handshake (byte order below "2026-07-28").
++        for text in ["", "1.0"] {
++            let v = hs_owned(text);
++            assert_eq!(
++                hs_text(negotiate_protocol_version(
++                    &v,
++                    ProtocolVersion::V_2026_07_28,
++                    std::slice::from_ref(&v)
++                )),
++                Ok(text.to_owned())
++            );
++        }
++        // A listed client version without the handshake is not echoed: the fallback answers.
++        let list = [ProtocolVersion::V_2026_07_28, ProtocolVersion::V_2025_03_26];
++        assert_eq!(
++            hs_text(negotiate_protocol_version(
++                &ProtocolVersion::V_2026_07_28,
++                ProtocolVersion::V_2024_11_05,
++                &list
++            )),
++            Ok("2024-11-05".to_owned())
++        );
++    }
++
++    #[test]
++    fn hs_negotiate_prefers_handshake_fallback() {
++        // HS04, hunk S2 (lines 486-490): a preferred fallback with the handshake is returned as
++        // is (moved, not cloned), without checking it against the list (bug H50).
++        let narrowed = ProtocolVersion::known_up_to(&ProtocolVersion::V_2025_06_18);
++        assert_eq!(
++            hs_text(negotiate_protocol_version(
++                &ProtocolVersion::V_2025_11_25,
++                ProtocolVersion::V_2025_11_25,
++                narrowed
++            )),
++            Ok("2025-11-25".to_owned())
++        );
++        let preferred = hs_owned("1999-01-01");
++        let ptr = preferred.as_str().as_ptr();
++        let got =
++            negotiate_protocol_version(&ProtocolVersion::V_2026_07_28, preferred, &[]).unwrap();
++        assert_eq!((got.as_str(), got.as_str().as_ptr()), ("1999-01-01", ptr));
++        // Not in the list, preferred over the newest listed handshake version.
++        assert_eq!(
++            hs_text(negotiate_protocol_version(
++                &hs_owned("2099-01-01"),
++                ProtocolVersion::V_2024_11_05,
++                &[ProtocolVersion::V_2025_11_25]
++            )),
++            Ok("2024-11-05".to_owned())
++        );
++    }
++
++    #[test]
++    fn hs_negotiate_newest_handshake_version() {
++        // HS04b-d, hunk S3: with a preferred fallback without the handshake, the lexically
++        // greatest listed version that has the handshake, in any list order; versions without
++        // the handshake skipped.
++        let no_handshake = ProtocolVersion::V_2026_07_28;
++        let cases: [(&[ProtocolVersion], &str); 5] = [
++            (
++                &[
++                    ProtocolVersion::V_2025_03_26,
++                    ProtocolVersion::V_2026_07_28,
++                    ProtocolVersion::V_2025_11_25,
++                    ProtocolVersion::V_2024_11_05,
++                ],
++                "2025-11-25",
++            ),
++            (ProtocolVersion::KNOWN_VERSIONS, "2025-11-25"),
++            (
++                &[ProtocolVersion::V_2024_11_05, ProtocolVersion::V_2026_07_28],
++                "2024-11-05",
++            ),
++            (
++                &[
++                    ProtocolVersion::V_2025_06_18,
++                    ProtocolVersion(Cow::Borrowed("2025-06-18x")),
++                    ProtocolVersion(Cow::Borrowed("1.0")),
++                    ProtocolVersion(Cow::Borrowed("draft")),
++                ],
++                "2025-06-18x",
++            ),
++            (
++                &[
++                    ProtocolVersion(Cow::Borrowed("")),
++                    ProtocolVersion(Cow::Borrowed("2026-07-28-draft")),
++                ],
++                "",
++            ),
++        ];
++        for (list, expected) in cases {
++            for client in [ProtocolVersion::V_2026_07_28, hs_owned("2099-12-31")] {
++                assert_eq!(
++                    hs_text(negotiate_protocol_version(
++                        &client,
++                        no_handshake.clone(),
++                        list
++                    )),
++                    Ok(expected.to_owned()),
++                    "{list:?}"
++                );
++            }
++        }
++        // Equal maxima: the last one is returned (max_by), seen through the borrowed or owned
++        // text of the clone (a clone of a borrowed text keeps its address).
++        let borrowed = ProtocolVersion::V_2025_06_18;
++        let owned = hs_owned("2025-06-18");
++        assert_ne!(borrowed.as_str().as_ptr(), owned.as_str().as_ptr());
++        let last_borrowed = [
++            owned.clone(),
++            ProtocolVersion::V_2024_11_05,
++            borrowed.clone(),
++        ];
++        let got = negotiate_protocol_version(&no_handshake, no_handshake.clone(), &last_borrowed)
++            .unwrap();
++        assert_eq!(got.as_str().as_ptr(), borrowed.as_str().as_ptr());
++        let last_owned = [
++            borrowed.clone(),
++            owned.clone(),
++            ProtocolVersion::V_2024_11_05,
++        ];
++        let got =
++            negotiate_protocol_version(&no_handshake, no_handshake.clone(), &last_owned).unwrap();
++        assert_eq!(got.as_str(), "2025-06-18");
++        assert_ne!(got.as_str().as_ptr(), borrowed.as_str().as_ptr());
++        // A longer list: the newest handshake version is found wherever it sits.
++        let mut long: Vec<ProtocolVersion> = (0..1000)
++            .map(|i| hs_owned(&format!("2020-01-{:04}", i)))
++            .collect();
++        long.insert(500, hs_owned("2025-12-31"));
++        long.push(ProtocolVersion::V_2026_07_28);
++        assert_eq!(
++            hs_text(negotiate_protocol_version(
++                &no_handshake,
++                no_handshake.clone(),
++                &long
++            )),
++            Ok("2025-12-31".to_owned())
++        );
++    }
++
++    #[test]
++    fn hs_negotiate_rejects_without_handshake_version() {
++        // HS04, lines 491-498: no fallback with the handshake: Err of
++        // unsupported_protocol_version(client, list).
++        let cases: [(ProtocolVersion, &[ProtocolVersion]); 4] = [
++            (ProtocolVersion::V_2026_07_28, &[]),
++            (
++                ProtocolVersion::V_2026_07_28,
++                &[
++                    ProtocolVersion::V_2026_07_28,
++                    ProtocolVersion(Cow::Borrowed("draft")),
++                ],
++            ),
++            (ProtocolVersion::V_2025_06_18, &[]),
++            (
++                hs_owned("x\"y"),
++                &[ProtocolVersion(Cow::Borrowed("2027-01-01"))],
++            ),
++        ];
++        for (client, list) in cases {
++            let err = negotiate_protocol_version(&client, ProtocolVersion::V_2026_07_28, list)
++                .unwrap_err();
++            assert_eq!(
++                err,
++                ErrorData::unsupported_protocol_version(client.clone(), list)
++            );
++            let supported: Vec<&str> = list.iter().map(|v| v.as_str()).collect();
++            assert_eq!(err.code, ErrorCode::UNSUPPORTED_PROTOCOL_VERSION);
++            assert_eq!(err.message, "Unsupported protocol version");
++            assert_eq!(
++                err.data,
++                Some(json!({"requested": client.as_str(), "supported": supported}))
++            );
++        }
++    }
++
++    #[test]
++    fn hs_negotiate_tracing_events() {
++        // HS04, hunk S1: the two events keep their level, target, message and fields.
++        let list = [ProtocolVersion::V_2025_06_18];
++        let (r, events) = hs_capture(|| {
++            negotiate_protocol_version(
++                &ProtocolVersion::V_2025_06_18,
++                ProtocolVersion::V_2024_11_05,
++                &list,
++            )
++        });
++        assert!(r.is_ok());
++        assert_eq!(events, vec![]);
++        let (r, events) = hs_capture(|| {
++            negotiate_protocol_version(
++                &ProtocolVersion::V_2026_07_28,
++                ProtocolVersion::V_2026_07_28,
++                &list,
++            )
++        });
++        assert_eq!(hs_text(r), Ok("2025-06-18".to_owned()));
++        assert_eq!(
++            events,
++            vec![(
++                tracing::Level::DEBUG,
++                "rmcp::service::server".to_owned(),
++                "message=client requested a protocol version unavailable over initialize; \
++                 falling back to a supported version;client_requested=2026-07-28;\
++                 negotiated=2025-06-18;"
++                    .to_owned()
++            )]
++        );
++        let (r, events) = hs_capture(|| {
++            negotiate_protocol_version(&hs_owned("a b"), ProtocolVersion::V_2026_07_28, &[])
++        });
++        assert!(r.is_err());
++        assert_eq!(
++            events,
++            vec![(
++                tracing::Level::WARN,
++                "rmcp::service::server".to_owned(),
++                "message=server supports no protocol version with an initialize handshake; \
++                 rejecting;client_requested=a b;"
++                    .to_owned()
++            )]
++        );
++    }
++
++    #[test]
++    fn hs_unsupported_protocol_version() {
++        // HS05, hunk J1: code -32022, the borrowed message, and the data
++        // {"requested": requested, "supported": [..]} with the texts of the versions.
++        let e = ErrorData::unsupported_protocol_version(
++            hs_owned("x \"y\""),
++            &[ProtocolVersion::V_2025_06_18, hs_owned(""), hs_owned("é")],
++        );
++        assert_eq!(e.code, ErrorCode(-32022));
++        assert!(matches!(
++            e.message,
++            Cow::Borrowed("Unsupported protocol version")
++        ));
++        assert_eq!(
++            serde_json::to_string(&e.data).unwrap(),
++            r#"{"requested":"x \"y\"","supported":["2025-06-18","","é"]}"#
++        );
++        let e = ErrorData::unsupported_protocol_version(ProtocolVersion::V_2026_07_28, &[]);
++        assert_eq!(
++            e.data,
++            Some(json!({"requested": "2026-07-28", "supported": []}))
++        );
++    }
++
++    fn hs_call_result(text: &str, is_error: Option<bool>) -> CallToolResult {
++        let mut r = CallToolResult::success(vec![ContentBlock::text(text)]);
++        r.is_error = is_error;
++        r.structured_content = Some(json!({"k": text}));
++        r
++    }
++
++    fn hs_input_required() -> InputRequiredResult {
++        InputRequiredResult::from_request_state("state")
++    }
++
++    fn hs_task() -> CreateTaskResult {
++        CreateTaskResult::new(Task::new("t1", TaskStatus::Working, "c", "u"))
++    }
++
++    fn hs_call(r: Result<CallToolResponse, ErrorData>) -> Result<serde_json::Value, ErrorData> {
++        r.map(|resp| match resp {
++            CallToolResponse::Complete(c) => json!({"complete": c}),
++            CallToolResponse::InputRequired(i) => json!({"input_required": i}),
++            CallToolResponse::Task(t) => json!({"task": t}),
++        })
++    }
++
++    #[test]
++    fn hs_into_call_tool_result_direct() {
++        // HS06-HS09: Ok(Complete(self)), Ok(InputRequired(self)), Ok(self), Err(self).
++        for is_error in [None, Some(false), Some(true)] {
++            let r = hs_call_result("a", is_error);
++            assert_eq!(
++                hs_call(r.clone().into_call_tool_result()),
++                Ok(json!({"complete": r}))
++            );
++        }
++        assert_eq!(
++            hs_call(hs_input_required().into_call_tool_result()),
++            Ok(json!({"input_required": hs_input_required()}))
++        );
++        for resp in [
++            CallToolResponse::Complete(hs_call_result("b", None)),
++            CallToolResponse::InputRequired(hs_input_required()),
++            CallToolResponse::Task(hs_task()),
++        ] {
++            assert_eq!(
++                hs_call(resp.clone().into_call_tool_result()),
++                hs_call(Ok(resp))
++            );
++        }
++        let e = ErrorData::invalid_params("bad", Some(json!(1)));
++        assert_eq!(hs_call(e.clone().into_call_tool_result()), Err(e));
++    }
++
++    #[test]
++    fn hs_into_call_tool_result_result() {
++        // HS10: Ok(v) converts v; Err(e) converts e and then: Complete gets is_error = Some(true)
++        // (every other field kept), InputRequired and Task become internal errors, Err stays.
++        let r = hs_call_result("ok", Some(false));
++        assert_eq!(
++            hs_call(Ok::<_, ErrorData>(r.clone()).into_call_tool_result()),
++            Ok(json!({"complete": r}))
++        );
++        let e = ErrorData::internal_error("inner", None);
++        assert_eq!(
++            hs_call(Ok::<ErrorData, CallToolResult>(e.clone()).into_call_tool_result()),
++            Err(e.clone())
++        );
++        for is_error in [None, Some(false), Some(true)] {
++            let r = hs_call_result("err", is_error);
++            let mut expected = r.clone();
++            expected.is_error = Some(true);
++            assert_eq!(
++                hs_call(Err::<ErrorData, _>(r).into_call_tool_result()),
++                Ok(json!({"complete": expected}))
++            );
++        }
++        let input_required = ErrorData::internal_error(
++            "InputRequiredResult cannot be returned from a tool error branch",
++            None,
++        );
++        let task = ErrorData::internal_error(
++            "CreateTaskResult cannot be returned from a tool error branch",
++            None,
++        );
++        assert_eq!(
++            hs_call(Err::<CallToolResult, _>(hs_input_required()).into_call_tool_result()),
++            Err(input_required.clone())
++        );
++        assert_eq!(
++            hs_call(
++                Err::<CallToolResult, _>(CallToolResponse::InputRequired(hs_input_required()))
++                    .into_call_tool_result()
++            ),
++            Err(input_required)
++        );
++        assert_eq!(
++            hs_call(
++                Err::<CallToolResult, _>(CallToolResponse::Task(hs_task())).into_call_tool_result()
++            ),
++            Err(task)
++        );
++        assert_eq!(
++            hs_call(Err::<CallToolResult, _>(e.clone()).into_call_tool_result()),
++            Err(e.clone())
++        );
++        // Nested: the inner Result is converted first.
++        let r = hs_call_result("nested", None);
++        let mut expected = r.clone();
++        expected.is_error = Some(true);
++        assert_eq!(
++            hs_call(
++                Err::<CallToolResult, Result<CallToolResult, ErrorData>>(Ok(r))
++                    .into_call_tool_result()
++            ),
++            Ok(json!({"complete": expected}))
++        );
++        assert_eq!(
++            hs_call(
++                Err::<CallToolResult, Result<CallToolResult, ErrorData>>(Err(e.clone()))
++                    .into_call_tool_result()
++            ),
++            Err(e)
++        );
++    }
++
++    fn hs_prompt(r: Result<GetPromptResponse, ErrorData>) -> Result<serde_json::Value, ErrorData> {
++        r.map(|resp| match resp {
++            GetPromptResponse::Complete(g) => json!({"complete": g}),
++            GetPromptResponse::InputRequired(i) => json!({"input_required": i}),
++        })
++    }
++
++    #[test]
++    fn hs_into_get_prompt_result() {
++        // HS11-HS14: Ok(Complete(self)), Ok(InputRequired(self)), Ok(Complete(GetPromptResult::new(
++        // self))), and Result::and_then (Ok(v) converts v, Err(e) stays).
++        let messages = vec![
++            PromptMessage::new_text(Role::User, "u"),
++            PromptMessage::new_text(Role::Assistant, "a"),
++        ];
++        let g = GetPromptResult::new(messages.clone()).with_description("d");
++        assert_eq!(
++            hs_prompt(g.clone().into_get_prompt_result()),
++            Ok(json!({"complete": g}))
++        );
++        assert_eq!(
++            hs_prompt(hs_input_required().into_get_prompt_result()),
++            Ok(json!({"input_required": hs_input_required()}))
++        );
++        for m in [vec![], messages.clone()] {
++            let got = hs_prompt(m.clone().into_get_prompt_result());
++            assert_eq!(
++                got,
++                Ok(json!({"complete": GetPromptResult::new(m.clone())}))
++            );
++            let GetPromptResponse::Complete(g) = m.clone().into_get_prompt_result().unwrap() else {
++                panic!("not complete")
++            };
++            assert_eq!(
++                (g.result_type, g.description, g.messages),
++                (Some(ResultType::COMPLETE), None, m)
++            );
++        }
++        let e = ErrorData::internal_error("e", Some(json!({"x": 1})));
++        assert_eq!(
++            hs_prompt(Ok::<_, ErrorData>(g.clone()).into_get_prompt_result()),
++            Ok(json!({"complete": g}))
++        );
++        assert_eq!(
++            hs_prompt(Ok::<_, ErrorData>(messages.clone()).into_get_prompt_result()),
++            Ok(json!({"complete": GetPromptResult::new(messages)}))
++        );
++        assert_eq!(
++            hs_prompt(Err::<GetPromptResult, _>(e.clone()).into_get_prompt_result()),
++            Err(e.clone())
++        );
++        let other = ErrorData::invalid_params("other", None);
++        assert_eq!(
++            hs_prompt(
++                Ok::<Result<GetPromptResult, ErrorData>, ErrorData>(Err(other.clone()))
++                    .into_get_prompt_result()
++            ),
++            Err(other)
++        );
++        assert_eq!(
++            hs_prompt(
++                Err::<Result<GetPromptResult, ErrorData>, ErrorData>(e.clone())
++                    .into_get_prompt_result()
++            ),
++            Err(e)
++        );
 +    }
  }
 diff --git a/crates/rmcp/src/model/annotated.rs b/crates/rmcp/src/model/annotated.rs
