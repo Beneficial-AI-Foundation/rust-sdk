@@ -22,11 +22,14 @@ The `pub` functions of `model.rs` that build and read tool-call results and requ
 `structured_error`, D06 `with_meta`, D07 `into_typed<T>`) and `CallToolRequestParams` (D08 `new`,
 D09 `with_arguments`, D10 `with_input_responses`, D11 `with_request_state`); the failure companions
 of D04, D05, D07, D08 and D11, a corollary of D07, two concrete vectors of D04/D05 and seven
-compositions. Statements as signed off on 2026-12-04 (decision DS1), 26 in all, all top-level and
-restated in `formal/specs/Specs/Model.lean` (section "Tool-call API (D01–D11)"). The theorem
-docstrings below are the signed-off text, with the bug numbers of decision DS2 added (DR1: bug H54,
-DR3: bug H55, DR4: bug H56; DR5, bug H57, concerns the Rust doc comment of `into_typed`). The
-definition they use is in `formal/specs/Defs/ToolCall.lean` (`Defs.ToolCall.JsonTextFits`).
+compositions. Statements as signed off on 2026-12-04 (decision DS1), 26 in all (all top-level when
+signed off): 24 are restated in `formal/specs/Specs/Model.lean` (section "Tool-call API (D01–D11)"),
+and the 2 that name D03 (`error_spec` and the composition `into_typed_error`, D07 ∘ D03; D03 is
+called by another verified function since the `handler/server` cycle) in
+`formal/proofs/Proofs/Internal/Model.lean` (decision HSS2). The theorem docstrings below are the
+signed-off text, with the bug numbers of decision DS2 added (DR1: bug H54, DR3: bug H55, DR4: bug
+H56; DR5, bug H57, concerns the Rust doc comment of `into_typed`). The definition they use is in
+`formal/specs/Defs/ToolCall.lean` (`Defs.ToolCall.JsonTextFits`).
 
 Proved by unfolding the translated bodies with the external models. D04 and D05 go through the
 model of `prim::value_to_string` (`ExtModel.growString (ExtModel.jsonText value)`, rewritten by

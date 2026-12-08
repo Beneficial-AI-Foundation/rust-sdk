@@ -90,16 +90,16 @@ From the Aeneas library (`Aeneas/Std/Vec.lean`; definitions, not trusted models)
 `<[T]>::into_vec` (`alloc.slice.Slice.into_vec`), M11 `Vec::len` (`alloc.vec.Vec.len`) and M12
 `Vec::deref` (`alloc.vec.Vec.deref`).
 
-Statements here, in Rust source order: the 4 `ProtocolVersion` statements of the initialization and
-discovery API (I03, I04, each with its failure companion, lines 230–269; section "Initialization and
-discovery API (I01–I35)" below), M01 (819), M02 (825), M03 (831), M04 (837), M05 (843), the 39
-non-composition statements of I05–I35 (lines 1250–1754, in the order of that section's table), the
-26 top-level non-composition statements of RP01–RP22 of the request/notification parameter builders
-(lines 1770–2228; section "Request/notification parameter builders (RP01–RP43)" below, each function
-with its failure companion), the 18 non-composition statements of the subscription filter API
-(section "Subscription filter API (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each
-followed by their failure companions), the 26 top-level non-composition statements of RP24–RP43 of
-the request/notification parameter builders (lines 2493–2828), the 3 `ToolChoice` statements of the
+Statements here, in Rust source order: the 2 `ProtocolVersion` statements of the initialization and
+discovery API (I04 with its failure companion, lines 263–269; section "Initialization and discovery
+API (I01–I35)" below), M01 (819), M02 (825), M03 (831), M04 (837), M05 (843), the 39 non-composition
+statements of I05–I35 (lines 1250–1754, in the order of that section's table), the 26 top-level
+non-composition statements of RP01–RP22 of the request/notification parameter builders (lines
+1770–2228; section "Request/notification parameter builders (RP01–RP43)" below, each function with
+its failure companion), the 18 non-composition statements of the subscription filter API (section
+"Subscription filter API (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each followed by
+their failure companions), the 26 top-level non-composition statements of RP24–RP43 of the
+request/notification parameter builders (lines 2493–2828), the 3 `ToolChoice` statements of the
 sampling API (O01–O03, lines 2895–2911; section "Sampling API (O01–O45)" below), M09 (2926), M10
 (2934), M11 (2942), the sampling API's O04 (2951), M12 (2958), the 43 non-composition statements of
 O06–O41 (lines 2977–3488, in the order of that section's table: each function with its failure
@@ -109,36 +109,39 @@ with `as_resource_uri_fail`), with the 35 non-composition statements of the comp
 its failure companions, corollaries and boundary statements) between O41 and M13, and F18–F21 (lines
 3765–3806) after M14, then the 44 top-level non-composition statements of the second half of
 `model.rs` (MH01–MH39, lines 3835–5165; section "Second half of `model.rs` (MH01–MH39)" below, each
-function with its failure companion) interleaved in source order with the 16 non-composition
-statements of the tool-call API (D01–D11, lines 4228–4460; section "Tool-call API (D01–D11)" below,
-each function with its failure companion) and the 6 statements of the sampling API's O42–O45 (lines
-4501–4532): the 10 statements of MH01–MH09 (lines 3835–4112) before D01, the 10 of D01–D07, the 3 of
-MH10, MH12, MH13 (the `ListToolsResult` expansion, lines 4398–4402) between D07 and D08, the 6 of
-D08–D11, the 6 of O42–O45, and the 31 of MH14–MH39 (lines 4559–5165) after O45. The compositions
-come last: the joint lemmas of plan Section 16.1 (`SamplingContent.is_empty_eq_len_eq_zero`,
-`SamplingContent.first_eq_head?_into_vec`, `SamplingContent.len_eq_len_into_vec`,
-`JsonRpcMessage.exactly_one_some`), the composition theorem C03 `into_result_eq` (plan Section 16.4,
-proved in `Proofs/Model/JsonRpcMessage.lean`), the 8 top-level compositions of the completion API,
-the 8 compositions of the subscription filter API, the 8 top-level compositions of the
-initialization and discovery API and the 18 top-level corollaries, concrete vectors and compositions
-of the sampling API (O34's corollary `validate_eq_ok_of_no_tool_items`, the 12 vectors of O34 and 5
-compositions, in the order of that section's table) and the 10 corollary, concrete vectors and
-compositions of the tool-call API (D07's corollary `into_typed_of_structured_content_eq_some`, the 2
-vectors of D04/D05 and 7 compositions, in the order of that section's table), the 8 top-level
-corollaries and compositions of the request/notification parameter builders (the 2 corollaries of
-RP24 and RP26 under "every key fits" and 6 compositions, in the order of that section's table) and
-the 28 top-level corollaries and compositions of the second half of `model.rs` (8 corollaries and 20
-compositions, in the order of that section's table; section "Corollaries and compositions of the
-second half of `model.rs` (MH01–MH39)" below).
+function with its failure companion) interleaved in source order with the 15 top-level
+non-composition statements of the tool-call API (D01, D02, D04–D11, lines 4228–4460; section
+"Tool-call API (D01–D11)" below, each function with its failure companion) and the 6 statements of
+the sampling API's O42–O45 (lines 4501–4532): the 10 statements of MH01–MH09 (lines 3835–4112)
+before D01, the 9 of D01, D02, D04–D07, the 3 of MH10, MH12, MH13 (the `ListToolsResult` expansion,
+lines 4398–4402) between D07 and D08, the 6 of D08–D11, the 6 of O42–O45, and the 31 of MH14–MH39
+(lines 4559–5165) after O45. The compositions come last: the joint lemmas of plan Section 16.1
+(`SamplingContent.is_empty_eq_len_eq_zero`, `SamplingContent.first_eq_head?_into_vec`,
+`SamplingContent.len_eq_len_into_vec`, `JsonRpcMessage.exactly_one_some`), the composition theorem
+C03 `into_result_eq` (plan Section 16.4, proved in `Proofs/Model/JsonRpcMessage.lean`), the 8
+top-level compositions of the completion API, the 8 compositions of the subscription filter API, the
+6 top-level compositions of the initialization and discovery API and the 18 top-level corollaries,
+concrete vectors and compositions of the sampling API (O34's corollary
+`validate_eq_ok_of_no_tool_items`, the 12 vectors of O34 and 5 compositions, in the order of that
+section's table) and the 9 top-level corollary, concrete vectors and compositions of the tool-call
+API (D07's corollary `into_typed_of_structured_content_eq_some`, the 2 vectors of D04/D05 and 6
+compositions, in the order of that section's table), the 8 top-level corollaries and compositions of
+the request/notification parameter builders (the 2 corollaries of RP24 and RP26 under "every key
+fits" and 6 compositions, in the order of that section's table) and the 28 top-level corollaries and
+compositions of the second half of `model.rs` (8 corollaries and 20 compositions, in the order of
+that section's table; section "Corollaries and compositions of the second half of `model.rs`
+(MH01–MH39)" below).
 
 Not translated (outside the Phase 2 scope, plan Section 13, "Not claimed"): every other item of
 `model.rs` except the completion API (F01–F21, below), the subscription filter API (Z01–Z13, Z03a,
 below), the initialization and discovery API (I01–I35, I04a, I04b, I16a, I17a, below), the sampling
 API (O01–O45, O34a–O34f, below), the tool-call API (D01–D11, below), the request/notification
-parameter builders (RP01–RP43, below) and the second half of `model.rs` (MH01–MH39, below). Besides
-the thirteen `model.rs` targets (M06/M07 are in `formal/proofs/Proofs/Internal/Model.lean`), the
-translation contains the derived `PartialEq` of `NumberOrString` (line 304), which M07 calls; no
-statement is about it.
+parameter builders (RP01–RP43, below), the second half of `model.rs` (MH01–MH39, below) and
+`ErrorData::unsupported_protocol_version` (HS05 of the `handler/server` cycle, translated through
+patch 22; intermediate, as HS04 calls it, so its statement is in
+`formal/proofs/Proofs/Internal/Model.lean`). Besides the thirteen `model.rs` targets (M06/M07 are in
+`formal/proofs/Proofs/Internal/Model.lean`), the translation contains the derived `PartialEq` of
+`NumberOrString` (line 304), which M07 calls; no statement is about it.
 
 ## Completion API (F01–F21)
 
@@ -725,26 +728,27 @@ D2 move into `model::prim`. Not targets (decision ID4): the `RequestParamsMeta` 
 `InitializeRequestParams`, `Display for ProtocolVersion`, and the derived and serde/schemars impls.
 Signed off by the spec owner on 2026-12-02 (decision IS1) and proved in
 `formal/proofs/Proofs/Model/Initialization.lean`; the theorem docstrings below are the signed-off
-text, with the bug numbers of decision IS2 added. The 51 top-level statements are restated below (in
+text, with the bug numbers of decision IS2 added. The 47 top-level statements are restated below (in
 source order, see "Statements here", the compositions last), each as `Theorems.model.<Type>.<name>`,
 where `<name>` is the spec theorem's name without `_spec` (`server_info_spec_of_keys_fit` becomes
-`server_info_of_keys_fit`); the 16 about intermediate, private or patch-only functions and the
+`server_info_of_keys_fit`); the 20 about intermediate, private or patch-only functions and the
 compositions that mention them are in `formal/proofs/Proofs/Internal/Model.lean` (52 and 15 when
 signed off: the composition I16 ∘ I18 moved there unchanged in the cycle of the second half of
-`model.rs`, decision MHD9a). I04 and the patch-only I04a, I04b are translated through hunk K1, I16a
-through hunk D1 and I17a through hunk D2 of translation patch 17; linkage `patch-17` for I04,
-I16–I19 and I22 (which reach the changed code), `ORIGINAL` for I01–I03, I05–I15, I20, I21 and
-I23–I35; line numbers are upstream `7caec76` unless marked "patched" (see "Source lines").
-Definitions used: `Defs.utf8Bytes`, `Defs.Meta.versionBytes`, `Defs.Meta.VersionFits`,
-`Defs.Meta.KeysFit`, `Defs.Meta.Inserted`, `Defs.Skill.mapLookup`, `Defs.Skill.UsizeFits`.
+`model.rs`, decision MHD9a, and the four I03 statements in the `handler/server` cycle, decision
+HSS2). I04 and the patch-only I04a, I04b are translated through hunk K1, I16a through hunk D1 and
+I17a through hunk D2 of translation patch 17; linkage `patch-17` for I04, I16–I19 and I22 (which
+reach the changed code), `ORIGINAL` for I01–I03, I05–I15, I20, I21 and I23–I35; line numbers are
+upstream `7caec76` unless marked "patched" (see "Source lines"). Definitions used: `Defs.utf8Bytes`,
+`Defs.Meta.versionBytes`, `Defs.Meta.VersionFits`, `Defs.Meta.KeysFit`, `Defs.Meta.Inserted`,
+`Defs.Skill.mapLookup`, `Defs.Skill.UsizeFits`.
 
 | ID | Function | Statement | Guarantee | Premises | Place |
 |---|---|---|---|---|---|
 | I01 | `Default for ProtocolVersion` | `ProtocolVersion.Insts.CoreDefaultDefault.default_spec` | `V_2026_07_28` (`LATEST`), text `"2026-07-28"` (IR4, bug H49) | none | Internal |
 | I02 | `ProtocolVersion::as_str` | `ProtocolVersion.as_str_spec` | the version's bytes | (P) | Internal |
 | I02 | `…::as_str` (`_fail`) | `ProtocolVersion.as_str_fail` | owned text over `usize::MAX` bytes: fails (Lean only) | (P̄) | Internal |
-| I03 | `ProtocolVersion::has_initialize` | `ProtocolVersion.has_initialize_spec` | bytes `< "2026-07-28"` (IR1) | (P) | Specs |
-| I03 | `…::has_initialize` (`_fail`) | `ProtocolVersion.has_initialize_fail` | as I02 `_fail` | (P̄) | Specs |
+| I03 | `ProtocolVersion::has_initialize` | `ProtocolVersion.has_initialize_spec` | bytes `< "2026-07-28"` (IR1) | (P) | Internal (HSS2) |
+| I03 | `…::has_initialize` (`_fail`) | `ProtocolVersion.has_initialize_fail` | as I02 `_fail` | (P̄) | Internal (HSS2) |
 | I04 | `ProtocolVersion::known_up_to` (patch 17) | `ProtocolVersion.known_up_to_spec` | a prefix of `KNOWN_VERSIONS`, the known texts `≤` the bytes of `max` (IR2) | (P) | Specs |
 | I04 | `…::known_up_to` (`_fail`) | `ProtocolVersion.known_up_to_fail` | as I02 `_fail` | (P̄) | Specs |
 | I04a | `ProtocolVersion::count_known_up_to` (patch-only) | `ProtocolVersion.count_known_up_to_spec` | the number of known texts `≤ max` | none | Internal |
@@ -788,8 +792,8 @@ Definitions used: `Defs.utf8Bytes`, `Defs.Meta.versionBytes`, `Defs.Meta.Version
 | I33 | `Implementation::with_description` | `Implementation.with_description_spec`, `_fail` | `description := Some(s)` | caller code | Specs |
 | I34 | `Implementation::with_icons` | `Implementation.with_icons_spec` | `icons := Some(icons)` | none | Specs |
 | I35 | `Implementation::with_website_url` | `Implementation.with_website_url_spec`, `_fail` | `website_url := Some(s)` | caller code | Specs |
-| I03 | monotone | `ProtocolVersion.has_initialize_of_le` | `a ≤ b` (bytes) and `b` has the handshake: `a` has it | (P), successful call | Specs |
-| I03 | the five known versions | `ProtocolVersion.mapM_has_initialize_known_versions` | `[true, true, true, true, false]` | none | Specs |
+| I03 | monotone | `ProtocolVersion.has_initialize_of_le` | `a ≤ b` (bytes) and `b` has the handshake: `a` has it | (P), successful call | Internal (HSS2) |
+| I03 | the five known versions | `ProtocolVersion.mapM_has_initialize_known_versions` | `[true, true, true, true, false]` | none | Internal (HSS2) |
 | I04 | monotone | `ProtocolVersion.known_up_to_prefix_of_le` | `a ≤ b` (bytes): `known_up_to a` is a prefix of `known_up_to b` | successful calls | Specs |
 | I04 | at a known version | `ProtocolVersion.known_up_to_getElem_known_versions` | the `i`-th known version gives the first `i + 1` | none | Specs |
 | I23 = I07 | `InitializeResult::default()` | `InitializeResult.default_eq_new` | `= new(ServerCapabilities::default())` | none | Specs |
@@ -801,27 +805,34 @@ Definitions used: `Defs.utf8Bytes`, `Defs.Meta.versionBytes`, `Defs.Meta.Version
 
 So 35 targets and 4 helpers (39 function statements), 15 failure companions (I02, I03, I04, I08,
 I13, I16a, I16, I22, I25, I26, I30 two, I32, I33, I35), 3 corollaries under "every key fits" (I16a,
-I16, I22) and 10 compositions: 67 statements, 51 for `Specs` and 16 for `Internal` (I01, I02 with
+I16, I22) and 10 compositions: 67 statements, 47 for `Specs` and 20 for `Internal` (I01, I02 with
 its `_fail`, I04a, I04b, I16a and I16 each with `_fail` and corollary, I17a, I17, I31, the
-composition I16 ∘ I17 and, since decision MHD9a, I16 ∘ I18).
+composition I16 ∘ I17, since decision MHD9a I16 ∘ I18, and since decision HSS2 I03 with its `_fail`
+and the compositions `has_initialize_of_le` and `mapM_has_initialize_known_versions`).
 
 ### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`)
 
 Intermediate (called by another target), statements in `proofs/Proofs/Internal/Model.lean`: I01
 `Default for ProtocolVersion` (called by I05, I07, I23, I24), I02 `as_str` (I03, I04, I04b; also by
-the verified `meta.rs` Y15 `set_protocol_version` and Y22 `missing_required_keys`), I16
-`server_info` (I22), I17 `set_server_info` (I18, I19), I31 `from_build_env` (I07, I23, I24, I29).
-Private or patch-only, also `Internal`: I04a, I04b (hunk K1; reached from I04 only), I16a (I16; also
-RP26 `SubscriptionsListenResultMeta::server_info` of the request/notification parameter builders,
-section "Request/notification parameter builders (RP01–RP43)"), I17a (I17; also RP27
+the verified `meta.rs` Y15 `set_protocol_version` and Y22 `missing_required_keys`, and since the
+`handler/server` cycle by HS04d `is_newer_with_initialize`), I16 `server_info` (I22), I17
+`set_server_info` (I18, I19), I31 `from_build_env` (I07, I23, I24, I29). Private or patch-only, also
+`Internal`: I04a, I04b (hunk K1; reached from I04 only), I16a (I16; also RP26
+`SubscriptionsListenResultMeta::server_info` of the request/notification parameter builders, section
+"Request/notification parameter builders (RP01–RP43)"), I17a (I17; also RP27
 `SubscriptionsListenResultMeta::set_server_info`); their `_fail` companions and `_of_keys_fit`
 corollaries go with them. The composition I16 ∘ I17 mentions intermediate functions only, so it is
 `Internal`; its round-trip variant I16 ∘ I18 starts from the top-level `with_server_info` and was
 placed in `Specs` when signed off, but it also mentions the intermediate I16, so by the written rule
-of `formal/CONTRIBUTING.md` it moved unchanged to `Internal` (decision MHD9a, 2026-12-05).
-Everything else is top-level (no target calls it; I11 `ServerPeerInfo::new` is not called by I14 or
-I22, which build the struct directly; I07 is not called by I23, which builds the struct directly,
-lines 1591–1601; I29 is called by no target): `Specs/Model.lean`.
+of `formal/CONTRIBUTING.md` it moved unchanged to `Internal` (decision MHD9a, 2026-12-05). I03
+`has_initialize`, top-level when signed off, is called since the `handler/server` cycle by HS04
+`negotiate_protocol_version` (`service/server.rs` lines 483, 486) and its patch-only helpers HS04a
+`fallback_version` and HS04d `is_newer_with_initialize` (patch 22), so its statement, its `_fail`
+companion and the compositions `has_initialize_of_le` and `mapM_has_initialize_known_versions`,
+which mention it, moved unchanged to `Internal` (decision HSS2, 2026-12-08); their docstrings still
+read as signed off. Everything else is top-level (no target calls it; I11 `ServerPeerInfo::new` is
+not called by I14 or I22, which build the struct directly; I07 is not called by I23, which builds
+the struct directly, lines 1591–1601; I29 is called by no target): `Specs/Model.lean`.
 
 ### What the statements promise
 
@@ -919,18 +930,20 @@ derived `Clone`/`PartialEq`/`Debug`/`Hash`/`PartialOrd`; `Display for ProtocolVe
 `Value` clone, decode or drop under the server-info key (stated exception of the patch-17 models);
 the `serde_json` feature `preserve_order` (the `Inserted` sortedness clause; off in the translated
 configuration); drop glue of replaced fields; caller `Into` side effects; the callers in
-`service/server.rs` (`negotiate_protocol_version`, lines 478–509; its callers `handler/server.rs`
-lines 431–436, `service/server.rs` line 699, `transport/streamable_http_server/tower.rs` line 497)
-and `service/client.rs` (lines 306–318, 996–1006, 1071–1089; `select_protocol_version`, lines
-281–292), described only in IR1, IR4, bug H49, IR7 and IR10, bug H50.
+`service/server.rs` (`negotiate_protocol_version`, lines 478–509, target HS04 of the
+`handler/server` cycle since 2026-12-08, with its statements in
+`formal/proofs/Proofs/Internal/Service/Server.lean`; its callers `handler/server.rs` lines 431–436,
+`service/server.rs` line 699, `transport/streamable_http_server/tower.rs` line 497, not covered) and
+`service/client.rs` (lines 306–318, 996–1006, 1071–1089; `select_protocol_version`, lines 281–292),
+described here only in IR1, IR4, bug H49, IR7 and IR10, bug H50.
 
 ### Bugs and recorded behaviours (decision IS2)
 
 Stated exactly; signed off 2026-12-02 (decision IS1). Classified on 2026-12-02 (decision IS2): IR3
 is bug **H48**, IR4 is bug **H49** and IR10 is bug **H50**, all of low severity
-(`formal/docs/FINDINGS.md`, "Bugs found"; IR10 concerns `negotiate_protocol_version`, which is not
-a target); IR1, IR2 and IR5–IR9 are recorded behaviours, not bugs. (The prefix `IR` avoids a clash
-with R1–R11, ZR1–ZR11.)
+(`formal/docs/FINDINGS.md`, "Bugs found"; IR10 concerns `negotiate_protocol_version`, which was not
+a target then and is HS04 of the `handler/server` cycle since 2026-12-08); IR1, IR2 and IR5–IR9 are
+recorded behaviours, not bugs. (The prefix `IR` avoids a clash with R1–R11, ZR1–ZR11.)
 
 * **IR1** (`has_initialize` is a byte comparison with `"2026-07-28"`): `as_str() <
   NO_INITIALIZE.as_str()` (lines 230–232), the lexicographic order of the UTF-8 bytes, for every
@@ -1007,21 +1020,23 @@ with R1–R11, ZR1–ZR11.)
   any `name` and `version`, the empty string included (lines 1710–1719); no setter clears a field.
   I08, I13, I25–I28, I30, I32–I35.
 * **IR10** (bug H50, low severity; the negotiated version is not checked against the supported list;
-  not a target, recorded as context for IR4, bug H49): `negotiate_protocol_version`
-  (`service/server.rs` lines 478–509) returns `preferred_fallback` whenever it has the handshake
-  (lines 486–488), without checking it against `server_supported`. In
-  `ServerHandler::negotiate_initialize` (`handler/server.rs` lines 431–436) `preferred_fallback` is
-  `get_info().protocol_version`, and the list is `supported_protocol_versions()`, whose doc (lines
-  439–445) says that it bounds what the negotiation of the initialization request may agree to;
-  the doc of `negotiate_protocol_version` (lines 460–462) says that a server that narrows the list
-  is never made to answer the initialization request with a version it cannot serve (both
-  paraphrased). Example: `protocol_version = V_2025_11_25` in
-  `get_info()`, `supported_protocol_versions()` = `known_up_to(&V_2025_06_18)` (the first three
-  known versions), the client requests `"2025-11-25"`: line 483 fails (not in the list), line 486
-  succeeds, and the server answers `2025-11-25`, a version it does not support. The same holds on
-  the paths at `service/server.rs` line 699 and `transport/streamable_http_server/tower.rs` line
-  497, which pass the handler response's version as `preferred_fallback`. No Lean statement covers
-  it.
+  not a target when signed off, recorded as context for IR4, bug H49; HS04 of the `handler/server`
+  cycle since 2026-12-08): `negotiate_protocol_version` (`service/server.rs` lines 478–509) returns
+  `preferred_fallback` whenever it has the handshake (lines 486–488), without checking it against
+  `server_supported`. In `ServerHandler::negotiate_initialize` (`handler/server.rs` lines 431–436)
+  `preferred_fallback` is `get_info().protocol_version`, and the list is
+  `supported_protocol_versions()`, whose doc (lines 439–445) says that it bounds what the
+  negotiation of the initialization request may agree to; the doc of `negotiate_protocol_version`
+  (lines 460–462) says that a server that narrows the list is never made to answer the
+  initialization request with a version it cannot serve (both paraphrased). Example:
+  `protocol_version = V_2025_11_25` in `get_info()`, `supported_protocol_versions()` =
+  `known_up_to(&V_2025_06_18)` (the first three known versions), the client requests `"2025-11-25"`:
+  line 483 fails (not in the list), line 486 succeeds, and the server answers `2025-11-25`, a
+  version it does not support. The same holds on the paths at `service/server.rs` line 699 and
+  `transport/streamable_http_server/tower.rs` line 497, which pass the handler response's version as
+  `preferred_fallback`. The statements of HS04 cover it
+  (`formal/proofs/Proofs/Internal/Service/Server.lean`, signed off and proved 2026-12-08, decision
+  HSS1), among them `Theorems.server.negotiate_protocol_version_eq_ok_preferred_fallback_of_notMem`.
 
 ### Rust tests
 
@@ -1546,24 +1561,26 @@ D10 `with_input_responses`, D11 `with_request_state`). Not targets (decisions DD
 schemars impls (see "Not covered", which records the wire rules of the custom `Deserialize`).
 Signed off by the spec owner on 2026-12-04 (decision DS1) and proved in
 `formal/proofs/Proofs/Model/ToolCall.lean`; the theorem docstrings below are the signed-off text,
-with the bug numbers of decision DS2 added. All 26 statements are top-level and restated below (in
-source order, see "Statements here", the corollary, the vectors and the compositions last), each as
-`Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
-(`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`). Linkage
-(decision DD1): `patch-19` for D04 and D05 (hunk H1: `value.to_string()` becomes
-`prim::value_to_string(&value)`) and D07 (hunk T1: the `match` on the pair becomes two early
-returns and a final call, in the same order, `Value::Null` becomes `prim::null_value()`);
-`ORIGINAL` for the other eight targets; line numbers are upstream `7caec76` unless marked
-"patched" (see "Source lines"). Definitions used: `Defs.ToolCall.JsonTextFits`
-(`formal/specs/Defs/ToolCall.lean`, signed off with the statements, decision DS1),
-`Defs.utf8Bytes`, `Defs.Skill.UsizeFits`.
+with the bug numbers of decision DS2 added. 24 of the 26 statements are top-level and restated below
+(in source order, see "Statements here", the corollary, the vectors and the compositions last), each
+as `Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
+(`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`); D03
+`CallToolResult::error` and the composition D07 ∘ D03 `into_typed_error` are in
+`formal/proofs/Proofs/Internal/Model.lean` (all 26 were top-level when signed off; the two moved
+unchanged in the `handler/server` cycle, decision HSS2). Linkage (decision DD1): `patch-19` for D04
+and D05 (hunk H1: `value.to_string()` becomes `prim::value_to_string(&value)`) and D07 (hunk T1: the
+`match` on the pair becomes two early returns and a final call, in the same order, `Value::Null`
+becomes `prim::null_value()`); `ORIGINAL` for the other eight targets; line numbers are upstream
+`7caec76` unless marked "patched" (see "Source lines"). Definitions used:
+`Defs.ToolCall.JsonTextFits` (`formal/specs/Defs/ToolCall.lean`, signed off with the statements,
+decision DS1), `Defs.utf8Bytes`, `Defs.Skill.UsizeFits`.
 
 
 | ID | Function | Statement | Guarantee | Premises | Place |
 |---|---|---|---|---|---|
 | D01 | `Default for CallToolResult` | `CallToolResult.Insts.CoreDefaultDefault.default_spec` | `{Some(COMPLETE), [], None, None, None}` (DR6) | none | Specs |
 | D02 | `CallToolResult::success` | `CallToolResult.success_spec` | `{Some(COMPLETE), content, None, Some(false), None}` (DR6) | none | Specs |
-| D03 | `CallToolResult::error` | `CallToolResult.error_spec` | `{Some(COMPLETE), content, None, Some(true), None}` (DR6) | none | Specs |
+| D03 | `CallToolResult::error` | `CallToolResult.error_spec` | `{Some(COMPLETE), content, None, Some(true), None}` (DR6) | none | Internal (HSS2) |
 | D04 | `CallToolResult::structured` (patch 19) | `CallToolResult.structured_spec`, `_fail` | `{Some(COMPLETE), [Text(jsonText v)], Some(v), Some(false), None}` (DR7) | (J); `_fail`: (J̄) | Specs |
 | D05 | `CallToolResult::structured_error` (patch 19) | `CallToolResult.structured_error_spec`, `_fail` | as D04 with `is_error: Some(true)` (DR7) | (J); `_fail`: (J̄) | Specs |
 | D06 | `CallToolResult::with_meta` | `CallToolResult.with_meta_spec` | `meta := meta` (`None` clears, DR8) | none | Specs |
@@ -1578,7 +1595,7 @@ returns and a final call, in the same order, `Value::Null` becomes `prim::null_v
 | D07 ∘ D04 | `structured(v).into_typed()` | `CallToolResult.into_typed_structured` | `from_value(v)` (DR2) | (J) | Specs |
 | D07 ∘ D05 | `structured_error(v).into_typed()` | `CallToolResult.into_typed_structured_error` | `from_value(v)`, the error flag ignored (DR3, bug H55) | (J) | Specs |
 | D07 ∘ D02 | `success(c).into_typed()` | `CallToolResult.into_typed_success` | `from_str` of the first block's text if it is text, else `from_value(Null)` (DR1, bug H54; DR4, bug H56) | (S) for `c` | Specs |
-| D07 ∘ D03 | `error(c).into_typed()` | `CallToolResult.into_typed_error` | as for `success(c)`, the error flag ignored (DR3, bug H55) | (S) for `c` | Specs |
+| D07 ∘ D03 | `error(c).into_typed()` | `CallToolResult.into_typed_error` | as for `success(c)`, the error flag ignored (DR3, bug H55) | (S) for `c` | Internal (HSS2) |
 | D07 ∘ D01 | `CallToolResult::default().into_typed()` | `CallToolResult.into_typed_default` | `from_value(Null)` (DR4, bug H56) | none | Specs |
 | D07 ∘ D02 | vector (DR1, bug H54) | `CallToolResult.into_typed_success_image_first` | `[image, text]`: `from_value(Null)`, the text never read | none | Specs |
 | D07 ∘ D02 | vector (DR1, bug H54) | `CallToolResult.into_typed_success_two_texts` | `[text t₁, text t₂]`: `from_str` of `t₁` only | (S) for `t₁` | Specs |
@@ -1586,7 +1603,8 @@ returns and a final call, in the same order, `Value::Null` becomes `prim::null_v
 So 11 targets (11 function statements), 5 failure companions for 5 functions (D04, D05, D07, D08,
 D11; D08 and D11 one each, the conversion; D04, D05, D07 one each, a Lean-only or size
 condition), one corollary of D07, 2 concrete vectors of D04/D05, and 7 compositions (2 of them
-vectors): 26 statements, all for `Specs` (this file).
+vectors): 26 statements, 24 for `Specs` (this file) and 2 for `Internal` (D03 and D07 ∘ D03, since
+decision HSS2; all 26 for `Specs` when signed off).
 
 ### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`)
 
@@ -1599,6 +1617,11 @@ ServerResult` at line 4251, `ServerResult::from` at line 13384 and the MH target
 `ServerResult::fill_missing_cache_hints` (line 13605), take or match a value and call none of
 D01–D07). All eleven are top-level, `Specs/Model.lean`, and so are the corollary, the vectors and
 the compositions (they mention only D01–D05, D07).
+This held when signed off. Since the `handler/server` cycle D03 `CallToolResult::error` is called by
+HS15 `into_tool_argument_error` (`handler/server/router/tool.rs` line 152), so D03 and the
+composition D07 ∘ D03 `into_typed_error`, which mentions it, moved unchanged to
+`formal/proofs/Proofs/Internal/Model.lean` (decision HSS2, 2026-12-08); their docstrings still read
+as signed off.
 
 Effect on earlier statements (decision DD6, 2026-12-04, as decision OD8 of the sampling API): D07
 calls B23 `ContentBlock::as_text` (line 12579), which so far was top-level
@@ -2751,43 +2774,9 @@ open Defs.Task (resultTypeBytes resultTypeComplete)
 open Defs.ModelRest (clientRequestMethod stripComplete resultTypeField legacyStripped cacheHints
   fillCacheHints hintsFilled)
 
-/-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I03, I04), in source order -/
+/-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I04) -/
 
 namespace rmcp.model.ProtocolVersion
-
-/-- **Spec theorem for `rmcp::model::ProtocolVersion::has_initialize`** (I03)
-
-`true` exactly when the UTF-8 bytes of the version's text are lexicographically less than those of
-`"2026-07-28"` (`self.as_str() < Self::NO_INITIALIZE.as_str()`, upstream lines 230–232; the
-`PartialOrd` of `str` is the byte order; `NO_INITIALIZE` is `V_2026_07_28`, lines 169, 183). The
-comparison is of bytes for every string, not of dates: `""`, `"10000-01-01"` and `"1.0"` give
-`true`; `"2026-07-28-draft"`, `"draft"` and `"DRAFT-2026"` give `false` (recorded behaviour IR1).
-Premise: `VersionFits self` (as `as_str`). Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.model.ProtocolVersion.has_initialize
-    (self : model.ProtocolVersion) (h_fits : VersionFits self) :
-    has_initialize self ⦃ (result : Bool) =>
-      result = decide (versionBytes self < utf8Bytes "2026-07-28") ⦄ :=
-  rmcp.model.ProtocolVersion.has_initialize_spec self h_fits
-
-/--
-info: 'Theorems.model.ProtocolVersion.has_initialize' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ProtocolVersion.has_initialize
-
-/-- **I03 failure companion (Lean only)**: an owned text of more than `usize::MAX` UTF-8 bytes
-makes `has_initialize` fail with `maximumSizeExceeded` (`self.as_str()`, line 231, evaluated
-first; no Rust `String` reaches the bound). Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.model.ProtocolVersion.has_initialize_fail
-    (self : model.ProtocolVersion) (h_fits : ¬ VersionFits self) :
-    has_initialize self = fail .maximumSizeExceeded :=
-  rmcp.model.ProtocolVersion.has_initialize_fail self h_fits
-
-/--
-info: 'Theorems.model.ProtocolVersion.has_initialize_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ProtocolVersion.has_initialize_fail
 
 /-- **Spec theorem for `rmcp::model::ProtocolVersion::known_up_to`** (I04)
 
@@ -7379,7 +7368,7 @@ info: 'Theorems.model.ElicitResult.with_meta' depends on axioms: [propext, Class
 
 end rmcp.model.ElicitResult
 
-/-! ## Tool-call API (D01–D11): D01–D07, in source order -/
+/-! ## Tool-call API (D01–D11): D01, D02, D04–D07, in source order -/
 
 namespace rmcp.model.CallToolResult
 
@@ -7422,25 +7411,6 @@ info: 'Theorems.model.CallToolResult.success' depends on axioms: [propext, Class
 -/
 #guard_msgs in
 #print axioms Theorems.model.CallToolResult.success
-
-/-- **Spec theorem for `rmcp::model::CallToolResult::error`** (D03)
-
-Exactly the struct of upstream lines 4299–4307: `result_type` `Some(ResultType::COMPLETE)`,
-`content` the argument unchanged (any blocks, also none), `structured_content` `None`, `is_error`
-`Some(true)`, `meta` `None` (DR6). No premise. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.model.CallToolResult.error
-    (content : alloc.vec.Vec model.content.ContentBlock) :
-    CallToolResult.error content ⦃ (result : model.CallToolResult) =>
-      result =
-        { result_type := some model.ResultType.COMPLETE, content, structured_content := none,
-          is_error := some true, «meta» := none } ⦄ :=
-  rmcp.model.CallToolResult.error_spec content
-
-/--
-info: 'Theorems.model.CallToolResult.error' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.CallToolResult.error
 
 /-- **Spec theorem for `rmcp::model::CallToolResult::structured`** (D04, patch 19)
 
@@ -8941,44 +8911,6 @@ end rmcp.model.SubscriptionFilter
 
 namespace rmcp.model.ProtocolVersion
 
-/-- **`has_initialize` is downward closed** (I03): if `b` has the handshake and the
-UTF-8 bytes of `a` are lexicographically `≤` those of `b`, then `a` has it too (both are the
-byte comparison `< "2026-07-28"`, upstream lines 230–232). About the translated
-`has_initialize`; takes the successful call `has_initialize b = ok true` as a hypothesis (it covers
-only that case; `has_initialize_spec` shows when calls succeed). Premise: `VersionFits a` (`a` is
-read through `as_str`). Placement: top-level composition, `Specs`. -/
-theorem _root_.Theorems.model.ProtocolVersion.has_initialize_of_le
-    (a b : model.ProtocolVersion) (h_fits : VersionFits a)
-    (h_le : versionBytes a ≤ versionBytes b) (h_b : has_initialize b = ok true) :
-    has_initialize a ⦃ (result : Bool) =>
-      result = true ⦄ :=
-  rmcp.model.ProtocolVersion.has_initialize_of_le a b h_fits h_le h_b
-
-/--
-info: 'Theorems.model.ProtocolVersion.has_initialize_of_le' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ProtocolVersion.has_initialize_of_le
-
-/-- **`has_initialize` on the five known versions** (I03; upstream test
-`has_initialize_splits_known_versions_at_no_initialize`, lines 5204–5213, and the doc test, lines
-225–228): over `KNOWN_VERSIONS` (`2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`,
-`2026-07-28`, lines 204–210) the results are `true, true, true, true, false`, so
-`NO_INITIALIZE` = `V_2026_07_28` is the first known version without the handshake and
-`V_2025_11_25` (`LATEST_WITH_INITIALIZE`, line 201) the newest with it. No premise. Placement:
-top-level composition, `Specs`. -/
-theorem _root_.Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions :
-    KNOWN_VERSIONS.val.mapM has_initialize = ok [true, true, true, true, false] :=
-  rmcp.model.ProtocolVersion.mapM_has_initialize_known_versions
-
-/--
-info: 'Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions
-
 /-- **`known_up_to` is monotone** (I04): if the UTF-8 bytes of `a` are lexicographically `≤` those
 of `b`, the versions known up to `a` are a prefix of those known up to `b` (both are prefixes of
 `KNOWN_VERSIONS` selected by `≤ max`, upstream lines 263–269; patched through hunk K1). About the
@@ -9766,33 +9698,6 @@ info: 'Theorems.model.CallToolResult.into_typed_success' depends on axioms: [pro
 -/
 #guard_msgs in
 #print axioms Theorems.model.CallToolResult.into_typed_success
-
-/-- **D03 then D07 (DR3, bug H55)**: `CallToolResult::error(content).into_typed()` is the same
-outcome as for `success(content)`: `serde_json::from_str` of the first block's text if it is
-`Text(t)`, else `serde_json::from_value(Value::Null)`; the error flag `is_error: Some(true)` is not
-read (upstream lines 4299–4307, 4375–4390; patched 4508–4513). Premise (S) for `content`. Placement:
-top-level, `Specs` (patch-19). -/
-theorem _root_.Theorems.model.CallToolResult.into_typed_error {T : Type}
-    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
-    (content : alloc.vec.Vec model.content.ContentBlock)
-    (h_text : ∀ t, content.val.head? = some (.Text t) → UsizeFits t.text) :
-    (do
-      let r ← CallToolResult.error content
-      into_typed serde_coredeDeserializeOwnedInst r) ⦃
-      (result : core.result.Result T serde_json.error.Error) =>
-      result =
-        match content.val.head? with
-        | some (.Text t) =>
-          ExtModel.serdeJsonFromStr serde_coredeDeserializeOwnedInst.DeserializeInst
-            (utf8Bytes t.text)
-        | _ => ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst .Null ⦄ :=
-  rmcp.model.CallToolResult.into_typed_error serde_coredeDeserializeOwnedInst content h_text
-
-/--
-info: 'Theorems.model.CallToolResult.into_typed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.CallToolResult.into_typed_error
 
 /-- **D01 then D07 (DR4, bug H56)**: `CallToolResult::default().into_typed()` is
 `serde_json::from_value(Value::Null)`: no structured content and no block (upstream lines

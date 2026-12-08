@@ -44,6 +44,9 @@ Added 2026-12-04 (request/notification parameter builders of `model.rs`, RP24–
 with a `&str` query passes over a fitting key with other bytes (`find_borrowStr_cons_of_ne`), so
 inserting such a key with `ExtModel.mapInsert` changes neither the result nor the failure of the
 lookup, for any entry list (`find_borrowStr_mapInsert_of_ne`).
+
+Added 2026-12-08 (`handler/server` follow-up): section "`Slice::index_usize`", the lemmas
+`Aeneas.Std.Slice.index_usize_eq_ok` and `index_usize_eq_fail` used by the negotiation proofs.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -1114,6 +1117,24 @@ theorem core.ops.range.RangeInclusive.contains_spec {Idx : Type} {U : Type}
     have h := hhi rfl
     simp only [core.ops.range.RangeInclusive.contains, hb, bind_ok, ↓reduceIte, Bool.true_and]
     exact h
+
+/-! ## `Slice::index_usize` (`handler/server` follow-up, 2026-12-08)
+
+Proved lemmas about Aeneas's own `Slice.index_usize` in and out of bounds, used by
+`formal/proofs/Proofs/Service/Server.lean`; not signed-off laws. -/
+
+/-- `Slice::index` in bounds returns the element at `i`. -/
+theorem Aeneas.Std.Slice.index_usize_eq_ok {α : Type} (v : Slice α) (i : Usize)
+    (h : i.val < v.val.length) :
+    Slice.index_usize v i = ok (v.val[i.val]'h) := by
+  obtain ⟨x, hx, hxv⟩ := Proofs.External.WP.exists_ok_of_spec (Slice.index_usize_spec v i h)
+  rw [hx, hxv]
+
+/-- `Slice::index` out of bounds fails with `arrayOutOfBounds` (the Rust panic). -/
+theorem Aeneas.Std.Slice.index_usize_eq_fail {α : Type} (v : Slice α) (i : Usize)
+    (h : v.val.length ≤ i.val) :
+    Slice.index_usize v i = fail .arrayOutOfBounds := by
+  simp [Slice.index_usize, h]
 
 /-! ## Public `request_state.rs` API (R09–R15)
 

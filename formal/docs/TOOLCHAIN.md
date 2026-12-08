@@ -44,15 +44,17 @@ Dependency versions the external models rely on are pinned in `scripts/aeneas-tr
 `chrono 0.4.45`, `serde_json 1.0.157`, `serde_core 1.0.229` (traits translated opaque), `zmij
 1.0.23` (the float formatter of `serde_json`, cited by the 24-byte bound of `ExtModel.f64JsonText`;
 decision DD2a), `percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unicode-general-category
-1.1.0` (the skills models) and `url 2.5.9` (`url::host::Host` and `url::parser::ParseError` are
-translated from its source; the `Url` models cite it). The script fails on a source other than
-crates.io or another version of a pinned crate. The version that counts is the one `rmcp` itself
-uses: a version reached, in the normal-edge tree of `rmcp` for the translated configuration (`cargo
-tree`), through edges whose intermediate packages are all pinned crates (`rmcp` -> `hmac` ->
-`digest` counts; `rmcp` -> `oauth2` -> `sha2` does not). It must be unique and equal the pin; other
-versions used only by other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`, `base64 0.22`) are
-logged and allowed. `Cargo.lock` is git-ignored and `scripts/apply-patches.sh` never copies it into
-`.llbc/work/`, so every run resolves the dependencies afresh (this needs the crates.io index).
+1.1.0` (the skills models), `url 2.5.9` (`url::host::Host` and `url::parser::ParseError` are
+translated from its source; the `Url` models cite it) and `tracing 0.1.44` (the event macros whose
+callsite statics hunks S1 and V1 of patch 22 move out of the translation and whose `target:` they
+keep; decision HSD7). The script fails on a source other than crates.io or another version of a
+pinned crate. The version that counts is the one `rmcp` itself uses: a version reached, in the
+normal-edge tree of `rmcp` for the translated configuration (`cargo tree`), through edges whose
+intermediate packages are all pinned crates (`rmcp` -> `hmac` -> `digest` counts; `rmcp` -> `oauth2`
+-> `sha2` does not). It must be unique and equal the pin; other versions used only by other crates
+(`oauth2` brings `sha2 0.10`, `digest 0.10`, `base64 0.22`) are logged and allowed. `Cargo.lock` is
+git-ignored and `scripts/apply-patches.sh` never copies it into `.llbc/work/`, so every run resolves
+the dependencies afresh (this needs the crates.io index).
 
 **Toolchain of these results.** Since the Aeneas upgrade of 2026-11-29 (human decisions AU1–AU3)
 every result is checked with Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
@@ -137,7 +139,8 @@ its type arguments, as Charon accepts and the settings check compares: O04 and O
 `SamplingContent<T>`, O24 from `SamplingContent<rmcp::model::SamplingMessageContentBlock>`; two
 typed `IMPL_MULTI` entries reach O09/O10 and O20–O22. `rmcp::model::extension::Extensions` is
 opaque, the type only (MHD2; dynamic trait types). It is the third SDK item in `SDK_OPAQUE` of
-`scripts/check-original-linkage.sh`, and its template block is the first entry of `SDK_EXTERNAL`.
+`scripts/check-original-linkage.sh`, and its template block is the second entry of `SDK_EXTERNAL`
+(the first until the HS start points changed Aeneas's order, decision HSD4).
 
 ## Commands
 
@@ -177,26 +180,32 @@ in the `patch17` set and `PATCH17_TARGETS`); O05, O34, O42–O45, the patch-18 s
 builders of `model.rs` (the `patch20` set); MH36 `ServerResult::strip_result_type_for_legacy_peer`,
 the patch-21 target of the second half of `model.rs` (the `patch21` set), and MH33
 `ClientResult::empty`, which reaches the type `CreateMessageResult` of hunk R1 of patch 18 without a
-hunk of its own (lead decision MHD5; in the `patch18` set and `PATCH18_TARGETS`); the `IMPL_MULTI`
-start point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of V01–V10 (decision
-VD1) are kept, as these targets are `ORIGINAL`) and the opaque entries that exist only in the
-patched copy (`…::request_state_wire::prim`, `…::request_state::_::now_ms`,
-`rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`,
-`rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17
-it also holds the serde wrappers `implementation_from_value` and `implementation_to_value`, since
-patch 18 the error texts `unmatched_tool_result_message` and `unbalanced_tool_use_message`, since
-patch 19 the wrappers `value_to_string` and `null_value`, since patch 20 the wrappers
-`request_id_to_value` and `request_id_from_value`),
+hunk of its own (lead decision MHD5; in the `patch18` set and `PATCH18_TARGETS`); HS01
+`validate_and_warn_tool_name`, HS02 `validate_tool_name`, HS04 `negotiate_protocol_version`, HS05
+`ErrorData::unsupported_protocol_version` and HS15 `into_tool_argument_error`, the patch-22 targets
+of `handler/server` (the `patch22` set; `PATCH22_TARGETS` also lists the helpers HS04a–HS04d, which
+are reached from HS04 only; decision HSD2); the `IMPL_MULTI` start point of B28–B30 (decision BD2)
+and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are
+`ORIGINAL`) and the opaque entries that exist only in the patched copy
+(`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
+`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
+`rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17 it also holds the serde
+wrappers `implementation_from_value` and `implementation_to_value`, since patch 18 the error texts
+`unmatched_tool_result_message` and `unbalanced_tool_use_message`, since patch 19 the wrappers
+`value_to_string` and `null_value`, since patch 20 the wrappers `request_id_to_value` and
+`request_id_from_value`, since patch 22 the wrapper `unsupported_protocol_version_data`),
+`rmcp::service::server::prim`, `rmcp::handler::server::tool_name_validation::prim`,
+`rmcp::handler::server::router::tool::prim` (patch 22),
 `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`, `rmcp::transport::auth::prim`,
 `rmcp::transport::common::mcp_headers::prim`; patches 16, 17, 18, 19, 20 and 21 add none), and
 translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no
 patch; only ORIGINAL targets checked; the translate script then also fails if a target in
 `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`,
 `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`, `PATCH15_TARGETS`,
-`PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`, `PATCH20_TARGETS` or
-`PATCH21_TARGETS` translates from the unmodified source, which would mean the patch list disagrees
-with the call graph). These switches are refused unless the output goes to a scratch directory
-outside the repository. Then:
+`PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`, `PATCH20_TARGETS`,
+`PATCH21_TARGETS` or `PATCH22_TARGETS` translates from the unmodified source, which would mean the
+patch list disagrees with the call graph). These switches are refused unless the output goes to a
+scratch directory outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
@@ -205,8 +214,9 @@ outside the repository. Then:
   must be exactly the types `AuthorizationManager` (**H4**), `rmcp::model::mrtr::InputRequest`
   (decision QD1) and `rmcp::model::extension::Extensions` (decision MHD2), in this order
   (`SDK_OPAQUE`); the unmodified-source types template may declare exactly their two abstract-type
-  blocks, in Aeneas's order, `Extensions` first, then `InputRequest` (`SDK_EXTERNAL`), and no other
-  block citing `crates/rmcp/src` in a template; and the SDK-side `exclude` list (without the
+  blocks, in Aeneas's order, `InputRequest` first, then `Extensions` (`SDK_EXTERNAL`; the order
+  Aeneas emits since the HS start points, decision HSD4), and no other block citing
+  `crates/rmcp/src` in a template; and the SDK-side `exclude` list (without the
   `rmcp::model::request_state` entries) exactly `["serde"]`.
 - **Step 4, text pre-check** (fail-closed, not the guarantee): every block of the unpatched
   translation equals the committed one up to the `Source:` field, and no committed-only declaration,
@@ -247,37 +257,43 @@ outside the repository. Then:
   instance and reducibility entries of env0 are unchanged (a new instance only a generated `SizeOf`
   (`<T>._sizeOf_inst`) or `Aeneas.Std.Discriminant` (`instDiscriminant…`) instance of a
   committed-only inductive, default priority, global, in `Rmcp.Types`); no persistent environment
-  extension grows except those measured to grow with new declarations (`GROW_OK`, per module), so
-  notation, macros, syntax, `export` and unification hints may not; every constant only env1
-  declares is under `rmcp.` or is such an instance. Step 5 first runs `scripts/lean-guard.sh
-  sources` and stops if it fails (it runs Lean on committed code); the CI stale-translation check is
-  its other gate. Stated limits: (1) the hand-written `trusted/Rmcp/*.lean` (both sides use the
-  templates); (2) attributes that committed code attaches to existing constants (`simp`, `inline`,
-  `grind`, `elab_as_elim`; `implemented_by` is banned), which change proof automation or compilation
-  hints, not what any constant is. Dependency resolution beyond `PINNED_DEPS` is shared by both
-  sides, not pinned by the check. A widened standard-library instance (step 4) passes step 5 only if
-  each committed-only field is definitionally equal, with the hand-written models, to the value the
-  unmodified side gets, or is projected by no definition reachable from the unmodified-source
-  translation or the models (`scripts/linkage/Widen.lean`); code outside both environments
-  (`specs/`, `proofs/`, downstream users) is not inspected. The controls of the elicitation-stage
-  rules run with `scripts/linkage/controls.py` (87 cases: 59 before decision BD2, six for
-  `IMPL_MULTI` (BD2), five for its typed entries (VD1), one for decision ZD4, eight negative cases
-  of the SDK forwarding-instance rule of decision ID2, two for the linkage environment of decision
-  OD3 and six negative cases for the `Extensions` block of decision MHD2: either block alone, the
-  `Extensions` block with other source lines or another type, the two blocks in the other order, and
-  the `Extensions` block in the functions template; patches 13, 14 and 15 add none, decisions PD1,
-  JD1 and FD1). Since decision MHD2 the cases "InputRequest block accepted" and "a second SDK block
-  refused" are named "the Extensions and InputRequest blocks accepted" and "a third SDK block
-  refused". Since decision ZD4 the case "b committed-only instance field naming another function" is
-  rebuilt, as the ORIGINAL Z05 makes the `Clone` instance of `String` translated on both sides: the
-  unmodified side drops that instance block, both sides drop the instance from the Z05 block, and a
-  positive twin ("… naming the same function") is added. Since decision ID2 the two MR1 cases "b
-  comment moved across a token boundary" and "b comment kept at its token boundary" use the `Ord`
-  instance of `String`, as the ORIGINAL I03 `has_initialize` adds `lt` to the `PartialOrd` instances
-  and makes that of `String` `impl_def` on both sides. Since decision JD4 the positive control (the
-  run itself) expects 5 standard-library trait instances equal up to committed-only fields (3
-  before: J07 and J08 reach the widened `str` instances `Ord`, `PartialOrd` and `Eq`, accepted as
-  YD5 for `String`).
+  extension grows except those measured to grow with new declarations (`GROW_OK`, per module; since
+  patch 22 also `Lean.Elab.PartialFixpoint.eqnInfoExt` and `recExt` of `Rmcp.Funs`, for the
+  `partial_fixpoint` of HS04c that only the committed translation has, decision HSD2, each capped at
+  one more entry than the unmodified side by `GROW_MAX`, so a further `partial_fixpoint` fails the
+  check until it has its own decision), so notation, macros, syntax, `export` and unification hints
+  may not; every constant only env1 declares is under `rmcp.` or is such an instance. Step 5 first
+  runs `scripts/lean-guard.sh sources` and stops if it fails (it runs Lean on committed code); the
+  CI stale-translation check is its other gate. Stated limits: (1) the hand-written
+  `trusted/Rmcp/*.lean` (both sides use the templates); (2) attributes that committed code attaches
+  to existing constants (`simp`, `inline`, `grind`, `elab_as_elim`; `implemented_by` is banned),
+  which change proof automation or compilation hints, not what any constant is. Dependency
+  resolution beyond `PINNED_DEPS` is shared by both sides, not pinned by the check. A widened
+  standard-library instance (step 4) passes step 5 only if each committed-only field is
+  definitionally equal, with the hand-written models, to the value the unmodified side gets, or is
+  projected by no definition reachable from the unmodified-source translation or the models
+  (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
+  users) is not inspected. The controls of the elicitation-stage rules run with
+  `scripts/linkage/controls.py` (91 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
+  forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
+  negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
+  block with other source lines or another type, the two blocks in the other order, and the
+  `Extensions` block in the functions template, and four in group B for the extension counts of
+  decision HSD2, each refused: a second `partial_fixpoint` (`eqnInfoExt` at 2), a second `recExt`
+  entry, a well-founded recursion (`Lean.Elab.WF.eqnInfoExt`) and a `partial_fixpoint` in
+  `Rmcp.Types`; patches 13, 14 and 15 add none, decisions PD1, JD1 and FD1). Since decision MHD2 the
+  cases "InputRequest block accepted" and "a second SDK block refused" are named "the Extensions and
+  InputRequest blocks accepted" and "a third SDK block refused". Since decision ZD4 the case "b
+  committed-only instance field naming another function" is rebuilt, as the ORIGINAL Z05 makes the
+  `Clone` instance of `String` translated on both sides: the unmodified side drops that instance
+  block, both sides drop the instance from the Z05 block, and a positive twin ("… naming the same
+  function") is added. Since decision ID2 the two MR1 cases "b comment moved across a token
+  boundary" and "b comment kept at its token boundary" use the `Ord` instance of `String`, as the
+  ORIGINAL I03 `has_initialize` adds `lt` to the `PartialOrd` instances and makes that of `String`
+  `impl_def` on both sides. Since decision JD4 the positive control (the run itself) expects 5
+  standard-library trait instances equal up to committed-only fields (3 before: J07 and J08 reach
+  the widened `str` instances `Ord`, `PartialOrd` and `Eq`, accepted as YD5 for `String`).
 
 The negative controls of steps 4 and 5 are archived (see [`DECISIONS.md`,
 "Archive"](DECISIONS.md#archive)). `aeneas-translation.yml` runs the check after the

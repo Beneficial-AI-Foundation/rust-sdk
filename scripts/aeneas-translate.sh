@@ -133,6 +133,10 @@ PINNED_DEPS=(
   # url::parser::ParseError are translated from url's source; the models of Url::{parse, host,
   # host_str} cite this crate.
   "url 2.5.9"
+  # handler/server targets HS01-HS15 (translation patch 22): the models of the tracing events of
+  # prim::{warn_no_initialize_version, debug_fallback, issue_tool_name_warning} cite the event
+  # macros of this crate.
+  "tracing 0.1.44"
 )
 
 # Lean names of the targets (plan Section 2): each needs a `def` in Funs.lean.
@@ -756,6 +760,28 @@ TARGETS=(
   model.annotated.Annotations.with_timestamp  # AN03
   model.annotated.Annotations.with_timestamp_now  # AN04
   model.annotated.Annotations.Insts.CoreDefaultDefault.default  # AN05
+  # handler/server sync code and service/server.rs negotiate_protocol_version (HS01-HS15, scope B,
+  # human decisions HSD1-HSD2 of 2026-12-07); HS01, HS02, HS04 with its helpers HS04a-d, HS05 and
+  # HS15 need translation patch 22, the others are ORIGINAL
+  handler.server.tool_name_validation.validate_and_warn_tool_name  # HS01 (patch 22)
+  handler.server.tool_name_validation.validate_tool_name  # HS02 (patch 22)
+  handler.server.tool_name_validation.ToolNameValidationResult.new  # HS03
+  service.server.negotiate_protocol_version  # HS04 (patch 22)
+  service.server.fallback_version  # HS04a (patch 22)
+  service.server.newest_version_with_initialize  # HS04b (patch 22)
+  service.server.newest_index_with_initialize  # HS04c (patch 22)
+  service.server.is_newer_with_initialize  # HS04d (patch 22)
+  model.ErrorData.unsupported_protocol_version  # HS05 (patch 22)
+  model.CallToolResult.Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result  # HS06
+  model.mrtr.InputRequiredResult.Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result  # HS07
+  model.mrtr.CallToolResponse.Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result  # HS08
+  model.ErrorData.Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result  # HS09
+  core.result.Result.Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result  # HS10
+  model.GetPromptResult.Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result  # HS11
+  model.mrtr.InputRequiredResult.Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result  # HS12
+  alloc.vec.VecPromptMessage.Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result  # HS13
+  core.result.ResultTErrorData.Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result  # HS14
+  handler.server.router.tool.into_tool_argument_error  # HS15 (patch 22)
 )
 
 
@@ -868,12 +894,19 @@ PATCH20_TARGETS=" model.SubscriptionsListenResultMeta.new model.SubscriptionsLis
 # Likewise the model.rs second-half target of translation patch 21 (MH36; MH33 is in
 # PATCH18_TARGETS, lead decision MHD5; the other MH targets are ORIGINAL).
 PATCH21_TARGETS=" model.ServerResult.strip_result_type_for_legacy_peer "
+# Likewise the handler/server and negotiation targets of translation patch 22 (HS01, HS02, HS04 with
+# its helpers HS04a-d, HS05, HS15; HS03 and HS06-HS14 are ORIGINAL).
+PATCH22_TARGETS=" handler.server.tool_name_validation.validate_and_warn_tool_name
+  handler.server.tool_name_validation.validate_tool_name service.server.negotiate_protocol_version
+  service.server.fallback_version service.server.newest_version_with_initialize
+  service.server.newest_index_with_initialize service.server.is_newer_with_initialize
+  model.ErrorData.unsupported_protocol_version handler.server.router.tool.into_tool_argument_error "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -905,9 +938,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan

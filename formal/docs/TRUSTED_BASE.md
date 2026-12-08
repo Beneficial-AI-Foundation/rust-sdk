@@ -9,7 +9,7 @@ spec statement means (see [`TOOLCHAIN.md`, "What CI checks"](TOOLCHAIN.md#what-c
 
 Summary: Charon, Aeneas and Lean (see "Tools"); the translated configuration; the translation
 patches; the external models; the codec-state premises; the statements in `specs/` and
-`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 39 `opaque`
+`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 41 `opaque`
 constants.**
 
 **Patches** (`trusted/patches/`, applied by `scripts/apply-patches.sh` with `patch -p1 -F 0` in
@@ -20,7 +20,7 @@ around, its boundary tests, when it can be retired and what it changes, is the
 changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
-- `02-phase2-tests.patch` (test only, **H3**): 190 `#[cfg(test)]` boundary tests; no linkage
+- `02-phase2-tests.patch` (test only, **H3**): 205 `#[cfg(test)]` boundary tests; no linkage
   effect, the re-translation is byte-identical.
 - `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
   patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
@@ -52,12 +52,17 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   `request_id_from_value`, both in the module `prim` of patch 15; decision RPD1),
   `21-modelrest.patch` (MH36 `ServerResult::strip_result_type_for_legacy_peer` of the second half of
   `model.rs`: hunk T1 replaces `take_if(|t| t.is_complete())` by `as_ref().is_some_and(|t|
-  t.is_complete())` followed by `take()`; no `prim` function; decision MHD1): Aeneas workarounds,
-  mostly a private opaque module `prim` holding the original expressions.
+  t.is_complete())` followed by `take()`; no `prim` function; decision MHD1), `22-handler.patch`
+  (HS01, HS02, HS04, HS05, HS15 of the synchronous `handler/server` code,
+  `negotiate_protocol_version` and `ErrorData::unsupported_protocol_version`: three new modules
+  `prim` and a wrapper in the module `prim` of patch 15; hunk S3 replaces an iterator chain by the
+  early-return recursion `newest_index_with_initialize`, emitted with `partial_fixpoint`, whose
+  stack depth is a stated exception; decisions HSD2, HSD5a): Aeneas workarounds, mostly a private
+  opaque module `prim` holding the original expressions.
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–21 add and change no test; patch 02 holds the boundary tests of patches 03
-(R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 21, and of the
+unchanged. Patches 03–22 add and change no test; patch 02 holds the boundary tests of patches 03
+(R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22, and of the
 `resource.rs` builders and their model (decision UD1) and the `model/annotated.rs` builders and
 their chrono models (decisions AND3–AND5), which need no translation patch. Each patch
 is tested, not proved, to preserve behaviour. Hunk S3 of patch 16 agrees with upstream only under a
@@ -106,7 +111,7 @@ per model in [`trusted/evidence/README.md`](../trusted/evidence/README.md)). Eac
 `structure` (or an abstract type over an `opaque` carrier), each external function a definition
 with the generated name and signature (keeping the template's `@[rust_type]`/`@[rust_fun]`
 attribute where it has one). They declare **no axiom** (human decision 2026-11-23). What a model
-cannot compute is one of 39 `opaque` constants, which add no axiom:
+cannot compute is one of 41 `opaque` constants, which add no axiom:
 
 | Area | Models | `opaque` constants |
 |---|---|---|
@@ -133,6 +138,7 @@ cannot compute is one of 39 `opaque` constants, which add no axiom:
 | Patch 20 (`model.rs` request/notification parameter builders, RPD1) | `model.prim.request_id_to_value` (`ExtModel.encodeNumberOrString subscription_id`, the original `subscription_id.into_json_value()`: `Value::Number` of `ExtModel.numberOfI64` for a number, `Value::String` of the same bytes for a string, `ToString` of `Arc<str>` through `Display` writing the text unchanged; `fail undef` on non-UTF-8 bytes, the `str::to_owned` of the codec; RP23, RP25, RP29) and `model.prim.request_id_from_value` (`ExtModel.decodeNumberOrString value`, the original `RequestId::deserialize(value).ok()` on a `&Value`, the same expression and deserializer as `model.meta.prim.decode_request_id` of patch 09; RP24): both exact, the reviewed `NumberOrString` codecs of patch 09 reused (decision YD1), the float case through the opaque `ExtModel.f64IntegralToI64`; every other function the targets reach has an earlier model (`Vec::default`, `str::to_owned`, `Map::get`, `Map::insert`, `Option::and_then`, the patch-17 wrappers for RP26, RP27) or comes from the Aeneas library; the `f64` fields of `ProgressNotificationParam` (RP02, RP03) are only moved (float rule) | none |
 | Patch 21 (`model.rs` second half MH01–MH39, MHD2, MHD3) | `core.option.Option.get_or_insert`: exact model. On `some x`, the payload `x` (the argument is dropped); on `none`, the argument. In both cases the backward function stores the final value of the returned mutable borrow as `some` (`core/src/option.rs` lines 1753–1758 and 1807–1834, `rust-src` nightly-2026-11-25). No `opaque` constant. Backed by `mh21_external_models_option` and `mh21_fill_missing_cache_hints` (MH37; MHD3). Type `model.extension.Extensions`: an abstract type over the `opaque` carrier `ExtModel.ExtensionsCarrier : NonemptyType`, as `InputRequest` (QD1). The Rust type is a map of `Box<dyn AnyClone + Send + Sync>` trait objects (`model/extension.rs` lines 14 and 43–47), which Aeneas cannot translate; it is opaque in the Charon settings, the type only. The targets MH32 (borrows the envelope and reads its `method`), MH38 and MH39 (move the envelope into `Ok` or back into `Err`) never read, compare, clone or build an `Extensions`. Adds one `opaque` constant (37 in all) and no axiom (MHD2). Patch 21 itself (hunk T1, MH36) needs no model: `Option::as_ref`, `Option::is_some_and` and `Option::take` have earlier models or come from the Aeneas library | `ExtensionsCarrier : NonemptyType` |
 | `annotated.rs` builders AN01–AN05 (no patch, AND3–AND5) | chrono types as plain structures (AND5): `Utc` (unit), `FixedOffset` (offset in seconds), `LocalResult`, `NaiveDate` (days from CE), `NaiveDateTime` (UTC timestamp and sub-second nanoseconds), `DateTime` (UTC date-time and offset); a superset of chrono's range, built only by `Utc::now`. Exact models of `Clone` of `Utc`, `Utc::fix` (offset 0), `from_offset`, the four `offset_from_*` (`Utc`, `Single Utc`); `Debug` of `Utc` total, not exact (writes nothing). `Utc::now`: the one clock reading (AND4), timestamp `nowMs / 1000` (floor) and sub-second nanoseconds `(nowMs % 1000) * 10^6 + nowSubmilliNanos` (exact inverse of `timestamp_millis`, chrono `datetime/mod.rs` lines 231–234; AND4). `DateTime::to_rfc3339`: `fix` of the stored offset (`datetime/mod.rs` lines 590, 638), then `ok (rfc3339 dtUtc offset)`; Rust's two `fix` calls are one in the model (`Utc::fix` is pure). The `f32` setter AN02 moves an `F32` unchanged (float rule). Backed by `an_external_models_chrono`, `an_with_timestamp`, `an_with_timestamp_now` (patch 02). Adds two `opaque` constants (39 in all), no axiom | `nowSubmilliNanos : {n : Nat // n < 1000000}` (the nanoseconds within the millisecond of the reading whose milliseconds are `nowMs`; I/O), `rfc3339 : NaiveDateTime → FixedOffset → String` (the `write_rfc3339` text, `AutoSi`, no `Z`, of the UTC date-time shifted by the offset; calendar arithmetic and decimal formatting not modelled, AND3) |
+| Patch 22 (`handler/server` HS01–HS15, HSD2, HSD3, HSD8) | Exact: `core.result.Result.and_then` (HS14), `Clone` and `PartialEq` of `Cow` (the derived impls of `ProtocolVersion`, HS04), `From<Cow<str>> for String` (HS15), `From<&str> for Cow<str>` (HS05, HS10), `router::tool::prim::starts_with` (byte prefix, HS15), `tool_name_validation::prim::{contains, starts_with, ends_with}` with a `char` (byte infix, prefix, suffix of its UTF-8 encoding, HS02) and `too_long_message` (the literal with the length in decimal, HS02). `tool_name_validation::prim::invalid_chars_message`: `none` iff every byte is in the allowed set `ExtModel.toolNameAllowedByte` (exact on UTF-8), else `some` of the opaque warning; it never fails, while its two `HashSet`s take `RandomState::new`, whose panics are a stated exception ("Random source of `RandomState::new`"). `model::prim::unsupported_protocol_version_data`: `ok` of the opaque data (HS05; `json!` of version strings does not fail). The three event functions `issue_tool_name_warning`, `warn_no_initialize_version`, `debug_fallback`: `ok ()`, the `tracing` side effect not modelled. Backed by the 15 `hs_*` tests of patch 02. Adds two `opaque` constants (41 in all), no axiom | `toolNameInvalidCharsMessage : List U8 → String` (the invalid-characters warning; one text per name, while Rust's text can vary between calls, HSD8), `unsupportedProtocolVersionData : ProtocolVersion → List ProtocolVersion → Value` (the `json!` object of HS05); both under the no-content rule (HSD3) |
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
@@ -387,6 +393,29 @@ may promise a result where Rust panics or behaves otherwise.
   drop of the replaced `audience`/`last_modified` are not modelled. The serde, `schemars` and other
   derived impls are not targets. New `opaque` constants: `nowSubmilliNanos` and `rfc3339` (39 in
   all).
+- **`handler/server` code and `negotiate_protocol_version`** (patch 22, decisions HSD1–HSD8, HSD5a):
+  stack depth: the recursion of hunk S3 (`newest_index_with_initialize`, HS04c) takes a stack frame
+  per element of the server's supported-version list in a debug build (measured on
+  aarch64-apple-darwin, debug profile, in spawned threads: a 2 MiB thread overflows between 21,210
+  and 21,987 entries, an 8 MiB one between 87,284 and 88,062, about 96 bytes per frame; on
+  x86_64-unknown-linux-gnu, the translated target, a reviewer's replica measured an 80-byte debug
+  frame, so these figures are the conservative ones; the callers' frames above the call reduce the
+  depth), where upstream's iterator chain uses constant stack. This is a stated exception, not a
+  premise ((W) of `specs/README.md`; HSD5a, replacing HSD5): the model has no stack, the abort is
+  not modelled, and the HS04 statements (and those of HS04a–HS04c) take no length premise and hold
+  for the model for every length of the list. The `tracing` events moved by hunks S1 and V1 keep
+  their level, message, fields and, through an explicit `target:`, their target; their callsite
+  module path, line, name (`event <file>:<line>`) and identity change (HSD6, as AD2). The three
+  event functions are `ok ()`: the logging side effect is not modelled. The invalid-characters
+  warning is one opaque text per name, while Rust lists the characters in the order of a `HashSet`
+  with a fresh `RandomState`, so its text can vary between calls (HSD8, as `randomState`).
+  `tool_name_validation::prim::invalid_chars_message` (HS01, HS02) is modelled as never panicking,
+  while its two `HashSet`s take `RandomState::new`, which can panic (the bullet "Random source of
+  `RandomState::new`" below). Allocation and the drops of the moved values (earlier in patch 22 than
+  upstream for J1, S2, V1; patch header) are not modelled. Not covered (HSD1): `Router`,
+  `ToolRouter`, `PromptRouter`, the request contexts, the schema caches and the generic
+  `IntoCallToolResult` for `T: IntoContents`. New `opaque` constants: `toolNameInvalidCharsMessage`
+  and `unsupportedProtocolVersionData` (41 in all).
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -414,13 +443,21 @@ may promise a result where Rust panics or behaves otherwise.
   url-2.5.9 `src/parser.rs` 1304 for a `file:` base whose last path segment is a normalized
   Windows drive letter, joined with an input whose first segment is `..` or a percent-encoded
   double dot; A07 statements assume the base URL's scheme is `http` or `https` (decision AD8).
-- **Tracing events** (`auth::prim` log functions, patch 06) are `ok ()`: the logging side effect
-  is not modelled.
+- **Tracing events** (`auth::prim` log functions, patch 06; the three event functions of patch 22)
+  are `ok ()`: the logging side effect is not modelled (a subscriber that panics or blocks
+  included).
 - **Caller code**: caller conversions or closures with side effects outside their state are not
   covered (K04, K05, K08–K10; key (I) of `specs/README.md` for R04–R06, R11, R12, R15).
-- **`HashMap::new` random source**: the panic of `hashmap_random_keys` when the operating
-  system's random source fails is not modelled (`formal/trusted/Rmcp/FunsExternal.lean`,
-  `HashMap::new`; exception (N) of `specs/README.md`, R15).
+- **Random source of `RandomState::new`**: every model whose Rust code creates a `RandomState` never
+  fails (one that returns the `RandomState` returns `ExtModel.randomState`), while on a thread's
+  first `RandomState` Rust's `RandomState::new` (`std/src/hash/random.rs` lines 55–76) runs
+  `hashmap_random_keys`, which panics when the operating system's random source fails
+  (`std/src/sys/random/linux.rs` lines 166–172, `getrandom` with `insecure = true`: the panics at
+  lines 127 and 159). This applies to each such model (`formal/trusted/Rmcp/FunsExternal.lean`):
+  `HashMap::new` (R15; exception (N) of `specs/README.md`), `HashSet::with_capacity` (patch 04, K13,
+  K16: "`HashSet` random source" of `specs/README.md`) and
+  `tool_name_validation::prim::invalid_chars_message` (patch 22, HS01, HS02; accepted as exception
+  (N) by the human on 2026-12-08).
 - **Caller `Drop`**: drops are not translated; a caller `Drop` impl that panics is not covered
   (key (P) of `specs/README.md`, R11, R12, R15).
 - **Patch-induced premises** of K13/K16 (`NfkcFits`, `hlen`): patch 04 under ["What each patch
@@ -474,6 +511,14 @@ review; other files cite them by name.
   inequality) of maps, or codecs containing them, built by distinct `HashMap::new` calls (e.g. two
   results of `new_with_keyring`): in Rust their keys differ (`std/src/hash/random.rs` lines
   71–75), and the `hash_builder` is unobservable through the modelled API.
+- **`handler/server` values** (decisions HSD3, HSD8; the no-content rule).
+  `ExtModel.toolNameInvalidCharsMessage` and `ExtModel.unsupportedProtocolVersionData` appear in
+  conclusions only unopened, as the warning or the error data returned (HS01, HS02, HS04, HS05). No
+  statement has a premise or conclusion about their values (no text, length, prefix, listed
+  character, field or shape) or relates two of their values (for two names, two version lists or two
+  calls). As for `randomState`, no statement states or relies on the equality of the warnings of two
+  calls of `validate_tool_name` or `validate_and_warn_tool_name` with the same name: the model gives
+  one text per name, Rust's text can vary between calls.
 - **`serdeJsonFromSlice`.** A statement may only say that the result of
   `open_json`/`open_json_with` is this outcome for the opened payload, mapped as the Rust code
   maps it; no statement relates two calls of `open_json`/`open_json_with` or
@@ -543,6 +588,15 @@ review; other files cite them by name.
   form `Defs.McpHeaders.sentinelInner? value.val = none → ExtModel.IsUtf8 value.val` (UTF-8 only on
   the non-sentinel path, where it is needed), which is weaker than `ExtModel.IsUtf8 value.val` and
   shown exact by `Theorems.mcp_headers.decode_header_value_fail_undef`.
+  Approved exception (spec owner, 2026-12-08, decision HSS4): HS15 `into_tool_argument_error`
+  assumes the conditional form `error.code = rmcp.model.ErrorCode.INVALID_PARAMS → Defs.utf8Bytes
+  "failed to deserialize parameters:" <+: Defs.Handler.cowBytes error.message → ∀ b, error.message =
+  .Borrowed b → ExtModel.IsUtf8 b.val` (UTF-8 only where the borrowed message is copied into the
+  tool result, `handler/server/router/tool.rs` line 152), weaker than `ExtModel.IsUtf8` of every
+  borrowed message and shown exact by `Theorems.tool.into_tool_argument_error_fail_utf8` (it and
+  `Defs.Handler.cowBytes` in the `Proofs` library, `Defs.utf8Bytes` in `Defs`;
+  `rmcp.model.ErrorCode.INVALID_PARAMS` is the translated constant of the `Rmcp` library); premise
+  (M) of `specs/README.md`.
 - `systemLookup` is only stored; no rule is needed.
 - **The float rule** (decision XD3). No statement inspects, compares or constructs a value of `F64`
   or `F32` (the number fields of `NumberSchema` and `Annotations.priority`, and the `f32` fields of
@@ -673,13 +727,15 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–21** (02 is test only and changes no translation): small
+> - **Translation patches 01 and 03–22** (02 is test only and changes no translation): small
 >   rewrites on `7caec76`, each reviewed and signed off; their equivalence with the unpatched code
 >   is tested, not proved (patch 01: regression tests and about 2.9M differential `open` calls; the
 >   others: the existing tests, the patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2, UD1,
->   BD2, PD1, JD1, FD1, ZD1, ID1, OD1, DD1, RPD1, MHD1), differential tests and, for patch 09, the
->   translated-configuration probe (YD6)). Patch 04 adds one behavioural difference that the
->   statements take as a premise (NFKC fits, above); hunk S3 of patch 16 agrees with upstream only
+>   BD2, PD1, JD1, FD1, ZD1, ID1, OD1, DD1, RPD1, MHD1, HSD2), differential tests and, for patch 09,
+>   the translated-configuration probe (YD6)). Patch 04 adds one behavioural difference that the
+>   statements take as a premise (NFKC fits, above); the recursion of hunk S3 of patch 22 can
+>   overflow the Rust stack on a very long supported-version list, where upstream uses constant
+>   stack, a stated exception ((W), HSD5a, above); hunk S3 of patch 16 agrees with upstream only
 >   under the Rust-level iterator condition of Z09 (ZD5–ZD5c; a stated exception, above). Per patch:
 >   the targets, the sign-off, what it changes, the tests that back it and its linkage are in the
 >   [patch registry](../trusted/patches/README.md#registry) and ["What each patch
@@ -689,8 +745,9 @@ summary).
 >   generated from the patched copy, equals block for block the translation of unmodified `7caec76`
 >   for the Phase 2 targets, and likewise for every other `ORIGINAL` target): passes locally and in
 >   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05); the 37 `ORIGINAL` targets of the
->   second half of `model.rs` and the 5 `ORIGINAL` targets of `model/annotated.rs` (AN01–AN05) so
->   far by local runs only (CI pending until they are pushed).
+>   second half of `model.rs`, the 5 `ORIGINAL` targets of `model/annotated.rs` (AN01–AN05) and the
+>   10 `ORIGINAL` targets of `handler/server` (HS03, HS06–HS14) so far by local runs only (CI
+>   pending until they are pushed), as is the `patch-22` linkage of HS01, HS02, HS04, HS05 and HS15.
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
@@ -720,32 +777,38 @@ summary).
 >   `NumberOrString` codecs of patch 09, no new `opaque` constant; for the second half of `model.rs`
 >   the exact `Option::get_or_insert` and the abstract `Extensions` over the new opaque carrier
 >   `ExtensionsCarrier`; for `annotated.rs` the chrono structures and the opaque `nowSubmilliNanos`
->   and `rfc3339`): definitions, structures and 39 `opaque` constants (patch 04 adds SHA-256,
->   NFKC and the Unicode General_Category, whose laws enter statements only as premises; patches 05
->   and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings and the
->   issuer-URL rewrite; patch 10 the carrier `InputRequestCarrier`; patch 17 the owned-value decoder
->   `decodeImplementationOwned`; patch 18 the predicate `nonAsciiDebugEscaped`; patch 19
+>   and `rfc3339`; for the `handler/server` code of patch 22 the exact `Result::and_then`, the `Cow`
+>   impls, the `str` pattern wrappers and the too-long message, the opaque invalid-characters
+>   warning `toolNameInvalidCharsMessage` and error data `unsupportedProtocolVersionData`, and the
+>   `tracing` events as `ok ()`): definitions, structures and 41 `opaque` constants (patch 04 adds
+>   SHA-256, NFKC and the Unicode General_Category, whose laws enter statements only as premises;
+>   patches 05 and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings
+>   and the issuer-URL rewrite; patch 10 the carrier `InputRequestCarrier`; patch 17 the owned-value
+>   decoder `decodeImplementationOwned`; patch 18 the predicate `nonAsciiDebugEscaped`; patch 19
 >   `f64JsonText`, `serdeJsonFromValue`, `serdeJsonFromStr`; the second half of `model.rs` the
->   carrier `ExtensionsCarrier`; `annotated.rs` `nowSubmilliNanos` and `rfc3339`; list in "External
->   models" above), no trusted axiom (`axioms.lock`
->   is empty). They do not appear in `#print axioms`; their fidelity rests on review and their cited
->   sources. Stated exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory"
->   and "Size convention"): the models make no claim about inputs of `2^61` bytes or more, which
->   cannot exist on `x86_64` (address space at most `2^57` bytes); in particular HMAC's bit-length
->   counter overflow (a message of at least `2^61 − 64` bytes or a key of at least `2^61` bytes,
->   equally impossible) and a `Vec` above `isize::MAX` bytes are not modelled; allocation failure is
->   not modelled. For such inputs a statement may promise a result where Rust panics. The models
->   also state representation choices that change no result of the targets (`Arc` equality checks
->   pointer equality first; `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation;
->   non-UTF-8 `Str` bytes; `HashMap::get` assumes `Hash`/`Eq` agree; for `serde_json` (patches
->   09–11, `resource.rs`, `content.rs`, `prompt.rs`, `mrtr.rs`, `capabilities.rs`, the subscription
->   filter API, the initialization and discovery API, the tool-call API and the request/notification
->   parameter builders): `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`,
->   `Map::get` a first-match lookup); other stated exceptions can change a result, among them the
->   clock (one opaque reading), stack overflow on deeply nested `serde_json` values, the
->   `HashMap::new` random-source panic (N) and a panicking caller `Drop` (P) or `Deserialize` impl:
->   complete list in ["Stated exceptions of the external
->   models"](#stated-exceptions-of-the-external-models).
+>   carrier `ExtensionsCarrier`; `annotated.rs` `nowSubmilliNanos` and `rfc3339`; patch 22
+>   `toolNameInvalidCharsMessage` and `unsupportedProtocolVersionData`; list in "External models"
+>   above), no trusted axiom (`axioms.lock` is empty). They do not appear in `#print axioms`; their
+>   fidelity rests on review and their cited sources. Stated exceptions
+>   (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size convention"): the
+>   models make no claim about inputs of `2^61` bytes or more, which cannot exist on `x86_64`
+>   (address space at most `2^57` bytes); in particular HMAC's bit-length counter overflow (a
+>   message of at least `2^61 − 64` bytes or a key of at least `2^61` bytes, equally impossible) and
+>   a `Vec` above `isize::MAX` bytes are not modelled; allocation failure is not modelled. For such
+>   inputs a statement may promise a result where Rust panics. The models also state representation
+>   choices that change no result of the targets (`Arc` equality checks pointer equality first;
+>   `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes;
+>   `HashMap::get` assumes `Hash`/`Eq` agree; for `serde_json` (patches 09–11, `resource.rs`,
+>   `content.rs`, `prompt.rs`, `mrtr.rs`, `capabilities.rs`, the subscription filter API, the
+>   initialization and discovery API, the tool-call API and the request/notification parameter
+>   builders): `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a
+>   first-match lookup); other stated exceptions can change a result, among them the clock (one
+>   opaque reading), stack overflow on deeply nested `serde_json` values and in the recursion of
+>   patch 22 (HSD5a), the invalid-characters warning of `validate_tool_name` (one text per name),
+>   the `RandomState::new` panics (exception (N) of `specs/README.md` for `HashMap::new` and
+>   `invalid_chars_message`; the "`HashSet` random source" of K13/K16 for `HashSet::with_capacity`)
+>   and a panicking caller `Drop` (P) or `Deserialize` impl: complete list in ["Stated exceptions of
+>   the external models"](#stated-exceptions-of-the-external-models).
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; ["Review rules"](#review-rules)
 >   above): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,
 >   `open_with`, `open_json`, `open_json_with`, `seal` and `seal_with` pure in the model. Only

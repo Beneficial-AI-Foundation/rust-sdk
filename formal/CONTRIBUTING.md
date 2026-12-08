@@ -119,9 +119,9 @@ An auditor reads all of `formal/trusted/` and `formal/specs/` (start at `specs/R
 private functions, and none of `formal/translation/` (regenerated and checked by CI) or the rest of
 `formal/proofs/` (checked by Lean). `formal/specs/` holds only the top-level public rmcp API
 (functions `pub` in upstream rmcp that no other verified function calls; human decision 2026-11-28);
-intermediate public functions (called by a top-level one), private, crate-internal (`pub(crate)`)
-and patch-only functions and the model laws are specified in `proofs/Proofs/Internal/` (human
-decision).
+intermediate public functions (called by another verified function), private, crate-internal
+(`pub(crate)`) and patch-only functions and the model laws are specified in
+`proofs/Proofs/Internal/` (human decision).
 
 Lean commands (`lake build`, `lake exe cache get`) run in `formal/`. `.aeneas/` and `.llbc/` stay at
 the repository root.
@@ -337,13 +337,14 @@ of what a proved spec rests on, are in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BAS
 
 **Public and internal** (human decision). `formal/specs/Specs/` holds only statements about the
 **top-level** public rmcp API: functions `pub` in upstream rmcp that no other verified function
-calls (human decision 2026-11-28). A public function that a top-level one calls (directly or through
-helpers) is an **intermediate** function: it is verified as well, but its statement, like the
-consequences of a `Defs` model that call no Rust function, goes to `proofs/Proofs/Internal/<Rust
-path>.lean`, and so do the compositions that mention an intermediate function. Compositions of
-top-level functions stay in `Specs/`. Statements about private, crate-internal (`pub(crate)`) and
-patch-only functions, and the laws of the external models, are restated in the same format in
-`proofs/Proofs/Internal/<Rust path>.lean` (the model laws in
+calls (human decision 2026-11-28). A public function that another verified function calls (directly
+or through helpers; that caller may itself be top-level, intermediate, private, crate-internal or
+patch-only, human decision 2026-12-08) is an **intermediate** function: it is verified as well, but
+its statement, like the consequences of a `Defs` model that call no Rust function, goes to
+`proofs/Proofs/Internal/<Rust path>.lean`, and so do the compositions that mention an intermediate
+function. Compositions of top-level functions stay in `Specs/`. Statements about private,
+crate-internal (`pub(crate)`) and patch-only functions, and the laws of the external models, are
+restated in the same format in `proofs/Proofs/Internal/<Rust path>.lean` (the model laws in
 `proofs/Proofs/Internal/External.lean`). Each file's module docstring starts with a summary table
 (ID, function, guarantee, assumptions), and `specs/README.md` indexes every guarantee in plain
 English.

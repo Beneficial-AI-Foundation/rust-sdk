@@ -749,6 +749,29 @@ start_from = [
   "rmcp::model::annotated::Annotations::with_timestamp",  # AN03
   "rmcp::model::annotated::Annotations::with_timestamp_now",  # AN04
   "{impl core::default::Default for rmcp::model::annotated::Annotations}::default",  # AN05
+  # The synchronous handler/server code and the protocol-version negotiation (HS01-HS15; human
+  # decisions of 2026-12-07, scope B): tool-name validation (HS01-HS03), negotiate_protocol_version
+  # (HS04; its private helpers HS04a-d are reached from it) and the error it builds (HS05), the
+  # five synchronous IntoCallToolResult impls of handler/server/tool.rs (HS06-HS10), the four
+  # IntoGetPromptResult impls of handler/server/prompt.rs (HS11-HS14) and the private
+  # into_tool_argument_error of handler/server/router/tool.rs (HS15). HS01, HS02, HS04, HS05 and
+  # HS15 need translation patch 22. Not covered: Router, ToolRouter, PromptRouter, the contexts,
+  # the schema caches, the generic IntoCallToolResult impl for T: IntoContents.
+  "rmcp::handler::server::tool_name_validation::validate_and_warn_tool_name",  # HS01
+  "rmcp::handler::server::tool_name_validation::validate_tool_name",  # HS02
+  "rmcp::handler::server::tool_name_validation::ToolNameValidationResult::new",  # HS03
+  "rmcp::service::server::negotiate_protocol_version",  # HS04
+  "rmcp::model::ErrorData::unsupported_protocol_version",  # HS05
+  "{impl rmcp::handler::server::tool::IntoCallToolResult for rmcp::model::CallToolResult}::into_call_tool_result",  # HS06
+  "{impl rmcp::handler::server::tool::IntoCallToolResult for rmcp::model::mrtr::InputRequiredResult}::into_call_tool_result",  # HS07
+  "{impl rmcp::handler::server::tool::IntoCallToolResult for rmcp::model::mrtr::CallToolResponse}::into_call_tool_result",  # HS08
+  "{impl rmcp::handler::server::tool::IntoCallToolResult for rmcp::model::ErrorData}::into_call_tool_result",  # HS09
+  "{impl rmcp::handler::server::tool::IntoCallToolResult for core::result::Result<T, E>}::into_call_tool_result",  # HS10
+  "{impl rmcp::handler::server::prompt::IntoGetPromptResult for rmcp::model::GetPromptResult}::into_get_prompt_result",  # HS11
+  "{impl rmcp::handler::server::prompt::IntoGetPromptResult for rmcp::model::mrtr::InputRequiredResult}::into_get_prompt_result",  # HS12
+  "{impl rmcp::handler::server::prompt::IntoGetPromptResult for alloc::vec::Vec<rmcp::model::prompt::PromptMessage>}::into_get_prompt_result",  # HS13
+  "{impl rmcp::handler::server::prompt::IntoGetPromptResult for core::result::Result<T, rmcp::model::ErrorData>}::into_get_prompt_result",  # HS14
+  "rmcp::handler::server::router::tool::into_tool_argument_error",  # HS15
 ]
 hide_marker_traits = true
 exclude = [
@@ -858,8 +881,22 @@ opaque = [
   # translation patch 20 with the one-line wrappers of `subscription_id.into_json_value()` (it
   # builds variants of the external serde_json::Value) and `RequestId::deserialize(value).ok()`
   # (serde), reached by SubscriptionsListenResultMeta::{new, subscription_id, set_subscription_id};
+  # extended by translation patch 22 with the one-line wrapper of the json! of
+  # ErrorData::unsupported_protocol_version (it builds variants of the external serde_json::Value);
   # Lean models: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::model::prim",
+  # Created by translation patch 22: the two tracing events of negotiate_protocol_version (each
+  # macro expands to callsite statics, which Charon groups with functions into mixed recursive
+  # declaration groups that Aeneas rejects); Lean models: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::service::server::prim",
+  # Created by translation patch 22: the original expressions of validate_tool_name and
+  # issue_tool_name_warning that Aeneas cannot translate (format!, the str Pattern API with a char
+  # pattern (B2), the HashSet of invalid chars, the tracing events); Lean models:
+  # formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::handler::server::tool_name_validation::prim",
+  # Created by translation patch 22: the one-line wrapper of str::starts_with with a &str pattern
+  # (B2) of into_tool_argument_error; Lean model: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::handler::server::router::tool::prim",
 ]
 
 [dependencies]

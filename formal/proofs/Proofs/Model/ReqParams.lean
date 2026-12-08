@@ -34,13 +34,14 @@ RP26 `server_info`, RP27 `set_server_info`), `SubscriptionsListenResult` (RP28 `
 `GetPromptRequestParams` (RP36–RP40), `SetLevelRequestParams` (RP41 `new`) and
 `LoggingMessageNotificationParam` (RP42 `new`, RP43 `with_logger`); the failure companions, two
 corollaries under "every key fits" and eleven compositions. Statements as signed off on 2026-12-04
-(decision RPS1), 71 in all: the 65 top-level statements are restated in
-`formal/specs/Specs/Model.lean` (section "Request/notification parameter builders (RP01–RP43)"),
-the 6 about intermediate functions (RP06, RP10, RP33 `with_all_items`, RP23 `new` with its failure
-companion, RP28 `SubscriptionsListenResult::new`) in `formal/proofs/Proofs/Internal/Model.lean`.
-The theorem docstrings below are the signed-off text, with the bug numbers of decision RPS2 added
-(RPR4: bug H58, RPR8: bug H59, RPR10: bug H60; RPR11, bug H61, has no Lean statement). No new
-definition: the statements use `Defs.Meta` and `Defs.Skill`.
+(decision RPS1), 71 in all: the 60 top-level statements are restated in
+`formal/specs/Specs/Model.lean` (section "Request/notification parameter builders (RP01–RP43)"), the
+11 about intermediate functions or mentioning them (RP06, RP10, RP33 `with_all_items`, RP23 `new`
+with its failure companion, RP28 `SubscriptionsListenResult::new`, and the five compositions moved
+by decision MHD9a) in `formal/proofs/Proofs/Internal/Model.lean` (65 and 6 when signed off). The
+theorem docstrings below are the signed-off text, with the bug numbers of decision RPS2 added (RPR4:
+bug H58, RPR8: bug H59, RPR10: bug H60; RPR11, bug H61, has no Lean statement). No new definition:
+the statements use `Defs.Meta` and `Defs.Skill`.
 
 Proved by unfolding the translated bodies with the external models. The builders and setters by
 `simp` on their bodies (the `_fail` companions through the failing conversion). The `_meta`
