@@ -55,13 +55,6 @@ theorem TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX_val :
   unfold TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX
   exact Proofs.External.Utf8.toStr_val _ _
 
-/-- `Deref` of a `Cow<str>` message that fits: its bytes. -/
-theorem exists_deref_eq_ok (m : alloc.borrow.Cow Str String)
-    (h : ∀ s, m = .Owned s → UsizeFits s) :
-    ∃ s, alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString m =
-      ok s ∧ s.val = cowBytes m :=
-  Proofs.Model.Meta.exists_as_str_eq_ok m h
-
 /-- **Spec theorem for `rmcp::handler::server::router::tool::into_tool_argument_error`** (HS15)
 
 If the error's code is `INVALID_PARAMS` (`-32602`) and its message text starts with the bytes of
@@ -118,7 +111,9 @@ theorem into_tool_argument_error_spec (error : model.ErrorData)
   obtain ⟨code, message, data⟩ := error
   simp only at h_fits h_utf8 ⊢
   by_cases hc : code = model.ErrorCode.INVALID_PARAMS
-  · obtain ⟨s, hs, hsv⟩ := exists_deref_eq_ok message (h_fits hc)
+  · obtain ⟨s, hs, hsv⟩ : ∃ s, alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
+        Str.Insts.AllocBorrowToOwnedString message = ok s ∧ s.val = cowBytes message :=
+      Proofs.Model.Meta.exists_as_str_eq_ok message (h_fits hc)
     simp only [into_tool_argument_error, model.ErrorCode.Insts.CoreCmpPartialEqErrorCode.eq, hc,
       decide_true, ite_true, hs, bind_ok, handler.server.router.tool.prim.starts_with,
       TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX_val, hsv, true_and]

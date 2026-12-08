@@ -32,8 +32,8 @@ translation patches 01–22).
 Proved by unfolding the patched body with the byte models of its `prim` helpers (`contains`,
 `starts_with`, `ends_with`, `too_long_message`, `invalid_chars_message`, `issue_tool_name_warning`).
 The test of the allowed set is related to the trusted model `ExtModel.toolNameAllowedByte` by
-`mem_toolNameChars_eq` (checked by `decide +kernel` over the 256 byte values); HS02 then splits on
-the seven byte tests, HS01 follows from HS02 (`step`).
+`Defs.Handler.decide_mem_toolNameChars` (checked by `decide +kernel` over the 256 byte values);
+HS02 then splits on the seven byte tests, HS01 follows from HS02 (`step`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -42,6 +42,22 @@ open Defs (utf8Bytes)
 open Defs.Meta (versionBytes VersionFits)
 open Defs.Skill (UsizeFits)
 open Defs.Handler
+
+namespace Defs.Handler
+
+/-- Membership in `Defs.Handler.toolNameChars` (written from the Rust literal) is the trusted byte
+test `ExtModel.toolNameAllowedByte` of the `prim` model, checked by `decide +kernel` over the 256
+byte values. -/
+theorem decide_mem_toolNameChars (b : U8) :
+    decide (b ∈ toolNameChars) = ExtModel.toolNameAllowedByte b := by
+  have key : ∀ n < 256, decide (ExtModel.byte n ∈ toolNameChars) =
+      ExtModel.toolNameAllowedByte (ExtModel.byte n) := by decide +kernel
+  have hb : b = ExtModel.byte b.val :=
+    (Proofs.Model.Skill.eq_byte_iff b b.val (Proofs.Transport.Auth.u8_val_lt b)).2 rfl
+  have hk := key b.val (Proofs.Transport.Auth.u8_val_lt b)
+  rwa [← hb] at hk
+
+end Defs.Handler
 
 /-! ## HS01–HS03: tool-name validation (`tool_name_validation.rs` lines 11–132) -/
 
@@ -59,18 +75,6 @@ theorem ToolNameValidationResult.new_spec (is_valid : Bool) (warnings : alloc.ve
       (result : ToolNameValidationResult) =>
       result = { is_valid, warnings } ⦄ := by
   simp only [ToolNameValidationResult.new, WP.spec_ok]
-
-/-- Membership in `Defs.Handler.toolNameChars` (written from the Rust literal) is the trusted byte
-test `ExtModel.toolNameAllowedByte` of the `prim` model, checked by `decide +kernel` over the 256
-byte values. -/
-theorem mem_toolNameChars_eq (b : U8) :
-    decide (b ∈ toolNameChars) = ExtModel.toolNameAllowedByte b := by
-  have key : ∀ n < 256, decide (ExtModel.byte n ∈ toolNameChars) =
-      ExtModel.toolNameAllowedByte (ExtModel.byte n) := by decide +kernel
-  have hb : b = ExtModel.byte b.val :=
-    (Proofs.Model.Skill.eq_byte_iff b b.val (Proofs.Transport.Auth.u8_val_lt b)).2 rfl
-  have hk := key b.val (Proofs.Transport.Auth.u8_val_lt b)
-  rwa [← hb] at hk
 
 /-- The UTF-8 bytes of the one-character string `" "` (the `char` pattern of hunk V1). -/
 theorem utf8_singleton_space : ExtModel.utf8 (String.singleton ' ') = utf8Bytes " " := by
@@ -166,7 +170,7 @@ theorem validate_tool_name_spec («name» : Str) :
       alloc.slice.Slice.into_vec, ToolNameValidationResult.new, alloc.vec.Vec.val, Slice.from_val]
   have hall : («name».val.all fun b => decide (b ∈ toolNameChars)) =
       «name».val.all ExtModel.toolNameAllowedByte := by
-    congr 1; funext b; exact mem_toolNameChars_eq b
+    congr 1; funext b; exact decide_mem_toolNameChars b
   rw [hall]
   simp only [validate_tool_name, core.str.Str.is_empty, he, core.str.Str.len,
     handler.server.tool_name_validation.prim.contains,

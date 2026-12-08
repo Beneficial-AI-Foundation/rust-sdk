@@ -679,12 +679,17 @@ escaped form (decision HSS6).
   upstream server through `ToolRouter::add_route`, H70) hands its text to the log pipeline without
   escaping by rmcp. Mitigation on the SDK side, noted for the owner: rmcp could log the version with
   `?` (the derived `Debug`, `model.rs` line 152) and format the tool name and the warnings with
-  `{:?}` (`tool_name_validation.rs` lines 112 and 114), whose output escapes control characters;
-  this does not neutralise instruction-like printable text. Agent safety: client-chosen version
+  `{:?}` (`tool_name_validation.rs` lines 112 and 114); escaping does not neutralise
+  instruction-like printable text. Agent safety: client-chosen version
   strings, and tool names from an untrusted source, reach the server's log pipeline without escaping
-  by rmcp; an operator or LLM agent reading these logs may be shown that text. No statement: the
-  `tracing` events are `ok ()` in the model (HSD6) (HSR9). A further note on this finding is kept
-  privately, by human decision of 2026-12-08 (HSS5).
+  by rmcp; an operator or LLM agent reading these logs may be shown that text. Subscriber side
+  (`tracing-subscriber` 0.3.23, read 2026-12-08): the default `fmt` formatter writes ANSI escape
+  sequences in the named field `client_requested` unescaped (`src/fmt/format/mod.rs` lines
+  1332–1338; the earlier fix tokio-rs/tracing#3368, advisory RUSTSEC-2025-0055, does not cover that
+  field); escaping them in field values is proposed in pull request tokio-rs/tracing#3619, open on
+  2026-12-08 (HSS9). No statement: the `tracing` events are `ok ()`
+  in the model (HSD6) (HSR9). A further note on this finding is kept privately, by human decision of
+  2026-12-08 (HSS5).
 - **H75: the invalid-characters warning of `validate_tool_name` varies between calls.** The warning
   lists the invalid characters in the iteration order of a `HashSet` built with a fresh
   `RandomState` (lines 71, 77–89), so its text for the same name can differ from call to call; the

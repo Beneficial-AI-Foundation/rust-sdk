@@ -20,8 +20,8 @@ ORIGINAL, certified by scripts/check-original-linkage.sh).
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 patches 01-21 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
 real source is never patched). Files (blob upstream; after patches 01-21; after this patch):
- - crates/rmcp/src/handler/server/router/tool.rs (f8fab02; ad08db6, where 02-phase2-tests.patch
-   appends a test module at the end of the file; 39eecd5). Hunk R1 at lines 145-160, the same
+ - crates/rmcp/src/handler/server/router/tool.rs (f8fab02; b2f6350, where 02-phase2-tests.patch
+   appends a test module at the end of the file; e17279f). Hunk R1 at lines 145-160, the same
    lines upstream.
  - crates/rmcp/src/handler/server/tool_name_validation.rs (8ae04b6; 84011c8, where
    02-phase2-tests.patch appends a test module at the end of the file; c3deb83). Hunk V1 at lines
@@ -251,7 +251,7 @@ this patch adds or changes; the `match` of S3 carries `#[allow(clippy::manual_ma
 one new manual_map warning).
 
 diff --git a/crates/rmcp/src/handler/server/router/tool.rs b/crates/rmcp/src/handler/server/router/tool.rs
-index ad08db6..39eecd5 100644
+index b2f6350..e17279f 100644
 --- a/crates/rmcp/src/handler/server/router/tool.rs
 +++ b/crates/rmcp/src/handler/server/router/tool.rs
 @@ -145,9 +145,7 @@ const TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX: &str = "failed to deserialize

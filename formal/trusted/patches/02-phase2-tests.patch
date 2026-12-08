@@ -122,7 +122,7 @@ with or without the new module. router/tool.rs (upstream blob f8fab02) and
 tool_name_validation.rs (upstream blob 8ae04b6) are touched by no other patch but
 22-handler.patch; this patch appends a new #[cfg(test)] mod tool_argument_error_boundary_tests
 and a new #[cfg(test)] mod tool_name_boundary_tests after their upstream mod tests, at the end of
-each file; router/tool.rs is blob ad08db6 after this patch and 39eecd5 after patch 22, whose hunk
+each file; router/tool.rs is blob b2f6350 after this patch and e17279f after patch 22, whose hunk
 R1 (lines 145-160) lies before this hunk; tool_name_validation.rs is blob 84011c8 after this
 patch and c3deb83 after patch 22, whose hunk V1 (lines 6-135; its module prim goes before the
 upstream mod tests) lies before this hunk; so patch 22 applies at its recorded lines with or
@@ -1424,7 +1424,7 @@ Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy wit
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
 diff --git a/crates/rmcp/src/handler/server/router/tool.rs b/crates/rmcp/src/handler/server/router/tool.rs
-index f8fab02..ad08db6 100644
+index f8fab02..b2f6350 100644
 --- a/crates/rmcp/src/handler/server/router/tool.rs
 +++ b/crates/rmcp/src/handler/server/router/tool.rs
 @@ -724,3 +724,78 @@ mod tests {
@@ -1435,7 +1435,7 @@ index f8fab02..ad08db6 100644
 +#[cfg(test)]
 +mod tool_argument_error_boundary_tests {
 +    // ---- Patch 02 (HS tests): boundary cases of the private into_tool_argument_error (HS15,
-+    // handler/server/router/tool.rs upstream lines 146-155; human decisions of 2026-12-07, scope
++    // handler/server/router/tool.rs upstream lines 146-156; human decisions of 2026-12-07, scope
 +    // B) and of the `starts_with` that hunk R1 of translation patch 22 moves into the opaque module
 +    // prim. Expected values from the upstream source at 7caec76, not from the Lean models.
 +    use std::borrow::Cow;

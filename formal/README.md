@@ -252,8 +252,10 @@ that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **H74:** rmcp hands the client-chosen version string (in `negotiate_protocol_version`) to
   `tracing` as a `Display` field and formats tool names (in `issue_tool_name_warning`) with `{}`
   into its `WARN` messages, without escaping them, at `DEBUG` on every fallback and at `WARN` on
-  rejection or on a tool-name warning; what the log shows depends on the subscriber (no statement:
-  the events are `ok ()` in the model).
+  rejection or on a tool-name warning; what the log shows depends on the subscriber: the default
+  `fmt` formatter of `tracing-subscriber` 0.3.23 writes ANSI escape sequences in the version field
+  unescaped (upstream pull request tokio-rs/tracing#3619, open on 2026-12-08). No statement: the
+  events are `ok ()` in the model.
 - **H75:** the invalid-characters warning lists the characters in `HashSet` order with a fresh
   `RandomState`, so its text varies between calls (no statement).
 - **H76:** in `negotiate_protocol_version` "has the handshake" is a byte comparison with
@@ -445,12 +447,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   stack: a stated exception, as the model has no stack; the statements take no length premise and
   hold for the model for every length (HSD5a, 2026-12-08, replacing the premise of HSD5).
 - In the patch-22 models (HS01, HS02, HS04, HS05, HS15): the callsite metadata of the moved
-`tracing` events other than their target (module path, line, name, identity; HSD6), the side effects
-of the events (modelled as `ok ()`), and the text of the invalid-characters warning of
-`validate_tool_name` (one opaque text per name; Rust's text can vary between calls, HSD8). The panic
-of `RandomState::new` in `validate_tool_name` when the operating system's random source fails, as
-for `HashMap::new` (exception (N), accepted for HS01 and HS02 on 2026-12-08). The earlier drops of
-hunks J1, S2 and V1 (memory freed sooner; not modelled).
+  `tracing` events other than their target (module path, line, name, identity; HSD6), the side
+  effects of the events (modelled as `ok ()`), and the text of the invalid-characters warning of
+  `validate_tool_name` (one opaque text per name; Rust's text can vary between calls, HSD8). The
+  panic of `RandomState::new` in `validate_tool_name` when the operating system's random source
+  fails, as for `HashMap::new` (exception (N), accepted for HS01 and HS02 on 2026-12-08). The
+  earlier drops of hunks J1, S2 and V1 (memory freed sooner; not modelled).
 - The content of the `data` of the unsupported-protocol-version error (HS04, HS05): the opaque
   `ExtModel.unsupportedProtocolVersionData` (HSD3); in Rust it is the object `{"requested": ..,
   "supported": [..]}`, which echoes the client's requested version string.
@@ -635,8 +637,7 @@ hunks J1, S2 and V1 (memory freed sooner; not modelled).
   statements, 13 top-level and 19 internal, signed off 2026-12-08, decision HSS1; the 14 statements
   of earlier areas that the new targets call moved to `Internal/`, HSS2) and proved; bugs H67–H76
   (HSS5), and H50 is now stated by HS04. Still open: the Aeneas issues drafted in
-  `trusted/issues/aeneas-handler.md` are not filed; at the next regeneration of patch 02, the line
-  range (146–156) in its comment on `router/tool.rs`; nothing of this area has run in CI yet: its
+  `trusted/issues/aeneas-handler.md` are not filed; nothing of this area has run in CI yet: its
   translation, the Lean build and guards of its 32 statements, its patched-copy tests (the 15
   `hs_*`) and its linkage have run locally only, until they are pushed (see "CI on GitHub").
 - **`Annotations` builders of `model/annotated.rs` (AN01–AN05)**: translated (no patch; all five

@@ -34,9 +34,9 @@ translation patches 01–22).
 The statements are proved here in dependency order (HS04d, HS04c, HS04b, HS04a, HS04). HS04c, a
 `partial_fixpoint`, is proved by induction on `versions.len() - index` with its unfolding equation;
 the order of `max_by` is `lastGreatest`, the last element whose key is greatest (helper lemmas
-`lastGreatest_*` below, on the linear preorder of byte lists). The handshake test is I03
-`has_initialize` (through `Proofs.Model.Initialization.has_initialize_eq`), the version text I02
-`as_str`, the error HS05 (`formal/proofs/Proofs/Model/ErrorData.lean`).
+about `lastGreatest` in `Defs.Handler` below, on the linear preorder of byte lists). The handshake
+test is I03 `has_initialize` (through `Proofs.Model.Initialization.has_initialize_eq`), the version
+text I02 `as_str`, the error HS05 (`formal/proofs/Proofs/Model/ErrorData.lean`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -46,86 +46,13 @@ open Defs.Meta (versionBytes VersionFits)
 open Defs.Skill (UsizeFits)
 open Defs.Handler
 
-/-! ## HS04, HS04a–HS04d: protocol-version negotiation (`service/server.rs` lines 456–518;
-patched lines 478–577, hunks S1–S3) -/
+/-! ## Helper lemmas: `lastGreatest`, `VersionFits` and the derived instances of
+`ProtocolVersion` -/
 
-namespace rmcp.service.server
+namespace Defs.Handler
 
-theorem index_usize_eq_ok {α : Type} (v : Slice α) (i : Usize) (h : i.val < v.val.length) :
-    Slice.index_usize v i = ok (v.val[i.val]'h) := by
-  obtain ⟨x, hx, hxv⟩ := Proofs.External.WP.exists_ok_of_spec (Slice.index_usize_spec v i h)
-  rw [hx, hxv]
-
-theorem index_usize_eq_fail {α : Type} (v : Slice α) (i : Usize) (h : v.val.length ≤ i.val) :
-    Slice.index_usize v i = fail .arrayOutOfBounds := by
-  simp [Slice.index_usize, h]
-
-/-- **Spec theorem for `rmcp::service::server::is_newer_with_initialize`** (HS04d, patch-only)
-
-`true` exactly when the version at `index` has the handshake and either there is no kept index or
-the kept version's text is `≤` the current one in byte order (patched lines 565–577, hunk S3: `if
-!versions[index].has_initialize() { return false; } match best { Some(best) =>
-versions[best].as_str() <= versions[index].as_str(), None => true }`; `PartialOrd::le` of `str` is
-the byte order). Premises, both sufficient: (B) `index` and the kept index are in bounds; (P) every
-listed version fits (the function reads at most the two). The `_fail` companions give the Rust
-panics of the two out-of-bounds indexings. Placement: internal (private, patch-only; called by
-HS04c). Restated as `Theorems.server.is_newer_with_initialize`. -/
-@[step]
-theorem is_newer_with_initialize_spec (versions : Slice model.ProtocolVersion) (index : Usize)
-    (best : Option Usize) (h_index : index.val < versions.val.length)
-    (h_best : ∀ b : Usize, best = some b → b.val < versions.val.length)
-    (h_fits : ∀ v ∈ versions.val, VersionFits v) :
-    is_newer_with_initialize versions index best ⦃ (result : Bool) =>
-      result =
-        ((versions.val[index.val]?).any hasHandshake &&
-          best.all (fun b => decide (bytesAt versions.val b.val ≤ bytesAt versions.val index.val))) ⦄ := by
-  have hv : versions.val[index.val]? = some (versions.val[index.val]) :=
-    List.getElem?_eq_getElem h_index
-  have hfi := h_fits _ (List.getElem_mem h_index)
-  rw [is_newer_with_initialize, index_usize_eq_ok versions index h_index, bind_ok,
-    Proofs.Model.Initialization.has_initialize_eq _ hfi, bind_ok]
-  simp only [hv, Option.any_some, hasHandshake]
-  by_cases hh : versionBytes versions.val[index.val] < utf8Bytes "2026-07-28"
-  · simp only [hh, decide_true, ite_true, Bool.true_and]
-    cases best with
-    | none => simp [WP.spec_ok]
-    | some b =>
-      have hb := h_best b rfl
-      obtain ⟨s, hs, hsv⟩ :=
-        Proofs.Model.Meta.exists_as_str_eq_ok versions.val[b.val] (h_fits _ (List.getElem_mem hb))
-      obtain ⟨s1, hs1, hs1v⟩ :=
-        Proofs.Model.Meta.exists_as_str_eq_ok versions.val[index.val] hfi
-      simp only [index_usize_eq_ok versions b hb, bind_ok, hs, hs1, Proofs.External.Meta.le_str_eq,
-        WP.spec_ok, Option.all_some, bytesAt, List.getElem?_eq_getElem hb, hv, Option.map_some,
-        Option.getD_some, hsv, hs1v, Proofs.Model.Initialization.decide_le_eq_not_bytesLt]
-  · simp [hh, WP.spec_ok]
-
-/-- **HS04d failure companion**: an `index` out of bounds panics at `versions[index]` (patched
-line 570, evaluated first): `fail arrayOutOfBounds`. Not reached from HS04c, which checks
-`index >= versions.len()` first. Placement: internal. -/
-theorem is_newer_with_initialize_fail_index (versions : Slice model.ProtocolVersion) (index : Usize)
-    (best : Option Usize) (h_index : versions.val.length ≤ index.val) :
-    is_newer_with_initialize versions index best = fail .arrayOutOfBounds := by
-  rw [is_newer_with_initialize, index_usize_eq_fail versions index h_index, bind_fail]
-
-/-- **HS04d failure companion**: with `index` in bounds, the version there having the handshake,
-and a kept index out of bounds, `versions[best]` panics (patched line 574): `fail
-arrayOutOfBounds`. Not reached from HS04c, whose kept index is always an earlier index. Premise (P)
-as in HS04d. Placement: internal. -/
-theorem is_newer_with_initialize_fail_best (versions : Slice model.ProtocolVersion) (index : Usize)
-    (b : Usize) (h_index : index.val < versions.val.length)
-    (h_fits : ∀ v ∈ versions.val, VersionFits v)
-    (h_handshake : (versions.val[index.val]?).any hasHandshake = true)
-    (h_best : versions.val.length ≤ b.val) :
-    is_newer_with_initialize versions index (some b) = fail .arrayOutOfBounds := by
-  have hv : versions.val[index.val]? = some (versions.val[index.val]) :=
-    List.getElem?_eq_getElem h_index
-  have hfi := h_fits _ (List.getElem_mem h_index)
-  simp only [hv, Option.any_some, hasHandshake, decide_eq_true_eq] at h_handshake
-  rw [is_newer_with_initialize, index_usize_eq_ok versions index h_index, bind_ok,
-    Proofs.Model.Initialization.has_initialize_eq _ hfi, bind_ok]
-  simp only [h_handshake, decide_true, ite_true, index_usize_eq_fail versions b h_best, bind_fail]
-
+/-- Appending `x`: it is the last greatest element when its key is `≥` every key of `l`;
+otherwise the last greatest element of `l` is kept. -/
 theorem lastGreatest_append_singleton {α : Type} (key : α → List U8) (l : List α) (x : α) :
     lastGreatest key (l ++ [x]) =
       if l.all (fun y => decide (key y ≤ key x)) then some x else lastGreatest key l := by
@@ -161,7 +88,8 @@ theorem mem_and_forall_le_of_lastGreatest_eq_some {α : Type} (key : α → List
   have := List.find?_some h
   simpa using this
 
-theorem lastGreatest_isSome {α : Type} (key : α → List U8) (l : List α) (h : l ≠ []) :
+/-- A nonempty list has a last greatest element. -/
+theorem isSome_lastGreatest {α : Type} (key : α → List U8) (l : List α) (h : l ≠ []) :
     (lastGreatest key l).isSome := by
   induction l using List.reverseRecOn with
   | nil => exact absurd rfl h
@@ -174,6 +102,8 @@ theorem lastGreatest_isSome {α : Type} (key : α → List U8) (l : List α) (h 
       · subst hl; simp at hc
       · exact ih hl
 
+/-- The last greatest element of `l ++ r` is that of `r` preceded by the last greatest element of
+`l`, if any. -/
 theorem lastGreatest_append {α : Type} (key : α → List U8) (l r : List α) :
     lastGreatest key (l ++ r) = lastGreatest key ((lastGreatest key l).toList ++ r) := by
   induction r using List.reverseRecOn with
@@ -195,7 +125,7 @@ theorem lastGreatest_append {α : Type} (key : α → List U8) (l r : List α) :
       | none =>
         have : l = [] := by
           by_contra hl
-          have := lastGreatest_isSome key l hl
+          have := isSome_lastGreatest key l hl
           rw [hg] at this
           exact absurd this (by simp)
         subst this; rfl
@@ -207,16 +137,266 @@ theorem lastGreatest_append {α : Type} (key : α → List U8) (l r : List α) :
         exact ⟨fun h => h g hgl, fun h y hy => Std.IsPreorder.le_trans _ _ _ (hmax y hy) h⟩
     rw [hc]
 
+/-- The last greatest element of a singleton is its element. -/
 theorem lastGreatest_singleton {α : Type} (key : α → List U8) (x : α) :
     lastGreatest key [x] = some x := by
   rw [show [x] = [] ++ [x] from rfl, lastGreatest_append_singleton]
   rfl
 
+/-- The last greatest element of `o.toList` is `o`. -/
 theorem lastGreatest_toList {α : Type} (key : α → List U8) (o : Option α) :
     lastGreatest key o.toList = o := by
   cases o with
   | none => rfl
   | some x => exact lastGreatest_singleton key x
+
+/-- `lastGreatest` after `List.map f` is `lastGreatest` with the key composed with `f`, mapped
+by `f`. -/
+theorem lastGreatest_map {α β : Type} (key : β → List U8) (f : α → β) (l : List α) :
+    lastGreatest key (l.map f) = (lastGreatest (key ∘ f) l).map f := by
+  unfold lastGreatest
+  rw [← List.map_reverse, List.find?_map]
+  congr 1
+  simp [Function.comp_def, List.all_map]
+
+/-- Specialised to `hasHandshake`: the versions at the indices with the handshake are the versions
+with the handshake. -/
+theorem map_getElem?_filter_range'_hasHandshake (l : List model.ProtocolVersion) :
+    ((List.range' 0 l.length).filter (fun j => (l[j]?).any hasHandshake)).map (fun j => l[j]?) =
+      (l.filter hasHandshake).map some := by
+  induction l using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton l x ih =>
+    rw [List.length_append, List.length_singleton, List.range'_1_concat, List.filter_append,
+      List.map_append, List.filter_append, List.map_append]
+    have h1 : (List.range' 0 l.length).filter (fun j => ((l ++ [x])[j]?).any hasHandshake) =
+        (List.range' 0 l.length).filter (fun j => (l[j]?).any hasHandshake) := by
+      apply List.filter_congr
+      intro j hj
+      rw [List.mem_range'_1] at hj
+      rw [List.getElem?_append_left (by omega)]
+    have h2 : ((List.range' 0 l.length).filter (fun j => (l[j]?).any hasHandshake)).map
+        (fun j => (l ++ [x])[j]?) =
+        ((List.range' 0 l.length).filter (fun j => (l[j]?).any hasHandshake)).map
+        (fun j => l[j]?) := by
+      apply List.map_congr_left
+      intro j hj
+      rw [List.mem_filter, List.mem_range'_1] at hj
+      rw [List.getElem?_append_left (by omega)]
+    rw [h1, h2, ih]
+    congr 1
+    simp only [Nat.zero_add, List.filter_cons, List.filter_nil,
+      List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero,
+      Option.any_some]
+    cases hasHandshake x <;> simp
+
+end Defs.Handler
+
+namespace Defs.Meta
+
+/-- A version with the same text bytes as a version that fits also fits. -/
+theorem versionFits_of_versionBytes_eq {c w : model.ProtocolVersion} (hc : VersionFits c)
+    (h : versionBytes w = versionBytes c) : VersionFits w := by
+  intro s hs
+  subst hs
+  have hlen : (versionBytes c).length ≤ Usize.max := by
+    cases c with
+    | Borrowed b => exact Slice.property b
+    | Owned o =>
+      have := hc o rfl
+      show (utf8Bytes o).length ≤ Usize.max
+      rw [Proofs.External.Utf8.utf8Bytes_eq_utf8, Proofs.External.Utf8.length_utf8]; exact this
+  have hl := congrArg List.length h
+  change (utf8Bytes s).length = _ at hl
+  rw [Proofs.External.Utf8.utf8Bytes_eq_utf8, Proofs.External.Utf8.length_utf8] at hl
+  show s.utf8ByteSize ≤ Usize.max
+  omega
+
+/-- If some version of `l` does not fit, there is a first such index `k`: every version before it
+fits. -/
+theorem exists_first_not_versionFits (l : List model.ProtocolVersion)
+    (h : ¬ ∀ v ∈ l, VersionFits v) :
+    ∃ k, ∃ hk : k < l.length, ¬ VersionFits l[k] ∧
+      ∀ j (hj : j < k), VersionFits (l[j]'(by omega)) := by
+  classical
+  have hex : ∃ k, ∃ hk : k < l.length, ¬ VersionFits l[k] := by
+    simp only [not_forall] at h
+    obtain ⟨v, hv, hnf⟩ := h
+    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hv
+    exact ⟨k, hk, hnf⟩
+  refine ⟨Nat.find hex, (Nat.find_spec hex).1, (Nat.find_spec hex).2, fun j hj => ?_⟩
+  by_contra hc
+  exact Nat.find_min hex hj ⟨_, hc⟩
+
+end Defs.Meta
+
+namespace rmcp.model.ProtocolVersion
+
+/-- The derived `Clone` of a `ProtocolVersion` that fits returns the value itself. -/
+theorem Insts.CoreCloneClone.clone_eq (pv : model.ProtocolVersion) (h : VersionFits pv) :
+    model.ProtocolVersion.Insts.CoreCloneClone.clone pv = ok pv := by
+  cases pv with
+  | Borrowed b =>
+    simp only [model.ProtocolVersion.Insts.CoreCloneClone.clone,
+      alloc.borrow.Cow.Insts.CoreCloneClone.clone, bind_ok]
+  | Owned o =>
+    obtain ⟨s, hs, hsv⟩ := Proofs.External.WP.exists_ok_of_spec
+      (alloc.string.String.Insts.CoreBorrowBorrowStr.borrow_spec o (h o rfl))
+    simp only [model.ProtocolVersion.Insts.CoreCloneClone.clone,
+      alloc.borrow.Cow.Insts.CoreCloneClone.clone]
+    simp only [Str.Insts.AllocBorrowToOwnedString.to_owned, hs, hsv,
+      Proofs.External.Utf8.strOfBytes?_utf8, bind_ok]
+
+/-- The derived `PartialEq` of two versions that fit compares their text bytes. -/
+theorem Insts.CoreCmpPartialEqProtocolVersion.eq_eq {c w : model.ProtocolVersion}
+    (hc : VersionFits c) (hw : VersionFits w) :
+    model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq c w =
+      ok (decide (versionBytes w = versionBytes c)) := by
+  obtain ⟨s, hs, hsv⟩ := Proofs.Model.Meta.exists_as_str_eq_ok c hc
+  obtain ⟨s1, hs1, hs1v⟩ := Proofs.Model.Meta.exists_as_str_eq_ok w hw
+  have hs' : alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString c =
+      ok s := hs
+  have hs1' : alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString w =
+      ok s1 := hs1
+  simp only [model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq,
+    alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq, hs', hs1', bind_ok,
+    Str.Insts.CoreCmpPartialEqStr.eq, hsv, hs1v, ok.injEq]
+  exact decide_eq_decide.2 eq_comm
+
+/-- The derived `PartialEq` fails with `maximumSizeExceeded` when the first version fits and the
+second does not. -/
+theorem Insts.CoreCmpPartialEqProtocolVersion.eq_fail {c w : model.ProtocolVersion}
+    (hc : VersionFits c) (hw : ¬ VersionFits w) :
+    model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq c w =
+      fail .maximumSizeExceeded := by
+  obtain ⟨s, hs, -⟩ := Proofs.Model.Meta.exists_as_str_eq_ok c hc
+  have hs' : alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString c =
+      ok s := hs
+  have hw' : alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString w =
+      fail .maximumSizeExceeded := model.ProtocolVersion.as_str_fail w hw
+  simp only [model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq,
+    alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq, hs', hw', bind_ok, bind_fail]
+
+/-- `List.anyM` of the derived `PartialEq` against `c` (the loop of `slice.contains`) returns
+whether some element has the text of `c`, when every element read before the first match fits. -/
+theorem Insts.CoreCmpPartialEqProtocolVersion.anyM_eq_eq (c : model.ProtocolVersion)
+    (hc : VersionFits c) :
+    ∀ l : List model.ProtocolVersion,
+      (∀ v ∈ l.takeWhile (fun w => decide (versionBytes w ≠ versionBytes c)), VersionFits v) →
+      List.anyM (model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq c) l =
+        ok (l.any (fun w => decide (versionBytes w = versionBytes c)))
+  | [], _ => by rw [List.anyM_nil]; rfl
+  | x :: xs, h => by
+    rw [List.anyM_cons, List.any_cons]
+    by_cases hx : versionBytes x = versionBytes c
+    · rw [Insts.CoreCmpPartialEqProtocolVersion.eq_eq hc
+        (Defs.Meta.versionFits_of_versionBytes_eq hc hx), bind_tc_ok]
+      simp only [hx, decide_true, ite_true, Bool.true_or]
+      rfl
+    · have hxf : VersionFits x := h x (by simp [hx])
+      rw [Insts.CoreCmpPartialEqProtocolVersion.eq_eq hc hxf, bind_tc_ok]
+      simp only [hx, decide_false, Bool.false_eq_true, ite_false, Bool.false_or]
+      exact Insts.CoreCmpPartialEqProtocolVersion.anyM_eq_eq c hc xs (fun v hv => h v (by
+        rw [List.takeWhile_cons_of_pos (by simpa using hx)]; exact List.mem_cons_of_mem _ hv))
+
+/-- `List.anyM` of the derived `PartialEq` against `c` fails with `maximumSizeExceeded` when some
+element read before the first match does not fit. -/
+theorem Insts.CoreCmpPartialEqProtocolVersion.anyM_eq_fail (c : model.ProtocolVersion)
+    (hc : VersionFits c) :
+    ∀ l : List model.ProtocolVersion,
+      (¬ ∀ v ∈ l.takeWhile (fun w => decide (versionBytes w ≠ versionBytes c)), VersionFits v) →
+      List.anyM (model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq c) l =
+        fail .maximumSizeExceeded
+  | [], h => absurd (fun v hv => by simp at hv) h
+  | x :: xs, h => by
+    rw [List.anyM_cons]
+    by_cases hx : versionBytes x = versionBytes c
+    · exact absurd (fun v hv => by simp [hx] at hv) h
+    · by_cases hxf : VersionFits x
+      · rw [Insts.CoreCmpPartialEqProtocolVersion.eq_eq hc hxf, bind_tc_ok]
+        simp only [hx, decide_false, Bool.false_eq_true, ite_false]
+        refine Insts.CoreCmpPartialEqProtocolVersion.anyM_eq_fail c hc xs
+          (fun hall => h fun v hv => ?_)
+        rw [List.takeWhile_cons_of_pos (by simpa using hx), List.mem_cons] at hv
+        rcases hv with rfl | hv
+        · exact hxf
+        · exact hall v hv
+      · rw [Insts.CoreCmpPartialEqProtocolVersion.eq_fail hc hxf, bind_tc_fail]
+
+end rmcp.model.ProtocolVersion
+
+/-! ## HS04, HS04a–HS04d: protocol-version negotiation (`service/server.rs` lines 456–518;
+patched lines 478–577, hunks S1–S3) -/
+
+namespace rmcp.service.server
+
+/-- **Spec theorem for `rmcp::service::server::is_newer_with_initialize`** (HS04d, patch-only)
+
+`true` exactly when the version at `index` has the handshake and either there is no kept index or
+the kept version's text is `≤` the current one in byte order (patched lines 565–577, hunk S3: `if
+!versions[index].has_initialize() { return false; } match best { Some(best) =>
+versions[best].as_str() <= versions[index].as_str(), None => true }`; `PartialOrd::le` of `str` is
+the byte order). Premises, both sufficient: (B) `index` and the kept index are in bounds; (P) every
+listed version fits (the function reads at most the two). The `_fail` companions give the Rust
+panics of the two out-of-bounds indexings. Placement: internal (private, patch-only; called by
+HS04c). Restated as `Theorems.server.is_newer_with_initialize`. -/
+@[step]
+theorem is_newer_with_initialize_spec (versions : Slice model.ProtocolVersion) (index : Usize)
+    (best : Option Usize) (h_index : index.val < versions.val.length)
+    (h_best : ∀ b : Usize, best = some b → b.val < versions.val.length)
+    (h_fits : ∀ v ∈ versions.val, VersionFits v) :
+    is_newer_with_initialize versions index best ⦃ (result : Bool) =>
+      result =
+        ((versions.val[index.val]?).any hasHandshake &&
+          best.all (fun b => decide (bytesAt versions.val b.val ≤ bytesAt versions.val index.val))) ⦄ := by
+  have hv : versions.val[index.val]? = some (versions.val[index.val]) :=
+    List.getElem?_eq_getElem h_index
+  have hfi := h_fits _ (List.getElem_mem h_index)
+  rw [is_newer_with_initialize, Slice.index_usize_eq_ok versions index h_index, bind_ok,
+    Proofs.Model.Initialization.has_initialize_eq _ hfi, bind_ok]
+  simp only [hv, Option.any_some, hasHandshake]
+  by_cases hh : versionBytes versions.val[index.val] < utf8Bytes "2026-07-28"
+  · simp only [hh, decide_true, ite_true, Bool.true_and]
+    cases best with
+    | none => simp [WP.spec_ok]
+    | some b =>
+      have hb := h_best b rfl
+      obtain ⟨s, hs, hsv⟩ :=
+        Proofs.Model.Meta.exists_as_str_eq_ok versions.val[b.val] (h_fits _ (List.getElem_mem hb))
+      obtain ⟨s1, hs1, hs1v⟩ :=
+        Proofs.Model.Meta.exists_as_str_eq_ok versions.val[index.val] hfi
+      simp only [Slice.index_usize_eq_ok versions b hb, bind_ok, hs, hs1,
+        Proofs.External.Meta.le_str_eq, WP.spec_ok, Option.all_some, bytesAt,
+        List.getElem?_eq_getElem hb, hv, Option.map_some, Option.getD_some, hsv, hs1v,
+        Proofs.Model.Initialization.decide_le_eq_not_bytesLt]
+  · simp [hh, WP.spec_ok]
+
+/-- **HS04d failure companion**: an `index` out of bounds panics at `versions[index]` (patched
+line 570, evaluated first): `fail arrayOutOfBounds`. Not reached from HS04c, which checks
+`index >= versions.len()` first. Placement: internal. -/
+theorem is_newer_with_initialize_fail_index (versions : Slice model.ProtocolVersion) (index : Usize)
+    (best : Option Usize) (h_index : versions.val.length ≤ index.val) :
+    is_newer_with_initialize versions index best = fail .arrayOutOfBounds := by
+  rw [is_newer_with_initialize, Slice.index_usize_eq_fail versions index h_index, bind_fail]
+
+/-- **HS04d failure companion**: with `index` in bounds, the version there having the handshake,
+and a kept index out of bounds, `versions[best]` panics (patched line 574): `fail
+arrayOutOfBounds`. Not reached from HS04c, whose kept index is always an earlier index. Premise (P)
+as in HS04d. Placement: internal. -/
+theorem is_newer_with_initialize_fail_best (versions : Slice model.ProtocolVersion) (index : Usize)
+    (b : Usize) (h_index : index.val < versions.val.length)
+    (h_fits : ∀ v ∈ versions.val, VersionFits v)
+    (h_handshake : (versions.val[index.val]?).any hasHandshake = true)
+    (h_best : versions.val.length ≤ b.val) :
+    is_newer_with_initialize versions index (some b) = fail .arrayOutOfBounds := by
+  have hv : versions.val[index.val]? = some (versions.val[index.val]) :=
+    List.getElem?_eq_getElem h_index
+  have hfi := h_fits _ (List.getElem_mem h_index)
+  simp only [hv, Option.any_some, hasHandshake, decide_eq_true_eq] at h_handshake
+  rw [is_newer_with_initialize, Slice.index_usize_eq_ok versions index h_index, bind_ok,
+    Proofs.Model.Initialization.has_initialize_eq _ hfi, bind_ok]
+  simp only [h_handshake, decide_true, ite_true, Slice.index_usize_eq_fail versions b h_best,
+    bind_fail]
 
 /-- **Spec theorem for `rmcp::service::server::newest_index_with_initialize`** (HS04c,
 patch-only, `partial_fixpoint`)
@@ -299,58 +479,6 @@ theorem newest_index_with_initialize_spec (versions : Slice model.ProtocolVersio
       simp only [Bool.false_eq_true, ite_false, hi1, bind_ok]
       exact ih i1 best h_best (by omega)
 
-theorem clone_eq_ok (pv : model.ProtocolVersion) (h : VersionFits pv) :
-    model.ProtocolVersion.Insts.CoreCloneClone.clone pv = ok pv := by
-  cases pv with
-  | Borrowed b =>
-    simp only [model.ProtocolVersion.Insts.CoreCloneClone.clone,
-      alloc.borrow.Cow.Insts.CoreCloneClone.clone, bind_ok]
-  | Owned o =>
-    obtain ⟨s, hs, hsv⟩ := Proofs.External.WP.exists_ok_of_spec
-      (alloc.string.String.Insts.CoreBorrowBorrowStr.borrow_spec o (h o rfl))
-    simp only [model.ProtocolVersion.Insts.CoreCloneClone.clone,
-      alloc.borrow.Cow.Insts.CoreCloneClone.clone]
-    simp only [Str.Insts.AllocBorrowToOwnedString.to_owned, hs, hsv,
-      Proofs.External.Utf8.strOfBytes?_utf8, bind_ok]
-
-theorem lastGreatest_map {α β : Type} (key : β → List U8) (f : α → β) (l : List α) :
-    lastGreatest key (l.map f) = (lastGreatest (key ∘ f) l).map f := by
-  unfold lastGreatest
-  rw [← List.map_reverse, List.find?_map]
-  congr 1
-  simp [Function.comp_def, List.all_map]
-
-/-- Specialised to `hasHandshake`: the versions at the indices with the handshake are the versions
-with the handshake. -/
-theorem map_getElem?_filter_range'_hasHandshake (l : List model.ProtocolVersion) :
-    ((List.range' 0 l.length).filter (fun j => (l[j]?).any hasHandshake)).map (fun j => l[j]?) =
-      (l.filter hasHandshake).map some := by
-  induction l using List.reverseRecOn with
-  | nil => rfl
-  | append_singleton l x ih =>
-    rw [List.length_append, List.length_singleton, List.range'_1_concat, List.filter_append,
-      List.map_append, List.filter_append, List.map_append]
-    have h1 : (List.range' 0 l.length).filter (fun j => ((l ++ [x])[j]?).any hasHandshake) =
-        (List.range' 0 l.length).filter (fun j => (l[j]?).any hasHandshake) := by
-      apply List.filter_congr
-      intro j hj
-      rw [List.mem_range'_1] at hj
-      rw [List.getElem?_append_left (by omega)]
-    have h2 : ((List.range' 0 l.length).filter (fun j => (l[j]?).any hasHandshake)).map
-        (fun j => (l ++ [x])[j]?) =
-        ((List.range' 0 l.length).filter (fun j => (l[j]?).any hasHandshake)).map
-        (fun j => l[j]?) := by
-      apply List.map_congr_left
-      intro j hj
-      rw [List.mem_filter, List.mem_range'_1] at hj
-      rw [List.getElem?_append_left (by omega)]
-    rw [h1, h2, ih]
-    congr 1
-    simp only [Nat.zero_add, List.filter_cons, List.filter_nil,
-      List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero,
-      Option.any_some]
-    cases hasHandshake x <;> simp
-
 /-- **Spec theorem for `rmcp::service::server::newest_version_with_initialize`** (HS04b)
 
 `Defs.Handler.newestWithHandshake versions`: of the listed versions with the handshake, the last
@@ -397,8 +525,8 @@ theorem newest_version_with_initialize_spec (versions : Slice model.ProtocolVers
     rw [List.mem_filter, List.mem_range'_1] at hin
     have hlt : best.val < versions.val.length := by omega
     have hfit := h_fits _ (List.getElem_mem hlt)
-    simp only [index_usize_eq_ok versions best hlt, bind_ok, clone_eq_ok _ hfit, WP.spec_ok,
-      newestWithHandshake]
+    simp only [Slice.index_usize_eq_ok versions best hlt, bind_ok,
+      model.ProtocolVersion.Insts.CoreCloneClone.clone_eq _ hfit, WP.spec_ok, newestWithHandshake]
     cases hn : lastGreatest versionBytes (versions.val.filter hasHandshake) with
     | none => rw [hn] at hmap; cases hmap
     | some v =>
@@ -415,7 +543,7 @@ theorem exists_is_newer_with_initialize_eq_ok (versions : Slice model.ProtocolVe
     (h_best : ∀ b : Usize, best = some b →
       ∃ h : b.val < versions.val.length, VersionFits versions.val[b.val]) :
     ∃ r, is_newer_with_initialize versions index best = ok r := by
-  rw [is_newer_with_initialize, index_usize_eq_ok versions index h_index, bind_ok,
+  rw [is_newer_with_initialize, Slice.index_usize_eq_ok versions index h_index, bind_ok,
     Proofs.Model.Initialization.has_initialize_eq _ h_fi, bind_ok]
   split
   · cases best with
@@ -424,7 +552,8 @@ theorem exists_is_newer_with_initialize_eq_ok (versions : Slice model.ProtocolVe
       obtain ⟨hb, hbf⟩ := h_best b rfl
       obtain ⟨s, hs, -⟩ := Proofs.Model.Meta.exists_as_str_eq_ok versions.val[b.val] hbf
       obtain ⟨s1, hs1, -⟩ := Proofs.Model.Meta.exists_as_str_eq_ok versions.val[index.val] h_fi
-      simp only [index_usize_eq_ok versions b hb, bind_ok, hs, hs1, Proofs.External.Meta.le_str_eq]
+      simp only [Slice.index_usize_eq_ok versions b hb, bind_ok, hs, hs1,
+        Proofs.External.Meta.le_str_eq]
       exact ⟨_, rfl⟩
   · exact ⟨false, rfl⟩
 
@@ -447,7 +576,7 @@ theorem newest_index_with_initialize_eq_fail (versions : Slice model.ProtocolVer
       rw [ge_iff_le, UScalar.le_equiv, Slice.len_val, hslen]; omega
     have hlt : index.val < versions.val.length := by omega
     rw [newest_index_with_initialize.eq_1, ite_eq_right hnge, is_newer_with_initialize,
-      index_usize_eq_ok versions index hlt, bind_ok,
+      Slice.index_usize_eq_ok versions index hlt, bind_ok,
       model.ProtocolVersion.has_initialize_fail _ (by simp only [hik]; exact hkf), bind_fail,
       bind_fail]
   | succ n ih =>
@@ -468,19 +597,6 @@ theorem newest_index_with_initialize_eq_fail (versions : Slice model.ProtocolVer
     · rw [hi1, bind_ok]
       exact ih i1 best (by omega) (by omega) (fun b hbb => by have := hb b hbb; omega)
 
-theorem exists_first_not_fits (l : List model.ProtocolVersion) (h : ¬ ∀ v ∈ l, VersionFits v) :
-    ∃ k, ∃ hk : k < l.length, ¬ VersionFits l[k] ∧
-      ∀ j (hj : j < k), VersionFits (l[j]'(by omega)) := by
-  classical
-  have hex : ∃ k, ∃ hk : k < l.length, ¬ VersionFits l[k] := by
-    simp only [not_forall] at h
-    obtain ⟨v, hv, hnf⟩ := h
-    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hv
-    exact ⟨k, hk, hnf⟩
-  refine ⟨Nat.find hex, (Nat.find_spec hex).1, (Nat.find_spec hex).2, fun j hj => ?_⟩
-  by_contra hc
-  exact Nat.find_min hex hj ⟨_, hc⟩
-
 /-- **HS04b failure companion (Lean only)**: if some listed version does not fit, the call fails
 with `maximumSizeExceeded` (`has_initialize` reads every element, patched line 570 through HS04c
 and HS04d; no Rust `String` reaches the bound). With HS04b, the premise (P) of HS04b is exact.
@@ -488,7 +604,7 @@ Placement: internal. -/
 theorem newest_version_with_initialize_fail (versions : Slice model.ProtocolVersion)
     (h_fits : ¬ ∀ v ∈ versions.val, VersionFits v) :
     newest_version_with_initialize versions = fail .maximumSizeExceeded := by
-  obtain ⟨k, hk, hkf, hpre⟩ := exists_first_not_fits versions.val h_fits
+  obtain ⟨k, hk, hkf, hpre⟩ := Defs.Meta.exists_first_not_versionFits versions.val h_fits
   rw [newest_version_with_initialize,
     newest_index_with_initialize_eq_fail versions k hk hkf hpre (k - 0) 0#usize none (by simp)
       (by simp)
@@ -543,86 +659,6 @@ theorem fallback_version_fail (preferred_fallback : model.ProtocolVersion)
       exact newest_version_with_initialize_fail server_supported
         (fun hall => h ⟨hpf, fun _ => hall⟩)
   · rw [fallback_version, model.ProtocolVersion.has_initialize_fail _ hpf, bind_fail]
-
-theorem versionFits_of_versionBytes_eq {c w : model.ProtocolVersion} (hc : VersionFits c)
-    (h : versionBytes w = versionBytes c) : VersionFits w := by
-  intro s hs
-  subst hs
-  have hlen : (versionBytes c).length ≤ Usize.max := by
-    cases c with
-    | Borrowed b => exact Slice.property b
-    | Owned o =>
-      have := hc o rfl
-      show (utf8Bytes o).length ≤ Usize.max
-      rw [Proofs.External.Utf8.utf8Bytes_eq_utf8, Proofs.External.Utf8.length_utf8]; exact this
-  have hl := congrArg List.length h
-  change (utf8Bytes s).length = _ at hl
-  rw [Proofs.External.Utf8.utf8Bytes_eq_utf8, Proofs.External.Utf8.length_utf8] at hl
-  show s.utf8ByteSize ≤ Usize.max
-  omega
-
-theorem eq_eq_ok {c w : model.ProtocolVersion} (hc : VersionFits c) (hw : VersionFits w) :
-    model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq c w =
-      ok (decide (versionBytes w = versionBytes c)) := by
-  obtain ⟨s, hs, hsv⟩ := Proofs.Model.Meta.exists_as_str_eq_ok c hc
-  obtain ⟨s1, hs1, hs1v⟩ := Proofs.Model.Meta.exists_as_str_eq_ok w hw
-  have hs' : alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString c =
-      ok s := hs
-  have hs1' : alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString w =
-      ok s1 := hs1
-  simp only [model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq,
-    alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq, hs', hs1', bind_ok,
-    Str.Insts.CoreCmpPartialEqStr.eq, hsv, hs1v, ok.injEq]
-  exact decide_eq_decide.2 eq_comm
-
-theorem eq_eq_fail {c w : model.ProtocolVersion} (hc : VersionFits c) (hw : ¬ VersionFits w) :
-    model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq c w =
-      fail .maximumSizeExceeded := by
-  obtain ⟨s, hs, -⟩ := Proofs.Model.Meta.exists_as_str_eq_ok c hc
-  have hs' : alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString c =
-      ok s := hs
-  have hw' : alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref Str.Insts.AllocBorrowToOwnedString w =
-      fail .maximumSizeExceeded := model.ProtocolVersion.as_str_fail w hw
-  simp only [model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq,
-    alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq, hs', hw', bind_ok, bind_fail]
-
-theorem anyM_eq_eq_ok (c : model.ProtocolVersion) (hc : VersionFits c) :
-    ∀ l : List model.ProtocolVersion,
-      (∀ v ∈ l.takeWhile (fun w => decide (versionBytes w ≠ versionBytes c)), VersionFits v) →
-      List.anyM (model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq c) l =
-        ok (l.any (fun w => decide (versionBytes w = versionBytes c)))
-  | [], _ => by rw [List.anyM_nil]; rfl
-  | x :: xs, h => by
-    rw [List.anyM_cons, List.any_cons]
-    by_cases hx : versionBytes x = versionBytes c
-    · rw [eq_eq_ok hc (versionFits_of_versionBytes_eq hc hx), bind_tc_ok]
-      simp only [hx, decide_true, ite_true, Bool.true_or]
-      rfl
-    · have hxf : VersionFits x := h x (by simp [hx])
-      rw [eq_eq_ok hc hxf, bind_tc_ok]
-      simp only [hx, decide_false, Bool.false_eq_true, ite_false, Bool.false_or]
-      exact anyM_eq_eq_ok c hc xs (fun v hv => h v (by
-        rw [List.takeWhile_cons_of_pos (by simpa using hx)]; exact List.mem_cons_of_mem _ hv))
-
-theorem anyM_eq_eq_fail (c : model.ProtocolVersion) (hc : VersionFits c) :
-    ∀ l : List model.ProtocolVersion,
-      (¬ ∀ v ∈ l.takeWhile (fun w => decide (versionBytes w ≠ versionBytes c)), VersionFits v) →
-      List.anyM (model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq c) l =
-        fail .maximumSizeExceeded
-  | [], h => absurd (fun v hv => by simp at hv) h
-  | x :: xs, h => by
-    rw [List.anyM_cons]
-    by_cases hx : versionBytes x = versionBytes c
-    · exact absurd (fun v hv => by simp [hx] at hv) h
-    · by_cases hxf : VersionFits x
-      · rw [eq_eq_ok hc hxf, bind_tc_ok]
-        simp only [hx, decide_false, Bool.false_eq_true, ite_false]
-        refine anyM_eq_eq_fail c hc xs (fun hall => h fun v hv => ?_)
-        rw [List.takeWhile_cons_of_pos (by simpa using hx), List.mem_cons] at hv
-        rcases hv with rfl | hv
-        · exact hxf
-        · exact hall v hv
-      · rw [eq_eq_fail hc hxf, bind_tc_fail]
 
 /-- **Spec theorem for `rmcp::service::server::negotiate_protocol_version`** (HS04, bug H50)
 
@@ -715,6 +751,9 @@ theorem negotiate_protocol_version_spec (client_requested : model.ProtocolVersio
       hasHandshake client_requested := rfl
   rw [negotiate_protocol_version, Proofs.Model.Initialization.has_initialize_eq _ h_client,
     bind_ok, hhc]
+  -- `hfb` restates the generated body of `negotiate_protocol_version` after the first check (the
+  -- `do` block from `fallback_version` on, as in `formal/translation/`); update it when the
+  -- translation of that body changes.
   have hfb : ∀ (hs1 : ¬ (hasHandshake client_requested = true ∧
         ∃ v ∈ server_supported.val, versionBytes v = versionBytes client_requested)),
       (do
@@ -756,19 +795,22 @@ theorem negotiate_protocol_version_spec (client_requested : model.ProtocolVersio
       | some v => simp only [service.server.prim.debug_fallback, bind_ok, WP.spec_ok]
       | none =>
         simp only [service.server.prim.warn_no_initialize_version, bind_ok,
-          clone_eq_ok _ h_client]
+          model.ProtocolVersion.Insts.CoreCloneClone.clone_eq _ h_client]
         obtain ⟨ed, hed, hedv⟩ := Proofs.External.WP.exists_ok_of_spec
           (model.ErrorData.unsupported_protocol_version_spec client_requested server_supported)
         rw [hed, bind_ok, WP.spec_ok, hedv]
   cases hc : hasHandshake client_requested with
   | true =>
-    have hcont := anyM_eq_eq_ok client_requested h_client server_supported.val (h_contains hc)
+    have hcont :=
+      model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.anyM_eq_eq client_requested
+        h_client server_supported.val (h_contains hc)
     simp only [ite_true, core.slice.Slice.contains, hcont, bind_ok]
     by_cases hex : ∃ v ∈ server_supported.val, versionBytes v = versionBytes client_requested
     · have hany : server_supported.val.any
           (fun w => decide (versionBytes w = versionBytes client_requested)) = true := by
         simpa using hex
-      simp only [hany, ite_true, clone_eq_ok _ h_client, bind_ok, WP.spec_ok, true_and, hex]
+      simp only [hany, ite_true, model.ProtocolVersion.Insts.CoreCloneClone.clone_eq _ h_client,
+        bind_ok, WP.spec_ok, true_and, hex]
     · have hany : server_supported.val.any
           (fun w => decide (versionBytes w = versionBytes client_requested)) = false := by
         simpa using hex
@@ -819,7 +861,8 @@ theorem negotiate_protocol_version_fail (client_requested : model.ProtocolVersio
       have hfb := fallback_version_fail preferred_fallback server_supported hpf
       cases hc : hasHandshake client_requested with
       | true =>
-        have hcont := anyM_eq_eq_ok client_requested hcf server_supported.val (htw hc)
+        have hcont := model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.anyM_eq_eq
+          client_requested hcf server_supported.val (htw hc)
         have hany : server_supported.val.any
             (fun w => decide (versionBytes w = versionBytes client_requested)) = false := by
           have : ¬ ∃ v ∈ server_supported.val, versionBytes v = versionBytes client_requested :=
@@ -832,7 +875,9 @@ theorem negotiate_protocol_version_fail (client_requested : model.ProtocolVersio
     · rw [not_imp] at htw
       obtain ⟨hc, hnf⟩ := htw
       simp only [hc, ite_true, core.slice.Slice.contains,
-        anyM_eq_eq_fail client_requested hcf server_supported.val hnf, bind_fail]
+        model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.anyM_eq_fail client_requested
+          hcf server_supported.val hnf,
+        bind_fail]
   · rw [negotiate_protocol_version, model.ProtocolVersion.has_initialize_fail _ hcf, bind_fail]
 
 /-- **HS04 under "every version fits"**: the conclusion of HS04 under the simpler premise that the

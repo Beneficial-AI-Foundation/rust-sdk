@@ -4302,7 +4302,7 @@ modelled above. `scripts/aeneas-translate.sh` pins `tracing 0.1.44` (`PINNED_DEP
 `src/macros.rs` the patch header cites.
 
 Blob ids (`git hash-object`, abbreviated; upstream; after patches 01–21; after patch 22):
-`handler/server/router/tool.rs` `f8fab02`, `ad08db6`, `39eecd5`;
+`handler/server/router/tool.rs` `f8fab02`, `b2f6350`, `e17279f`;
 `handler/server/tool_name_validation.rs` `8ae04b6`, `84011c8`, `c3deb83`; `model.rs` `5a493d4`,
 `2fa4ca0`, `4108d71`; `service/server.rs` `4e62de6`, `4e62de6`, `c44c255`.
 
