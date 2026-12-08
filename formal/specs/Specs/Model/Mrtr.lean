@@ -13,12 +13,13 @@ import Proofs.Model.Mrtr
 /-!
 # Public API of `crates/rmcp/src/model/mrtr.rs`: the MRTR model (V01–V14)
 
-The 21 top-level statements of the MRTR model, signed off by the spec owner on 2026-12-01
-(decision VS1) and proved in `formal/proofs/Proofs/Model/Mrtr.lean`; the three statements that
-mention the intermediate V11 `InputRequiredResult::new` (`InputRequiredResult.new_spec`,
-`from_input_requests_eq_new`, `from_request_state_eq_new`) are restated in
-`formal/proofs/Proofs/Internal/Model/Mrtr.lean`. The theorem docstrings below are the signed-off
-text, with the bug numbers of decision VS2 added.
+The 13 top-level statements of the MRTR model (21 when signed off), signed off by the spec owner on
+2026-12-01 (decision VS1) and proved in `formal/proofs/Proofs/Model/Mrtr.lean`; the three statements
+that mention the intermediate V11 `InputRequiredResult::new` (`InputRequiredResult.new_spec`,
+`from_input_requests_eq_new`, `from_request_state_eq_new`) and, since the `handler/server` cycle
+(decision HSS2, 2026-12-08), the statements of V01, V02, V05, V06 and the four `ServerResult`
+compositions that mention them are restated in `formal/proofs/Proofs/Internal/Model/Mrtr.lean`. The
+theorem docstrings below are the signed-off text, with the bug numbers of decision VS2 added.
 
 ## Targets and placement
 
@@ -36,15 +37,21 @@ Placement (computed from the bodies in `Rmcp/Funs.lean`): V11 `InputRequiredResu
 called by V12 (line 305) and V13 (line 310), so V11 is **intermediate** (`Internal`); no other
 target is called by a translated function, so V01–V10, V12–V14 are **top-level** (`Specs`). The
 compositions V12 = V11 and V13 = V11 ∘ `into` mention V11, so they are `Internal`.
+This held when signed off. Since the `handler/server` cycle V01 is called by HS06, HS10 and HS15
+(`handler/server/tool.rs` lines 103, 132; `handler/server/router/tool.rs` line 152), V02 by HS07
+(`tool.rs` line 109), V05 by HS11 and HS13 (`handler/server/prompt.rs` lines 99, 111) and V06 by
+HS12 (`prompt.rs` line 105), so V01, V02, V05, V06 are intermediate too, and the compositions V03 ∘
+V01, V03 ∘ V02, V07 ∘ V05 and V07 ∘ V06 mention them: these eight moved unchanged to `Internal`
+(decision HSS2, 2026-12-08); their docstrings still read as signed off.
 
 | ID | Function | Statement | Guarantee | Premises | Place |
 |---|---|---|---|---|---|
-| V01 | `From<CallToolResult> for CallToolResponse` | `CallToolResponse.Insts.CoreConvertFromCallToolResult.from_spec` | `Complete r` | none | Specs |
-| V02 | `From<InputRequiredResult> for CallToolResponse` | `CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from_spec` | `InputRequired r` | none | Specs |
+| V01 | `From<CallToolResult> for CallToolResponse` | `CallToolResponse.Insts.CoreConvertFromCallToolResult.from_spec` | `Complete r` | none | Internal (HSS2) |
+| V02 | `From<InputRequiredResult> for CallToolResponse` | `CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from_spec` | `InputRequired r` | none | Internal (HSS2) |
 | V03 | `From<CallToolResponse> for ServerResult` | `ServerResult.Insts.CoreConvertFromCallToolResponse.from_spec` | per variant: `CallToolResult`, `InputRequiredResult`, `CreateTaskResult` of the payload (R6, R7) | none | Specs |
 | V04 | `From<CreateTaskResult> for CallToolResponse` | `CallToolResponse.Insts.CoreConvertFromCreateTaskResult.from_spec` | `Task r` | none | Specs |
-| V05 | `From<GetPromptResult> for GetPromptResponse` | `GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from_spec` | `Complete r` | none | Specs |
-| V06 | `From<InputRequiredResult> for GetPromptResponse` | `GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from_spec` | `InputRequired r` | none | Specs |
+| V05 | `From<GetPromptResult> for GetPromptResponse` | `GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from_spec` | `Complete r` | none | Internal (HSS2) |
+| V06 | `From<InputRequiredResult> for GetPromptResponse` | `GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from_spec` | `InputRequired r` | none | Internal (HSS2) |
 | V07 | `From<GetPromptResponse> for ServerResult` | `ServerResult.Insts.CoreConvertFromGetPromptResponse.from_spec` | per variant: `GetPromptResult`, `InputRequiredResult` of the payload (R6, R7) | none | Specs |
 | V08 | `From<ReadResourceResult> for ReadResourceResponse` | `ReadResourceResponse.Insts.CoreConvertFromReadResourceResult.from_spec` | `Complete r` | none | Specs |
 | V09 | `From<InputRequiredResult> for ReadResourceResponse` | `ReadResourceResponse.Insts.CoreConvertFromInputRequiredResult.from_spec` | `InputRequired r` | none | Specs |
@@ -54,21 +61,22 @@ compositions V12 = V11 and V13 = V11 ∘ `into` mention V11, so they are `Intern
 | V13 | `InputRequiredResult::from_request_state` | `InputRequiredResult.from_request_state_spec` | exactly the struct with `request_state := Some(into)`, `input_requests`, `meta` `None` (R3, R5) | caller code | Specs |
 | V13 | `InputRequiredResult::from_request_state` | `InputRequiredResult.from_request_state_fail` | a failing conversion is the outcome | caller code | Specs |
 | V14 | `InputRequiredResult::with_meta` | `InputRequiredResult.with_meta_spec` | `meta := Some(m)`, others unchanged (R4, R5) | none | Specs |
-| V03 ∘ V01 | `ServerResult::from(CallToolResponse::from(r))` | `ServerResult.from_callToolResponse_from_callToolResult` | `ok (CallToolResult r)` | none | Specs |
-| V03 ∘ V02 | idem, `InputRequiredResult` | `ServerResult.from_callToolResponse_from_inputRequiredResult` | `ok (InputRequiredResult r)` (R6) | none | Specs |
+| V03 ∘ V01 | `ServerResult::from(CallToolResponse::from(r))` | `ServerResult.from_callToolResponse_from_callToolResult` | `ok (CallToolResult r)` | none | Internal (HSS2) |
+| V03 ∘ V02 | idem, `InputRequiredResult` | `ServerResult.from_callToolResponse_from_inputRequiredResult` | `ok (InputRequiredResult r)` (R6) | none | Internal (HSS2) |
 | V03 ∘ V04 | idem, `CreateTaskResult` | `ServerResult.from_callToolResponse_from_createTaskResult` | `ok (CreateTaskResult r)` | none | Specs |
-| V07 ∘ V05 | `ServerResult::from(GetPromptResponse::from(r))` | `ServerResult.from_getPromptResponse_from_getPromptResult` | `ok (GetPromptResult r)` | none | Specs |
-| V07 ∘ V06 | idem, `InputRequiredResult` | `ServerResult.from_getPromptResponse_from_inputRequiredResult` | `ok (InputRequiredResult r)` (R6) | none | Specs |
+| V07 ∘ V05 | `ServerResult::from(GetPromptResponse::from(r))` | `ServerResult.from_getPromptResponse_from_getPromptResult` | `ok (GetPromptResult r)` | none | Internal (HSS2) |
+| V07 ∘ V06 | idem, `InputRequiredResult` | `ServerResult.from_getPromptResponse_from_inputRequiredResult` | `ok (InputRequiredResult r)` (R6) | none | Internal (HSS2) |
 | V10 ∘ V08 | `ServerResult::from(ReadResourceResponse::from(r))` | `ServerResult.from_readResourceResponse_from_readResourceResult` | `ok (ReadResourceResult r)` | none | Specs |
 | V10 ∘ V09 | idem, `InputRequiredResult` | `ServerResult.from_readResourceResponse_from_inputRequiredResult` | `ok (InputRequiredResult r)` (R6) | none | Specs |
 | V12 = V11 | `from_input_requests(m)` vs `new(Some(m), None)` | `InputRequiredResult.from_input_requests_eq_new` | the same `Result` (definitional) | none | Internal |
 | V13 = V11 ∘ `into` | `from_request_state(s)` vs `new(None, Some(s.into()))` | `InputRequiredResult.from_request_state_eq_new` | the same `Result`, for every instance and argument, a diverging conversion included (definitional) | none | Internal |
 
-So 14 targets, 1 failure companion (V13) and 9 compositions: 24 statements; 3 `Internal`
-(`new_spec`, `from_input_requests_eq_new`, `from_request_state_eq_new`), 21 `Specs`. Names are
-relative to `rmcp.model.mrtr` (V01, V02, V04–V06, V08, V09, V11–V14) or `rmcp.model` (V03, V07,
-V10 and the `ServerResult` compositions); the restated theorem is
-`Theorems.mrtr.<Statement>` without `_spec` (the `ServerResult` ones
+So 14 targets, 1 failure companion (V13) and 9 compositions: 24 statements; 11 `Internal`
+(`new_spec`, `from_input_requests_eq_new`, `from_request_state_eq_new` and, since decision HSS2,
+V01, V02, V05, V06 and the compositions V03 ∘ V01, V03 ∘ V02, V07 ∘ V05, V07 ∘ V06), 13 `Specs` (3
+and 21 when signed off). Names are relative to `rmcp.model.mrtr` (V01, V02, V04–V06, V08, V09,
+V11–V14) or `rmcp.model` (V03, V07, V10 and the `ServerResult` compositions); the restated theorem
+is `Theorems.mrtr.<Statement>` without `_spec` (the `ServerResult` ones
 `Theorems.mrtr.ServerResult.…`).
 
 ## What the statements promise
@@ -292,47 +300,7 @@ open rmcp  -- for `model.…` in the statement; theorem named in full
 
 namespace rmcp.model.mrtr
 
-/-! ## V01, V02, V04: `CallToolResponse` (upstream lines 102–141) -/
-
-/-- **Spec theorem for `<rmcp::model::mrtr::CallToolResponse as From<CallToolResult>>::from`**
-(V01)
-
-Exactly `CallToolResponse::Complete(result)` (line 117), the payload unchanged (its `result_type`
-not checked, R7). No premise. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromCallToolResult.from
-    (result : model.CallToolResult) :
-    rmcp.model.mrtr.CallToolResponse.Insts.CoreConvertFromCallToolResult.from result ⦃
-      (response : model.mrtr.CallToolResponse) =>
-      response = .Complete result ⦄ :=
-  rmcp.model.mrtr.CallToolResponse.Insts.CoreConvertFromCallToolResult.from_spec result
-
-/--
-info: 'Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromCallToolResult.from' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromCallToolResult.from
-
-/-- **Spec theorem for
-`<rmcp::model::mrtr::CallToolResponse as From<InputRequiredResult>>::from`** (V02)
-
-Exactly `CallToolResponse::InputRequired(result)` (line 123), the payload unchanged (R7). No
-premise. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from
-    (result : model.mrtr.InputRequiredResult) :
-    rmcp.model.mrtr.CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from result ⦃
-      (response : model.mrtr.CallToolResponse) =>
-      response = .InputRequired result ⦄ :=
-  rmcp.model.mrtr.CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from_spec result
-
-/--
-info: 'Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from
+/-! ## V04: `CallToolResponse` (upstream lines 102–141) -/
 
 /-- **Spec theorem for `<rmcp::model::mrtr::CallToolResponse as From<CreateTaskResult>>::from`**
 (V04)
@@ -353,48 +321,6 @@ info: 'Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromCreateTaskResult.from
 -/
 #guard_msgs in
 #print axioms Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromCreateTaskResult.from
-
-/-! ## V05, V06: `GetPromptResponse` (upstream lines 143–163) -/
-
-/-- **Spec theorem for `<rmcp::model::mrtr::GetPromptResponse as From<GetPromptResult>>::from`**
-(V05)
-
-Exactly `GetPromptResponse::Complete(result)` (line 155), the payload unchanged (R7). No premise.
-Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.mrtr.GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from
-    (result : model.GetPromptResult) :
-    rmcp.model.mrtr.GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from result ⦃
-      (response : model.mrtr.GetPromptResponse) =>
-      response = .Complete result ⦄ :=
-  rmcp.model.mrtr.GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from_spec result
-
-/--
-info: 'Theorems.mrtr.GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.mrtr.GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from
-
-/-- **Spec theorem for
-`<rmcp::model::mrtr::GetPromptResponse as From<InputRequiredResult>>::from`** (V06)
-
-Exactly `GetPromptResponse::InputRequired(result)` (line 161), the payload unchanged (R7). No
-premise. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.mrtr.GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from
-    (result : model.mrtr.InputRequiredResult) :
-    rmcp.model.mrtr.GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from result ⦃
-      (response : model.mrtr.GetPromptResponse) =>
-      response = .InputRequired result ⦄ :=
-  rmcp.model.mrtr.GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from_spec result
-
-/--
-info: 'Theorems.mrtr.GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.mrtr.GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from
 
 /-! ## V08, V09: `ReadResourceResponse` (upstream lines 174–194) -/
 
@@ -605,44 +531,6 @@ info: 'Theorems.mrtr.ServerResult.Insts.CoreConvertFromReadResourceResponse.from
 
 /-! ### Compositions: wrapping, then converting to `ServerResult` -/
 
-/-- **V03 after V01**: `ServerResult::from(CallToolResponse::from(r))` for a `CallToolResult` is
-`ok (ServerResult::CallToolResult r)` (lines 117, 130). No premise. Placement: top-level,
-`Specs`. -/
-theorem _root_.Theorems.mrtr.ServerResult.from_callToolResponse_from_callToolResult
-    (r : model.CallToolResult) :
-    (do
-      let c ← rmcp.model.mrtr.CallToolResponse.Insts.CoreConvertFromCallToolResult.from r
-      rmcp.model.ServerResult.Insts.CoreConvertFromCallToolResponse.from c) =
-      ok (.CallToolResult r) :=
-  rmcp.model.ServerResult.from_callToolResponse_from_callToolResult r
-
-/--
-info: 'Theorems.mrtr.ServerResult.from_callToolResponse_from_callToolResult' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.mrtr.ServerResult.from_callToolResponse_from_callToolResult
-
-/-- **V03 after V02**: `ServerResult::from(CallToolResponse::from(r))` for an
-`InputRequiredResult` is `ok (ServerResult::InputRequiredResult r)` (lines 123, 131); the same
-value as through V06/V07 and V09/V10 (R6). No premise. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.mrtr.ServerResult.from_callToolResponse_from_inputRequiredResult
-    (r : model.mrtr.InputRequiredResult) :
-    (do
-      let c ← rmcp.model.mrtr.CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from r
-      rmcp.model.ServerResult.Insts.CoreConvertFromCallToolResponse.from c) =
-      ok (.InputRequiredResult r) :=
-  rmcp.model.ServerResult.from_callToolResponse_from_inputRequiredResult r
-
-/--
-info: 'Theorems.mrtr.ServerResult.from_callToolResponse_from_inputRequiredResult' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.mrtr.ServerResult.from_callToolResponse_from_inputRequiredResult
-
 /-- **V03 after V04**: `ServerResult::from(CallToolResponse::from(r))` for a `CreateTaskResult`
 is `ok (ServerResult::CreateTaskResult r)` (lines 139, 132). No premise. Placement: top-level,
 `Specs`. -/
@@ -661,44 +549,6 @@ info: 'Theorems.mrtr.ServerResult.from_callToolResponse_from_createTaskResult' d
 -/
 #guard_msgs in
 #print axioms Theorems.mrtr.ServerResult.from_callToolResponse_from_createTaskResult
-
-/-- **V07 after V05**: `ServerResult::from(GetPromptResponse::from(r))` for a `GetPromptResult`
-is `ok (ServerResult::GetPromptResult r)` (lines 155, 168). No premise. Placement: top-level,
-`Specs`. -/
-theorem _root_.Theorems.mrtr.ServerResult.from_getPromptResponse_from_getPromptResult
-    (r : model.GetPromptResult) :
-    (do
-      let g ← rmcp.model.mrtr.GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from r
-      rmcp.model.ServerResult.Insts.CoreConvertFromGetPromptResponse.from g) =
-      ok (.GetPromptResult r) :=
-  rmcp.model.ServerResult.from_getPromptResponse_from_getPromptResult r
-
-/--
-info: 'Theorems.mrtr.ServerResult.from_getPromptResponse_from_getPromptResult' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.mrtr.ServerResult.from_getPromptResponse_from_getPromptResult
-
-/-- **V07 after V06**: `ServerResult::from(GetPromptResponse::from(r))` for an
-`InputRequiredResult` is `ok (ServerResult::InputRequiredResult r)` (lines 161, 169); the same
-value as through V02/V03 and V09/V10 (R6). No premise. Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.mrtr.ServerResult.from_getPromptResponse_from_inputRequiredResult
-    (r : model.mrtr.InputRequiredResult) :
-    (do
-      let g ← rmcp.model.mrtr.GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from r
-      rmcp.model.ServerResult.Insts.CoreConvertFromGetPromptResponse.from g) =
-      ok (.InputRequiredResult r) :=
-  rmcp.model.ServerResult.from_getPromptResponse_from_inputRequiredResult r
-
-/--
-info: 'Theorems.mrtr.ServerResult.from_getPromptResponse_from_inputRequiredResult' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.mrtr.ServerResult.from_getPromptResponse_from_inputRequiredResult
 
 /-- **V10 after V08**: `ServerResult::from(ReadResourceResponse::from(r))` for a
 `ReadResourceResult` is `ok (ServerResult::ReadResourceResult r)` (lines 186, 199). No premise.

@@ -16,8 +16,12 @@ panic and, under the stated premises, returns exactly what its specification say
   the MRTR model, the capability builders, the completion API, the subscription filter API, the
   initialization and discovery API, the sampling API, the tool-call API, the request/notification
   parameter builders, the second half of `model.rs` (MH01–MH39, among them roots, elicitation
-  results, task parameters, the client request and server result helpers) and the `Annotations`
-  builders of `model/annotated.rs` (AN01–AN05). Each guarantee is a Lean theorem, indexed in
+  results, task parameters, the client request and server result helpers), the `Annotations`
+  builders of `model/annotated.rs` (AN01–AN05) and the synchronous `handler/server` code with the
+  protocol version negotiation (HS01–HS15: tool-name validation, version negotiation, tool and
+  prompt result conversions; the tool-name validation, the negotiation,
+  `ErrorData::unsupported_protocol_version` and `into_tool_argument_error` are proved about the copy
+  with translation patch 22). Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).

@@ -18,6 +18,9 @@ public import Specs.Model.Prompt
 public import Specs.Model.Mrtr
 public import Specs.Model.Capabilities
 public import Specs.Model.Annotated
+public import Specs.Handler.Server.ToolNameValidation
+public import Specs.Handler.Server.Tool
+public import Specs.Handler.Server.Prompt
 
 @[expose] public section
 
@@ -35,8 +38,10 @@ request/notification parameter builders RP01–RP43 of `model.rs` (60 statements
 proved 2026-12-04, decision RPS1; 65 until five compositions moved to `Proofs.Internal.Model`,
 decision MHD9a) and of the second half of `model.rs` MH01–MH39 (72 statements, signed off and proved
 2026-12-05, decision MHS1; the I16 ∘ I18 composition of the initialization API also moved to
-`Proofs.Internal.Model`, decision MHD9a); see its module docstring) and `Specs.Model.Task` (M08),
-and `Specs.Model.RequestState` (the top-level public `request_state.rs` functions R01–R04, R06, R07,
+`Proofs.Internal.Model`, decision MHD9a; the four I03 statements of the initialization API and D03
+with the composition D07 ∘ D03 of the tool-call API moved there in the `handler/server` cycle,
+decision HSS2); see its module docstring) and `Specs.Model.Task` (M08), and
+`Specs.Model.RequestState` (the top-level public `request_state.rs` functions R01–R04, R06, R07,
 R09, R11–R13, R15), and `Specs.Model.Skill` (the top-level public `skill.rs` functions K01–K03, K05,
 K06, K08–K11, K16–K20, with their corollaries and compositions; signed off 2026-11-25), and
 `Specs.Model.ElicitationSchema` (the 64 top-level elicitation schema builders of
@@ -64,23 +69,33 @@ companions of P01–P03, P06–P08, P11, P13 and the compositions `from_raw_eq_n
 `new_text_with_meta_none_eq_new_text` and `new_resource_link_eq_new_contentBlock_resource_link`: 27
 statements; signed off and proved 2026-11-30, decision PS1; the composition
 `new_text_eq_new_contentBlock_text`, which mentions the intermediate B17, is in
-`Proofs.Internal.Model.Prompt`), and `Specs.Model.Mrtr` (the MRTR model of `mrtr.rs`, the 13
-top-level targets among V01–V14, with the failure companion of V13 and the seven compositions
-through `ServerResult`: 21 statements; signed off and proved 2026-12-01, decision VS1; the 3
-statements about the intermediate V11 are in `Proofs.Internal.Model.Mrtr`), and
+`Proofs.Internal.Model.Prompt`), and `Specs.Model.Mrtr` (the MRTR model of `mrtr.rs`, the 9
+top-level targets among V01–V14, with the failure companion of V13 and the three compositions
+through `ServerResult` that name only top-level functions: 13 statements; signed off and proved
+2026-12-01, decision VS1; the 3 statements about the intermediate V11 and, since decision HSS2, the
+8 about the intermediate V01, V02, V05, V06 are in `Proofs.Internal.Model.Mrtr`), and
 `Specs.Model.Capabilities` (the capability builders of `capabilities.rs`, the 45 top-level targets
 among J01–J47: 45 statements; signed off and proved 2026-12-01, decision JS1; the 14 statements
 about the intermediate J10, J32 `build` and the 12 compositions are in
 `Proofs.Internal.Model.Capabilities`), and `Specs.Model.Annotated` (the annotations of
 `annotated.rs`, AN01, AN02, AN04, AN05, with the corollary `with_audience_vec_new` and the
 compositions of top-level functions: 9 statements; signed off and proved 2026-12-06; the 3
-statements about the intermediate AN03 are in `Proofs.Internal.Model.Annotated`). Statements about
-intermediate public functions (called by a top-level one: R05, R08, R10, R14, K04, K07, K12–K15,
-X01, X02, X14, X16, X22, X25, X30, X46, X47, X48, X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13,
-Q14, Q15, B01, B04, B07, B10, B14, B15, B17, B23, V11, J10, J32, F07, F14, I01, I02, I16, I17, I31,
-O05, O11–O14, O23, O35, RP06, RP10, RP23, RP28, RP33, MH11, MH15, MH20, MH24, AN03) and the
-compositions that mention them, the trait impls of the private `DetailedTaskWire` (Q08, Q09) and
-`ElicitRequestParamsWire` (MH06), the consequences of the `Defs.Skill` and `Defs.ElicitationSchema`
-models, private, crate-internal and patch-only functions and the laws of the external models are in
-`formal/proofs/Proofs/Internal/`, imported from `Proofs`.
+statements about the intermediate AN03 are in `Proofs.Internal.Model.Annotated`), and
+`Specs.Handler.Server.ToolNameValidation`, `Specs.Handler.Server.Tool` and
+`Specs.Handler.Server.Prompt` (the synchronous `handler/server` code: HS01
+`validate_and_warn_tool_name` (patch 22), the five `IntoCallToolResult` impls HS06–HS10 and the four
+`IntoGetPromptResult` impls HS11–HS14 (`ORIGINAL`), with the failure companion of HS10 and the
+`Ok`-branch equations of HS10 and HS14: 13 statements; signed off and proved 2026-12-08, decision
+HSS1; the 19 statements about the intermediate HS05 and the private, crate-internal or patch-only
+HS02–HS04, HS04a–HS04d and HS15 are in `Proofs.Internal.Handler.Server.ToolNameValidation`,
+`Proofs.Internal.Model`, `Proofs.Internal.Service.Server` and
+`Proofs.Internal.Handler.Server.Router.Tool`). Statements about intermediate public functions
+(called by another verified function: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16,
+X22, X25, X30, X46, X47, X48, X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, Q14, Q15, B01, B04,
+B07, B10, B14, B15, B17, B23, V01, V02, V05, V06, V11, J10, J32, F07, F14, I01, I02, I03, I16, I17,
+I31, O05, O11–O14, O23, O35, D03, RP06, RP10, RP23, RP28, RP33, MH11, MH15, MH20, MH24, AN03, HS05)
+and the compositions that mention them, the trait impls of the private `DetailedTaskWire` (Q08, Q09)
+and `ElicitRequestParamsWire` (MH06), the consequences of the `Defs.Skill` and
+`Defs.ElicitationSchema` models, private, crate-internal and patch-only functions and the laws of
+the external models are in `formal/proofs/Proofs/Internal/`, imported from `Proofs`.
 -/

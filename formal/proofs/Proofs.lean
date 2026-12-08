@@ -96,6 +96,12 @@ public import Proofs.Model.ToolCall
 public import Proofs.Model.ReqParams
 public import Proofs.Model.ModelRest
 public import Proofs.Model.Annotated
+public import Proofs.Model.ErrorData
+public import Proofs.Handler.Server.ToolNameValidation
+public import Proofs.Handler.Server.Tool
+public import Proofs.Handler.Server.Prompt
+public import Proofs.Handler.Server.Router.Tool
+public import Proofs.Service.Server
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
 public import Proofs.Transport.Tower
@@ -116,6 +122,7 @@ public import Proofs.Defs.Tower
 public import Proofs.Defs.ElicitationSchema
 public import Proofs.Defs.Meta
 public import Proofs.Defs.Task
+public import Proofs.Defs.Handler
 public import Proofs.Internal.External
 public import Proofs.Internal.Model
 public import Proofs.Internal.Model.RequestState
@@ -129,6 +136,9 @@ public import Proofs.Internal.Model.Prompt
 public import Proofs.Internal.Model.Mrtr
 public import Proofs.Internal.Model.Capabilities
 public import Proofs.Internal.Model.Annotated
+public import Proofs.Internal.Handler.Server.ToolNameValidation
+public import Proofs.Internal.Service.Server
+public import Proofs.Internal.Handler.Server.Router.Tool
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -243,8 +253,9 @@ MRTR model (2026-12-01): `Proofs.Model.Mrtr` proves V01–V14 of `model/mrtr.rs`
 the ten `From` impls of `CallToolResponse`, `GetPromptResponse`, `ReadResourceResponse` and
 `ServerResult` (V01–V10) and `InputRequiredResult::{new, from_input_requests, from_request_state,
 with_meta}` (V11–V14), the failure companion of V13 and nine compositions (statements signed off
-2026-12-01, decision VS1), with no external model. The 21 top-level statements are restated in
-`Specs.Model.Mrtr`, the 3 that mention the intermediate V11 in `Proofs.Internal.Model.Mrtr`.
+2026-12-01, decision VS1), with no external model. The 13 top-level statements are restated in
+`Specs.Model.Mrtr`, the 11 that mention the intermediate V11 or, since decision HSS2 (2026-12-08),
+V01, V02, V05, V06 in `Proofs.Internal.Model.Mrtr` (21 and 3 when signed off).
 
 Capability builders (2026-12-01): `Proofs.Model.Capabilities` proves J01–J47 of
 `model/capabilities.rs` (J30, J44 `enable_tasks` through translation patch 14, the others
@@ -265,8 +276,23 @@ compositions (statements signed off 2026-12-06); of the ten unrestated chrono mo
 ANSD2 (the other nine). The 9 top-level statements are restated in `Specs.Model.Annotated`, the 3
 that mention the intermediate AN03 `with_timestamp` in `Proofs.Internal.Model.Annotated`.
 
+`handler/server` (2026-12-08): `Proofs.Handler.Server.ToolNameValidation`,
+`Proofs.Handler.Server.Tool`, `Proofs.Handler.Server.Prompt`, `Proofs.Handler.Server.Router.Tool`,
+`Proofs.Service.Server` and `Proofs.Model.ErrorData` prove HS01–HS15 and HS04a–HS04d of the
+synchronous `handler/server` code, `negotiate_protocol_version` (bug H50) and
+`ErrorData::unsupported_protocol_version` (HS01, HS02, HS04, HS04a–HS04d, HS05 and HS15 through
+translation patch 22, HS03 and HS06–HS14 `ORIGINAL`), with the failure companions, the `Ok`-branch
+equations of HS10 and HS14 and the three corollaries of HS04 (statements signed off 2026-12-08,
+decision HSS1); the definitions used only by internal statements are in `Proofs.Defs.Handler`. The
+13 top-level statements are restated in `Specs.Handler.Server.{ToolNameValidation, Tool, Prompt}`,
+the 19 others in `Proofs.Internal.Handler.Server.ToolNameValidation`, `Proofs.Internal.Model`
+(HS05), `Proofs.Internal.Service.Server` and `Proofs.Internal.Handler.Server.Router.Tool`. HS04
+calls I03 and HS15 calls D03, so their statements (with the compositions that mention them) moved
+unchanged to `Proofs.Internal.Model`, and those of V01, V02, V05, V06 (called by HS06, HS07,
+HS10–HS13, HS15) to `Proofs.Internal.Model.Mrtr` (decision HSS2).
+
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate
-public functions (called by a top-level one; since 2026-11-28), private, crate-internal and
-patch-only functions and the model laws, in the format of `formal/specs/Specs/`).
+public functions (called by another verified function; since 2026-11-28), private, crate-internal
+and patch-only functions and the model laws, in the format of `formal/specs/Specs/`).
 -/

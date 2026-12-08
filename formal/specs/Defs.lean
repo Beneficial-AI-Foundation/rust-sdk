@@ -19,6 +19,7 @@ public import Defs.Sampling
 public import Defs.ToolCall
 public import Defs.ModelRest
 public import Defs.Annotated
+public import Defs.Handler
 
 @[expose] public section
 
@@ -38,9 +39,11 @@ definitions are in `Proofs.Defs.Task`), `Defs.Sampling` (the validation of the s
 `model.rs` O01–O45, signed off 2026-12-03, decision OS1), `Defs.ToolCall` (the size premise of the
 tool-call API of `model.rs` D01–D11, signed off 2026-12-04, decision DS1), `Defs.ModelRest` (the
 method name, result-type discriminator and caching hints of the second half of `model.rs` MH01–MH39,
-signed off 2026-12-05, decision MHS1) and `Defs.Annotated` (`utcNow`, the value of the `Utc::now`
-model, for AN04 of `model/annotated.rs`, signed off 2026-12-06, decision ANS1). The definitions used
-only by internal statements (`Defs.Methods`, `Defs.Tower` at S24; `Defs.Sse`, `Defs.Net` at S25)
-live in modules `Proofs.Defs.*` under `formal/proofs/Proofs/Defs/`, with their Lean names unchanged
-(human decision 2026-11-24).
+signed off 2026-12-05, decision MHS1), `Defs.Annotated` (`utcNow`, the value of the `Utc::now`
+model, for AN04 of `model/annotated.rs`, signed off 2026-12-06, decision ANS1) and `Defs.Handler`
+(`toolNameChars`, `isValidToolName`, the valid tool names of HS01 of the synchronous
+`handler/server` code, signed off 2026-12-08, decision HSS1; its internal-only definitions are in
+`Proofs.Defs.Handler`). The definitions used only by internal statements (`Defs.Methods`,
+`Defs.Tower` at S24; `Defs.Sse`, `Defs.Net` at S25) live in modules `Proofs.Defs.*` under
+`formal/proofs/Proofs/Defs/`, with their Lean names unchanged (human decision 2026-11-24).
 -/

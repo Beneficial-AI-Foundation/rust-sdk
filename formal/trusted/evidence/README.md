@@ -1234,6 +1234,14 @@ assumed (`isUtf8_dropTrailingDots`, `isUtf8_map_asciiLowercase` in
 Approved exception (spec owner, 2026-11-27): G04 `decode_header_value` assumes the conditional form
 `Defs.McpHeaders.sentinelInner? value.val = none → ExtModel.IsUtf8 value.val`, weaker than the plain
 premise and shown exact by `Theorems.mcp_headers.decode_header_value_fail_undef`.
+Approved exception (spec owner, 2026-12-08, decision HSS4): HS15 `into_tool_argument_error` assumes
+the conditional form `error.code = rmcp.model.ErrorCode.INVALID_PARAMS → Defs.utf8Bytes "failed to
+deserialize parameters:" <+: Defs.Handler.cowBytes error.message → ∀ b, error.message = .Borrowed b
+→ ExtModel.IsUtf8 b.val` (UTF-8 only where the borrowed message is copied into the tool result,
+`handler/server/router/tool.rs` line 152), weaker than `ExtModel.IsUtf8` of every borrowed message
+and shown exact by `Theorems.tool.into_tool_argument_error_fail_utf8` (it and
+`Defs.Handler.cowBytes` in the `Proofs` library, `Defs.utf8Bytes` in `Defs`;
+`rmcp.model.ErrorCode.INVALID_PARAMS` is the translated constant of the `Rmcp` library).
 
 **Differential tests of patch 05.** `formal/trusted/evidence/differential/metadata-resolver/` (git history at 9047c72)
 (`README.md` there; `run.sh <scratch>` applies the patches with `scripts/apply-patches.sh` into

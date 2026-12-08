@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Fifty-nine bugs (H7–H20, H22–H66), all in upstream `7caec76`, none **reported upstream yet**
+Sixty-nine bugs (H7–H20, H22–H76), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -41,33 +41,47 @@ off and proved on 2026-12-01 (`specs/Specs/Model.lean`). H48–H50 (low severity
 cycle of the initialization and discovery API of `model.rs` (decision IS2, 2026-12-02); the
 statements of H48 and H49 were signed off and proved on 2026-12-02 (`specs/Specs/Model.lean`,
 `proofs/Proofs/Internal/Model.lean`); H50 concerns `negotiate_protocol_version` of
-`service/server.rs`, which is not a target, and was found while specifying (no statement). H51–H53
-(low severity) were found in the cycle of the sampling API of `model.rs` (decision OS2, 2026-12-03);
-the statements of H51 and H52 were signed off and proved on 2026-12-03 (`specs/Specs/Model.lean`,
-`proofs/Proofs/Internal/Model.lean`); H53 concerns the SDK's callers of
-`CreateMessageRequestParams::validate` and `CreateMessageResult::validate`, which are not targets,
-and was found while specifying (no statement). H54–H57 (low severity) were found in the cycle of the
-tool-call API of `model.rs` (decision DS2, 2026-12-04); their statements were signed off and proved
-on 2026-12-04 (`specs/Specs/Model.lean`); H57 concerns the Rust doc comment of
-`CallToolResult::into_typed`. H58–H61 (low severity) were found in the cycle of the
-request/notification parameter builders of `model.rs` (decision RPS2, 2026-12-04; after the
-post-release review, H58–H60 kept as bugs, decisions RPS3, RPS4 and RPS7, 2026-12-05, and H61 as
-classified in RPS2, its wording narrowed (text correction)); the statements of H58–H60 were signed
-off and proved on 2026-12-04 (`specs/Specs/Model.lean`, `proofs/Proofs/Internal/Model.lean`); H61
-concerns the `DerefMut` of `SubscriptionsListenResultMeta`, which is not a target (decision RPD2),
-and has no statement. H62–H64 (low severity) were found in the cycle of the second half of
-`model.rs` (decision MHS2, 2026-12-05), which also extended H58 to `ListToolsResult` and
-`ListSkillsResult` (MHR4); their statements were signed off and proved on 2026-12-05
-(`specs/Specs/Model.lean`; for the H58 extension also MH11, MH24 in
-`proofs/Proofs/Internal/Model.lean`). H65 and H66 (low severity) were found in the
-`model/annotated.rs` cycle (decision ANS2, 2026-12-06); their statements were signed off and proved
-on 2026-12-06 (`specs/Specs/Model/Annotated.lean`; for H66 AN03 in
+`service/server.rs`, which was not a target then, and was found while specifying; that function
+became target HS04 of the `handler/server` cycle (decision HSD1), and the statements that show H50
+were signed off and proved on 2026-12-08 (`proofs/Proofs/Internal/Service/Server.lean`; spec
+`REVIEWED`, proof `CHECKED`, linkage `patch-22`). H51–H53 (low severity) were found in the cycle of
+the sampling API of `model.rs` (decision OS2, 2026-12-03); the statements of H51 and H52 were signed
+off and proved on 2026-12-03 (`specs/Specs/Model.lean`, `proofs/Proofs/Internal/Model.lean`); H53
+concerns the SDK's callers of `CreateMessageRequestParams::validate` and
+`CreateMessageResult::validate`, which are not targets, and was found while specifying (no
+statement). H54–H57 (low severity) were found in the cycle of the tool-call API of `model.rs`
+(decision DS2, 2026-12-04); their statements were signed off and proved on 2026-12-04
+(`specs/Specs/Model.lean`); H57 concerns the Rust doc comment of `CallToolResult::into_typed`.
+H58–H61 (low severity) were found in the cycle of the request/notification parameter builders of
+`model.rs` (decision RPS2, 2026-12-04; after the post-release review, H58–H60 kept as bugs,
+decisions RPS3, RPS4 and RPS7, 2026-12-05, and H61 as classified in RPS2, its wording narrowed (text
+correction)); the statements of H58–H60 were signed off and proved on 2026-12-04
+(`specs/Specs/Model.lean`, `proofs/Proofs/Internal/Model.lean`); H61 concerns the `DerefMut` of
+`SubscriptionsListenResultMeta`, which is not a target (decision RPD2), and has no statement.
+H62–H64 (low severity) were found in the cycle of the second half of `model.rs` (decision MHS2,
+2026-12-05), which also extended H58 to `ListToolsResult` and `ListSkillsResult` (MHR4); their
+statements were signed off and proved on 2026-12-05 (`specs/Specs/Model.lean`; for the H58 extension
+also MH11, MH24 in `proofs/Proofs/Internal/Model.lean`). H65 and H66 (low severity) were found in
+the `model/annotated.rs` cycle (decision ANS2, 2026-12-06); their statements were signed off and
+proved on 2026-12-06 (`specs/Specs/Model/Annotated.lean`; for H66 AN03 in
 `proofs/Proofs/Internal/Model/Annotated.lean`). These facts rest on Rust evidence only: the
 `for_resource` comparison, the bound and the receive side of H65, the text of H66, the `:60` text of
 ANR4, ANR2, part of ANR3, the `Deserialize` part of ANR5, the wall clock and panic of ANR6 and the
 routes of ANR7 other than `Default` (the serde impls and `for_resource` are not targets, the opaque
 `rfc3339` has no law, AND7, and the model has one clock reading; module docstring of
-`specs/Specs/Model/Annotated.lean`, "Recorded behaviours").
+`specs/Specs/Model/Annotated.lean`, "Recorded behaviours"). H67–H76 (low severity) were found in the
+cycle of the synchronous `handler/server` code and `negotiate_protocol_version` (decision HSS5,
+2026-12-08: the recorded behaviours HSR1–HSR4 and HSR6–HSR11 of the drafts, in that order; HSR5 is
+H50); their statements were signed off and proved on 2026-12-08
+(`specs/Specs/Handler/Server/ToolNameValidation.lean`, `specs/Specs/Handler/Server/Tool.lean`,
+`proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean`, `proofs/Proofs/Internal/Model.lean`
+(HS05), `proofs/Proofs/Internal/Service/Server.lean`,
+`proofs/Proofs/Internal/Handler/Server/Router/Tool.lean`). H74 and H75 have no statement (the
+`tracing` events are `ok ()` in the model, HSD6, and the invalid-characters warning is one opaque
+text per name, HSD8); the echo of H71 rests on Rust evidence only (the error data is opaque, HSD3);
+for H70 a statement states validity only (registration is not a target, HSD1). Their examples use
+neutral placeholders: an argument text is written `<instruction-like text>` and a look-alike name in
+escaped form (decision HSS6).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -340,10 +354,11 @@ routes of ANR7 other than `Default` (the serde impls and `for_resource` are not 
   `ProtocolVersion.Insts.CoreDefaultDefault.default`, `InitializeRequestParams.new`,
   `InitializeResult.new` and the two `Default` statements; ID test `i17_protocol_version`).
 - **H50: `negotiate_protocol_version` does not check the fallback against the supported list.**
-  `negotiate_protocol_version` (`service/server.rs` lines 478–509; not a verified target) returns
-  `preferred_fallback` whenever it has the handshake (lines 486–488), without checking it against
-  `server_supported`. In `ServerHandler::negotiate_initialize` (`handler/server.rs` lines 431–436)
-  `preferred_fallback` is `get_info().protocol_version` and the list is
+  `negotiate_protocol_version` (`service/server.rs` lines 478–509; target HS04 through translation
+  patch 22: spec `REVIEWED`, proof `CHECKED`, linkage `patch-22`) returns `preferred_fallback`
+  whenever it has the handshake (lines 486–488), without checking it against `server_supported`,
+  also for an empty list. In `ServerHandler::negotiate_initialize` (`handler/server.rs` lines
+  431–436) `preferred_fallback` is `get_info().protocol_version` and the list is
   `supported_protocol_versions()`, whose doc (lines 439–445) says that the list bounds what the
   negotiation of `initialize` may agree to; the doc of `negotiate_protocol_version` (lines 460–462)
   says that a server that narrows the list is never made to answer `initialize` with a version it
@@ -352,8 +367,26 @@ routes of ANR7 other than `Default` (the serde impls and `for_resource` are not 
   and the client requests `"2025-11-25"`: line 483 fails (not in the list), line 486 succeeds, and
   the server answers `2025-11-25`, a version it does not support. The same holds on the paths at
   `service/server.rs` line 699 and `transport/streamable_http_server/tower.rs` line 497, which pass
-  the handler response's version as `preferred_fallback` (IR10; found while specifying I01–I35; no
-  Lean statement covers it).
+  the handler response's version as `preferred_fallback` (IR10; found while specifying I01–I35;
+  HSR5). Lines 466–470 of the same doc comment say that `preferred_fallback` "is honored only when
+  it has" a handshake "of its own" (quoted in part): read as "exactly when", that is the behaviour
+  of lines 486–488 and contradicts lines 460–462; read literally (a necessary condition) it agrees
+  with them; which reading is meant is left to the spec owner. Scope: only a revision pinned by
+  `get_info()` (or by the handler's response) that has the handshake can come back unlisted; with
+  the default `protocol_version` (`LATEST` = `V_2026_07_28`, no handshake; `model.rs` lines 156–159,
+  176, 1298–1300, 1591–1594) the narrowing holds. The case is realistic, since `model.rs` lines
+  188–194 recommend `LATEST_WITH_INITIALIZE`, a handshake version, whenever the subject is the
+  handshake. Agent safety: an operator who removes such a pinned revision from
+  `supported_protocol_versions` still has it negotiated, and the client and the LLM host are told
+  the revision was agreed. Statements (signed off and proved 2026-12-08,
+  `proofs/Proofs/Internal/Service/Server.lean`): `Theorems.server.negotiate_protocol_version` (HS04:
+  step 2 returns the preferred fallback with the handshake, listed or not),
+  `Theorems.server.fallback_version` (HS04a, the patch-only helper of hunk S2) and the corollary
+  `Theorems.server.negotiate_protocol_version_eq_ok_preferred_fallback_of_notMem` (step 1 not taken,
+  the preferred fallback with the handshake and not listed: `Ok` of it); the complementary
+  `Theorems.server.negotiate_protocol_version_mem_of_hasHandshake_eq_false` shows that every `Ok`
+  answer has the handshake and is listed when the preferred fallback has none (the default);
+  patch-02 test `hs_negotiate_prefers_handshake_fallback`.
 - **H51: one ToolResult answers every pending copy of its id.** The balance check of
   `CreateMessageRequestParams::validate` (`validate_tool_use_result_balance`, `model.rs` lines
   3350–3380) pushes the id of each ToolUse of an assistant message, and for each ToolResult of a
@@ -557,6 +590,117 @@ routes of ANR7 other than `Default` (the serde impls and `for_resource` are not 
   02 `an_with_timestamp` (all texts listed, the signed years `+10000` and `-0001` included; no
   patch-02 test of `MIN_UTC` or `MAX_UTC`, decision ANS3), the chrono sources above and probes
   outside the repository (the `MIN_UTC`/`MAX_UTC` texts and the rejection of each signed-year text).
+
+- **H67: `validate_tool_name` counts bytes, but its message says "characters".** The length check of
+  `validate_tool_name` (`handler/server/tool_name_validation.rs` lines 36–44) is `name.len() > 128`,
+  a byte count (`str::len`), while the message reads "Tool name exceeds maximum length of 128
+  characters (current: n)" with the byte count: 65 `é` (65 characters, 130 bytes) give "Tool name
+  exceeds maximum length of 128 characters (current: 130)". Validity is unaffected: a valid name is
+  ASCII, where bytes and characters coincide. Agent safety: a developer or agent reading the log may
+  shorten the name by the wrong amount; no security effect (HSR1; HS02
+  `Theorems.tool_name_validation.validate_tool_name`, internal; patch-02 test
+  `hs_validate_tool_name_length`).
+- **H68: the second length check of `validate_tool_name` is dead code.** The check at lines 98–105
+  (`name.is_empty() || name.len() > 128`, message "Tool name length must be between 1 and 128
+  characters") is reached only for a non-empty name of at most 128 bytes, as lines 32–44 return
+  first, so it never fires and its message is never produced. Agent safety: a reviewer may count it
+  as a second guard; it guards nothing (HSR2; HS02
+  `Theorems.tool_name_validation.validate_tool_name`: no case produces that message).
+- **H69: the comment calls spaces and commas warnings, but a name with one is invalid.** The comment
+  at line 46 says the space and comma checks (lines 47–53) are "warnings, not validation failures",
+  but both characters are outside the allowed set (lines 72–75), so the character check (lines
+  70–96) makes such a name invalid, with both the specific warning and the invalid-characters
+  warning. Agent safety: none beyond the misleading comment (HSR3; HS01
+  `Theorems.tool_name_validation.validate_and_warn_tool_name` through
+  `Defs.Handler.isValidToolName`, HS02 `Theorems.tool_name_validation.validate_tool_name`; patch-02
+  test `hs_validate_tool_name_warnings`).
+- **H70: invalid tool names are registered and listed, and a later route silently replaces an
+  earlier one of the same name.** The only caller of `validate_and_warn_tool_name`,
+  `ToolRouter::add_route` (`handler/server/router/tool.rs` lines 436–440, also reached through
+  `merge`, lines 442–447), ignores its result. This is the stated intent (the module doc states the
+  rules as SHOULD, `tool_name_validation.rs` lines 3 and 7, and the warning says "Tool registration
+  will proceed, but this may cause compatibility issues.", line 116), so invalid names (`""`, `"bad
+  name"`, a 200-byte name, the Cyrillic look-alike `"t\u{43e}\u{43e}l"`) are registered and listed
+  (a scratch probe of spec round 1). `add_route` stores the route with `HashMap::insert` (line 439),
+  so a later route with the same name silently replaces an earlier one, and `merge` lets a later
+  tool shadow an earlier one: a later route whose valid name equals an existing one replaces it
+  with no log line about the replacement (a valid name is logged at all only if it starts or ends
+  with a dash or a dot, lines 56–68), so a server that merges routers or registers tools from
+  another source can have a trusted tool shadowed silently. Agent safety: a host or LLM agent cannot
+  rely on listed tool names conforming to the SEP; look-alike names reach the client, and for
+  invalid names only a `WARN` log line records them (HSR4; HS01
+  `Theorems.tool_name_validation.validate_and_warn_tool_name` states validity only; `add_route`,
+  `merge` and the registration are not targets, decision HSD1).
+- **H71: the unsupported-protocol-version error echoes the requested version verbatim.**
+  `ErrorData::unsupported_protocol_version` (`model.rs` lines 691–704) puts `{"requested":
+  requested, "supported": [..]}` into the error data, the requested version string unchanged
+  (`{"requested": "x \"y\"", …}`, patch-02 test `hs_unsupported_protocol_version`); through
+  `negotiate_protocol_version` (`service/server.rs` lines 496–499) it is the client's
+  `protocolVersion`, any string. Agent safety: error data shown to an LLM by a gateway carries
+  client-chosen text labelled as server data (HSR6; HS05
+  `Theorems.model.ErrorData.unsupported_protocol_version`, internal, states the code and the message
+  and names the data only as the opaque `ExtModel.unsupportedProtocolVersionData`, no-content rule
+  HSD3, so the echo rests on Rust evidence only).
+- **H72: a tool-argument deserialization error comes back as tool output that quotes the argument.**
+  `into_tool_argument_error` (`handler/server/router/tool.rs` lines 146–156) turns an
+  `INVALID_PARAMS` error whose message starts with `"failed to deserialize parameters:"` into an
+  `isError: true` tool result whose text is the message (line 152). The message is built from
+  serde's error (`handler/server/tool.rs` lines 26–34 and 239–250), which quotes the offending
+  argument value (`invalid type: string "<instruction-like text>", expected u32`, a scratch probe of
+  spec round 1; neutral placeholder, decision HSS6); the error's `data` is dropped; an error of this
+  form returned by tool code is converted too. The conversion itself is intended (upstream test
+  `test_argument_deserialization_error_returns_tool_error_result`, `router/tool.rs` lines 649–693,
+  at 679, 683, 691–692). Agent safety: text chosen by the argument's author (an LLM, possibly
+  steered by injected content) comes back as tool output (HSR7; HS15
+  `Theorems.tool.into_tool_argument_error`, internal, under premise (M); patch-02 test
+  `hs_into_tool_argument_error`).
+- **H73: the error branch of `IntoCallToolResult for Result<T, E>` marks a result as an error and
+  turns an input request or a task into an internal error.** In the `Err` branch
+  (`handler/server/tool.rs` lines 125–146) a complete result gets `is_error = Some(true)` (line 131,
+  overwriting `Some(false)`), and an input-required or task response becomes an internal error
+  (`-32603`, lines 134–141) with the payload dropped; the `Ok` branch is passed through unchanged
+  (an `Ok(CallToolResult::error(..))` stays an error). Agent safety: the LLM sees a failure or a
+  generic internal error instead of a request for input or a task handle (HSR8; HS10
+  `Theorems.tool.core.result.Result.Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result`
+  with `_ok` and `_fail`; patch-02 test `hs_into_call_tool_result_result`).
+- **H74: client-chosen version strings and tool names reach the log without escaping by rmcp.** rmcp
+  hands the client-chosen version string to `tracing` as a `Display` field (`client_requested =
+  %..`; `Display for ProtocolVersion`, `model.rs` lines 162–166, writes the text as it is) at
+  `DEBUG` on every fallback and at `WARN` on rejection, without escaping it (`service/server.rs`
+  lines 492–495 and 503–507; patched lines 505–524, hunk S1 of translation patch 22); what the log
+  shows depends on the subscriber. A client alone reaches the `DEBUG` event (lines 503–507) with any
+  version for which step 1 is not taken while a fallback exists (lines 486–490), and stateless HTTP
+  re-runs the negotiation on every request (the comment at lines 501–502); the `WARN` event (lines
+  492–495) needs a server with no handshake version, neither its preferred fallback nor a listed
+  one. Second route (filed under the same finding by the spec owner): `issue_tool_name_warning`
+  (`tool_name_validation.rs` lines 110–121) formats, with `{}`, the tool name (line 112) and each
+  warning (line 114; the offending characters, lines 84–89) into its `WARN` messages, so a tool name
+  from an untrusted source (for example a proxy or gateway that re-registers the tools of an
+  upstream server through `ToolRouter::add_route`, H70) hands its text to the log pipeline without
+  escaping by rmcp. Mitigation on the SDK side, noted for the owner: rmcp could log the version with
+  `?` (the derived `Debug`, `model.rs` line 152) and format the tool name and the warnings with
+  `{:?}` (`tool_name_validation.rs` lines 112 and 114), whose output escapes control characters;
+  this does not neutralise instruction-like printable text. Agent safety: client-chosen version
+  strings, and tool names from an untrusted source, reach the server's log pipeline without escaping
+  by rmcp; an operator or LLM agent reading these logs may be shown that text. No statement: the
+  `tracing` events are `ok ()` in the model (HSD6) (HSR9). A further note on this finding is kept
+  privately, by human decision of 2026-12-08 (HSS5).
+- **H75: the invalid-characters warning of `validate_tool_name` varies between calls.** The warning
+  lists the invalid characters in the iteration order of a `HashSet` built with a fresh
+  `RandomState` (lines 71, 77–89), so its text for the same name can differ from call to call; the
+  model has one opaque text per name (`ExtModel.toolNameInvalidCharsMessage`, HSD8). No agent-safety
+  effect is recorded (HSR10; no statement relates two warnings).
+- **H76: "has the handshake" in the negotiation is a byte comparison, and the list is matched by
+  text.** IR1 applied to `negotiate_protocol_version`: `has_initialize` (`model.rs` lines 230–232)
+  compares the UTF-8 bytes with `"2026-07-28"`, so the negotiation (`service/server.rs` lines 483
+  and 486) echoes `""`, `"1.0"` and any string below it when listed, and never `"2026-07-28-draft"`
+  or `"draft"`; list membership is by text (a borrowed and an owned version with the same text
+  match), and of equal newest texts `newest_version_with_initialize` (lines 512–518, `max_by`)
+  returns the later in the list. No agent-safety effect is recorded (HSR11; HS04
+  `Theorems.server.negotiate_protocol_version`, HS04b
+  `Theorems.server.newest_version_with_initialize`, HS04c
+  `Theorems.server.newest_index_with_initialize`; patch-02 test
+  `hs_negotiate_echoes_client_version`).
 
 ## Recorded behaviours, not bugs
 

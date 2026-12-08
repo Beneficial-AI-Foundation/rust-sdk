@@ -401,14 +401,14 @@ may promise a result where Rust panics or behaves otherwise.
   x86_64-unknown-linux-gnu, the translated target, a reviewer's replica measured an 80-byte debug
   frame, so these figures are the conservative ones; the callers' frames above the call reduce the
   depth), where upstream's iterator chain uses constant stack. This is a stated exception, not a
-  premise (HSD5a, replacing the length premise of HSD5): the model has no stack, the abort is not
-  modelled, and the HS04 statements (and those of HS04a–HS04c) take no length premise and hold for
-  the model for every length of the list. The `tracing` events moved by hunks S1 and V1 keep their
-  level, message, fields and, through an explicit `target:`, their target; their callsite module
-  path, line, name (`event <file>:<line>`) and identity change (HSD6, as AD2). The three event
-  functions are `ok ()`: the logging side effect is not modelled. The invalid-characters warning is
-  one opaque text per name, while Rust lists the characters in the order of a `HashSet` with a fresh
-  `RandomState`, so its text can vary between calls (HSD8, as `randomState`).
+  premise ((W) of `specs/README.md`; HSD5a, replacing HSD5): the model has no stack, the abort is
+  not modelled, and the HS04 statements (and those of HS04a–HS04c) take no length premise and hold
+  for the model for every length of the list. The `tracing` events moved by hunks S1 and V1 keep
+  their level, message, fields and, through an explicit `target:`, their target; their callsite
+  module path, line, name (`event <file>:<line>`) and identity change (HSD6, as AD2). The three
+  event functions are `ok ()`: the logging side effect is not modelled. The invalid-characters
+  warning is one opaque text per name, while Rust lists the characters in the order of a `HashSet`
+  with a fresh `RandomState`, so its text can vary between calls (HSD8, as `randomState`).
   `tool_name_validation::prim::invalid_chars_message` (HS01, HS02) is modelled as never panicking,
   while its two `HashSet`s take `RandomState::new`, which can panic (the bullet "Random source of
   `RandomState::new`" below). Allocation and the drops of the moved values (earlier in patch 22 than
@@ -588,6 +588,15 @@ review; other files cite them by name.
   form `Defs.McpHeaders.sentinelInner? value.val = none → ExtModel.IsUtf8 value.val` (UTF-8 only on
   the non-sentinel path, where it is needed), which is weaker than `ExtModel.IsUtf8 value.val` and
   shown exact by `Theorems.mcp_headers.decode_header_value_fail_undef`.
+  Approved exception (spec owner, 2026-12-08, decision HSS4): HS15 `into_tool_argument_error`
+  assumes the conditional form `error.code = rmcp.model.ErrorCode.INVALID_PARAMS → Defs.utf8Bytes
+  "failed to deserialize parameters:" <+: Defs.Handler.cowBytes error.message → ∀ b, error.message =
+  .Borrowed b → ExtModel.IsUtf8 b.val` (UTF-8 only where the borrowed message is copied into the
+  tool result, `handler/server/router/tool.rs` line 152), weaker than `ExtModel.IsUtf8` of every
+  borrowed message and shown exact by `Theorems.tool.into_tool_argument_error_fail_utf8` (it and
+  `Defs.Handler.cowBytes` in the `Proofs` library, `Defs.utf8Bytes` in `Defs`;
+  `rmcp.model.ErrorCode.INVALID_PARAMS` is the translated constant of the `Rmcp` library); premise
+  (M) of `specs/README.md`.
 - `systemLookup` is only stored; no rule is needed.
 - **The float rule** (decision XD3). No statement inspects, compares or constructs a value of `F64`
   or `F32` (the number fields of `NumberSchema` and `Annotations.priority`, and the `f32` fields of
@@ -726,10 +735,10 @@ summary).
 >   the translated-configuration probe (YD6)). Patch 04 adds one behavioural difference that the
 >   statements take as a premise (NFKC fits, above); the recursion of hunk S3 of patch 22 can
 >   overflow the Rust stack on a very long supported-version list, where upstream uses constant
->   stack, a stated exception (HSD5a, above); hunk S3 of patch 16 agrees with upstream only under
->   the Rust-level iterator condition of Z09 (ZD5–ZD5c; a stated exception, above). Per patch: the
->   targets, the sign-off, what it changes, the tests that back it and its linkage are in the [patch
->   registry](../trusted/patches/README.md#registry) and ["What each patch
+>   stack, a stated exception ((W), HSD5a, above); hunk S3 of patch 16 agrees with upstream only
+>   under the Rust-level iterator condition of Z09 (ZD5–ZD5c; a stated exception, above). Per patch:
+>   the targets, the sign-off, what it changes, the tests that back it and its linkage are in the
+>   [patch registry](../trusted/patches/README.md#registry) and ["What each patch
 >   changes"](../trusted/patches/README.md#what-each-patch-changes). The patch-08 targets are
 >   specified (109 statements X01–X75, signed off and proved 2026-11-28, decision XS6). Phase 2 uses
 >   no patch; this rests on `scripts/check-original-linkage.sh` (the committed translation,

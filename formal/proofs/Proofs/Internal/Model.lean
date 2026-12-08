@@ -12,22 +12,24 @@ public import Proofs.Model.Initialization
 public import Proofs.Model.Sampling
 public import Proofs.Model.ReqParams
 public import Proofs.Model.ModelRest
+public import Proofs.Model.ErrorData
 
 @[expose] public section
 
 /-!
-# Internal spec file for crates/rmcp/src/model.rs (M06, M07; F07, F14; Z03a; I01, I02, I04a,
-I04b, I16a, I17a, I16, I17, I31; O05, O11–O14, O23, O34a–O34f, O35; RP06, RP10, RP23, RP28, RP33;
-MH06, MH11, MH15, MH20, MH24)
+# Internal spec file for crates/rmcp/src/model.rs (M06, M07; F07, F14; Z03a; I01, I02, I03,
+I04a, I04b, I16a, I17a, I16, I17, I31; O05, O11–O14, O23, O34a–O34f, O35; D03; RP06, RP10, RP23,
+RP28, RP33; MH06, MH11, MH15, MH20, MH24; HS05)
 
 These are guarantees about crate-internal (`pub(crate)`) functions (M06, M07) and about the
 intermediate public functions F07 `CompletionInfo::new` and F14 `CompleteResult::new` (called by
 other verified functions) with the statements that mention them, and about the private, patch-only
 helper Z03a `SubscriptionFilter::accepted_uris`, and about the intermediate, private or patch-only
-functions of the initialization and discovery API (I01, I02, I04a, I04b, I16a, I17a, I16, I17, I31),
-of the sampling API (O05, O11–O14, O23, O34a–O34f, O35), of the request/notification parameter
-builders (RP06, RP10, RP23, RP28, RP33) and of the second half of `model.rs` (MH06, MH11, MH15,
-MH20, MH24), with the compositions that mention them, kept out of `formal/specs/`, which holds only
+functions of the initialization and discovery API (I01, I02, I03, I04a, I04b, I16a, I17a, I16, I17,
+I31), of the sampling API (O05, O11–O14, O23, O34a–O34f, O35), of the tool-call API (D03), of the
+request/notification parameter builders (RP06, RP10, RP23, RP28, RP33), of the second half of
+`model.rs` (MH06, MH11, MH15, MH20, MH24) and of the `handler/server` cycle (HS05), with the
+compositions that mention them, kept out of `formal/specs/`, which holds only
 the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level public functions of
 `model.rs` are in `formal/specs/Specs/Model.lean`. Index of all guarantees:
 `formal/specs/README.md`.
@@ -43,6 +45,7 @@ the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level
 | Z03a | `SubscriptionFilter::accepted_uris` (patch 16) | `requested` filtered by membership in `accepted` | none |
 | I01 | `Default for ProtocolVersion` | `V_2026_07_28` (`LATEST`), text `"2026-07-28"` (IR4, bug H49) | none |
 | I02 | `ProtocolVersion::as_str` | the version's bytes; owned text over `usize::MAX` bytes: fails (Lean only, `_fail`) | (d) |
+| I03 | `ProtocolVersion::has_initialize` | `true` iff the bytes are `< "2026-07-28"` (IR1); owned text over `usize::MAX` bytes: fails (Lean only, `_fail`) (moved here, human decision 2026-12-08) | (d) |
 | I04a | `ProtocolVersion::count_known_up_to` (patch 17) | the number of known texts `≤ max` | none |
 | I04b | `ProtocolVersion::known_at_most` (patch 17) | `true` iff `index < 5` and the `index`-th known text `≤ max` | none |
 | I16a | `server_info_from_meta` (private) | `decodeImplementationOwned` of the value under the key, `None` if absent (IR5); `_fail`, `_of_keys_fit` | (e) |
@@ -52,6 +55,8 @@ the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level
 | I31 | `Implementation::from_build_env` | `rmcp 3.10.0`, the optional fields `None` (IR3, bug H48) | none |
 | I16 ∘ I17 | `set_server_info`, then `server_info` | `decodeImplementationOwned (encodeImplementation info)` (IR8) | every key fits |
 | I16 ∘ I18 | `with_server_info`, then `server_info`, for an `info` that round-trips | `Some(info)` (IR8; moved here, decision MHD9a) | every key fits, (h) |
+| I03 | `has_initialize` downward closed (`has_initialize_of_le`) | `true` for every `a` with bytes `≤` those of a `b` with `has_initialize b = ok true` (moved here, human decision 2026-12-08) | (d) for `a`, successful call |
+| I03 | `has_initialize` on `KNOWN_VERSIONS` (`mapM_has_initialize_known_versions`) | `[true, true, true, true, false]` (moved here, human decision 2026-12-08) | none |
 | O05 | `SamplingContent::iter` (patch 18) | the items: `[x]` for `Single(x)`, `v` for `Multiple(v)` | none |
 | O11 | `SamplingMessageContentBlock::text` | `Text {text, None, None}`; `_fail` | caller code |
 | O12 | `SamplingMessageContentBlock::tool_use` | `ToolUse {id, name, input, None}`; `_fail_id`, `_fail_name` | caller code |
@@ -66,6 +71,8 @@ the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level
 | O34f | `take_tool_result_ids` (patch-only) | `takeToolResults` (OR1, bug H51); two `_fail` | (f) |
 | O35 | `ModelPreferences::new` | every field `None` | none |
 | O40 = O35 | `ModelPreferences::default()` | `= ModelPreferences::new()` | none |
+| D03 | `CallToolResult::error` | `{Some(COMPLETE), content, None, Some(true), None}` (DR6; moved here, human decision 2026-12-08) | none |
+| D07 ∘ D03 | `CallToolResult::error(content).into_typed()` | as for `success(content)`, the error flag not read (DR3, bug H55; moved here, human decision 2026-12-08) | a first `Text` block fits (premise (S) of the tool-call API) |
 | RP06 | `ListResourcesResult::with_all_items` | `{Some(COMPLETE), None, None, None, None, items}` (RPR4, bug H58) | none |
 | RP10 | `ListResourceTemplatesResult::with_all_items` | as RP06 (RPR4, bug H58) | none |
 | RP23 | `SubscriptionsListenResultMeta::new` (patch 20) | the one entry subscription-id key ↦ the id's JSON value (RPR7); `_fail` | (g) |
@@ -86,6 +93,7 @@ the top-level public API (human decisions 2026-11-24, 2026-11-28); the top-level
 | MH14 = MH15 | `GetPromptResult::default()` | `= new(Vec::new())` (MHR11) | none |
 | MH22 = MH20 | `TaskStatusNotificationParams::from(task)` | `= new(task)` | none |
 | MH23 = MH24 | `ListSkillsResult::default()` | `= with_all_items(Vec::new())` (MHR11) | none |
+| HS05 | `ErrorData::unsupported_protocol_version` (patch 22, hunk J1) | `{UNSUPPORTED_PROTOCOL_VERSION, "Unsupported protocol version", Some(opaque data)}` (H71) | none |
 
 Each row says that the call does not panic and that its result satisfies the guarantee. (a) the
 value of its bytes under `Defs.parseI64` (the grammar of `i64::from_str`: an optional `+` or `-`,
@@ -180,6 +188,24 @@ the premises in full, the external models (`prim::request_id_to_value` of patch 
 H61, decision RPS2) and recorded behaviours are in `formal/specs/Specs/Model.lean`, section
 "Request/notification parameter builders (RP01–RP43)".
 
+Since the human decision of 2026-12-08 (placement of the `handler/server` cycle: move all;
+precedents MHD8, MHD9, MHD9a), the functions I03 `ProtocolVersion::has_initialize` (called by HS04,
+HS04a and HS04d of `service/server.rs`) and D03 `CallToolResult::error` (called by HS15 of
+`handler/server/router/tool.rs`) are intermediate, so their restatements and the compositions that
+mention them moved here from `formal/specs/Specs/Model.lean` unchanged: `has_initialize`,
+`has_initialize_fail`, `has_initialize_of_le`, `mapM_has_initialize_known_versions` (proved in
+`Proofs/Model/Initialization.lean`), `CallToolResult.error` and `CallToolResult.into_typed_error`
+(D07 ∘ D03; proved in `Proofs/Model/ToolCall.lean`). Their docstrings still read "Placement:
+top-level, `Specs`" (or "top-level composition") as signed off; their premises, external models,
+bugs and recorded behaviours are in `formal/specs/Specs/Model.lean`, sections "Initialization and
+discovery API (I01–I35)" and "Tool-call API (D01–D11)". The HS05 row is the statement of
+`ErrorData::unsupported_protocol_version` (signed off 2026-12-08; proved in
+`Proofs/Model/ErrorData.lean`), called by HS04 `negotiate_protocol_version` (patched
+`service/server.rs` line 489); it is restated as
+`Theorems.model.ErrorData.unsupported_protocol_version`; its premise keys, the no-content rule for
+`ExtModel.unsupportedProtocolVersionData` (HSD3) and the recorded behaviour HSR6 (bug H71, decision
+HSS5) are in the section "`handler/server`" of `formal/specs/README.md`.
+
 The MH rows are the statements of the second half of `model.rs` (signed off 2026-12-05, decision
 MHS1; proved in `Proofs/Model/ModelRest.lean`) about intermediate and private functions: MH11
 `ListToolsResult::with_all_items` (called by MH10 `Default`), MH15 `GetPromptResult::new` (MH14
@@ -225,22 +251,25 @@ uses `Option`'s `PartialEq` (line 768) and the `Arc<str>` `PartialEq` (line 737)
 `NumberOrString` (translated from line 304; no statement is about it). No statement reaches a
 native-code assumption.
 
-Statements here, in Rust source order: I01 (line 156), I02 (213, with `as_str_fail`), I04a, I04b
-(patched 274–284), M06 (line 322), M07 (330), I16a (1497, with its `_fail` and `_of_keys_fit`), I17a
-(1502), I16 (1523, idem), I17 (1528), I31 (1721) and the composition I16 ∘ I17 (the order of the
-signed-off draft); then F07 `new_spec`, `new_of_length_eq_100`, `new_of_length_eq_101`, F14
-`new_spec` and the composition `new_validate` (the order of the signed-off draft); then Z03a
-`accepted_uris_spec` (patched lines 2302–2310); then the 29 statements of the sampling API in the
-order of the signed-off draft (patched source order): O05 (upstream 2966), O11–O13 (3055–3065, with
-their companions), O14 (3069, with `new_fail`), O23 (3134), O34c, O34a, O34b, O34d, O34e, O34f
-(patched 3376–3465, each with its companions), O35 (3425) and the composition `default_eq_new`; then
-the 11 statements of the request/notification parameter builders: RP06 with RP05 = RP06, RP10 with
-RP09 = RP10, RP23 with its `_fail` and RP24 ∘ RP23, RP28 with RP29 = RP28 ∘ RP23, RP33 with RP32 =
-RP33; then the 10 statements of the second half of `model.rs`: MH06 (line 3954) with
+Statements here, in Rust source order: I01 (line 156), I02 (213, with `as_str_fail`), I03 (230, with
+`has_initialize_fail`), I04a, I04b (patched 274–284), the I03 compositions `has_initialize_of_le`
+and `mapM_has_initialize_known_versions`, M06 (line 322), M07 (330), I16a (1497, with its `_fail`
+and `_of_keys_fit`), I17a (1502), I16 (1523, idem), I17 (1528), I31 (1721) and the composition I16 ∘
+I17 (the order of the signed-off draft); then F07 `new_spec`, `new_of_length_eq_100`,
+`new_of_length_eq_101`, F14 `new_spec` and the composition `new_validate` (the order of the
+signed-off draft); then Z03a `accepted_uris_spec` (patched lines 2302–2310); then the 29 statements
+of the sampling API in the order of the signed-off draft (patched source order): O05 (upstream
+2966), O11–O13 (3055–3065, with their companions), O14 (3069, with `new_fail`), O23 (3134), O34c,
+O34a, O34b, O34d, O34e, O34f (patched 3376–3465, each with its companions), O35 (3425) and the
+composition `default_eq_new`; then D03 (line 4299) and the composition D07 ∘ D03 `into_typed_error`;
+then the 11 statements of the request/notification parameter builders: RP06 with RP05 = RP06, RP10
+with RP09 = RP10, RP23 with its `_fail` and RP24 ∘ RP23, RP28 with RP29 = RP28 ∘ RP23, RP33 with
+RP32 = RP33; then the 10 statements of the second half of `model.rs`: MH06 (line 3954) with
 `try_from_legacyForm`, MH11 (expansion at lines 4398–4402), MH15 (4567), MH20 (4712), MH24
 (expansion at lines 4753–4755), and the four identities `ListToolsResult.default_eq_with_all_items`,
 `GetPromptResult.default_eq_new`, `TaskStatusNotificationParams.from_eq_new`,
-`ListSkillsResult.default_eq_with_all_items`. The composition I16 ∘ I18 follows I16 ∘ I17.
+`ListSkillsResult.default_eq_with_all_items`; then HS05 (line 692; patched 707–718). The composition
+I16 ∘ I18 follows I16 ∘ I17.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -251,7 +280,8 @@ open Defs.Skill (mapLookup UsizeFits)
 open Defs.Meta (versionBytes VersionFits KeysFit Inserted NumberOrStringEncodes)
 open Defs.Sampling
 
-/-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I01, I02, I04a, I04b) -/
+/-! ## Initialization and discovery API (I01–I35): `ProtocolVersion` (I01, I02, I03, I04a, I04b, and
+the compositions of I03) -/
 
 namespace rmcp.model.ProtocolVersion
 
@@ -308,6 +338,40 @@ info: 'Theorems.model.ProtocolVersion.as_str_fail' depends on axioms: [propext, 
 #guard_msgs in
 #print axioms Theorems.model.ProtocolVersion.as_str_fail
 
+/-- **Spec theorem for `rmcp::model::ProtocolVersion::has_initialize`** (I03)
+
+`true` exactly when the UTF-8 bytes of the version's text are lexicographically less than those of
+`"2026-07-28"` (`self.as_str() < Self::NO_INITIALIZE.as_str()`, upstream lines 230–232; the
+`PartialOrd` of `str` is the byte order; `NO_INITIALIZE` is `V_2026_07_28`, lines 169, 183). The
+comparison is of bytes for every string, not of dates: `""`, `"10000-01-01"` and `"1.0"` give
+`true`; `"2026-07-28-draft"`, `"draft"` and `"DRAFT-2026"` give `false` (recorded behaviour IR1).
+Premise: `VersionFits self` (as `as_str`). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.has_initialize
+    (self : model.ProtocolVersion) (h_fits : VersionFits self) :
+    has_initialize self ⦃ (result : Bool) =>
+      result = decide (versionBytes self < utf8Bytes "2026-07-28") ⦄ :=
+  rmcp.model.ProtocolVersion.has_initialize_spec self h_fits
+
+/--
+info: 'Theorems.model.ProtocolVersion.has_initialize' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.has_initialize
+
+/-- **I03 failure companion (Lean only)**: an owned text of more than `usize::MAX` UTF-8 bytes
+makes `has_initialize` fail with `maximumSizeExceeded` (`self.as_str()`, line 231, evaluated
+first; no Rust `String` reaches the bound). Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.has_initialize_fail
+    (self : model.ProtocolVersion) (h_fits : ¬ VersionFits self) :
+    has_initialize self = fail .maximumSizeExceeded :=
+  rmcp.model.ProtocolVersion.has_initialize_fail self h_fits
+
+/--
+info: 'Theorems.model.ProtocolVersion.has_initialize_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.has_initialize_fail
+
 /-- **Spec theorem for `rmcp::model::ProtocolVersion::count_known_up_to`** (I04a, private,
 patch-only)
 
@@ -352,6 +416,44 @@ info: 'Theorems.model.ProtocolVersion.known_at_most' depends on axioms: [propext
 -/
 #guard_msgs in
 #print axioms Theorems.model.ProtocolVersion.known_at_most
+
+/-- **`has_initialize` is downward closed** (I03): if `b` has the handshake and the
+UTF-8 bytes of `a` are lexicographically `≤` those of `b`, then `a` has it too (both are the
+byte comparison `< "2026-07-28"`, upstream lines 230–232). About the translated
+`has_initialize`; takes the successful call `has_initialize b = ok true` as a hypothesis (it covers
+only that case; `has_initialize_spec` shows when calls succeed). Premise: `VersionFits a` (`a` is
+read through `as_str`). Placement: top-level composition, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.has_initialize_of_le
+    (a b : model.ProtocolVersion) (h_fits : VersionFits a)
+    (h_le : versionBytes a ≤ versionBytes b) (h_b : has_initialize b = ok true) :
+    has_initialize a ⦃ (result : Bool) =>
+      result = true ⦄ :=
+  rmcp.model.ProtocolVersion.has_initialize_of_le a b h_fits h_le h_b
+
+/--
+info: 'Theorems.model.ProtocolVersion.has_initialize_of_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.has_initialize_of_le
+
+/-- **`has_initialize` on the five known versions** (I03; upstream test
+`has_initialize_splits_known_versions_at_no_initialize`, lines 5204–5213, and the doc test, lines
+225–228): over `KNOWN_VERSIONS` (`2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`,
+`2026-07-28`, lines 204–210) the results are `true, true, true, true, false`, so
+`NO_INITIALIZE` = `V_2026_07_28` is the first known version without the handshake and
+`V_2025_11_25` (`LATEST_WITH_INITIALIZE`, line 201) the newest with it. No premise. Placement:
+top-level composition, `Specs`. -/
+theorem _root_.Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions :
+    KNOWN_VERSIONS.val.mapM has_initialize = ok [true, true, true, true, false] :=
+  rmcp.model.ProtocolVersion.mapM_has_initialize_known_versions
+
+/--
+info: 'Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ProtocolVersion.mapM_has_initialize_known_versions
 
 end rmcp.model.ProtocolVersion
 
@@ -1492,6 +1594,58 @@ info: 'Theorems.model.ModelPreferences.default_eq_new' depends on axioms: [prope
 
 end rmcp.model.ModelPreferences
 
+/-! ## Tool-call API (D01–D11): D03 and the composition D07 ∘ D03 -/
+
+namespace rmcp.model.CallToolResult
+
+/-- **Spec theorem for `rmcp::model::CallToolResult::error`** (D03)
+
+Exactly the struct of upstream lines 4299–4307: `result_type` `Some(ResultType::COMPLETE)`,
+`content` the argument unchanged (any blocks, also none), `structured_content` `None`, `is_error`
+`Some(true)`, `meta` `None` (DR6). No premise. Placement: top-level, `Specs`. -/
+theorem _root_.Theorems.model.CallToolResult.error
+    (content : alloc.vec.Vec model.content.ContentBlock) :
+    CallToolResult.error content ⦃ (result : model.CallToolResult) =>
+      result =
+        { result_type := some model.ResultType.COMPLETE, content, structured_content := none,
+          is_error := some true, «meta» := none } ⦄ :=
+  rmcp.model.CallToolResult.error_spec content
+
+/--
+info: 'Theorems.model.CallToolResult.error' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.error
+
+/-- **D03 then D07 (DR3, bug H55)**: `CallToolResult::error(content).into_typed()` is the same
+outcome as for `success(content)`: `serde_json::from_str` of the first block's text if it is
+`Text(t)`, else `serde_json::from_value(Value::Null)`; the error flag `is_error: Some(true)` is not
+read (upstream lines 4299–4307, 4375–4390; patched 4508–4513). Premise (S) for `content`. Placement:
+top-level, `Specs` (patch-19). -/
+theorem _root_.Theorems.model.CallToolResult.into_typed_error {T : Type}
+    (serde_coredeDeserializeOwnedInst : serde_core.de.DeserializeOwned T)
+    (content : alloc.vec.Vec model.content.ContentBlock)
+    (h_text : ∀ t, content.val.head? = some (.Text t) → UsizeFits t.text) :
+    (do
+      let r ← CallToolResult.error content
+      into_typed serde_coredeDeserializeOwnedInst r) ⦃
+      (result : core.result.Result T serde_json.error.Error) =>
+      result =
+        match content.val.head? with
+        | some (.Text t) =>
+          ExtModel.serdeJsonFromStr serde_coredeDeserializeOwnedInst.DeserializeInst
+            (utf8Bytes t.text)
+        | _ => ExtModel.serdeJsonFromValue serde_coredeDeserializeOwnedInst .Null ⦄ :=
+  rmcp.model.CallToolResult.into_typed_error serde_coredeDeserializeOwnedInst content h_text
+
+/--
+info: 'Theorems.model.CallToolResult.into_typed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.CallToolResult.into_typed_error
+
+end rmcp.model.CallToolResult
+
 /-! ## Request/notification parameter builders (RP01–RP43): RP06, RP10, RP23, RP28, RP33 -/
 
 namespace rmcp.model.ListResourcesResult
@@ -1947,3 +2101,40 @@ info: 'Theorems.model.ListSkillsResult.default_eq_with_all_items' depends on axi
 #print axioms Theorems.model.ListSkillsResult.default_eq_with_all_items
 
 end rmcp.model.ListSkillsResult
+
+/-! ## `handler/server` and version negotiation (HS01–HS15): HS05 -/
+
+namespace rmcp.model.ErrorData
+
+/-- **Spec theorem for `rmcp::model::ErrorData::unsupported_protocol_version`** (HS05)
+
+Exactly the error with code `UNSUPPORTED_PROTOCOL_VERSION` (`-32022`, `model.rs` line 636), the
+borrowed message `"Unsupported protocol version"` and the data
+`Some(ExtModel.unsupportedProtocolVersionData requested supported)` (lines 692–704; patched lines
+707–718 and the `prim` function of hunk J1, patched lines 3802–3810), the opaque value of the
+`json!` object `{"requested": requested, "supported": supported}` (no-content rule, HSD3: nothing
+is stated about its fields). No premise; no failure (the `json!` of version strings does not fail).
+
+Recorded behaviour HSR6 (Rust evidence only, the data is opaque): the data echoes the requested
+version string verbatim (patch-02 test `hs_unsupported_protocol_version`: `"x \"y\""` is
+serialized as `"requested":"x \"y\""`). Through HS04 the requested version is the client's
+`protocolVersion`, an arbitrary string. Agent-safety note: a gateway or host that shows JSON-RPC
+error data to an LLM shows a client-chosen string, labelled as server data; it is not a server
+statement. Placement: internal (intermediate: called by HS04, patched line 489). Restated as
+`Theorems.model.ErrorData.unsupported_protocol_version`. -/
+theorem _root_.Theorems.model.ErrorData.unsupported_protocol_version
+    (requested : model.ProtocolVersion) (supported : Slice model.ProtocolVersion) :
+    unsupported_protocol_version requested supported ⦃ (result : model.ErrorData) =>
+      result =
+        { code := model.ErrorCode.UNSUPPORTED_PROTOCOL_VERSION,
+          message := .Borrowed (toStr "Unsupported protocol version"),
+          data := some (ExtModel.unsupportedProtocolVersionData requested supported.val) } ⦄ :=
+  rmcp.model.ErrorData.unsupported_protocol_version_spec requested supported
+
+/--
+info: 'Theorems.model.ErrorData.unsupported_protocol_version' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.model.ErrorData.unsupported_protocol_version
+
+end rmcp.model.ErrorData

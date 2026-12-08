@@ -21,22 +21,24 @@ public import Proofs.Model.Meta.Common
 
 The `pub` functions of `model.rs` that set up a session: `ProtocolVersion` (I01 `Default`, I02
 `as_str`, I03 `has_initialize`, I04 `known_up_to`), `InitializeRequestParams` (I05 `new`, I06
-`with_protocol_version`, I24 `Default`), `InitializeResult` (I07 `new`, I08 `with_instructions`,
-I09 `with_server_info`, I10 `with_protocol_version`, I23 `Default`), `ServerPeerInfo` (I11 `new`,
-I12 `with_server_info`, I13 `with_instructions`, I14 `From<InitializeResult>`, I22
-`from_discover_result`), `DiscoverResult` (I15 `new`, I16 `server_info`, I17 `set_server_info`,
-I18 `with_server_info`, I19 `from_server_info`, I20 `with_ttl_ms`, I21 `with_cache_scope`), `Icon`
-(I25 `new`, I26 `with_mime_type`, I27 `with_sizes`, I28 `with_theme`) and `Implementation` (I29
+`with_protocol_version`, I24 `Default`), `InitializeResult` (I07 `new`, I08 `with_instructions`, I09
+`with_server_info`, I10 `with_protocol_version`, I23 `Default`), `ServerPeerInfo` (I11 `new`, I12
+`with_server_info`, I13 `with_instructions`, I14 `From<InitializeResult>`, I22
+`from_discover_result`), `DiscoverResult` (I15 `new`, I16 `server_info`, I17 `set_server_info`, I18
+`with_server_info`, I19 `from_server_info`, I20 `with_ttl_ms`, I21 `with_cache_scope`), `Icon` (I25
+`new`, I26 `with_mime_type`, I27 `with_sizes`, I28 `with_theme`) and `Implementation` (I29
 `Default`, I30 `new`, I31 `from_build_env`, I32 `with_title`, I33 `with_description`, I34
-`with_icons`, I35 `with_website_url`); the helpers I04a `count_known_up_to` and I04b
-`known_at_most` (patch-only, hunk K1 of translation patch 17) and the private I16a
-`server_info_from_meta` and I17a `set_server_info_on_meta` (hunks D1, D2 move their serde calls
-into `model::prim`); the failure companions, the corollaries under "every key fits" and ten
-compositions. Statements as signed off on 2026-12-02 (decision IS1). The 52 top-level statements
-are restated in `formal/specs/Specs/Model.lean`, the 15 about intermediate, private or patch-only
-functions in `formal/proofs/Proofs/Internal/Model.lean`. The theorem docstrings below are the
-signed-off text, with the bug numbers of decision IS2 added (IR3: bug H48, IR4: bug H49; IR10, bug
-H50, concerns `negotiate_protocol_version`, which no statement covers).
+`with_icons`, I35 `with_website_url`); the helpers I04a `count_known_up_to` and I04b `known_at_most`
+(patch-only, hunk K1 of translation patch 17) and the private I16a `server_info_from_meta` and I17a
+`set_server_info_on_meta` (hunks D1, D2 move their serde calls into `model::prim`); the failure
+companions, the corollaries under "every key fits" and ten compositions. Statements as signed off on
+2026-12-02 (decision IS1). The 47 top-level statements are restated in
+`formal/specs/Specs/Model.lean`, the 20 about intermediate, private or patch-only functions, or
+mentioning them, in `formal/proofs/Proofs/Internal/Model.lean` (52 and 15 when signed off; one
+composition moved by decision MHD9a, the four statements of I03 by decision HSS2). The theorem
+docstrings below are the signed-off text, with the bug numbers of decision IS2 added (IR3: bug H48,
+IR4: bug H49; IR10, bug H50, concerns `negotiate_protocol_version`, covered since 2026-12-08 by HS04
+of the `handler/server` cycle, `formal/proofs/Proofs/Internal/Service/Server.lean`).
 
 Proved by unfolding the translated bodies with the external models, through the rewrite lemmas of
 namespace `Proofs.Model.Initialization` below. The constants: `known_versions_val` (the five

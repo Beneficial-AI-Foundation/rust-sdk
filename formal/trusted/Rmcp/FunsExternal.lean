@@ -176,7 +176,15 @@ hosts that the opaque `url` functions return: `IsUtf8 d.val` for
 Approved exception (spec owner, 2026-11-27): G04 `decode_header_value` assumes the conditional form
 `Defs.McpHeaders.sentinelInner? value.val = none → IsUtf8 value.val`, weaker than `IsUtf8 value.val`
 and shown exact by
-`Theorems.mcp_headers.decode_header_value_fail_undef` (both in the `Proofs` library). -/
+`Theorems.mcp_headers.decode_header_value_fail_undef` (both in the `Proofs` library).
+Approved exception (spec owner, 2026-12-08): HS15 `into_tool_argument_error` assumes the conditional
+form `error.code = rmcp.model.ErrorCode.INVALID_PARAMS → Defs.utf8Bytes "failed to deserialize
+parameters:" <+: Defs.Handler.cowBytes error.message → ∀ b, error.message = .Borrowed b → IsUtf8
+b.val` (UTF-8 only where the borrowed message is copied into the tool result,
+`handler/server/router/tool.rs` line 152), weaker than `IsUtf8` of every borrowed message and shown
+exact by `Theorems.tool.into_tool_argument_error_fail_utf8` (it and `Defs.Handler.cowBytes` in the
+`Proofs` library, `Defs.utf8Bytes` in `Defs`; `rmcp.model.ErrorCode.INVALID_PARAMS` is the
+translated constant of the `Rmcp` library). -/
 def IsUtf8 (l : List Std.U8) : Prop := ∃ t : String, l = utf8 t
 
 /-- The `String` whose UTF-8 encoding is `l`, or `none` if `l` is not valid UTF-8 (Lean's

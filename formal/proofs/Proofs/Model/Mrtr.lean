@@ -14,16 +14,18 @@ public import Rmcp.Funs
 The ten `From` impls of the three MRTR outcome enums (V01–V10: `CallToolResponse`,
 `GetPromptResponse`, `ReadResourceResponse` from their payloads, and `ServerResult` from each
 response) and the constructors and builder of `InputRequiredResult` (V11 `new`, V12
-`from_input_requests`, V13 `from_request_state`, V14 `with_meta`), with the failure companion of
-V13 and nine compositions. Statements as signed off on 2026-12-01 (decision VS1); the 21
-top-level ones are restated in `formal/specs/Specs/Model/Mrtr.lean`, the three that mention the
-intermediate V11 (`InputRequiredResult.new_spec`, `from_input_requests_eq_new`,
-`from_request_state_eq_new`) in `formal/proofs/Proofs/Internal/Model/Mrtr.lean`. Proved by
-unfolding the translated bodies with `simp`: V03, V07, V10 by cases on the response; V13 and its
+`from_input_requests`, V13 `from_request_state`, V14 `with_meta`), with the failure companion of V13
+and nine compositions. Statements as signed off on 2026-12-01 (decision VS1); the 13 top-level ones
+(21 when signed off) are restated in `formal/specs/Specs/Model/Mrtr.lean`, the 11 that mention an
+intermediate function in `formal/proofs/Proofs/Internal/Model/Mrtr.lean`: the three that mention V11
+(`InputRequiredResult.new_spec`, `from_input_requests_eq_new`, `from_request_state_eq_new`) and,
+since the `handler/server` cycle (decision HSS2), the statements of V01, V02, V05, V06, which
+another verified function calls, with the four `ServerResult` compositions that mention them. Proved
+by unfolding the translated bodies with `simp`: V03, V07, V10 by cases on the response; V13 and its
 failure companion with the caller-code hypothesis and `bind_ok`, `bind_fail`; the compositions with
 `bind_ok`; `from_input_requests_eq_new` and `from_request_state_eq_new` by `rfl` (the right-hand
-sides are the translated bodies). The global `model.ResultType.INPUT_REQUIRED` is
-`@[irreducible]` and is never unfolded: the statements use it by name.
+sides are the translated bodies). The global `model.ResultType.INPUT_REQUIRED` is `@[irreducible]`
+and is never unfolded: the statements use it by name.
 
 Source: "crates/rmcp/src/model/mrtr.rs", lines 115–205 and 292–318 at upstream `7caec76`, all
 targets from the unmodified source (`ORIGINAL`). The per-function lines in the theorem docstrings
