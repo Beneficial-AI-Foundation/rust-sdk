@@ -462,7 +462,7 @@ targets R09–R15, variant A). Translation patch 03 and the removal of eight Cha
 `open_json`, `open_json_with` and `new_with_keyring` translate; the externals they newly reach are
 modelled below (14 functions, 2 types, 3 `opaque` constants, no axiom). Toolchain: Aeneas
 `nightly-2026.11.24-fb44cb4`, `rust-src` of `nightly-2026-09-17`, hashbrown 0.17.1 (the
-toolchain's `library/Cargo.lock`), `serde_json 1.0.157` and `serde_core 1.0.229` (both in
+toolchain's `library/Cargo.lock`), `serde_json 1.0.157` and `serde_core 1.0.230` (both in
 `PINNED_DEPS`). The docstrings in `formal/trusted/Rmcp/{Funs,Types}External.lean` are
 authoritative. Test names are relative to `model::request_state::tests::` and run with
 `cargo test -p rmcp --no-default-features --features request-state --lib model::request_state`
@@ -1619,6 +1619,65 @@ reachable in rmcp through D07 `CallToolResult::into_typed` (`crates/rmcp/src/mod
 `Number::deserialize`, then `as_f64`) and read the same `f64` in both versions. It changes no
 statement and no model; the translated configuration has no `arbitrary_precision`.
 
+**`serde`, `serde_core`, `serde_derive` 1.0.230** (`PINNED_DEPS` bump of `serde_core` from
+`1.0.229`, human decision SP1, 2026-12-09). `serde`, `serde_core` and `serde_derive` 1.0.229 were
+yanked from crates.io and 1.0.230 published (none yanked); `serde` 1.0.230 requires `serde_core =
+"=1.0.230"`, so a fresh resolution (CI resolves without a committed lockfile) picks 1.0.230 for all
+three crates and the pin check of `scripts/aeneas-translate.sh --check-deps` failed (`BAD serde_core
+on rmcp edges resolves to ['1.0.230'], pinned 1.0.229`); the reproducer `initialization-4`, which
+pinned `serde ==1.0.229`, no longer resolved (Charon exit 1: "version 1.0.229 is yanked"). `serde`
+and `serde_derive` are not in `PINNED_DEPS` (lead decision): the models rely on the derived
+(de)serializers, but the pins fix both crates. `serde_core` 1.0.230 requires `serde_derive =
+"=1.0.230"` and `serde_json` 1.0.157 requires `serde = "^1.0.220"`, both as
+`[target."cfg(any())".dependencies]`, which Cargo resolves on every platform, and every `serde` from
+1.0.220 on requires `serde_core` of its own version; a bump of `serde_core` or `serde_json`
+re-checks this. Only `serde_core` is in `PINNED_DEPS`, for its translated trait declarations. Source
+comparison of the crates as published (`diff -r` of `serde-1.0.229`/`-1.0.230`,
+`serde_core-1.0.229`/`-1.0.230` and `serde_derive-1.0.229`/`-1.0.230` in the cargo registry; git
+commits `7fc3b4c` to `0233d41`; `serde/src/core` is a copy of `serde_core/src`, identical to it in
+both versions). The minimum Rust version goes from 1.56 to 1.71 (`serde`, `serde_core`) and the
+build scripts stop emitting the cfgs for compilers older than 1.71 (`no_core_cstr`, `no_std_atomic`,
+`no_std_atomic64`, `no_target_has_atomic`, `no_serde_derive`); the pinned `nightly-2026-11-25` never
+set them, so the code they guard is compiled the same: (1) `serde_core/src/crate_root.rs`,
+`de/impls.rs`, `ser/impls.rs`, `private/mod.rs` and `de/mod.rs` line 1258: the `cfg`s lose those
+names (the `CStr`/`CString` and atomic impls, merged into one `atomic_impl!` list; `Content` and
+`__deserialize_content_v1`); (2) `serde_core/src/lib.rs` and `serde/src/lib.rs`: the documentation
+URL, and the `unstable` feature no longer enables `feature(never_type)` (in `serde` only under
+`docsrs`; `unstable` is off in the translated configuration: `cargo tree -e features -i serde_core`
+gives `alloc`, `default`, `rc`, `result`, `std`, and `-i serde` `alloc`, `default`, `derive`, `rc`,
+`serde_derive`, `std`); (3) `serde_core/src/de/mod.rs`: `Display for Unexpected` (lines 405–410) and
+the `i128`/`u128` messages (lines 1410, 1472) use inline format arguments (`{b}` for `{}`, `{s:?}`
+for `{:?}`), the same text; the file keeps its 2392 lines and every line number, so the five trait
+declarations that `Types.lean` and `translation.json` cite (`Error` 165 and its macro invocation at
+304, `Deserialize` 554, `DeserializeOwned` 632, `Deserializer` 945, `Visitor` 1317) stay at their
+lines; (4) `serde/src/private/de.rs` (one message in inline-argument form, the same text, and
+`map_or(false, …)` replaced by `is_some_and(…)`; 1.0.229 lines 3247 on move up by 3),
+`private/ser.rs` (one message, the same text), `private/mod.rs` and `serde/src/lib.rs` (cfgs as in
+(1)), `integer128.rs` (the deprecation note of `serde_if_integer128!`); (5)
+`serde_derive/src/ser.rs` and `de.rs`: the inherent impl generated for `#[serde(remote = "…")]` no
+longer carries `#[automatically_derived]` (rmcp has no `serde(remote)`; the trait impls generated
+for rmcp's types keep it), and `lib.rs` the documentation URL; (6) the manifests, the packaged
+`Cargo.lock` (all three crates), `README.md` (`serde`, `serde_derive`) and `.cargo_vcs_info.json`.
+No model, docstring or statement relies on any changed line: the trusted base cites only
+`serde_core` (`DeserializeOwned`, `Deserialize`, the `Error` trait, whose supertrait is
+`core::error::Error`), whose declarations are unchanged. Every current citation of `serde_core
+1.0.229` was updated (`PINNED_DEPS`, `TOOLCHAIN.md`, three `FunsExternal.lean` docstrings, and the
+pinned-crate citations of this file (the Aeneas and `rust-src` versions next to them are those of
+the modelling run), sections "Public `request_state.rs` API externals", "`_meta` helper externals"
+and its meta-probe paragraph); the reproducer `initialization-4` now pins `serde` and `serde_derive`
+`=1.0.230` (re-run 2026-12-09: still present, the same messages). Records of runs made with 1.0.229
+keep it (the `serde_json 1.0.157` paragraph above). `serde_core` is opaque and `serde` excluded: the
+regenerated `Funs.lean` is byte-identical (it keeps its pin in `translation-pins.txt`), and
+`Types.lean` and `translation.json` change only in the 5 source paths of the `serde_core` trait
+declarations (`serde_core-1.0.229` to `serde_core-1.0.230`, at the same lines); with that path
+mapped back both files are byte-identical. Tests with 1.0.230 resolved (`scripts/aeneas-translate.sh
+--check-deps`), `RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo test --locked` with the features of the
+translated configuration plus `macros` on the patched copy (patches 01–22), 2026-12-09: 1006 passed,
+0 failed. The meta probe (`meta-probe/`, lock seeded from the checked `.llbc/work/Cargo.lock` as in
+CI, no entry outside the seed; `serde`, `serde_core`, `serde_derive` 1.0.230, `serde_json` 1.0.157):
+`cargo test --locked`, 7 passed, 0 failed (`cargo tree -e features -i serde_json`: `alloc`,
+`default`, `std`).
+
 ## Auth metadata externals (translation patch 06, targets A04–A10)
 
 Translation patch 06 (`formal/trusted/patches/06-auth-metadata.patch`; human decisions
@@ -2335,7 +2394,7 @@ evaluating anything that reaches them is meaningless, as for `sha256`). No exist
 statement inspects a `Value`; changing its definition required no change to any proof file (`lake
 build --wfail Defs Proofs Specs Rmcp RmcpExternal` passes with only `Proofs.External.Meta` added).
 
-Models, with their Rust source (`serde_json 1.0.157`, `serde_core 1.0.229`, `rust-src` of
+Models, with their Rust source (`serde_json 1.0.157`, `serde_core 1.0.230`, `rust-src` of
 `nightly-2026-09-17`; `rmcp` lines refer to `7caec76`, where `model.rs` and `meta.rs` before
 `mod tests` are upstream):
 
@@ -2452,7 +2511,7 @@ probe's `Cargo.lock` from the checked `.llbc/work/Cargo.lock` and requires every
 probe's lock (except `meta-probe`) to be in the seed with the same version and source;
 runs `cargo tree` and `cargo test` with `--locked`; and checks that the probe's dependencies come
 from crates.io except the path crate rmcp and that each `PINNED_DEPS` crate in the graph is
-present at its pinned version (`serde_json` 1.0.157 and `serde_core` 1.0.229 required). Recorded
+present at its pinned version (`serde_json` 1.0.157 and `serde_core` 1.0.230 required). Recorded
 run (2026-11-29, the CI step's script run locally on the patch-01..09 copy after
 `scripts/aeneas-translate.sh --check-deps`, `nightly-2026-09-17`): exit 0, 6 passed; controls: a
 `.cargo/config.toml` in `formal/trusted/evidence/` and a lock entry changed after seeding (itoa

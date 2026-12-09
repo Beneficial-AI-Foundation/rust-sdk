@@ -152,7 +152,7 @@ structure chrono.offset.TimeZone (Self : Type _) (Self_Offset : Type _) where
     Result Self_Offset
 
 /-- Trait declaration: [serde_core::de::Error]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/mod.rs', lines 165:8-165:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/mod.rs', lines 304:0-304:45
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230/src/de/mod.rs', lines 165:8-165:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230/src/de/mod.rs', lines 304:0-304:45
     Name pattern: [serde_core::de::Error]
     Visibility: public -/
 @[rust_trait "serde_core::de::Error" (parentClauses := ["coreerrorErrorInst"])]
@@ -162,7 +162,7 @@ structure serde_core.de.Error (Self : Type _) where
     Result Self
 
 /-- Trait declaration: [serde_core::de::Visitor]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/mod.rs', lines 1317:0-1317:29
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230/src/de/mod.rs', lines 1317:0-1317:29
     Name pattern: [serde_core::de::Visitor]
     Visibility: public -/
 @[rust_trait "serde_core::de::Visitor"]
@@ -171,7 +171,7 @@ structure serde_core.de.Visitor (Self : Type _) (Self_Value : Type _) where
     core.fmt.Error) × core.fmt.Formatter)
 
 /-- Trait declaration: [serde_core::de::Deserializer]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/mod.rs', lines 945:0-945:34
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230/src/de/mod.rs', lines 945:0-945:34
     Name pattern: [serde_core::de::Deserializer]
     Visibility: public -/
 @[rust_trait "serde_core::de::Deserializer" (parentClauses := ["ErrorInst"])]
@@ -267,7 +267,7 @@ structure serde_core.de.Deserializer (Self : Type _) (Self_Error : Type _)
     Result (core.result.Result Clause0_Value Self_Error)
 
 /-- Trait declaration: [serde_core::de::Deserialize]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/mod.rs', lines 554:0-554:33
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230/src/de/mod.rs', lines 554:0-554:33
     Name pattern: [serde_core::de::Deserialize]
     Visibility: public -/
 @[rust_trait "serde_core::de::Deserialize"]
@@ -277,7 +277,7 @@ structure serde_core.de.Deserialize (Self : Type _) where
     (core.result.Result Self Clause0_Error)
 
 /-- Trait declaration: [serde_core::de::DeserializeOwned]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/de/mod.rs', lines 632:0-632:53
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230/src/de/mod.rs', lines 632:0-632:53
     Name pattern: [serde_core::de::DeserializeOwned]
     Visibility: public -/
 @[rust_trait "serde_core::de::DeserializeOwned"

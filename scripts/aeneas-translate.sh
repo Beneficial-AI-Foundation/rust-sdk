@@ -118,7 +118,10 @@ PINNED_DEPS=(
   "zeroize 1.9.2"
   "chrono 0.4.45"
   "serde_json 1.0.157"
-  "serde_core 1.0.229"
+  # serde_core 1.0.230 also fixes serde_derive (its cfg(any()) dependency =1.0.230) and, with
+  # serde_json 1.0.157 (cfg(any()) serde ^1.0.220), serde: every serde from 1.0.220 requires
+  # serde_core of its own version; re-check on a bump (decision SP1).
+  "serde_core 1.0.230"
   # Tool-call targets D01-D11 (translation patch 19, human decision DD2a): the bound of
   # ExtModel.f64JsonText cites zmij's float formatting (Buffer::format_finite, BUFFER_SIZE 24),
   # which serde_json 1.0.157 calls for every finite f64.

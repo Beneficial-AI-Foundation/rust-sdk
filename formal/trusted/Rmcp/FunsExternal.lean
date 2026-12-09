@@ -3900,7 +3900,7 @@ any value one of the listed traversals has just visited, e.g. the decoded `Clien
 these types (every map key is a `String`) and the `expect` never panics. What the four opaque
 outcomes satisfy (e.g. the round trip `decode (encode x) = some x`) enters a statement only as an
 explicit premise (review rule "serde outcomes"). Crates cited: `serde_json 1.0.157`,
-`serde_core 1.0.229` (pinned); `rmcp` sources at `7caec76`. -/
+`serde_core 1.0.230` (pinned); `rmcp` sources at `7caec76`. -/
 
 namespace ExtModel
 
@@ -4976,7 +4976,7 @@ value (the `structured_content` of D07 after its decoding, a replaced `_meta` in
 `arguments` in D09) recurses likewise. Review rule (as for `ExtModel.serdeJsonFromSlice`): no
 statement relates two calls of the decoders, for example by equating their outcomes, or relates
 them to `ExtModel.decodeImplementation`, `ExtModel.decodeImplementationOwned` or
-`ExtModel.serdeJsonFromSlice`. Crates cited: `serde_json 1.0.157` and `serde_core 1.0.229`
+`ExtModel.serdeJsonFromSlice`. Crates cited: `serde_json 1.0.157` and `serde_core 1.0.230`
 (pinned); `rust-src` of `nightly-2026-11-25`; `rmcp` sources at `7caec76`. -/
 
 namespace ExtModel
@@ -5200,7 +5200,7 @@ Stated exceptions (as for the `RequestId` codecs of patch 09; for `formal/docs/T
 on a `&Value` first deserializes a copy of the whole value, and a stack overflow on a deeply nested
 value under the subscription-id key is not modelled (it aborts the process), nor is one when that
 copy, or a value replaced by `Map::insert` in RP25 or RP27, is dropped (`serde_json 1.0.157` has no
-iterative `Drop` for `Value`). Crates cited: `serde_json 1.0.157`, `serde_core 1.0.229` (pinned);
+iterative `Drop` for `Value`). Crates cited: `serde_json 1.0.157`, `serde_core 1.0.230` (pinned);
 `rust-src` of `nightly-2026-11-25`; `rmcp` sources at `7caec76`. -/
 
 /-- [rmcp::model::prim::request_id_to_value] (patch 20, hunk S1: the original
