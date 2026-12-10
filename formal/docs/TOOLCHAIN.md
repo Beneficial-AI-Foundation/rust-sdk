@@ -47,14 +47,16 @@ decision DD2a), `percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unico
 1.1.0` (the skills models), `url 2.5.9` (`url::host::Host` and `url::parser::ParseError` are
 translated from its source; the `Url` models cite it) and `tracing 0.1.44` (the event macros whose
 callsite statics hunks S1 and V1 of patch 22 move out of the translation and whose `target:` they
-keep; decision HSD7). The script fails on a source other than crates.io or another version of a
-pinned crate. The version that counts is the one `rmcp` itself uses: a version reached, in the
-normal-edge tree of `rmcp` for the translated configuration (`cargo tree`), through edges whose
-intermediate packages are all pinned crates (`rmcp` -> `hmac` -> `digest` counts; `rmcp` -> `oauth2`
--> `sha2` does not). It must be unique and equal the pin; other versions used only by other crates
-(`oauth2` brings `sha2 0.10`, `digest 0.10`, `base64 0.22`) are logged and allowed. `Cargo.lock` is
-git-ignored and `scripts/apply-patches.sh` never copies it into `.llbc/work/`, so every run resolves
-the dependencies afresh (this needs the crates.io index).
+keep; decision HSD7), and `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0` (the `Body` and `Frame`
+citations of the opaque body models), `http-body-util 0.1.5` and `uuid 1.26.1` (the transport
+models of translation patch 23). The script fails on a source other than crates.io or
+another version of a pinned crate. The version that counts is the one `rmcp` itself uses: a version
+reached, in the normal-edge tree of `rmcp` for the translated configuration (`cargo tree`), through
+edges whose intermediate packages are all pinned crates (`rmcp` -> `hmac` -> `digest` counts; `rmcp`
+-> `oauth2` -> `sha2` does not). It must be unique and equal the pin; other versions used only by
+other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`, `base64 0.22`) are logged and allowed.
+`Cargo.lock` is git-ignored and `scripts/apply-patches.sh` never copies it into `.llbc/work/`, so
+every run resolves the dependencies afresh (this needs the crates.io index).
 
 **Toolchain of these results.** Since the Aeneas upgrade of 2026-11-29 (human decisions AU1–AU3)
 every result is checked with Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
@@ -184,9 +186,15 @@ hunk of its own (lead decision MHD5; in the `patch18` set and `PATCH18_TARGETS`)
 `validate_and_warn_tool_name`, HS02 `validate_tool_name`, HS04 `negotiate_protocol_version`, HS05
 `ErrorData::unsupported_protocol_version` and HS15 `into_tool_argument_error`, the patch-22 targets
 of `handler/server` (the `patch22` set; `PATCH22_TARGETS` also lists the helpers HS04a–HS04d, which
-are reached from HS04 only; decision HSD2); the `IMPL_MULTI` start point of B28–B30 (decision BD2)
-and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are
-`ORIGINAL`) and the opaque entries that exist only in the patched copy
+are reached from HS04 only; decision HSD2); TR01 `validate_custom_header`, TR02
+`extract_scope_from_header`, TR03 `session_id`, TR08 `EventId::from_str`, TR11
+`quality_is_acceptable`, TR12 `split_unquoted`, TR13 `accepted_media_types`, TR14
+`validate_protocol_version_header` and TR20–TR26 `normalize_host` … `origin_is_allowed`, the 15
+patch-23 targets of `transport/` (the `patch23` set; `PATCH23_TARGETS` also lists the helpers TR12a,
+TR12b and TR13a–TR13c, which are reached from TR12 and TR13 only; decision TRD1; the other 18
+transport start points are `ORIGINAL` and kept); the `IMPL_MULTI` start point of B28–B30 (decision
+BD2) and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets
+are `ORIGINAL`) and the opaque entries that exist only in the patched copy
 (`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
 `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
 `rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17 it also holds the serde
@@ -197,15 +205,18 @@ wrappers `implementation_from_value` and `implementation_to_value`, since patch 
 `rmcp::service::server::prim`, `rmcp::handler::server::tool_name_validation::prim`,
 `rmcp::handler::server::router::tool::prim` (patch 22),
 `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`, `rmcp::transport::auth::prim`,
-`rmcp::transport::common::mcp_headers::prim`; patches 16, 17, 18, 19, 20 and 21 add none), and
-translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and `RMCP_TARGET_SET=phase2` (no
-patch; only ORIGINAL targets checked; the translate script then also fails if a target in
-`PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`, `PATCH10_TARGETS`,
-`PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`, `PATCH15_TARGETS`,
-`PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`, `PATCH20_TARGETS`,
-`PATCH21_TARGETS` or `PATCH22_TARGETS` translates from the unmodified source, which would mean the
-patch list disagrees with the call graph). These switches are refused unless the output goes to a
-scratch directory outside the repository. Then:
+`rmcp::transport::common::mcp_headers::prim`, and the four of patch 23,
+`rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
+`rmcp::transport::streamable_http_server::tower::prim` and
+`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20 and 21
+add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+`RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
+fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
+`PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
+`PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`,
+`PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS` or `PATCH23_TARGETS` translates from the
+unmodified source, which would mean the patch list disagrees with the call graph). These switches
+are refused unless the output goes to a scratch directory outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
@@ -228,17 +239,25 @@ scratch directory outside the repository. Then:
   leading dot) or other generated names; step 5 covers them. Since patch 08 (decisions XD2, XD5): an
   identifier directly before `:=` that is a binder (`let`, `have`, a named argument) or a
   structure-instance field is not read as a lookup; a standard-library trait-instance block (e.g.
-  `String`'s `Eq`, `Ord`, `Clone`) may differ from the committed one only by fields that only the
-  committed block sets, because other committed code uses more of that trait; and `P.m` is accepted
-  when `P` is such a committed-only instance whose field is literally `m := P.m` (both readings name
-  the same function). Since patch 09 (decision YD2): when such an instance becomes an `impl_def`
-  because of the committed-only fields, its head is compared token by token (lexer tokens), ignoring
-  layout and comments; string literals are compared exactly. Since patch 17 (decision ID2): a
-  committed-only SDK trait instance (source under `crates/rmcp/src/`) that an ORIGINAL block names,
-  e.g. the derived `Default` of `MetaObject` that I17 reaches, is accepted for the identifier `P.f`
-  only in the exact Aeneas layout: its docstring closed only at the end of the line directly above
-  `@[reducible]`, the only line before `def`, with no nested `/-`, and every field literally
-  `f := P.f`; step 5 still compares the elaborated environments.
+  `String`'s `Eq`, `Ord`, `Clone`; a `Source:` under `/rustc/`, `STD_SRC`) may differ from the
+  committed one only by fields that only the committed block sets, because other committed code uses
+  more of that trait. Since patch 23 (human decision TRD6, 2026-12-09) the same holds for exactly
+  three blocks of a dependency, by exact name and source: three of the instances that
+  `#[derive(Clone, Eq, PartialEq, Hash)]` generates (the `Clone` is not translated) for
+  `http::HeaderName` in the pinned `http-1.6.0` (`src/header/name.rs` line 32; `HTTP_SRC` and
+  `HTTP_DERIVED`: the `PartialEq`, `Eq` and `Hash` instances, of which the `Eq` gains
+  `assert_fields_are_eq` on the committed side only); any other block of `http` (e.g. the `Debug` of
+  `http::Error`), or one of another version, is compared as text, and these three are excluded from
+  the SDK forwarding-instance rule below as the std instances are. And `P.m` is accepted when `P` is
+  such a committed-only instance whose field is literally `m := P.m` (both readings name the same
+  function). Since patch 09 (decision YD2): when such an instance becomes an `impl_def` because of
+  the committed-only fields, its head is compared token by token (lexer tokens), ignoring layout and
+  comments; string literals are compared exactly. Since patch 17 (decision ID2): a committed-only
+  SDK trait instance (source under `crates/rmcp/src/`) that an ORIGINAL block names, e.g. the
+  derived `Default` of `MetaObject` that I17 reaches, is accepted for the identifier `P.f` only in
+  the exact Aeneas layout: its docstring closed only at the end of the line directly above
+  `@[reducible]`, the only line before `def`, with no nested `/-`, and every field literally `f :=
+  P.f`; step 5 still compares the elaborated environments.
 - **Step 5, the elaborated comparison** (decides `ORIGINAL`). `scripts/linkage/make_env.py` builds
   two Lean environments the same way, `<scratch-dir>/env0` (unmodified-source translation) and
   `env1` (committed), each with its own generated External templates as externals
@@ -274,7 +293,7 @@ scratch directory outside the repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (91 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (97 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
@@ -282,7 +301,14 @@ scratch directory outside the repository. Then:
   `Extensions` block in the functions template, and four in group B for the extension counts of
   decision HSD2, each refused: a second `partial_fixpoint` (`eqnInfoExt` at 2), a second `recExt`
   entry, a well-founded recursion (`Lean.Elab.WF.eqnInfoExt`) and a `partial_fixpoint` in
-  `Rmcp.Types`; patches 13, 14 and 15 add none, decisions PD1, JD1 and FD1). Since decision MHD2 the
+  `Rmcp.Types`; patches 13, 14 and 15 add none, decisions PD1, JD1 and FD1; and six in group A
+  for the `http` instances of patch 23: a changed shared field of the `Eq` of `HeaderName`, that
+  block from another version of `http` and from another line of `name.rs` (decision TRD6; review
+  TT2-a-6), each refused, and the
+  `Debug` of `http::Error`, its `fmt` and the type `http::Error` copied from the committed side to
+  the unmodified side (they are committed-only), accepted as such, refused with a field only the
+  committed side sets, and refused so with its `Source:` moved to the derive line of `HeaderName`).
+  Since decision MHD2 the
   cases "InputRequest block accepted" and "a second SDK block refused" are named "the Extensions and
   InputRequest blocks accepted" and "a third SDK block refused". Since decision ZD4 the case "b
   committed-only instance field naming another function" is rebuilt, as the ORIGINAL Z05 makes the
@@ -293,7 +319,14 @@ scratch directory outside the repository. Then:
   ORIGINAL I03 `has_initialize` adds `lt` to the `PartialOrd` instances and makes that of `String`
   `impl_def` on both sides. Since decision JD4 the positive control (the run itself) expects 5
   standard-library trait instances equal up to committed-only fields (3 before: J07 and J08 reach
-  the widened `str` instances `Ord`, `PartialOrd` and `Eq`, accepted as YD5 for `String`).
+  the widened `str` instances `Ord`, `PartialOrd` and `Eq`, accepted as YD5 for `String`). Since
+  the `ORIGINAL` transport targets (decision TRD6) the `Ord` instance of `String` sets `min` on both
+  sides and is `impl_def` on both: the cases of a changed shared field, a changed instance type and
+  the rewrapped and commented heads use the `Eq` instance of `str` (still `def` on the unmodified
+  side), the group-B cases the `PartialOrd` instance of `String` and its committed-only field `le`,
+  and the positive control expects 6 instances (the `Eq` of `HeaderName` added). The group-B case
+  "TR4 not defeq, projected in env0" sets the external projections to none (review TT1-a-1), so it
+  tests the env0 rule alone.
 
 The negative controls of steps 4 and 5 are archived (see [`DECISIONS.md`,
 "Archive"](DECISIONS.md#archive)). `aeneas-translation.yml` runs the check after the
@@ -359,7 +392,9 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   - `warningAsError`, `sorry`, `sorryAx`, `admit`, `native_decide`, `bv_decide`, `skipKernelTC`,
     `proofAsSorry`, `implemented_by`, `extern`, `unsafe`, `ofReduceBool`, `ofReduceNat`,
     `trustCompiler`; the `native` option of `decide`; any `debug.` option;
-    `set_option linter.<name> false` (allowed in `translation/`; also caught with `«…»`-quoted
+    `set_option linter.<name> false` (allowed in `translation/`, and the two exact
+    `linter.dupNamespace` exceptions of `trusted/`, `zeroize` and `bytes.bytes.Bytes`; also caught
+    with `«…»`-quoted
     name components); `axiom` outside `trusted/`;
   - in `translation/`, the option names `autoImplicit` and `relaxedAutoImplicit` at all (decision
     XD3); elsewhere, `set_option` of either with any value but `false` (quoted or not, the `… in`

@@ -90,7 +90,8 @@
 > signed off and proved on 2026-12-08 (not covered: `Router`, `ToolRouter`, `PromptRouter`, the
 > request contexts, the schema caches, the generic `IntoCallToolResult` for `T: IntoContents`, the
 > logging side effects and the texts of the opaque warning and error data). Main trust items:
-> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–22, the hand-written models
+> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–22 (patch 23 is reviewed, not
+> yet signed off), the hand-written models
 > (including the one clock reading of `open`, `open_json`, `seal` and `with_timestamp_now`, and the
 > opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains (35 were
 > locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner
@@ -2336,7 +2337,7 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–22 (registry:
+> - **Translation patches** 01 and 03–22, and 23 (reviewed, signed off on 2026-12-10) (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the recursion of hunk S3 of patch
@@ -2353,8 +2354,11 @@ Rust documentation. Used by: the proofs of all statements above.
 >   run locally only, until they are pushed; the same holds for `model/annotated.rs` (AN01–AN05:
 >   translation, build and guards, the 6 `an_*`, 5 `ORIGINAL`) and for the `handler/server` targets
 >   HS01–HS15 (translation patch 22, the Lean build and guards of its 32 statements, the 15 `hs_*`,
->   10 `ORIGINAL`, 5 `patch-22`).
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 41 `opaque`
+>   10 `ORIGINAL`, 5 `patch-22`) and for the `transport/` targets TR01–TR44 (translation patch 23,
+>   signed off on 2026-12-10, the 51 `tr_*` tests, 18 `ORIGINAL` and 15 `patch-23` linkages; no
+statements
+>   yet).
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 53 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated
 >   exceptions.

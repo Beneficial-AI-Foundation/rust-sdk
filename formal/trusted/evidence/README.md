@@ -1217,20 +1217,24 @@ UTF-8 premise.
 
 **UTF-8 premise** (review rule, translation patch 05, human decisions 2026-11-25/2026-11-26: rule
 (ii) 2026-11-26, nested `&str` 2026-11-26; the same statement is in the docstring of
-`ExtModel.IsUtf8`, in `formal/docs/TRUSTED_BASE.md`, "Review rules").
-`Url::host` returns a `Host<&str>` and `Url::host_str` an `Option<&str>`, and every Rust `&str` is
-valid UTF-8, but the Aeneas `Str` is not constrained: a statement may assume that a `Str` is valid
-UTF-8 (the Rust `&str` invariant) (i) only as the premise `ExtModel.IsUtf8 s.val`
-(`ExtModel.IsUtf8 l := ∃ t : String, l = ExtModel.utf8 t`, a definition in
-`formal/trusted/Rmcp/FunsExternal.lean`; no axiom or model asserts it), and (ii) only for (a) a
-`&str` argument of the function the statement is about, or a `&str` carried by an argument (such
-as the domain `d` of the argument `host : Host<&str>` of
-`AuthorizationManager::is_loopback_metadata_host`, `host = url.host.Host.Domain d`), and (b) the
-hosts that the opaque `url` functions return: `ExtModel.IsUtf8 d.val` for
-`ExtModel.urlHost u = some (url.host.Host.Domain d)` and `ExtModel.IsUtf8 h.val` for
-`ExtModel.urlHostStr u = some h`. That a `Str` computed from such values is UTF-8 is proved, not
-assumed (`isUtf8_dropTrailingDots`, `isUtf8_map_asciiLowercase` in
-`Proofs.External.MetadataResolver`; `to_ascii_lowercase_spec_of_isUtf8` takes the premise).
+`ExtModel.IsUtf8` and in `formal/docs/TRUSTED_BASE.md`, "Review rules"). `Url::host` returns a
+`Host<&str>` and `Url::host_str` an `Option<&str>`, and every Rust `&str` is valid UTF-8, but the
+Aeneas `Str` is not constrained. A statement may assume that a `Str` is valid UTF-8 (the Rust `&str`
+invariant) (i) only as the premise `ExtModel.IsUtf8 s.val` (`ExtModel.IsUtf8 l := ∃ t : String, l =
+ExtModel.utf8 t`, a definition in `formal/trusted/Rmcp/FunsExternal.lean`; no axiom asserts it, and
+it holds by definition of the `http` URI texts below), and (ii) only for (a) a `&str` argument of
+the function the statement is about, or a `&str` carried by an argument (such as the domain `d` of
+the argument `host : Host<&str>` of `AuthorizationManager::is_loopback_metadata_host`,
+`host = url.host.Host.Domain d`), or a `String` carried by an argument (such as an element of a
+`&[String]` argument; human decision TRD11 of 2026-12-10), and (b) the hosts that the opaque `url`
+functions return:
+`ExtModel.IsUtf8 d.val` for `ExtModel.urlHost u = some (url.host.Host.Domain d)` and
+`ExtModel.IsUtf8 h.val` for `ExtModel.urlHostStr u = some h`. No premise is needed for the scheme
+and host texts of the `http` URI functions: `ExtModel.uriSchemeStr` and `ExtModel.authorityHost`
+return `ExtModel.SliceString` values, whose `Str` (`SliceString.toStr`) is `ExtModel.utf8` of a Lean
+`String`, so `ExtModel.IsUtf8` holds of it by definition (human decision TRD8 of 2026-12-10). That a
+`Str` computed from such values is UTF-8 is proved, not assumed (`isUtf8_dropTrailingDots`,
+`isUtf8_map_asciiLowercase` in `Proofs.External.MetadataResolver`).
 Approved exception (spec owner, 2026-11-27): G04 `decode_header_value` assumes the conditional form
 `Defs.McpHeaders.sentinelInner? value.val = none → ExtModel.IsUtf8 value.val`, weaker than the plain
 premise and shown exact by `Theorems.mcp_headers.decode_header_value_fail_undef`.
@@ -1724,13 +1728,13 @@ with `chrono = "=0.4.45"` keeps it. The regenerated `Funs.lean`, `Types.lean` an
 change only in the `chrono` source paths (`chrono-0.4.45` to `chrono-0.4.46`, at the same lines: 22
 in `translation.json`, 4 `Source:` lines in `Funs.lean` and 2 in `Types.lean`); with that path
 mapped back all three are byte-identical (the `Funs.lean` hash in `translation-pins.txt` updated,
-its two pinned lines (9538, 14608) unchanged). Tests with 0.4.46 resolved, 2026-12-11:
+its two pinned lines (9713, 14783) unchanged). Tests with 0.4.46 resolved, 2026-12-11:
 `RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo test --locked` with the features of the translated
-configuration plus `macros` on the patched copy (patches 01–22): 1006 passed, 0 failed (the six
+configuration plus `macros` on the patched copy (patches 01–23): 1057 passed, 0 failed (the six
 `an_*` included); upstream `cargo test -p rmcp --lib` with the same features: 742 passed, 0 failed;
 the meta probe (lock seeded as in CI, no entry outside the seed, `chrono` 0.4.46): 7 passed, 0
 failed. The `ORIGINAL` linkage check (`scripts/check-original-linkage.sh` on the committed tree)
-passes, and its controls (`scripts/linkage/controls.py`) give 91 of 91 cases their expected outcome.
+passes, and its controls (`scripts/linkage/controls.py`) give 97 of 97 cases their expected outcome.
 
 ## Auth metadata externals (translation patch 06, targets A04–A10)
 
@@ -4464,6 +4468,371 @@ clone: `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` (3951 jobs), `sc
 `sources`, `build-log`, `axioms` (0 trusted, 0 native-code axioms) and `aeneas-archive`, and
 `scripts/apply-patches.sh` into a scratch directory (the four blobs after patch 22 as recorded
 above) all exit 0.
+
+## Transport externals (translation patch 23, targets TR01–TR44)
+Measured and drafted at the translation stage (2026-12-09, round 1; reviewed in translation review
+rounds 1–4 and a follow-up review (on the original tree), rebuilt from transcripts and reviewed in
+round 6, round 7, a follow-up review of the round-7 fixes and a final delta check (2026-12-09/10);
+signed off by the spec owner on 2026-12-10 (TRD10)) under
+the human decisions of
+2026-12-08 (TRD1, scope M: the targets TR03–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44 and
+TR14 as listed, TR20–TR26, TR11, TR12, TR13, TR08, TR02 and TR01 through a patch; TRD2 as
+worded on 2026-12-09, HTTP response bodies opaque values under the no-content rule, the response
+head modelled exactly with exact `StatusCode` constants; TRD3, URI and Authority parsing
+opaque `ExtModel` functions, the allowlist logic exact; TRD4, an exact model of
+`String::from_utf8_lossy`, one U+FFFD per maximal invalid subpart). The stage tree was
+re-created from session transcripts after the original scratch tree (`30a17aa`) was lost in a
+reboot (commit `fe442ac`, human decision 2026-12-09); the texts of `formal/README.md` lines 436–443
+and 639–646 and `docs/TRUSTED_BASE.md` lines 428–434 (line numbers at `a9a2185`) were re-drafted in
+the rebuild. The rebuilt tree was reviewed in round 6, round 7 and a follow-up review of the
+round-7 fixes (2026-12-09/10; the follow-up, with two reviewers, was decided by the lead, as the
+round-7 fixes were not text-only); not signed off. The round-7 findings (TR7-1 to TR7-10) are fixed
+in the round-7 fix commits (worker `2d3e7b6` and lead records `9ee6f76`); the follow-up's findings
+(TR8-1 to TR8-11; TR8-11 by the lead) are fixed in the commit "transport translation, follow-up
+fixes (worker)" and in the lead's records; the findings of the final delta check (TR9, 2026-12-10)
+are fixed in the commit "transport translation, final-check fixes (worker)" that adds this
+sentence and in the lead's records. Re-run on the rebuilt tree: the translation, the Rust
+tests and clippy, the linkage check and its controls, the Lean build, the guards, and the mutants
+named below; re-run in the follow-up review of 2026-12-10 on `9ee6f76`: the mutation of the
+controls and the translation run without the TR tests (both below, with their numbers). Carried
+over from the original tree and not re-run: the 20 hunk-revert measurements of patch 23
+([`../issues/aeneas-transport.md`](../issues/aeneas-transport.md), "Measurement (2026-12-09)"),
+the 69 recorded mutants last run in rounds 3–5 except the 13 that review round 7 re-ran on the
+rebuilt tree, and the equivalence arguments of the patch header ("Why the behaviour is
+unchanged", re-drafted text). Cross-checks of the rebuild: its translation reproduces the
+`Funs.lean` sha256 `8483e86f…` of round 1 on the original tree, the 13 re-run mutants are killed,
+and the replayed history contains every committed blob id quoted in the session transcripts (the
+commit message of `fe442ac`), which links the rebuilt test code of rounds 3–5 to that of the
+original tree. The targets:
+`crates/rmcp/src/transport/common/http_header.rs` TR01 `validate_custom_header`, TR02
+`extract_scope_from_header` (upstream lines 30–73 at `7caec76`); `common/server_side_http.rs` TR03
+`session_id` (lines 16–18), TR04–TR07 the `ServerSseMessage` constructors; `session/local.rs` TR08
+`EventId::from_str` (lines 212–230), TR09 the `Default` of `SessionConfig`; `session/store.rs` TR10
+`SessionState::new`; `streamable_http_server/tower.rs` TR11 `quality_is_acceptable`, TR12
+`split_unquoted` with the helpers TR12a `split_unquoted_ranges` and TR12b `unquoted_step` (new
+functions of patch 23), TR13 `accepted_media_types` with the helpers TR13a `push_accepted_essences`,
+TR13b `accepted_essence_range` and TR13c `parameter_is_acceptable` (new), TR14
+`validate_protocol_version_header` (lines 434–467), TR19 `jsonrpc_http_status`, TR20–TR26 the `Host`
+and `Origin` allowlist helpers (lines 1068–1230); `common/client_side_sse.rs` TR30–TR34 the SSE
+retry policies and their `Default`s; `streamable_http_client.rs` TR35–TR38, TR43, TR44. TR01–TR03,
+TR08, TR11–TR14 and TR20–TR26 translate through `23-transport.patch` (linkage `patch-23`; TR21
+reaches the patched TR20); the other 18 from the unmodified source (linkage `ORIGINAL`, TRD1). Out
+of scope: the request `_meta` through `Extensions`, the other tower validators, the `mcp_headers`
+additions, the client worker helpers, SSE reconnection and replay (observations only).
+
+Models, in `formal/trusted/Rmcp/FunsExternal.lean` (section "Transport targets") and
+`TypesExternal.lean` (section of the transport types), each with its source in its docstring
+(`rust-src` of `nightly-2026-11-25`, `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0`,
+`http-body-util 0.1.5`, `uuid 1.26.1`, pinned in `PINNED_DEPS`; the `prim` functions are the
+original expressions, moved by patch 23, except six new functions of `tower.rs`, which are not
+upstream expressions: the five slicing functions `char_at`, `slices`, `accept_count`,
+`accept_value`, `essence_slices` of S1 and S2, and `trim_start` of S2, with which S2 locates the
+start of the trimmed essence, where upstream calls `trim` only):
+
+| Model | Status |
+|---|---|
+| the `prim` functions of `http_header.rs` (`header_name_string`, `find`, `strip_quote`, `find_quote`, `find_scope_end`), `session/local.rs` (`split_once`) and `tower.rs` (`char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`, `trim`, `trim_start`, `split_once`, `trim_matches`, `strip_suffix`, `get_header`, `unsupported_version_message`) | exact (byte-level `str` searches, `ExtModel.findBytes`, `findEncoded`, `trimEncoded`, the `White_Space` table of patch 06; `get_header` the first value of the lowercased name, `ExtModel.headerNameOf?`) |
+| `server_side_http::prim::new_v4_string` (TR03) | exact text (`ExtModel.uuidHyphenated` of `ExtModel.uuidV4Bits`) of the opaque `ExtModel.uuidRandomBits` (one value) |
+| `tower::prim::{static_text_body, text_body}` (TR14) | `ok` of the opaque `ExtModel.textBody` of the text bytes (TRD2; why opaque: the body is read only through `http_body::Body::poll_frame`, whose receiver is `Pin<&mut Self>`, `http-body-1.1.0/src/lib.rs` lines 62–65, returning `Frame`s, `src/frame.rs` lines 3–17) |
+| `String::from_utf8_lossy` | exact (TRD4; `ExtModel.utf8LossyChars`, `utf8LossyStep`: `Borrowed` for valid UTF-8, else one U+FFFD per maximal invalid subpart, `alloc/src/string.rs`, `core/src/str/lossy.rs`) |
+| `HashMap::insert` | exact up to the order of the entries (no hashing; a new key appended; stated exception below) |
+| `String::len`, `Arc::new`, `From<String> for Arc<str>`, `TryFrom` through `Into`, `u8::is_ascii_digit`, `u32::saturating_pow`, `usize`/`u64` `from_str` (`ExtModel.unsignedFromAscii`, every `IntErrorKind`), `str::is_char_boundary`, the `str` `Index`/`SliceIndex` impls of `Range`, `RangeTo`, `RangeFrom` (`get_unchecked*` `fail undef`, unreachable), `str::Bytes::any`, the `Duration` constructors, order and `saturating_mul` | exact |
+| `http`: `HeaderName` (`PartialEq`, `Eq`, the derived `Hash`, `ExtModel.headerNameHashBytes`, `from_static`, `as_str`), `HeaderValue::{from_str, to_str}` (`ExtModel.isValidHeaderAscii`), `HeaderMap` (the name-value pairs in `iter` order), `StatusCode::{OK, BAD_REQUEST, NOT_FOUND}`, `Response::builder`, `Builder::{status, body}`, `From<Infallible> for http::Error` | exact; `Debug for http::Error` total, not exact (stated exception, as `ParseIntError`'s `Debug`) |
+| `http::Uri::{try_from, scheme_str, authority}`, `Authority::{try_from, host, port_u16}` | `ok` of six opaque functions over the abstract `Uri` and `Authority` (TRD3); the scheme of `scheme_str` and the host of `host` are the UTF-8 bytes (`ExtModel.SliceString.toStr`) of a Lean `String` within the slice bound (`ExtModel.SliceString`), so UTF-8 by construction, as a Rust `&str` (human decision TRD8 of 2026-12-10, review finding TR6-3: TR24 and TR20 apply `to_ascii_lowercase`, which fails `undef` off UTF-8, to them) |
+
+New `opaque` declarations, no axiom (12; 53 in all by the count of `TRUSTED_BASE.md`, 41 before):
+`ExtModel.uriTryFrom`, `uriSchemeStr`, `uriAuthority`, `authorityTryFrom`, `authorityHost`,
+`authorityPortU16` (TRD3), `textBody` (TRD2), `uuidRandomBits`, and the carriers
+`ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier` and `HttpAnyMapCarrier` (the `AnyMap`
+of `http::Extensions`). The text results of `uriSchemeStr` and `authorityHost` are
+`ExtModel.SliceString` values (a Lean `String` and the proof that its UTF-8 encoding has at most
+`Usize.max` bytes), so the `Str` that `scheme_str` and `host` return is valid UTF-8 by construction
+(human decision TRD8 of 2026-12-10, TR6-3); this is a property of the type, not of a value, and
+the no-content rule below is unchanged. Under the no-content rule, in the words of the review rule
+"`transport/` values" of `docs/TRUSTED_BASE.md` (human decisions of 2026-12-09): a statement may
+branch on the outcome of any of the six URI functions and must then hold for every outcome (the
+allowlist results of TR20–TR26 are to be stated so); statements may also branch on the joint
+outcome of several of these functions if the conclusion holds for every combination (human
+decision of 2026-12-10, TRD9); facts true of every value of `uuidRandomBits` are allowed (the
+session id text has 36 characters, `-` at positions 8, 13, 18 and 23, lowercase hexadecimal digits
+elsewhere, the version digit `4` and the variant digit `8`–`b`); no statement states or relies on a
+particular value of these declarations or relates two of their values. Stated exceptions: the
+`Debug` of `http::Error`; the `HashMap::insert` model (no hashing; keys compared with their `Eq`
+instance, a new key appended, so the entry order is not Rust's and no statement may depend on it,
+the review rule "`HashSet` order" extended to `HashMap` entries by the human decisions of
+2026-12-09; faithful for TR43, whose `HeaderName` keys have a derived `Eq` and `Hash` that agree);
+the panic of
+`Uuid::new_v4` when the operating system's random source fails (`uuid-1.26.1/src/rng.rs` lines
+53–63); the single value of `uuidRandomBits` (the model returns the same session id on every call,
+Rust fresh random bits, so that Rust's ids differ: a fact of the Rust code only, checked by the
+tests `tr_session_id_distinct_values` and `tr_session_id_random_bits_vary`, which the model cannot
+express); the eager evaluation and
+extra `Vec`s of hunks S1 and S2 (time and memory); allocation (memory convention).
+
+Translation runs (2026-12-09, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
+`nightly-2026-11-25`, scratch clone of `06fd1e9` with these and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0 (1897 translated items, 573 `start_from` patterns matched,
+435 of 435 `Type::method` patterns, 47 `_` globs; "all 634 targets defined in Funs.lean; no
+sorry"; `Funs.lean` sha256 `8483e86f4e4a53ad60ac9c765ab4e91d0c04db1df6d820003370c48122613c37`, the
+new pin, with the two `initialize` exception lines of unchanged text, now at 9713 and 14783 (9538
+and 14608 before); a run without the
+TR tests of patch 02 byte-identical in `Funs.lean`, `Types.lean`, the two templates and
+`translation.json`; re-run in round 2 on the clone of `af0cf4f` with the round-2 changes, the same
+counts, `formal/translation/` byte-identical, with the crates.io index of a cached snapshot and
+`CARGO_NET_OFFLINE=true`, since `serde 1.0.229` was yanked on crates.io after the run of round 1;
+re-run online after the rebase onto the separate serde pin bump SP1 (`serde_core 1.0.230`): the
+same counts and the same `Funs.lean` sha256, `Types.lean` and `translation.json` differing from the
+round-2 output only in the `serde_core` source paths; re-run in round 3 with the six TR tests added
+then: the same counts, `formal/translation/` byte-identical, and again a run without the TR tests
+byte-identical in the five files; re-run in round 4 with the eight TR tests added then and in
+round 5 with the six TR tests added then: the same again; re-run on 2026-12-10 with the round-6
+fixes, the nine TR tests and the `SliceString` results of `uriSchemeStr` and `authorityHost`: exit
+0, the same counts, "all 634 targets defined in Funs.lean; no sorry", `formal/translation/`
+byte-identical, the same `Funs.lean` sha256, no pin changed; re-run on 2026-12-10 with the
+round-7 fixes, the four TR tests added then: the same again, exit 0, "all 634 targets defined in
+Funs.lean; no sorry", `formal/translation/` byte-identical; the run without the TR tests re-run in
+the follow-up review of the round-7 fixes (2026-12-10, on `9ee6f76`, the module `tr_boundary_tests`
+removed from patch 02): `Funs.lean`, `Types.lean`, `translation.json` and both templates
+byte-identical, exit 0; re-run on 2026-12-10 with the follow-up fixes (four asserts and a longer
+version in two TR tests, the `prim` comment of patch 23 rewritten at the same line count): exit 0,
+the same counts, "all 634 targets defined in Funs.lean; no sorry", `formal/translation/`
+byte-identical, the same `Funs.lean` sha256, and again a run without the TR tests byte-identical in
+the five files; re-run on 2026-12-10 with the final-check fixes, two asserts added to one TR test
+and header text of patches 02 and 23: exit 0, the same counts, "all 634 targets defined in
+Funs.lean; no sorry", `formal/translation/` byte-identical, the same `Funs.lean` sha256). Every
+target has a `def` with a body in
+`Funs.lean`:
+`transport.common.http_header.validate_custom_header`, `.extract_scope_from_header`,
+`transport.common.server_side_http.session_id`, the four `ServerSseMessage` constructors,
+`….session.local.EventId.Insts.CoreStrTraitsFromStrEventIdParseError.from_str`, the `Default` of
+`SessionConfig`, `….session.store.SessionState.new`, the tower functions TR11–TR14 with TR12a,
+TR12b, TR13a–TR13c, TR19, TR20–TR26, the three `SseRetryPolicy::retry` impls and two `Default`s of
+`client_side_sse`, and TR35–TR38, TR43, TR44 of `streamable_http_client`. New in the templates: the
+externals modelled above. `scripts/aeneas-translate.sh` pins `http 1.6.0`, `bytes 1.12.2`,
+`http-body 1.1.0`, `http-body-util 0.1.5` and `uuid 1.26.1` (`PINNED_DEPS`), whose sources the
+models cite (`http-body` by the `Body` and `Frame` citations of `ExtModel.textBody` and of the
+`BoxBody` type, which give the reason the bodies of hunks V1 and V3 are opaque).
+Measurement of each hunk (20 runs, one hunk or part reverted each): patch header, "Why each hunk
+is needed", and [`../issues/aeneas-transport.md`](../issues/aeneas-transport.md); reproducers
+`transport-1` and `transport-2` STILL PRESENT (`scripts/aeneas-issues.sh`, 2026-12-09 and again
+2026-12-10, again with the round-7 fixes; all 46 standalone reproducers STILL PRESENT then), and
+`transport-3` (`patch=none`, Issue 3 of the issue file, the loop of borrowed slices) added with the
+follow-up fixes: STILL PRESENT, all 47 STILL PRESENT (2026-12-10). The five slicing `prim`
+functions of S1 and S2 (`char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`) are
+new functions, not upstream expressions (`tower.rs` lines 59–95 at `7caec76`, `split_unquoted` and
+`accepted_media_types`, have only `get_all(ACCEPT).iter()` and `to_str().ok()` of them), each
+with an exact model, including the `fail panic` of the `expect` of `char_at` and of
+`essence_slices`; that the loops with them compute what the original chain computes, with the
+`expect`s never failing, is the S1/S2 argument of the patch header ("Why the behaviour is
+unchanged"). Why they are in `prim` (patch header, "prim of S1 and S2";
+[`../issues/aeneas-transport.md`](../issues/aeneas-transport.md),
+"Measurement (2026-12-10)"): for `essence_slices`, measured in the crate (review round 7, reviewer
+a: an S2 variant whose nested `while` loops push `&value[essence_start..essence_end]` into a
+`Vec<&str>` stops Aeneas with exit 1, "Internal error … Found an already registered mapping:
+abs@50 -> borrow@2", and the body of `accepted_media_types` is not translated); for `slices`,
+measured standalone only, on S1's pattern (reviewer b, re-run by the worker with the pinned
+bundle: a one-file crate whose `while` loop pushes `&value[start..end]` into a `Vec<&'a str>`
+gives the same internal error, exit 1, now the reproducer `transport-3`; the pushes without a loop
+translate, exit 0); for
+`char_at`, `accept_count` and `accept_value`, a design choice, not measured; whether `get_all`
+inline meets `transport-1` is not measured (it has the same `AsHeaderName` bound as `get` in V2,
+`http-1.6.0/src/header/map.rs` lines 940–943). The other measured reasons are the `Pattern` error
+B2 and the iterator adapters with no model over the Aeneas library's abstract `Iterator`; neither
+`transport-1` (hunk V2) nor `transport-2` (hunk H1) is the reason. `trim_start`, new too, is in
+`prim` for the reason of `trim` (one model per expression; `str::trim` inline translates, hunks A2
+and O1; `trim_start` inline not measured).
+
+Blob ids (`git hash-object`, abbreviated; upstream; after patches 01–22; after patch 23):
+`transport/common/http_header.rs` `6c2abbc`, `6c2abbc`, `b06b313`;
+`transport/common/server_side_http.rs` `ba248ba`, `ba248ba`, `c49797d`;
+`transport/streamable_http_server/session/local.rs` `a3e6d19`, `a3e6d19`, `6ea5906`;
+`transport/streamable_http_server/tower.rs` `35f0ecf`, `0fa6378`, `8c52b77` (`9ff6eb0` and
+`76b9a8e` before the final-check fixes, `e82dfcd` and `953021d` before the follow-up fixes,
+`df9d24b` and `22f9fc1` before the four tests of round 7, `66a53be` and `82c4c2d` before the nine
+tests of round 6).
+
+Tests (patch 02, 51 `tr_*` tests in the new module `tr_boundary_tests` of `tower.rs`). With F the
+translated features and `macros` (`request-state`, `server`, `client`, `client-side-sse`,
+`transport-streamable-http-server`, `transport-streamable-http-client`, `auth`, `macros`, joined by
+commas), recorded run (2026-12-10, the final-check fixes, `nightly-2026-11-25`) of
+`cargo test --locked --no-default-features --features F --lib`: 1057 passed, 0 failed with patches
+01–22 and with patches 01–23 (1006 before plus the 51 TR tests; 1053 with the 47 TR tests of
+round 6, 1044 with the 38 of round 5). The upstream integration test
+`tests/test_custom_headers.rs` (TR01 through the reqwest client; `required-features`
+`transport-streamable-http-client-reqwest`, outside the translated configuration, as in the S34
+table above), in `crates/rmcp` of each copy, `cargo test --locked --no-default-features --features
+F,transport-streamable-http-client-reqwest --test test_custom_headers`: exit 0, 39 passed, 0 failed
+with patches 01–22 and with patches 01–23 (round 5; again on 2026-12-10, in round 6, with the
+round-7 fixes, with the follow-up fixes and with the final-check fixes). Mutation check (copy with
+patches 01–23, the whole lib suite, each mutant alone; list in the patch 02 header): 137 mutants,
+the 98 of round 5 (the 76 of round 4, the 21 of review round 4, B01–B21, and one of round 5,
+`prim::trim_start` keeping the tab), the 17 of review round 6 (M01–M17, TR6-2), the 12 of review
+round 7 (F01, F16, F20–F22, F29–F31, F40, F45, F48, F49; TR7-1), the 8 of the follow-up review of
+the round-7 fixes (X1–X8, TR8-1) and the 2 of the final delta check (Y1, Y2, TR9-1). 126 killed, 7
+equivalent, 3 survivors on unmodified upstream lines, and X6 surviving (a fifth reserved name
+`"x-other"` in the local array of H1: a test pins finitely many names). Round 5 kills 86: the
+73 of round 4; the eight non-equivalent survivors B01–B08 of review round 4
+(W1, W2), killed by five of the six tests added in round 5 (a counter with the version-4 bits set
+and ids with 32 random bits by `tr_session_id_random_bits_vary`; the class boundaries of the scope
+end, the closing quote and `prim::trim` by the three char-set tests; the trimmed echo by
+`tr_validate_protocol_version_header_echo_verbatim`); B14–B16 and B21 by earlier tests; the
+`trim_start` mutant by the sixth, `tr_accepted_media_types_trim_char_set`. After the follow-up
+review (X2) the new asserts on `".0"` and `".000"` of `tr_quality_whole_part_of_zeros` kill B13 (an
+empty whole part with a fraction read as an explicit zero in TR11, hunk Q1), both forms (B13a on
+the patched last line, `!(whole == "0" || whole.is_empty() && !fraction.is_empty())`, and B13b a
+new line after the `prim::split_once` line mapping that whole part to `"0"`), run of 2026-12-10.
+Review round 6 (TR6-2) found 17 further mutants, of which 11 survived the 38 tests of round 5 (M01
+`!(whole.trim() == "0")`, M02 `prim::strip_quote` also stripping `'`, M03 E1 also splitting at
+`.`, M04 `prim::trim_matches` also trimming `.`, M05 `prim::strip_suffix` stripping every trailing
+`:*`, M07 `prim::slices` trimming the pieces, M11 E1 splitting `s.trim()`, M12 the echoed version
+lowercased, M13 a fifth reserved name "authorization", M14 `'` quoting in `unquoted_step`, M15 `/`
+escaping inside quotes); the nine tests added from the reviewer's probes kill each of the 11 alone
+(run of 2026-12-10: M01 by `tr_quality_whole_part_with_white_space`, M02 by
+`tr_extract_scope_opening_quote_char_set`, M03 and M11 by
+`tr_event_id_delimiter_char_set_and_no_trim`, M04 by `tr_normalize_host_trimmed_char_set`, M05 by
+`tr_parse_allowed_origin_strips_one_any_port_suffix`, M07 by `tr_split_unquoted_keeps_white_space`
+and `tr_split_unquoted_quote_and_escape_char_set`, M12 by
+`tr_validate_protocol_version_header_echo_keeps_case`, M13 by
+`tr_validate_custom_header_standard_names_allowed`, M14 and M15 by
+`tr_split_unquoted_quote_and_escape_char_set`), and the other six (M06, M08–M10, M16, M17) stay
+killed by earlier tests; B12 below is now killed too. The run of round 6 (2026-12-10, on the
+rebuilt tree) re-ran 46 of the 115 mutants (47 runs: B13 in its forms B13a and B13b; reviewer b's
+42 of round 6, which hold the 17 M mutants, the 7 equivalents, B01–B08, B13, B14–B16, B21 and five
+earlier ones, and B09–B12); the other 69, last run on the original tree (rounds 3–5), were killed
+by tests that are unchanged since (the replayed history contains every committed blob id quoted in
+the transcripts, commit message of `fe442ac`; since then only tests and asserts were added, and one
+test's version lengthened, re-run with F16 and X8), and adding tests cannot let a killed mutant
+survive. Review
+round 7 re-ran 13 of the 69 on the rebuilt tree, all killed: reviewer a 11 (the six U1 mutants,
+N9, N12, N14, N25, last-event-id replaced in the local array of H1; with A3 of round 1, one of the
+46, 12 in all), reviewer b the six U1 mutants, the constant UUID of round 3, N25 and N26, among 33
+recorded mutants it re-ran, each with its recorded outcome. Review round 7 (TR7-1) found seven
+further survivors of the lib suite: F01 (`unquoted_step` with the delimiter branch before the
+quote branch, differing only for the delimiter `"`), F16 (the echo cut to 32 chars), F20 and F21
+(a host matched by suffix in A3 and O3), F22 (a scheme matched by prefix in O3; killed only by
+`test_custom_headers`), F30 (`HEADER_MCP_METHOD` a fifth entry of the local array of H1) and F31
+(`"x-extra"` a fifth entry, at its start or its end); the four tests added in the round-7 fixes
+kill each alone (run of 2026-12-10, copy with patches 01–23, the whole lib suite and
+`test_custom_headers`): F01 by `tr_split_unquoted_quote_or_backslash_delimiter`, F16 by
+`tr_validate_protocol_version_header_echo_long_version`, F20–F22 by
+`tr_allowlists_compare_whole_hosts` (F22 also by `test_custom_headers`), F30 and both forms of F31
+by `tr_validate_custom_header_mcp_names_allowed` (a name the test does not list, reserved in the
+same way, would survive). F29, F40, F45, F48 and F49 were killed by earlier tests in the
+reviewer's run. The follow-up review of the round-7 fixes (TR8-1, on `9ee6f76`) ran X1–X8: a host
+matched by prefix in A3 (X1) and in O3 (X3), a host that is a suffix of the entry matched in A3
+(X2) and in O3 (X4), the scheme comparison of O3 dropped (X5), `"x-other"` a fifth entry of the
+local array of H1 (X6), a backslash escaping outside quotes in `unquoted_step` (X7) and the echo
+cut to 100 chars (X8, `{version_str:.100}`, the length of the test then). X1, X3, X4 and X8
+survived; X2 was killed only by `tr_host_allowlist_trim_keeps_bom`, which does not test it; X5
+and X7 were killed by earlier tests; X6 survives (the limit just stated). The follow-up fixes fold
+the reviewer's four asserts (hosts `example.com.evil` against `example.com` and `example.com`
+against `api.example.com`, and the same as `http` origins) into
+`tr_allowlists_compare_whole_hosts` and lengthen the version of
+`tr_validate_protocol_version_header_echo_long_version` to 1000 chars; each of X1–X4 and X8 is then
+killed alone by its intended assert (run of 2026-12-10, copy with patches 01–23, the whole lib
+suite and `test_custom_headers`), and F16, F20 and F21, re-run, stay killed by the same tests. A
+cut to 1000 chars or more survives that test, as any cut at least as long as the tested version
+would (`{version_str:.1000}` survives, `{version_str:.999}` is killed; run of 2026-12-10, the
+final-check fixes). The final delta check added Y1 (A3 matching a host that is a prefix of the
+entry, `allowed.host.starts_with(host.host.as_str())`) and Y2 (O3 the same for the origin host,
+`a_host.starts_with(o_host.as_str())`), which survive without the two asserts that the final-check
+fixes add to `tr_allowlists_compare_whole_hosts` (the host `example` against `example.com`, the
+origin `http://example` against `http://example.com`, decided by the lead); with them each is
+killed alone by its intended assert, and X1–X4, F20 and F21, re-run, stay killed (run of
+2026-12-10, copy with patches 01–23, the whole lib suite and `test_custom_headers`). Seven survive
+and are
+equivalent: the three of round 4 and B17–B20 (an escaped char splitting when
+unquoted: escaped implies quoted; one `Accept` value too many: `accept_value` is `None` past the
+end; the essence start without the first part's start, which is always 0; the port matched with
+the entry's scheme after the schemes compared equal). Three survive on unmodified upstream
+expressions, each on a line that no hunk of patch 23 changes (context lines at most; coverage only,
+no patch evidence), of the four of round 5: B09 `to_str` as `from_utf8` in TR14 (`tower.rs` line 439 at `7caec76`, a
+context line between hunk V2, line 438, and hunk V3, lines 442–447; a value that is valid UTF-8 but
+not visible ASCII), B10 the fallback of TR22 dropped (line 1097; hunk A2 changes line 1088 only),
+B11 the scheme of TR24 not lowercased (line 1136; hunk O1 changes line 1128 only); the fourth, B12
+the request id of TR08 trimmed (`session/local.rs` line 217; hunk E1 changes line 215 only), is
+killed since round 6 by `tr_event_id_delimiter_char_set_and_no_trim` (`"1/2 "`). A mutant whose only
+failing tests capture `tracing` events (`hs_negotiate_tracing_events`,
+`hs_validate_and_warn_tool_name`) is re-run, as those tests can fail spuriously under parallel test
+threads (review round 3, V5); none did in round 5 or in the runs of 2026-12-10. The char-set
+tests take their expectation from a table of the 25 Unicode White_Space code points, not
+from `char::is_whitespace`; the table equals the set that `char::is_whitespace` uses at
+`nightly-2026-11-25` (`core/src/char/methods.rs` lines 1086–1092, `core/src/unicode/unicode_data.rs`
+lines 923–946). The second column names what each test checks.
+
+| Models (and target paths) | Exercised by (what is checked) |
+|---|---|
+| `String::from_utf8_lossy` | `tr_from_utf8_lossy_one_replacement_per_maximal_invalid_subpart` (`Borrowed` or `Owned`, the exact text) |
+| `new_v4_string`, `uuidHyphenated`, `uuidV4Bits` (TR03) | `tr_uuid_display_and_v4_bits` (the text of fixed values; the version and variant bits and the text form of 64 drawn ids), `tr_session_id_distinct_values` (64 drawn ids pairwise distinct), `tr_session_id_random_bits_vary` (each of the 122 bits not fixed by `new_v4` takes both values among 64 ids); Rust facts the model, one value, cannot express |
+| `HeaderValue::{from_str, to_str}`, `isValidHeaderAscii` | `tr_header_value_from_str_and_to_str` (accepted and rejected texts, an opaque byte) |
+| `Duration`, `u32::saturating_pow` (TR30–TR34) | `tr_duration_saturation_and_u32_pow` (exact values at the bounds) |
+| `StatusCode` constants, `Response::builder`, `Builder::status`, `body` (TR14, TR19) | `tr_status_code_constants_and_builder`, `tr_validate_protocol_version_header_cases` (codes, the default head, a kept builder error) |
+| `Hash` of `HeaderName`, `headerNameHashBytes`, `from_static` | `tr_header_name_hash_writes` (the written words and bytes) |
+| `local::prim::split_once`, `unsignedFromAscii` (TR08) | `tr_event_id_parse_and_error_variants` (parsed values; the variant and `IntErrorKind` of each error, not which half fails when both would give the same kind), `tr_event_id_split_at_first_slash` (the split at the first `/`), `tr_event_id_delimiter_char_set_and_no_trim` (over every char, a split only at `/`; no trim of the text or its halves) |
+| `header_name_string` and the local array of H1 (TR01) | `tr_validate_custom_header_reserved_names` (each name, the lowercase error text), `tr_validate_custom_header_every_reserved_header` (every entry of `RESERVED_HEADERS`), `tr_validate_custom_header_standard_names_allowed` (of the 81 standard names of `http 1.6.0`, only `accept` rejected), `tr_validate_custom_header_mcp_names_allowed` (the SEP-2243 names and two non-standard names allowed) |
+| `find`, `strip_quote`, `find_quote`, `find_scope_end` (TR02) | `tr_extract_scope_from_header_cases`, `tr_extract_scope_quoted_value_keeps_case` (the extracted value), `tr_extract_scope_first_key_first_quote_unicode_space` (the first key, the first closing quote, the end at Unicode White_Space), `tr_extract_scope_boundaries` (the key at position 0, no quoted-pair, a quote in an unquoted value, spaces kept, white space before the quote, a non-ASCII char before the key), `tr_extract_scope_unquoted_end_char_set`, `tr_extract_scope_quoted_end_char_set`, `tr_extract_scope_opening_quote_char_set` (over every char: the unquoted value ends exactly at `,`, `;` and White_Space, the quoted value only at `"`, only `"` opens a quoted value) |
+| `char_at`, `slices`, S1 (TR12) | `tr_split_unquoted_utf8_and_edges`, `tr_split_unquoted_escaped_backslash`, `tr_split_unquoted_keeps_white_space`, `tr_split_unquoted_quote_and_escape_char_set`, `tr_split_unquoted_quote_or_backslash_delimiter` and the upstream `media_type_parsing_tests` (the pieces, untrimmed; an escaped backslash ends the escape; over every char, only `"` quotes and only `\` escapes; `"` as the delimiter never splits) |
+| `accept_count`, `accept_value`, `essence_slices`, `trim`, `trim_start`, `split_once` (TR11, TR13) | `tr_accepted_media_types_edges`, `tr_accepted_media_types_stop_at_zero_weight`, `tr_accepted_media_types_skip_non_ascii_utf8`, `tr_accepted_media_types_empty_value_and_bare_q`, `tr_quality_whole_part_of_zeros`, `tr_quality_whole_part_with_white_space`, `tr_accepted_media_types_trim_char_set` and the upstream `media_type_parsing_tests` (the essences in order; over every readable byte, the essence trimmed exactly of White_Space; a value that is not visible ASCII, invalid UTF-8 or not, skipped; an empty value, a bare `q`; only the whole part `0`, without white space, is a zero; a first or a last `split_once` give the same result here) |
+| `get_header`, `unsupported_version_message`, `text_body`, `static_text_body` (TR14) | `tr_validate_protocol_version_header_cases`, `tr_validate_protocol_version_header_empty_value`, `tr_validate_protocol_version_header_echo_verbatim`, `tr_validate_protocol_version_header_echo_keeps_case`, `tr_validate_protocol_version_header_echo_long_version` (status and exact body bytes; the version neither trimmed before the lookup nor in the echo, its case kept, a long version echoed whole) |
+| `trim_matches`, `trim` (TR20–TR23) | `tr_host_allowlist_examples`, `tr_host_allowlist_port_less_host`, `tr_normalize_host_ascii_lowercase_only`, `tr_normalize_host_bracket_trim_order`, `tr_normalize_host_trimmed_char_set` (brackets and their trim order, over every char only the brackets trimmed, ASCII-only lowercase, the port rule), `tr_allowlists_trim_unicode_whitespace`, `tr_host_allowlist_trim_keeps_bom` (Unicode White_Space trimmed, U+FEFF kept), `tr_allowlists_compare_whole_hosts` (the host compared whole: an allowed host matches no host that it is a prefix or a suffix of and no host that is a prefix or a suffix of it) |
+| `strip_suffix`, `trim`, the opaque URI functions only through their outcomes (TR24–TR26) | `tr_origin_allowlist_examples`, `tr_allowlists_trim_unicode_whitespace`, `tr_origin_allowlist_host_and_null_kinds`, `tr_parse_origin_trim_char_set`, `tr_parse_allowed_origin_strips_one_any_port_suffix`, `tr_allowlists_compare_whole_hosts` (parsed origins and entries, one `:*` stripped, Unicode White_Space trimmed, over every char exactly White_Space; the host compared whole, as for TR23, and the scheme compared whole, an allowed scheme matching no scheme that it is a prefix of; a `null` entry and a tuple origin, and the reverse, do not match) |
+
+**Clippy.** `cargo clippy --locked --no-default-features --features F --lib` with the `dev` and the
+`test` profile (2026-12-09, translation round 5, and again 2026-12-10 with the 47 and with the 51
+TR tests, `nightly-2026-11-25`): exit 0 with and without patch 23, 29 and 62 lines starting with
+`warning`
+on both (again with the follow-up fixes), the same lines with and without patch 23, none in the
+code patch 23 adds or changes or in the new test module (`#[allow(clippy::nonminimal_bool)]` on
+`quality_is_acceptable`; two narrow `dead_code` allows, patch header "Warnings").
+
+**Linkage of the TR targets** (plan Section 19). The 33 start points (eight in the `{impl Trait for
+Type}::method` form). `scripts/check-original-linkage.sh` drops the 15 patch-23 start points
+(`patch23`: TR01–TR03, TR08, TR11–TR14, TR20–TR26; the helpers TR12a, TR12b, TR13a–TR13c are reached
+from TR12 and TR13 only) and the four new `prim` opaque entries; the other 18 transport start points
+are `ORIGINAL`. Step 5 runs `lean-guard.sh sources`, which passes with the `DUPNS` exemption of
+`scripts/lean_guard.py` for `structure bytes.bytes.Bytes` in `TypesExternal.lean` (decision TRD6).
+The derived `Eq` of `HeaderName` has `assert_fields_are_eq` on the committed side only; the text
+step reads it as a std trait instance by the narrowed rule of human decision TRD6 (2026-12-09):
+`STD_SRC` matches `/rustc/` only, and of the pinned `http-1.6.0` sources only three of the instances
+that `#[derive(Clone, Eq, PartialEq, Hash)]` generates for `HeaderName` (`PartialEq`, `Eq`, `Hash`;
+the `Clone` is not translated; `src/header/name.rs` line 32; `HTTP_SRC`, `HTTP_DERIVED`, by exact
+name) are read so. Run 2026-12-09 (translation rounds 2, 3, 4 and 5, the same results) in a
+committed clean clone of this tree (`.aeneas` and `formal/.lake/packages` symlinked, the two
+templates of the translation run copied in): exit 0. Re-run 2026-12-10 on the committed round-6
+worker tree (parent `a9a2185`; this record was then added to that commit, a text-only change), in
+the rebuilt clone with the templates of its translation run: exit 0, the same results as below,
+and the controls "97 of 97", exit 0. Re-run 2026-12-10 on the committed round-7 worker tree, on an
+earlier form of `2d3e7b6` that differs only by this sentence (not in the reviewed history): exit 0,
+the same results as below, and the controls "97 of 97", exit 0; the follow-up reviewers re-ran it
+on `9ee6f76` (exit 0, 97 of 97). Re-run 2026-12-10 on the committed tree of the follow-up fixes
+(the worker commit "transport translation, follow-up fixes (worker)" before this sentence was
+added to it, a text-only change): exit 0, the same results as below, and the controls "97 of 97",
+exit 0. Re-run 2026-12-10 on the committed tree of the final-check fixes (the worker commit
+"transport translation, final-check fixes (worker)" before this sentence was added to it, a
+text-only change): exit 0, the same results as below, and the controls "97 of 97", exit 0.
+Funs.lean: 705 blocks from the unmodified source, 698 identical, 7 std trait instances equal up
+to committed-only fields (the `Eq` and `PartialOrd` of `str`, `String` and `Duration`, the `Eq`
+of `HeaderName`); Types.lean 248 of 248,
+FunsExternal_Template.lean 113 of 113, TypesExternal_Template.lean 28 of 28 identical; elaborated:
+3301 constants and 137 externals, 57 generated instances of committed-only types, 6 std trait
+instances equal up to committed-only fields; "OK: the Phase 2 translation does not depend on any
+translation patch". Since the ORIGINAL transport targets, the `Ord` instance of `String` sets `min`
+on both sides and is identical, so the controls (`scripts/linkage/controls.py`) use the `Eq`
+instance of `str` for the head cases and the `PartialOrd` instance of `String` and its `le` for
+group B (6 instances); five `http` cases (TRD6, see `formal/docs/TOOLCHAIN.md`); the case
+"TR4 not defeq, projected in env0" has no external projections (review TT1-a-1): "96 of 96 cases
+have their expected outcome", exit 0; after review round 2 a sixth `http` case, the `Eq` block of
+`HeaderName` from another line of `name.rs` (refused: `HTTP_SRC` fixes the line, review TT2-a-6):
+"97 of 97", exit 0. Mutation of the controls (round 2 run): with the earlier wide
+`STD_SRC` (all of `http-1.6.0`) the two refusing `http::Error` cases fail (the text step accepts the
+extra field); with `compare_env.py` ignoring the env0 projections the env0 case fails, where its
+earlier form (the run's external projections kept) still passed. Re-run in the follow-up review of
+the round-7 fixes (2026-12-10, on `9ee6f76`): with `STD_SRC` widened to all of `http-1.6.0`, "94 of
+97" cases have their expected outcome, exit 1 (both "http::Error Debug" cases and "http instance
+from another line" fail); with `compare_env.py` ignoring the env0 projections, "95 of 97", exit 1
+("B TR4 not defeq, projected in env0" and "C first" fail). Build `lake build --wfail Defs
+Proofs Specs Rmcp RmcpExternal` exit 0 (3979 jobs); guards `sources`, `build-log`, `axioms` (0
+trusted, 0 native) and `aeneas-archive` exit 0; `lean_guard.py selftest` exit 0.
 
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 

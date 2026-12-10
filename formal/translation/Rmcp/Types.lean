@@ -2130,6 +2130,12 @@ structure model.LoggingMessageNotificationParam where
   data : serde_json.value.Value
   «meta» : Option model.meta.NotificationMetaObject
 
+/-- [rmcp::model::CreateMessageRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2889:0-2889:68
+    Visibility: public -/
+@[reducible]
+def model.CreateMessageRequestMethod := Unit
+
 /-- [rmcp::model::ToolChoiceMode]
     Source: 'crates/rmcp/src/model.rs', lines 2916:0-2924:1
     Visibility: public -/
@@ -2293,6 +2299,12 @@ structure model.Root where
   «name» : Option String
   «meta» : Option model.meta.MetaObject
 
+/-- [rmcp::model::ListRootsRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4004:0-4004:52
+    Visibility: public -/
+@[reducible]
+def model.ListRootsRequestMethod := Unit
+
 /-- [rmcp::model::ListRootsResult]
     Source: 'crates/rmcp/src/model.rs', lines 4019:0-4023:1
     Visibility: public -/
@@ -2305,6 +2317,12 @@ structure model.ListRootsResult where
     Visibility: public -/
 @[reducible]
 def model.RootsListChangedNotificationMethod := Unit
+
+/-- [rmcp::model::ElicitationCreateRequestMethod]
+    Source: 'crates/rmcp/src/model.rs', lines 91:8-91:25; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4047:0-4047:68
+    Visibility: public -/
+@[reducible]
+def model.ElicitationCreateRequestMethod := Unit
 
 /-- [rmcp::model::ElicitRequestParamsWire]
     Source: 'crates/rmcp/src/model.rs', lines 4073:0-4097:1 -/
@@ -2573,6 +2591,27 @@ inductive model.ClientResult where
 | EmptyResult : model.EmptyObject → model.ClientResult
 | CustomResult : model.CustomResult → model.ClientResult
 
+/-- [rmcp::model::ServerRequest]
+    Source: 'crates/rmcp/src/model.rs', lines 5036:8-5038:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5141:0-5148:1
+    Visibility: public -/
+@[discriminant isize]
+inductive model.ServerRequest where
+| PingRequest :
+  model.RequestNoParam model.PingRequestMethod →
+  model.ServerRequest
+| CreateMessageRequest :
+  model.Request model.CreateMessageRequestMethod
+    model.CreateMessageRequestParams →
+  model.ServerRequest
+| ListRootsRequest :
+  model.RequestNoParam model.ListRootsRequestMethod →
+  model.ServerRequest
+| ElicitRequest :
+  model.Request model.ElicitationCreateRequestMethod model.ElicitRequestParams
+    →
+  model.ServerRequest
+| CustomRequest : model.CustomRequest → model.ServerRequest
+
 /-- [rmcp::model::ServerNotification]
     Source: 'crates/rmcp/src/model.rs', lines 5036:8-5038:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 5150:0-5162:1
     Visibility: public -/
@@ -2729,8 +2768,167 @@ structure transport.common.client_side_sse.SseEventSizeLimiter where
   line_is_comment : Bool
   previous_was_cr : Bool
 
+/-- [rmcp::transport::common::client_side_sse::FixedInterval]
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 174:0-177:1
+    Visibility: public -/
+structure transport.common.client_side_sse.FixedInterval where
+  max_times : Option Std.Usize
+  duration : core.time.Duration
+
+/-- [rmcp::transport::common::client_side_sse::ExponentialBackoff]
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 205:0-213:1
+    Visibility: public -/
+structure transport.common.client_side_sse.ExponentialBackoff where
+  max_times : Option Std.Usize
+  base_duration : core.time.Duration
+  max_delay : Option core.time.Duration
+
+/-- [rmcp::transport::common::client_side_sse::NeverRetry]
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 251:0-251:22
+    Visibility: public -/
+@[reducible]
+def transport.common.client_side_sse.NeverRetry := Unit
+
+/-- [rmcp::transport::common::http_header::validate_custom_header::{closure}]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 44:13-44:55 -/
+@[reducible]
+def transport.common.http_header.validate_custom_header.closure :=
+  http.header.name.HeaderName
+
+/-- [rmcp::transport::common::server_side_http::ServerSseMessage]
+    Source: 'crates/rmcp/src/transport/common/server_side_http.rs', lines 91:0-101:1
+    Visibility: public -/
+structure transport.common.server_side_http.ServerSseMessage where
+  event_id : Option String
+  message : Option (alloc.rcs.arc.Arc (model.JsonRpcMessage model.ServerRequest
+    model.ServerResult model.ServerNotification))
+  retry : Option core.time.Duration
+
+/-- [rmcp::transport::streamable_http_client::InsufficientScopeError]
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 155:0-158:1
+    Visibility: public -/
+structure transport.streamable_http_client.InsufficientScopeError where
+  www_authenticate_header : String
+  required_scope : Option String
+
+/-- [rmcp::transport::streamable_http_client::HttpStatusError]
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 191:0-199:1
+    Visibility: public -/
+structure transport.streamable_http_client.HttpStatusError where
+  status : Std.U16
+  retry_after : Option String
+
+/-- [rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::HttpStatusError}::new::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 210:44-210:88 -/
+@[reducible]
+def transport.streamable_http_client.HttpStatusError.new.closure := Unit
+
+/-- [rmcp::transport::streamable_http_client::StreamableHttpResponseLimits]
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 467:0-479:1
+    Visibility: public -/
+structure transport.streamable_http_client.StreamableHttpResponseLimits where
+  max_sse_event_size : Std.Usize
+  max_json_response_size : Std.Usize
+  max_error_response_size : Std.Usize
+
+/-- [rmcp::transport::streamable_http_server::session::local::EventId]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 184:0-187:1
+    Visibility: public -/
+structure transport.streamable_http_server.session.local.EventId where
+  http_request_id : Option Std.U64
+  index : Std.Usize
+
+/-- [rmcp::transport::streamable_http_server::session::local::EventIdParseError]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 201:0-210:1
+    Visibility: public -/
+@[discriminant isize]
+inductive transport.streamable_http_server.session.local.EventIdParseError
+  where
+| InvalidIndex :
+  core.num.error.ParseIntError →
+  transport.streamable_http_server.session.local.EventIdParseError
+| InvalidNumericRequestId :
+  core.num.error.ParseIntError →
+  transport.streamable_http_server.session.local.EventIdParseError
+| InvalidRequestIdType :
+  transport.streamable_http_server.session.local.EventIdParseError
+| MissingRequestId :
+  transport.streamable_http_server.session.local.EventIdParseError
+
+/-- [rmcp::transport::streamable_http_server::session::local::SessionConfig]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 1221:0-1249:1
+    Visibility: public -/
+structure transport.streamable_http_server.session.local.SessionConfig where
+  channel_capacity : Std.Usize
+  keep_alive : Option core.time.Duration
+  sse_retry : Option core.time.Duration
+  completed_cache_ttl : core.time.Duration
+  init_timeout : Option core.time.Duration
+
+/-- [rmcp::transport::streamable_http_server::session::store::SessionState]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/store.rs', lines 67:0-70:1
+    Visibility: public -/
+structure transport.streamable_http_server.session.store.SessionState where
+  initialize_params : model.InitializeRequestParams
+
+/-- [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure#1}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 176:44-176:65 -/
+@[reducible]
+def transport.streamable_http_server.tower.quality_is_acceptable.closure_1 :=
+Unit
+
+/-- [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 173:51-173:81 -/
+@[reducible]
+def transport.streamable_http_server.tower.quality_is_acceptable.closure :=
+Unit
+
+/-- [rmcp::transport::streamable_http_server::tower::ErrorResponse]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 359:0-359:39 -/
+@[reducible]
+def transport.streamable_http_server.tower.ErrorResponse :=
+  http.response.Response (http_body_util.combinators.box_body.BoxBody
+  bytes.bytes.Bytes Never)
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 611:17-611:46 -/
+@[reducible]
+def transport.streamable_http_server.tower.validate_protocol_version_header.closure_1
+  :=
+  Str
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 600:49-608:9 -/
+@[reducible]
+def transport.streamable_http_server.tower.validate_protocol_version_header.closure
+  :=
+Unit
+
+/-- [rmcp::transport::streamable_http_server::tower::NormalizedAuthority]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1231:0-1234:1 -/
+structure transport.streamable_http_server.tower.NormalizedAuthority where
+  host : String
+  port : Option Std.U16
+
+/-- [rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1265:13-1274:9 -/
+@[reducible]
+def transport.streamable_http_server.tower.host_is_allowed.closure :=
+  transport.streamable_http_server.tower.NormalizedAuthority
+
+/-- [rmcp::transport::streamable_http_server::tower::NormalizedOrigin]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1278:0-1285:1 -/
+@[discriminant isize]
+inductive transport.streamable_http_server.tower.NormalizedOrigin where
+| Null : transport.streamable_http_server.tower.NormalizedOrigin
+| Tuple :
+  String →
+  String →
+  Option Std.U16 →
+  transport.streamable_http_server.tower.NormalizedOrigin
+
 /-- [rmcp::transport::streamable_http_server::tower::AllowedPort]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1155:0-1161:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1316:0-1322:1 -/
 @[discriminant isize]
 inductive transport.streamable_http_server.tower.AllowedPort where
 | Any : transport.streamable_http_server.tower.AllowedPort
@@ -2738,8 +2936,25 @@ inductive transport.streamable_http_server.tower.AllowedPort where
 | Exact : Std.U16 → transport.streamable_http_server.tower.AllowedPort
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1168:56-1168:79 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1329:56-1329:79 -/
 @[reducible]
 def transport.streamable_http_server.tower.AllowedPort.matches.closure := Str
+
+/-- [rmcp::transport::streamable_http_server::tower::AllowedOrigin]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1335:0-1342:1 -/
+@[discriminant isize]
+inductive transport.streamable_http_server.tower.AllowedOrigin where
+| Null : transport.streamable_http_server.tower.AllowedOrigin
+| Tuple :
+  String →
+  String →
+  transport.streamable_http_server.tower.AllowedPort →
+  transport.streamable_http_server.tower.AllowedOrigin
+
+/-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1376:13-1394:9 -/
+@[reducible]
+def transport.streamable_http_server.tower.origin_is_allowed.closure :=
+  transport.streamable_http_server.tower.NormalizedOrigin
 
 end rmcp

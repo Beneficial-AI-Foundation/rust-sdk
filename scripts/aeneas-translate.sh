@@ -141,6 +141,18 @@ PINNED_DEPS=(
   # prim::{warn_no_initialize_version, debug_fallback, issue_tool_name_warning} cite the event
   # macros of this crate.
   "tracing 0.1.44"
+  # transport targets TR01-TR44 (translation patch 23, human decisions of 2026-12-08): the models
+  # of HeaderName, HeaderValue, HeaderMap, StatusCode, the response Builder and the Uri/Authority
+  # signatures cite http; the Bytes type and the text bodies of TR14 cite bytes and
+  # http-body-util; the model of session_id cites Uuid::new_v4 and its Display in uuid; the
+  # opaque body models (ExtModel.textBody and the BoxBody type, hunks V1 and V3) cite the Body
+  # trait, its poll_frame and Frame in http-body, the reason the bodies are opaque (human
+  # decision 2026-12-09).
+  "http 1.6.0"
+  "bytes 1.12.2"
+  "http-body 1.1.0"
+  "http-body-util 0.1.5"
+  "uuid 1.26.1"
 )
 
 # Lean names of the targets (plan Section 2): each needs a `def` in Funs.lean.
@@ -786,6 +798,47 @@ TARGETS=(
   alloc.vec.VecPromptMessage.Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result  # HS13
   core.result.ResultTErrorData.Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result  # HS14
   handler.server.router.tool.into_tool_argument_error  # HS15 (patch 22)
+  # transport/ helpers (TR01-TR44, scope M, human decision of 2026-12-08; the scout's IDs, gaps
+  # are candidates left out of scope); TR01-TR03, TR08, TR11-TR14 with the helpers TR12a, TR12b
+  # and TR13a-TR13c, and TR20-TR26 need translation patch 23, the others are ORIGINAL
+  transport.common.http_header.validate_custom_header  # TR01 (patch 23)
+  transport.common.http_header.extract_scope_from_header  # TR02 (patch 23)
+  transport.common.server_side_http.session_id  # TR03 (patch 23)
+  transport.common.server_side_http.ServerSseMessage.new  # TR04
+  transport.common.server_side_http.ServerSseMessage.from_message  # TR05
+  transport.common.server_side_http.ServerSseMessage.priming  # TR06
+  transport.common.server_side_http.ServerSseMessage.impl.retry  # TR07
+  transport.streamable_http_server.session.local.EventId.Insts.CoreStrTraitsFromStrEventIdParseError.from_str  # TR08 (patch 23)
+  transport.streamable_http_server.session.local.SessionConfig.Insts.CoreDefaultDefault.default  # TR09
+  transport.streamable_http_server.session.store.SessionState.new  # TR10
+  transport.streamable_http_server.tower.quality_is_acceptable  # TR11 (patch 23)
+  transport.streamable_http_server.tower.split_unquoted  # TR12 (patch 23)
+  transport.streamable_http_server.tower.split_unquoted_ranges  # TR12a (patch 23)
+  transport.streamable_http_server.tower.unquoted_step  # TR12b (patch 23)
+  transport.streamable_http_server.tower.accepted_media_types  # TR13 (patch 23)
+  transport.streamable_http_server.tower.push_accepted_essences  # TR13a (patch 23)
+  transport.streamable_http_server.tower.accepted_essence_range  # TR13b (patch 23)
+  transport.streamable_http_server.tower.parameter_is_acceptable  # TR13c (patch 23)
+  transport.streamable_http_server.tower.validate_protocol_version_header  # TR14 (patch 23)
+  transport.streamable_http_server.tower.jsonrpc_http_status  # TR19
+  transport.streamable_http_server.tower.normalize_host  # TR20 (patch 23)
+  transport.streamable_http_server.tower.normalize_authority  # TR21 (patch 23)
+  transport.streamable_http_server.tower.parse_allowed_authority  # TR22 (patch 23)
+  transport.streamable_http_server.tower.host_is_allowed  # TR23 (patch 23)
+  transport.streamable_http_server.tower.parse_origin_value  # TR24 (patch 23)
+  transport.streamable_http_server.tower.parse_allowed_origin  # TR25 (patch 23)
+  transport.streamable_http_server.tower.origin_is_allowed  # TR26 (patch 23)
+  transport.common.client_side_sse.FixedInterval.Insts.RmcpTransportCommonClient_side_sseSseRetryPolicy.retry  # TR30
+  transport.common.client_side_sse.ExponentialBackoff.Insts.RmcpTransportCommonClient_side_sseSseRetryPolicy.retry  # TR31
+  transport.common.client_side_sse.NeverRetry.Insts.RmcpTransportCommonClient_side_sseSseRetryPolicy.retry  # TR32
+  transport.common.client_side_sse.ExponentialBackoff.Insts.CoreDefaultDefault.default  # TR33
+  transport.common.client_side_sse.FixedInterval.Insts.CoreDefaultDefault.default  # TR34
+  transport.streamable_http_client.HttpStatusError.new  # TR35
+  transport.streamable_http_client.InsufficientScopeError.can_upgrade  # TR36
+  transport.streamable_http_client.InsufficientScopeError.get_required_scope  # TR37
+  transport.streamable_http_client.json_rpc_body_preview  # TR38
+  transport.streamable_http_client.negotiate_version_headers  # TR43
+  transport.streamable_http_client.StreamableHttpResponseLimits.Insts.CoreDefaultDefault.default  # TR44
 )
 
 
@@ -905,12 +958,33 @@ PATCH22_TARGETS=" handler.server.tool_name_validation.validate_and_warn_tool_nam
   service.server.fallback_version service.server.newest_version_with_initialize
   service.server.newest_index_with_initialize service.server.is_newer_with_initialize
   model.ErrorData.unsupported_protocol_version handler.server.router.tool.into_tool_argument_error "
+# Likewise the transport/ targets of translation patch 23 (TR01-TR03, TR08, TR11-TR14 with the
+# helpers TR12a, TR12b, TR13a-TR13c, TR20-TR26; the other TR targets are ORIGINAL).
+PATCH23_TARGETS=" transport.common.http_header.validate_custom_header
+  transport.common.http_header.extract_scope_from_header transport.common.server_side_http.session_id
+  transport.streamable_http_server.session.local.EventId.Insts.CoreStrTraitsFromStrEventIdParseError.from_str
+  transport.streamable_http_server.tower.quality_is_acceptable
+  transport.streamable_http_server.tower.split_unquoted
+  transport.streamable_http_server.tower.split_unquoted_ranges
+  transport.streamable_http_server.tower.unquoted_step
+  transport.streamable_http_server.tower.accepted_media_types
+  transport.streamable_http_server.tower.push_accepted_essences
+  transport.streamable_http_server.tower.accepted_essence_range
+  transport.streamable_http_server.tower.parameter_is_acceptable
+  transport.streamable_http_server.tower.validate_protocol_version_header
+  transport.streamable_http_server.tower.normalize_host
+  transport.streamable_http_server.tower.normalize_authority
+  transport.streamable_http_server.tower.parse_allowed_authority
+  transport.streamable_http_server.tower.host_is_allowed
+  transport.streamable_http_server.tower.parse_origin_value
+  transport.streamable_http_server.tower.parse_allowed_origin
+  transport.streamable_http_server.tower.origin_is_allowed "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -942,9 +1016,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan

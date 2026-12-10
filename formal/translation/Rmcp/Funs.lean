@@ -33,6 +33,15 @@ def Char.Insts.CoreCmpPartialEqChar : core.cmp.PartialEq Char Char := {
   eq := Char.Insts.CoreCmpPartialEqChar.eq
 }
 
+/-- Trait implementation: [core::convert::{impl core::convert::TryFrom<U, !> for T}]
+    Source: '/rustc/library/core/src/convert/mod.rs', lines 814:0-816:23
+    Name pattern: [core::convert::TryFrom<@T, @U, !>] -/
+@[reducible, rust_trait_impl "core::convert::TryFrom<@T, @U, !>"]
+def core.convert.TryFromTUNever.Blanket {T : Type _} {U : Type _} (IntoInst :
+  core.convert.Into U T) : core.convert.TryFrom T U Never := {
+  try_from := core.convert.TryFromTUNever.Blanket.try_from IntoInst
+}
+
 /-- Trait implementation: [core::fmt::{impl core::fmt::Debug for str}]
     Source: '/rustc/library/core/src/fmt/mod.rs', lines 2917:0-2917:18
     Name pattern: [core::fmt::Debug<str>] -/
@@ -150,6 +159,112 @@ impl_def Str.Insts.CoreCmpOrd : core.cmp.Ord Str := {
   min := core.cmp.Ord.min.trait_default Str.Insts.CoreCmpOrd
 }
 
+/-- Trait implementation: [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}]
+    Source: '/rustc/library/core/src/str/traits.rs', lines 189:0-189:55
+    Name pattern: [core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>] -/
+@[reducible, rust_trait_impl
+  "core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>"]
+def core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr :
+  core.slice.index.SliceIndex (core.ops.range.Range Std.Usize) Str Str := {
+  get := core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get
+  get_mut :=
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut
+  get_unchecked :=
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked
+  get_unchecked_mut :=
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut
+  index := core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.index
+  index_mut :=
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut
+}
+
+/-- Trait implementation: [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}]
+    Source: '/rustc/library/core/src/str/traits.rs', lines 422:0-422:57
+    Name pattern: [core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>] -/
+@[reducible, rust_trait_impl
+  "core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>"]
+def core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr :
+  core.slice.index.SliceIndex (core.ops.range.RangeTo Std.Usize) Str Str := {
+  get := core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get
+  get_mut :=
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut
+  get_unchecked :=
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked
+  get_unchecked_mut :=
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut
+  index :=
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.index
+  index_mut :=
+    core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut
+}
+
+/-- Trait implementation: [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}]
+    Source: '/rustc/library/core/src/str/traits.rs', lines 491:0-491:59
+    Name pattern: [core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>] -/
+@[reducible, rust_trait_impl
+  "core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>"]
+def core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr :
+  core.slice.index.SliceIndex (core.ops.range.RangeFrom Std.Usize) Str Str := {
+  get := core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get
+  get_mut :=
+    core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut
+  get_unchecked :=
+    core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked
+  get_unchecked_mut :=
+    core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut
+  index :=
+    core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.index
+  index_mut :=
+    core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut
+}
+
+/-- Trait implementation: [core::time::{impl core::cmp::PartialEq<core::time::Duration> for core::time::Duration}]
+    Source: '/rustc/library/core/src/time.rs', lines 81:22-81:31
+    Name pattern: [core::cmp::PartialEq<core::time::Duration, core::time::Duration>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::PartialEq<core::time::Duration, core::time::Duration>"]
+def core.time.Duration.Insts.CoreCmpPartialEqDuration : core.cmp.PartialEq
+  core.time.Duration core.time.Duration := {
+  eq := core.time.Duration.Insts.CoreCmpPartialEqDuration.eq
+}
+
+/-- Trait implementation: [core::time::{impl core::cmp::Eq for core::time::Duration}]
+    Source: '/rustc/library/core/src/time.rs', lines 81:33-81:35
+    Name pattern: [core::cmp::Eq<core::time::Duration>] -/
+@[reducible, rust_trait_impl "core::cmp::Eq<core::time::Duration>"]
+def core.time.Duration.Insts.CoreCmpEq : core.cmp.Eq core.time.Duration := {
+  partialEqInst := core.time.Duration.Insts.CoreCmpPartialEqDuration
+  assert_fields_are_eq :=
+    core.time.Duration.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- Trait implementation: [core::time::{impl core::cmp::PartialOrd<core::time::Duration> for core::time::Duration}]
+    Source: '/rustc/library/core/src/time.rs', lines 81:37-81:47
+    Name pattern: [core::cmp::PartialOrd<core::time::Duration, core::time::Duration>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::PartialOrd<core::time::Duration, core::time::Duration>"]
+impl_def core.time.Duration.Insts.CoreCmpPartialOrdDuration :
+  core.cmp.PartialOrd core.time.Duration core.time.Duration := {
+  partialEqInst := core.time.Duration.Insts.CoreCmpPartialEqDuration
+  partial_cmp := core.time.Duration.Insts.CoreCmpPartialOrdDuration.partial_cmp
+  lt := core.cmp.PartialOrd.lt.trait_default
+    core.time.Duration.Insts.CoreCmpPartialOrdDuration
+  le := core.cmp.PartialOrd.le.trait_default
+    core.time.Duration.Insts.CoreCmpPartialOrdDuration
+}
+
+/-- Trait implementation: [core::time::{impl core::cmp::Ord for core::time::Duration}]
+    Source: '/rustc/library/core/src/time.rs', lines 81:49-81:52
+    Name pattern: [core::cmp::Ord<core::time::Duration>] -/
+@[reducible, rust_trait_impl "core::cmp::Ord<core::time::Duration>"]
+impl_def core.time.Duration.Insts.CoreCmpOrd : core.cmp.Ord core.time.Duration
+  := {
+  eqInst := core.time.Duration.Insts.CoreCmpEq
+  partialOrdInst := core.time.Duration.Insts.CoreCmpPartialOrdDuration
+  cmp := core.time.Duration.Insts.CoreCmpOrd.cmp
+  min := core.cmp.Ord.min.trait_default core.time.Duration.Insts.CoreCmpOrd
+}
+
 /-- Trait implementation: [std::hash::random::{impl core::clone::Clone for std::hash::random::RandomState}]
     Source: '/rustc/library/std/src/hash/random.rs', lines 34:9-34:14
     Name pattern: [core::clone::Clone<std::hash::random::RandomState>] -/
@@ -212,6 +327,16 @@ def alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc {T : Type _} (A : Type _)
   (corecmpPartialEqInst : core.cmp.PartialEq T T) : core.cmp.PartialEq
   (alloc.rcs.arc.Arc T) (alloc.rcs.arc.Arc T) := {
   eq := alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq A corecmpPartialEqInst
+}
+
+/-- Trait implementation: [alloc::rcs::arc::{impl core::convert::From<alloc::string::String> for alloc::rcs::arc::Arc<str>}]
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 4161:0-4161:30
+    Name pattern: [core::convert::From<alloc::rcs::arc::Arc<str>, alloc::string::String>] -/
+@[reducible, rust_trait_impl
+  "core::convert::From<alloc::rcs::arc::Arc<str>, alloc::string::String>"]
+def alloc.rcs.arc.ArcStr.Insts.CoreConvertFromString : core.convert.From
+  (alloc.rcs.arc.Arc Str) String := {
+  «from» := alloc.rcs.arc.ArcStr.Insts.CoreConvertFromString.from
 }
 
 /-- Trait implementation: [alloc::rcs::arc::{impl core::convert::From<alloc::vec::Vec<T>> for alloc::rcs::arc::Arc<[T]>}]
@@ -417,6 +542,56 @@ def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc :
     chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_date
   offset_from_utc_datetime :=
     chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_datetime
+}
+
+/-- Trait implementation: [http::error::{impl core::fmt::Debug for http::error::Error}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/error.rs', lines 34:0-34:25
+    Name pattern: [core::fmt::Debug<http::error::Error>] -/
+@[reducible, rust_trait_impl "core::fmt::Debug<http::error::Error>"]
+def http.error.Error.Insts.CoreFmtDebug : core.fmt.Debug http.error.Error := {
+  fmt := http.error.Error.Insts.CoreFmtDebug.fmt
+}
+
+/-- Trait implementation: [http::error::{impl core::convert::From<!> for http::error::Error}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/error.rs', lines 142:0-142:45
+    Name pattern: [core::convert::From<http::error::Error, !>] -/
+@[reducible, rust_trait_impl "core::convert::From<http::error::Error, !>"]
+def http.error.Error.Insts.CoreConvertFromNever : core.convert.From
+  http.error.Error Never := {
+  «from» := http.error.Error.Insts.CoreConvertFromNever.from
+}
+
+/-- Trait implementation: [http::header::name::{impl core::cmp::PartialEq<http::header::name::HeaderName> for http::header::name::HeaderName}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 32:20-32:29
+    Name pattern: [core::cmp::PartialEq<http::header::name::HeaderName, http::header::name::HeaderName>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::PartialEq<http::header::name::HeaderName, http::header::name::HeaderName>"]
+def http.header.name.HeaderName.Insts.CoreCmpPartialEqHeaderName :
+  core.cmp.PartialEq http.header.name.HeaderName http.header.name.HeaderName
+  := {
+  eq := http.header.name.HeaderName.Insts.CoreCmpPartialEqHeaderName.eq
+}
+
+/-- Trait implementation: [http::header::name::{impl core::cmp::Eq for http::header::name::HeaderName}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 32:16-32:18
+    Name pattern: [core::cmp::Eq<http::header::name::HeaderName>] -/
+@[reducible, rust_trait_impl "core::cmp::Eq<http::header::name::HeaderName>"]
+def http.header.name.HeaderName.Insts.CoreCmpEq : core.cmp.Eq
+  http.header.name.HeaderName := {
+  partialEqInst := http.header.name.HeaderName.Insts.CoreCmpPartialEqHeaderName
+  assert_fields_are_eq :=
+    http.header.name.HeaderName.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- Trait implementation: [http::header::name::{impl core::hash::Hash for http::header::name::HeaderName}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 32:31-32:35
+    Name pattern: [core::hash::Hash<http::header::name::HeaderName>] -/
+@[reducible, rust_trait_impl
+  "core::hash::Hash<http::header::name::HeaderName>"]
+def http.header.name.HeaderName.Insts.CoreHashHash : core.hash.Hash
+  http.header.name.HeaderName := {
+  hash := fun {H : Type} (corehashHasherInst : core.hash.Hasher H) =>
+    http.header.name.HeaderName.Insts.CoreHashHash.hash corehashHasherInst
 }
 
 /-- Trait implementation: [url::{impl core::cmp::PartialEq<url::Url> for url::Url}]
@@ -16056,6 +16231,14 @@ def transport.auth.AuthorizationManager.check_resource_metadata_resource
         (transport.auth.ProtectedResourceMetadataInvalidReason.ResourceNotAUrl
         s))
 
+/-- [rmcp::transport::common::client_side_sse::DEFAULT_MAX_SSE_EVENT_SIZE]
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 18:0-18:70 -/
+@[global_simps, irreducible]
+def transport.common.client_side_sse.DEFAULT_MAX_SSE_EVENT_SIZE
+  : Result Std.Usize := do
+  let i ← 16#usize * 1024#usize
+  i * 1024#usize
+
 /-- [rmcp::transport::common::client_side_sse::{rmcp::transport::common::client_side_sse::SseEventSizeLimiter}::check_limit]:
     Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 90:4-96:5 -/
 def transport.common.client_side_sse.SseEventSizeLimiter.check_limit
@@ -16258,6 +16441,127 @@ def transport.common.client_side_sse.SseEventSizeLimiter.observe
       chunk
   transport.common.client_side_sse.SseEventSizeLimiter.observe_loop iter self
 
+/-- [rmcp::transport::common::client_side_sse::{impl rmcp::transport::common::client_side_sse::SseRetryPolicy for rmcp::transport::common::client_side_sse::FixedInterval}::retry]:
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 180:4-187:5
+    Visibility: public -/
+def
+  transport.common.client_side_sse.FixedInterval.Insts.RmcpTransportCommonClient_side_sseSseRetryPolicy.retry
+  (self : transport.common.client_side_sse.FixedInterval)
+  (current_times : Std.Usize) :
+  Result (Option core.time.Duration)
+  := do
+  match self.max_times with
+  | none => ok (some self.duration)
+  | some max_times =>
+    if current_times >= max_times
+    then ok none
+    else ok (some self.duration)
+
+/-- [rmcp::transport::common::client_side_sse::{rmcp::transport::common::client_side_sse::FixedInterval}::DEFAULT_MIN_DURATION]
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 191:4-191:75
+    Visibility: public -/
+@[global_simps, irreducible]
+def transport.common.client_side_sse.FixedInterval.DEFAULT_MIN_DURATION
+  : Result core.time.Duration :=
+  core.time.Duration.from_millis 1000#u64
+
+/-- [rmcp::transport::common::client_side_sse::{impl core::default::Default for rmcp::transport::common::client_side_sse::FixedInterval}::default]:
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 195:4-200:5
+    Visibility: public -/
+def
+  transport.common.client_side_sse.FixedInterval.Insts.CoreDefaultDefault.default
+  : Result transport.common.client_side_sse.FixedInterval := do
+  let d ← transport.common.client_side_sse.FixedInterval.DEFAULT_MIN_DURATION
+  ok { max_times := none, duration := d }
+
+/-- [rmcp::transport::common::client_side_sse::{rmcp::transport::common::client_side_sse::ExponentialBackoff}::DEFAULT_DURATION]
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 216:4-216:71
+    Visibility: public -/
+@[global_simps, irreducible]
+def transport.common.client_side_sse.ExponentialBackoff.DEFAULT_DURATION
+  : Result core.time.Duration :=
+  core.time.Duration.from_millis 1000#u64
+
+/-- [rmcp::transport::common::client_side_sse::{impl core::default::Default for rmcp::transport::common::client_side_sse::ExponentialBackoff}::default]:
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 220:4-226:5
+    Visibility: public -/
+def
+  transport.common.client_side_sse.ExponentialBackoff.Insts.CoreDefaultDefault.default
+  : Result transport.common.client_side_sse.ExponentialBackoff := do
+  let d ←
+    transport.common.client_side_sse.ExponentialBackoff.DEFAULT_DURATION
+  ok { max_times := none, base_duration := d, max_delay := none }
+
+/-- [rmcp::transport::common::client_side_sse::{impl rmcp::transport::common::client_side_sse::SseRetryPolicy for rmcp::transport::common::client_side_sse::ExponentialBackoff}::retry]:
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 230:4-246:5
+    Visibility: public -/
+def
+  transport.common.client_side_sse.ExponentialBackoff.Insts.RmcpTransportCommonClient_side_sseSseRetryPolicy.retry
+  (self : transport.common.client_side_sse.ExponentialBackoff)
+  (current_times : Std.Usize) :
+  Result (Option core.time.Duration)
+  := do
+  match self.max_times with
+  | none =>
+    let i ← lift (UScalar.cast .U32 current_times)
+    let multiplier ← core.num.U32.saturating_pow 2#u32 i
+    let delay ←
+      core.time.Duration.saturating_mul self.base_duration multiplier
+    match self.max_delay with
+    | none => ok (some delay)
+    | some max_delay =>
+      let delay1 ←
+        core.cmp.Ord.min.trait_default core.time.Duration.Insts.CoreCmpOrd
+          delay max_delay
+      ok (some delay1)
+  | some max_times =>
+    if current_times >= max_times
+    then ok none
+    else
+      let i ← lift (UScalar.cast .U32 current_times)
+      let multiplier ← core.num.U32.saturating_pow 2#u32 i
+      let delay ←
+        core.time.Duration.saturating_mul self.base_duration multiplier
+      match self.max_delay with
+      | none => ok (some delay)
+      | some max_delay =>
+        let delay1 ←
+          core.cmp.Ord.min.trait_default core.time.Duration.Insts.CoreCmpOrd
+            delay max_delay
+        ok (some delay1)
+
+/-- [rmcp::transport::common::client_side_sse::{impl rmcp::transport::common::client_side_sse::SseRetryPolicy for rmcp::transport::common::client_side_sse::NeverRetry}::retry]:
+    Source: 'crates/rmcp/src/transport/common/client_side_sse.rs', lines 254:4-256:5
+    Visibility: public -/
+def
+  transport.common.client_side_sse.NeverRetry.Insts.RmcpTransportCommonClient_side_sseSseRetryPolicy.retry
+  (self : transport.common.client_side_sse.NeverRetry)
+  (_current_times : Std.Usize) :
+  Result (Option core.time.Duration)
+  := do
+  ok none
+
+/-- [rmcp::transport::common::http_header::HEADER_SESSION_ID]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 1:0-1:53
+    Visibility: public -/
+@[global_simps, irreducible]
+def transport.common.http_header.HEADER_SESSION_ID : Str :=
+  toStr "Mcp-Session-Id"
+
+/-- [rmcp::transport::common::http_header::HEADER_LAST_EVENT_ID]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 2:0-2:55
+    Visibility: public -/
+@[global_simps, irreducible]
+def transport.common.http_header.HEADER_LAST_EVENT_ID : Str :=
+  toStr "Last-Event-Id"
+
+/-- [rmcp::transport::common::http_header::HEADER_MCP_PROTOCOL_VERSION]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 3:0-3:69
+    Visibility: public -/
+@[global_simps, irreducible]
+def transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION : Str :=
+  toStr "MCP-Protocol-Version"
+
 /-- [rmcp::transport::common::http_header::BASE64_HEADER_PREFIX]
     Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 13:0-13:51
     Visibility: public -/
@@ -16270,6 +16574,136 @@ def transport.common.http_header.BASE64_HEADER_PREFIX : Str :=
     Visibility: public -/
 @[global_simps, irreducible]
 def transport.common.http_header.BASE64_HEADER_SUFFIX : Str := toStr "?="
+
+/-- [rmcp::transport::common::http_header::validate_custom_header::{impl core::ops::function::FnMut<(&'_1 &'_2 str,), bool> for rmcp::transport::common::http_header::validate_custom_header::{closure}<'_0, '_1, '_2, '_3>}::call_mut]:
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 44:13-44:55 -/
+def
+  transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared2StrBool.call_mut
+  (c : transport.common.http_header.validate_custom_header.closure)
+  (tupled_args : Str) :
+  Result (Bool × transport.common.http_header.validate_custom_header.closure)
+  := do
+  let s ← http.header.name.HeaderName.as_str c
+  let b ← core.str.Str.eq_ignore_ascii_case s tupled_args
+  ok (b, c)
+
+/-- [rmcp::transport::common::http_header::validate_custom_header::{impl core::ops::function::FnOnce<(&'_1 &'_2 str,), bool> for rmcp::transport::common::http_header::validate_custom_header::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 44:13-44:55 -/
+def
+  transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared2StrBool.call_once
+  (c : transport.common.http_header.validate_custom_header.closure) (s : Str) :
+  Result Bool
+  := do
+  let (b, _) ←
+    transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared2StrBool.call_mut
+      c s
+  ok b
+
+/-- Trait implementation: [rmcp::transport::common::http_header::validate_custom_header::{impl core::ops::function::FnOnce<(&'_1 &'_2 str,), bool> for rmcp::transport::common::http_header::validate_custom_header::{closure}<'_0, '_1, '_2, '_3>}]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 44:13-44:55 -/
+@[reducible]
+def
+  transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared2StrBool
+  : core.ops.function.FnOnce
+  transport.common.http_header.validate_custom_header.closure Str Bool := {
+  call_once :=
+    transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared2StrBool.call_once
+}
+
+/-- Trait implementation: [rmcp::transport::common::http_header::validate_custom_header::{impl core::ops::function::FnMut<(&'_1 &'_2 str,), bool> for rmcp::transport::common::http_header::validate_custom_header::{closure}<'_0, '_1, '_2, '_3>}]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 44:13-44:55 -/
+@[reducible]
+def
+  transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared2StrBool
+  : core.ops.function.FnMut
+  transport.common.http_header.validate_custom_header.closure Str Bool := {
+  FnOnceInst :=
+    transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared2StrBool
+  call_mut :=
+    transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared2StrBool.call_mut
+}
+
+/-- [rmcp::transport::common::http_header::validate_custom_header::HEADER_ACCEPT]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 35:4-35:41 -/
+@[global_simps, irreducible]
+def transport.common.http_header.validate_custom_header.HEADER_ACCEPT : Str :=
+  toStr "accept"
+
+/-- [rmcp::transport::common::http_header::validate_custom_header]:
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 31:0-55:1 -/
+def transport.common.http_header.validate_custom_header
+  («name» : http.header.name.HeaderName) :
+  Result (core.result.Result Unit String)
+  := do
+  let s ←
+    lift (Array.to_slice
+      (Array.make 4#usize [
+        transport.common.http_header.validate_custom_header.HEADER_ACCEPT,
+        transport.common.http_header.HEADER_SESSION_ID,
+        transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION,
+        transport.common.http_header.HEADER_LAST_EVENT_ID
+        ]))
+  let i ← core.slice.Slice.iter s
+  let (b, _) ←
+    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any
+      transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared2StrBool
+      i «name»
+  if b
+  then
+    let s1 ← http.header.name.HeaderName.as_str «name»
+    let b1 ←
+      core.str.Str.eq_ignore_ascii_case s1
+        transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION
+    if b1
+    then ok (core.result.Result.Ok ())
+    else
+      let s2 ← transport.common.http_header.prim.header_name_string «name»
+      ok (core.result.Result.Err s2)
+  else ok (core.result.Result.Ok ())
+
+/-- [rmcp::transport::common::http_header::extract_scope_from_header]:
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 60:0-82:1 -/
+def transport.common.http_header.extract_scope_from_header
+  (header : Str) : Result (Option String) := do
+  let header_lowercase ← alloc.str.Str.to_ascii_lowercase header
+  let s ←
+    alloc.string.String.Insts.CoreOpsDerefDerefStr.deref header_lowercase
+  let o ← transport.common.http_header.prim.find s (toStr "scope=")
+  match o with
+  | none => ok none
+  | some pos =>
+    let i ← core.str.Str.len (toStr "scope=")
+    let start ← pos + i
+    let value_slice ←
+      Str.Insts.CoreOpsIndexIndex.index
+        core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr
+        header { start }
+    let o1 ← transport.common.http_header.prim.strip_quote value_slice
+    match o1 with
+    | none =>
+      let o2 ← transport.common.http_header.prim.find_scope_end value_slice
+      let i1 ← core.str.Str.len value_slice
+      let «end» ← lift (core.option.Option.unwrap_or o2 i1)
+      if «end» > 0#usize
+      then
+        let s1 ←
+          Str.Insts.CoreOpsIndexIndex.index
+            core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr
+            value_slice { «end» }
+        let s2 ← Str.Insts.AllocBorrowToOwnedString.to_owned s1
+        ok (some s2)
+      else ok none
+    | some stripped =>
+      let o2 ← transport.common.http_header.prim.find_quote stripped
+      match o2 with
+      | none => ok none
+      | some end_quote =>
+        let s1 ←
+          Str.Insts.CoreOpsIndexIndex.index
+            core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr
+            stripped { «end» := end_quote }
+        let s2 ← Str.Insts.AllocBorrowToOwnedString.to_owned s1
+        ok (some s2)
 
 /-- [rmcp::transport::common::mcp_headers::requires_base64]:
     Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 62:0-76:1 -/
@@ -16412,8 +16846,1254 @@ def transport.common.mcp_headers.decode_header_value
         core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
           String residual
 
+/-- [rmcp::transport::common::server_side_http::session_id]:
+    Source: 'crates/rmcp/src/transport/common/server_side_http.rs', lines 16:0-19:1
+    Visibility: public -/
+def transport.common.server_side_http.session_id
+  : Result (alloc.rcs.arc.Arc Str) := do
+  let s ← transport.common.server_side_http.prim.new_v4_string
+  core.convert.IntoFrom.into alloc.rcs.arc.ArcStr.Insts.CoreConvertFromString s
+
+/-- [rmcp::transport::common::server_side_http::{rmcp::transport::common::server_side_http::ServerSseMessage}::new]:
+    Source: 'crates/rmcp/src/transport/common/server_side_http.rs', lines 105:4-111:5
+    Visibility: public -/
+def transport.common.server_side_http.ServerSseMessage.new
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (event_id : T0)
+  (message : model.JsonRpcMessage model.ServerRequest model.ServerResult
+  model.ServerNotification) :
+  Result transport.common.server_side_http.ServerSseMessage
+  := do
+  let s ← coreconvertIntoT0StringInst.into event_id
+  let a ← alloc.rcs.arc.Arc.new message
+  ok { event_id := (some s), message := (some a), retry := none }
+
+/-- [rmcp::transport::common::server_side_http::{rmcp::transport::common::server_side_http::ServerSseMessage}::from_message]:
+    Source: 'crates/rmcp/src/transport/common/server_side_http.rs', lines 114:4-120:5
+    Visibility: public -/
+def transport.common.server_side_http.ServerSseMessage.from_message
+  (message : model.JsonRpcMessage model.ServerRequest model.ServerResult
+  model.ServerNotification) :
+  Result transport.common.server_side_http.ServerSseMessage
+  := do
+  let a ← alloc.rcs.arc.Arc.new message
+  ok { event_id := none, message := (some a), retry := none }
+
+/-- [rmcp::transport::common::server_side_http::{rmcp::transport::common::server_side_http::ServerSseMessage}::priming]:
+    Source: 'crates/rmcp/src/transport/common/server_side_http.rs', lines 125:4-131:5
+    Visibility: public -/
+def transport.common.server_side_http.ServerSseMessage.priming
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (event_id : T0) (retry : core.time.Duration) :
+  Result transport.common.server_side_http.ServerSseMessage
+  := do
+  let s ← coreconvertIntoT0StringInst.into event_id
+  ok { event_id := (some s), message := none, retry := (some retry) }
+
+/-- [rmcp::transport::common::server_side_http::{rmcp::transport::common::server_side_http::ServerSseMessage}::retry]:
+    Source: 'crates/rmcp/src/transport/common/server_side_http.rs', lines 134:4-140:5
+    Visibility: public -/
+def transport.common.server_side_http.ServerSseMessage.impl.retry
+  (retry : core.time.Duration) :
+  Result transport.common.server_side_http.ServerSseMessage
+  := do
+  ok { event_id := none, message := none, retry := (some retry) }
+
+/-- [rmcp::transport::streamable_http_client::negotiate_version_headers]:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 118:0-134:1 -/
+def transport.streamable_http_client.negotiate_version_headers
+  (init_response : model.JsonRpcMessage model.ServerRequest model.ServerResult
+  model.ServerNotification)
+  (base : std.collections.hash.map.HashMap http.header.name.HeaderName
+  http.header.value.HeaderValue std.hash.random.RandomState alloc.alloc.Global)
+  :
+  Result (model.ProtocolVersion × (std.collections.hash.map.HashMap
+    http.header.name.HeaderName http.header.value.HeaderValue
+    std.hash.random.RandomState alloc.alloc.Global))
+  := do
+  let version ← model.ProtocolVersion.Insts.CoreDefaultDefault.default
+  match init_response with
+  | model.JsonRpcMessage.Request _ => ok (version, base)
+  | model.JsonRpcMessage.Response jrr =>
+    match jrr.result with
+    | model.ServerResult.DiscoverResult _ => ok (version, base)
+    | model.ServerResult.InitializeResult ir =>
+      let pv ←
+        model.ProtocolVersion.Insts.CoreCloneClone.clone ir.protocol_version
+      let s ← model.ProtocolVersion.as_str ir.protocol_version
+      let r ← http.header.value.HeaderValue.from_str s
+      match r with
+      | core.result.Result.Ok hv =>
+        let hn ←
+          http.header.name.HeaderName.from_static (toStr
+            "mcp-protocol-version")
+        let (_, base1) ←
+          std.collections.hash.map.HashMap.insert
+            http.header.name.HeaderName.Insts.CoreCmpEq
+            http.header.name.HeaderName.Insts.CoreHashHash
+            std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+            base hn hv
+        ok (pv, base1)
+      | core.result.Result.Err _ => ok (pv, base)
+    | model.ServerResult.CompleteResult _ => ok (version, base)
+    | model.ServerResult.GetPromptResult _ => ok (version, base)
+    | model.ServerResult.ListPromptsResult _ => ok (version, base)
+    | model.ServerResult.ListResourcesResult _ => ok (version, base)
+    | model.ServerResult.ListResourceTemplatesResult _ => ok (version, base)
+    | model.ServerResult.ReadResourceResult _ => ok (version, base)
+    | model.ServerResult.SubscriptionsListenResult _ => ok (version, base)
+    | model.ServerResult.ListToolsResult _ => ok (version, base)
+    | model.ServerResult.ListSkillsResult _ => ok (version, base)
+    | model.ServerResult.GetSkillResult _ => ok (version, base)
+    | model.ServerResult.ElicitResult _ => ok (version, base)
+    | model.ServerResult.CreateTaskResult _ => ok (version, base)
+    | model.ServerResult.GetTaskResult _ => ok (version, base)
+    | model.ServerResult.CallToolResult _ => ok (version, base)
+    | model.ServerResult.InputRequiredResult _ => ok (version, base)
+    | model.ServerResult.TaskAckResult _ => ok (version, base)
+    | model.ServerResult.EmptyResult _ => ok (version, base)
+    | model.ServerResult.CustomResult _ => ok (version, base)
+  | model.JsonRpcMessage.Notification _ => ok (version, base)
+  | model.JsonRpcMessage.Error _ => ok (version, base)
+
+/-- [rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::InsufficientScopeError}::can_upgrade]:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 170:4-172:5
+    Visibility: public -/
+def transport.streamable_http_client.InsufficientScopeError.can_upgrade
+  (self : transport.streamable_http_client.InsufficientScopeError) :
+  Result Bool
+  := do
+  ok (core.option.Option.is_some self.required_scope)
+
+/-- [rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::InsufficientScopeError}::get_required_scope]:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 175:4-177:5
+    Visibility: public -/
+def transport.streamable_http_client.InsufficientScopeError.get_required_scope
+  (self : transport.streamable_http_client.InsufficientScopeError) :
+  Result (Option Str)
+  := do
+  core.option.Option.as_deref alloc.string.String.Insts.CoreOpsDerefDerefStr
+    self.required_scope
+
+/-- [rmcp::transport::streamable_http_client::MAX_RETRY_AFTER_BYTES]
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 180:0-180:52 -/
+@[global_simps, irreducible]
+def transport.streamable_http_client.MAX_RETRY_AFTER_BYTES : Std.Usize :=
+  128#usize
+
+/-- [rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::HttpStatusError}::new::{impl core::ops::function::FnOnce<(&'_0 alloc::string::String,), bool> for rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::HttpStatusError}::new::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 210:44-210:88 -/
+def
+  transport.streamable_http_client.HttpStatusError.new.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool.call_once
+  (c : transport.streamable_http_client.HttpStatusError.new.closure)
+  (tupled_args : String) :
+  Result Bool
+  := do
+  let i ← alloc.string.String.len tupled_args
+  ok (i <= transport.streamable_http_client.MAX_RETRY_AFTER_BYTES)
+
+/-- Trait implementation: [rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::HttpStatusError}::new::{impl core::ops::function::FnOnce<(&'_0 alloc::string::String,), bool> for rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::HttpStatusError}::new::{closure}}]
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 210:44-210:88 -/
+@[reducible]
+def
+  transport.streamable_http_client.HttpStatusError.new.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool
+  : core.ops.function.FnOnce
+  transport.streamable_http_client.HttpStatusError.new.closure String Bool := {
+  call_once :=
+    transport.streamable_http_client.HttpStatusError.new.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool.call_once
+}
+
+/-- [rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::HttpStatusError}::new]:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 207:4-212:5
+    Visibility: public -/
+def transport.streamable_http_client.HttpStatusError.new
+  (status : Std.U16) (retry_after : Option String) :
+  Result transport.streamable_http_client.HttpStatusError
+  := do
+  let o ←
+    core.option.Option.filter
+      transport.streamable_http_client.HttpStatusError.new.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool
+      retry_after ()
+  ok { status, retry_after := o }
+
+/-- [rmcp::transport::streamable_http_client::JSON_RPC_BODY_PREVIEW_LEN]
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 272:0-272:56 -/
+@[global_simps, irreducible]
+def transport.streamable_http_client.JSON_RPC_BODY_PREVIEW_LEN : Std.Usize :=
+  256#usize
+
+/-- [rmcp::transport::streamable_http_client::json_rpc_body_preview]: loop body 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 284:4-286:5 -/
+@[rust_loop_body]
+def transport.streamable_http_client.json_rpc_body_preview_loop.body
+  (lossy : alloc.borrow.Cow Str String) («end» : Std.Usize) :
+  Result (ControlFlow Std.Usize Std.Usize)
+  := do
+  if «end» > 0#usize
+  then
+    let s ←
+      alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
+        Str.Insts.AllocBorrowToOwnedString lossy
+    let b ← core.str.Str.is_char_boundary s «end»
+    if b
+    then ok (done «end»)
+    else let end1 ← «end» - 1#usize
+         ok (cont end1)
+  else ok (done «end»)
+
+/-- [rmcp::transport::streamable_http_client::json_rpc_body_preview]: loop 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 284:4-286:5 -/
+@[rust_loop]
+def transport.streamable_http_client.json_rpc_body_preview_loop
+  (lossy : alloc.borrow.Cow Str String) («end» : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun end1 =>
+      transport.streamable_http_client.json_rpc_body_preview_loop.body lossy
+      end1)
+    «end»
+
+/-- [rmcp::transport::streamable_http_client::json_rpc_body_preview]:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 275:0-288:1 -/
+def transport.streamable_http_client.json_rpc_body_preview
+  (body : Slice Std.U8) : Result (alloc.borrow.Cow Str String) := do
+  let b ← core.slice.Slice.is_empty body
+  if b
+  then ok (alloc.borrow.Cow.Borrowed (toStr "<empty>"))
+  else
+    let lossy ← alloc.string.String.from_utf8_lossy body
+    let s ←
+      alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
+        Str.Insts.AllocBorrowToOwnedString lossy
+    let i ← core.str.Str.len s
+    if i <= transport.streamable_http_client.JSON_RPC_BODY_PREVIEW_LEN
+    then
+      let s1 ←
+        alloc.borrow.Cow.into_owned Str.Insts.AllocBorrowToOwnedString lossy
+      ok (alloc.borrow.Cow.Owned s1)
+    else
+      let «end» ←
+        transport.streamable_http_client.json_rpc_body_preview_loop lossy
+          transport.streamable_http_client.JSON_RPC_BODY_PREVIEW_LEN
+      let s1 ←
+        alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
+          Str.Insts.AllocBorrowToOwnedString lossy
+      let s2 ←
+        Str.Insts.CoreOpsIndexIndex.index
+          core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr s1
+          { «end» }
+      let s3 ← Str.Insts.AllocBorrowToOwnedString.to_owned s2
+      ok (alloc.borrow.Cow.Owned s3)
+
+/-- [rmcp::transport::streamable_http_client::{impl core::default::Default for rmcp::transport::streamable_http_client::StreamableHttpResponseLimits}::default]:
+    Source: 'crates/rmcp/src/transport/streamable_http_client.rs', lines 482:4-488:5
+    Visibility: public -/
+def
+  transport.streamable_http_client.StreamableHttpResponseLimits.Insts.CoreDefaultDefault.default
+  : Result transport.streamable_http_client.StreamableHttpResponseLimits := do
+  let i ← 16#usize * 1024#usize
+  let i1 ← i * 1024#usize
+  let i2 ← 64#usize * 1024#usize
+  let i3 ← transport.common.client_side_sse.DEFAULT_MAX_SSE_EVENT_SIZE
+  ok
+    {
+      max_sse_event_size := i3,
+      max_json_response_size := i1,
+      max_error_response_size := i2
+    }
+
+/-- [rmcp::transport::streamable_http_server::session::local::EventIdParseError::InvalidIndex]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 203:4-203:31 -/
+def
+  transport.streamable_http_server.session.local.EventIdParseError.InvalidIndex.constructor
+  (pie : core.num.error.ParseIntError) :
+  Result transport.streamable_http_server.session.local.EventIdParseError
+  := do
+  ok
+    (transport.streamable_http_server.session.local.EventIdParseError.InvalidIndex
+    pie)
+
+/-- [rmcp::transport::streamable_http_server::session::local::EventIdParseError::{impl core::ops::function::FnOnce<(core::num::error::ParseIntError,), rmcp::transport::streamable_http_server::session::local::EventIdParseError> for rmcp::transport::streamable_http_server::session::local::EventIdParseError::InvalidIndex}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 203:4-203:31 -/
+def P.Insts.CoreOpsFunctionFnOnceTupleParseIntErrorEventIdParseError.call_once
+  (f : core.num.error.ParseIntError → Result
+  transport.streamable_http_server.session.local.EventIdParseError)
+  (pie : core.num.error.ParseIntError) :
+  Result transport.streamable_http_server.session.local.EventIdParseError
+  := do
+  transport.streamable_http_server.session.local.EventIdParseError.InvalidIndex.constructor
+    pie
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::session::local::EventIdParseError::{impl core::ops::function::FnOnce<(core::num::error::ParseIntError,), rmcp::transport::streamable_http_server::session::local::EventIdParseError> for rmcp::transport::streamable_http_server::session::local::EventIdParseError::InvalidIndex}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 203:4-203:31 -/
+@[reducible]
+def P.Insts.CoreOpsFunctionFnOnceTupleParseIntErrorEventIdParseError :
+  core.ops.function.FnOnce (core.num.error.ParseIntError → Result
+  transport.streamable_http_server.session.local.EventIdParseError)
+  core.num.error.ParseIntError
+  transport.streamable_http_server.session.local.EventIdParseError := {
+  call_once :=
+    P.Insts.CoreOpsFunctionFnOnceTupleParseIntErrorEventIdParseError.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::session::local::{impl core::str::traits::FromStr<rmcp::transport::streamable_http_server::session::local::EventIdParseError> for rmcp::transport::streamable_http_server::session::local::EventId}::from_str]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 214:4-230:5
+    Visibility: public -/
+def
+  transport.streamable_http_server.session.local.EventId.Insts.CoreStrTraitsFromStrEventIdParseError.from_str
+  (s : Str) :
+  Result (core.result.Result
+    transport.streamable_http_server.session.local.EventId
+    transport.streamable_http_server.session.local.EventIdParseError)
+  := do
+  let o ←
+    transport.streamable_http_server.session.local.prim.split_once s (toStr
+      "/")
+  match o with
+  | none =>
+    let r ← Usize.Insts.CoreStrTraitsFromStrParseIntError.from_str s
+    let r1 ←
+      core.result.Result.map_err
+        P.Insts.CoreOpsFunctionFnOnceTupleParseIntErrorEventIdParseError r
+        (transport.streamable_http_server.session.local.EventIdParseError.InvalidIndex.constructor)
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      ok (core.result.Result.Ok { http_request_id := none, index := val })
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        transport.streamable_http_server.session.local.EventId
+        (core.convert.FromSame
+        transport.streamable_http_server.session.local.EventIdParseError)
+        residual
+  | some p =>
+    let (index, request_id) := p
+    let r ← Usize.Insts.CoreStrTraitsFromStrParseIntError.from_str index
+    let r1 ←
+      core.result.Result.map_err
+        P.Insts.CoreOpsFunctionFnOnceTupleParseIntErrorEventIdParseError r
+        (transport.streamable_http_server.session.local.EventIdParseError.InvalidIndex.constructor)
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let r2 ←
+        U64.Insts.CoreStrTraitsFromStrParseIntError.from_str request_id
+      let r3 ←
+        core.result.Result.map_err
+          P.Insts.CoreOpsFunctionFnOnceTupleParseIntErrorEventIdParseError r2
+          (transport.streamable_http_server.session.local.EventIdParseError.InvalidIndex.constructor)
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r3
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        ok (core.result.Result.Ok
+          { http_request_id := (some val1), index := val })
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          transport.streamable_http_server.session.local.EventId
+          (core.convert.FromSame
+          transport.streamable_http_server.session.local.EventIdParseError)
+          residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        transport.streamable_http_server.session.local.EventId
+        (core.convert.FromSame
+        transport.streamable_http_server.session.local.EventIdParseError)
+        residual
+
+/-- [rmcp::transport::streamable_http_server::session::local::{rmcp::transport::streamable_http_server::session::local::SessionConfig}::DEFAULT_CHANNEL_CAPACITY]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 1252:4-1252:51
+    Visibility: public -/
+@[global_simps, irreducible]
+def
+  transport.streamable_http_server.session.local.SessionConfig.DEFAULT_CHANNEL_CAPACITY
+  : Std.Usize :=
+  16#usize
+
+/-- [rmcp::transport::streamable_http_server::session::local::{rmcp::transport::streamable_http_server::session::local::SessionConfig}::DEFAULT_KEEP_ALIVE]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 1253:4-1253:70
+    Visibility: public -/
+@[global_simps, irreducible]
+def
+  transport.streamable_http_server.session.local.SessionConfig.DEFAULT_KEEP_ALIVE
+  : Result core.time.Duration :=
+  core.time.Duration.from_secs 300#u64
+
+/-- [rmcp::transport::streamable_http_server::session::local::{rmcp::transport::streamable_http_server::session::local::SessionConfig}::DEFAULT_SSE_RETRY]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 1254:4-1254:67
+    Visibility: public -/
+@[global_simps, irreducible]
+def
+  transport.streamable_http_server.session.local.SessionConfig.DEFAULT_SSE_RETRY
+  : Result core.time.Duration :=
+  core.time.Duration.from_secs 3#u64
+
+/-- [rmcp::transport::streamable_http_server::session::local::{rmcp::transport::streamable_http_server::session::local::SessionConfig}::DEFAULT_COMPLETED_CACHE_TTL]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 1255:4-1255:78
+    Visibility: public -/
+@[global_simps, irreducible]
+def
+  transport.streamable_http_server.session.local.SessionConfig.DEFAULT_COMPLETED_CACHE_TTL
+  : Result core.time.Duration :=
+  core.time.Duration.from_secs 60#u64
+
+/-- [rmcp::transport::streamable_http_server::session::local::{rmcp::transport::streamable_http_server::session::local::SessionConfig}::DEFAULT_INIT_TIMEOUT]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 1256:4-1256:71
+    Visibility: public -/
+@[global_simps, irreducible]
+def
+  transport.streamable_http_server.session.local.SessionConfig.DEFAULT_INIT_TIMEOUT
+  : Result core.time.Duration :=
+  core.time.Duration.from_secs 60#u64
+
+/-- [rmcp::transport::streamable_http_server::session::local::{impl core::default::Default for rmcp::transport::streamable_http_server::session::local::SessionConfig}::default]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 1260:4-1268:5
+    Visibility: public -/
+def
+  transport.streamable_http_server.session.local.SessionConfig.Insts.CoreDefaultDefault.default
+  : Result transport.streamable_http_server.session.local.SessionConfig := do
+  let d ←
+    transport.streamable_http_server.session.local.SessionConfig.DEFAULT_KEEP_ALIVE
+  let d1 ←
+    transport.streamable_http_server.session.local.SessionConfig.DEFAULT_SSE_RETRY
+  let d2 ←
+    transport.streamable_http_server.session.local.SessionConfig.DEFAULT_INIT_TIMEOUT
+  let d3 ←
+    transport.streamable_http_server.session.local.SessionConfig.DEFAULT_COMPLETED_CACHE_TTL
+  ok
+    {
+      channel_capacity :=
+        transport.streamable_http_server.session.local.SessionConfig.DEFAULT_CHANNEL_CAPACITY,
+      keep_alive := (some d),
+      sse_retry := (some d1),
+      completed_cache_ttl := d3,
+      init_timeout := (some d2)
+    }
+
+/-- [rmcp::transport::streamable_http_server::session::store::{rmcp::transport::streamable_http_server::session::store::SessionState}::new]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/store.rs', lines 73:4-75:5
+    Visibility: public -/
+def transport.streamable_http_server.session.store.SessionState.new
+  (initialize_params : model.InitializeRequestParams) :
+  Result transport.streamable_http_server.session.store.SessionState
+  := do
+  ok { initialize_params }
+
+/-- [rmcp::transport::streamable_http_server::tower::unquoted_step]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 90:0-105:1 -/
+def transport.streamable_http_server.tower.unquoted_step
+  (quoted : Bool) (escaped : Bool) (character : Char) (delimiter : Char) :
+  Result (Bool × Bool × Bool)
+  := do
+  if escaped
+  then ok (quoted, false, false)
+  else
+    if quoted
+    then
+      let c ← Char.Insts.CoreConvertFromU8.from 92#u8
+      if character = c
+      then ok (quoted, true, false)
+      else
+        let c1 ← Char.Insts.CoreConvertFromU8.from 34#u8
+        if character = c1
+        then ok (¬ quoted, false, false)
+        else
+          if quoted
+          then ok (quoted, false, false)
+          else ok (quoted, false, character = delimiter)
+    else
+      let c ← Char.Insts.CoreConvertFromU8.from 34#u8
+      if character = c
+      then ok (¬ quoted, false, false)
+      else
+        if quoted
+        then ok (quoted, false, false)
+        else ok (quoted, false, character = delimiter)
+
+/-- [rmcp::transport::streamable_http_server::tower::split_unquoted_ranges]: loop body 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 74:4-85:5 -/
+@[rust_loop_body]
+def transport.streamable_http_server.tower.split_unquoted_ranges_loop.body
+  (value : Str) (delimiter : Char)
+  (ranges : alloc.vec.Vec (Std.Usize × Std.Usize)) (quoted : Bool)
+  (escaped : Bool) (start : Std.Usize) (index : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec (Std.Usize × Std.Usize)) × Bool × Bool
+    × Std.Usize × Std.Usize) ((alloc.vec.Vec (Std.Usize × Std.Usize)) ×
+    Std.Usize))
+  := do
+  let i ← core.str.Str.len value
+  if index < i
+  then
+    let (character, width) ←
+      transport.streamable_http_server.tower.prim.char_at value index
+    let (next_quoted, next_escaped, split) ←
+      transport.streamable_http_server.tower.unquoted_step quoted escaped
+        character delimiter
+    let (ranges1, start1) ←
+      if split
+      then
+        do
+        let ranges2 ← alloc.vec.Vec.push ranges (start, index)
+        let start2 ← index + width
+        ok (ranges2, start2)
+      else ok (ranges, start)
+    let index1 ← index + width
+    ok (cont (ranges1, next_quoted, next_escaped, start1, index1))
+  else ok (done (ranges, start))
+
+/-- [rmcp::transport::streamable_http_server::tower::split_unquoted_ranges]: loop 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 74:4-85:5 -/
+@[rust_loop]
+def transport.streamable_http_server.tower.split_unquoted_ranges_loop
+  (value : Str) (delimiter : Char)
+  (ranges : alloc.vec.Vec (Std.Usize × Std.Usize)) (quoted : Bool)
+  (escaped : Bool) (start : Std.Usize) (index : Std.Usize) :
+  Result ((alloc.vec.Vec (Std.Usize × Std.Usize)) × Std.Usize)
+  := do
+  loop
+    (fun (ranges1, quoted1, escaped1, start1, index1) =>
+      transport.streamable_http_server.tower.split_unquoted_ranges_loop.body
+      value delimiter ranges1 quoted1 escaped1 start1 index1)
+    (ranges, quoted, escaped, start, index)
+
+/-- [rmcp::transport::streamable_http_server::tower::split_unquoted_ranges]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 68:0-88:1 -/
+def transport.streamable_http_server.tower.split_unquoted_ranges
+  (value : Str) (delimiter : Char) :
+  Result (alloc.vec.Vec (Std.Usize × Std.Usize))
+  := do
+  let (ranges, start) ←
+    transport.streamable_http_server.tower.split_unquoted_ranges_loop value
+      delimiter (alloc.vec.Vec.new (Std.Usize × Std.Usize)) false false
+      0#usize 0#usize
+  let i ← core.str.Str.len value
+  alloc.vec.Vec.push ranges (start, i)
+
+/-- [rmcp::transport::streamable_http_server::tower::split_unquoted]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 64:0-66:1 -/
+def transport.streamable_http_server.tower.split_unquoted
+  (value : Str) (delimiter : Char) :
+  Result (alloc.vec.into_iter.IntoIter Str)
+  := do
+  let v ←
+    transport.streamable_http_server.tower.split_unquoted_ranges value
+      delimiter
+  let s := alloc.vec.Vec.deref v
+  let v1 ← transport.streamable_http_server.tower.prim.slices value s
+  alloc.vec.IntoIteratorVec.into_iter v1
+
+/-- [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure#1}<'_0>}::call_mut]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 176:44-176:65 -/
+def
+  transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+  (c : transport.streamable_http_server.tower.quality_is_acceptable.closure_1)
+  (tupled_args : Std.U8) :
+  Result (Bool ×
+    transport.streamable_http_server.tower.quality_is_acceptable.closure_1)
+  := do
+  ok (tupled_args != 48#u8, ())
+
+/-- [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure#1}<'_0>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 176:44-176:65 -/
+def
+  transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once
+  (c : transport.streamable_http_server.tower.quality_is_acceptable.closure_1)
+  (i : Std.U8) :
+  Result Bool
+  := do
+  let (b, _) ←
+    transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+      () i
+  ok b
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure#1}<'_0>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 176:44-176:65 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnOnceTupleU8Bool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.quality_is_acceptable.closure_1 Std.U8
+  Bool := {
+  call_once :=
+    transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once
+}
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure#1}<'_0>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 176:44-176:65 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnMutTupleU8Bool
+  : core.ops.function.FnMut
+  transport.streamable_http_server.tower.quality_is_acceptable.closure_1 Std.U8
+  Bool := {
+  FnOnceInst :=
+    transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnOnceTupleU8Bool
+  call_mut :=
+    transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure}<'_0>}::call_mut]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 173:51-173:81 -/
+def
+  transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+  (c : transport.streamable_http_server.tower.quality_is_acceptable.closure)
+  (tupled_args : Std.U8) :
+  Result (Bool ×
+    transport.streamable_http_server.tower.quality_is_acceptable.closure)
+  := do
+  let b ← core.num.U8.is_ascii_digit tupled_args
+  ok (b, ())
+
+/-- [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure}<'_0>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 173:51-173:81 -/
+def
+  transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once
+  (c : transport.streamable_http_server.tower.quality_is_acceptable.closure)
+  (i : Std.U8) :
+  Result Bool
+  := do
+  let (b, _) ←
+    transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+      () i
+  ok b
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure}<'_0>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 173:51-173:81 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.quality_is_acceptable.closure Std.U8
+  Bool := {
+  call_once :=
+    transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once
+}
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure}<'_0>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 173:51-173:81 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool
+  : core.ops.function.FnMut
+  transport.streamable_http_server.tower.quality_is_acceptable.closure Std.U8
+  Bool := {
+  FnOnceInst :=
+    transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool
+  call_mut :=
+    transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::quality_is_acceptable]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 171:0-177:1 -/
+def transport.streamable_http_server.tower.quality_is_acceptable
+  (quality : Str) : Result Bool := do
+  let o ← transport.streamable_http_server.tower.prim.split_once quality '.'
+  let (whole, fraction) ←
+    lift (core.option.Option.unwrap_or o (quality, toStr ""))
+  let i ← core.str.Str.len fraction
+  if i > 3#usize
+  then ok true
+  else
+    let b ← core.str.Str.bytes fraction
+    let (b1, _) ←
+      core.str.iter.Bytes.Insts.CoreIterTraitsIteratorIteratorU8.all
+        transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool
+        b ()
+    if b1
+    then
+      let b2 ← Str.Insts.CoreCmpPartialEqStr.eq whole (toStr "0")
+      if b2
+      then
+        let (b3, _) ←
+          core.str.iter.Bytes.Insts.CoreIterTraitsIteratorIteratorU8.any
+            transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnMutTupleU8Bool
+            b ()
+        ok b3
+      else ok true
+    else ok true
+
+/-- [rmcp::transport::streamable_http_server::tower::parameter_is_acceptable]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 158:0-163:1 -/
+def transport.streamable_http_server.tower.parameter_is_acceptable
+  (parameter : Str) : Result Bool := do
+  let o ←
+    transport.streamable_http_server.tower.prim.split_once parameter '='
+  match o with
+  | none => ok true
+  | some p =>
+    let («name», value) := p
+    let s ← transport.streamable_http_server.tower.prim.trim «name»
+    let b ← core.str.Str.eq_ignore_ascii_case s (toStr "q")
+    if b
+    then
+      let s1 ← transport.streamable_http_server.tower.prim.trim value
+      transport.streamable_http_server.tower.quality_is_acceptable s1
+    else ok true
+
+/-- [rmcp::transport::streamable_http_server::tower::accepted_essence_range]: loop body 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 150:4-154:5 -/
+@[rust_loop_body]
+def transport.streamable_http_server.tower.accepted_essence_range_loop.body
+  (entry : Str) (parts : alloc.vec.Vec (Std.Usize × Std.Usize))
+  (acceptable : Bool) (index : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  if acceptable
+  then
+    let i := alloc.vec.Vec.len parts
+    if index < i
+    then
+      let (part_start, part_end) ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.Usize
+          × Std.Usize)) parts index
+      let s ←
+        Str.Insts.CoreOpsIndexIndex.index
+          core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr entry
+          { start := part_start, «end» := part_end }
+      let acceptable1 ←
+        transport.streamable_http_server.tower.parameter_is_acceptable s
+      let index1 ← index + 1#usize
+      ok (cont (acceptable1, index1))
+    else ok (done acceptable)
+  else ok (done acceptable)
+
+/-- [rmcp::transport::streamable_http_server::tower::accepted_essence_range]: loop 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 150:4-154:5 -/
+@[rust_loop]
+def transport.streamable_http_server.tower.accepted_essence_range_loop
+  (entry : Str) (parts : alloc.vec.Vec (Std.Usize × Std.Usize))
+  (acceptable : Bool) (index : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (acceptable1, index1) =>
+      transport.streamable_http_server.tower.accepted_essence_range_loop.body
+      entry parts acceptable1 index1)
+    (acceptable, index)
+
+/-- [rmcp::transport::streamable_http_server::tower::accepted_essence_range]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 141:0-156:1 -/
+def transport.streamable_http_server.tower.accepted_essence_range
+  (value : Str) (start : Std.Usize) («end» : Std.Usize) :
+  Result (Option (Std.Usize × Std.Usize))
+  := do
+  let entry ←
+    Str.Insts.CoreOpsIndexIndex.index
+      core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr value
+      { start, «end» }
+  let parts ←
+    transport.streamable_http_server.tower.split_unquoted_ranges entry ';'
+  let (first_start, first_end) ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.Usize ×
+      Std.Usize)) parts 0#usize
+  let first ←
+    Str.Insts.CoreOpsIndexIndex.index
+      core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr entry
+      { start := first_start, «end» := first_end }
+  let i ← start + first_start
+  let i1 ← core.str.Str.len first
+  let s ← transport.streamable_http_server.tower.prim.trim_start first
+  let i2 ← core.str.Str.len s
+  let i3 ← i1 - i2
+  let essence_start ← i + i3
+  let s1 ← transport.streamable_http_server.tower.prim.trim first
+  let i4 ← core.str.Str.len s1
+  let i5 ← essence_start + i4
+  let acceptable ←
+    transport.streamable_http_server.tower.accepted_essence_range_loop entry
+      parts true 1#usize
+  core.bool.Bool.then_some acceptable (essence_start, i5)
+
+/-- [rmcp::transport::streamable_http_server::tower::push_accepted_essences]: loop body 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 132:4-138:5 -/
+@[rust_loop_body]
+def transport.streamable_http_server.tower.push_accepted_essences_loop.body
+  (value_index : Std.Usize) (value : Str)
+  (entries : alloc.vec.Vec (Std.Usize × Std.Usize))
+  (essences : alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize))
+  (entry_index : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize)) ×
+    Std.Usize) (alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize)))
+  := do
+  let i := alloc.vec.Vec.len entries
+  if entry_index < i
+  then
+    let (start, «end») ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.Usize ×
+        Std.Usize)) entries entry_index
+    let o ←
+      transport.streamable_http_server.tower.accepted_essence_range value start
+        «end»
+    let essences1 ←
+      match o with
+      | none => ok essences
+      | some p =>
+        let (essence_start, essence_end) := p
+        alloc.vec.Vec.push essences (value_index, essence_start, essence_end)
+    let entry_index1 ← entry_index + 1#usize
+    ok (cont (essences1, entry_index1))
+  else ok (done essences)
+
+/-- [rmcp::transport::streamable_http_server::tower::push_accepted_essences]: loop 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 132:4-138:5 -/
+@[rust_loop]
+def transport.streamable_http_server.tower.push_accepted_essences_loop
+  (essences : alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize))
+  (value_index : Std.Usize) (value : Str)
+  (entries : alloc.vec.Vec (Std.Usize × Std.Usize)) (entry_index : Std.Usize)
+  :
+  Result (alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize))
+  := do
+  loop
+    (fun (essences1, entry_index1) =>
+      transport.streamable_http_server.tower.push_accepted_essences_loop.body
+      value_index value entries essences1 entry_index1)
+    (essences, entry_index)
+
+/-- [rmcp::transport::streamable_http_server::tower::push_accepted_essences]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 125:0-139:1 -/
+def transport.streamable_http_server.tower.push_accepted_essences
+  (essences : alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize))
+  (value_index : Std.Usize) (value : Str) :
+  Result (alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize))
+  := do
+  let entries ←
+    transport.streamable_http_server.tower.split_unquoted_ranges value ','
+  transport.streamable_http_server.tower.push_accepted_essences_loop essences
+    value_index value entries 0#usize
+
+/-- [rmcp::transport::streamable_http_server::tower::accepted_media_types]: loop body 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 116:4-121:5 -/
+@[rust_loop_body]
+def transport.streamable_http_server.tower.accepted_media_types_loop.body
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (count : Std.Usize)
+  (essences : alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize))
+  (value_index : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize)) ×
+    Std.Usize) (alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize)))
+  := do
+  if value_index < count
+  then
+    let o ←
+      transport.streamable_http_server.tower.prim.accept_value headers
+        value_index
+    let essences1 ←
+      match o with
+      | none => ok essences
+      | some value =>
+        transport.streamable_http_server.tower.push_accepted_essences essences
+          value_index value
+    let value_index1 ← value_index + 1#usize
+    ok (cont (essences1, value_index1))
+  else ok (done essences)
+
+/-- [rmcp::transport::streamable_http_server::tower::accepted_media_types]: loop 0:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 116:4-121:5 -/
+@[rust_loop]
+def transport.streamable_http_server.tower.accepted_media_types_loop
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (count : Std.Usize)
+  (essences : alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize))
+  (value_index : Std.Usize) :
+  Result (alloc.vec.Vec (Std.Usize × Std.Usize × Std.Usize))
+  := do
+  loop
+    (fun (essences1, value_index1) =>
+      transport.streamable_http_server.tower.accepted_media_types_loop.body
+      headers count essences1 value_index1)
+    (essences, value_index)
+
+/-- [rmcp::transport::streamable_http_server::tower::accepted_media_types]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 112:0-123:1 -/
+def transport.streamable_http_server.tower.accepted_media_types
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
+  Result (alloc.vec.into_iter.IntoIter Str)
+  := do
+  let count ←
+    transport.streamable_http_server.tower.prim.accept_count headers
+  let essences ←
+    transport.streamable_http_server.tower.accepted_media_types_loop headers
+      count (alloc.vec.Vec.new (Std.Usize × Std.Usize × Std.Usize)) 0#usize
+  let s := alloc.vec.Vec.deref essences
+  let v ←
+    transport.streamable_http_server.tower.prim.essence_slices headers s
+  alloc.vec.IntoIteratorVec.into_iter v
+
+/-- [rmcp::transport::streamable_http_server::tower::{impl core::convert::From<http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::ErrorResponse}::from]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 368:4-370:5
+    Visibility: public -/
+def
+  transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever.from
+  (response : http.response.Response
+  (http_body_util.combinators.box_body.BoxBody bytes.bytes.Bytes Never)) :
+  Result transport.streamable_http_server.tower.ErrorResponse
+  := do
+  ok response
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::{impl core::convert::From<http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::ErrorResponse}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 367:0-371:1 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+  : core.convert.From transport.streamable_http_server.tower.ErrorResponse
+  (http.response.Response (http_body_util.combinators.box_body.BoxBody
+  bytes.bytes.Bytes Never)) := {
+  «from» :=
+    transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever.from
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnMut<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}::call_mut]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 611:17-611:46 -/
+def
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool.call_mut
+  (c :
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure_1)
+  (tupled_args : model.ProtocolVersion) :
+  Result (Bool ×
+    transport.streamable_http_server.tower.validate_protocol_version_header.closure_1)
+  := do
+  let s ← model.ProtocolVersion.as_str tupled_args
+  let b ← Str.Insts.CoreCmpPartialEqStr.eq s c
+  ok (b, c)
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 611:17-611:46 -/
+def
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool.call_once
+  (c :
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure_1)
+  (pv : model.ProtocolVersion) :
+  Result Bool
+  := do
+  let (b, _) ←
+    transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool.call_mut
+      c pv
+  ok b
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 611:17-611:46 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure_1
+  model.ProtocolVersion Bool := {
+  call_once :=
+    transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool.call_once
+}
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnMut<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 611:17-611:46 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool
+  : core.ops.function.FnMut
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure_1
+  model.ProtocolVersion Bool := {
+  FnOnceInst :=
+    transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool
+  call_mut :=
+    transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool.call_mut
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}<'_0>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 600:49-608:9 -/
+def
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
+  (c :
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure)
+  (tupled_args : http.header.value.ToStrError) :
+  Result (http.response.Response (http_body_util.combinators.box_body.BoxBody
+    bytes.bytes.Bytes Never))
+  := do
+  let b ← http.response.ResponseTuple.builder
+  let sc ← http.status.StatusCode.BAD_REQUEST
+  let b1 ←
+    http.response.Builder.status (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.status.StatusCode)))) (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromNever) b sc
+  let bb ←
+    transport.streamable_http_server.tower.prim.static_text_body (toStr
+      "Bad Request: Invalid MCP-Protocol-Version header encoding")
+  let r ← http.response.Builder.body b1 bb
+  core.result.Result.expect http.error.Error.Insts.CoreFmtDebug r (toStr
+    "valid response")
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}<'_0>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 600:49-608:9 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.validate_protocol_version_header.closure
+  http.header.value.ToStrError (http.response.Response
+  (http_body_util.combinators.box_body.BoxBody bytes.bytes.Bytes Never)) := {
+  call_once :=
+    transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 594:0-624:1 -/
+def transport.streamable_http_server.tower.validate_protocol_version_header
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (allow_unknown : Bool) :
+  Result (core.result.Result Unit
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  let o ←
+    transport.streamable_http_server.tower.prim.get_header headers
+      transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION
+  match o with
+  | none => ok (core.result.Result.Ok ())
+  | some value =>
+    let r ← http.header.value.HeaderValue.to_str value
+    let r1 ←
+      core.result.Result.map_err
+        transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
+        r ()
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let i ← core.slice.Slice.iter model.ProtocolVersion.KNOWN_VERSIONS
+      let (is_known, _) ←
+        core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any
+          transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool
+          i val
+      if allow_unknown
+      then ok (core.result.Result.Ok ())
+      else
+        if is_known
+        then ok (core.result.Result.Ok ())
+        else
+          let b ← http.response.ResponseTuple.builder
+          let sc ← http.status.StatusCode.BAD_REQUEST
+          let b1 ←
+            http.response.Builder.status (core.convert.TryInto.Blanket
+              (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+              (core.convert.FromSame http.status.StatusCode))))
+              (core.convert.IntoFrom
+              http.error.Error.Insts.CoreConvertFromNever) b sc
+          let s ←
+            transport.streamable_http_server.tower.prim.unsupported_version_message
+              val
+          let bb ← transport.streamable_http_server.tower.prim.text_body s
+          let r2 ← http.response.Builder.body b1 bb
+          let r3 ←
+            core.result.Result.expect http.error.Error.Insts.CoreFmtDebug r2
+              (toStr "valid response")
+          let er ←
+            core.convert.IntoFrom.into
+              transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+              r3
+          ok (core.result.Result.Err er)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Unit
+        transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+        residual
+
+/-- [rmcp::transport::streamable_http_server::tower::jsonrpc_http_status]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 946:0-962:1 -/
+def transport.streamable_http_server.tower.jsonrpc_http_status
+  (message : model.JsonRpcMessage model.ServerRequest model.ServerResult
+  model.ServerNotification) (request_meta_malformed : Bool) :
+  Result http.status.StatusCode
+  := do
+  match message with
+  | model.JsonRpcMessage.Request _ => http.status.StatusCode.OK
+  | model.JsonRpcMessage.Response _ => http.status.StatusCode.OK
+  | model.JsonRpcMessage.Notification _ => http.status.StatusCode.OK
+  | model.JsonRpcMessage.Error jre =>
+    let i := jre.error.code
+    match i with
+    | (-32022)#iscalar => http.status.StatusCode.BAD_REQUEST
+    | (-32021)#iscalar => http.status.StatusCode.BAD_REQUEST
+    | (-32020)#iscalar => http.status.StatusCode.BAD_REQUEST
+    | (-32602)#iscalar =>
+      if request_meta_malformed
+      then http.status.StatusCode.BAD_REQUEST
+      else http.status.StatusCode.OK
+    | (-32601)#iscalar => http.status.StatusCode.NOT_FOUND
+    | _ => http.status.StatusCode.OK
+
+/-- [rmcp::transport::streamable_http_server::tower::normalize_host]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1225:0-1228:1 -/
+def transport.streamable_http_server.tower.normalize_host
+  (host : Str) : Result String := do
+  let s ← transport.streamable_http_server.tower.prim.trim_matches host '['
+  let s1 ← transport.streamable_http_server.tower.prim.trim_matches s ']'
+  alloc.str.Str.to_ascii_lowercase s1
+
+/-- [rmcp::transport::streamable_http_server::tower::normalize_authority]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1236:0-1241:1 -/
+def transport.streamable_http_server.tower.normalize_authority
+  (host : Str) (port : Option Std.U16) :
+  Result transport.streamable_http_server.tower.NormalizedAuthority
+  := do
+  let s ← transport.streamable_http_server.tower.normalize_host host
+  ok { host := s, port }
+
+/-- [rmcp::transport::streamable_http_server::tower::parse_allowed_authority]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1243:0-1255:1 -/
+def transport.streamable_http_server.tower.parse_allowed_authority
+  (allowed : Str) :
+  Result (Option transport.streamable_http_server.tower.NormalizedAuthority)
+  := do
+  let allowed1 ← transport.streamable_http_server.tower.prim.trim allowed
+  let b ← core.str.Str.is_empty allowed1
+  if b
+  then ok none
+  else
+    let r ←
+      http.uri.authority.Authority.Insts.CoreConvertTryFromShared0StrInvalidUri.try_from
+        allowed1
+    match r with
+    | core.result.Result.Ok authority =>
+      let s ← http.uri.authority.Authority.host authority
+      let o ← http.uri.authority.Authority.port_u16 authority
+      let na ← transport.streamable_http_server.tower.normalize_authority s o
+      ok (some na)
+    | core.result.Result.Err _ =>
+      let na ←
+        transport.streamable_http_server.tower.normalize_authority allowed1
+          none
+      ok (some na)
+
+/-- [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}::call_mut]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1265:13-1274:9 -/
+def
+  transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
+  (c : transport.streamable_http_server.tower.host_is_allowed.closure)
+  (tupled_args : String) :
+  Result (Bool ×
+    transport.streamable_http_server.tower.host_is_allowed.closure)
+  := do
+  let s ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref tupled_args
+  let o ← transport.streamable_http_server.tower.parse_allowed_authority s
+  match o with
+  | none => ok (false, c)
+  | some allowed =>
+    let b ←
+      alloc.string.String.Insts.CoreCmpPartialEqString.eq allowed.host c.host
+    if b
+    then
+      match allowed.port with
+      | none => ok (true, c)
+      | some _ =>
+        let b1 ←
+          core.option.Option.Insts.CoreCmpPartialEqOption.eq
+            core.cmp.PartialEqU16 c.port allowed.port
+        ok (b1, c)
+    else ok (false, c)
+
+/-- [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1265:13-1274:9 -/
+def
+  transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once
+  (c : transport.streamable_http_server.tower.host_is_allowed.closure)
+  (s : String) :
+  Result Bool
+  := do
+  let (b, _) ←
+    transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
+      c s
+  ok b
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1265:13-1274:9 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.host_is_allowed.closure String Bool
+  := {
+  call_once :=
+    transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once
+}
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1265:13-1274:9 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool
+  : core.ops.function.FnMut
+  transport.streamable_http_server.tower.host_is_allowed.closure String Bool
+  := {
+  FnOnceInst :=
+    transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool
+  call_mut :=
+    transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::host_is_allowed]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1257:0-1275:1 -/
+def transport.streamable_http_server.tower.host_is_allowed
+  (host : transport.streamable_http_server.tower.NormalizedAuthority)
+  (allowed_hosts : Slice String) :
+  Result Bool
+  := do
+  let b ← core.slice.Slice.is_empty allowed_hosts
+  if b
+  then ok true
+  else
+    let i ← core.slice.Slice.iter allowed_hosts
+    let (b1, _) ←
+      core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any
+        transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool
+        i host
+    ok b1
+
+/-- [rmcp::transport::streamable_http_server::tower::parse_origin_value]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1287:0-1304:1 -/
+def transport.streamable_http_server.tower.parse_origin_value
+  (value : Str) :
+  Result (Option transport.streamable_http_server.tower.NormalizedOrigin)
+  := do
+  let value1 ← transport.streamable_http_server.tower.prim.trim value
+  let b ← core.str.Str.is_empty value1
+  if b
+  then ok none
+  else
+    let b1 ← core.str.Str.eq_ignore_ascii_case value1 (toStr "null")
+    if b1
+    then ok (some transport.streamable_http_server.tower.NormalizedOrigin.Null)
+    else
+      let r ←
+        http.uri.Uri.Insts.CoreConvertTryFromShared0StrInvalidUri.try_from
+          value1
+      let o ← core.result.Result.ok r
+      let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let o1 ← http.uri.Uri.scheme_str val
+        let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          let scheme ← alloc.str.Str.to_ascii_lowercase val1
+          let o2 ← http.uri.Uri.authority val
+          let cf2 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o2
+          match cf2 with
+          | core.ops.control_flow.ControlFlow.Continue val2 =>
+            let s ← http.uri.authority.Authority.host val2
+            let s1 ← transport.streamable_http_server.tower.normalize_host s
+            let o3 ← http.uri.authority.Authority.port_u16 val2
+            ok (some
+              (transport.streamable_http_server.tower.NormalizedOrigin.Tuple
+              scheme s1 o3))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+              transport.streamable_http_server.tower.NormalizedOrigin residual
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+            transport.streamable_http_server.tower.NormalizedOrigin residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+          transport.streamable_http_server.tower.NormalizedOrigin residual
+
 /-- [rmcp::transport::streamable_http_server::tower::default_port]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1146:0-1152:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1307:0-1313:1 -/
 def transport.streamable_http_server.tower.default_port
   (scheme : Str) : Result (Option Std.U16) := do
   let b ← Str.Insts.CoreCmpPartialEqStr.eq scheme (toStr "http")
@@ -16425,8 +18105,34 @@ def transport.streamable_http_server.tower.default_port
     then ok (some 443#u16)
     else ok none
 
+/-- [rmcp::transport::streamable_http_server::tower::AllowedPort::Exact]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1321:4-1321:14 -/
+def transport.streamable_http_server.tower.AllowedPort.Exact.constructor
+  (i : Std.U16) :
+  Result transport.streamable_http_server.tower.AllowedPort
+  := do
+  ok (transport.streamable_http_server.tower.AllowedPort.Exact i)
+
+/-- [rmcp::transport::streamable_http_server::tower::AllowedPort::{impl core::ops::function::FnOnce<(u16,), rmcp::transport::streamable_http_server::tower::AllowedPort> for rmcp::transport::streamable_http_server::tower::AllowedPort::Exact}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1321:4-1321:14 -/
+def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort.call_once
+  (f : Std.U16 → Result transport.streamable_http_server.tower.AllowedPort)
+  (i : Std.U16) :
+  Result transport.streamable_http_server.tower.AllowedPort
+  := do
+  transport.streamable_http_server.tower.AllowedPort.Exact.constructor i
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::AllowedPort::{impl core::ops::function::FnOnce<(u16,), rmcp::transport::streamable_http_server::tower::AllowedPort> for rmcp::transport::streamable_http_server::tower::AllowedPort::Exact}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1321:4-1321:14 -/
+@[reducible]
+def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort : core.ops.function.FnOnce
+  (Std.U16 → Result transport.streamable_http_server.tower.AllowedPort)
+  Std.U16 transport.streamable_http_server.tower.AllowedPort := {
+  call_once := P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort.call_once
+}
+
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1168:56-1168:79 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1329:56-1329:79 -/
 def
   transport.streamable_http_server.tower.AllowedPort.matches.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU16.call_once
   (c : transport.streamable_http_server.tower.AllowedPort.matches.closure)
@@ -16436,7 +18142,7 @@ def
   transport.streamable_http_server.tower.default_port c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1168:56-1168:79 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1329:56-1329:79 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.AllowedPort.matches.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU16
@@ -16448,7 +18154,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1164:4-1170:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1325:4-1331:5 -/
 def transport.streamable_http_server.tower.AllowedPort.matches
   (self : transport.streamable_http_server.tower.AllowedPort) (scheme : Str)
   (port : Option Std.U16) :
@@ -16464,5 +18170,153 @@ def transport.streamable_http_server.tower.AllowedPort.matches
         port scheme
     core.option.Option.Insts.CoreCmpPartialEqOption.eq core.cmp.PartialEqU16 o
       (some allowed)
+
+/-- [rmcp::transport::streamable_http_server::tower::parse_allowed_origin]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1344:0-1370:1 -/
+def transport.streamable_http_server.tower.parse_allowed_origin
+  (value : Str) :
+  Result (Option transport.streamable_http_server.tower.AllowedOrigin)
+  := do
+  let value1 ← transport.streamable_http_server.tower.prim.trim value
+  let o ←
+    transport.streamable_http_server.tower.prim.strip_suffix value1 (toStr
+      ":*")
+  match o with
+  | none =>
+    let o1 ← transport.streamable_http_server.tower.parse_origin_value value1
+    let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o1
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      match val with
+      | transport.streamable_http_server.tower.NormalizedOrigin.Null =>
+        ok (some transport.streamable_http_server.tower.AllowedOrigin.Null)
+      | transport.streamable_http_server.tower.NormalizedOrigin.Tuple scheme
+        host port =>
+        let ap ←
+          core.option.Option.map_or
+            P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort port
+            transport.streamable_http_server.tower.AllowedPort.Unspecified
+            (transport.streamable_http_server.tower.AllowedPort.Exact.constructor)
+        ok (some (transport.streamable_http_server.tower.AllowedOrigin.Tuple
+          scheme host ap))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+        transport.streamable_http_server.tower.AllowedOrigin residual
+  | some base =>
+    let o1 ← transport.streamable_http_server.tower.parse_origin_value base
+    let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o1
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      match val with
+      | transport.streamable_http_server.tower.NormalizedOrigin.Null => ok none
+      | transport.streamable_http_server.tower.NormalizedOrigin.Tuple scheme
+        host o2 =>
+        match o2 with
+        | none =>
+          ok (some (transport.streamable_http_server.tower.AllowedOrigin.Tuple
+            scheme host
+            transport.streamable_http_server.tower.AllowedPort.Any))
+        | some _ => ok none
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+        transport.streamable_http_server.tower.AllowedOrigin residual
+
+/-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_mut]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1376:13-1394:9 -/
+def
+  transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
+  (c : transport.streamable_http_server.tower.origin_is_allowed.closure)
+  (tupled_args : String) :
+  Result (Bool ×
+    transport.streamable_http_server.tower.origin_is_allowed.closure)
+  := do
+  let s ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref tupled_args
+  let o ← transport.streamable_http_server.tower.parse_allowed_origin s
+  match o with
+  | none => ok (false, c)
+  | some allowed =>
+    match allowed with
+    | transport.streamable_http_server.tower.AllowedOrigin.Null =>
+      match c with
+      | transport.streamable_http_server.tower.NormalizedOrigin.Null =>
+        ok (true, c)
+      | transport.streamable_http_server.tower.NormalizedOrigin.Tuple _ _ _ =>
+        ok (false, c)
+    | transport.streamable_http_server.tower.AllowedOrigin.Tuple a_scheme
+      a_host a_port =>
+      match c with
+      | transport.streamable_http_server.tower.NormalizedOrigin.Null =>
+        ok (false, c)
+      | transport.streamable_http_server.tower.NormalizedOrigin.Tuple o_scheme
+        o_host o_port =>
+        let b ←
+          alloc.string.String.Insts.CoreCmpPartialEqString.eq a_scheme o_scheme
+        if b
+        then
+          let b1 ←
+            alloc.string.String.Insts.CoreCmpPartialEqString.eq a_host o_host
+          if b1
+          then
+            let s1 ←
+              alloc.string.String.Insts.CoreOpsDerefDerefStr.deref o_scheme
+            let b2 ←
+              transport.streamable_http_server.tower.AllowedPort.matches a_port
+                s1 o_port
+            ok (b2, c)
+          else ok (false, c)
+        else ok (false, c)
+
+/-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1376:13-1394:9 -/
+def
+  transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once
+  (c : transport.streamable_http_server.tower.origin_is_allowed.closure)
+  (s : String) :
+  Result Bool
+  := do
+  let (b, _) ←
+    transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
+      c s
+  ok b
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1376:13-1394:9 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.origin_is_allowed.closure String Bool
+  := {
+  call_once :=
+    transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once
+}
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1376:13-1394:9 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool
+  : core.ops.function.FnMut
+  transport.streamable_http_server.tower.origin_is_allowed.closure String Bool
+  := {
+  FnOnceInst :=
+    transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool
+  call_mut :=
+    transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1372:0-1395:1 -/
+def transport.streamable_http_server.tower.origin_is_allowed
+  (origin : transport.streamable_http_server.tower.NormalizedOrigin)
+  (allowed_origins : Slice String) :
+  Result Bool
+  := do
+  let i ← core.slice.Slice.iter allowed_origins
+  let (b, _) ←
+    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any
+      transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool
+      i origin
+  ok b
 
 end rmcp

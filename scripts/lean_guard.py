@@ -24,7 +24,7 @@
   lean_guard.py build-log FILE      the `lake build` log has a "Build completed successfully"
                                     line and no `warning:`/`error:` line.
   lean_guard.py selftest            self-tests of the two exact `sources` exemptions (generated
-                                    macro-site docstrings; the one dupNamespace option), of the
+                                    macro-site docstrings; the two dupNamespace options), of the
                                     autoImplicit rules of `sources` and of the leanOptions rule
                                     of `lakefile` (the autoImplicit
                                     option of Rmcp and RmcpExternal).
@@ -707,17 +707,22 @@ def lineno(text, pos):
 MACRO_SITE_PHRASE = "this code is generated from a macro invocation at:"
 MACRO_SITE_LINE = re.compile(r"[ ]*Source: '[^'\n]*', lines [0-9:-]+; "
                              + re.escape(MACRO_SITE_PHRASE) + r" '[^'\n]*', lines [0-9:-]+( -/)?")
-# (2) trusted/: exactly one `set_option linter.dupNamespace false in`, in DUPNS_FILE, directly
-# before the docstring, attributes and `def` of DUPNS_DECL (the Aeneas name repeats `zeroize`,
-# which the Lean 4.36 linter rejects; the name is fixed by the `rust_fun` mapping).
+# (2) trusted/: exactly one `set_option linter.dupNamespace false in` in each file of DUPNS,
+# directly before the docstring, attributes and declaration (keyword and name as listed) whose
+# Aeneas name repeats a namespace component, which the Lean 4.36 linter rejects; the names are fixed
+# by the `rust_fun`/`rust_type` mapping: `zeroize` (human decision 2026-11-24) and the type
+# `bytes::bytes::Bytes` of the transport cycle (translation patch 23, human decision TRD6).
 DUPNS_FILE = "trusted/Rmcp/FunsExternal.lean"
 DUPNS_LINE = "set_option linter.dupNamespace false in"
 DUPNS_DECL = "zeroize.Zeroize.Blanket.zeroize"
+DUPNS = {DUPNS_FILE: ("def", DUPNS_DECL),
+         "trusted/Rmcp/TypesExternal.lean": ("structure", "bytes.bytes.Bytes")}
 # The docstring and the attribute lines may not contain `/-`: a nested comment opened there
-# (Lean nests block comments) would extend the comment past the `def` line, and the option would
-# then apply to a later declaration (review finding upg-a-2).
-DUPNS_NEXT = re.compile(r"\n/--(?:(?!-/|/-).)*-/\n(?:@\[(?:(?!/-)[^\]\n])*\]\n)*def "
-                        + re.escape(DUPNS_DECL) + r"[ \n]", re.S)
+# (Lean nests block comments) would extend the comment past the declaration line, and the option
+# would then apply to a later declaration (review finding upg-a-2).
+DUPNS_NEXT = {rel: re.compile(r"\n/--(?:(?!-/|/-).)*-/\n(?:@\[(?:(?!/-)[^\]\n])*\]\n)*" + kw + " "
+                              + re.escape(decl) + r"[ \n]", re.S)
+              for rel, (kw, decl) in DUPNS.items()}
 
 
 def macro_site_excused(text, pos):
@@ -730,11 +735,11 @@ def macro_site_excused(text, pos):
 
 
 def dupns_excused(rel, text, pos):
-    """The linter hit at POS is the one allowed DUPNS_LINE before DUPNS_DECL in DUPNS_FILE."""
+    """The linter hit at POS is the one allowed DUPNS_LINE before the declaration of DUPNS[REL]."""
     a = text.rfind("\n", 0, pos) + 1
     b = text.find("\n", pos)
-    return (rel == DUPNS_FILE and a == pos and text[a:b] == DUPNS_LINE
-            and DUPNS_NEXT.match(text, b) is not None)
+    return (rel in DUPNS_NEXT and a == pos and text[a:b] == DUPNS_LINE
+            and DUPNS_NEXT[rel].match(text, b) is not None)
 
 
 def check_sources(formal):
@@ -1162,6 +1167,7 @@ def selftest():
     gen = "translation/Rmcp/Types.lean"
     zero = ("/-- doc -/\n@[rust_fun \"zeroize::{zeroize::Zeroize<@Z>}::zeroize\"]\ndef "
             + DUPNS_DECL + " {Z : Type} : Z → Z := id\n")
+    bytes_ty = "/-- doc -/\n@[rust_type \"bytes::bytes::Bytes\"]\nstructure bytes.bytes.Bytes : Type where\n"
     cases = [
         ("macro site in generated docstring", {gen: "/-- [x]\n" + src_line + "\n"}, True, None),
         ("macro site line with extra text", {gen: "/-- [x]\n" + src_line + " macro\n"}, False, "banned: macro"),
@@ -1178,6 +1184,19 @@ def selftest():
          {DUPNS_FILE: DUPNS_LINE + "\n/-- doc -/\ndef other.zeroize.x : Nat := 1\n"}, False,
          "banned: set_option linter"),
         ("dupNamespace option in another trusted file", {"trusted/Rmcp/TypesExternal.lean": DUPNS_LINE + "\n" + zero},
+         False, "banned: set_option linter"),
+        ("dupNamespace option on the Bytes structure", {"trusted/Rmcp/TypesExternal.lean": DUPNS_LINE + "\n" + bytes_ty},
+         True, None),
+        ("dupNamespace option twice in the types file",
+         {"trusted/Rmcp/TypesExternal.lean": DUPNS_LINE + "\n" + bytes_ty + DUPNS_LINE + "\n" + bytes_ty},
+         False, "banned: set_option linter"),
+        ("dupNamespace option, Bytes structure in the functions file", {DUPNS_FILE: DUPNS_LINE + "\n" + bytes_ty},
+         False, "banned: set_option linter"),
+        ("dupNamespace option, Bytes as a def in the types file",
+         {"trusted/Rmcp/TypesExternal.lean": DUPNS_LINE + "\n" + bytes_ty.replace("structure", "def")},
+         False, "banned: set_option linter"),
+        ("dupNamespace option, another bytes.bytes structure",
+         {"trusted/Rmcp/TypesExternal.lean": DUPNS_LINE + "\n" + bytes_ty.replace("Bytes :", "BytesMut :")},
          False, "banned: set_option linter"),
         ("dupNamespace option, nested comment in the docstring hides the def (upg-a-2)",
          {DUPNS_FILE: DUPNS_LINE + "\n/-- /- -/\ndef " + DUPNS_DECL + " : Nat := 1\n-/\ndef other.x : Nat := 1\n"},

@@ -93,10 +93,11 @@ To write a patch, follow [Adding a patch](#adding-a-patch) below.
   API of `model.rs`, 16 the subscription filter API of `model.rs`, 17 the initialization and discovery API of
   `model.rs`, 18 the sampling API of `model.rs`, 19 the tool-call API of `model.rs`, 20 the
   request/notification parameter builders of `model.rs`, 21 the second half of `model.rs`, 22 the
-  synchronous `handler/server` code and `negotiate_protocol_version`). Boundary tests never go into
+  synchronous `handler/server` code and `negotiate_protocol_version`, 23 the `transport/` helpers).
+  Boundary tests never go into
   the patch that rewrites the code: they go into the test-only `02-phase2-tests.patch` (human
   decision H3; AD5, GD3, XD8, YD2, QD2, LD1, UD1, BD2; PD1; JD1; FD1; ZD1; ID1; OD1; DD1; RPD1;
-  MHD1; HSD2).
+  MHD1; HSD2; the transport decisions of 2026-12-08).
 - **Header fields.** The first line `Translation patch: <what>` with the targets and the human
   decisions that adopted it; `Applies to:` (the upstream commit, the patches before it, the
   files with their blob ids before and after, and how it was generated, formatted with rustfmt of
@@ -191,7 +192,7 @@ I/O that stays opaque).
 | Patch | Rust files | Targets (linkage) | Kind | Works around | Tests in 02 | Retire when |
 |---|---|---|---|---|---|---|
 | [`01-request-state-wire.patch`](01-request-state-wire.patch) | `model.rs`, `model/request_state.rs`, `model/request_state_wire.rs` (new) | W01–W15, E01–E04, E07–E11, E09a, R01–R08 (`patch-01`; base of R09–R15) | refactor (rule D2) | nothing: the reviewed `request_state_wire` refactor did not land in the SDK source | none (its own byte-identity regression tests are in the patch) | the refactor lands upstream (D2): delete the patch, the targets become `ORIGINAL` |
-| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 205 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
+| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 256 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
 | [`03-request-state-public.patch`](03-request-state-public.patch) | `model/request_state.rs` | R09–R15 (`patch-03`) | Aeneas workaround | hunk 1: "Unreachable" on a `match` of a field read through a shared reference; hunk 2: "Arrow types are not supported yet" for a variant constructor used as a function. No issue file (reproducers kept outside the repository) | 12 (R09–R12, R15) | Aeneas translates both forms: delete the hunk, re-translate, check the targets |
 | [`04-skill-public.patch`](04-skill-public.patch) | `model/skill.rs` | K05–K07, K13–K16 (`patch-04`) | `prim` wrappers + Aeneas workarounds | per hunk (header, "Why each hunk is needed"): H1 Charon "GATs cannot work with the `--lift-associated-types` option" on hybrid-array (`Sha256::digest`, iterating the hash); H2 early return inside a loop (`Skill::validate`); H3, H5–H7 "Unimplemented" on the `Pattern` trait (generic associated type: `strip_suffix`, `rsplit`, `next_back` of `Split`, `split_once`, `split`, `strip_prefix`); H8 a loan and its borrow in one region abstraction (`validate_skills`); H4, H9 not needed to translate, kept by human decision (2026-11-25) to keep the models small (no streaming NFKC iterator `Recompositions`; no `ne` externals). No issue file | none (upstream tests; differential review) | H1: Charon handles those GATs; H2: early returns in loops translate; H3, H5–H7: the `Pattern` trait translates; H8: that loan pattern translates. H4, H9 never retire by an upstream fix (kept by decision; only a new human decision removes them). The `prim` wrappers of SHA-256, NFKC and percent-encoding stay while those crates are modelled, not translated |
 | [`05-metadata-resolver.patch`](05-metadata-resolver.patch) | `transport/auth/metadata_resolver.rs`, `transport/auth.rs` | N03–N07, N09–N11 and the helpers `with_base_url`, `proxy_host`, `allowed_addresses` (`patch-05`) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): H1–H3, H6 dynamic trait types (`Arc<dyn Resolve>`, reqwest's `Resolving`); H2 also an internal error on a match guard and the unsized cast `Arc<[String; 0]> -> Arc<[String]>`; H3 also the environment read `std::env::var` (I/O); H6 also the async block and the unmodelled `Iterator::filter`; H4 the `Iterator::chain` internal error, `str::contains` (`Pattern`), `FnOnce` of the fn item `normalize_host`, and `format!` (replaced to keep the models small); H5 `chain`; H7 a local `url` shadowing the namespace in the Lean output (a build error); H8, H9 `Pattern` (`trim_end_matches`, `ends_with`); the closure of AU4 (a fn item breaks Aeneas). No issue file | none (differential tests) | H7: Aeneas qualifies names shadowed by locals (`_root_.url…`); H1, H2, H6: `dyn` trait types translate (and the H2 guard and cast, the H6 `filter`); H4, H5: `chain`, `Pattern` and fn items as closures translate; H8, H9: `Pattern` translates. H3 never retires: the environment read and the DNS lookup are I/O and stay in the opaque `prim::proxy_env_values`/`system_lookup` |
@@ -212,6 +213,7 @@ I/O that stays opaque).
 | [`20-reqparams.patch`](20-reqparams.patch) | `model.rs` | RP23–RP25, RP29 (`patch-20`; RP26, RP27 `patch-17` through the helpers of patch 17, lead decision RPD4; RP01–RP22, RP28, RP30–RP43 `ORIGINAL`) | `prim` wrappers (serde, opaque-crate enum) | [`aeneas-reqparams.md`](../issues/aeneas-reqparams.md): S1 Issue 2 (`into_json_value` builds variants of the opaque `serde_json::Value`, Aeneas fatal error, `reqparams-2`, as `meta-4`); S2 Issue 1 (the `match` on the opaque `Value` inside `impl Deserialize for NumberOrString`, Charon "reading the discriminant of an opaque enum", `reqparams-1`; the closure kept, the function item fails Aeneas as `meta-2`) | 13 | S1: only when `reqparams-2` (and `meta-4`) and `content-1` are FIXED (`into_json_value` also calls `s.to_string()` on an `Arc<str>`, `ToString` through `Display` and the Aeneas `Formatter`, which has no exact model), or `ToString` through `Display for Arc<str>` gets an exact model, can `prim::request_id_to_value` go; S2 never retires by an Aeneas fix alone: it stays while `serde_json`/`serde_core` are opaque (as the serde wrappers of patches 09 and 17). The hunks lie before patch 02's `model.rs` hunk; the prim hunk extends the module `prim` of patches 15, 17, 18 and 19 (human decisions RPD1–RPD3, 2026-12-04: RPD1 the patch and the two reused models; RPD2 scope RP01–RP43 with the three `Default` impls of `paginated_result!`, the `Deref`/`DerefMut` of `SubscriptionsListenResultMeta` left out; RPD3 the non-targets, `ListToolsResult` and `ListSkillsResult` deferred; lead decision RPD4 the linkage of RP26, RP27) |
 | [`21-modelrest.patch`](21-modelrest.patch) | `model.rs` | MH36 (`patch-21`; MH33 `patch-18` through the type of hunk R1, no hunk of its own; MH01–MH32, MH34, MH35, MH37–MH39 `ORIGINAL`) | Aeneas workaround (no `prim`) | [`aeneas-modelrest.md`](../issues/aeneas-modelrest.md): T1 Issue 1 (a closure over `&mut T` used as `FnOnce(&mut T) -> bool` gets an ill-typed `FnOnce` instance, `modelrest-1`; `take_if` replaced by `as_ref().is_some_and(..)` then `take()`); Issue 2 (`Extensions`, dynamic trait types, `modelrest-2`) is worked around by a Charon `opaque` entry, not a hunk | 14 | T1: `modelrest-1` MANUAL with a buildable closure instance, and `Option::take_if` gets a model: delete the patch, MH36 becomes `ORIGINAL`. The hunk lies after every earlier non-test `model.rs` hunk (the module `prim` included) and before patch 02's `model.rs` hunk (human decisions MHD1–MHD4, 2026-12-05: MHD1 the patch and scope MH01–MH39; MHD2 the opaque type `Extensions`; MHD3 the `get_or_insert` model, `Deref`/`DerefMut` of `TaskStatusNotificationParams` not targets; MHD4 the non-targets; lead decisions MHD5: MH33 linkage `patch-18`, MHD6: the `const_string!` marker types and their impls not covered) |
 | [`22-handler.patch`](22-handler.patch) | `handler/server/router/tool.rs`, `handler/server/tool_name_validation.rs`, `model.rs`, `service/server.rs` | HS01, HS02 (V1), HS04 with its helpers HS04a–HS04d (S1–S3; HS04b rewritten, HS04a, HS04c, HS04d new), HS05 (J1), HS15 (R1) (`patch-22`; HS03, HS06–HS14 `ORIGINAL`) | `prim` wrappers (`Pattern`, `format!`, `HashSet`, `tracing`, opaque-crate enum) + Aeneas workarounds | [`aeneas-handler.md`](../issues/aeneas-handler.md): S2 Issue 1 (unsupported nested borrows for the `if` that moves a `Cow<'static, str>` value, `handler-1`); S3 the iterator chain (`Iterator::filter`/`max_by`, `Filter::next`, `Option<&T>::cloned`: no models, generated `Iterator` instances as `subscriptions-2`) and Issue 2 (the `while` form, "Not implemented", `handler-2`, `patch=none`), so an early-return recursion (`partial_fixpoint`); R1 and the `char` patterns of V1 the `Pattern` trait (B2, as patches 04, 06, 07); the `format!` and `HashSet` code of V1 (library gap, no exact model; random order); J1 the opaque `serde_json::Value` (as `meta-4`); S1 and the events of V1 the `tracing` callsite statics (mixed recursive groups; not reduced) | 15 | S2: `handler-1` FIXED: back to the upstream `if`. S3: models of the four iterator externals (and the generated instances, `subscriptions-2`) FIXED: back to the chain; with `handler-2` FIXED alone, a loop instead of the recursion. R1, V1 (`char` patterns): the `Pattern` trait translates (B2). V1 (`format!`, `HashSet`), J1, S1 and the events of V1 never retire by an Aeneas fix alone: they stay while `core::fmt::Arguments` is `Unit`, `HashSet` iteration has no model, `serde_json` is opaque and the `tracing` events are I/O. The hunks lie before patch 02's hunks of the four files; J1 extends the module `prim` of patches 15–20 (human decisions HSD1–HSD8, 2026-12-07: HSD1 scope B, the targets HS01–HS15; HSD2 the patch, S3 a recursion with `partial_fixpoint`; HSD3 two opaque constants under the no-content rule; HSD5a (2026-12-08, replacing the HSD5 premise) the stack depth of S3 a stated exception, no length premise; HSD6 the explicit event targets; HSD8 the warning text one value per name; signed off by the human 2026-12-08) |
+| [`23-transport.patch`](23-transport.patch) | `transport/common/http_header.rs`, `transport/common/server_side_http.rs`, `transport/streamable_http_server/session/local.rs`, `transport/streamable_http_server/tower.rs` | TR01 (H1), TR02 (H2), TR03 (U1), TR08 (E1), TR11 (Q1), TR12 with its helpers TR12a, TR12b (S1; new), TR13 with its helpers TR13a–TR13c (S2; new), TR14 (V1–V3), TR20 (A1), TR21 (through TR20), TR22 (A2), TR23 (A3), TR24 (O1), TR25 (O2), TR26 (O3) (`patch-23`; TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44 `ORIGINAL`) | `prim` wrappers (`Pattern`, `format!`, `Display`, the random UUID, `HeaderMap::get`, the boxed bodies) + rewrites (byte-range loops for a `split` and an iterator chain; `filter_map(..).any(..)` as one `any`) | [`aeneas-transport.md`](../issues/aeneas-transport.md): V2 Issue 1 (the instance of a trait with a generic method is emitted ill-typed, `transport-1`, `check=manual`); H1 Issue 2 (a constant of type `&[&str]`, `transport-2`, as patch 06 H1); H2, E1, Q1, S1, S2, A1, O2 the `Pattern` trait (B2, as patches 04, 06, 07, 22); S1 also the closure state of `split`, S2 the iterator chain (`flat_map`, `filter_map`, `all`: no models over the abstract `Iterator`); S1, S2 the slicing prims `slices` and `essence_slices` (a loop pushing borrowed slices into a `Vec`: Aeneas internal error "already registered mapping", measured 2026-12-10; Issue 3, `transport-3`, `patch=none`), `char_at`, `accept_count`, `accept_value` a design choice, `trim_start` (new, kept as `trim`); A3, O3 `filter_map` (`FilterMap` and its `next`, `Iterator::filter_map`: no models); A2, O1, O2 `str::trim` (translates inline with an unmodelled external, not an Aeneas issue; kept in prim for one model with the `trim` of patch 06); H1 the blanket `ToString` and `Display for HeaderName` (library gap, as patch 12 C1); Q1 `!=` regenerates `ne` of four `PartialEq` instances (as AD3); U1 the random source and `Display for Uuid`; V1 `format!` (`core::fmt::Arguments` is `Unit`); V1, V3 the `Body` instance of `Full`, whose `poll_frame` names the library axiom type `Pin` (the axiom audit rejects it) | 51 | V2: `transport-1` FIXED: back to `headers.get(..)` (with a model of `HeaderMap::get` and the `Sealed` instance). H1: `transport-2` FIXED: back to the constant. H2, E1, Q1 (`split_once`), S1, A1, O2 (`strip_suffix`): the `Pattern` trait translates (B2). A2, O1, O2 (`trim`), Q1 (`!=`): a model of `str::trim` and of the `ne` externals instead (no Aeneas fix needed; kept as prim wrappers for one model per expression, lead's call). S2, A3, O3: models of the iterator adapters over the abstract `Iterator` (and S2 also `Pattern`). H1 (`Display`), U1, V1, V3 never retire by an Aeneas fix alone: they stay while `core::fmt::Arguments` is `Unit`, the random source is I/O and `Pin` is a library axiom type. The hunks lie before patch 02's hunk of `tower.rs` (human decisions of 2026-12-08/09: scope M, the targets TR01–TR44, 18 of them `ORIGINAL`; HTTP response bodies opaque, the response head exact (TRD2 as worded on 2026-12-09); URI and Authority parsing opaque; an exact `from_utf8_lossy`; reviewed in translation review rounds 1–4 and a follow-up review (on the original tree), rebuilt from transcripts and reviewed in round 6, round 7, a follow-up review of the round-7 fixes and a final delta check (2026-12-09/10); signed off by the spec owner on 2026-12-10 (TRD10)) |
 
 **Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.11.28-b434e6e`
 (Charon `0.1.329`, Rust `nightly-2026-11-25`), 2026-11-30 for sixteen reproducers and 2026-12-01 for
@@ -230,29 +232,35 @@ and `reqparams-2`, STILL PRESENT (keep 20 S1, S2); and 2026-12-05 for the two of
 `aeneas-modelrest.md`, `modelrest-1` (`check=manual`; both patterns match) and `modelrest-2`
 (`patch=none`, the `Extensions` limitation behind the Charon `opaque` entry), STILL PRESENT (keep 21
 T1); and 2026-12-07 for the two of `aeneas-handler.md`, `handler-1` and `handler-2` (`patch=none`,
-the `while` form of S3), STILL PRESENT (keep 22 S2), in a run of all 44 standalone reproducers, all
-STILL PRESENT; Issue 6 of `aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` have no
+the `while` form of S3), STILL PRESENT (keep 22 S2); and 2026-12-09 for the two of
+`aeneas-transport.md`, `transport-1` (`check=manual`; the pattern matches) and `transport-2`, STILL
+PRESENT (keep 23 H1, V2); and 2026-12-10 for `transport-3` (`patch=none`, the loop of borrowed
+slices behind `prim::slices` and `prim::essence_slices` of 23 S1, S2), STILL PRESENT, in a run of
+all 47 standalone reproducers, all STILL PRESENT;
+Issue 6 of `aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` have no
 standalone reproducer (SKIPPED). Per hunk: keep for 08 E6, E7, E8, 09 M1, M2, M4, M5, M6, 10 T1, 11
-L1, 12 C1, 13 P1, 14 C1, C2, 15 F1, 16 S1, S2, S3, 17 K1, 21 T1 and 22 S2 (no retirement candidate).
+L1, 12 C1, 13 P1, 14 C1, C2, 15 F1, 16 S1, S2, S3, 17 K1, 21 T1, 22 S2 and 23 H1, V2 (no retirement
+candidate).
 No patch can be retired. Patches 03–07 have no issue file; their reproducers were kept outside the
 repository, so an upgrade re-checks them by re-translating without the hunk; so are the hunks no
-reproducer names (08 E1–E5, 09 M3).
+reproducer names (08 E1–E5, 09 M3; 23 H2, U1, E1, S1, S2, Q1, V1, V3, A1–A3, O1–O3, the `Pattern`
+trait and library gaps, measured in the patch header).
 
 ### What each patch changes
 
 Moved here from [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches" and
 "Trust items by area"), which keep a summary. Each patch header explains every hunk: the error
 it avoids and why the computed values are unchanged. None is proved equivalent to the unpatched
-code. Patches 03–22 add and change no test; patch 02 holds the boundary tests of patches 03, 06,
-07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22 (those of patch 03: the 12 tests
-of R09–R12 and R15), and of the `resource.rs` builders and their model (decision UD1) and the
+code. Patches 03–23 add and change no test; patch 02 holds the boundary tests of patches 03, 06,
+07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 and 23 (those of patch 03: the 12
+tests of R09–R12 and R15), and of the `resource.rs` builders and their model (decision UD1) and the
 `model/annotated.rs` builders and their chrono models (decisions AND3–AND5).
 
 - **01** (rule D2): the `request_state_wire` refactor of `RequestStateCodec` and its
   byte-identity regression tests (non-test lines equal those of the original refactor commit
   `f8fb6a7`), reviewed and signed off; its equivalence with the unpatched code is tested
   (regression tests, about 2.9M differential `open` calls).
-- **02** (test only, H3): 205 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
+- **02** (test only, H3): 256 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
   upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5 for patch 07, 7 for
   patch 08, 10 for patch 09, 7 for patch 10, 3 for patch 11, 4 for the `resource.rs` builders
   U01–U19 and their model, decision UD1, 7 for patch 12 and the `content.rs` targets B01–B30
@@ -268,8 +276,9 @@ of R09–R12 and R15), and of the `resource.rs` builders and their model (decisi
   14 for patch 21 and the second half of `model.rs` MH01–MH39 and its model, decision MHD1, MH
   tests, and 6 for the `model/annotated.rs` targets AN01–AN05 and their chrono models, no
   translation patch, decisions AND3–AND5, AN tests, and 15 for patch 22 and the `handler/server`
-  targets HS01–HS15 and their models, decisions HSD1, HSD2, HS tests). It changes no
-  translated item (the re-translation is byte-identical); 1006 library tests pass on the patched
+  targets HS01–HS15 and their models, decisions HSD1, HSD2, HS tests, and 51 for patch 23 and the
+  `transport/` targets TR01–TR44 and their models, decisions TRD1–TRD4, TR tests). It changes no
+  translated item (the re-translation is byte-identical); 1057 library tests pass on the patched
   copy.
 - **03** (+6/−2 lines of `request_state.rs`; reviewed and signed off 2026-11-24): `let ttl =
   options.ttl;` before the `match` in `seal_at` (matching on a field read through a shared
@@ -596,6 +605,43 @@ of R09–R12 and R15), and of the `resource.rs` builders and their model (decisi
   decisions HSD1–HSD8, 2026-12-07: HSD1 scope B, the targets; not covered: `Router`, `ToolRouter`,
   `PromptRouter`, the contexts, the schema caches, the generic `IntoCallToolResult` for `T:
   IntoContents`; HSD2 the patch; HSD5a, 2026-12-08, the stack depth a stated exception).
+- **23** (hunks H1, H2, U1, E1, S1, S2, Q1, V1–V3, A1–A3, O1–O3 on
+  `transport/common/http_header.rs`, `transport/common/server_side_http.rs`,
+  `transport/streamable_http_server/session/local.rs` and
+  `transport/streamable_http_server/tower.rs`; reviewed in translation review rounds 1–4 and a
+  follow-up review (on the original tree), rebuilt from transcripts and reviewed in round 6, round
+  7, a follow-up review of the round-7 fixes and a final delta check (2026-12-09/10); signed off by
+  the spec owner on 2026-12-10 (TRD10)): four new
+  private modules `prim` hold the original `str` pattern calls (`find`, `strip_prefix`,
+  `split_once`, `trim`, `trim_matches`, `strip_suffix`; H2, E1, Q1, A1, A2, O1, O2), the `Display` of a
+  `HeaderName` (H1),
+  `Uuid::new_v4().to_string()` (U1), the `format!`, `HeaderMap::get` and the two boxed `Full` bodies
+  of `validate_protocol_version_header` (V1–V3). They also hold six new functions of S1 and S2 that
+  are not upstream expressions (`char_at`, `slices`, `accept_count`, `accept_value`,
+  `essence_slices`, `trim_start`). H1 iterates the four elements of `RESERVED_HEADERS`
+  as a local array. S1 rewrites `split_unquoted` (TR12) as `split_unquoted_ranges` (TR12a), a loop
+  over the chars that threads the two flags of the original closure through `unquoted_step` (TR12b)
+  and records byte ranges, whose slices it returns through a `Vec`; S2 rewrites the iterator chain
+  of `accepted_media_types` (TR13) as loops over the `Accept` values (`push_accepted_essences`,
+  `accepted_essence_range`, `parameter_is_acceptable`, TR13a–TR13c) that collect the byte ranges of
+  the accepted essences. A3 and O3 fold the `filter_map` closure of `host_is_allowed` and
+  `origin_is_allowed` into the `any` closure. Q1 writes `!(whole == "0")` with
+  `#[allow(clippy::nonminimal_bool)]`; two narrow `dead_code` allows keep clippy unchanged (the
+  `http_header.rs` prim, whose callers are unused under the translated features, and
+  `split_unquoted` and `prim::slices`, which only tests call after S2). No patch-induced premise.
+  Stated exceptions: the eager evaluation and the extra `Vec`s of S1 and S2 (time and memory), the
+  panic of `Uuid::new_v4` on a failing random source and the single opaque `uuidRandomBits` (the
+  same session id on every call in the model; that Rust's ids differ, and that each of their 122
+  random bits varies, is checked only by the patch-02 tests `tr_session_id_distinct_values` and
+  `tr_session_id_random_bits_vary`). Four new `opaque` entries (the four prim modules) and twelve
+  new `opaque` declarations (the URI parser, `textBody`, `uuidRandomBits` and four carriers; 53 in
+  all). It changes TR01–TR03, TR08, TR11–TR14 and TR20–TR26 (TR21 through TR20); TR04–TR07, TR09,
+  TR10, TR19, TR30–TR38, TR43 and TR44 are `ORIGINAL` (human decisions of 2026-12-08/09: scope M,
+  the
+  targets; HTTP bodies opaque; URI and Authority parsing opaque; an exact `from_utf8_lossy`; not
+  covered: the request `_meta` through `Extensions`, the other tower validators, the `mcp_headers`
+  additions, the client worker helpers, SSE reconnection and replay). Draft issues in
+  [`../issues/aeneas-transport.md`](../issues/aeneas-transport.md).
 
 ## Adding a patch
 

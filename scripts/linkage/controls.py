@@ -52,6 +52,12 @@ Since human decision ID2 (2026-12-02), group A also holds eight negative cases o
 forwarding-instance rule of step 4 (a committed-only SDK trait instance, every field `f := P.f`,
 `@[reducible]` the only line between docstring and `def`, the docstring closed only at the end of
 its last line and with no nested `/-`; reviews IT1, K10); the unedited run is its positive case.
+Since the transport cycle (decision TRD6, 2026-12-09), group A also holds the cases of the
+`http` instances: the derived `Eq` of `HeaderName` with a changed shared field, from another
+version of `http` or from another line of `name.rs` (refused; review TT2-a-6), and the `Debug` of
+`http::Error`, copied to both sides (accepted), with
+a committed-only field (refused: only the three derived `HeaderName` instances are std-like) and so
+with its Source on the derive line of `HeaderName` (refused by the name rule).
 Exit 0 iff every case has its expected outcome."""
 import json, os, re, shutil, subprocess, sys
 
@@ -109,17 +115,18 @@ def text_case(name, sides, old, new, expect):
         for f in FILES:
             shutil.copy(os.path.join(src, f), os.path.join(d, side, f))
     # SIDES: the sides edited with OLD -> NEW, or a dict {side: (old, new)} of per-side edits, or
-    # {side: [(old, new), ...]} of several edits of one side, applied in order.
+    # {side: [(old, new), ...]} of several edits of one side, applied in order. An edit is of
+    # Funs.lean, or (file, old, new) of another of FILES.
     edits = sides if isinstance(sides, dict) else {side: (old, new) for side in sides}
     for side, pairs in edits.items():
-        p = os.path.join(d, side, "Funs.lean")
-        s = open(p, encoding="utf-8").read()
-        for o, w in (pairs if isinstance(pairs, list) else [pairs]):
+        for e in (pairs if isinstance(pairs, list) else [pairs]):
+            f, o, w = e if len(e) == 3 else ("Funs.lean",) + tuple(e)
+            p = os.path.join(d, side, f)
+            s = open(p, encoding="utf-8").read()
             if s.count(o) != 1:
-                report("A", name, False, f"the edited text occurs {s.count(o)} times in the {side} Funs.lean")
+                report("A", name, False, f"the edited text occurs {s.count(o)} times in the {side} {f}")
                 return
-            s = s.replace(o, w)
-        open(p, "w", encoding="utf-8").write(s)
+            open(p, "w", encoding="utf-8").write(s.replace(o, w))
     r = subprocess.run([sys.executable, "-I", step4, os.path.join(d, "unmod"), os.path.join(d, "comm"),
                         os.path.join(d, "w.json")], capture_output=True, text=True)
     report("A", name, *outcome(r, expect))
@@ -169,9 +176,9 @@ text_case("a dotted name in binder position", BOTH, X34B, body("  have model.eli
           "may resolve to the committed-only declaration `model.elicitation_schema.EnumSchemaBuilderMultiSelect.min_items`")
 # XD2(b): std trait instances.
 text_case("b shared field changed", ("comm",),
-          "  cmp := alloc.string.String.Insts.CoreCmpOrd.cmp\n  min :=",
-          "  cmp := alloc.string.String.Insts.CoreCmpPartialOrdString.partial_cmp\n  min :=",
-          "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpOrd")
+          "  partialEqInst := Str.Insts.CoreCmpPartialEqStr\n  assert_fields_are_eq :=",
+          "  partialEqInst := alloc.string.String.Insts.CoreCmpPartialEqString\n  assert_fields_are_eq :=",
+          "DIFFERS in committed Funs.lean: Str.Insts.CoreCmpEq")
 text_case("b field only in the unmodified block", ("comm",),
           "  partialEqInst := alloc.string.String.Insts.CoreCmpPartialEqString\n  assert_fields_are_eq :=",
           "  assert_fields_are_eq :=", "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpEq")
@@ -180,16 +187,16 @@ text_case("b impl_def without a self-reference", ("comm",),
           "impl_def alloc.string.String.Insts.CoreCmpEq : core.cmp.Eq String := {",
           "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpEq")
 text_case("b instance type changed", ("comm",),
-          "impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {",
-          "impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord Str := {",
-          "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpOrd")
+          "impl_def Str.Insts.CoreCmpEq : core.cmp.Eq Str := {",
+          "impl_def Str.Insts.CoreCmpEq : core.cmp.Eq String := {",
+          "DIFFERS in committed Funs.lean: Str.Insts.CoreCmpEq")
 # YD2: the head of an instance that becomes `impl_def` is compared token-wise (lex; the committed
 # translation has one: `impl_def alloc.string.String.Insts.CoreCmpPartialOrdString :` breaks its
 # line before the type, the unmodified `def` after `core.cmp.PartialOrd`).
 PORD = "  core.cmp.PartialOrd String String := {\n  partialEqInst := alloc.string.String.Insts.CoreCmpPartialEqString\n  partial_cmp := alloc.string.String.Insts.CoreCmpPartialOrdString.partial_cmp\n  lt :="
 text_case("b impl_def head rewrapped", ("comm",),
-          "impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {",
-          "impl_def alloc.string.String.Insts.CoreCmpOrd :\n  core.cmp.Ord String\n  := {", None)
+          "impl_def Str.Insts.CoreCmpEq : core.cmp.Eq Str := {",
+          "impl_def Str.Insts.CoreCmpEq :\n  core.cmp.Eq Str\n  := {", None)
 text_case("b rewrapped head with a changed token", ("comm",), PORD,
           PORD.replace("PartialOrd String String", "PartialOrd String Str", 1),
           "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
@@ -213,21 +220,76 @@ text_case("b rewrapped head that stays def", ("comm",),
 # ProtocolVersion::has_initialize (its `<` adds `lt` to the PartialOrd instances), the PartialOrd
 # instance of String is `impl_def` on both sides, so the two comment cases use the Ord instance of
 # String, `def` on the unmodified side and `impl_def` on the committed side (decision ID2,
-# 2026-12-02).
-UHEAD = "def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {"
-CHEAD = "impl_def alloc.string.String.Insts.CoreCmpOrd : core.cmp.Ord String := {"
+# 2026-12-02). Since the ORIGINAL transport targets (scope M, 2026-12-08) the Ord instance of
+# String sets `min` on both sides and is `impl_def` on both; the cases (and the shared-field,
+# type and rewrap cases above) use the Eq instance of str, which is still `def` on the unmodified
+# side and `impl_def` on the committed side.
+UHEAD = "def Str.Insts.CoreCmpEq : core.cmp.Eq Str := {"
+CHEAD = "impl_def Str.Insts.CoreCmpEq : core.cmp.Eq Str := {"
 text_case("b comment moved across a token boundary", {
-              "unmod": (UHEAD, UHEAD.replace("core.cmp.Ord String", "core.cmp.Ord -- c\n  String")),
-              "comm": (CHEAD, CHEAD.replace("core.cmp.Ord String", "core.cmp.Ord -- c String\n "))},
-          None, None, "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpOrd")
+              "unmod": (UHEAD, UHEAD.replace("core.cmp.Eq Str", "core.cmp.Eq -- c\n  Str")),
+              "comm": (CHEAD, CHEAD.replace("core.cmp.Eq Str", "core.cmp.Eq -- c Str\n "))},
+          None, None, "DIFFERS in committed Funs.lean: Str.Insts.CoreCmpEq")
 text_case("b comment kept at its token boundary", {
-              "unmod": (UHEAD, UHEAD.replace("core.cmp.Ord String", "core.cmp.Ord -- c\n  String")),
-              "comm": (CHEAD, CHEAD.replace("core.cmp.Ord String", "core.cmp.Ord -- c\n  String"))},
+              "unmod": (UHEAD, UHEAD.replace("core.cmp.Eq Str", "core.cmp.Eq -- c\n  Str")),
+              "comm": (CHEAD, CHEAD.replace("core.cmp.Eq Str", "core.cmp.Eq -- c\n  Str"))},
           None, None, None)
 ILIT = '"core::cmp::PartialOrd<alloc::string::String, alloc::string::String>"]\nimpl_def'
 text_case("b white space changed inside a string literal", ("comm",), ILIT,
           ILIT.replace("String, alloc", "String,  alloc"),
           "DIFFERS in committed Funs.lean: alloc.string.String.Insts.CoreCmpPartialOrdString")
+# The derived instances of the pinned `http` crate are compared as the std ones (transport cycle,
+# translation patch 23: the `Eq` of `HeaderName` has `assert_fields_are_eq` on the committed side
+# only); a changed shared field, or the block from another version of the crate, still differs.
+HEQ = "  partialEqInst := http.header.name.HeaderName.Insts.CoreCmpPartialEqHeaderName\n  assert_fields_are_eq :="
+text_case("b http instance shared field changed", ("comm",), HEQ,
+          HEQ.replace("CoreCmpPartialEqHeaderName\n", "CoreCmpEq\n", 1),
+          "DIFFERS in committed Funs.lean: http.header.name.HeaderName.Insts.CoreCmpEq")
+text_case("b http instance from another crate version", ("comm",),
+          "http-1.6.0/src/header/name.rs', lines 32:16-32:18",
+          "http-1.6.1/src/header/name.rs', lines 32:16-32:18",
+          "DIFFERS in committed Funs.lean: http.header.name.HeaderName.Insts.CoreCmpEq")
+# The same block from another line of the pinned name.rs: HTTP_SRC fixes the file and the line of
+# the derive, not only the crate version (review TT2-a-6).
+text_case("b http instance from another line", ("comm",),
+          "http-1.6.0/src/header/name.rs', lines 32:16-32:18",
+          "http-1.6.0/src/header/name.rs', lines 33:16-33:18",
+          "DIFFERS in committed Funs.lean: http.header.name.HeaderName.Insts.CoreCmpEq")
+# Human decision TRD6 (2026-12-09): only the three derived `HeaderName` instances (HTTP_DERIVED, by
+# exact name) of the pinned http sources are std-like. Any other instance block of http, here the
+# `Debug` of `http::Error`, with a field only the committed side sets, differs; also when its
+# Source is moved to the derive line of `HeaderName` (the name rule alone refuses it). The `Debug`
+# instance, its `fmt` and the type `http::Error` are committed-only (patch 23 reaches them), so the
+# cases copy the three committed blocks into the unmodified side first (then they name nothing
+# committed-only); the positive twin checks that the copy alone passes.
+def comm_block(fname, start):
+    """The block of the committed FNAME that starts with START ("" if there is none: the edit then
+    changes nothing that refuses, and the refusing cases fail, fail-closed)."""
+    t = open(os.path.join(COMM, fname), encoding="utf-8").read()
+    i = t.find(start)
+    return t[i:t.index("\n\n", i)] if i >= 0 else ""
+def insert_before(fname, start, anchor):
+    return (fname, anchor, comm_block(fname, start) + "\n\n" + anchor)
+HDBG_COPY = [
+    insert_before("Funs.lean",
+                  "/-- Trait implementation: [http::error::{impl core::fmt::Debug for http::error::Error}]",
+                  "/-- Trait implementation: [http::header::name::{impl core::cmp::PartialEq<"),
+    insert_before("FunsExternal_Template.lean",
+                  "/-- [http::error::{impl core::fmt::Debug for http::error::Error}::fmt]",
+                  "/-- [core::hash::impls::{impl core::hash::Hash for str}::hash]:"),
+    insert_before("TypesExternal_Template.lean", "/-- [http::error::Error]\n",
+                  "/-- [http::header::name::HeaderName]\n")]
+HDBG = "  fmt := http.error.Error.Insts.CoreFmtDebug.fmt\n}"
+HDBG_EXTRA = (HDBG, HDBG.replace("\n}", "\n  extra := http.error.Error.Insts.CoreFmtDebug.fmt\n}", 1))
+HDBG_SRC = ("http-1.6.0/src/error.rs', lines 34:0-34:25",
+            "http-1.6.0/src/header/name.rs', lines 32:0-32:25")
+text_case("b http::Error Debug on both sides (accepted)", {"unmod": HDBG_COPY}, None, None, None)
+text_case("b http::Error Debug with a committed-only field",
+          {"unmod": HDBG_COPY, "comm": [HDBG_EXTRA]}, None, None,
+          "DIFFERS in committed Funs.lean: http.error.Error.Insts.CoreFmtDebug")
+text_case("b http::Error Debug at the HeaderName derive line, committed-only field",
+          {"unmod": HDBG_COPY + [HDBG_SRC], "comm": [HDBG_SRC, HDBG_EXTRA]}, None, None,
+          "DIFFERS in committed Funs.lean: http.error.Error.Insts.CoreFmtDebug")
 # A committed-only std trait instance whose field function an unmodified block names. Since the
 # ORIGINAL Z05 SubscriptionFilter::supported_by (which passes the Clone instance of String to the
 # Clone of Vec) that instance is translated on both sides; the cases restore the earlier situation:
@@ -300,7 +362,10 @@ W = json.load(open(os.path.join(LK, "instance-fields.json")))
 E = json.load(open(os.path.join(LK, "widen-export.json")))
 C = json.load(open(os.path.join(LK, "widen-committed.json")))
 lines1 = open(D1, encoding="utf-8").read().splitlines()
-ORD, EQ = "rmcp.alloc.string.String.Insts.CoreCmpOrd", "rmcp.alloc.string.String.Insts.CoreCmpEq"
+# Since the ORIGINAL transport targets the Ord instance of String is equal on both sides; the
+# cases use its PartialOrd instance, whose `le` only the committed side sets (`partial_cmp` is
+# shared, `gt` set on neither side).
+ORD, EQ = "rmcp.alloc.string.String.Insts.CoreCmpPartialOrdString", "rmcp.alloc.string.String.Insts.CoreCmpEq"
 
 def dump_edit(field):
     out = []
@@ -332,30 +397,36 @@ def with_c(f, **kv):
     c = json.loads(json.dumps(C)); c[ORD][f].update(kv); return c
 def with_e(f, **kv):
     e = json.loads(json.dumps(E)); e[ORD][f].update(kv); return e
-cmp_case("positive (the run)", lines1, W, E, C, None, "5 std trait instance(s) equal up to committed-only fields")
+cmp_case("positive (the run)", lines1, W, E, C, None, "6 std trait instance(s) equal up to committed-only fields")
 cmp_case("no instance list", lines1, {}, None, None, f"{ORD}: body differs")
-cmp_case("shared field cmp changed", dump_edit("cmp"), W, E, C, f"{ORD}: body differs")
-cmp_case("listed field min changed", dump_edit("min"), W, E, C, None)
-cmp_case("wrong field listed", lines1, {**W, ORD: ["max"]}, E, C, f"{ORD}: body differs")
+cmp_case("shared field partial_cmp changed", dump_edit("partial_cmp"), W, E, C, f"{ORD}: body differs")
+cmp_case("listed field le changed", dump_edit("le"), W, E, C, None)
+cmp_case("wrong field listed", lines1, {**W, ORD: ["gt"]}, E, C, f"{ORD}: body differs")
 cmp_case("unknown instance listed", lines1, {**W, "rmcp.no.such.Inst": ["x"]}, E, C, "no constant")
 # TR4: the committed-only fields.
 cmp_case("TR4 results missing", lines1, W, None, None, "have no Widen.lean results")
 cmp_case("TR4 results incomplete", lines1, W, {ORD: E[ORD]}, C, "results cover")
-cmp_case("TR4 not defeq, projected by nothing", lines1, W, E, with_c("min", defeq=False, reason="control"),
+# `le` is projected in the run (by the Ord instances of env0 and an external model); the case
+# removes both projections.
+cmp_case("TR4 not defeq, projected by nothing", lines1, W,
+         with_e("le", env0_projectors={"count": 0, "first": []}),
+         with_c("le", defeq=False, reason="control", ext_projectors={"count": 0, "first": []}),
          None, "no definition of env0 or of the external models projects")
+# The external projections are zeroed (review TT1-a-1), so the case tests the env0 rule alone.
 cmp_case("TR4 not defeq, projected in env0", lines1, W,
-         with_e("min", env0_projectors={"count": 1, "first": ["rmcp.control"]}),
-         with_c("min", defeq=False, reason="control"), "is not definitionally equal")
-cmp_case("TR4 not defeq, projected by an external model", lines1, W, E,
-         with_c("min", defeq=False, reason="control", ext_projectors={"count": 2, "first": ["ExtModel.control"]}),
+         with_e("le", env0_projectors={"count": 1, "first": ["rmcp.control"]}),
+         with_c("le", defeq=False, reason="control", ext_projectors={"count": 0, "first": []}),
          "is not definitionally equal")
-# The verdict is set explicitly, so that the case tests the rule and not the run: since patch 09
-# (a third listed instance, CoreCmpPartialOrdString), min's env0 value reaches a listed instance
-# in the run, and Widen.lean reports it not definitionally equal (and projected by nothing).
+cmp_case("TR4 not defeq, projected by an external model", lines1, W,
+         with_e("le", env0_projectors={"count": 0, "first": []}),
+         with_c("le", defeq=False, reason="control", ext_projectors={"count": 2, "first": ["ExtModel.control"]}),
+         "is not definitionally equal")
+# The verdict is set explicitly, so that the case tests the rule and not the run (the run's
+# verdict for `le` is definitionally equal, projected by the Ord instances and an external model).
 cmp_case("TR4 defeq, projected (accepted)", lines1, W,
-         with_e("min", env0_projectors={"count": 1, "first": ["rmcp.control"]}),
-         with_c("min", defeq=True, reason=""), None, "definitionally equal to the default")
-cmp_case("TR4 index differs", lines1, W, with_e("min", index=3), C, "structure or field index differs")
+         with_e("le", env0_projectors={"count": 1, "first": ["rmcp.control"]}),
+         with_c("le", defeq=True, reason=""), None, "definitionally equal to the default")
+cmp_case("TR4 index differs", lines1, W, with_e("le", index=4), C, "structure or field index differs")
 # Extension counts (review HST2-a-2, HST2-b-1): GROW_OK and the GROW_MAX cap of the one approved
 # `partial_fixpoint` (decision HSD2); a second one, a well-founded recursion, or one in Types fails.
 def ext_edit(module, ext, n):

@@ -37,7 +37,9 @@ MHD1-MHD3, 2026-12-05), and boundary cases of the annotated.rs targets AN01-AN05
 no translation patch) with the Rust evidence of their chrono models (human decisions AND1-AND7
 and AND7a, 2026-12-06), and boundary cases of the handler/server targets HS01-HS15 and of the
 paths that 22-handler.patch rewrites, with the Rust evidence of their external models (human
-decisions of 2026-12-07, scope B)
+decisions of 2026-12-07, scope B), and boundary cases of the transport targets TR01-TR44 and of
+the paths that 23-transport.patch rewrites, with the Rust evidence of their external models
+(human decisions of 2026-12-08, scope M)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -127,6 +129,11 @@ R1 (lines 145-160) lies before this hunk; tool_name_validation.rs is blob 84011c
 patch and c3deb83 after patch 22, whose hunk V1 (lines 6-135; its module prim goes before the
 upstream mod tests) lies before this hunk; so patch 22 applies at its recorded lines with or
 without these hunks (its `index` lines name the blobs after this patch).
+With the TR tests (a new #[cfg(test)] mod tr_boundary_tests at the end of tower.rs, after mod
+phase2_boundary_tests, in the same diff hunk), tower.rs (upstream blob 35f0ecf, touched by no
+other patch but 23-transport.patch) is blob 9ff6eb0 after this patch and 76b9a8e after patch 23,
+whose hunks (lines 56-1231) lie before this hunk, so patch 23 applies at its recorded lines with
+or without the new module (its `index` line names the blob after this patch).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -148,7 +155,8 @@ sampling_boundary_tests at the end of model.rs, after its mod tests, and a new #
 handler_boundary_tests at the end of model.rs, and a new #[cfg(test)] mod
 tool_argument_error_boundary_tests at the end of handler/server/router/tool.rs and a new
 #[cfg(test)] mod tool_name_boundary_tests at the end of handler/server/tool_name_validation.rs,
-each after the upstream mod tests (the
+each after the upstream mod tests, and a new #[cfg(test)] mod tr_boundary_tests at the end of
+tower.rs, after mod phase2_boundary_tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -1233,6 +1241,423 @@ hs_negotiate_rejects_without_handshake_version. clippy (same toolchain and featu
 and test profile) exits 0 on both copies, with 29 and 62 lines starting with "warning" (as
 before the HS tests), none in the three new modules.
 
+TR tests (51, human decisions of 2026-12-08: scope M, TR01-TR44; translation patch 23 with hunks
+H1, H2, U1, E1, S1, S2, Q1, V1-V3, A1-A3, O1-O3; HTTP response bodies opaque under the no-content
+rule, the response head exact; URI and Authority parsing opaque; an exact model of
+String::from_utf8_lossy; in one new module): named tr_<subject>; they back 23-transport.patch
+(each hunk) and the targets TR01-TR44 (TR01-TR03, TR08, TR11-TR14 and TR20-TR26 through patch 23,
+the other 18 ORIGINAL), and
+the models of patch 23 and of the external types and functions the targets reach (the prim
+functions; String::from_utf8_lossy; the Uuid text and version-4 bits; HeaderValue::from_str and
+to_str; the Duration constructors, order and saturating_mul and u32::saturating_pow; the
+StatusCode constants and the Response builder; the derived Hash of HeaderName; the usize and u64
+from_str). They use only the upstream API (the helpers of patch 23 are reached through the
+targets), so they compile and run with and without patch 23. Expected values from the upstream
+source at 7caec76 (http_header.rs lines 15-73, server_side_http.rs lines 14-18, session/local.rs
+lines 184-230, tower.rs lines 56-110, 434-467 and 1068-1230) and from the documentation and source
+of the standard library, http 1.6.0, uuid 1.26.1 and bytes 1.12.2, not from the Lean models.
+tower.rs, mod tr_boundary_tests (helpers strings, RecordingHasher, a Hasher that records each
+write):
+- tr_from_utf8_lossy_one_replacement_per_maximal_invalid_subpart (Borrowed for valid UTF-8 and
+  the empty input; otherwise Owned with one U+FFFD per maximal invalid subpart: a truncated
+  sequence, overlong forms, surrogates, a code point above U+10FFFF, a stray continuation byte).
+- tr_uuid_display_and_v4_bits (the lowercase hyphenated Display of fixed values; 64 new_v4 values
+  keep exactly the version and variant bits; session_id, TR03 and hunk U1: 36 chars, hyphens at
+  8, 13, 18, 23, lowercase hex, version 4, variant 8-b).
+- tr_header_value_from_str_and_to_str (visible ASCII, space and tab accepted and returned by
+  to_str; DEL, control chars and non-ASCII rejected; an opaque byte fails to_str).
+- tr_duration_saturation_and_u32_pow (Duration::MAX, saturating_mul at and below the bound,
+  from_millis of u64::MAX, the order; u32::saturating_pow at its edges).
+- tr_status_code_constants_and_builder (200, 400, 404, the default 200, from_u16 bounds; the
+  default head of Response::builder(); an invalid status kept as the builder's error).
+- tr_header_name_hash_writes (a standard name writes the isize discriminant 0 and its index; a
+  custom name writes 1 and its bytes; from_bytes lowercases).
+- tr_event_id_parse_and_error_variants (TR08, hunk E1: a leading `+`, the u64 bound; every parse
+  error, of the index or of the request id, is InvalidIndex, with the IntErrorKind of the failing
+  part; "1/2/3" gives InvalidDigit, which both halves would give, so which half fails is not
+  checked here; tr_event_id_split_at_first_slash checks the split).
+- tr_validate_custom_header_reserved_names (TR01, hunk H1: accept, mcp-session-id and
+  last-event-id rejected with the lowercase name, mcp-protocol-version allowed, others allowed).
+- tr_extract_scope_from_header_cases (TR02, hunk H2: quoted and bare values, the end at `,`, `;`
+  or whitespace, the key without case and inside a longer parameter name, non-ASCII before and in
+  the value, an empty or unterminated value).
+- tr_extract_scope_quoted_value_keeps_case (TR02, hunk H2: a quoted value keeps its case, the key
+  is matched without case; review round 1, TT1-a-3, mutant H2-c).
+- tr_split_unquoted_utf8_and_edges (TR12, hunk S1: multi-byte chars and delimiters, "" gives
+  one empty piece, trailing delimiters, a backslash outside quotes, an escape at the end).
+- tr_accepted_media_types_edges (TR13, hunk S2: no Accept header; trimmed essences, `q` without
+  case and with spaces, an empty entry kept as "", a value that is not visible ASCII skipped,
+  several values in order, a parameter without `=`, an entry whose first part is `q=0` kept as
+  its essence).
+- tr_accepted_media_types_stop_at_zero_weight (TR13, hunk S2: the parameters are checked only up
+  to the first zero weight, a later `level=1` or `q=1` does not restore the entry; TT1-a-3, mutant
+  S2-a).
+- tr_validate_protocol_version_header_cases (TR14, hunks V1-V3: no header, an unknown version
+  with and without allow_unknown (400 and the exact body), the first of two values decides, a
+  value that is not visible ASCII rejected even with allow_unknown, with the exact body).
+- tr_validate_protocol_version_header_empty_value (TR14, hunk V2: an empty value is present and
+  unknown: 400 and the exact body "Bad Request: Unsupported MCP-Protocol-Version: " without
+  allow_unknown, Ok with it; TT1-a-3, mutant V2 with a filter of empty values).
+- tr_host_allowlist_examples (TR20-TR23, hunks A1-A3: brackets trimmed at both ends repeatedly,
+  lowercase, trimmed entries, the port rule; an empty list allows every host, a list of entries
+  that parse to nothing allows none, such entries are skipped).
+- tr_host_allowlist_port_less_host (TR23, hunk A3: a host without a port matches only port-less
+  entries, a ported host only its port; TT1-a-3, mutant A3 with `unwrap_or`).
+- tr_origin_allowlist_examples (TR24-TR26, hunks O1-O3: case, `null`, `:*`, a port-less entry
+  (any port), the default port of http and https, an empty list allows nothing, entries that
+  parse to nothing are skipped, `null:*` is not `null`).
+- tr_extract_scope_first_key_first_quote_unicode_space (TR02, hunk H2: the first `scope=` and the
+  first closing quote decide; an unquoted value ends at a char with `char::is_whitespace`, so
+  U+000B, U+0085, U+00A0, U+3000 and U+2028 end it and U+200B does not; review round 2, U1).
+- tr_event_id_split_at_first_slash (TR08, hunk E1: "/1/2", "//" and "/" fail on the empty index
+  with IntErrorKind::Empty, so the id is split at its first `/`; review round 2, U1).
+- tr_accepted_media_types_skip_non_ascii_utf8 (TR13, hunk S2: an Accept value that is valid UTF-8
+  but not visible ASCII, "y/\u{e9}", is skipped, as `to_str` fails on it, and the next value is
+  read; review round 2, U1).
+- tr_allowlists_trim_unicode_whitespace (TR22-TR25, hunks A2, O1, O2: `str::trim` removes the
+  Unicode White_Space chars U+00A0, U+0085, U+2028 and U+3000 from a host entry, an origin and an
+  allowed origin with `:*`; an entry of U+2028 alone parses to nothing; review round 2, U1).
+- tr_normalize_host_ascii_lowercase_only (TR20, hunk A1: only ASCII letters are lowercased, U+00C9
+  and U+0130 are kept; review round 2, reviewer b's mutant m14).
+- tr_validate_custom_header_every_reserved_header (TR01, hunk H1: every entry of
+  RESERVED_HEADERS, read from the constant, is rejected with its lowercase name except
+  MCP-Protocol-Version, so the test fails if the constant gains an entry that the local array of
+  H1 lacks; review round 2, U9).
+- tr_session_id_distinct_values (TR03, hunk U1: 64 ids of session_id are pairwise distinct, a
+  fact of the random source that the model, one opaque value, cannot express; two equal ids among
+  64 have probability below 2^-110; review round 3, V1: kills a constant UUID in new_v4_string).
+- tr_split_unquoted_escaped_backslash (TR12, hunk S1: an escaped backslash ends the escape, so
+  the next quote closes the string, r#""a\\",b"# gives r#""a\\""# and "b"; review round 3, N14).
+- tr_accepted_media_types_empty_value_and_bare_q (TR13, hunk S2: an empty Accept value gives one
+  empty essence, "text/html;q" gives "text/html"; review round 3, N7 and N12).
+- tr_quality_whole_part_of_zeros (TR11, hunk Q1: "00" and "00.0" are acceptable, only the whole
+  part "0" is an explicit zero; "0.0" is not acceptable; ".0" and ".000", whose whole part is
+  empty, are acceptable; review round 3, N8; the follow-up review of 2026-12-09, B13).
+- tr_normalize_host_bracket_trim_order (TR20, hunk A1: "a[]" gives "a[" and "[]a" gives "a", the
+  `[` trimmed from both ends first, then the `]`; review round 3, N9 and N10).
+- tr_host_allowlist_trim_keeps_bom (TR22, TR23, hunk A2: `str::trim` keeps U+FEFF, which is not
+  White_Space, so "\u{feff}example.com" does not allow the host example.com; review round 3,
+  N11).
+- tr_origin_allowlist_host_and_null_kinds (TR26, hunk O3: a tuple entry with another host, with a
+  port or `:*`, does not match; a `null` entry does not match a tuple origin, nor a tuple entry
+  the null origin; review round 3, N25 and N26).
+- tr_extract_scope_boundaries (TR02, hunk H2: `scope=` at position 0; a backslash before a quote
+  does not escape it; a quote inside an unquoted value is kept; the spaces of a quoted value are
+  kept; white space before the opening quote gives None; U+0130 before the key keeps the byte
+  positions, as `to_ascii_lowercase` does not change it; review round 3, N1-N6).
+- tr_session_id_random_bits_vary (TR03, hunk U1: each of the 122 bits that uuid 1.26.1 `new_v4`
+  does not fix, all but the version nibble and the two variant bits of
+  `& 0xFFFFFFFFFFFF4FFFBFFFFFFFFFFFFFFF | 0x40008000000000000000`, src/v4.rs lines 33-39, takes
+  both values among 64 ids of session_id; a false failure has probability below
+  122 * 2^-63 < 2^-56; a Rust fact only, as the model holds one opaque value; review round 4, W1:
+  kills a counter with the version-4 bits set and ids with only 32 random bits).
+- tr_extract_scope_unquoted_end_char_set (TR02, hunk H2: over every char c, the unquoted value
+  of "scope=a{c}b" ends at c exactly when c is `,`, `;` or White_Space, else it is "a{c}b";
+  review round 4, W2).
+- tr_extract_scope_quoted_end_char_set (TR02, hunk H2: over every char c but `"`, the quoted
+  value of "scope=\"a{c}b\"" is "a{c}b"; review round 4, W2).
+- tr_parse_origin_trim_char_set (TR24, hunk O1, prim::trim of tower.rs: over every char c,
+  "{c}null{c}" is the null origin exactly when c is White_Space; it calls only
+  parse_origin_value; TR25 parse_allowed_origin, hunk O2, shares prim::trim and is covered only
+  through it; review round 4, W2).
+- tr_accepted_media_types_trim_char_set (TR13, hunk S2, prim::trim_start and prim::trim at the
+  essence: over every byte b that a readable Accept value holds, the tab and 0x20-0x7E, except
+  `,`, `;` and `"`, the essence of "{b}a/b{b}" is "a/b" exactly when b is White_Space, the tab or
+  the space, else the whole value; review round 4, W2, for the call site of trim_start).
+- tr_validate_protocol_version_header_echo_verbatim (TR14, hunk V1: " 1999-01-01 " and the latest
+  version between a tab and a space are rejected with 400 and the body
+  "Bad Request: Unsupported MCP-Protocol-Version: " followed by the value verbatim, white space
+  included, so the version is neither trimmed before the lookup nor in the echo; review round 4,
+  W2).
+- tr_quality_whole_part_with_white_space (TR11, hunk Q1: "0 ", " 0" and "0 .0" are acceptable,
+  white space belongs to the whole part; review round 6, TR6-2, mutant M01).
+- tr_extract_scope_opening_quote_char_set (TR02, hunk H2, prim::strip_quote: over every char c,
+  only `"` opens a quoted value; "scope={c}a{c}" is "{c}a{c}", or None when c is `,`, `;` or
+  White_Space; review round 6, M02).
+- tr_event_id_delimiter_char_set_and_no_trim (TR08, hunk E1: over every char c, "1{c}2" is split
+  only at `/`, parses as one index exactly when c is an ASCII digit, else InvalidIndex; white space
+  around the index or the request id gives InvalidIndex; review round 6, M03 and M11).
+- tr_normalize_host_trimmed_char_set (TR20, hunk A1, prim::trim_matches: over every char c, only
+  `[` and `]` are trimmed from "{c}a{c}"; review round 6, M04).
+- tr_parse_allowed_origin_strips_one_any_port_suffix (TR25, hunk O2, prim::strip_suffix:
+  "http://a::*:*" loses one `:*` only and gives None, as http 1.6.0 rejects the authority "a::*",
+  src/uri/authority.rs lines 579-581; review round 6, M05).
+- tr_split_unquoted_keeps_white_space (TR12, hunk S1, prim::slices: " a , b " gives " a " and
+  " b "; review round 6, M07).
+- tr_split_unquoted_quote_and_escape_char_set (TR12, hunk S1, unquoted_step: over every char c but
+  `"`, `\` and `,`, c neither opens a quoted string nor escapes inside one; review round 6, M07,
+  M14 and M15).
+- tr_validate_protocol_version_header_echo_keeps_case (TR14, hunk V1: "Draft-X" is echoed with its
+  case; review round 6, M12).
+- tr_validate_custom_header_standard_names_allowed (TR01, hunk H1: of the 81 standard header names
+  of http 1.6.0, src/header/name.rs lines 167-989, only "accept" is rejected, "authorization"
+  among the allowed; review round 6, M13).
+- tr_split_unquoted_quote_or_backslash_delimiter (TR12, hunk S1, unquoted_step: `"` as the
+  delimiter never splits, the quote branch coming first; a backslash as the delimiter splits outside
+  quotes and escapes inside them; review round 7, F01).
+- tr_validate_protocol_version_header_echo_long_version (TR14, hunk V1: a version of 1000 chars is
+  echoed whole, not truncated; a cut to 1000 chars or more would not be detected; review round 7,
+  F16; the follow-up review of the round-7 fixes, X8).
+- tr_allowlists_compare_whole_hosts (TR23, hunk A3, and TR26, hunk O3: the host and the scheme are
+  compared whole: an allowed host matches no host that it is a prefix or a suffix of and no host
+  that is a prefix (a truncation) or a suffix of it, and the host of an allowed origin likewise;
+  an allowed scheme matches no scheme that it is a prefix of; review round 7, F20, F21 and F22;
+  the follow-up review of the round-7 fixes, X1-X4, whose four asserts were proposed by its
+  reviewer b as a separate test and folded into this one; the final delta check, Y1 and Y2, whose
+  two asserts were decided by the lead).
+- tr_validate_custom_header_mcp_names_allowed (TR01, hunk H1: Mcp-Method, Mcp-Name, an Mcp-Param-
+  name and two non-standard names are allowed; review round 7, F30 and F31).
+The nine from tr_quality_whole_part_with_white_space to
+tr_validate_custom_header_standard_names_allowed were proposed as probes by a reviewer of round 6
+(upstream API only), checked against
+the upstream source at 7caec76 (tower.rs lines 59-74, 101-107, 434-467, 1068-1072 and 1183-1207;
+http_header.rs lines 20-25, 31-45 and 50-73; session/local.rs lines 189-197 and 214-230) and
+http 1.6.0, and added with their citations. The four from
+tr_split_unquoted_quote_or_backslash_delimiter to tr_validate_custom_header_mcp_names_allowed were
+proposed as probes by a reviewer of round 7 (upstream API only), checked against the upstream
+source at 7caec76 (tower.rs lines 59-74, 458, 1109 and 1227; http_header.rs lines 8-10, 20-25 and
+31-45) and added with their citations, tr_validate_custom_header_mcp_names_allowed with a second
+non-standard name, "x-extra", for F31. The follow-up review of the round-7 fixes (2026-12-10)
+proposed the four asserts of X1-X4 (hosts "example.com.evil" against ["example.com"] and
+"example.com" against ["api.example.com"], and the same as http origins), checked against tower.rs
+lines 1068-1115 (normalize_host to host_is_allowed) and 1127-1230 (parse_origin_value to
+origin_is_allowed) at 7caec76 and folded into
+tr_allowlists_compare_whole_hosts, and the 1000-char version of
+tr_validate_protocol_version_header_echo_long_version (X8). The final delta check (2026-12-10,
+TR9-1) led to two further asserts, decided by the lead (the host "example" against
+["example.com"] and the origin "http://example" against ["http://example.com"], an allowed host
+of which the host is a prefix, for Y1 and Y2), checked against tower.rs line 1109
+(`allowed.host == host.host`) and line 1227 (`a_scheme == o_scheme && a_host == o_host`) at
+7caec76 and added to tr_allowlists_compare_whole_hosts.
+The White_Space set of the four char-set tests is a table of the 25 code points of the Unicode
+White_Space property (U+0009-U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000-U+200A, U+2028,
+U+2029, U+202F, U+205F, U+3000), written out rather than computed with `char::is_whitespace`, so
+that the tests do not take their expectation from the function under test; it equals the set
+that `char::is_whitespace` uses at nightly-2026-11-25 (core/src/char/methods.rs lines 1086-1092:
+' ' and '\x09'..='\x0d', then `unicode::White_Space` from U+0085; the table `white_space` of
+core/src/unicode/unicode_data.rs lines 923-946, UNICODE_VERSION 18.0.0), which `str::trim` and
+`str::trim_start` use (core/src/str/mod.rs lines 2206-2208 and 2245-2247). Each char-set test
+runs in under a second in the debug profile.
+They pass on the copy with patches 01-22 and this patch, and with patches 01-23; recorded run
+(2026-12-10, the fixes of the final delta check), the cargo test command of
+the GD3 paragraph with RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1057 passed, 0 failed on both copies
+(1006 before plus the fifty-one TR tests; 1053 with the forty-seven of round 6, 1044 with the
+thirty-eight of round 5); test_custom_headers 39 passed, 0 failed on both.
+Mutation check (2026-12-09, copy with patches 01-23, filtered to
+tr_boundary_tests, media_type_parsing_tests and common::http_header; each mutant alone, non-test
+code only): 22 mutants of the lines patch 23 changes, all killed: H1 (two: one reserved name
+dropped, the error text uppercased) by tr_validate_custom_header_reserved_names and the upstream
+validate_rejects_reserved_accept; H2 (two: `;` dropped from the end set, the key searched in the
+header without lowercasing) by tr_extract_scope_from_header_cases; U1 (the simple form) by
+tr_uuid_display_and_v4_bits; E1 (the halves swapped) by tr_event_id_parse_and_error_variants;
+S1 (two: the escape not set, a width of 1) by the upstream split_unquoted_honors_escaped_quotes
+and tr_split_unquoted_utf8_and_edges; S2 (two: the essence untrimmed at the start, the first
+part checked as a parameter) and Q1 (the `!` dropped) by tr_accepted_media_types_edges and the
+upstream media-type tests; V1 (two: a changed body, a changed message), V2 (the last value
+instead of the first) and V3 (a changed body) by tr_validate_protocol_version_header_cases; A1-A3
+(three: one bracket trim dropped, the trim dropped, unparsable entries allowed) by
+tr_host_allowlist_examples; O1-O3 (four: the trim of parse_origin_value dropped, `*` for `:*`,
+the trim of parse_allowed_origin dropped, unparsable entries allowed) by
+tr_origin_allowlist_examples. Review round 1 (2026-12-09, TT1-a-3) found four further mutants
+surviving, now each killed by its new test alone (same filter, round 2): H2-c (the quoted scope
+lowercased, `.to_ascii_lowercase()` for `.to_owned()`) by
+tr_extract_scope_quoted_value_keeps_case; S2-a (the `acceptable &&` of the `while` dropped, so a
+later parameter decides) by tr_accepted_media_types_stop_at_zero_weight; V2 (empty values
+filtered out of `get`) by tr_validate_protocol_version_header_empty_value; A3
+(`host.port.unwrap_or(port) == port`) by tr_host_allowlist_port_less_host. The 22 earlier
+mutants are still killed in that run (26 of 26). Review round 2 (2026-12-09, finding U1) found
+six further mutants surviving: `prim::find` and `prim::find_quote` of http_header.rs with
+`rfind`, `c.is_whitespace()` of `prim::find_scope_end` as `c.is_ascii_whitespace()`,
+`prim::split_once` of session/local.rs as `rsplit_once`, `prim::trim` of tower.rs as
+`trim_matches(|c: char| c.is_ascii_whitespace())`, and `prim::accept_value` with
+`std::str::from_utf8(value.as_bytes()).ok()` for `value.to_str().ok()`. Round 3 (2026-12-09, copy
+with patches 01-23, the whole lib suite, each mutant alone, non-test code only; 55 mutants) kills
+each of the six by a test added in round 3: the first three by
+tr_extract_scope_first_key_first_quote_unicode_space, the fourth by
+tr_event_id_split_at_first_slash, the fifth by tr_allowlists_trim_unicode_whitespace and the sixth
+by tr_accepted_media_types_skip_non_ascii_utf8. The same run kills the 26 mutants above; the
+reviewers' 20 further mutants of round 2 (`trim_matches` as `trim_start_matches` and as
+`trim_end_matches`, `trim` as `trim_end` and as `trim_start`, `trim_start` as `trim`; the trailing
+range of split_unquoted_ranges pushed only when nonempty, the essence end untrimmed, empty
+entries skipped, one Accept value fewer, a bracket trimmed at one end only (two), the essence
+start relative to the entry, last-event-id replaced in the local array of H1, `to_lowercase` for
+`to_ascii_lowercase` in normalize_host (killed by tr_normalize_host_ascii_lowercase_only; it
+survived round 2), `(Null, Null)` not matched, the last char not visited, the first entry
+skipped, the last part taken as the essence, a parameter without `=` unacceptable, every essence
+cut from the first Accept value); and an entry "x-extra" added to RESERVED_HEADERS (finding U9) by
+tr_validate_custom_header_every_reserved_header alone. Two survived round 3. Round 3 called
+both equivalent; the second is not (review round 3, V1): a fixed version-4 UUID for
+`Uuid::new_v4()` in `prim::new_v4_string` makes Rust give every session the same id (session_id,
+server_side_http.rs lines 16-18 at 7caec76, is called once per new session, session/local.rs line
+75). Review round 3 (2026-12-09, findings V1-V3) also found 15 further mutants surviving (N1-N12,
+N14, N25, N26 below, N13 equivalent). Round 4 (2026-12-09, copy with patches 01-23, the whole lib
+suite, each mutant alone, non-test code only; 76 mutants: the 55 of round 3 and the reviewer's
+21 of round 3, N1-N15, N18 and N25-N29) adds eight tests (tr_session_id_distinct_values to
+tr_extract_scope_boundaries above) and kills 73: the
+53 of round 3; the constant UUID by tr_session_id_distinct_values; N1-N6 (`prim::find` ignoring a
+match at 0, `prim::find_quote` skipping a backslash-escaped quote, a quote ending an unquoted
+value, the quoted value trimmed, white space before the opening quote skipped, `to_lowercase` for
+`to_ascii_lowercase`) by tr_extract_scope_boundaries; N7 (an empty Accept value skipped) and N12
+(a bare `q` parameter unacceptable) by tr_accepted_media_types_empty_value_and_bare_q; N8 (a whole
+part of several zeros an explicit zero) by tr_quality_whole_part_of_zeros; N9 and N10 (both
+brackets trimmed in one pass; `]` trimmed before `[`) by tr_normalize_host_bracket_trim_order; N11
+(prim::trim also strips U+FEFF) by tr_host_allowlist_trim_keeps_bom; N14 (an escaped backslash
+keeps the escape state) by tr_split_unquoted_escaped_backslash; N25 (`a_host == o_host` dropped)
+and N26 (`_ => true`: a null entry against a tuple origin and the reverse) by
+tr_origin_allowlist_host_and_null_kinds; and N15, N18, N27, N28 (the echoed version Debug-quoted,
+only visible-ASCII values counted, a port-less entry matching only the default port, a one-char
+unquoted value dropped) by earlier tests. Three survive and are equivalent:
+`prim::split_once` of tower.rs as `rsplit_once` (its two callers, parameter_is_acceptable and
+quality_is_acceptable, tower.rs lines 88 and 102 at 7caec76: with one `=` or one `.` both give the
+same pair; with more, the first split leaves a `=` in the quality or a `.` in the fraction and the
+last split leaves a `=` in the name or a `.` in the whole, and either way the result is `true`, as
+a weight with a `=` or a second `.` is never an explicit zero); N13, HEADER_MCP_PROTOCOL_VERSION
+replaced by HEADER_ACCEPT in the local array of H1 (the name MCP-Protocol-Version gives `Ok(())`
+whether or not it is in the array, and the set of the other names is unchanged); N29, `||
+whole.is_empty()` added to the early `return true` of quality_is_acceptable (an empty whole part
+is not "0", so the last line returns `true` as well). Rule of the run (review round 3, V5): a
+mutant whose only failing tests are the tracing-capture tests hs_negotiate_tracing_events or
+hs_validate_and_warn_tool_name is re-run (up to three runs), since these can fail spuriously when
+the test threads share tracing's callsite interest cache; in round 4 no mutant failed only those
+tests (review round 3 saw N13 "killed" once by hs_negotiate_tracing_events alone).
+Review round 4 (2026-12-09, findings W1, W2) found eight further mutants surviving: B01 session ids
+from a counter with the version-4 bits set; B02 ids with only 32 random bits (version and variant
+kept); B03 prim::find_quote also stopping at `'`; B04 prim::find_scope_end also stopping at `=`; B05
+prim::find_scope_end not stopping at U+1680; B06 prim::trim of tower.rs keeping U+1680; B07
+prim::trim also stripping U+180E; B08 prim::unsupported_version_message trimming the echoed version.
+Round 5 (2026-12-09, copy with patches 01-23, the whole lib suite, each mutant alone, non-test code
+only; 98 mutants: the 76 of round 4, the reviewer's 21 of round 4, B01-B21, and one of this round,
+prim::trim_start of tower.rs as `trim_start_matches(' ')`, keeping the tab) adds six tests
+(tr_session_id_random_bits_vary to tr_validate_protocol_version_header_echo_verbatim above) and
+kills 86: the 73 of round 4; B01 and B02 by tr_session_id_random_bits_vary; B03 by
+tr_extract_scope_quoted_end_char_set; B04 and B05 by tr_extract_scope_unquoted_end_char_set; B06 and
+B07 by tr_parse_origin_trim_char_set; B08 by tr_validate_protocol_version_header_echo_verbatim;
+B14-B16 (H1: the names compared with case, the error the Debug of the name, the MCP-Protocol-Version
+exemption compared with case) by tr_validate_custom_header_reserved_names,
+tr_validate_custom_header_every_reserved_header and the upstream validate_* tests, each also failing
+three tests of test_custom_headers in the reviewer's run; B21 (E1: the last `/` when the text before
+the first is empty) by tr_event_id_split_at_first_slash; the trim_start mutant by
+tr_accepted_media_types_trim_char_set. After the follow-up review (X2) the new asserts on ".0" and
+".000" of tr_quality_whole_part_of_zeros kill B13 (TR11, hunk Q1: an empty whole part with a
+fraction read as an explicit zero), both forms, B13a the patched last line `!(whole == "0" ||
+whole.is_empty() && !fraction.is_empty())` and B13b the new line `let whole = if whole.is_empty() &&
+!fraction.is_empty() { "0" } else { whole };` after the prim::split_once line, run of 2026-12-10.
+Seven survive and are equivalent: the three of round 4; B17, an escaped char
+splitting when unquoted in unquoted_step (`escaped` is set only while `quoted`, and the escaped step
+keeps `quoted`, so `!quoted` is false there); B18, accept_count one too many (accept_value is None
+past the last value, so nothing is pushed); B19, the essence start without first_start (the first
+range of split_unquoted_ranges starts at 0); B20, the port matched with the entry's scheme
+(`a_scheme == o_scheme` is checked first). Four survive on unmodified upstream expressions, each on
+a line that no hunk of patch 23 changes (a context line at most), so they are coverage only and not
+evidence of the patch: B09, `value.to_str()` of TR14 as `std::str::from_utf8` (tower.rs line 439 at
+7caec76, a context line between hunk V2, line 438, and hunk V3, lines 442-447; a value that is valid
+UTF-8 but not visible ASCII would tell them apart: the tests use the byte 0xff); B10, the fallback
+`Some(normalize_authority(allowed, None))` of TR22 dropped (tower.rs line 1097; hunk A2 changes line
+1088 only); B11, the scheme of TR24 not lowercased (tower.rs line 1136; hunk O1 changes line 1128
+only); B12, the request id of TR08 trimmed before parsing (session/local.rs line 217; hunk E1
+changes line 215 only). In round 5 no mutant failed only the tracing tests.
+Review round 6 (2026-12-09, finding TR6-2) found 17 further mutants, M01-M17, of which 11 survived
+the 38 tests of round 5: M01 `!(whole.trim() == "0")` in TR11; M02 prim::strip_quote also
+stripping `'`; M03 E1 also splitting at `.`; M04 prim::trim_matches also trimming `.`; M05
+prim::strip_suffix stripping every trailing `:*`; M07 prim::slices trimming the pieces; M11 E1
+splitting `s.trim()`; M12 the echoed version lowercased; M13 a fifth reserved name
+"authorization" in the local array of H1; M14 `'` quoting in unquoted_step; M15 `/` escaping
+inside quotes. The nine tests added in round 6 (tr_quality_whole_part_with_white_space to
+tr_validate_custom_header_standard_names_allowed above) kill each of the 11 alone
+(run of 2026-12-10, copy with patches 01-23, the whole lib suite, test_custom_headers too for
+M13): M01 by tr_quality_whole_part_with_white_space; M02 by
+tr_extract_scope_opening_quote_char_set; M03 and M11 by tr_event_id_delimiter_char_set_and_no_trim;
+M04 by tr_normalize_host_trimmed_char_set; M05 by
+tr_parse_allowed_origin_strips_one_any_port_suffix; M07 by tr_split_unquoted_keeps_white_space and
+tr_split_unquoted_quote_and_escape_char_set; M12 by
+tr_validate_protocol_version_header_echo_keeps_case; M13 by
+tr_validate_custom_header_standard_names_allowed (test_custom_headers passes under M13); M14 and
+M15 by tr_split_unquoted_quote_and_escape_char_set. The other six (M06 the next piece starting
+one byte after a split char, not after its width, M08 the weight untrimmed, M09 a fraction of
+three digits read as malformed, M10 an unterminated
+unquoted value cut to empty, M16 `|` splitting, M17 the body trimmed) stay killed by earlier tests
+(M09 by the upstream media_type_parsing_tests only). B12 is killed since round 6 by
+tr_event_id_delimiter_char_set_and_no_trim ("1/2 "); B09-B11 still survive, as do the seven
+equivalent ones. The run of round 6 (2026-12-10, on the rebuilt tree) re-ran 46 of the 115
+mutants (47 runs: B13 in its forms B13a and B13b): the 17 M mutants, the 7 equivalent ones, B01-B08,
+B13, B14-B16, B21, H2-c, S2-a, V2, A3, the trim_start mutant, and B09-B12. The other 69 were last
+run on the original tree (rounds 3-5) and killed by tests that are unchanged since (the replayed
+history contains every committed blob id quoted in the transcripts, commit message of fe442ac;
+since then only tests and asserts were added, and one test's version lengthened, re-run with F16
+and X8), and an added test cannot let a killed mutant survive; review round 7 re-ran 13 of them
+on the rebuilt tree, all killed (reviewer a: the six U1 mutants, N9, N12, N14, N25 and
+last-event-id replaced in the local array of H1, with A3 of round 1; reviewer b: the six U1
+mutants, the constant UUID of round 3, N25 and N26, among 33 recorded mutants it re-ran, each with
+its recorded outcome).
+Review round 7 (2026-12-10, finding TR7-1) ran 12 further mutants on the rebuilt tree: F01
+unquoted_step with the delimiter branch before the quote branch (it differs only for the
+delimiter `"`); F16 the echoed version cut to 32 chars (`{version_str:.32}`); F20 A3 matching a
+host by suffix (`host.host.ends_with(allowed.host.as_str())`); F21 O3 matching a host by suffix
+(`o_host.ends_with(a_host.as_str())`); F22 O3 matching a scheme by prefix
+(`o_scheme.starts_with(a_scheme.as_str())`); F29 H1 matching a reserved name by prefix of the
+lowercased name; F30 HEADER_MCP_METHOD a fifth entry of the local array of H1; F31 "x-extra" a
+fifth entry of that array (two forms, at its start and at its end; reviewer b ran the second as a
+re-run of U9, which adds the entry to RESERVED_HEADERS instead); F40 the session id uppercased;
+F45 the Accept values read in reverse order in prim::accept_value; F48 empty pieces dropped in
+prim::slices; F49 prim::get_header taking the first readable value. Seven survived the lib suite:
+F01, F16, F20, F21, F22 (killed only by origin_validation::scheme_mismatch_is_forbidden of
+test_custom_headers), F30 and F31. The four tests added in round 7
+(tr_split_unquoted_quote_or_backslash_delimiter to tr_validate_custom_header_mcp_names_allowed
+above) kill each
+alone (run of 2026-12-10, copy with patches 01-23, the whole lib suite and test_custom_headers,
+non-test code only): F01 by tr_split_unquoted_quote_or_backslash_delimiter; F16 by
+tr_validate_protocol_version_header_echo_long_version; F20, F21 and F22 by
+tr_allowlists_compare_whole_hosts (F22 also by test_custom_headers); F30 and both forms of F31 by
+tr_validate_custom_header_mcp_names_allowed (a name that the test does not list, reserved in the
+same way, would survive: a test pins finitely many names). F29, F40, F45, F48 and F49 were killed
+by earlier tests in the reviewer's run (F29 by the tr_validate_custom_header_* tests, the
+upstream validate_rejects_reserved_session_id and three tests of test_custom_headers; F40 by
+tr_uuid_display_and_v4_bits; F45 by tr_accepted_media_types_edges and the upstream
+accepted_media_types_drops_only_zero_weighted_entries; F48 by tr_split_unquoted_utf8_and_edges;
+F49 by tr_validate_protocol_version_header_cases).
+The follow-up review of the round-7 fixes (2026-12-10, on the tree of the round-7 fixes) ran eight
+further mutants: X1 A3 matching a host by prefix (`host.host.starts_with(allowed.host.as_str())`);
+X2 A3 matching a host that is a suffix of the entry (`allowed.host.ends_with(host.host.as_str())`);
+X3 O3 matching a host by prefix (`o_host.starts_with(a_host.as_str())`); X4 O3 matching a host that
+is a suffix of the entry (`a_host.ends_with(o_host.as_str())`); X5 O3 with the scheme comparison
+dropped; X6 "x-other" a fifth entry of the local array of H1; X7 unquoted_step with a backslash
+escaping outside quotes too; X8 the echoed version cut to 100 chars (`{version_str:.100}`). X1, X3,
+X4 and X8 survived the lib suite and test_custom_headers; X2 was killed only by
+tr_host_allowlist_trim_keeps_bom, which does not test it; X5 by tr_allowlists_compare_whole_hosts,
+tr_origin_allowlist_examples and two tests of test_custom_headers; X7 by
+tr_split_unquoted_quote_or_backslash_delimiter and tr_split_unquoted_utf8_and_edges; X6 survives
+(a reserved name that tr_validate_custom_header_mcp_names_allowed does not list, the limit stated
+above). The fixes fold four asserts into tr_allowlists_compare_whole_hosts and lengthen the version
+of tr_validate_protocol_version_header_echo_long_version to 1000 chars; each of X1-X4 and X8 is then
+killed alone by its intended assert (run of 2026-12-10, copy with patches 01-23, the whole lib suite
+and test_custom_headers, non-test code only, each failing only in the lib suite): X1 by the host
+"example.com.evil" against ["example.com"], X2 by "example.com" against ["api.example.com"] (and
+still by tr_host_allowlist_trim_keeps_bom), X3 by the origin "http://example.com.evil" against
+["http://example.com"], X4 by "http://example.com" against ["http://api.example.com"], all in
+tr_allowlists_compare_whole_hosts; X8 by tr_validate_protocol_version_header_echo_long_version. The
+same run re-ran F16, F20 and F21, still killed alone by the same tests (F20 at the
+"evil-example.com" assert, F21 at "http://evil-example.com"). A cut to 1000 chars or more
+(`{version_str:.N}`, N >= 1000) survives that test, as any cut at least as long as the tested
+version would (run of 2026-12-10, the final-check fixes: `{version_str:.1000}` survives,
+`{version_str:.999}` is killed by tr_validate_protocol_version_header_echo_long_version). The final
+delta check (2026-12-10, TR9-1) added two mutants: Y1 A3 matching a host that is a prefix of the
+entry (`allowed.host.starts_with(host.host.as_str())`); Y2 O3 matching a host that is a prefix of
+the entry (`a_host.starts_with(o_host.as_str())`). Without the two asserts that the fixes add (run
+of 2026-12-10, the copy with patches 01-23 before the fixes, tower.rs blob 76b9a8e) both survive the
+lib suite and test_custom_headers; with them each is killed alone by its intended assert (run of
+2026-12-10, copy with patches 01-23, the whole lib suite and test_custom_headers, non-test code
+only, each failing only in the lib suite): Y1 by the host "example" against ["example.com"], Y2 by
+the origin "http://example" against ["http://example.com"], both in
+tr_allowlists_compare_whole_hosts. The same run re-ran X1-X4, F20 and F21, still killed alone by the
+same asserts as before. Totals: 137
+mutants (the 115 of round 6, the 12 of round 7, X1-X8, Y1 and Y2), 126 killed, 7
+equivalent, 3 surviving on unmodified upstream lines (B09-B11) and X6 surviving (a test pins
+finitely many names). No mutant failed only the tracing tests.
+clippy (same toolchain and features, --lib, dev and test profile; round 5, and again on
+2026-12-10 with the fifty-one TR tests) exits 0 on both copies, with 29 and 62 lines starting with
+"warning" (as before the TR
+tests), none in the new module.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -1331,6 +1756,14 @@ negotiate_protocol_version (S2, S3); the HS tests pin the exact warnings, the ev
 target, message, fields), the negotiated version (ties included), the error data and the
 conversions of every HS target, which the upstream tests check only on a few names and
 versions, and back the models of patch 22.
+Patch 23 moves the str Pattern calls, a format!, the Display of a HeaderName, the random UUID,
+HeaderMap::get and the boxed text bodies into opaque prim modules (H1, H2, U1, E1, Q1, V1-V3,
+A1, A2, O1, O2) and rewrites the split of split_unquoted and the iterator chain of
+accepted_media_types as loops over byte ranges (S1, S2) and two filter_map chains as one any
+(A3, O3); the TR tests pin the outputs on the edges the rewrites could change (multi-byte chars,
+empty and trailing pieces, escapes, trimming, empty entries, invalid header bytes, duplicate
+headers, unparsable allowlist entries), which the upstream tests check only on a few values, and
+back the models of patch 23.
 A test-only patch is a process exception (VERIFICATION.md Section 4 defines translation patches
 as behaviour-preserving edits that make an item translate); plan Section 21 (H3) asks for it to
 be recorded in formal/docs/STATUS.md, "Documents", as a further deviation from VERIFICATION.md.
@@ -1420,6 +1853,13 @@ them the check was run on 2026-12-07 (scripts/aeneas-translate.sh in a scratch c
 01-22, exit 0, against the same run without the three hunks): Funs.lean, Types.lean, the two
 External templates and translation.json are byte-identical.
 
+The TR tests are a new module at the end of tower.rs, after phase2_boundary_tests (in the same diff
+hunk); with all thirty-eight of them the check was run on 2026-12-09 (translation round 5;
+scripts/aeneas-translate.sh in a scratch clone with patches 01-23, exit 0, against the same run
+with this patch's tower.rs hunk as before the TR tests, ending after phase2_boundary_tests):
+Funs.lean, Types.lean, the two External templates and translation.json are byte-identical. With
+the forty-seven of round 6 and the fifty-one of round 7 (2026-12-10), scripts/aeneas-translate.sh
+leaves formal/translation/ byte-identical to the committed translation of the thirty-eight.
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
@@ -11235,10 +11675,10 @@ index 9882884..4ee60aa 100644
 +    }
  }
 diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-index 35f0ecf..ced4e23 100644
+index 35f0ecf..0fa6378 100644
 --- a/crates/rmcp/src/transport/streamable_http_server/tower.rs
 +++ b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-@@ -2611,3 +2611,76 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
+@@ -2611,3 +2611,1342 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
          polled
      }
  }
@@ -11313,5 +11753,1271 @@ index 35f0ecf..ced4e23 100644
 +        }
 +        assert!(AllowedPort::Exact(80).matches("https", Some(80)));
 +        assert!(AllowedPort::Exact(80).matches("http", None));
++    }
++}
++
++#[cfg(test)]
++mod tr_boundary_tests {
++    // Patch 02 (transport cycle, human decisions of 2026-12-08): boundary cases of the transport
++    // targets TR01-TR44 and of the paths that 23-transport.patch rewrites, with the Rust evidence
++    // of their external models (formal/trusted/Rmcp/FunsExternal.lean and TypesExternal.lean).
++    // Expected values from the documentation and source of the crates that the model docstrings
++    // cite; they hold with and without patch 23.
++
++    use std::{
++        borrow::Cow,
++        hash::{Hash, Hasher},
++        num::IntErrorKind,
++        time::Duration,
++    };
++
++    use http::{HeaderName, HeaderValue, StatusCode};
++
++    use super::*;
++    use crate::transport::{
++        common::{
++            http_header::{
++                HEADER_MCP_PROTOCOL_VERSION, RESERVED_HEADERS, extract_scope_from_header,
++                validate_custom_header,
++            },
++            server_side_http::session_id,
++        },
++        streamable_http_server::session::local::{EventId, EventIdParseError},
++    };
++
++    fn strings(list: &[&str]) -> Vec<String> {
++        list.iter().map(|s| (*s).to_owned()).collect()
++    }
++
++    // The 25 code points of the Unicode White_Space property (PropList.txt; U+180E left it in
++    // Unicode 6.3), written out rather than computed with `char::is_whitespace`, the predicate of
++    // `str::trim`, `str::trim_start` and the scope end. At nightly-2026-11-25 that predicate is
++    // ' ' and '\x09'..='\x0d', then `unicode::White_Space` from U+0085 (core/src/char/methods.rs
++    // lines 1086-1092), whose table `white_space` (core/src/unicode/unicode_data.rs lines
++    // 923-946) gives exactly these.
++    const WHITE_SPACE: [u32; 25] = [
++        0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003,
++        0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A, 0x2028, 0x2029, 0x202F, 0x205F,
++        0x3000,
++    ];
++
++    fn is_white_space(c: char) -> bool {
++        WHITE_SPACE.contains(&u32::from(c))
++    }
++
++    fn all_chars() -> impl Iterator<Item = char> {
++        (0..=0x10FFFF_u32).filter_map(char::from_u32)
++    }
++
++    // ExtModel.utf8LossyChars and String::from_utf8_lossy: `Borrowed` for valid UTF-8, else one
++    // U+FFFD per maximal invalid subpart (alloc/src/string.rs, Utf8Chunks).
++    #[test]
++    fn tr_from_utf8_lossy_one_replacement_per_maximal_invalid_subpart() {
++        assert!(matches!(
++            String::from_utf8_lossy(b"ab\xc3\xa9"),
++            Cow::Borrowed("ab\u{e9}")
++        ));
++        assert!(matches!(String::from_utf8_lossy(b""), Cow::Borrowed("")));
++        let cases: [(&[u8], &str); 10] = [
++            (b"a\xffb", "a\u{fffd}b"),
++            (b"\xe2\x82", "\u{fffd}"),
++            (b"\xe2\x82a", "\u{fffd}a"),
++            (b"\xe0\x80\x80", "\u{fffd}\u{fffd}\u{fffd}"),
++            (b"\xed\xa0\x80", "\u{fffd}\u{fffd}\u{fffd}"),
++            (b"\xf0\x9f\x98", "\u{fffd}"),
++            (b"\xf4\x90\x80\x80", "\u{fffd}\u{fffd}\u{fffd}\u{fffd}"),
++            (b"\xc0\x80", "\u{fffd}\u{fffd}"),
++            (b"\xf0\x9f\x98\x80\x80", "\u{1f600}\u{fffd}"),
++            (b"\xc2\xa9\xc2", "\u{a9}\u{fffd}"),
++        ];
++        for (bytes, expected) in cases {
++            let lossy = String::from_utf8_lossy(bytes);
++            assert!(matches!(lossy, Cow::Owned(_)), "{bytes:?}");
++            assert_eq!(lossy, expected, "{bytes:?}");
++        }
++    }
++
++    // ExtModel.uuidHyphenated, ExtModel.uuidV4Bits (uuid 1.26.1: `new_v4` is
++    // `from_u128(rng::u128() & M | S)`, Display the lowercase hyphenated form) and the
++    // `new_v4_string` model of session_id (TR03).
++    #[test]
++    fn tr_uuid_display_and_v4_bits() {
++        let u = uuid::Uuid::from_u128(0x0123_4567_89ab_cdef_fedc_ba98_7654_3210);
++        assert_eq!(u.to_string(), "01234567-89ab-cdef-fedc-ba9876543210");
++        assert_eq!(
++            uuid::Uuid::from_u128(0).to_string(),
++            "00000000-0000-0000-0000-000000000000"
++        );
++        const MASK: u128 = 0xFFFF_FFFF_FFFF_4FFF_BFFF_FFFF_FFFF_FFFF;
++        const SET: u128 = 0x4000_8000_0000_0000_0000;
++        for _ in 0..64 {
++            let v = uuid::Uuid::new_v4().as_u128();
++            assert_eq!(v, (v & MASK) | SET);
++            assert_eq!(v & !(MASK | SET), 0);
++            let id = session_id();
++            assert_eq!(id.len(), 36);
++            for (i, c) in id.chars().enumerate() {
++                if [8, 13, 18, 23].contains(&i) {
++                    assert_eq!(c, '-', "{id}");
++                } else {
++                    assert!(matches!(c, '0'..='9' | 'a'..='f'), "{id}");
++                }
++            }
++            assert_eq!(&id[14..15], "4", "{id}");
++            assert!(matches!(&id[19..20], "8" | "9" | "a" | "b"), "{id}");
++        }
++    }
++
++    // The HeaderValue::from_str and to_str models (ExtModel.isValidHeaderAscii: 32 <= b < 127
++    // or the tab, http 1.6.0 value.rs `is_valid_ascii`).
++    #[test]
++    fn tr_header_value_from_str_and_to_str() {
++        for text in ["", "a b", "a\tb", "~", " ", "\t"] {
++            let value = HeaderValue::from_str(text).expect(text);
++            assert_eq!(value.to_str().expect(text), text);
++            assert!(!value.is_sensitive());
++        }
++        for text in ["\u{7f}", "\n", "\r", "\0", "\u{1f}", "\u{e9}", "a\u{80}"] {
++            assert!(HeaderValue::from_str(text).is_err(), "{text:?}");
++        }
++        assert!(
++            HeaderValue::from_bytes(b"\xe9")
++                .expect("an opaque byte")
++                .to_str()
++                .is_err()
++        );
++    }
++
++    // The Duration models (saturating_mul, from_secs, from_millis, the order) and
++    // ExtModel.saturatingPowU32, used by the SSE retry policies TR30-TR34.
++    #[test]
++    fn tr_duration_saturation_and_u32_pow() {
++        assert_eq!(Duration::MAX, Duration::new(u64::MAX, 999_999_999));
++        assert_eq!(
++            Duration::from_secs(u64::MAX).saturating_mul(2),
++            Duration::MAX
++        );
++        assert_eq!(
++            Duration::new(u64::MAX, 600_000_000).saturating_mul(2),
++            Duration::MAX
++        );
++        assert_eq!(
++            Duration::new(u64::MAX / 2, 600_000_000).saturating_mul(2),
++            Duration::new(u64::MAX, 200_000_000)
++        );
++        assert_eq!(
++            Duration::new(1, 500_000_000).saturating_mul(3),
++            Duration::new(4, 500_000_000)
++        );
++        assert_eq!(Duration::new(7, 1).saturating_mul(0), Duration::ZERO);
++        assert_eq!(Duration::from_millis(1500), Duration::new(1, 500_000_000));
++        assert_eq!(
++            Duration::from_millis(u64::MAX),
++            Duration::new(u64::MAX / 1000, 615_000_000)
++        );
++        assert!(Duration::new(1, 0) < Duration::new(1, 1));
++        assert!(Duration::new(0, 999_999_999) < Duration::new(1, 0));
++        assert_eq!(2u32.saturating_pow(31), 1 << 31);
++        assert_eq!(2u32.saturating_pow(32), u32::MAX);
++        assert_eq!(2u32.saturating_pow(u32::MAX), u32::MAX);
++        assert_eq!(0u32.saturating_pow(0), 1);
++        assert_eq!(0u32.saturating_pow(5), 0);
++        assert_eq!(1u32.saturating_pow(u32::MAX), 1);
++        assert_eq!(3u32.saturating_pow(20), 3_486_784_401);
++        assert_eq!(3u32.saturating_pow(21), u32::MAX);
++        assert_eq!(65_536u32.saturating_pow(2), u32::MAX);
++    }
++
++    // The StatusCode constants, `Response::builder()` (the default head) and `Builder::status`
++    // on a builder that holds an error (ExtModel.defaultResponseParts, the Builder models).
++    #[test]
++    fn tr_status_code_constants_and_builder() {
++        assert_eq!(StatusCode::OK.as_u16(), 200);
++        assert_eq!(StatusCode::BAD_REQUEST.as_u16(), 400);
++        assert_eq!(StatusCode::NOT_FOUND.as_u16(), 404);
++        assert_eq!(StatusCode::default(), StatusCode::OK);
++        assert!(StatusCode::from_u16(99).is_err());
++        assert!(StatusCode::from_u16(100).is_ok());
++        assert!(StatusCode::from_u16(999).is_ok());
++        assert!(StatusCode::from_u16(1000).is_err());
++        let response = Response::builder().body(()).expect("default head");
++        assert_eq!(response.status(), StatusCode::OK);
++        assert_eq!(response.version(), http::Version::HTTP_11);
++        assert!(response.headers().is_empty());
++        let status = Response::builder()
++            .status(StatusCode::BAD_REQUEST)
++            .body(())
++            .expect("valid status")
++            .status();
++        assert_eq!(status, StatusCode::BAD_REQUEST);
++        assert!(
++            Response::builder()
++                .status(1000u16)
++                .status(StatusCode::OK)
++                .body(())
++                .is_err()
++        );
++    }
++
++    // The derived Hash of HeaderName (ExtModel.headerNameHashBytes): a standard name writes the
++    // discriminant 0 of `Repr::Standard` and its index in `standard_headers!`, each as the
++    // native-endian bytes of an isize; a custom name writes 1, then its bytes.
++    #[derive(Default)]
++    struct RecordingHasher(Vec<Vec<u8>>);
++
++    impl Hasher for RecordingHasher {
++        fn finish(&self) -> u64 {
++            0
++        }
++
++        fn write(&mut self, bytes: &[u8]) {
++            self.0.push(bytes.to_vec());
++        }
++    }
++
++    #[test]
++    fn tr_header_name_hash_writes() {
++        let record = |name: &HeaderName| {
++            let mut hasher = RecordingHasher::default();
++            name.hash(&mut hasher);
++            hasher.0
++        };
++        let word = |n: isize| n.to_ne_bytes().to_vec();
++        assert_eq!(record(&http::header::ACCEPT), vec![word(0), word(0)]);
++        assert_eq!(
++            record(&http::header::ACCEPT_CHARSET),
++            vec![word(0), word(1)]
++        );
++        assert_eq!(record(&http::header::AGE), vec![word(0), word(13)]);
++        assert_eq!(
++            record(&HeaderName::from_static("mcp-protocol-version")),
++            vec![word(1), b"mcp-protocol-version".to_vec()]
++        );
++        assert_eq!(
++            HeaderName::from_static("mcp-protocol-version"),
++            HeaderName::from_bytes(b"MCP-Protocol-Version").expect("a header name")
++        );
++    }
++
++    // TR08 (hunk E1) and the usize/u64 from_str models (ExtModel.unsignedFromAscii): every
++    // parse error, of the index or of the request id, is `InvalidIndex`.
++    #[test]
++    fn tr_event_id_parse_and_error_variants() {
++        let text = |s: &str| s.parse::<EventId>().expect(s).to_string();
++        assert_eq!(text("0"), "0");
++        assert_eq!(text("+7"), "7");
++        assert_eq!(text("12/34"), "12/34");
++        assert_eq!(text("1/+2"), "1/2");
++        assert_eq!(text("18446744073709551615"), "18446744073709551615");
++        let kind = |s: &str| match s.parse::<EventId>() {
++            Err(EventIdParseError::InvalidIndex(e)) => *e.kind(),
++            other => panic!("{s:?}: {other:?}"),
++        };
++        assert_eq!(kind(""), IntErrorKind::Empty);
++        assert_eq!(kind("+"), IntErrorKind::InvalidDigit);
++        assert_eq!(kind("-1"), IntErrorKind::InvalidDigit);
++        assert_eq!(kind("a"), IntErrorKind::InvalidDigit);
++        assert_eq!(kind("18446744073709551616"), IntErrorKind::PosOverflow);
++        assert_eq!(kind("/1"), IntErrorKind::Empty);
++        assert_eq!(kind("1/"), IntErrorKind::Empty);
++        assert_eq!(kind("1/x"), IntErrorKind::InvalidDigit);
++        assert_eq!(kind("1/2/3"), IntErrorKind::InvalidDigit);
++        assert_eq!(kind("1/18446744073709551616"), IntErrorKind::PosOverflow);
++    }
++
++    // TR01 (hunk H1): the reserved names, compared without case, except MCP-Protocol-Version;
++    // the error is the lowercase name.
++    #[test]
++    fn tr_validate_custom_header_reserved_names() {
++        fn check(name: &'static str) -> Result<(), String> {
++            validate_custom_header(&HeaderName::from_static(name))
++        }
++        assert_eq!(check("accept"), Err("accept".to_owned()));
++        assert_eq!(check("mcp-session-id"), Err("mcp-session-id".to_owned()));
++        assert_eq!(check("last-event-id"), Err("last-event-id".to_owned()));
++        assert_eq!(check("mcp-protocol-version"), Ok(()));
++        assert_eq!(check("accept-language"), Ok(()));
++        assert_eq!(check("x-custom"), Ok(()));
++    }
++
++    // TR02 (hunk H2): the value after the first `scope=` of the lowercased header, quoted or up to
++    // `,`, `;` or whitespace; the key matches inside a longer parameter name.
++    #[test]
++    fn tr_extract_scope_from_header_cases() {
++        let cases: [(&str, Option<&str>); 11] = [
++            (
++                r#"Bearer error="insufficient_scope", scope="read write""#,
++                Some("read write"),
++            ),
++            ("Bearer scope=read,error=x", Some("read")),
++            ("Bearer SCOPE=Read", Some("Read")),
++            ("Bearer scope=a\tb", Some("a")),
++            ("Bearer scope=\u{fc};x", Some("\u{fc}")),
++            ("\u{c9} scope=x", Some("x")),
++            ("Bearer xscope=abc", Some("abc")),
++            ("Bearer scope=", None),
++            ("Bearer scope= x", None),
++            (r#"Bearer scope="unterminated"#, None),
++            (r#"Bearer scope="""#, Some("")),
++        ];
++        for (header, expected) in cases {
++            assert_eq!(
++                extract_scope_from_header(header).as_deref(),
++                expected,
++                "{header:?}"
++            );
++        }
++    }
++
++    // TR12 (hunk S1): multi-byte chars, an empty input, a trailing delimiter, a backslash
++    // outside quotes, and an escape at the end of a quoted string.
++    #[test]
++    fn tr_split_unquoted_utf8_and_edges() {
++        fn split(value: &str, delimiter: char) -> Vec<&str> {
++            split_unquoted(value, delimiter).collect()
++        }
++        assert_eq!(
++            split("\u{e9},\"a,\u{fc}\",\u{df}", ','),
++            vec!["\u{e9}", "\"a,\u{fc}\"", "\u{df}"]
++        );
++        assert_eq!(split("", ','), vec![""]);
++        assert_eq!(split("a,", ','), vec!["a", ""]);
++        assert_eq!(split(",", ','), vec!["", ""]);
++        assert_eq!(split(r"a\,b", ','), vec![r"a\", "b"]);
++        assert_eq!(split(r#""a\"#, ','), vec![r#""a\"#]);
++        assert_eq!(split("a\u{2c}b", '\u{2c}'), vec!["a", "b"]);
++        assert_eq!(
++            split("x\u{1f600}y\u{1f600}", '\u{1f600}'),
++            vec!["x", "y", ""]
++        );
++    }
++
++    // TR13 (hunk S2): trimmed essences, `q` without case and with spaces, an empty entry, an
++    // `Accept` value that is not visible ASCII, and no `Accept` header.
++    #[test]
++    fn tr_accepted_media_types_edges() {
++        let mut headers = HeaderMap::new();
++        assert_eq!(accepted_media_types(&headers).count(), 0);
++        headers.append(
++            http::header::ACCEPT,
++            HeaderValue::from_static(" text/html ; q=0.5 ,a/b;Q=0, c/d; q = 0 ,,e/f;level"),
++        );
++        headers.append(
++            http::header::ACCEPT,
++            HeaderValue::from_bytes(b"x/\xe9").expect("an opaque byte"),
++        );
++        headers.append(
++            http::header::ACCEPT,
++            HeaderValue::from_static("g/h;q=0.0000"),
++        );
++        headers.append(
++            http::header::ACCEPT,
++            HeaderValue::from_static("q=0;level=1"),
++        );
++        headers.append(http::header::CONTENT_TYPE, HeaderValue::from_static("i/j"));
++        assert_eq!(
++            accepted_media_types(&headers).collect::<Vec<_>>(),
++            vec!["text/html", "", "e/f", "g/h", "q=0"]
++        );
++    }
++
++    // TR14 (hunks V1, V2): the first `MCP-Protocol-Version` value, looked up without case; a
++    // value that is not visible ASCII is rejected even with `allow_unknown`.
++    #[tokio::test]
++    async fn tr_validate_protocol_version_header_cases() {
++        async fn rejection(headers: &HeaderMap, allow_unknown: bool) -> (StatusCode, Bytes) {
++            let response = validate_protocol_version_header(headers, allow_unknown)
++                .expect_err("a rejection")
++                .into_response();
++            let status = response.status();
++            let body = response
++                .into_body()
++                .collect()
++                .await
++                .expect("an infallible body")
++                .to_bytes();
++            (status, body)
++        }
++        let name = HeaderName::from_static("mcp-protocol-version");
++        let mut headers = HeaderMap::new();
++        assert!(validate_protocol_version_header(&headers, false).is_ok());
++        headers.insert(name.clone(), HeaderValue::from_static("1999-01-01"));
++        assert!(validate_protocol_version_header(&headers, true).is_ok());
++        let (status, body) = rejection(&headers, false).await;
++        assert_eq!(status, StatusCode::BAD_REQUEST);
++        assert_eq!(
++            &body[..],
++            b"Bad Request: Unsupported MCP-Protocol-Version: 1999-01-01"
++        );
++        headers.insert(
++            name.clone(),
++            HeaderValue::from_str(ProtocolVersion::LATEST.as_str()).expect("a known version"),
++        );
++        headers.append(name.clone(), HeaderValue::from_static("1999-01-01"));
++        assert!(validate_protocol_version_header(&headers, false).is_ok());
++        headers.insert(
++            name,
++            HeaderValue::from_bytes(b"\xff").expect("an opaque byte"),
++        );
++        let (status, body) = rejection(&headers, true).await;
++        assert_eq!(status, StatusCode::BAD_REQUEST);
++        assert_eq!(
++            &body[..],
++            b"Bad Request: Invalid MCP-Protocol-Version header encoding"
++        );
++    }
++
++    // TR20-TR23 (hunks A1-A3): bracket trimming, lowercase, the trimmed allowlist entries, the
++    // port rule, and entries that parse to nothing, which are skipped.
++    #[test]
++    fn tr_host_allowlist_examples() {
++        assert_eq!(normalize_host("[::1]"), "::1");
++        assert_eq!(normalize_host("[[::1]]"), "::1");
++        assert_eq!(normalize_host("]a["), "a");
++        assert_eq!(normalize_host("A[b]C"), "a[b]c");
++        let host = normalize_authority("Example.COM", Some(8080));
++        assert_eq!(
++            host,
++            NormalizedAuthority {
++                host: "example.com".to_owned(),
++                port: Some(8080),
++            }
++        );
++        assert_eq!(
++            parse_allowed_authority(" [::1]:3000 "),
++            Some(normalize_authority("::1", Some(3000)))
++        );
++        assert_eq!(parse_allowed_authority("\t"), None);
++        let allowed = |list: &[&str]| host_is_allowed(&host, &strings(list));
++        assert!(allowed(&[]));
++        assert!(allowed(&["example.com"]));
++        assert!(allowed(&["  EXAMPLE.com:8080 "]));
++        assert!(!allowed(&["example.com:80"]));
++        assert!(!allowed(&[""]));
++        assert!(!allowed(&["   "]));
++        assert!(allowed(&["", "example.com"]));
++        assert!(!allowed(&["other.example"]));
++    }
++
++    // TR24-TR26 (hunks O1-O3): origin parsing, `:*`, a port-less entry, the default port, `null`,
++    // an empty list, and entries that parse to nothing, which are skipped.
++    #[test]
++    fn tr_origin_allowlist_examples() {
++        let origin = parse_origin_value(" HTTP://Example.COM:8080 ").expect("an origin");
++        assert_eq!(
++            origin,
++            NormalizedOrigin::Tuple {
++                scheme: "http".to_owned(),
++                host: "example.com".to_owned(),
++                port: Some(8080),
++            }
++        );
++        assert_eq!(parse_origin_value("NuLl"), Some(NormalizedOrigin::Null));
++        assert_eq!(parse_origin_value("  "), None);
++        assert_eq!(parse_allowed_origin("http://example.com:8080:*"), None);
++        assert_eq!(parse_allowed_origin(" null "), Some(AllowedOrigin::Null));
++        assert_eq!(parse_allowed_origin("null:*"), None);
++        assert!(!matches!(
++            parse_allowed_origin("http://example.com*"),
++            Some(AllowedOrigin::Tuple {
++                port: AllowedPort::Any,
++                ..
++            })
++        ));
++        let allowed = |o: &NormalizedOrigin, list: &[&str]| origin_is_allowed(o, &strings(list));
++        assert!(allowed(&origin, &["http://example.com:8080"]));
++        assert!(allowed(&origin, &["http://example.com:*"]));
++        assert!(allowed(&origin, &[" http://example.com "]));
++        assert!(allowed(&origin, &[" http://example.com:* "]));
++        assert_eq!(
++            parse_allowed_origin(" http://example.com:* "),
++            Some(AllowedOrigin::Tuple {
++                scheme: "http".to_owned(),
++                host: "example.com".to_owned(),
++                port: AllowedPort::Any,
++            })
++        );
++        assert!(!allowed(&origin, &["http://example.com:80"]));
++        assert!(!allowed(&origin, &["https://example.com:*"]));
++        assert!(!allowed(&origin, &[]));
++        assert!(allowed(&origin, &["", "null:*", "http://example.com:8080"]));
++        assert!(allowed(&NormalizedOrigin::Null, &["null"]));
++        assert!(!allowed(&NormalizedOrigin::Null, &["null:*"]));
++        let https = parse_origin_value("https://example.com").expect("an origin");
++        assert!(allowed(&https, &["https://example.com:443"]));
++        assert!(!allowed(&https, &["https://example.com:8443"]));
++    }
++
++    // TR02 (hunk H2): a quoted value keeps its case (only the key is searched in the lowercased
++    // header; the value is sliced from the header itself).
++    #[test]
++    fn tr_extract_scope_quoted_value_keeps_case() {
++        assert_eq!(
++            extract_scope_from_header(r#"Bearer error="insufficient_scope", scope="Files:Read""#)
++                .as_deref(),
++            Some("Files:Read")
++        );
++        assert_eq!(
++            extract_scope_from_header(r#"Bearer Scope="A b""#).as_deref(),
++            Some("A b")
++        );
++    }
++
++    // TR13 (hunk S2): the parameters are checked only until the first zero weight (`Iterator::all`
++    // stops there); a later parameter does not make the entry acceptable again.
++    #[test]
++    fn tr_accepted_media_types_stop_at_zero_weight() {
++        let mut headers = HeaderMap::new();
++        headers.insert(
++            http::header::ACCEPT,
++            HeaderValue::from_static("text/event-stream;q=0;level=1, application/json"),
++        );
++        assert_eq!(
++            accepted_media_types(&headers).collect::<Vec<_>>(),
++            vec!["application/json"]
++        );
++        headers.insert(
++            http::header::ACCEPT,
++            HeaderValue::from_static("a/b;q=0;q=1, c/d;q=1;q=0, e/f;q=1;level"),
++        );
++        assert_eq!(
++            accepted_media_types(&headers).collect::<Vec<_>>(),
++            vec!["e/f"]
++        );
++    }
++
++    // TR14 (hunk V2): an empty `MCP-Protocol-Version` value is present (`HeaderMap::get` returns
++    // it) and is no known version: 400 with the exact body without `allow_unknown`, `Ok` with it.
++    #[tokio::test]
++    async fn tr_validate_protocol_version_header_empty_value() {
++        let mut headers = HeaderMap::new();
++        headers.insert(
++            HeaderName::from_static("mcp-protocol-version"),
++            HeaderValue::from_static(""),
++        );
++        assert!(validate_protocol_version_header(&headers, true).is_ok());
++        let response = validate_protocol_version_header(&headers, false)
++            .expect_err("a rejection")
++            .into_response();
++        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
++        let body = response
++            .into_body()
++            .collect()
++            .await
++            .expect("an infallible body")
++            .to_bytes();
++        assert_eq!(
++            &body[..],
++            b"Bad Request: Unsupported MCP-Protocol-Version: "
++        );
++    }
++
++    // TR23 (hunk A3): an allowlist entry with a port admits only a host with that port; a host
++    // without a port matches only port-less entries.
++    #[test]
++    fn tr_host_allowlist_port_less_host() {
++        let host = normalize_authority("localhost", None);
++        assert!(!host_is_allowed(&host, &strings(&["localhost:8080"])));
++        assert!(!host_is_allowed(&host, &strings(&["localhost:80"])));
++        assert!(host_is_allowed(&host, &strings(&["localhost"])));
++        assert!(host_is_allowed(
++            &host,
++            &strings(&["localhost:8080", "localhost"])
++        ));
++        let ported = normalize_authority("localhost", Some(8080));
++        assert!(host_is_allowed(&ported, &strings(&["localhost:8080"])));
++        assert!(!host_is_allowed(&ported, &strings(&["localhost:9090"])));
++    }
++
++    // TR02 (hunk H2): the first `scope=` of the lowercased header and the first closing quote
++    // decide; an unquoted value ends at `,`, `;` or a char with `char::is_whitespace` (Unicode
++    // White_Space: U+000B, U+0085, U+00A0, U+2028 and U+3000 end it, U+200B does not).
++    #[test]
++    fn tr_extract_scope_first_key_first_quote_unicode_space() {
++        let cases: [(&str, Option<&str>); 9] = [
++            ("Bearer scope=a, scope=b", Some("a")),
++            ("Bearer scope=a scope=b", Some("a")),
++            (r#"Bearer scope="a b", error="x""#, Some("a b")),
++            ("Bearer scope=a\u{b}b", Some("a")),
++            ("Bearer scope=a\u{85}b", Some("a")),
++            ("Bearer scope=a\u{a0}b", Some("a")),
++            ("Bearer scope=a\u{3000}b", Some("a")),
++            ("Bearer scope=a\u{200b}b", Some("a\u{200b}b")),
++            ("Bearer scope=\u{2028}", None),
++        ];
++        for (header, expected) in cases {
++            assert_eq!(
++                extract_scope_from_header(header).as_deref(),
++                expected,
++                "{header:?}"
++            );
++        }
++    }
++
++    // TR08 (hunk E1): the event id splits at its first `/`, so an empty index before it fails
++    // with `IntErrorKind::Empty` (a split at the last `/` would give `InvalidDigit`).
++    #[test]
++    fn tr_event_id_split_at_first_slash() {
++        let kind = |s: &str| match s.parse::<EventId>() {
++            Err(EventIdParseError::InvalidIndex(e)) => *e.kind(),
++            other => panic!("{s:?}: {other:?}"),
++        };
++        assert_eq!(kind("/1/2"), IntErrorKind::Empty);
++        assert_eq!(kind("//"), IntErrorKind::Empty);
++        assert_eq!(kind("/"), IntErrorKind::Empty);
++    }
++
++    // TR13 (hunk S2): an `Accept` value that is valid UTF-8 but not visible ASCII is skipped
++    // (`HeaderValue::to_str` fails on it), and the next value is still read.
++    #[test]
++    fn tr_accepted_media_types_skip_non_ascii_utf8() {
++        let mut headers = HeaderMap::new();
++        headers.append(
++            http::header::ACCEPT,
++            HeaderValue::from_bytes("y/\u{e9}".as_bytes()).expect("an opaque value"),
++        );
++        headers.append(http::header::ACCEPT, HeaderValue::from_static("a/b"));
++        assert_eq!(
++            accepted_media_types(&headers).collect::<Vec<_>>(),
++            vec!["a/b"]
++        );
++    }
++
++    // TR22-TR25 (hunks A2, O1, O2): `str::trim` removes Unicode White_Space (U+00A0, U+0085,
++    // U+2028, U+3000), not only ASCII whitespace, from allowlist entries and origins.
++    #[test]
++    fn tr_allowlists_trim_unicode_whitespace() {
++        let host = normalize_authority("example.com", None);
++        assert!(host_is_allowed(
++            &host,
++            &strings(&["\u{a0}example.com\u{3000}"])
++        ));
++        assert_eq!(parse_allowed_authority("\u{2028}"), None);
++        assert_eq!(
++            parse_origin_value("\u{a0}null\u{3000}"),
++            Some(NormalizedOrigin::Null)
++        );
++        assert_eq!(
++            parse_allowed_origin("\u{85}http://example.com:*\u{2028}"),
++            Some(AllowedOrigin::Tuple {
++                scheme: "http".to_owned(),
++                host: "example.com".to_owned(),
++                port: AllowedPort::Any,
++            })
++        );
++    }
++
++    // TR20 (hunk A1): `to_ascii_lowercase` lowercases only ASCII letters.
++    #[test]
++    fn tr_normalize_host_ascii_lowercase_only() {
++        assert_eq!(normalize_host("[\u{c9}X\u{130}]"), "\u{c9}x\u{130}");
++    }
++
++    // TR01 (hunk H1): every entry of RESERVED_HEADERS is rejected with its lowercase name, except
++    // MCP-Protocol-Version; the test fails if RESERVED_HEADERS gains an entry that hunk H1's
++    // local copy lacks.
++    #[test]
++    fn tr_validate_custom_header_every_reserved_header() {
++        for reserved in RESERVED_HEADERS {
++            let name = HeaderName::from_bytes(reserved.as_bytes()).expect(reserved);
++            let expected = if reserved.eq_ignore_ascii_case(HEADER_MCP_PROTOCOL_VERSION) {
++                Ok(())
++            } else {
++                Err(reserved.to_ascii_lowercase())
++            };
++            assert_eq!(validate_custom_header(&name), expected, "{reserved}");
++        }
++    }
++
++    // TR03 (hunk U1): every call of session_id draws a new random id, so 64 ids are pairwise
++    // distinct (two equal ids among 64 random version-4 UUIDs, 122 random bits each, have
++    // probability below 2^-110). A Rust fact only: the model holds one opaque value.
++    #[test]
++    fn tr_session_id_distinct_values() {
++        let ids: std::collections::HashSet<String> =
++            (0..64).map(|_| session_id().to_string()).collect();
++        assert_eq!(ids.len(), 64);
++    }
++
++    // TR12 (hunk S1): an escaped backslash ends the escape, so the next quote closes the string
++    // and the delimiter after it splits.
++    #[test]
++    fn tr_split_unquoted_escaped_backslash() {
++        assert_eq!(
++            split_unquoted(r#""a\\",b"#, ',').collect::<Vec<_>>(),
++            vec![r#""a\\""#, "b"]
++        );
++    }
++
++    // TR13 (hunk S2): an empty `Accept` value gives one empty essence, and a bare `q` parameter
++    // (no `=`) keeps its entry.
++    #[test]
++    fn tr_accepted_media_types_empty_value_and_bare_q() {
++        let mut headers = HeaderMap::new();
++        headers.append(http::header::ACCEPT, HeaderValue::from_static(""));
++        assert_eq!(accepted_media_types(&headers).collect::<Vec<_>>(), vec![""]);
++        let mut headers = HeaderMap::new();
++        headers.append(
++            http::header::ACCEPT,
++            HeaderValue::from_static("text/html;q"),
++        );
++        assert_eq!(
++            accepted_media_types(&headers).collect::<Vec<_>>(),
++            vec!["text/html"]
++        );
++    }
++
++    // TR11 (hunk Q1): only the whole part "0" is an explicit zero; "00" and "00.0" are not, nor
++    // the empty whole part of ".0" and ".000".
++    #[test]
++    fn tr_quality_whole_part_of_zeros() {
++        assert!(quality_is_acceptable("00"));
++        assert!(quality_is_acceptable("00.0"));
++        assert!(!quality_is_acceptable("0.0"));
++        assert!(quality_is_acceptable(".0"));
++        assert!(quality_is_acceptable(".000"));
++    }
++
++    // TR20 (hunk A1): the `[` are trimmed first, then the `]`, each from both ends.
++    #[test]
++    fn tr_normalize_host_bracket_trim_order() {
++        assert_eq!(normalize_host("a[]"), "a[");
++        assert_eq!(normalize_host("[]a"), "a");
++    }
++
++    // TR22, TR23 (hunk A2): `str::trim` keeps U+FEFF (not White_Space), so the entry does not
++    // name the host.
++    #[test]
++    fn tr_host_allowlist_trim_keeps_bom() {
++        let host = normalize_authority("example.com", None);
++        assert!(!host_is_allowed(&host, &strings(&["\u{feff}example.com"])));
++    }
++
++    // TR26 (hunk O3): a tuple entry must name the host; a `null` entry does not match a tuple
++    // origin, nor a tuple entry the null origin.
++    #[test]
++    fn tr_origin_allowlist_host_and_null_kinds() {
++        let origin = parse_origin_value("http://example.com:8080").expect("an origin");
++        let allowed = |o: &NormalizedOrigin, list: &[&str]| origin_is_allowed(o, &strings(list));
++        assert!(!allowed(&origin, &["http://other.example:8080"]));
++        assert!(!allowed(&origin, &["http://other.example:*"]));
++        assert!(!allowed(&origin, &["null"]));
++        assert!(!allowed(
++            &NormalizedOrigin::Null,
++            &["http://example.com:8080"]
++        ));
++    }
++
++    // TR02 (hunk H2): `scope=` at the start of the header, a backslash before a quote (no
++    // quoted-pair: the first quote closes), a quote inside an unquoted value, the spaces of a
++    // quoted value kept, white space before the opening quote (an empty unquoted value, so
++    // `None`), and a non-ASCII char before the key (`to_ascii_lowercase` keeps byte positions).
++    #[test]
++    fn tr_extract_scope_boundaries() {
++        let cases: [(&str, Option<&str>); 6] = [
++            ("scope=abc", Some("abc")),
++            (r#"Bearer scope="a\"b""#, Some("a\\")),
++            (r#"Bearer scope=a"b"#, Some("a\"b")),
++            (r#"Bearer scope=" a ""#, Some(" a ")),
++            (r#"Bearer scope= "a""#, None),
++            ("\u{130} scope=abc", Some("abc")),
++        ];
++        for (header, expected) in cases {
++            assert_eq!(
++                extract_scope_from_header(header).as_deref(),
++                expected,
++                "{header:?}"
++            );
++        }
++    }
++
++    // TR03 (hunk U1): the 122 bits of a version-4 UUID that uuid 1.26.1 does not fix
++    // (`new_v4` is `from_u128(rng::u128() & 0xFFFFFFFFFFFF4FFFBFFFFFFFFFFFFFFF |
++    // 0x40008000000000000000)`: the version nibble and the two variant bits are fixed) each take
++    // both values among 64 ids of session_id; a bit stays constant in 64 random ids with
++    // probability 2^-63, so a false failure has probability below 122 * 2^-63 < 2^-56. A Rust
++    // fact only: the model holds one opaque value.
++    #[test]
++    fn tr_session_id_random_bits_vary() {
++        const FIXED: u128 = 0x0000_0000_0000_F000_C000_0000_0000_0000;
++        let (mut ones, mut zeros) = (0_u128, 0_u128);
++        for _ in 0..64 {
++            let bits = u128::from_str_radix(&session_id().replace('-', ""), 16).expect("hex");
++            ones |= bits;
++            zeros |= !bits;
++        }
++        assert_eq!(ones & zeros & !FIXED, !FIXED);
++    }
++
++    // TR02 (hunk H2): over every char `c`, the unquoted value of "scope=a{c}b" ends at `c`
++    // exactly when `c` is `,`, `;` or White_Space; every other char, `=` and `"` included, is
++    // part of the value.
++    #[test]
++    fn tr_extract_scope_unquoted_end_char_set() {
++        for c in all_chars() {
++            let expected = if c == ',' || c == ';' || is_white_space(c) {
++                "a".to_owned()
++            } else {
++                format!("a{c}b")
++            };
++            assert_eq!(
++                extract_scope_from_header(&format!("scope=a{c}b")),
++                Some(expected),
++                "{c:?}"
++            );
++        }
++    }
++
++    // TR02 (hunk H2): over every char `c` but `"`, the quoted value of "scope=\"a{c}b\"" is
++    // "a{c}b": only `"` closes a quoted value.
++    #[test]
++    fn tr_extract_scope_quoted_end_char_set() {
++        for c in all_chars().filter(|&c| c != '"') {
++            assert_eq!(
++                extract_scope_from_header(&format!("scope=\"a{c}b\"")),
++                Some(format!("a{c}b")),
++                "{c:?}"
++            );
++        }
++    }
++
++    // TR24 (hunk O1, `prim::trim` of tower.rs, which TR25, hunk O2, shares): over every char
++    // `c`, "{c}null{c}" is the null origin exactly when `c` is White_Space, so `trim` removes
++    // exactly the White_Space chars at both ends. Only parse_origin_value is called.
++    #[test]
++    fn tr_parse_origin_trim_char_set() {
++        for c in all_chars() {
++            assert_eq!(
++                parse_origin_value(&format!("{c}null{c}")) == Some(NormalizedOrigin::Null),
++                is_white_space(c),
++                "{c:?}"
++            );
++        }
++    }
++
++    // TR13 (hunk S2, `prim::trim_start` and `prim::trim` at the essence of an `Accept` entry):
++    // over every byte `b` that a readable `Accept` value can hold (the tab and 0x20-0x7E, as
++    // `HeaderValue::to_str` fails on any other byte), the essence of "{b}a/b{b}" is "a/b"
++    // exactly when `b` is White_Space (the tab or the space), else the whole value. The list and
++    // parameter delimiters and the quote are left out (`,`, `;`, `"`: other tests pin them).
++    #[test]
++    fn tr_accepted_media_types_trim_char_set() {
++        let readable = std::iter::once(0x09_u8).chain(0x20..0x7F);
++        for b in readable.filter(|b| !matches!(b, b',' | b';' | b'"')) {
++            let c = char::from(b);
++            let value = format!("{c}a/b{c}");
++            let mut headers = HeaderMap::new();
++            headers.append(
++                http::header::ACCEPT,
++                HeaderValue::from_str(&value).expect("a valid header value"),
++            );
++            let expected = if is_white_space(c) {
++                "a/b"
++            } else {
++                value.as_str()
++            };
++            assert_eq!(
++                accepted_media_types(&headers).collect::<Vec<_>>(),
++                vec![expected],
++                "{c:?}"
++            );
++        }
++    }
++
++    // TR14 (hunk V1): the rejected version is echoed verbatim in the body, white space included,
++    // and a known version with white space around it is not known (no trim before the lookup).
++    #[tokio::test]
++    async fn tr_validate_protocol_version_header_echo_verbatim() {
++        let latest = format!("\t{} ", ProtocolVersion::LATEST.as_str());
++        for version in [" 1999-01-01 ", latest.as_str()] {
++            let mut headers = HeaderMap::new();
++            headers.insert(
++                HeaderName::from_static("mcp-protocol-version"),
++                HeaderValue::from_str(version).expect("a valid header value"),
++            );
++            let response = validate_protocol_version_header(&headers, false)
++                .expect_err("a rejection")
++                .into_response();
++            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
++            let body = response
++                .into_body()
++                .collect()
++                .await
++                .expect("an infallible body")
++                .to_bytes();
++            assert_eq!(
++                &body[..],
++                format!("Bad Request: Unsupported MCP-Protocol-Version: {version}").as_bytes()
++            );
++        }
++    }
++
++    // TR11 (hunk Q1): white space is part of the whole part, so only the whole part "0" is an
++    // explicit zero; "0 ", " 0" and "0 .0" are acceptable (tower.rs lines 101-107 at 7caec76:
++    // `split_once('.')`, then `whole != "0" || ...`, no trim; review round 6, mutant M01).
++    #[test]
++    fn tr_quality_whole_part_with_white_space() {
++        assert!(quality_is_acceptable("0 "));
++        assert!(quality_is_acceptable(" 0"));
++        assert!(quality_is_acceptable("0 .0"));
++    }
++
++    // TR02 (hunk H2, prim::strip_quote): over every char c, only `"` opens a quoted value; for
++    // every other c the unquoted value of "scope={c}a{c}" is "{c}a{c}", or None when c ends it at
++    // position 0 (`,`, `;`, White_Space) (http_header.rs lines 50-73 at 7caec76:
++    // `strip_prefix('"')`, the end at `,`, `;` or `char::is_whitespace`, `end > 0`; review round 6,
++    // mutant M02).
++    #[test]
++    fn tr_extract_scope_opening_quote_char_set() {
++        for c in all_chars() {
++            let expected = if c == '"' {
++                Some("a".to_owned())
++            } else if c == ',' || c == ';' || is_white_space(c) {
++                None
++            } else {
++                Some(format!("{c}a{c}"))
++            };
++            assert_eq!(
++                extract_scope_from_header(&format!("scope={c}a{c}")),
++                expected,
++                "{c:?}"
++            );
++        }
++    }
++
++    // TR08 (hunk E1): over every char c, "1{c}2" is split only at `/`; otherwise it parses as a
++    // usize exactly when c is an ASCII digit, else InvalidIndex; the text is not trimmed, so white
++    // space around the index or the request id gives InvalidIndex (session/local.rs lines 214-230
++    // at 7caec76: `s.split_once("/")`, `usize::from_str` and `u64::from_str`, both errors mapped to
++    // InvalidIndex; the Display of lines 189-197; review round 6, mutants M03 and M11).
++    #[test]
++    fn tr_event_id_delimiter_char_set_and_no_trim() {
++        for c in all_chars() {
++            match format!("1{c}2").parse::<EventId>() {
++                Ok(id) => {
++                    let expected = if c == '/' {
++                        "1/2".to_owned()
++                    } else {
++                        assert!(c.is_ascii_digit(), "{c:?}");
++                        format!("1{c}2")
++                    };
++                    assert_eq!(id.to_string(), expected, "{c:?}");
++                }
++                Err(EventIdParseError::InvalidIndex(_)) => {
++                    assert!(c != '/' && !c.is_ascii_digit(), "{c:?}")
++                }
++                Err(other) => panic!("{c:?}: {other:?}"),
++            }
++        }
++        for s in [" 1/2", "1/2 ", " 1", "1 ", "\t1/2"] {
++            assert!(
++                matches!(
++                    s.parse::<EventId>(),
++                    Err(EventIdParseError::InvalidIndex(_))
++                ),
++                "{s:?}"
++            );
++        }
++    }
++
++    // TR20 (hunk A1, prim::trim_matches): over every char c, only `[` and `]` are trimmed from
++    // "{c}a{c}", and the rest is ASCII-lowercased (tower.rs lines 1068-1072 at 7caec76:
++    // `trim_matches('[')`, `trim_matches(']')`, `to_ascii_lowercase()`; review round 6, mutant M04).
++    #[test]
++    fn tr_normalize_host_trimmed_char_set() {
++        for c in all_chars() {
++            let expected = if c == '[' || c == ']' {
++                "a".to_owned()
++            } else {
++                format!("{c}a{c}").to_ascii_lowercase()
++            };
++            assert_eq!(normalize_host(&format!("{c}a{c}")), expected, "{c:?}");
++        }
++    }
++
++    // TR25 (hunk O2, prim::strip_suffix): one `:*` is stripped, not every trailing one, so
++    // "http://a::*:*" leaves "http://a::*", whose authority http 1.6.0 rejects (two colons outside
++    // brackets, src/uri/authority.rs lines 579-581), and gives None (tower.rs lines 1183-1207 at
++    // 7caec76: `strip_suffix(":*")`, then `parse_origin_value(base)?`; review round 6, mutant M05).
++    #[test]
++    fn tr_parse_allowed_origin_strips_one_any_port_suffix() {
++        assert_eq!(parse_allowed_origin("http://a::*:*"), None);
++    }
++
++    // TR12 (hunk S1, prim::slices): the pieces keep their white space (tower.rs lines 59-74 at
++    // 7caec76: `value.split(..)`, no trim; review round 6, mutant M07).
++    #[test]
++    fn tr_split_unquoted_keeps_white_space() {
++        assert_eq!(
++            split_unquoted(" a , b ", ',').collect::<Vec<_>>(),
++            vec![" a ", " b "]
++        );
++    }
++
++    // TR12 (hunk S1, unquoted_step): over every char c but `"`, `\` and the delimiter `,`, c
++    // neither opens a quoted string nor escapes inside one (tower.rs lines 59-74 at 7caec76: only
++    // `"` toggles `quoted`, only `\` inside quotes sets `escaped`; review round 6, mutants M07, M14
++    // and M15).
++    #[test]
++    fn tr_split_unquoted_quote_and_escape_char_set() {
++        for c in all_chars().filter(|&c| c != '"' && c != '\\' && c != ',') {
++            assert_eq!(
++                split_unquoted(&format!("{c}x,y{c}"), ',').collect::<Vec<_>>(),
++                vec![format!("{c}x"), format!("y{c}")],
++                "{c:?}"
++            );
++            assert_eq!(
++                split_unquoted(&format!("\"{c}\",x"), ',').collect::<Vec<_>>(),
++                vec![format!("\"{c}\""), "x".to_owned()],
++                "{c:?}"
++            );
++        }
++    }
++
++    // TR14 (hunk V1): the echoed version keeps its case (tower.rs lines 434-467 at 7caec76: the
++    // body `format!("Bad Request: Unsupported MCP-Protocol-Version: {version_str}")`; review
++    // round 6, mutant M12).
++    #[tokio::test]
++    async fn tr_validate_protocol_version_header_echo_keeps_case() {
++        let mut headers = HeaderMap::new();
++        headers.insert(
++            HeaderName::from_static("mcp-protocol-version"),
++            HeaderValue::from_static("Draft-X"),
++        );
++        let response = validate_protocol_version_header(&headers, false)
++            .expect_err("a rejection")
++            .into_response();
++        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
++        let body = response
++            .into_body()
++            .collect()
++            .await
++            .expect("an infallible body")
++            .to_bytes();
++        assert_eq!(
++            &body[..],
++            b"Bad Request: Unsupported MCP-Protocol-Version: Draft-X"
++        );
++    }
++
++    // TR01 (hunk H1): of the 81 standard header names of http 1.6.0 (src/header/name.rs lines
++    // 167-989, `standard_headers!`), only "accept" is reserved, rejected with its name; every other
++    // one, "authorization" included, is allowed (http_header.rs lines 20-25 and 31-45 at 7caec76:
++    // RESERVED_HEADERS is accept, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-Id, compared
++    // without ASCII case; review round 6, mutant M13).
++    #[test]
++    fn tr_validate_custom_header_standard_names_allowed() {
++        const NAMES: [&str; 81] = [
++            "accept",
++            "accept-charset",
++            "accept-encoding",
++            "accept-language",
++            "accept-ranges",
++            "access-control-allow-credentials",
++            "access-control-allow-headers",
++            "access-control-allow-methods",
++            "access-control-allow-origin",
++            "access-control-expose-headers",
++            "access-control-max-age",
++            "access-control-request-headers",
++            "access-control-request-method",
++            "age",
++            "allow",
++            "alt-svc",
++            "authorization",
++            "cache-control",
++            "cache-status",
++            "cdn-cache-control",
++            "connection",
++            "content-disposition",
++            "content-encoding",
++            "content-language",
++            "content-length",
++            "content-location",
++            "content-range",
++            "content-security-policy",
++            "content-security-policy-report-only",
++            "content-type",
++            "cookie",
++            "dnt",
++            "date",
++            "etag",
++            "expect",
++            "expires",
++            "forwarded",
++            "from",
++            "host",
++            "if-match",
++            "if-modified-since",
++            "if-none-match",
++            "if-range",
++            "if-unmodified-since",
++            "last-modified",
++            "link",
++            "location",
++            "max-forwards",
++            "origin",
++            "pragma",
++            "proxy-authenticate",
++            "proxy-authorization",
++            "public-key-pins",
++            "public-key-pins-report-only",
++            "range",
++            "referer",
++            "referrer-policy",
++            "refresh",
++            "retry-after",
++            "sec-websocket-accept",
++            "sec-websocket-extensions",
++            "sec-websocket-key",
++            "sec-websocket-protocol",
++            "sec-websocket-version",
++            "server",
++            "set-cookie",
++            "strict-transport-security",
++            "te",
++            "trailer",
++            "transfer-encoding",
++            "user-agent",
++            "upgrade",
++            "upgrade-insecure-requests",
++            "vary",
++            "via",
++            "warning",
++            "www-authenticate",
++            "x-content-type-options",
++            "x-dns-prefetch-control",
++            "x-frame-options",
++            "x-xss-protection",
++        ];
++        for name in NAMES {
++            let expected = if name == "accept" {
++                Err(name.to_owned())
++            } else {
++                Ok(())
++            };
++            assert_eq!(
++                validate_custom_header(&HeaderName::from_static(name)),
++                expected,
++                "{name}"
++            );
++        }
++    }
++
++    // TR12 (hunk S1, unquoted_step): the quote branch comes before the delimiter branch, so `"`
++    // as the delimiter never splits; a backslash as the delimiter splits outside quotes and
++    // escapes inside them (tower.rs lines 59-74 at 7caec76: the `if` chain tests `escaped`, then
++    // `quoted && character == '\\'`, then `character == '"'`, then `!quoted && character ==
++    // delimiter`; review round 7, mutant F01).
++    #[test]
++    fn tr_split_unquoted_quote_or_backslash_delimiter() {
++        assert_eq!(
++            split_unquoted("a\"b\"c", '"').collect::<Vec<_>>(),
++            vec!["a\"b\"c"]
++        );
++        assert_eq!(
++            split_unquoted("a\\b", '\\').collect::<Vec<_>>(),
++            vec!["a", "b"]
++        );
++        assert_eq!(
++            split_unquoted("\"a\\b\"", '\\').collect::<Vec<_>>(),
++            vec!["\"a\\b\""]
++        );
++    }
++
++    // TR14 (hunk V1): a long rejected version, 1000 chars, is echoed whole, not truncated
++    // (tower.rs line 458 at 7caec76: `format!("Bad Request: Unsupported MCP-Protocol-Version:
++    // {version_str}")`, no precision; review round 7, mutant F16; follow-up review of the
++    // round-7 fixes, mutant X8; a cut to 1000 chars or more is not detected).
++    #[tokio::test]
++    async fn tr_validate_protocol_version_header_echo_long_version() {
++        let long = "v".repeat(1000);
++        let mut headers = HeaderMap::new();
++        headers.insert(
++            HeaderName::from_static("mcp-protocol-version"),
++            HeaderValue::from_str(&long).expect("visible ASCII"),
++        );
++        let response = validate_protocol_version_header(&headers, false)
++            .expect_err("a rejection")
++            .into_response();
++        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
++        let body = response
++            .into_body()
++            .collect()
++            .await
++            .expect("an infallible body")
++            .to_bytes();
++        assert_eq!(
++            &body[..],
++            format!("Bad Request: Unsupported MCP-Protocol-Version: {long}").as_bytes()
++        );
++    }
++
++    // TR23 (hunk A3) and TR26 (hunk O3): the allowlists compare whole hosts and schemes: an
++    // allowed host matches no host that it is a prefix or a suffix of and no host that is a
++    // prefix (a truncation) or a suffix of it, and the host of an allowed origin likewise; an
++    // allowed scheme does not match a scheme that it is a prefix of (tower.rs line 1109 at
++    // 7caec76: `allowed.host == host.host`; line 1227: `a_scheme == o_scheme && a_host ==
++    // o_host`; review round 7, mutants F20, F21 and F22; follow-up review of the round-7 fixes,
++    // mutants X1-X4; final delta check, mutants Y1 and Y2).
++    #[test]
++    fn tr_allowlists_compare_whole_hosts() {
++        let host = normalize_authority("evil-example.com", None);
++        assert!(!host_is_allowed(&host, &strings(&["example.com"])));
++        let host = normalize_authority("example.com", Some(8080));
++        assert!(!host_is_allowed(&host, &strings(&["ample.com:8080"])));
++        let host = normalize_authority("example.com.evil", None);
++        assert!(!host_is_allowed(&host, &strings(&["example.com"])));
++        let host = normalize_authority("example.com", None);
++        assert!(!host_is_allowed(&host, &strings(&["api.example.com"])));
++        let origin = parse_origin_value("http://evil-example.com").expect("an origin");
++        assert!(!origin_is_allowed(
++            &origin,
++            &strings(&["http://example.com"])
++        ));
++        let origin = parse_origin_value("http://example.com.evil").expect("an origin");
++        assert!(!origin_is_allowed(
++            &origin,
++            &strings(&["http://example.com"])
++        ));
++        let origin = parse_origin_value("http://example.com").expect("an origin");
++        assert!(!origin_is_allowed(
++            &origin,
++            &strings(&["http://api.example.com"])
++        ));
++        let host = normalize_authority("example", None);
++        assert!(!host_is_allowed(&host, &strings(&["example.com"])));
++        let origin = parse_origin_value("http://example").expect("an origin");
++        assert!(!origin_is_allowed(
++            &origin,
++            &strings(&["http://example.com"])
++        ));
++        let origin = parse_origin_value("https://example.com").expect("an origin");
++        assert!(!origin_is_allowed(
++            &origin,
++            &strings(&["http://example.com"])
++        ));
++    }
++
++    // TR01 (hunk H1): the SEP-2243 names Mcp-Method, Mcp-Name and Mcp-Param-* and two
++    // non-standard names are not reserved (http_header.rs lines 8-10 at 7caec76:
++    // HEADER_MCP_METHOD, HEADER_MCP_NAME, HEADER_MCP_PARAM_PREFIX; lines 20-25:
++    // RESERVED_HEADERS is accept, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-Id; lines
++    // 31-45: any other name gives `Ok(())`; review round 7, mutants F30 and F31).
++    #[test]
++    fn tr_validate_custom_header_mcp_names_allowed() {
++        for name in [
++            "mcp-method",
++            "mcp-name",
++            "mcp-param-region",
++            "x-accel-buffering",
++            "x-extra",
++        ] {
++            assert_eq!(
++                validate_custom_header(&HeaderName::from_static(name)),
++                Ok(()),
++                "{name}"
++            );
++        }
 +    }
 +}
