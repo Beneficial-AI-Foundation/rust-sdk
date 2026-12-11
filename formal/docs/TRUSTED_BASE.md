@@ -122,7 +122,7 @@ cannot compute is one of 53 `opaque` constants, which add no axiom:
 |---|---|---|
 | Request state (Phase 1) | HMAC-SHA256 (`prim.hmac_sha256`, `_verify`, always succeed), Base64url without padding (`ExtModel.b64`, `b64Decode`, strict), standard library (`Option`, `Result`, `str`, `String`, `Clone`, `Hash`, `RandomState`, `DefaultHasher`, `HashMap` as an association list, `Duration`, `FromUtf8Error`), `zeroize`, the clock `now_ms`, `serde_json::Error` | `hmacSha256`, `sipHash13`, `nowMs`, `SerdeJsonErrorImplCarrier : NonemptyType` (`SerdeJsonErrorImpl` is an abstract `def` over it) |
 | Phase 2 | strings, `Arc`, `Option`, `Result`, slices, ranges, `MaybeUninit`; `i64::from_str`, `ParseIntError` (all six `IntErrorKind`s); `Ipv4Addr` (4 octets), `Ipv6Addr` (8 segments) | none (the former carrier `SerdeJsonValue` is replaced by the `Value` mirror of patch 09) |
-| Patch 03 | 14 functions (`Duration::as_millis`, `str::to_owned`, `HashMap::{contains_key, is_empty, new, entry}`, `VacantEntry::insert`, `Hash for str`, `Borrow<str>`/`PartialEq<str>` for `String`, `slice::Iter::any`, `Iterator::any`, `serde_json::from_slice`, `Error::source`); types `OccupiedEntry`, `VacantEntry` | `randomState`, `serdeJsonFromSlice` |
+| Patch 03 | 13 functions (`Duration::as_millis`, `str::to_owned`, `HashMap::{contains_key, is_empty, new, entry}`, `VacantEntry::insert`, `Hash for str`, `Borrow<str>`/`PartialEq<str>` for `String`, `slice::Iter::any`, `Iterator::any`, `serde_json::from_slice`; the model of the default `Error::source` was dropped in the Aeneas upgrade of 2026-12-11, decision AU6); types `OccupiedEntry`, `VacantEntry` | `randomState`, `serdeJsonFromSlice` |
 | Patch 04 | the 12 `skill::prim` wrappers; 28 `core`/`alloc`/`std`/`serde_json`/`unicode-general-category` functions; types `array::IntoIter`, `str::Bytes`, `HashSet` (element list), `serde_json::Map` (the `BTreeMap` entries ascending by key) | `sha256`, `nfkc`, `generalCategory` |
 | Patch 05 | the 5 `metadata_resolver::prim` functions, `url::Url::{parse, host, host_str}`, 8 `core`/`alloc` functions; structures `SocketAddrV4`, `SocketAddrV6`; abstract `url::Url`, `Lookup` | `UrlCarrier`, `LookupCarrier : NonemptyType`, `urlParse`, `urlHost`, `urlHostStr`, `systemLookup`, `proxyEnvValues` |
 | Patch 06 | the `auth::prim` functions (exact byte models; `trim` as Unicode `White_Space`; the log events `ok ()`), `url::Url::{scheme, path, fragment, join, port_or_known_default, clone, eq}`, `Option::zip`, `str::eq_ignore_ascii_case` | `urlScheme`, `urlPath`, `urlFragment`, `urlJoin`, `urlSerialization`, `urlPort`, `issuerUrl` |
@@ -773,12 +773,13 @@ The list of trust items as the guarantee index summarises it (moved here from
 [`../specs/README.md`](../specs/README.md), "What you must trust", which keeps a short
 summary).
 
-> - **Tools:** Charon `0.1.329`, Aeneas `nightly-2026.11.28-b434e6e` and the Lean `v4.36.0`
->   kernel (since the Aeneas upgrade of 2026-11-29, human decisions AU1–AU3; the upgrade of
->   2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by the spec owner
->   2026-11-24);
->   the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not
->   digest-checked).
+> - **Tools:** Charon `0.1.338`, Aeneas `nightly-2026.12.08-0a8562f` and the Lean `v4.36.0` kernel
+>   (since the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; run locally only, until CI
+>   passes on BAIF `main`; until 2026-12-11 Charon `0.1.329` and Aeneas
+>   `nightly-2026.11.28-b434e6e`, since the Aeneas upgrade of 2026-11-29, human decisions AU1–AU3;
+>   the upgrade of 2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by the spec
+>   owner 2026-11-24); the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans
+>   (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`,
 >   `--no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth`,
 >   `overflow-checks=true` and `debug-assertions=true` (overflow panics), Rust
@@ -811,7 +812,8 @@ summary).
 >   HS06–HS14) with the `patch-22` linkage of HS01, HS02, HS04, HS05 and HS15 (BAIF PR #46, merge
 >   `e9415e5`, 2026-12-08); the 18 `ORIGINAL` and 15 `patch-23` linkages of `transport/` (TR01–TR44,
 >   translated, patch 23 signed off on 2026-12-10; 48 statements signed off and proved on
->   2026-12-10, TRD16) so far by local runs only (CI on BAIF `main` pending).
+>   2026-12-10, TRD16) on GitHub CI on BAIF `main` at the merge of BAIF PR #48 (`ea6468a`,
+>   2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`.
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
@@ -900,11 +902,11 @@ summary).
 >   concludes only that its result is `self` with `last_modified := some (rfc3339 …)`.
 > - **No native-code assumption** since the Aeneas upgrade of 2026-11-24:
 >   [`formal/trusted/native-axioms.lock`](../trusted/native-axioms.lock) is empty, because the
->   `toStr` of `nightly-2026.11.24-fb44cb4` (and of the pinned `nightly-2026.11.28-b434e6e`)
->   checks the length of a string literal in the kernel.
->   Until then 35 were locked: the side conditions of the Aeneas `toStr` of string literals,
->   decided by compiled code (5 for Phase 1, one of which R07, R08 and the R08 corollary also
->   reached; 30 for the method names and `"http"`/`"https"` of T05–T08 and C05).
+>   `toStr` of `nightly-2026.11.24-fb44cb4` (and of `nightly-2026.11.28-b434e6e` and the pinned
+>   `nightly-2026.12.08-0a8562f`) checks the length of a string literal in the kernel. Until then 35
+>   were locked: the side conditions of the Aeneas `toStr` of string literals, decided by compiled
+>   code (5 for Phase 1, one of which R07, R08 and the R08 corollary also reached; 30 for the method
+>   names and `"http"`/`"https"` of T05–T08 and C05).
 > - **The translation pin** [`formal/trusted/translation-pins.txt`](../trusted/translation-pins.txt)
 >   (S21): the sha256 of the generated `Funs.lean` and the lines where `lean-guard.sh sources`
 >   excuses a metaprogramming word (the literal `"initialize"` of T06 and of the `VALUE` of

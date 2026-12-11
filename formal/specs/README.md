@@ -118,35 +118,37 @@
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
-`0.1.329`, Aeneas `nightly-2026.11.28-b434e6e`, Lean `v4.36.0`; until 2026-11-29 Charon
-`0.1.324`, Aeneas `nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
-`nightly-2026.08.20-5d08da4`, Lean `v4.31.0`). Phase 2 (IDs M, T, A, C) and
-the skills functions K01–K04, K08–K12, K17–K20 are about upstream rmcp commit `7caec76`,
-**unmodified**. This rests on
-`scripts/check-original-linkage.sh`, which checks that the committed translation, generated from
-the patched copy, equals block for block the translation of unmodified `7caec76` for these
-targets (and that K05–K07, K13–K16, which need translation patch 04, do not translate from the
-unmodified source); it passes locally and in CI (the translation workflow, step S22; passed on
-`main` at the merge of BAIF PR #41, 2026-12-05).
-Phase 1 (IDs W, E, S15) and the public `request_state.rs` statements (IDs R; R01–R15 except
-`seal_at` and `open_json_with` have the same text upstream, ten lines lower) are about a
-**patched copy**: `7caec76` plus translation patch 01
+`0.1.338`, Aeneas `nightly-2026.12.08-0a8562f`, Lean `v4.36.0`, since 2026-12-11 (human decision
+AU5; run locally only, until CI passes on BAIF `main`); until 2026-12-11 Charon `0.1.329`, Aeneas
+`nightly-2026.11.28-b434e6e`; until 2026-11-29 Charon `0.1.324`, Aeneas
+`nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
+`nightly-2026.08.20-5d08da4`, Lean `v4.31.0`). Phase 2 (IDs M, T, A, C) and the skills functions
+K01–K04, K08–K12, K17–K20 are about upstream rmcp commit `7caec76`, **unmodified**. This rests on
+`scripts/check-original-linkage.sh`, which checks that the committed translation, generated from the
+patched copy, equals block for block the translation of unmodified `7caec76` for these targets (and
+that K05–K07, K13–K16, which need translation patch 04, do not translate from the unmodified
+source); it passes locally and in CI (the translation workflow, step S22; passed on `main` at the
+merge of BAIF PR #41, 2026-12-05, with Aeneas `nightly-2026.11.28-b434e6e`; with the toolchain of
+2026-12-11, human decision AU5, locally only, until CI passes on BAIF `main`). Phase 1 (IDs W, E,
+S15) and the public `request_state.rs` statements (IDs R; R01–R15 except `seal_at` and
+`open_json_with` have the same text upstream, ten lines lower) are about a **patched copy**:
+`7caec76` plus translation patch 01
 ([`../trusted/patches/01-request-state-wire.patch`](../trusted/patches/01-request-state-wire.patch)),
 which refactors `RequestStateCodec` onto a new module `request_state_wire`, and for R09–R15
 translation patch 03
 ([`../trusted/patches/03-request-state-public.patch`](../trusted/patches/03-request-state-public.patch),
-+6/−2 lines in `seal_at` and `open_json_with` so that they translate); their link to the
-unpatched code is tested, not proved. **How to read a statement.** `f x ⦃ r => P r ⦄` means
-"the call `f x` does not panic (no failure, overflow or out-of-bounds access) and its result `r`
-satisfies `P`"; the premises (`h_…`) are the assumptions; a statement `f x = (do …)` says that
-two computations of the translated code are equal, failure included. Theorems about one function
-are named `Theorems.<module>.<Type>.<function>` and most are proved by its `…_spec` theorem in
++6/−2 lines in `seal_at` and `open_json_with` so that they translate); their link to the unpatched
+code is tested, not proved. **How to read a statement.** `f x ⦃ r => P r ⦄` means "the call `f x`
+does not panic (no failure, overflow or out-of-bounds access) and its result `r` satisfies `P`"; the
+premises (`h_…`) are the assumptions; a statement `f x = (do …)` says that two computations of the
+translated code are equal, failure included. Theorems about one function are named
+`Theorems.<module>.<Type>.<function>` and most are proved by its `…_spec` theorem in
 [`../proofs/`](../proofs/); the failing-case companions (`…_fail`), the joint lemmas and the
 compositions are named after their statement (e.g. `Theorems.model.into_result_eq`) and proved by
 the lemma of the same name. Under each theorem, `#guard_msgs in #print axioms` pins the logical
-assumptions it uses: Lean's standard `propext`, `Classical.choice`, `Quot.sound` and nothing
-else (until the Aeneas upgrade of 2026-11-24 some statements also listed native-code assumptions,
-see "What you must trust"). Status and results: [`../README.md`](../README.md), "The contract".
+assumptions it uses: Lean's standard `propext`, `Classical.choice`, `Quot.sound` and nothing else
+(until the Aeneas upgrade of 2026-11-24 some statements also listed native-code assumptions, see
+"What you must trust"). Status and results: [`../README.md`](../README.md), "The contract".
 
 This directory holds only the **top-level public API** (functions `pub` in upstream rmcp that no
 other verified function calls; human decisions 2026-11-24, 2026-11-28); guarantees about the
@@ -2474,8 +2476,9 @@ Rust documentation. Used by: the proofs of all statements above.
 > [`../docs/TRUSTED_BASE.md`, "Trust items by area"](../docs/TRUSTED_BASE.md#trust-items-by-area)
 > and the trusted base itself in [`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md).
 >
-> - **Tools:** Charon `0.1.329`, Aeneas `nightly-2026.11.28-b434e6e` and the Lean `v4.36.0`
->   kernel; the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not
+> - **Tools:** Charon `0.1.338`, Aeneas `nightly-2026.12.08-0a8562f` and the Lean `v4.36.0`
+>   kernel (since 2026-12-11, human decision AU5; run locally only, until CI passes on BAIF
+>   `main`); the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not
 >   digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
@@ -2496,11 +2499,11 @@ Rust documentation. Used by: the proofs of all statements above.
 >   the 6 `an_*`, 5 `ORIGINAL`) and the `handler/server` targets HS01–HS15 (translation patch 22,
 >   the Lean build and guards of its 32 statements, the 15 `hs_*`, 10 `ORIGINAL`, 5 `patch-22`) ran
 >   on GitHub CI on BAIF `main`, the workflows "Lean build", "Aeneas translation" (with the linkage
->   check) and "Patched tests" passing at the merges of BAIF PR #43 (`704db6c`, 2026-12-05), BAIF
->   PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46 (`e9415e5`, 2026-12-08). Nothing of the
->   `transport/` targets TR01–TR44 has run in CI on BAIF `main` yet: their translation (patch 23),
->   the Lean build and guards of their 48 statements, the 51 `tr_*` tests, 18 `ORIGINAL` and 15
->   `patch-23` linkages have run locally only, until CI passes on BAIF `main`.
+>   check) and "Patched tests" passing at the merges of BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR
+>   #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46 (`e9415e5`, 2026-12-08). The `transport/` targets
+>   TR01–TR44 (their translation with patch 23, the Lean build and guards of their 48 statements,
+>   the 51 `tr_*` tests, 18 `ORIGINAL` and 15 `patch-23` linkages) ran on GitHub CI on BAIF `main`
+>   at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`.
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 53 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated

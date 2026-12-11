@@ -38,10 +38,10 @@ Translated configuration (the proof holds only for it): target `x86_64-unknown-l
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (widened for
 Phase 2, plan Section 15), with `overflow-checks=true` and `debug-assertions=true` (plan
-Section 1). Aeneas `nightly-2026.11.28-b434e6e` (until 2026-11-29 `nightly-2026.11.24-fb44cb4`,
-until 2026-11-24 `nightly-2026.08.20-5d08da4`; the `#print axioms` list below changed in the upgrade
-of 2026-11-24, re-signed by the spec owner in the batch of 2026-11-24). Line numbers refer to
-upstream `7caec76`.
+Section 1). Aeneas `nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`,
+until 2026-11-29 `nightly-2026.11.24-fb44cb4`, until 2026-11-24 `nightly-2026.08.20-5d08da4`; the
+`#print axioms` list below changed in the upgrade of 2026-11-24, re-signed by the spec owner in the
+batch of 2026-11-24). Line numbers refer to upstream `7caec76`.
 
 For M08: definitions used: none beyond plain Lean; external models used: none; native-code
 assumptions reached: none. For Q01–Q16 see "Provenance" below.

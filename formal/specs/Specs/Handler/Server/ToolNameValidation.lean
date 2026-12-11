@@ -39,8 +39,9 @@ Translated configuration (the proofs hold only for it): target `x86_64-unknown-l
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (the feature list
 of plan Section 15, human decision H1), with `overflow-checks=true` and `debug-assertions=true`;
-Charon 0.1.329, Aeneas `nightly-2026.11.28-b434e6e`. Line numbers are upstream `7caec76` unless
-marked "patched" (the copy with translation patches 01–22).
+Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f` (until 2026-12-11 Charon 0.1.329, Aeneas
+`nightly-2026.11.28-b434e6e`). Line numbers are upstream `7caec76` unless marked "patched" (the copy
+with translation patches 01–22).
 
 Definitions used: `Defs.Handler.isValidToolName` and `Defs.Handler.toolNameChars`
 (`formal/specs/Defs/Handler.lean`), written from the Rust literal and checks, not copied from the

@@ -3,13 +3,18 @@
 Status: **worked around** by translation patch 19 (`formal/trusted/patches/19-toolcall.patch`,
 adopted by human decision DD1, 2026-12-04). **No upstream issue filed** as of
 2026-12-04; the drafts below are not filed. Measured 2026-12-04 with Aeneas
-`nightly-2026.11.28-b434e6e` (the pin), Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`.
-The crate measurement translates the copy of upstream `7caec76` with patches 01–18
+`nightly-2026.11.28-b434e6e` (the pin until 2026-12-11), Charon 0.1.329, Rust `nightly-2026-11-25`,
+Lean `v4.36.0`. The crate measurement translates the copy of upstream `7caec76` with patches 01–18
 (`scripts/apply-patches.sh`) and the 11 start points of D01–D11, with the options of
 `scripts/aeneas-translate.sh`. The standalone reproducers are one-file crates, translated as
 `scripts/aeneas-issues.sh` runs them (`charon cargo --preset=aeneas --dest-file <id>.llbc`, then
 `aeneas -backend lean -dest out <id>.llbc`, `RUSTUP_TOOLCHAIN=nightly-2026-11-25`; on macOS
 `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); each was run on 2026-12-04 with the result stated.
+
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `toolcall-1`, `toolcall-2`, `toolcall-3` STILL PRESENT, the
+same verdict as with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
 
 Measurement (2026-12-04). With the unmodified `model.rs` and the 11 start points, Charon exits 0
 and Aeneas reports "Internal error, please file an issue" on `CallToolResult::into_typed` (the

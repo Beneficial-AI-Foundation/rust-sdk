@@ -100,7 +100,7 @@ of, the description conversion. P12 has no conversion: its only external call, `
 
 `formal/trusted/Rmcp/FunsExternal.lean`, section "`content.rs` content blocks" (decision BD2):
 `alloc.string.String.new` (the `String::new()` of the blob branch of P12, line 209), `ok ""`. No
-other external model. From the Aeneas library (`nightly-2026.11.28-b434e6e`):
+other external model. From the Aeneas library (`nightly-2026.12.08-0a8562f`):
 `core.option.Option.map` (P01, P02; `CoreOption.lean` lines 41–50). The closures of hunk P1 of
 translation patch 13 (`|d| d.into()`, lines 41 and 56 after the patch) are generated
 (`model.prompt.Prompt.new.closure…call_once`, `model.prompt.Prompt.from_raw.closure…call_once` in
@@ -242,8 +242,9 @@ PD2).
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan
 Section 15), with `overflow-checks=true` and `debug-assertions=true` (plan Section 1). Aeneas
-`nightly-2026.11.28-b434e6e`. The translation (`093f753`) is of upstream origin/main `7caec76`
-with translation patches 01–13 applied in order (`scripts/apply-patches.sh`).
+`nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`). The translation
+(`093f753`) is of upstream origin/main `7caec76` with translation patches 01–13 applied in order
+(`scripts/apply-patches.sh`).
 -/
 
 open Aeneas Aeneas.Std Result

@@ -23,3 +23,9 @@ ce2c57c50da814a52b5a8a47f77d5195117881a0b8f9cc03f4cfc026d3579b67  nightly-2026.0
 d4d3f49878b02b3e8cb8a6bfaabd3caa20aaf8d8d412e361cc97dd55d8340f2a  nightly-2026.11.28-b434e6e/lean-build-aeneas-arm64-apple-darwin24.6.0.tar.gz
 03e10d0d403bf57dd31a2830fe6163b135d861ec59f4998dccd563d1f134b08a  nightly-2026.11.28-b434e6e/lean-build-aeneas-x86_64-unknown-linux-gnu.tar.gz
 52266b612f9f01ecd8ee8212039d67aac0f85fd0cecee833ee9a56236ef1be11  nightly-2026.11.28-b434e6e/lean-build-aeneas-aarch64-unknown-linux-gnu.tar.gz
+e28fcc91112c9617db91c869197583665fc15ba4f3c4f1cddb5e48f6456ef83e  nightly-2026.12.08-0a8562f/aeneas-macos-aarch64.tar.gz
+4919afe70ce37a8ca386b5426a2f4913b03db985ddf08a2a58f99a1573ea156f  nightly-2026.12.08-0a8562f/aeneas-linux-x86_64.tar.gz
+f1c50447abf9749fec04aaa05ae0e24db3c0df6f4c166a85049a27d6ec01c538  nightly-2026.12.08-0a8562f/aeneas-linux-aarch64.tar.gz
+a09ed4da666c7375aa753eb1c593676225b5bdd8b4159389694b140e3069723e  nightly-2026.12.08-0a8562f/lean-build-aeneas-arm64-apple-darwin24.6.0.tar.gz
+ac2fa3f33fb47c1992f48ce5e3f3778b1b3bdb9e08213b3b72b1bab91be39e53  nightly-2026.12.08-0a8562f/lean-build-aeneas-x86_64-unknown-linux-gnu.tar.gz
+0b695d2cc7c5171c7383f028d80f91af238c3d64e8bcab2d81ee878c8db8647e  nightly-2026.12.08-0a8562f/lean-build-aeneas-aarch64-unknown-linux-gnu.tar.gz

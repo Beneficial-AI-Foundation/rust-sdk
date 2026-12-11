@@ -115,7 +115,9 @@ panics, with the exceptions stated in its docstring. Two conventions apply throu
   hides is the SHA-256 length overflow of the HMAC functions (section HMAC).
 
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
-(Aeneas upgrade to `nightly-2026.11.28-b434e6e`, 2026-11-29, human decision AU2: every cited
+(unchanged by the Aeneas upgrade to `nightly-2026.12.08-0a8562f`, 2026-12-11, which keeps that
+nightly; record in `formal/trusted/evidence/README.md`; Aeneas upgrade to
+`nightly-2026.11.28-b434e6e`, 2026-11-29, human decision AU2: every cited
 `rust-src` range was compared with `nightly-2026-09-17` and renumbered; no change of behaviour.
 Textual changes: `Arc` moved from `alloc/src/sync.rs` to `alloc/src/rcs/arc.rs`, and
 `From<Vec<T>> for Arc<[T]>` bounds its allocator by `AllocatorNightly`; the loop of
@@ -1542,19 +1544,6 @@ calls of `from_slice` (or of `open_json`/`open_json_with`). -/
 noncomputable def serde_json.de.from_slice {T : Type} (serde_coredeDeserializeInst : serde_core.de.Deserialize T)
     (v : Slice Std.U8) : Result (core.result.Result T serde_json.error.Error) :=
   ok (ExtModel.serdeJsonFromSlice serde_coredeDeserializeInst v.val)
-
-/-- [core::error::Error::source]:
-    Source: '/rustc/library/core/src/error.rs', lines 111:4-111:54
-    Name pattern: [core::error::Error::source]
-    Visibility: public
-
-**Model:** `None`, the body of the default method (lines 111–113). Declared by the Aeneas
-template because the `serde_core` error traits (opaque crate) have `core::error::Error` as a
-supertrait; no generated definition calls it. -/
-@[rust_fun "core::error::Error::source"]
-def core.error.Error.source.default {Self : Type} (_ErrorInst : core.error.Error Self)
-    (_self : Self) : Result (Option (Dyn (fun _dyn => core.error.Error _dyn))) :=
-  ok none
 
 /-- [core::hash::impls::{impl core::hash::Hash for str}::hash]:
     Source: '/rustc/library/core/src/hash/mod.rs', lines 865:8-865:48

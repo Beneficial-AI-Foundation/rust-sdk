@@ -89,7 +89,7 @@ fails under the model (law `Proofs.External.Resource.into_toStr`), so it has no 
 `core.convert.IntoFrom`; its law `into_toStr` (`formal/proofs/Proofs/External/Resource.lean`)
 gives `ok "text/plain"` for the literal. No other external model. No statement reaches a
 native-code assumption (the `toStr` side condition of the literal is discharged by the default
-kernel-checked argument of `toStr` (Aeneas `nightly-2026.11.28-b434e6e`,
+kernel-checked argument of `toStr` (Aeneas `nightly-2026.12.08-0a8562f`,
 `backends/lean/Aeneas/Std/String.lean` line 31)).
 
 ## Not covered
@@ -197,8 +197,9 @@ source (`ORIGINAL`, decision UD1), certified by the linkage check.
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan
 Section 15), with `overflow-checks=true` and `debug-assertions=true` (plan Section 1). Aeneas
-`nightly-2026.11.28-b434e6e`. The translation (`5561dfa`) is of upstream origin/main `7caec76`
-with translation patches 01–11 applied in order (`scripts/apply-patches.sh`).
+`nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`). The translation
+(`5561dfa`) is of upstream origin/main `7caec76` with translation patches 01–11 applied in order
+(`scripts/apply-patches.sh`).
 -/
 
 open Aeneas Aeneas.Std Result

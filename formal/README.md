@@ -421,10 +421,13 @@ guards of its 12 statements, the 6 `an_*`, 5 `ORIGINAL`) and the `handler/server
 (translation patch 22, the Lean build and guards of its 32 statements, the 15 `hs_*`, 10 `ORIGINAL`
 and 5 `patch-22`) have run on GitHub CI on BAIF `main`: the workflows "Lean build", "Aeneas
 translation" (with `scripts/check-original-linkage.sh`) and "Patched tests" passed at the merges of
-BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46
-(`e9415e5`, 2026-12-08). The `transport/` targets TR01–TR44 (translation patch 23, the Lean build
-and guards of its 48 statements, the 51 `tr_*`, 18 `ORIGINAL` and 15 `patch-23`) have run locally
-only, until CI passes on BAIF `main`.
+BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46 (`e9415e5`,
+2026-12-08). The `transport/` targets TR01–TR44 (translation patch 23, the Lean build and guards of
+its 48 statements, the 51 `tr_*`, 18 `ORIGINAL` and 15 `patch-23`) ran on GitHub CI on BAIF `main`
+at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. The
+CI runs named above used Aeneas `nightly-2026.11.28-b434e6e`; every result has been checked with the
+toolchain of 2026-12-11 (Aeneas `nightly-2026.12.08-0a8562f`, human decision AU5) locally only,
+until CI passes on BAIF `main`.
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -442,9 +445,12 @@ bound, premise (F) of TR12 and clause (1) of `AcceptFits` of TR13, unreachable i
 TRD12). Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the patched copy builds
 only on a nightly toolchain (`nightly-2026-11-25`).
 
-**Toolchain.** Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust `nightly-2026-11-25`,
-Lean `v4.36.0` (human decisions AU1–AU3); the history of the toolchain and what the upgrade of
-2026-11-29 changed are in [`docs/TOOLCHAIN.md`, "Toolchain"](docs/TOOLCHAIN.md#toolchain).
+**Toolchain.** Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`,
+Lean `v4.36.0` (since 2026-12-11, human decisions AU5–AU8; run
+locally only, until CI passes on BAIF `main`; until 2026-12-11 Aeneas `nightly-2026.11.28-b434e6e`
+and Charon `0.1.329`, human decisions AU1–AU3); the history of the toolchain and what the upgrades
+of 2026-11-29 and 2026-12-11 changed are in [`docs/TOOLCHAIN.md`,
+"Toolchain"](docs/TOOLCHAIN.md#toolchain).
 
 **Axioms.** Every `#print axioms` list is within `[propext, Classical.choice, Quot.sound]` (Lean's
 standard axioms; some lists are shorter). `trusted/axioms.lock` and `trusted/native-axioms.lock`
@@ -696,10 +702,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   patch 02 (a trust change, not made now); the wording "visible ASCII" for the accepted header-value
   bytes in the comments and test descriptions of patch 02 and in `trusted/evidence/README.md` (which
   also admit space and tab; TRS4F-5) is left until patch 02 is next regenerated (the citation-only
-  edits of CP1 are not that regeneration); nothing of this area has run in CI on BAIF `main` yet:
-  its translation, the Lean build and guards of its 48 statements, its 51 `tr_*` patched-copy
-  library tests and its linkage have run locally only (see "CI on GitHub"); `test_custom_headers` on
-  the patched copy is a local check only (CI runs the integration tests on the unpatched source).
+  edits of CP1 are not that regeneration); its translation, the Lean build and guards of its 48
+  statements, its 51 `tr_*` patched-copy library tests and its linkage ran on GitHub CI on BAIF
+  `main` at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas
+  `nightly-2026.11.28-b434e6e` (see "CI on GitHub"); `test_custom_headers` on the patched copy is a
+  local check only (CI runs the integration tests on the unpatched source).
 - **Tracing-capture tests of patch 02** (`hs_negotiate_tracing_events`,
   `hs_validate_and_warn_tool_name`): flaked once in about 50 full-suite runs (the callsite interest
   cache is shared across test threads). Mutation runs re-run a mutant whose only failures are these
@@ -853,14 +860,20 @@ of `lakefile.toml` by the lead; nothing blocks it.
   2026-12-05), for `model/annotated.rs` (AN01–AN05: its translation, the Lean build and guards of
   its 12 statements, the 6 `an_*` tests and the 5 ORIGINAL linkages) at the merge of BAIF PR #44
   (`12d9dc2`, 2026-12-06) and for the `handler/server` targets HS01–HS15 (translation patch 22, the
-  Lean build and guards of its 32 statements, the 15 `hs_*` tests, the 10 ORIGINAL and 5
-  `patch-22` linkages) at the merge of BAIF PR #46 (`e9415e5`, 2026-12-08). Nothing of the
-  `transport/` targets TR01–TR44 has run in CI on BAIF `main` yet: their translation (patch 23),
-  the Lean build and guards of their 48 statements, the 51 `tr_*` library tests and the 18 ORIGINAL
-  and 15 `patch-23` linkages have run locally only; the `test_custom_headers` integration test on
-  the patched copy is a local check only (CI runs the integration tests on the unpatched source).
-  Still to do: show each CI check failing once on a throwaway branch, and reproduce the results
-  from a fresh clone.
+  Lean build and guards of its 32 statements, the 15 `hs_*` tests, the 10 ORIGINAL and 5 `patch-22`
+  linkages) at the merge of BAIF PR #46 (`e9415e5`, 2026-12-08), and for the `transport/` targets
+  TR01–TR44 (translation patch 23, the Lean build and guards of their 48 statements, the 51 `tr_*`
+  library tests, the 18 ORIGINAL and 15 `patch-23` linkages) at the merge of BAIF PR #48 (`ea6468a`,
+  2026-12-11); the `test_custom_headers` integration test on the patched copy is a local check only
+  (CI runs the integration tests on the unpatched source). All these CI runs used Aeneas
+  `nightly-2026.11.28-b434e6e` or an earlier pin; nothing has run in CI with
+  `nightly-2026.12.08-0a8562f` yet (AU5). Still to do: show each CI check failing once on
+  a throwaway branch, and reproduce the results from a fresh clone.
+- **Follow-ups of the Aeneas upgrade of 2026-12-11:** the step-8 deletion trials of patches 04–07
+  and of the hunks no reproducer names, with an in-context check of the reason for 07 M1's
+  `.copied()` part (human decision AU7); the 11 clippy lints of patch 02's `model.rs` test module,
+  to be fixed in a follow-up PR by rewriting those tests (a patch-02 change with its own review;
+  human decision AU8).
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
 - **Upstream reports of H7–H20, H22–H82**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`

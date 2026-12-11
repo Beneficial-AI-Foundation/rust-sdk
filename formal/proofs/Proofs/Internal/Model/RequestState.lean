@@ -100,11 +100,11 @@ Translated configuration (the proofs hold only for it): target `x86_64-unknown-l
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (widened for
 Phase 2, plan Section 15; the translation of this file's targets is unchanged), with
 `overflow-checks=true` and `debug-assertions=true` (plan Section 1), so arithmetic overflow
-panics, which Aeneas models as failure. Aeneas `nightly-2026.11.28-b434e6e` (until 2026-11-29
-`nightly-2026.11.24-fb44cb4`, until 2026-11-24 `nightly-2026.08.20-5d08da4`); the translation base
-is the patched copy (patch 01 on origin/main 7caec76,
-`formal/trusted/patches/01-request-state-wire.patch`, D2 fallback 2026-11-23; translation committed
-at `9bd8144`). Line numbers refer to `request_state.rs` in the patched copy.
+panics, which Aeneas models as failure. Aeneas `nightly-2026.12.08-0a8562f` (until 2026-12-11
+`nightly-2026.11.28-b434e6e`, until 2026-11-29 `nightly-2026.11.24-fb44cb4`, until 2026-11-24
+`nightly-2026.08.20-5d08da4`); the translation base is the patched copy (patch 01 on origin/main
+7caec76, `formal/trusted/patches/01-request-state-wire.patch`, D2 fallback 2026-11-23; translation
+committed at `9bd8144`). Line numbers refer to `request_state.rs` in the patched copy.
 
 Definitions used, in the modules `Defs.Wire`, `Defs.CodecState` and `Defs.RequestState`
 (`formal/specs/Defs/`, used by public statements too):
@@ -119,9 +119,8 @@ External models used (S08–S09, `trusted/Rmcp/FunsExternal.lean`): E04 uses the
 also depended on the native-code assumptions `KID_EMPTY_MSG._native.decide.ax_1` and
 `KID_TOO_LONG_MSG._native.decide.ax_1`, which the Aeneas `toStr` of `nightly-2026.08.20-5d08da4`
 declared for the two message literals of the translation; the `toStr` of
-`nightly-2026.11.24-fb44cb4` and later (`nightly-2026.11.28-b434e6e`) checks the length in the
-kernel and declares none
-(`trusted/native-axioms.lock` is empty).
+`nightly-2026.11.24-fb44cb4` and later (`nightly-2026.11.28-b434e6e`, `nightly-2026.12.08-0a8562f`)
+checks the length in the kernel and declares none (`trusted/native-axioms.lock` is empty).
 
 External models used by E07–E11 and E09a: `ExtModel.utf8`, `ExtModel.b64`, `ExtModel.b64Decode`,
 `ExtModel.hmacSha256`, `ExtModel.maxStringBytes`, `ExtModel.strOfBytes?`. Stated exceptions (plan

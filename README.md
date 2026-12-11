@@ -27,7 +27,7 @@ panic and, under the stated premises, returns exactly what its specification say
   parsing, the protocol-version check, and the `Host` and `Origin` allowlist matching of the HTTP
   server (not the request validators that call them), client error values and version headers, the
   response-limit defaults; the 15 targets TR01–TR03, TR08, TR11–TR14 and TR20–TR26 and 5 helpers
-  that patch 23 creates are proved about the copy with translation patch 23) (linkage CI pending).
+  that patch 23 creates are proved about the copy with translation patch 23).
   Each guarantee is a Lean theorem, indexed in [`formal/specs/README.md`](formal/specs/README.md)
   next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in

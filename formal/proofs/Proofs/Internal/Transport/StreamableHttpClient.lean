@@ -41,8 +41,8 @@ were not changed for the classification (apart from the TRD21 rewordings stated 
 Translated configuration (the proofs hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan Section 15,
-human decision H1), `overflow-checks=true`, `debug-assertions=true`; Charon 0.1.329, Aeneas
-`nightly-2026.11.28-b434e6e`.
+human decision H1), `overflow-checks=true`, `debug-assertions=true`; Charon 0.1.338, Aeneas
+`nightly-2026.12.08-0a8562f` (until 2026-12-11 Charon 0.1.329, Aeneas `nightly-2026.11.28-b434e6e`).
 
 Each statement was signed off by the spec owner (Hoang Le Truong) on 2026-12-10 (TRD16); the
 definitions it names were accepted (TRD17). The statements are byte-identical to the signed-off

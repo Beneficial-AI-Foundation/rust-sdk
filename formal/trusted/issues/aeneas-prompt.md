@@ -2,16 +2,22 @@
 
 Status: **worked around** by translation patch 13 (`formal/trusted/patches/13-prompt.patch`;
 human decision PD1, 2026-11-30). **No upstream issue filed** as of 2026-11-30; the
-draft below is not filed. Measured 2026-11-30 with Aeneas `nightly-2026.11.28-b434e6e` (the pin),
-Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`. The crate measurement translates the
-copy of upstream `7caec76` with patches 01–12 (`scripts/apply-patches.sh`) and the 14 start points
-of P01–P14, with the options of `scripts/aeneas-translate.sh`. The standalone reproducers are
-one-file crates (`[package] name = "repro"`, `edition = "2024"`, no dependency, an empty
-`[workspace]`), translated as `scripts/aeneas-issues.sh` runs them (`charon cargo --preset=aeneas
---dest-file <id>.llbc`, then `aeneas -backend lean -dest out <id>.llbc`,
-`RUSTUP_TOOLCHAIN=nightly-2026-11-25`; on macOS `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); the
-scratch directories that held them are not kept. The reproducer was run on 2026-11-30 with the
-result stated, and the same crate with the closure of hunk P1 by hand with the same commands.
+draft below is not filed. Measured 2026-11-30 with Aeneas `nightly-2026.11.28-b434e6e` (the pin
+until 2026-12-11), Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`. The crate measurement
+translates the copy of upstream `7caec76` with patches 01–12 (`scripts/apply-patches.sh`) and the 14
+start points of P01–P14, with the options of `scripts/aeneas-translate.sh`. The standalone
+reproducers are one-file crates (`[package] name = "repro"`, `edition = "2024"`, no dependency, an
+empty `[workspace]`), translated as `scripts/aeneas-issues.sh` runs them
+(`charon cargo --preset=aeneas --dest-file <id>.llbc`, then
+`aeneas -backend lean -dest out <id>.llbc`, `RUSTUP_TOOLCHAIN=nightly-2026-11-25`; on macOS
+`DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); the scratch directories that held them are not kept. The
+reproducer was run on 2026-11-30 with the result stated, and the same crate with the closure of hunk
+P1 by hand with the same commands.
+
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `prompt-1` STILL PRESENT, the same verdict as with
+`nightly-2026.11.28-b434e6e`. The workaround is still needed.
 
 Measurement (2026-11-30). With the unmodified `prompt.rs` and the 14 start points, Charon
 translates (exit 0) but Aeneas exits 1: "Unimplemented" and "Internal error: please file an
