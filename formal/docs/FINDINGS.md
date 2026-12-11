@@ -564,13 +564,13 @@ escaped form (decision HSS6).
 - **H66: outside the years `0..=9999`, `Annotations::with_timestamp` writes a signed year, which is
   not RFC 3339.** `with_timestamp` (lines 59–62) stores `timestamp.to_rfc3339()`, chrono's
   `write_rfc3339` with `SecondsFormat::AutoSi` and `use_z = false`
-  (`chrono-0.4.45/src/datetime/mod.rs` line 639): the offset is always `+00:00`, never `Z`
-  (`format/formatting.rs` lines 557–563; valid RFC 3339, §5.6, and not part of the bug: the spec
+  (`chrono-0.4.46/src/datetime/mod.rs` line 639): the offset is always `+00:00`, never `Z`
+  (`format/formatting.rs` lines 559–565; valid RFC 3339, §5.6, and not part of the bug: the spec
   owner confirmed on 2026-12-06 that it is descriptive only); 0, 3, 6 or 9 fraction digits, the
-  fewest exact (lines 544–553); a leap second as second `60` (lines 526–537; also at an instant that
+  fewest exact (lines 546–555); a leap second as second `60` (lines 528–539; also at an instant that
   is not a leap second, a recorded behaviour under ANR4 and not part of H66, see "Recorded
   behaviours, not bugs", `model/annotated.rs`); and a year outside `0..=9999` with a sign and at
-  least four digits (`{year:+05}`, lines 511–518; `+10000-01-01T00:00:00+00:00`,
+  least four digits (`{year:+05}`, lines 513–520; `+10000-01-01T00:00:00+00:00`,
   `-0001-12-31T23:59:59+00:00`), which is not RFC 3339 (§5.6, `date-fullyear = 4DIGIT`) and which
   chrono's own `DateTime::parse_from_rfc3339` (`datetime/mod.rs` lines 1071–1073) rejects: it reads
   the year as exactly four ASCII digits (`format/parse.rs` lines 197–204, 262–267). The method docs
@@ -1101,8 +1101,8 @@ including a verbatim date-only or invalid string kept by `Deserialize` (upstream
 forwarded annotations erases the origin's freshness claim, and `lastModified` read from the wire is
 unvalidated text, never a checked date (ANR5; AN03, `with_timestamp_with_timestamp`; patch 02
 `an_with_timestamp`); `with_timestamp` writes second `60` whenever the `DateTime` carries chrono's
-leap-second representation (nanoseconds at least `10^9`; chrono 0.4.45 `format/formatting.rs` lines
-527–531), which chrono allows at second 59 of any minute (`naive/time/mod.rs` lines 429–431) and
+leap-second representation (nanoseconds at least `10^9`; chrono 0.4.46 `format/formatting.rs` lines
+529–533), which chrono allows at second 59 of any minute (`naive/time/mod.rs` lines 429–431) and
 which `parse_from_rfc3339` produces from `:60` at any minute (`format/parse.rs` lines 229–232), so
 the text can have `:60` at an instant that is not a leap second (e.g.
 `2025-01-12T15:00:60.500+00:00`), which RFC 3339 allows only at a leap second; `with_timestamp_now`

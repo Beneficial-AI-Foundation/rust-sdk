@@ -17,9 +17,10 @@ The 9 top-level statements of `annotated.rs`, signed off by the spec owner (Hoan
 2026-12-06 and proved in `formal/proofs/Proofs/Model/Annotated.lean`; the 3 that name the
 intermediate AN03 `Annotations::with_timestamp` are restated in
 `formal/proofs/Proofs/Internal/Model/Annotated.lean`, and the 10 model lemmas are proved, not
-restated, in `formal/proofs/Proofs/External/Chrono.lean`. The theorem docstrings are unchanged
-signed-off text and keep their pre-classification labels: AN02's, in this file, "recorded behaviours
-ANR1, ANR2" (ANR1 is now bug H65), and AN03's, in
+restated, in `formal/proofs/Proofs/External/Chrono.lean`. The theorem docstrings are the signed-off
+text, except that the chrono version of the citation in AN04's became 0.4.46 (decision CP1,
+2026-12-11; the cited lines are the same in 0.4.45 and 0.4.46), and keep their pre-classification
+labels: AN02's, in this file, "recorded behaviours ANR1, ANR2" (ANR1 is now bug H65), and AN03's, in
 `formal/proofs/Proofs/Internal/Model/Annotated.lean`, "recorded behaviour ANR4" (ANR4 is now bug
 H66). This module docstring is the signed-off one (decision ANS1), brought up to date at
 incorporation: the title, this status paragraph, the pointer to `formal/docs/DECISIONS.md` in the
@@ -28,7 +29,8 @@ in the clock rule, the classification of ANR1–ANR7 (decision ANS2; with the bu
 ANR2 and ANR4 bullets and in "Not covered"), the wording of the count of model lemmas, the place
 where (K) is defined and the Provenance section (replacing the draft's closing note); then, by the
 spec owner's decision of 2026-12-06, the `:60` text of ANR4 (in its bullet, the list of
-Rust-evidenced facts and "Not covered").
+Rust-evidenced facts and "Not covered"); then the dependency pins SJ1 (citations) and CP1
+(citations; CP1b, the wasm branch).
 
 The five targets of `crates/rmcp/src/model/annotated.rs` at upstream `7caec76` (human decisions
 AND1–AND7c of 2026-12-06, `formal/docs/DECISIONS.md`), in Rust source order: AN05 the derived
@@ -145,9 +147,12 @@ reading (clock rule, AND7–AND7c; exception (K)). So ANR2, ANR4 (the signed yea
 per call, not monotonic; chrono `offset/utc.rs` lines 95–99) and its panic, the `for_resource` and
 receive-side parts of ANR1 and the other routes of ANR7 except `Default` (AN05), which is a Lean
 statement, are Rust-evidenced only: by the pinned sources cited and the patch-02 and upstream tests
-named. "Probe" means a scratch binary outside the repository (`serde_json = "=1.0.154"`,
-`chrono = "=0.4.45"`, run 2026-12-06, re-run with `serde_json = "=1.0.157"` on 2026-12-07 with
-the same results; not a patch-02 test); it only corroborates the sources.
+named. "Probe" means a scratch binary outside the repository (`serde_json = "=1.0.154"`, `chrono =
+"=0.4.45"`, run 2026-12-06, re-run with `serde_json = "=1.0.157"` on 2026-12-07 with the same
+results; not a patch-02 test); it only corroborates the sources. Its chrono facts (the
+`MIN_UTC`/`MAX_UTC` and signed-year texts, their rejection by `parse_from_rfc3339` and the `:60`
+leap text) were checked again with `chrono = "=0.4.46"` on 2026-12-11 with the same results, by a
+new scratch probe (review of CP1; the source of the original probe is not kept).
 
 - **ANR1** `with_priority` stores any `f32` with no check. NaN, `±inf` and values outside
   `0.0..=1.0` are stored, where `for_resource` (not a target, AND2; lines 36–46, the `assert!` at
@@ -243,16 +248,16 @@ the same results; not a patch-02 test); it only corroborates the sources.
 - **ANR4** the `lastModified` text of `with_timestamp` (chrono `write_rfc3339`, called with
   `SecondsFormat::AutoSi` and `use_z = false` at `datetime/mod.rs` line 639; model docstring of
   `ExtModel.rfc3339`): offset `+00:00`, never `Z` (`allow_zulu: use_z`, `format/formatting.rs` lines
-  557–563); 0, 3, 6 or 9 fraction digits, the fewest exact (`AutoSi`, lines 544–553); a leap second
-  as second `60` (lines 526–537): whenever the value carries chrono's leap-second representation
-  (nanoseconds at least `10^9`, lines 527–531), which chrono allows at second 59 of any minute
+  559–565); 0, 3, 6 or 9 fraction digits, the fewest exact (`AutoSi`, lines 546–555); a leap second
+  as second `60` (lines 528–539): whenever the value carries chrono's leap-second representation
+  (nanoseconds at least `10^9`, lines 529–533), which chrono allows at second 59 of any minute
   (`NaiveTime::from_hms_nano_opt`, `naive/time/mod.rs` lines 429–431) and which `parse_from_rfc3339`
   produces from `:60` at any minute (`format/parse.rs` lines 229–232), so the text can have `:60` at
   an instant that is not a leap second (e.g. `2025-01-12T15:00:60.500+00:00`), which RFC 3339 allows
   only at a leap second (§5.6, `time-second`; §5.7); `with_timestamp_now` and `From<SystemTime>`
   cannot reach it (their nanoseconds stay below `10^9`, `offset/utc.rs` line 98, `datetime/mod.rs`
   lines 1922–1931), only a value built by the caller or peer text parsed by chrono; a year outside
-  `0..=9999` with a sign and at least four digits (`{year:+05}`, lines 511–518;
+  `0..=9999` with a sign and at least four digits (`{year:+05}`, lines 513–520;
   `+10000-01-01T00:00:00+00:00`, `-0001-12-31T23:59:59+00:00`), which is not RFC 3339 (§5.6,
   `date-fullyear = 4DIGIT`) and which chrono's own `DateTime::parse_from_rfc3339` (`datetime/mod.rs`
   lines 1071–1073, calling `parse_rfc3339`, `format/parse.rs` line 154) rejects: it reads the year
@@ -263,7 +268,7 @@ the same results; not a patch-02 test); it only corroborates the sources.
   `datetime/mod.rs` line 631); the claim is false outside the years `0..=9999` (and, inside them,
   for the `:60` text at an instant that is not a leap second), and chrono's own extreme values reach
   it: `DateTime::<Utc>::MIN_UTC` (`datetime/mod.rs` line 711; year −262143, `naive/date/mod.rs` line
-  2451) gives `-262143-01-01T00:00:00+00:00` and `MAX_UTC` (line 713; year 262142, line 2446) gives
+  2519) gives `-262143-01-01T00:00:00+00:00` and `MAX_UTC` (line 713; year 262142, line 2514) gives
   `+262142-12-31T23:59:59.999999999+00:00`, both rejected by `parse_from_rfc3339` (same check). The
   spec owner classified the signed years as bug H66 (ANS2; the offset `+00:00` is valid RFC 3339,
   §5.6, and descriptive only, confirmed 2026-12-06); the `:60` text at an instant that is not a leap
@@ -333,9 +338,9 @@ the same results; not a patch-02 test); it only corroborates the sources.
   timestamp gives (AND7); bug H66 and the `:60` text of ANR4 rest on Rust evidence only.
 - Any relation between two clock readings (one-reading model; clock rule, AND7–AND7c): no statement
   says that a later call of `with_timestamp_now` gives a later or different text.
-- The `wasm32` branch of `Utc::now` (`js_sys::Date`, `offset/utc.rs` lines 102–111): the translated
-  configuration (`x86_64-unknown-linux-gnu`) is not `wasm32`, and the model follows the non-wasm
-  branch (lines 95–99).
+- The wasm branch (`target_family = "wasm"`) of `Utc::now` (`js_sys::Date`, `offset/utc.rs` lines
+  102–111): the translated configuration (`x86_64-unknown-linux-gnu`) is not wasm, and the model
+  follows the non-wasm branch (lines 95–99).
 - The timestamp ranges over the model's superset of chrono values (stated exception "Clock",
   `formal/docs/TRUSTED_BASE.md`; AND5): AN03 and its compositions also hold for model values no Rust
   `DateTime<Utc>` has.
@@ -442,7 +447,7 @@ value of `with_timestamp` at that value, written through the `Defs` definition s
 names no intermediate function; human decision AND7b).
 
 **One-reading caveat.** In Rust each call of `with_timestamp_now` reads the wall clock anew
-(`Utc::now`, `SystemTime::now()`, not monotonic; `chrono-0.4.45/src/offset/utc.rs` lines 95–99). The
+(`Utc::now`, `SystemTime::now()`, not monotonic; `chrono-0.4.46/src/offset/utc.rs` lines 95–99). The
 model has one clock reading (`ExtModel.nowMs` with `ExtModel.nowSubmilliNanos`), so
 `Defs.Annotated.utcNow` stands for every call; no statement relates two calls, and none has a
 premise or conclusion about the reading's value (clock rule extended by human decisions AND7, AND7a,

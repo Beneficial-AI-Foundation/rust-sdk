@@ -38,7 +38,7 @@ theorem of AN04, its restatement and the step lemma `chrono.offset.utc.Utc.now_s
 No statement has a premise or conclusion about its value, and none relates two calls of
 `with_timestamp_now` or `Utc::now`.
 
-**Line citations.** `chrono 0.4.45` (pinned in `PINNED_DEPS`), files under `chrono-0.4.45/src/`.
+**Line citations.** `chrono 0.4.46` (pinned in `PINNED_DEPS`), files under `chrono-0.4.46/src/`.
 -/
 
 namespace Defs.Annotated

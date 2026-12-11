@@ -136,7 +136,7 @@ is now `Excluded(start)`; changed in the Aeneas upgrade, human decision 2026-11-
 body, renamed panic helper), and comments);
 `/cargo/registry/…` is the crate at the version in the path. `scripts/aeneas-translate.sh`
 pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`,
-`digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.157` (plan Section 4) and, since
+`digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.46`, `serde_json 1.0.157` (plan Section 4) and, since
 translation patch 04, `percent-encoding 2.3.2`, `unicode-normalization 0.1.26` and
 `unicode-general-category 1.1.0`, and since translation patch 05 `url 2.5.9`. The
 Rust tests that check the models are listed in `formal/trusted/evidence/README.md`.
@@ -797,7 +797,7 @@ def zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref {Z : Type}
 
 **Model:** `ok nowMs`, an opaque value (`chrono::Utc::now().timestamp_millis()`).
 Environmental assumption (stated exception, not modelled): `Utc::now` panics if the system
-clock is before 1970 or outside chrono's range (`chrono-0.4.45/src/offset/utc.rs` lines 96–98:
+clock is before 1970 or outside chrono's range (`chrono-0.4.46/src/offset/utc.rs` lines 96–98:
 `duration_since(UNIX_EPOCH).expect("system time before Unix epoch")` and
 `DateTime::from_timestamp(..).unwrap()`); the model assumes a clock within that range. Called
 by the translated wrappers `open` and `open_with` (hence, since translation patch 03,
@@ -5286,7 +5286,7 @@ def core.option.Option.get_or_insert {T : Type _} (self : Option T) (value : T) 
 
 The targets of `model/annotated.rs` (human decisions AND1–AND7, AND7a–AND7c, 2026-12-06; every
 target `ORIGINAL`; AND1 `extension.rs` not covered, AND2 `Annotations::for_resource` not a target,
-AND6 the derived `Default` AN05 a target) reach the opaque crate `chrono` (`chrono 0.4.45`, pinned
+AND6 the derived `Default` AN05 a target) reach the opaque crate `chrono` (`chrono 0.4.46`, pinned
 in `PINNED_DEPS`): AN03 `Annotations::with_timestamp` calls `DateTime::<Utc>::to_rfc3339` with the
 instance `TimeZone for Utc`, AN04 `with_timestamp_now` calls `Utc::now` and then AN03. The
 instance's methods `Clone`, `Offset::fix` and `TimeZone::{from_offset, offset_from_*}` have exact
@@ -5311,7 +5311,7 @@ namespace ExtModel
 /-- **Clock reading, sub-millisecond part** (opaque): the nanoseconds within the millisecond of
 the one clock reading whose whole milliseconds are `nowMs`, that is
 `Utc::now().timestamp_subsec_nanos() % 1_000_000` of the reading for which `nowMs` is
-`Utc::now().timestamp_millis()` (`chrono-0.4.45/src/datetime/mod.rs` lines 231–234:
+`Utc::now().timestamp_millis()` (`chrono-0.4.46/src/datetime/mod.rs` lines 231–234:
 `timestamp() * 1000 + timestamp_subsec_millis()`). Its type bounds it by `1_000_000`.
 Opaque because the clock is I/O (human decision AND4). With `nowMs` it is one reading, so
 `Utc::now` and every reader of `now_ms` agree in the model (in Rust they are distinct readings).
@@ -5326,14 +5326,15 @@ opaque nowSubmilliNanos : {n : Nat // n < 1000000} := ⟨0, by decide⟩
 
 /-- **RFC 3339 text** (opaque): `rfc3339 utc off` is the text that chrono's `write_rfc3339`
 writes for the date and time `utc` (in UTC) shifted to local time by `off`
-(`DateTime::to_rfc3339`, `chrono-0.4.45/src/datetime/mod.rs` lines 634–642: the local date and
+(`DateTime::to_rfc3339`, `chrono-0.4.46/src/datetime/mod.rs` lines 634–642: the local date and
 time `overflowing_naive_local()`, i.e. `utc` plus `off` without a range check, and the offset;
-`src/format/formatting.rs` lines 504–564 with `SecondsFormat::AutoSi` and `use_z = false`):
+`src/format/formatting.rs` lines 506–566 with `SecondsFormat::AutoSi` and `use_z = false`):
 `YYYY-MM-DDTHH:MM:SS`, a year outside `0..=9999` with its sign and at least four digits
 (`{year:+05}`), a leap second as second `60`, then `.` and 3, 6 or 9 digits when the nanoseconds
 are not zero (the fewest that are exact), then the offset as `+HH:MM` or `-HH:MM` (`+00:00` for
-UTC, never `Z`), its seconds rounded to the nearest minute (`(off + 30) / 60` of the absolute
-offset, `OffsetFormat::format` with `OffsetPrecision::Minutes`, `formatting.rs` lines 412–416).
+UTC, never `Z`), its seconds rounded to the nearest minute, at most `23:59`
+(`min((off + 30) / 60, 24 * 60 - 1)` of the absolute offset, `OffsetFormat::format` with
+`OffsetPrecision::Minutes`, `formatting.rs` lines 412–418).
 Opaque (human decision AND3): the calendar arithmetic and the decimal formatting are not modelled;
 no statement states a law of it (no injectivity, length or format fact; human decision AND7); AN03
 concludes only that the result is `self` with `last_modified := some (rfc3339 …)` (human decision
@@ -5343,7 +5344,7 @@ opaque rfc3339 : chrono.naive.datetime.NaiveDateTime → chrono.offset.fixed.Fix
 end ExtModel
 
 /-- [chrono::offset::utc::{impl core::clone::Clone for chrono::offset::utc::Utc}::clone]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 43:15-43:20
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 43:15-43:20
     Name pattern: [chrono::offset::utc::{core::clone::Clone<chrono::offset::utc::Utc>}::clone]
     Visibility: public
 
@@ -5356,7 +5357,7 @@ def chrono.offset.utc.Utc.Insts.CoreCloneClone.clone (self : chrono.offset.utc.U
   ok self
 
 /-- [chrono::offset::utc::{chrono::offset::utc::Utc}::now]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 95:4-95:33
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 95:4-95:33
     Name pattern: [chrono::offset::utc::{chrono::offset::utc::Utc}::now]
     Visibility: public
 
@@ -5386,7 +5387,7 @@ def chrono.offset.utc.Utc.now :
        dtOffset := {} }
 
 /-- [chrono::offset::utc::{impl core::fmt::Debug for chrono::offset::utc::Utc}::fmt]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 143:4-143:56
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 143:4-143:56
     Name pattern: [chrono::offset::utc::{core::fmt::Debug<chrono::offset::utc::Utc>}::fmt]
     Visibility: public
 
@@ -5402,7 +5403,7 @@ def chrono.offset.utc.Utc.Insts.CoreFmtDebug.fmt (_self : chrono.offset.utc.Utc)
   ok (core.result.Result.Ok (), f)
 
 /-- [chrono::offset::utc::{impl chrono::offset::Offset for chrono::offset::utc::Utc}::fix]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 137:4-137:32
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 137:4-137:32
     Name pattern: [chrono::offset::utc::{chrono::offset::Offset<chrono::offset::utc::Utc>}::fix]
     Visibility: public
 
@@ -5415,7 +5416,7 @@ def chrono.offset.utc.Utc.Insts.ChronoOffsetOffset.fix (_self : chrono.offset.ut
   ok { offsetLocalMinusUtc := 0#i32 }
 
 /-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::from_offset]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 117:4-117:39
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 117:4-117:39
     Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::from_offset]
     Visibility: public
 
@@ -5427,7 +5428,7 @@ def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.from_offset
   ok {}
 
 /-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_local_date]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 121:4-121:80
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 121:4-121:80
     Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_local_date]
     Visibility: public
 
@@ -5441,7 +5442,7 @@ def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_local_date
   ok (chrono.offset.LocalResult.Single {})
 
 /-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_local_datetime]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 124:4-124:88
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 124:4-124:88
     Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_local_datetime]
     Visibility: public
 
@@ -5454,7 +5455,7 @@ def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_local_dateti
   ok (chrono.offset.LocalResult.Single {})
 
 /-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_utc_date]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 128:4-128:59
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 128:4-128:59
     Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_utc_date]
     Visibility: public
 
@@ -5467,7 +5468,7 @@ def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_date
   ok {}
 
 /-- [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_utc_datetime]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 131:4-131:67
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 131:4-131:67
     Name pattern: [chrono::offset::utc::{chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>}::offset_from_utc_datetime]
     Visibility: public
 
@@ -5480,7 +5481,7 @@ def chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_datetime
   ok {}
 
 /-- [chrono::datetime::{chrono::datetime::DateTime<Tz, Clause0_Offset>}::to_rfc3339]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/datetime/mod.rs', lines 634:4-634:38
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/datetime/mod.rs', lines 634:4-634:38
     Name pattern: [chrono::datetime::{chrono::datetime::DateTime<@Tz, @Clause0_Offset>}::to_rfc3339]
     Visibility: public
 
@@ -5493,12 +5494,12 @@ into a `String` and `expect`s success. The `expect` never panics: writing to a `
 fails (`impl fmt::Write for String`, `/rustc/library/alloc/src/string.rs` lines 3588–3600:
 `write_str` and `write_char` push and return `Ok(())`, so `write!` into it fails only if a
 `Display` impl does, and the integer `Display` impls (the `i32` year, `format/formatting.rs`
-line 517; the `u32` fraction digits, lines 547–551) cannot fail), and the only other `Err` of
-`write_rfc3339` (`formatting.rs` lines 504–564, with `OffsetFormat::format`, lines 395–469) is
-`write_hundreds` with `n ≥ 100` (lines 614–623, the check at 615–617), unreachable
+line 519; the `u32` fraction digits, lines 549–553) cannot fail), and the only other `Err` of
+`write_rfc3339` (`formatting.rs` lines 506–566, with `OffsetFormat::format`, lines 395–471) is
+`write_hundreds` with `n ≥ 100` (lines 616–625, the check at 617–619), unreachable
 for chrono values: it receives the century and the year within the century (a year in `0..=9999`),
 the month, the day, the hour, the minute, the second (at most `60`, a leap second), and the offset's
-hours and minutes (`|local_minus_utc| < 86_400`, `offset/fixed.rs` lines 62–68, so at most `24`
+hours and minutes (`|local_minus_utc| < 86_400`, `offset/fixed.rs` lines 62–68, so at most `23`
 hours after rounding), all below `100`. The two `fix` calls are one in the model: the instance
 reached (`Offset for Utc`) has the exact, pure model `ok 0` above, so calling it once or twice is
 the same. Stated exceptions: the text is the opaque `ExtModel.rfc3339`; the allocation of the

@@ -717,14 +717,14 @@ and the RFC 3339 text are `opaque` constants
 (`ExtModel.nowSubmilliNanos`, `ExtModel.rfc3339`, `Rmcp.FunsExternal`). -/
 
 /-- [chrono::offset::utc::Utc]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 52:0-52:14
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 52:0-52:14
 
 **Model: the unit struct** `pub struct Utc;` (`utc.rs` line 52). Exact: one value. -/
 @[rust_type "chrono::offset::utc::Utc"]
 structure chrono.offset.utc.Utc : Type where
 
 /-- [chrono::offset::fixed::FixedOffset]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/fixed.rs', lines 30:0-30:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/fixed.rs', lines 30:0-30:22
 
 **Model: the one field of the Rust struct** `pub struct FixedOffset { local_minus_utc: i32 }`
 (`fixed.rs` lines 30–32), the offset in seconds (public as `FixedOffset::local_minus_utc()`).
@@ -738,7 +738,7 @@ structure chrono.offset.fixed.FixedOffset : Type where
   offsetLocalMinusUtc : Std.I32
 
 /-- [chrono::offset::LocalResult]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/mod.rs', lines 81:0-81:23
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/mod.rs', lines 81:0-81:23
 
 **Model: the Rust enum, constructor for constructor, with the Rust variant names**
 (`pub enum LocalResult<T> { Single(T), Ambiguous(T, T), None }`, `offset/mod.rs` lines 81–95).
@@ -753,7 +753,7 @@ inductive chrono.offset.LocalResult (T : Type) : Type where
   | None
 
 /-- [chrono::naive::date::NaiveDate]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/naive/date/mod.rs', lines 102:0-102:20
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/naive/date/mod.rs', lines 102:0-102:20
 
 **Model: the day number** `Datelike::num_days_from_ce()` (public, `src/traits.rs` lines
 252–267; 1 for January 1 of year 1 in the proleptic Gregorian calendar), instead of the
@@ -768,7 +768,7 @@ structure chrono.naive.date.NaiveDate : Type where
   dateDaysFromCe : Int
 
 /-- [chrono::naive::datetime::NaiveDateTime]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/naive/datetime/mod.rs', lines 76:0-76:24
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/naive/datetime/mod.rs', lines 76:0-76:24
 
 **Model: the Unix timestamp and the sub-second nanoseconds** of the date and time read as UTC
 (`and_utc().timestamp()` and `and_utc().timestamp_subsec_nanos()`, both public), instead of the
@@ -788,7 +788,7 @@ structure chrono.naive.datetime.NaiveDateTime : Type where
   utcSubsecNanos : Nat
 
 /-- [chrono::datetime::DateTime]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/datetime/mod.rs', lines 56:0-56:33
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/datetime/mod.rs', lines 56:0-56:33
 
 **Model: the two fields of the Rust struct** `pub struct DateTime<Tz: TimeZone> { datetime:
 NaiveDateTime, offset: Tz::Offset }` (`datetime/mod.rs` lines 56–59), with the parameter

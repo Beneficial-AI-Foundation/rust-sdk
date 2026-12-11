@@ -83,7 +83,7 @@ patch touches resource.rs (upstream blob 9c27dce); this patch appends a new #[cf
 resource_boundary_tests after its upstream mod tests, at the end of the file; resource.rs is
 blob c7db625 after this patch. Likewise no translation patch touches annotated.rs (upstream blob
 65b31a1); this patch appends a new #[cfg(test)] mod annotated_boundary_tests after its upstream mod
-tests, at the end of the file; annotated.rs is blob 905c6fe after this patch. content.rs (upstream
+tests, at the end of the file; annotated.rs is blob 85af88c after this patch. content.rs (upstream
 blob 11b2f0e) is touched by no other patch but 12-content.patch; this patch appends a new
 #[cfg(test)] mod content_boundary_tests after its upstream mod tests, at the end of the file;
 content.rs is blob 42ec586 after this patch (patches 01-11) and 0c920ba after patch 12, whose one
@@ -1126,7 +1126,7 @@ feature-gated, with the helpers an_full (every field set, last_modified the date
 "2025-01-12") and an_utc (a DateTime<Utc> from date, time and nanoseconds)): named
 an_<subject>; they back the targets AN01-AN05 (all ORIGINAL; no translation patch) and they are
 the Rust evidence of the chrono models (formal/trusted/evidence/README.md). Expected values from
-the upstream source at 7caec76 (annotated.rs lines 13 and 48-67) and chrono 0.4.45
+the upstream source at 7caec76 (annotated.rs lines 13 and 48-67) and chrono 0.4.46
 (offset/utc.rs, offset/fixed.rs, datetime/mod.rs, format/formatting.rs), not from the Lean
 models.
 - an_default (AN05: every field None).
@@ -5876,7 +5876,7 @@ index 315f83c..3617332 100644
 +    }
  }
 diff --git a/crates/rmcp/src/model/annotated.rs b/crates/rmcp/src/model/annotated.rs
-index 65b31a1..905c6fe 100644
+index 65b31a1..85af88c 100644
 --- a/crates/rmcp/src/model/annotated.rs
 +++ b/crates/rmcp/src/model/annotated.rs
 @@ -121,3 +121,232 @@ mod tests {
@@ -5890,7 +5890,7 @@ index 65b31a1..905c6fe 100644
 +    // lines 13 and 48-67, all ORIGINAL, no translation patch; human decisions AND1-AND7 and
 +    // AND7a, 2026-12-06) and the Rust evidence of the chrono models of formal/trusted/Rmcp
 +    // (TypesExternal.lean and FunsExternal.lean, section "annotated.rs builders"). Expected
-+    // values from the upstream source at 7caec76 and chrono 0.4.45, not from the Lean models.
++    // values from the upstream source at 7caec76 and chrono 0.4.46, not from the Lean models.
 +    use chrono::{DateTime, Datelike, FixedOffset, LocalResult, NaiveDate, Offset, TimeZone, Utc};
 +
 +    use super::*;

@@ -117,7 +117,7 @@ private functions in `formal/proofs/Proofs/Internal/Model/RequestState.lean`.
 ## Not covered (inherited exceptions)
 
 * **(K)** Clock: `chrono::Utc::now` panics if the system clock is before 1970 or outside chrono's
-  range (`chrono-0.4.45/src/offset/utc.rs` lines 96–98; recorded at the model of `now_ms` in
+  range (`chrono-0.4.46/src/offset/utc.rs` lines 96–98; recorded at the model of `now_ms` in
   `trusted/Rmcp/FunsExternal.lean`). Rust reads the clock first, before opening (patched line
   500, upstream 510; so in such an environment even a malformed token panics) and before sealing
   (patched line 442, upstream 452).

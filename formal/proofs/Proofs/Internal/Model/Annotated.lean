@@ -32,10 +32,11 @@ the line citations are as stated in `formal/specs/Specs/Model/Annotated.lean` ("
 rule", "Recorded behaviours", "Not covered", "Provenance"). AN03 is translated from the unmodified
 source (`ORIGINAL`).
 
-AN03's theorem docstring is unchanged signed-off text; it keeps the pre-classification label
-"recorded behaviour ANR4": ANR4 is now the low-severity bug H66 (decision ANS2), whose scope is the
-signed years outside `0..=9999`; the offset `+00:00` it also lists is valid RFC 3339 and descriptive
-only.
+AN03's theorem docstring is the signed-off text, except that the chrono version of its citation
+became 0.4.46 (decision CP1, 2026-12-11; the cited lines are the same in 0.4.45 and 0.4.46); it
+keeps the pre-classification label "recorded behaviour ANR4": ANR4 is now the low-severity bug H66
+(decision ANS2), whose scope is the signed years outside `0..=9999`; the offset `+00:00` it also
+lists is valid RFC 3339 and descriptive only.
 
 ## Provenance
 
@@ -61,7 +62,7 @@ namespace rmcp.model.annotated.Annotations
 `self` with `last_modified := Some(timestamp.to_rfc3339())`, every other field unchanged (upstream
 lines 59–62). In the model `to_rfc3339` of a `DateTime<Utc>` is
 `ExtModel.rfc3339 timestamp.dtUtc off` with `off` the `fix` of the `Utc` offset, the offset `0`
-(`DateTime::to_rfc3339`, `chrono-0.4.45/src/datetime/mod.rs` lines 634–642; `Utc::fix`,
+(`DateTime::to_rfc3339`, `chrono-0.4.46/src/datetime/mod.rs` lines 634–642; `Utc::fix`,
 `offset/utc.rs` lines 136–140; models in `formal/trusted/Rmcp/FunsExternal.lean`; model lemmas
 `to_rfc3339_spec` and `fix_spec`). The text is the opaque `ExtModel.rfc3339`: no law of it is stated
 (no injectivity, length or format fact; human decision AND7); this statement concludes only the

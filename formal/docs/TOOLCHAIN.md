@@ -41,7 +41,7 @@ The release assets are checked against the sha256 values in `trusted/aeneas-bund
 
 Dependency versions the external models rely on are pinned in `scripts/aeneas-translate.sh`
 (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`, `digest 0.11.3`, `zeroize 1.9.2`,
-`chrono 0.4.45`, `serde_json 1.0.157`, `serde_core 1.0.230` (traits translated opaque), `zmij
+`chrono 0.4.46`, `serde_json 1.0.157`, `serde_core 1.0.230` (traits translated opaque), `zmij
 1.0.23` (the float formatter of `serde_json`, cited by the 24-byte bound of `ExtModel.f64JsonText`;
 decision DD2a), `percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unicode-general-category
 1.1.0` (the skills models), `url 2.5.9` (`url::host::Host` and `url::parser::ParseError` are

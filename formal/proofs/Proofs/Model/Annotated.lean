@@ -19,8 +19,9 @@ The derived `Default for Annotations` (AN05) and the setters `Annotations::with_
 2026-12-06; the 9 top-level ones are restated in `formal/specs/Specs/Model/Annotated.lean`, the 3
 that name the intermediate AN03 (`with_timestamp_spec`, `with_timestamp_with_timestamp`,
 `with_timestamp_default`) in `formal/proofs/Proofs/Internal/Model/Annotated.lean`. The theorem
-docstrings below are the signed-off text. Definitions: `Defs.Annotated` (`utcNow`, the value of the
-`Utc::now` model).
+docstrings below are the signed-off text, except that the chrono version of the citations of AN03
+and AN04 became 0.4.46 (decision CP1, 2026-12-11; the cited lines are the same in 0.4.45 and
+0.4.46). Definitions: `Defs.Annotated` (`utcNow`, the value of the `Utc::now` model).
 
 Proved by unfolding the translated bodies with the external models (`Option::default`, the chrono
 `to_rfc3339` and `Offset::fix` of `Utc`); AN03 applies the model lemma
@@ -89,7 +90,7 @@ theorem with_priority_spec (self : model.annotated.Annotations) (priority : F32)
 `self` with `last_modified := Some(timestamp.to_rfc3339())`, every other field unchanged (upstream
 lines 59–62). In the model `to_rfc3339` of a `DateTime<Utc>` is
 `ExtModel.rfc3339 timestamp.dtUtc off` with `off` the `fix` of the `Utc` offset, the offset `0`
-(`DateTime::to_rfc3339`, `chrono-0.4.45/src/datetime/mod.rs` lines 634–642; `Utc::fix`,
+(`DateTime::to_rfc3339`, `chrono-0.4.46/src/datetime/mod.rs` lines 634–642; `Utc::fix`,
 `offset/utc.rs` lines 136–140; models in `formal/trusted/Rmcp/FunsExternal.lean`; model lemmas
 `to_rfc3339_spec` and `fix_spec`). The text is the opaque `ExtModel.rfc3339`: no law of it is stated
 (no injectivity, length or format fact; human decision AND7); this statement concludes only the
@@ -126,7 +127,7 @@ value of `with_timestamp` at that value, written through the `Defs` definition s
 names no intermediate function; human decision AND7b).
 
 **One-reading caveat.** In Rust each call of `with_timestamp_now` reads the wall clock anew
-(`Utc::now`, `SystemTime::now()`, not monotonic; `chrono-0.4.45/src/offset/utc.rs` lines 95–99). The
+(`Utc::now`, `SystemTime::now()`, not monotonic; `chrono-0.4.46/src/offset/utc.rs` lines 95–99). The
 model has one clock reading (`ExtModel.nowMs` with `ExtModel.nowSubmilliNanos`), so
 `Defs.Annotated.utcNow` stands for every call; no statement relates two calls, and none has a
 premise or conclusion about the reading's value (clock rule extended by human decisions AND7, AND7a,
