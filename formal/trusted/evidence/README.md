@@ -2558,24 +2558,51 @@ Translated configuration (no `arbitrary_precision`; human decision YD6). The cra
 `formal/trusted/evidence/meta-probe/` (not in the rmcp workspace, not translated; `README.md` there)
 runs the same vectors, and the representation facts the models rely on (`Value::from(i64)` is
 `NegInt` exactly for negative values, `from_f64` gives a float, `set_progress_token` stores
-`Number::from(i64)`, the opaque round trips), against the patched copy `.llbc/work/crates/rmcp`
-with exactly the translated features (passed as `rmcp/<feature>`) and `serde_json = "=1.0.157"`
-without `arbitrary_precision` (no rmcp dev-dependency is involved; the test
-`no_arbitrary_precision` checks it: `"1.50"` parses to a `Number` that prints `1.5`). CI:
-`patched-tests.yml`, step "Run the meta probe", after the library tests (review finding MR3): it
-refuses a `.cargo/config(.toml)` in the probe directory and in every ancestor up to `/` (as
-`scripts/aeneas-translate.sh`), so one above the workspace root is refused too; seeds the
-probe's `Cargo.lock` from the checked `.llbc/work/Cargo.lock` and requires every entry of the
-probe's lock (except `meta-probe`) to be in the seed with the same version and source;
-runs `cargo tree` and `cargo test` with `--locked`; and checks that the probe's dependencies come
-from crates.io except the path crate rmcp and that each `PINNED_DEPS` crate in the graph is
-present at its pinned version (`serde_json` 1.0.157 and `serde_core` 1.0.230 required). Recorded
-run (2026-11-29, the CI step's script run locally on the patch-01..09 copy after
-`scripts/aeneas-translate.sh --check-deps`, `nightly-2026-09-17`): exit 0, 6 passed; controls: a
-`.cargo/config.toml` in `formal/trusted/evidence/` and a lock entry changed after seeding (itoa
-9.9.9) each make the step fail. Control: with `serde_json/arbitrary_precision` added,
-`no_arbitrary_precision` fails (5 passed, 1 failed); the other five vectors hold in both
-representations.
+`Number::from(i64)`, the opaque round trips), against the patched copy `.llbc/work/crates/rmcp` with
+exactly the translated features (passed as `rmcp/<feature>`) and `serde_json = "=1.0.157"` without
+`arbitrary_precision` (no rmcp dev-dependency is involved; the test `no_arbitrary_precision` checks
+it: `"1.50"` parses to a `Number` that prints `1.5`). CI: `patched-tests.yml`, step "Run the meta
+probe", after the library tests (review finding MR3): it refuses a `.cargo/config(.toml)` in the
+probe directory and in every ancestor up to `/` (as `scripts/aeneas-translate.sh`), so one above the
+workspace root is refused too; seeds the probe's `Cargo.lock` from the checked
+`.llbc/work/Cargo.lock` and requires every entry of the probe's lock (except the probe's own entry,
+`meta-probe` 0.0.0 without a source) to be in the seed with the same version and source; runs `cargo
+tree` with `--frozen` (`--locked` and `--offline`, after `cargo metadata` fetched the index and the
+crates); requires every crates.io package of that dependency graph (normal, build and dev edges; any
+line of another form fails) to be in the seed with the same version, since a dependency that only an
+rmcp feature enables (`uuid`, `hmac`, `base64`, `url`, `tower-http`, …) is not in the probe's lock
+and so escapes the lock check and `--locked` (decision MP1); checks that the probe's dependencies
+come from crates.io except the path crate rmcp (and the probe itself, by name and path) and that
+each `PINNED_DEPS` crate in the graph is present at its pinned version (`serde_json` 1.0.157 and
+`serde_core` 1.0.230 required); and only then runs `cargo test` with `--frozen`, which fetches
+nothing and resolves the feature-only crates offline from the same shared registry cache, which
+`cargo metadata` completed, as the checked `cargo tree` (in the recorded run of the MP1 checks
+below, the 143 packages compiled are exactly those of the checked graph: the 141 crates.io packages,
+rmcp and the probe). Before seeding it requires the probe's `rust-version` and resolver to equal the
+workspace's `[workspace.package]` `rust-version` and `[workspace]` `resolver` (MP1); in the pinned
+tree every member that declares a `rust-version` inherits that one, which the step does not check; a
+member with a lower one can change the seed: a pinned crate on rmcp's edges then fails the pin check
+of `--check-deps`, a feature-only crate the graph check. A crates.io release of a feature-only crate
+(or a yank of the seed's version) between the `--check-deps` step and this step makes the graph
+check fail with no fault in the change under test (`cargo metadata` fails instead when the yanked
+version is the only one the requirement admits, as for `hmac` 0.13.0); a re-run resolves afresh, and
+for a `PINNED_DEPS` crate then fails `--check-deps` (its pin check, or its resolution after such a
+yank) until the pin is updated. Recorded run (2026-11-29, the CI step's script run locally on the
+patch-01..09 copy after `scripts/aeneas-translate.sh --check-deps`, `nightly-2026-09-17`): exit 0, 6
+passed; controls: a `.cargo/config.toml` in `formal/trusted/evidence/` and a lock entry changed
+after seeding (itoa 9.9.9) each make the step fail. Control: with `serde_json/arbitrary_precision`
+added, `no_arbitrary_precision` fails (5 passed, 1 failed); the other five vectors hold in both
+representations. Recorded run of the MP1 checks (2026-12-11, the CI step's script run locally on
+aarch64-apple-darwin on the patch-01..23 copy after `scripts/aeneas-translate.sh --check-deps`,
+`nightly-2026-11-25`, empty `CARGO_HOME` and target directory): exit 0, 141 crates.io packages
+checked, 143 packages compiled, 7 passed; only `cargo metadata` updates the index. Controls, each
+exit 1: the probe manifest without `rust-version` and resolver (as at the first CI run of the
+transport area) fails the equality check, and the workspace manifest without its resolver fails the
+same Python check (missing key); the seed's `uuid` changed to 1.26.0 fails the graph check (`uuid
+v1.26.1`), which the step before MP1 passed; a path dev-dependency named `rmcp-macros` 3.10.0 fails
+the source check, and one named `meta-probe` 9.9.9 the lock check; and the graph check alone rejects
+a line with an extra token, a trailing space, the `name@version` form and an output without a
+crates.io package.
 
 Mutation check (2026-11-29, scratch copy with patches 01–09, the same `cargo test` filtered to
 `model::meta::`, 22 tests; each mutant alone): all 14 mutants killed (list in the header of
@@ -4619,7 +4646,10 @@ models cite (`http-body` by the `Body` and `Frame` citations of `ExtModel.textBo
 declares `rust-version = "1.88"` with resolver 3, so Cargo's MSRV-aware resolution keeps `uuid` at
 1.26.1 (1.27 onward require Rust 1.89); the meta probe (`meta-probe/Cargo.toml`) declares the same
 `rust-version` and resolver, since without them its own resolution picked `uuid` 1.29.3 and its
-`PINNED_DEPS` check failed (first CI run of this area, 2026-12-11; owner's request to fix it).
+`PINNED_DEPS` check failed (first CI run of this area, 2026-12-11; fixed at the owner's request,
+the CI run of the fix passed); since decision MP1 the CI step checks that the probe's
+`rust-version` and resolver equal the workspace's and that every crates.io package of its
+dependency graph (`cargo tree --frozen`) is in the checked lock ("`_meta` helper externals").
 Measurement of each hunk (20 runs, one hunk or part reverted each): patch header, "Why each hunk is
 needed", and [`../issues/aeneas-transport.md`](../issues/aeneas-transport.md); reproducers
 `transport-1` and `transport-2` STILL PRESENT (`scripts/aeneas-issues.sh`, 2026-12-09 and again

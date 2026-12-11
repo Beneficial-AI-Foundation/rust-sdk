@@ -10,7 +10,10 @@ name = "meta-probe"
 version = "0.0.0"
 edition = "2021"
 # The rmcp workspace's minimum Rust version (Cargo.toml `rust-version`), so that Cargo's
-# MSRV-aware resolver picks the same versions here as for the patched copy (e.g. uuid 1.26.1).
+# MSRV-aware resolver prefers releases that build with Rust 1.88 (uuid 1.26.1, not 1.29.3). The
+# CI step checks that this rust-version and the resolver below equal the workspace's and that
+# every crates.io package of the probe's dependency graph is in the patched copy's Cargo.lock
+# (owner decision MP1).
 rust-version = "1.88"
 publish = false
 

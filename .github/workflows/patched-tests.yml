@@ -218,14 +218,26 @@ jobs:
       # the translated features (FEATURES, as rmcp/<feature>, without macros). Review finding MR3:
       # the probe's Cargo.lock (git-ignored, never committed) is seeded from .llbc/work/Cargo.lock,
       # which the steps above resolved and checked; one `cargo metadata` lets cargo drop the
-      # entries the probe does not use and add the probe itself (it keeps the locked version of
-      # every crate still in the graph); the step then checks that every package of the probe's
-      # lock except meta-probe is in the seed with the same version and source, and runs `cargo
-      # tree` and `cargo test` with --locked. Every dependency must come from crates.io except the
-      # path crate rmcp of the patched copy, and each PINNED_DEPS crate of
-      # scripts/aeneas-translate.sh in the graph must be present at its pinned version. A .cargo/config or
-      # .cargo/config.toml in the probe directory or any ancestor up to / is refused (cargo would
-      # read it), as in scripts/aeneas-translate.sh.
+      # entries the probe does not use and add the probe itself; the step then checks that every
+      # package of the probe's lock except the probe's own entry (`meta-probe` 0.0.0 without a
+      # source) is in the seed with the same version and source. The crates enabled only through the
+      # rmcp/<feature> flags are not in the probe's lock (Cargo resolves them on each run), so the
+      # step also checks, before any build, that every crates.io package of the dependency graph
+      # (`cargo tree`, normal, build and dev edges) is in the seed at the same version, and that the
+      # probe declares the workspace's rust-version (`[workspace.package]`) and resolver, so that
+      # both resolutions follow the same MSRV-aware rule (decision MP1). In the pinned tree every
+      # member that declares a rust-version inherits that one; the step does not check this. A
+      # member with a lower one can change the seed: a pinned crate on rmcp's edges then fails the
+      # pin check of --check-deps, a feature-only crate the graph check. `cargo tree` and `cargo
+      # test` run with --frozen (--locked and --offline): neither updates the index or downloads,
+      # and both resolve the feature-only crates offline from the shared registry cache, which
+      # `cargo metadata` completed, so the graph checked is the offline resolution the build uses.
+      # Every dependency must come from crates.io except the path crate rmcp of the patched copy
+      # (and the probe itself, by name and path), and each PINNED_DEPS crate of
+      # scripts/aeneas-translate.sh in the graph must be present at its pinned version. A
+      # .cargo/config or .cargo/config.toml in the probe directory or any ancestor up to / is
+      # refused (cargo would read it), as in
+      # scripts/aeneas-translate.sh.
       - name: Run the meta probe (patch-09 and patch-20 models, no arbitrary_precision)
         working-directory: formal/trusted/evidence/meta-probe
         env:
@@ -234,7 +246,8 @@ jobs:
         run: |
           set -euo pipefail
           ws="$(cd ../../../.. && pwd -P)"
-          d="$(pwd -P)"
+          probe_dir="$(pwd -P)"
+          d="$probe_dir"
           while :; do
             for c in "$d/.cargo/config" "$d/.cargo/config.toml"; do
               if [[ -e "$c" || -L "$c" ]]; then echo "::error::cargo configuration file $c is refused"; exit 1; fi
@@ -244,6 +257,17 @@ jobs:
           done
           seed="$ws/.llbc/work/Cargo.lock"
           [[ -f "$seed" ]] || { echo "::error::no $seed (run the patched-copy steps first)"; exit 1; }
+          python3 -I -c '
+          import sys, tomllib
+          w = tomllib.load(open(sys.argv[1], "rb")).get("workspace", {})
+          p = tomllib.load(open("Cargo.toml", "rb"))
+          want = (w.get("package", {}).get("rust-version"), w.get("resolver"))
+          got = (p.get("package", {}).get("rust-version"), p.get("workspace", {}).get("resolver"))
+          if None in want:
+              sys.exit(f"::error::{sys.argv[1]} lacks [workspace.package] rust-version or [workspace] resolver: {want}")
+          if got != want:
+              sys.exit(f"::error::meta-probe rust-version and resolver {got} differ from the workspace {want}")
+          ' "$ws/.llbc/work/Cargo.toml"
           cp "$seed" Cargo.lock
           feats="$(sed 's/\([^,][^,]*\)/rmcp\/\1/g' <<<"$FEATURES")"
           cargo metadata --format-version 1 --no-default-features --features "$feats" > /dev/null
@@ -252,16 +276,36 @@ jobs:
           def pkgs(p):
               return {(x["name"], x["version"], x.get("source")) for x in tomllib.load(open(p, "rb"))["package"]}
           seed, probe = pkgs(sys.argv[1]), pkgs(sys.argv[2])
-          bad = sorted(p for p in probe if p[0] != "meta-probe" and p not in seed)
+          bad = sorted(p for p in probe if p != ("meta-probe", "0.0.0", None) and p not in seed)
           if bad:
               sys.exit(f"::error::meta-probe lock entries not in .llbc/work/Cargo.lock: {bad}")
           PY
-          tree="$(cargo tree --locked --color never --no-default-features --features "$feats" \
-            -e normal,build --prefix none --format '{p}' | sed -e 's/ (\*)$//' -e 's/ (proc-macro)//' | sort -u)"
+          tree="$(cargo tree --frozen --color never --no-default-features --features "$feats" \
+            -e normal,build,dev --prefix none --format '{p}' | sed -e 's/ (\*)$//' -e 's/ (proc-macro)//' | sort -u)"
+          python3 -I -c '
+          import re, sys, tomllib
+          io = "registry+https://github.com/rust-lang/crates.io-index"
+          seed = {(p["name"], p["version"]) for p in tomllib.load(open(sys.argv[1], "rb"))["package"] if p.get("source") == io}
+          bad, odd, n = [], [], 0
+          for l in sys.stdin.read().splitlines():
+              m = re.fullmatch(r"([A-Za-z0-9_-]+) v([0-9A-Za-z.+-]+)( \(.+\))?", l)
+              if m is None:
+                  odd.append(l)
+              elif m.group(3) is None:
+                  n += 1
+                  if (m.group(1), m.group(2)) not in seed:
+                      bad.append(l)
+          if odd:
+              sys.exit("::error::meta-probe: unexpected cargo tree output: " + ", ".join(map(repr, odd)))
+          if n == 0:
+              sys.exit("::error::meta-probe: no crates.io package in the cargo tree output")
+          if bad:
+              sys.exit("::error::meta-probe graph packages not in .llbc/work/Cargo.lock: " + ", ".join(bad))
+          ' "$seed" <<<"$tree"
           rmcp_dir="$(cd "$ws/.llbc/work/crates/rmcp" && pwd -P)"
-          foreign="$(awk -v r="$rmcp_dir" '/ \(/ {
+          foreign="$(awk -v r="$rmcp_dir" -v p="$probe_dir" '/ \(/ {
               name = $1; src = $0; sub(/^[^ ]+ v[^ ]+ \(/, "", src); sub(/\)$/, "", src)
-              if (!(name == "meta-probe" || (name == "rmcp" && src == r))) print
+              if (!((name == "meta-probe" && src == p) || (name == "rmcp" && src == r))) print
             }' <<<"$tree")"
           if [[ -n "$foreign" ]]; then
             printf '%s\n' "$foreign"
@@ -272,7 +316,9 @@ jobs:
           # its pinned version (serde_json and serde_core must be present). Other versions used only
           # by other crates are allowed, as in aeneas-translate.sh (e.g. sha2 0.10.9 through
           # oauth2); the versions on rmcp's own edges are those of the seed, which the
-          # --check-deps step checked against PINNED_DEPS, and the lock check above keeps them.
+          # --check-deps step checked against PINNED_DEPS: the lock check above keeps those in the
+          # probe's lock, the graph check those that only an rmcp feature enables (owner decision
+          # MP1). This loop adds that serde_json and serde_core are present, and names the pin.
           pins="$(sed -n '/^PINNED_DEPS=(/,/^)/s/^ *"\([a-z0-9_-]*\) \([0-9][0-9.]*\)".*/\1 \2/p' "$ws/scripts/aeneas-translate.sh")"
           [[ -n "$pins" ]] || { echo "::error::no PINNED_DEPS read from scripts/aeneas-translate.sh"; exit 1; }
           while read -r name ver; do
@@ -284,5 +330,5 @@ jobs:
               echo "::error::meta-probe: $name is not in the graph"; exit 1
             fi
           done <<<"$pins"
-          cargo test --locked --no-default-features --features "$feats" \
+          cargo test --frozen --no-default-features --features "$feats" \
             --config profile.dev.overflow-checks=true --config profile.dev.debug-assertions=true
