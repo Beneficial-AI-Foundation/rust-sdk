@@ -16,3 +16,9 @@ RUSTUP_TOOLCHAIN=nightly-2026-11-25 CARGO_TARGET_DIR=../../../../.llbc/target-me
   cargo test --no-default-features --features rmcp/request-state,rmcp/server,rmcp/client,rmcp/client-side-sse,rmcp/transport-streamable-http-server,rmcp/transport-streamable-http-client,rmcp/auth \
   --config profile.dev.overflow-checks=true --config profile.dev.debug-assertions=true
 ```
+
+This recipe runs the tests only. The CI step also refuses a `.cargo/config(.toml)`, runs with
+`--frozen`, and checks the lock, the dependency graph, the sources, the `PINNED_DEPS` versions and
+that this crate's `rust-version` and resolver equal the workspace's before it builds anything; a
+pass of the recipe is not a pass of the CI step (list in `formal/trusted/evidence/README.md`,
+"`_meta` helper externals").
