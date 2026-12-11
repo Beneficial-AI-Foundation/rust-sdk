@@ -4470,6 +4470,11 @@ clone: `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` (3951 jobs), `sc
 above) all exit 0.
 
 ## Transport externals (translation patch 23, targets TR01–TR44)
+
+Short commit hashes in this section other than upstream `7caec76` (for example `af0cf4f`, `2d3e7b6`,
+`9ee6f76`) name commits of scratch clones of the development tree used during the reviews; they are
+provenance only and are not part of any published branch.
+
 Measured and drafted at the translation stage (2026-12-09, round 1; reviewed in translation review
 rounds 1–4 and a follow-up review (on the original tree), rebuilt from transcripts and reviewed in
 round 6, round 7, a follow-up review of the round-7 fixes and a final delta check (2026-12-09/10);
@@ -4569,38 +4574,38 @@ express); the eager evaluation of hunks S1 and S2 (time; the memory of the two c
 modelled by the size bound of `ExtModel.collectVec`, TRD12, TRD26); allocation (memory convention).
 
 Translation runs (2026-12-09, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
-`nightly-2026-11-25`, scratch clone of `06fd1e9` with these and the lead-owned changes):
-`scripts/aeneas-translate.sh` exit 0 (1897 translated items, 573 `start_from` patterns matched,
-435 of 435 `Type::method` patterns, 47 `_` globs; "all 634 targets defined in Funs.lean; no
-sorry"; `Funs.lean` sha256 `8483e86f4e4a53ad60ac9c765ab4e91d0c04db1df6d820003370c48122613c37`, the
-new pin, with the two `initialize` exception lines of unchanged text, now at 9713 and 14783 (9538
-and 14608 before); a run without the
-TR tests of patch 02 byte-identical in `Funs.lean`, `Types.lean`, the two templates and
-`translation.json`; re-run in round 2 on the clone of `af0cf4f` with the round-2 changes, the same
-counts, `formal/translation/` byte-identical, with the crates.io index of a cached snapshot and
-`CARGO_NET_OFFLINE=true`, since `serde 1.0.229` was yanked on crates.io after the run of round 1;
-re-run online after the rebase onto the separate serde pin bump SP1 (`serde_core 1.0.230`): the
-same counts and the same `Funs.lean` sha256, `Types.lean` and `translation.json` differing from the
-round-2 output only in the `serde_core` source paths; re-run in round 3 with the six TR tests added
-then: the same counts, `formal/translation/` byte-identical, and again a run without the TR tests
-byte-identical in the five files; re-run in round 4 with the eight TR tests added then and in
-round 5 with the six TR tests added then: the same again; re-run on 2026-12-10 with the round-6
-fixes, the nine TR tests and the `SliceString` results of `uriSchemeStr` and `authorityHost`: exit
-0, the same counts, "all 634 targets defined in Funs.lean; no sorry", `formal/translation/`
-byte-identical, the same `Funs.lean` sha256, no pin changed; re-run on 2026-12-10 with the
-round-7 fixes, the four TR tests added then: the same again, exit 0, "all 634 targets defined in
-Funs.lean; no sorry", `formal/translation/` byte-identical; the run without the TR tests re-run in
-the follow-up review of the round-7 fixes (2026-12-10, on `9ee6f76`, the module `tr_boundary_tests`
-removed from patch 02): `Funs.lean`, `Types.lean`, `translation.json` and both templates
-byte-identical, exit 0; re-run on 2026-12-10 with the follow-up fixes (four asserts and a longer
-version in two TR tests, the `prim` comment of patch 23 rewritten at the same line count): exit 0,
-the same counts, "all 634 targets defined in Funs.lean; no sorry", `formal/translation/`
+`nightly-2026-11-25`, scratch clone of the stage after the `handler/server` cycle (HS01–HS15) with
+these and the lead-owned changes): `scripts/aeneas-translate.sh` exit 0 (1897 translated items, 573
+`start_from` patterns matched, 435 of 435 `Type::method` patterns, 47 `_` globs; "all 634 targets
+defined in Funs.lean; no sorry"; `Funs.lean` sha256
+`8483e86f4e4a53ad60ac9c765ab4e91d0c04db1df6d820003370c48122613c37`, the new pin (with
+`chrono 0.4.45`; `802c9264…` since the re-pin CP1, only the `chrono` source paths changing), with
+the two `initialize` exception lines of unchanged text, now at 9713 and 14783 (9538 and 14608
+before); a run without the TR tests of patch 02 byte-identical in `Funs.lean`, `Types.lean`, the two
+templates and `translation.json`; re-run in round 2 on the clone of `af0cf4f` with the round-2
+changes, the same counts, `formal/translation/` byte-identical, with the crates.io index of a cached
+snapshot and `CARGO_NET_OFFLINE=true`, since `serde 1.0.229` was yanked on crates.io after the run
+of round 1; re-run online after the rebase onto the separate serde pin bump SP1
+(`serde_core 1.0.230`): the same counts and the same `Funs.lean` sha256, `Types.lean` and
+`translation.json` differing from the round-2 output only in the `serde_core` source paths; re-run
+in round 3 with the six TR tests added then: the same counts, `formal/translation/` byte-identical,
+and again a run without the TR tests byte-identical in the five files; re-run in round 4 with the
+eight TR tests added then and in round 5 with the six TR tests added then: the same again; re-run on
+2026-12-10 with the round-6 fixes, the nine TR tests and the `SliceString` results of `uriSchemeStr`
+and `authorityHost`: exit 0, the same counts, "all 634 targets defined in Funs.lean; no sorry",
+`formal/translation/` byte-identical, the same `Funs.lean` sha256, no pin changed; re-run on
+2026-12-10 with the round-7 fixes, the four TR tests added then: the same again, exit 0, "all 634
+targets defined in Funs.lean; no sorry", `formal/translation/` byte-identical; the run without the
+TR tests re-run in the follow-up review of the round-7 fixes (2026-12-10, on `9ee6f76`, the module
+`tr_boundary_tests` removed from patch 02): `Funs.lean`, `Types.lean`, `translation.json` and both
+templates byte-identical, exit 0; re-run on 2026-12-10 with the follow-up fixes (four asserts and a
+longer version in two TR tests, the `prim` comment of patch 23 rewritten at the same line count):
+exit 0, the same counts, "all 634 targets defined in Funs.lean; no sorry", `formal/translation/`
 byte-identical, the same `Funs.lean` sha256, and again a run without the TR tests byte-identical in
 the five files; re-run on 2026-12-10 with the final-check fixes, two asserts added to one TR test
 and header text of patches 02 and 23: exit 0, the same counts, "all 634 targets defined in
 Funs.lean; no sorry", `formal/translation/` byte-identical, the same `Funs.lean` sha256). Every
-target has a `def` with a body in
-`Funs.lean`:
+target has a `def` with a body in `Funs.lean`:
 `transport.common.http_header.validate_custom_header`, `.extract_scope_from_header`,
 `transport.common.server_side_http.session_id`, the four `ServerSseMessage` constructors,
 `….session.local.EventId.Insts.CoreStrTraitsFromStrEventIdParseError.from_str`, the `Default` of
@@ -4610,36 +4615,35 @@ TR12b, TR13a–TR13c, TR19, TR20–TR26, the three `SseRetryPolicy::retry` impls
 externals modelled above. `scripts/aeneas-translate.sh` pins `http 1.6.0`, `bytes 1.12.2`,
 `http-body 1.1.0`, `http-body-util 0.1.5` and `uuid 1.26.1` (`PINNED_DEPS`), whose sources the
 models cite (`http-body` by the `Body` and `Frame` citations of `ExtModel.textBody` and of the
-`BoxBody` type, which give the reason the bodies of hunks V1 and V3 are opaque).
-Measurement of each hunk (20 runs, one hunk or part reverted each): patch header, "Why each hunk
-is needed", and [`../issues/aeneas-transport.md`](../issues/aeneas-transport.md); reproducers
-`transport-1` and `transport-2` STILL PRESENT (`scripts/aeneas-issues.sh`, 2026-12-09 and again
-2026-12-10, again with the round-7 fixes; all 46 standalone reproducers STILL PRESENT then), and
-`transport-3` (`patch=none`, Issue 3 of the issue file, the loop of borrowed slices) added with the
-follow-up fixes: STILL PRESENT, all 47 STILL PRESENT (2026-12-10). The five slicing `prim`
-functions of S1 and S2 (`char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`) are
-new functions, not upstream expressions (`tower.rs` lines 59–95 at `7caec76`, `split_unquoted` and
-`accepted_media_types`, have only `get_all(ACCEPT).iter()` and `to_str().ok()` of them), each
-with an exact model, including the `fail panic` of the `expect` of `char_at` and of
-`essence_slices`; that the loops with them compute what the original chain computes, with the
-`expect`s never failing, is the S1/S2 argument of the patch header ("Why the behaviour is
-unchanged"). Why they are in `prim` (patch header, "prim of S1 and S2";
-[`../issues/aeneas-transport.md`](../issues/aeneas-transport.md),
-"Measurement (2026-12-10)"): for `essence_slices`, measured in the crate (review round 7, reviewer
-a: an S2 variant whose nested `while` loops push `&value[essence_start..essence_end]` into a
-`Vec<&str>` stops Aeneas with exit 1, "Internal error … Found an already registered mapping:
-abs@50 -> borrow@2", and the body of `accepted_media_types` is not translated); for `slices`,
-measured standalone only, on S1's pattern (reviewer b, re-run by the worker with the pinned
-bundle: a one-file crate whose `while` loop pushes `&value[start..end]` into a `Vec<&'a str>`
-gives the same internal error, exit 1, now the reproducer `transport-3`; the pushes without a loop
-translate, exit 0); for
-`char_at`, `accept_count` and `accept_value`, a design choice, not measured; whether `get_all`
-inline meets `transport-1` is not measured (it has the same `AsHeaderName` bound as `get` in V2,
-`http-1.6.0/src/header/map.rs` lines 940–943). The other measured reasons are the `Pattern` error
-B2 and the iterator adapters with no model over the Aeneas library's abstract `Iterator`; neither
-`transport-1` (hunk V2) nor `transport-2` (hunk H1) is the reason. `trim_start`, new too, is in
-`prim` for the reason of `trim` (one model per expression; `str::trim` inline translates, hunks A2
-and O1; `trim_start` inline not measured).
+`BoxBody` type, which give the reason the bodies of hunks V1 and V3 are opaque). Measurement of each
+hunk (20 runs, one hunk or part reverted each): patch header, "Why each hunk is needed", and
+[`../issues/aeneas-transport.md`](../issues/aeneas-transport.md); reproducers `transport-1` and
+`transport-2` STILL PRESENT (`scripts/aeneas-issues.sh`, 2026-12-09 and again 2026-12-10, again with
+the round-7 fixes; all 46 standalone reproducers STILL PRESENT then), and `transport-3`
+(`patch=none`, Issue 3 of the issue file, the loop of borrowed slices) added with the follow-up
+fixes: STILL PRESENT, all 47 STILL PRESENT (2026-12-10). The five slicing `prim` functions of S1 and
+S2 (`char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`) are new functions, not
+upstream expressions (`tower.rs` lines 59–95 at `7caec76`, `split_unquoted` and
+`accepted_media_types`, have only `get_all(ACCEPT).iter()` and `to_str().ok()` of them), each with
+an exact model, including the `fail panic` of the `expect` of `char_at` and of `essence_slices`;
+that the loops with them compute what the original chain computes, with the `expect`s never failing,
+is the S1/S2 argument of the patch header ("Why the behaviour is unchanged"). Why they are in `prim`
+(patch header, "prim of S1 and S2";
+[`../issues/aeneas-transport.md`](../issues/aeneas-transport.md), "Measurement (2026-12-10)"): for
+`essence_slices`, measured in the crate (review round 7, reviewer a: an S2 variant whose nested
+`while` loops push `&value[essence_start..essence_end]` into a `Vec<&str>` stops Aeneas with exit 1,
+"Internal error … Found an already registered mapping: abs@50 -> borrow@2", and the body of
+`accepted_media_types` is not translated); for `slices`, measured standalone only, on S1's pattern
+(reviewer b, re-run by the worker with the pinned bundle: a one-file crate whose `while` loop pushes
+`&value[start..end]` into a `Vec<&'a str>` gives the same internal error, exit 1, now the reproducer
+`transport-3`; the pushes without a loop translate, exit 0); for `char_at`, `accept_count` and
+`accept_value`, a design choice, not measured; whether `get_all` inline meets `transport-1` is not
+measured (it has the same `AsHeaderName` bound as `get` in V2, `http-1.6.0/src/header/map.rs` lines
+940–943). The other measured reasons are the `Pattern` error B2 and the iterator adapters with no
+model over the Aeneas library's abstract `Iterator`; neither `transport-1` (hunk V2) nor
+`transport-2` (hunk H1) is the reason. `trim_start`, new too, is in `prim` for the reason of `trim`
+(one model per expression; `str::trim` inline translates, hunks A2 and O1; `trim_start` inline not
+measured).
 
 Blob ids (`git hash-object`, abbreviated; upstream; after patches 01–22; after patch 23):
 `transport/common/http_header.rs` `6c2abbc`, `6c2abbc`, `b06b313`;

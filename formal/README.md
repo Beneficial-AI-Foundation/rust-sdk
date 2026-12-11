@@ -874,8 +874,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   layer (2) is authoritative). Fixing it is a follow-up.
 - **Clippy with the widened features** fails on unused upstream helpers (`dead_code`); run clippy
   with `--features request-state`.
-- **Candidate lemma** (not a signed-off statement): `∀ cap ≥ 1, Defs.Sse.observe cap (init m) h =
-  historyOutcome cap m h`, checked only on finite cases in `Defs/Sse.lean`.
+- **Candidate lemma** (not a signed-off statement):
+  `∀ cap ≥ 1, Defs.Sse.observe cap (init m) h = historyOutcome cap m h`, checked only on finite
+  cases in `Defs/Sse.lean`.
 - **Linkage pre-check**: an expected outcome per text negative-control case (review finding a5-5)
   is deferred.
 - **Accepted limits** listed under [`docs/TOOLCHAIN.md`, "What CI
