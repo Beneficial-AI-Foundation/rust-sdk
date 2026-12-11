@@ -17,12 +17,19 @@ panic and, under the stated premises, returns exactly what its specification say
   initialization and discovery API, the sampling API, the tool-call API, the request/notification
   parameter builders, the second half of `model.rs` (MH01–MH39, among them roots, elicitation
   results, task parameters, the client request and server result helpers), the `Annotations`
-  builders of `model/annotated.rs` (AN01–AN05) and the synchronous `handler/server` code with the
+  builders of `model/annotated.rs` (AN01–AN05), the synchronous `handler/server` code with the
   protocol version negotiation (HS01–HS15: tool-name validation, version negotiation, tool and
   prompt result conversions; the tool-name validation, the negotiation,
   `ErrorData::unsupported_protocol_version` and `into_tool_argument_error` are proved about the copy
-  with translation patch 22). Each guarantee is a Lean theorem, indexed in
-  [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
+  with translation patch 22) and the targeted `transport/` helpers (TR01–TR44, 33 targets:
+  custom-header and `scope=` header helpers, session and event ids, the session configuration and
+  state, SSE messages and retry policies, the HTTP status of a JSON-RPC message, the `Accept`
+  parsing, the protocol-version check, and the `Host` and `Origin` allowlist matching of the HTTP
+  server (not the request validators that call them), client error values and version headers, the
+  response-limit defaults; the 15 targets TR01–TR03, TR08, TR11–TR14 and TR20–TR26 and 5 helpers
+  that patch 23 creates are proved about the copy with translation patch 23) (linkage CI pending).
+  Each guarantee is a Lean theorem, indexed in [`formal/specs/README.md`](formal/specs/README.md)
+  next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
 - **What you have to trust**: Lean's kernel, Charon and Aeneas, the translated configuration, a few

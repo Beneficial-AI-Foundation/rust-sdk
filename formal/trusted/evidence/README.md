@@ -4543,31 +4543,30 @@ start of the trimmed essence, where upstream calls `trim` only):
 New `opaque` declarations, no axiom (12; 53 in all by the count of `TRUSTED_BASE.md`, 41 before):
 `ExtModel.uriTryFrom`, `uriSchemeStr`, `uriAuthority`, `authorityTryFrom`, `authorityHost`,
 `authorityPortU16` (TRD3), `textBody` (TRD2), `uuidRandomBits`, and the carriers
-`ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier` and `HttpAnyMapCarrier` (the `AnyMap`
-of `http::Extensions`). The text results of `uriSchemeStr` and `authorityHost` are
+`ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier` and `HttpAnyMapCarrier` (the `AnyMap` of
+`http::Extensions`). The text results of `uriSchemeStr` and `authorityHost` are
 `ExtModel.SliceString` values (a Lean `String` and the proof that its UTF-8 encoding has at most
 `Usize.max` bytes), so the `Str` that `scheme_str` and `host` return is valid UTF-8 by construction
-(human decision TRD8 of 2026-12-10, TR6-3); this is a property of the type, not of a value, and
-the no-content rule below is unchanged. Under the no-content rule, in the words of the review rule
+(human decision TRD8 of 2026-12-10, TR6-3); this is a property of the type, not of a value, and the
+no-content rule below is unchanged. Under the no-content rule, in the words of the review rule
 "`transport/` values" of `docs/TRUSTED_BASE.md` (human decisions of 2026-12-09): a statement may
 branch on the outcome of any of the six URI functions and must then hold for every outcome (the
-allowlist results of TR20–TR26 are to be stated so); statements may also branch on the joint
-outcome of several of these functions if the conclusion holds for every combination (human
-decision of 2026-12-10, TRD9); facts true of every value of `uuidRandomBits` are allowed (the
-session id text has 36 characters, `-` at positions 8, 13, 18 and 23, lowercase hexadecimal digits
-elsewhere, the version digit `4` and the variant digit `8`–`b`); no statement states or relies on a
-particular value of these declarations or relates two of their values. Stated exceptions: the
-`Debug` of `http::Error`; the `HashMap::insert` model (no hashing; keys compared with their `Eq`
-instance, a new key appended, so the entry order is not Rust's and no statement may depend on it,
-the review rule "`HashSet` order" extended to `HashMap` entries by the human decisions of
-2026-12-09; faithful for TR43, whose `HeaderName` keys have a derived `Eq` and `Hash` that agree);
-the panic of
+allowlist results of TR20–TR26 are to be stated so); statements may also branch on the joint outcome
+of several of these functions if the conclusion holds for every combination (human decision of
+2026-12-10, TRD9); facts true of every value of `uuidRandomBits` are allowed (the session id text
+has 36 characters, `-` at positions 8, 13, 18 and 23, lowercase hexadecimal digits elsewhere, the
+version digit `4` and the variant digit `8`–`b`); no statement states or relies on a particular
+value of these declarations or relates two of their values. Stated exceptions: the `Debug` of
+`http::Error`; the `HashMap::insert` model (no hashing; keys compared with their `Eq` instance, a
+new key appended, so the entry order is not Rust's and no statement may depend on it, the review
+rule "`HashSet` order" extended to `HashMap` entries by the human decisions of 2026-12-09; faithful
+for TR43, whose `HeaderName` keys have a derived `Eq` and `Hash` that agree); the panic of
 `Uuid::new_v4` when the operating system's random source fails (`uuid-1.26.1/src/rng.rs` lines
 53–63); the single value of `uuidRandomBits` (the model returns the same session id on every call,
 Rust fresh random bits, so that Rust's ids differ: a fact of the Rust code only, checked by the
 tests `tr_session_id_distinct_values` and `tr_session_id_random_bits_vary`, which the model cannot
-express); the eager evaluation and
-extra `Vec`s of hunks S1 and S2 (time and memory); allocation (memory convention).
+express); the eager evaluation of hunks S1 and S2 (time; the memory of the two collected `Vec`s is
+modelled by the size bound of `ExtModel.collectVec`, TRD12, TRD26); allocation (memory convention).
 
 Translation runs (2026-12-09, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
 `nightly-2026-11-25`, scratch clone of `06fd1e9` with these and the lead-owned changes):
@@ -4833,6 +4832,39 @@ from another line" fail); with `compare_env.py` ignoring the env0 projections, "
 ("B TR4 not defeq, projected in env0" and "C first" fail). Build `lake build --wfail Defs
 Proofs Specs Rmcp RmcpExternal` exit 0 (3979 jobs); guards `sources`, `build-log`, `axioms` (0
 trusted, 0 native) and `aeneas-archive` exit 0; `lean_guard.py selftest` exit 0.
+
+**Patch-induced premises for TR12 and TR13** (translation patch 23, human decision TRD12 of
+2026-12-10; the patch header lists both). Each is a premise a statement needs although the original
+function would not, and the statement's docstring says so; both come from one bound, the size of a
+`Vec<&str>` (16 bytes per element on the translated 64-bit target).
+
+1. The pieces of `split_unquoted` (hunk S1; TR12, premise (F)). The patched copy collects the pieces
+   into a `Vec<&str>` (`prim::slices`, modelled with `ExtModel.collectVec`), where the original
+   `split` with its stateful closure (`tower.rs` lines 59–74 at `7caec76`) is lazy and allocates
+   nothing. The model therefore panics with "capacity overflow" when 16 times the number of pieces
+   exceeds `isize::MAX`, from `2^59` pieces; (F) states the bound, and
+   `Theorems.tower.split_unquoted_fail` shows it needed for the model.
+
+2. The essences of `accepted_media_types` (hunk S2; TR13, clause (1) of `Defs.Tower.AcceptFits`).
+   `prim::essence_slices` collects the kept essences into a `Vec<&str>` (`ExtModel.collectVec`),
+   where the original chain of lazy `split`, `flat_map` and `filter_map` (`tower.rs` lines 76–95 at
+   `7caec76`) collects nothing; the model panics from `2^59` kept essences, and
+   `Theorems.tower.accepted_media_types_fail` shows the clause needed.
+
+Both are unreachable in practice: `2^59` pieces need at least `2^59 − 1` bytes of input (one
+delimiter per extra piece), and for `2^59` kept essences the values and their `,` bytes together
+number at least `2^59`, while on the translated target `x86_64-unknown-linux-gnu` a virtual address
+has at most 57 bits, so every `&str` has fewer than `2^57` bytes, and the header values held at
+once, with their `,` bytes, fewer than `2^57` in all. The patched Rust never reaches the final
+collection past the bound: `Vec::push` grows by doubling (`RawVec::grow_amortized`,
+`alloc/src/raw_vec/mod.rs` lines 524–555, the doubled capacity at line 544), so the push that takes
+the `Vec<(usize, usize)>` of TR12a (16-byte pairs; for TR13 the ranges of one value's entries or of
+one entry's parameters) or the `Vec<(usize, usize, usize)>` of TR13a (24-byte triples) to `2^58 + 1`
+elements requests at least `2^63` bytes, more than `isize::MAX`, and panics first. Panics of these
+intermediate vectors below the bound depend on the capacity history and fall under the stated
+exception of the memory convention (`trusted/Rmcp/FunsExternal.lean`, module docstring, lines
+95–103). No test reaches the bound; the patch-02 tests `tr_split_unquoted_*` and
+`tr_accepted_media_types_*` check the pieces and the essences below it (table above).
 
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 

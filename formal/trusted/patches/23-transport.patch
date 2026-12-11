@@ -331,18 +331,27 @@ Why the behaviour is unchanged (rust-src of nightly-2026-11-25):
  Drops: the `String` of V1 is built in prim and moved into the body, as before; the `Vec`s of S1
      and S2 are freed when the returned iterator is dropped. Memory only, not modelled.
 
-Patch-induced premises: none.
-Limits of the models of this patch (stated exceptions, not premises): the eager evaluation and the
-extra `Vec`s of S1 and S2 (time and memory, not modelled); the panic of `Uuid::new_v4` when the
-operating system's random source fails (U1; uuid 1.26.1 `rng::u128`, getrandom), not modelled:
-new_v4_string is modelled as never panicking, with the random bits an opaque value
-(`ExtModel.uuidRandomBits`, one value: the model returns the same session id on every call, where
-Rust draws fresh random bits each time; that Rust's ids differ and that their random bits vary are
-facts the model cannot express, checked only by two patch-02 tests: tr_session_id_distinct_values
-checks that 64 ids differ, tr_session_id_random_bits_vary that each of the 122 free bits varies;
-no statement can rely on two ids being equal or different) and the version, variant and hyphenated
-lowercase text exact; the response bodies of V1 and V3 are opaque values (`ExtModel.textBody`,
-TRD2); the URI and authority parsing of the origin and host checks are opaque functions (TRD3).
+Patch-induced premises (decision TRD12, 2026-12-10), unreachable in practice: S1 and S2 collect
+the slices into a `Vec<&str>` (`prim::slices`, `prim::essence_slices`), which panics at
+`16 * pieces > isize::MAX`; upstream's lazy `split` and iterator chain have no such panic. TR12
+(premise (F)) and TR13 (`AcceptFits` clause (1)) depend on it, and their `_fail` companions state
+a failure of the patched code only. It needs at least 2^59 pieces or kept essences, and the
+patched code panics earlier, at the first push that takes one of its `Vec`s to 2^58 + 1 elements:
+a `Vec` of ranges (S1, which S2 also calls for one value's entries and one entry's parameters)
+or the `Vec` of triples (S2).
+Limits of the models of this patch (stated exceptions, not premises): the eager evaluation of S1 and
+S2 (time, not modelled; the memory of the two collected `Vec`s is modelled by the size bound of
+`ExtModel.collectVec`, which yields the patch-induced premises above, TRD12); the panic of
+`Uuid::new_v4` when the operating system's random source fails (U1; uuid 1.26.1 `rng::u128`,
+getrandom), not modelled: new_v4_string is modelled as never panicking, with the random bits an
+opaque value (`ExtModel.uuidRandomBits`, one value: the model returns the same session id on every
+call, where Rust draws fresh random bits each time; that Rust's ids differ and that their random
+bits vary are facts the model cannot express, checked only by two patch-02 tests:
+tr_session_id_distinct_values checks that 64 ids differ, tr_session_id_random_bits_vary that each of
+the 122 free bits varies; no statement can rely on two ids being equal or different) and the
+version, variant and hyphenated lowercase text exact; the response bodies of V1 and V3 are opaque
+values (`ExtModel.textBody`, TRD2); the URI and authority parsing of the origin and host checks are
+opaque functions (TRD3).
 
 Warnings: none new. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
 --features <the translated features>,macros --lib`, also with `--profile test`) reports the same

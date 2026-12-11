@@ -60,8 +60,10 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   stack depth is a stated exception; decisions HSD2, HSD5a), `23-transport.patch` (TR01–TR03,
   TR08, TR11–TR14, TR20–TR26 of the `transport/` helpers: four new modules `prim`; hunks S1 and S2
   replace a `split` and an iterator chain by loops over byte ranges with five new helpers, A3 and
-  O3 a `filter_map(..).any(..)` by one `any`; human decisions of 2026-12-08, scope M): Aeneas
-  workarounds, mostly a private opaque module `prim` holding the original expressions.
+  O3 a `filter_map(..).any(..)` by one `any`; human decisions of 2026-12-08, scope M; two
+  patch-induced premises from one bound, premise (F) of TR12 and clause (1) of `AcceptFits` of TR13,
+  decision TRD12): Aeneas workarounds, mostly a private opaque module `prim` holding the original
+  expressions.
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
 unchanged. Patches 03–23 add and change no test; patch 02 holds the boundary tests of patches 03
@@ -424,18 +426,21 @@ may promise a result where Rust panics or behaves otherwise.
   and `unsupportedProtocolVersionData` (41 in all).
 - **`transport/` helpers** (patch 23, human decisions of 2026-12-08/09): hunks S1 and S2 compute the
   pieces of `split_unquoted` and the essences of `accepted_media_types` eagerly into `Vec`s, where
-  upstream's `split` and iterator chain compute them as the caller pulls (time and memory only, not
-  modelled). `session_id` (TR03) is modelled as never panicking, while `Uuid::new_v4` panics when
-  the operating system's random source fails (`uuid-1.26.1/src/rng.rs` lines 53–63); its random bits
-  are the one opaque value `uuidRandomBits`, so the model returns the same session id on every call,
-  where Rust returns fresh ones (that they differ and that their random bits vary are Rust-side
-  facts, checked only by two patch-02 tests: `tr_session_id_distinct_values` checks that 64 ids
-  differ, `tr_session_id_random_bits_vary` that each of the 122 free bits varies): no statement may
-  state or rely on two session ids being equal or different. The response bodies of TR14 are the
-  opaque `textBody` of their text (TRD2; the response head, status, version and headers, is exact),
-  the URI and authority parsing of TR22–TR26 six opaque functions (TRD3). The `Debug` of
-  `http::Error` is total, not exact. New `opaque` declarations: the eight functions and constants
-  and four carriers of patch 23 (53 in all).
+  upstream's `split` and iterator chain compute them as the caller pulls (a difference in time and
+  memory: the time is not modelled; the memory of the two collected `Vec`s is modelled by the size
+  bound of `ExtModel.collectVec`, which gives the two patch-induced premises, premise (F) of TR12
+  and clause (1) of `AcceptFits` of TR13, unreachable in practice, TRD12). `session_id` (TR03) is
+  modelled as never panicking, while `Uuid::new_v4` panics when the operating system's random source
+  fails (`uuid-1.26.1/src/rng.rs` lines 53–63); its random bits are the one opaque value
+  `uuidRandomBits`, so the model returns the same session id on every call, where Rust returns fresh
+  ones (that they differ and that their random bits vary are Rust-side facts, checked only by two
+  patch-02 tests: `tr_session_id_distinct_values` checks that 64 ids differ,
+  `tr_session_id_random_bits_vary` that each of the 122 free bits varies): no statement may state or
+  rely on two session ids being equal or different. The response bodies of TR14 are the opaque
+  `textBody` of their text (TRD2; the response head, status, version and headers, is exact), the URI
+  and authority parsing of TR22–TR26 six opaque functions (TRD3). The `Debug` of `http::Error` is
+  total, not exact. New `opaque` declarations: the eight functions and constants and four carriers
+  of patch 23 (53 in all).
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -480,8 +485,9 @@ may promise a result where Rust panics or behaves otherwise.
   (N) by the human on 2026-12-08).
 - **Caller `Drop`**: drops are not translated; a caller `Drop` impl that panics is not covered
   (key (P) of `specs/README.md`, R11, R12, R15).
-- **Patch-induced premises** of K13/K16 (`NfkcFits`, `hlen`): patch 04 under ["What each patch
-  changes"](../trusted/patches/README.md#what-each-patch-changes) and in the patch header.
+- **Patch-induced premises** of K13/K16 (`NfkcFits`, `hlen`) and of TR12/TR13 (premise (F),
+  `AcceptFits` clause (1); TRD12): patches 04 and 23 under ["What each patch
+  changes"](../trusted/patches/README.md#what-each-patch-changes) and in the patch headers.
 
 ## Review rules
 
@@ -530,7 +536,9 @@ review; other files cite them by name.
   `hash_builder` of a map built by `HashMap::new`, and none states or relies on the equality (or
   inequality) of maps, or codecs containing them, built by distinct `HashMap::new` calls (e.g. two
   results of `new_with_keyring`): in Rust their keys differ (`std/src/hash/random.rs` lines
-  71–75), and the `hash_builder` is unobservable through the modelled API.
+  71–75), and the `hash_builder` is unobservable through the modelled API. A conclusion that a
+  result's `hash_builder` equals that of an argument map (the same map, changed in place or moved
+  through, as TR43's insert branch) names no value and is allowed (TRD13).
 - **`handler/server` values** (decisions HSD3, HSD8; the no-content rule).
   `ExtModel.toolNameInvalidCharsMessage` and `ExtModel.unsupportedProtocolVersionData` appear in
   conclusions only unopened, as the warning or the error data returned (HS01, HS02, HS04, HS05). No
@@ -777,31 +785,33 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–22** (02 is test only and changes no translation; patch 23,
+> - **Translation patches 01 and 03–23** (02 is test only and changes no translation; patch 23,
 >   `transport/`, reviewed and signed off on 2026-12-10, TRD10): small rewrites on `7caec76`, each
-reviewed
->   and signed off; their equivalence with the unpatched code is tested, not proved (patch 01:
->   regression tests and about 2.9M differential `open` calls; the others: the existing tests, the
->   patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2, UD1, BD2, PD1, JD1, FD1, ZD1, ID1,
->   OD1, DD1, RPD1, MHD1, HSD2), differential tests and, for patch 09, the translated-configuration
->   probe (YD6)). Patch 04 adds one behavioural difference that the statements take as a premise
->   (NFKC fits, above); the recursion of hunk S3 of patch 22 can overflow the Rust stack on a very
->   long supported-version list, where upstream uses constant stack, a stated exception ((W), HSD5a,
->   above); hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator condition of
->   Z09 (ZD5–ZD5c; a stated exception, above). Per patch: the targets, the sign-off, what it
->   changes, the tests that back it and its linkage are in the [patch
->   registry](../trusted/patches/README.md#registry) and ["What each patch
->   changes"](../trusted/patches/README.md#what-each-patch-changes). The patch-08 targets are
->   specified (109 statements X01–X75, signed off and proved 2026-11-28, decision XS6). Phase 2 uses
->   no patch; this rests on `scripts/check-original-linkage.sh` (the committed translation,
->   generated from the patched copy, equals block for block the translation of unmodified `7caec76`
->   for the Phase 2 targets, and likewise for every other `ORIGINAL` target): passes locally and in
->   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05); the 37 `ORIGINAL` targets of the
->   second half of `model.rs`, the 5 `ORIGINAL` targets of `model/annotated.rs` (AN01–AN05) and the
->   10 `ORIGINAL` targets of `handler/server` (HS03, HS06–HS14) so far by local runs only (CI
->   pending until they are pushed), as is the `patch-22` linkage of HS01, HS02, HS04, HS05 and HS15,
->   and the 18 `ORIGINAL` and 15 `patch-23` linkages of `transport/` (TR01–TR44, translated, patch
->   23 signed off on 2026-12-10, not yet specified).
+>   reviewed and signed off; their equivalence with the unpatched code is tested, not proved (patch
+>   01: regression tests and about 2.9M differential `open` calls; the others: the existing tests,
+>   the patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2, UD1, BD2, PD1, JD1, FD1, ZD1,
+>   ID1, OD1, DD1, RPD1, MHD1, HSD2, TRD1–TRD4), differential tests and, for patch 09, the
+>   translated-configuration probe (YD6)). Patch 04 adds one behavioural difference that the
+>   statements take as a premise (NFKC fits, above); patch 23 adds two, from one bound (premise (F)
+>   of TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice; TRD12, above); the
+>   recursion of hunk S3 of patch 22 can overflow the Rust stack on a very long supported-version
+>   list, where upstream uses constant stack, a stated exception ((W), HSD5a, above); hunk S3 of
+>   patch 16 agrees with upstream only under the Rust-level iterator condition of Z09 (ZD5–ZD5c; a
+>   stated exception, above). Per patch: the targets, the sign-off, what it changes, the tests that
+>   back it and its linkage are in the [patch registry](../trusted/patches/README.md#registry) and
+>   ["What each patch changes"](../trusted/patches/README.md#what-each-patch-changes). The patch-08
+>   targets are specified (109 statements X01–X75, signed off and proved 2026-11-28, decision XS6).
+>   Phase 2 uses no patch; this rests on `scripts/check-original-linkage.sh` (the committed
+>   translation, generated from the patched copy, equals block for block the translation of
+>   unmodified `7caec76` for the Phase 2 targets, and likewise for every other `ORIGINAL` target):
+>   passes locally and in CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05); likewise in
+>   CI on BAIF `main` for the 37 `ORIGINAL` targets of the second half of `model.rs` (BAIF PR #43,
+>   merge `704db6c`, 2026-12-05), the 5 `ORIGINAL` targets of `model/annotated.rs` (AN01–AN05; BAIF
+>   PR #44, merge `12d9dc2`, 2026-12-06) and the 10 `ORIGINAL` targets of `handler/server` (HS03,
+>   HS06–HS14) with the `patch-22` linkage of HS01, HS02, HS04, HS05 and HS15 (BAIF PR #46, merge
+>   `e9415e5`, 2026-12-08); the 18 `ORIGINAL` and 15 `patch-23` linkages of `transport/` (TR01–TR44,
+>   translated, patch 23 signed off on 2026-12-10; 48 statements signed off and proved on
+>   2026-12-10, TRD16) so far by local runs only (CI pending until they are pushed).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

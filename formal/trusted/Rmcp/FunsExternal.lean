@@ -1415,7 +1415,9 @@ equality (or inequality) of two maps, or of two codecs containing them, built by
 `HashMap::new` calls (for example two results of `new_with_keyring`): in the model they share
 `randomState`, in Rust their `RandomState` keys differ on the same thread and are independent random keys
 otherwise (`std/src/hash/random.rs` lines 71–75).
-The `hash_builder` is unobservable through the modelled API. -/
+The `hash_builder` is unobservable through the modelled API. A conclusion that a result's
+`hash_builder` equals that of an argument map (the same map, changed in place or moved through)
+names no value and is allowed (TRD13; `docs/TRUSTED_BASE.md`, "Review rules"). -/
 opaque ExtModel.randomState : std.hash.random.RandomState :=
   { k0 := 0#u64, k1 := 0#u64 }
 
@@ -6115,7 +6117,8 @@ def acceptValues {T : Type} (h : http.header.map.HeaderMap T) : List T :=
 def isValidHeaderAscii (b : Std.U8) : Bool :=
   decide ((32 ≤ b.val ∧ b.val < 127) ∨ b.val = 9)
 
-/-- The text of a `HeaderValue` if it is visible ASCII (`HeaderValue::to_str`), `none` otherwise. -/
+/-- The text of a `HeaderValue` if every byte passes `is_valid_ascii` (`isValidHeaderAscii`: visible
+ASCII, space or tab; `HeaderValue::to_str`), `none` otherwise. -/
 def headerValueText? (v : http.header.value.HeaderValue) : Option Str :=
   if v.inner.data.val.all isValidHeaderAscii then some v.inner.data else none
 
@@ -7371,8 +7374,9 @@ function, not an upstream expression: the `Accept` value with an index, read wit
 original `to_str().ok()`).
     Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 211:4-217:5
 
-**Model:** the text of the `index`-th value of the name `accept` if it is visible ASCII
-(`ExtModel.headerValueText?`), `None` if there is no such value or it is not
+**Model:** the text of the `index`-th value of the name `accept` if every byte passes
+`is_valid_ascii` (visible ASCII, space or tab; `ExtModel.headerValueText?`), `None` if there
+is no such value or one of its bytes does not
 (`get_all(ACCEPT).iter().nth(index).and_then(|value| value.to_str().ok())`). Exact. -/
 def transport.streamable_http_server.tower.prim.accept_value
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (index : Std.Usize) :

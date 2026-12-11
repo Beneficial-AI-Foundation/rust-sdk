@@ -21,6 +21,11 @@ public import Specs.Model.Annotated
 public import Specs.Handler.Server.ToolNameValidation
 public import Specs.Handler.Server.Tool
 public import Specs.Handler.Server.Prompt
+public import Specs.Transport.Common.ServerSideHttp
+public import Specs.Transport.StreamableHttpServer.Session.Local
+public import Specs.Transport.StreamableHttpServer.Session.Store
+public import Specs.Transport.Common.ClientSideSse
+public import Specs.Transport.StreamableHttpClient
 
 @[expose] public section
 
@@ -89,7 +94,15 @@ statements about the intermediate AN03 are in `Proofs.Internal.Model.Annotated`)
 HSS1; the 19 statements about the intermediate HS05 and the private, crate-internal or patch-only
 HS02–HS04, HS04a–HS04d and HS15 are in `Proofs.Internal.Handler.Server.ToolNameValidation`,
 `Proofs.Internal.Model`, `Proofs.Internal.Service.Server` and
-`Proofs.Internal.Handler.Server.Router.Tool`). Statements about intermediate public functions
+`Proofs.Internal.Handler.Server.Router.Tool`), and `Specs.Transport.Common.ServerSideHttp`,
+`Specs.Transport.StreamableHttpServer.Session.Local`,
+`Specs.Transport.StreamableHttpServer.Session.Store`, `Specs.Transport.Common.ClientSideSse` and
+`Specs.Transport.StreamableHttpClient` (the top-level functions of the targeted `transport/` code:
+TR03–TR10, TR30–TR37, TR44, with the `Into` equations of `ServerSseMessage::{new, priming}`: 19
+statements; signed off and proved 2026-12-10, decision TRD16; the 29 statements about the
+crate-internal, private and patch-only TR01, TR02, TR11–TR14, TR12a, TR12b, TR13a–TR13c, TR19–TR26,
+TR38, TR43 are in `Proofs.Internal.Transport.{Common.HttpHeader, StreamableHttpServer.Tower,
+StreamableHttpClient}`). Statements about intermediate public functions
 (called by another verified function: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16,
 X22, X25, X30, X46, X47, X48, X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, Q14, Q15, B01, B04,
 B07, B10, B14, B15, B17, B23, V01, V02, V05, V06, V11, J10, J32, F07, F14, I01, I02, I03, I16, I17,

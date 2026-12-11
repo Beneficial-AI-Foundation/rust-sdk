@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Sixty-nine bugs (H7–H20, H22–H76), all in upstream `7caec76`, none **reported upstream yet**
+Seventy-five bugs (H7–H20, H22–H82), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -81,7 +81,23 @@ H50); their statements were signed off and proved on 2026-12-08
 text per name, HSD8); the echo of H71 rests on Rust evidence only (the error data is opaque, HSD3);
 for H70 a statement states validity only (registration is not a target, HSD1). Their examples use
 neutral placeholders: an argument text is written `<instruction-like text>` and a look-alike name in
-escaped form (decision HSS6).
+escaped form (decision HSS6). H77–H81 (low severity) were found in the specification cycle of the
+targeted `transport/` code (decision TRD20, 2026-12-10: the recorded behaviours TRSR-A1, TRSR-A3,
+TRSR-A4, TRSR-A9 and TRSR-B1 of the drafts, in that order); their statements were signed off on
+2026-12-10 (TRD16) and proved on 2026-12-10
+(`specs/Specs/Transport/StreamableHttpServer/Session/Local.lean` for H77,
+`proofs/Proofs/Internal/Transport/Common/HttpHeader.lean` for H78 and H79,
+`proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean` for H80,
+`specs/Specs/Transport/Common/ClientSideSse.lean` for H81). The body of H80 is stated only as the
+text passed to the opaque `ExtModel.textBody` (no-content rule, TRD2); that the response carries
+exactly that text rests on Rust evidence (patch-02 tests). H82 (low severity) was found in the
+translation review of the same cycle (decision TRD22, 2026-12-10) and widened after proof review
+round 2 to every allowlist entry whose port is not a `u16`, `allowed_origins` included (decision
+TRD25, 2026-12-11); its statements TR22, TR23 and, for origins, TR24–TR26 were signed off on
+2026-12-10 (TRD16) and proved on 2026-12-10
+(`proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`); they hold for every outcome of
+the opaque `Authority` and `Uri` parsers, so the parse outcomes behind H82 rest on the source of
+http 1.6.0 and a reviewer's probe.
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -706,6 +722,116 @@ escaped form (decision HSS6).
   `Theorems.server.newest_version_with_initialize`, HS04c
   `Theorems.server.newest_index_with_initialize`; patch-02 test
   `hs_negotiate_echoes_client_version`).
+- **H77: every `EventId` parse error is reported as `InvalidIndex`.** `<EventId as
+  FromStr>::from_str` (`transport/streamable_http_server/session/local.rs` lines 212–230) maps a
+  failed parse of the request id after the first `/` to `EventIdParseError::InvalidIndex` (line 217,
+  `.map_err(EventIdParseError::InvalidIndex)`), as it does for the index (lines 216 and 223); the
+  variants `InvalidNumericRequestId` ("Invalid numeric request id"), `InvalidRequestIdType` and
+  `MissingRequestId` (lines 201–210) are built by no code path, so `1/x` is reported as "Invalid
+  index: invalid digit found in string". Agent safety: none beyond the misleading diagnosis; an
+  operator or agent reading the error looks at the wrong half of the event id (TRSR-A1; TR08
+  `Theorems.local.EventId.Insts.CoreStrTraitsFromStrEventIdParseError.from_str`, top-level, whose
+  case `.Err _ => False` states that no other variant occurs, with `Defs.TransportServer.eventIdOf`;
+  patch-02 test `tr_event_id_parse_and_error_variants`).
+- **H78: `extract_scope_from_header` takes the first `scope=` substring anywhere in the header.**
+  `extract_scope_from_header` (`transport/common/http_header.rs` lines 50–73) lowercases the whole
+  `WWW-Authenticate` value and takes the first occurrence of `scope=` (line 54, `find`), wherever it
+  is: inside another parameter's name (`Bearer xscope=evil, scope=read` gives `evil`; likewise
+  `foo_scope=`) or inside another parameter's quoted value (`Bearer realm="no scope=x",
+  scope="read"` gives `x"`: the realm's closing quote is part of the unquoted value, which runs to
+  the next `,`, `;` or white space); a first `scope=` with an empty unquoted value gives `None` even
+  if a later one has a value. This is not the auth-param parsing of RFC 6750 §3 (RFC 9110 §11.2,
+  `auth-param = token BWS "=" BWS ( token / quoted-string )`). The value becomes the
+  `required_scope` of `InsufficientScopeError` (`common/reqwest/streamable_http_client.rs` lines
+  179–183 and 320–324, `common/unix_socket.rs` lines 283–287 and 559–563), which
+  `get_required_scope` (TR37) returns and `can_upgrade` (TR36) tests. Agent safety: text that a
+  third party can influence in the header (a realm or another parameter's value) could choose the
+  scope the client requests; the authorization server still decides what to grant (TRSR-A3; TR02
+  `Theorems.http_header.extract_scope_from_header`, internal, under its UTF-8 premise, with
+  `Defs.HttpHeader.extractScope`; patch-02 tests `tr_extract_scope_from_header_cases` (with `Bearer
+  xscope=abc`), `tr_extract_scope_first_key_first_quote_unicode_space`,
+  `tr_extract_scope_boundaries`; no Rust test covers `realm="no scope=x"` giving `x"`). The SDK
+  never feeds `get_required_scope` into an upgrade on its own: an application must call
+  `request_scope_upgrade` (`transport/auth.rs` lines 2279–2298, gated by `auto_upgrade` and
+  `max_upgrade_attempts`), and the authorization server and the user decide; an agent host that
+  approves consent automatically widens the impact.
+- **H79: a quoted scope is not unescaped.** In the quoted form `extract_scope_from_header` returns
+  the text up to the next `"` (lines 58–61) and does not handle the quoted-pair `\` of an RFC 9110
+  quoted-string (§5.6.4): `scope="a\"b"` gives `a\`, and the rest of the value is lost. TRSR-A4 also
+  records that `scope=""` gives `Some("")` while an empty unquoted value gives `None`, and that the
+  value keeps its case while the key is matched case-insensitively. Agent safety: a scope with an
+  escaped quote is cut short, so the client requests another scope than the one the server named;
+  the server still decides what to grant (TRSR-A4; TR02
+  `Theorems.http_header.extract_scope_from_header`, as for H78; patch-02 test
+  `tr_extract_scope_boundaries`, whose case `scope="a\"b"` gives `a\`).
+- **H80: the unsupported-version 400 response echoes the client's header text verbatim, with no
+  `Content-Type`.** `validate_protocol_version_header` (`transport/streamable_http_server/tower.rs`
+  lines 434–467) answers an `MCP-Protocol-Version` value that is not a known version (unless
+  `allow_unknown` is set) with `400 Bad Request` and the body `Bad Request: Unsupported
+  MCP-Protocol-Version: {version_str}` (lines 454–463, the `format!` at 457–459): the client's
+  header text unchanged, any valid header text (visible ASCII, space or tab, such as HTML markup),
+  with no length bound of its own; neither 400 response sets a `Content-Type` (lines 440–448 and
+  454–463 set only the status and the body). The same pattern as H71. Agent safety: client-chosen
+  text comes back labelled as a server error, with no declared media type; a gateway or log that
+  shows the body to an operator or LLM shows client text as server text (TRSR-A9; TR14
+  `Theorems.tower.validate_protocol_version_header`, internal, with
+  `Defs.Tower.protocolVersionRejection`, the echoed text passed to the opaque `ExtModel.textBody`
+  (no-content rule, TRD2), and `Defs.Tower.badRequestHead`, the default head with no header, and
+  `validate_protocol_version_header_fail`; patch-02 tests
+  `tr_validate_protocol_version_header_echo_verbatim`, `_echo_keeps_case`, `_echo_long_version`).
+- **H81: `ExponentialBackoff::retry` resets the delay to the base after `2^32` attempts.**
+  `<ExponentialBackoff as SseRetryPolicy>::retry` (`transport/common/client_side_sse.rs` lines
+  229–247) computes the multiplier as `2u32.saturating_pow(current_times as u32)` (line 240). The
+  cast keeps the low 32 bits of the `usize`, so on the 64-bit target, with no attempt limit (the
+  `Default`, TR33), the multiplier is `u32::MAX` for the attempts 32 to `2^32 − 1` and falls back to
+  `1` at `current_times = 2^32`: when `max_delay` is unset or exceeds the base, the delay drops from
+  its saturated value (or from `max_delay`) to the base duration (with `max_delay` at most the base,
+  the delay is `max_delay` throughout), contrary to the comment of lines 236–239 ("so the delay
+  stays monotonic and panic-free"); upstream's test
+  `exponential_backoff_saturates_at_high_retry_counts` (lines 810–835) checks the attempts 31, 32,
+  63, 64 and 100 only. Reaching it takes `2^32` attempts, far beyond a real retry sequence. Agent
+  safety: none in practice (TRSR-B1; TR31
+  `Theorems.client_side_sse.ExponentialBackoff.Insts.RmcpTransportCommonClient_side_sseSseRetryPolicy.retry`,
+  top-level, with `Defs.TransportClient.backoffMultiplier` and `backoffDelayNanos`; Rust evidence
+  for the cast: the Rust reference, "Numeric cast"; no Rust test calls `retry` with a
+  `current_times` of at least `2^32`; a direct test is cheap, as `retry` only computes a `Duration`:
+  a reviewer's scratch run with rustc on a 64-bit target gave 4294967295 s, 1 s and 2 s for
+  `retry(2^32 − 1)`, `retry(2^32)` and `retry(2^32 + 1)` with a base of 1 s and no `max_delay`; a
+  patch-02 test `tr_exponential_backoff_resets_after_two_pow_32` is proposed for the next
+  regeneration of patch 02).
+- **H82: an allowlist entry whose port is not a `u16` admits that host or origin on every port.**
+  `parse_allowed_authority` (`transport/streamable_http_server/tower.rs` lines 1087–1098) parses an
+  entry of `allowed_hosts` with `http::uri::Authority::try_from` and keeps `authority.port_u16()`
+  (lines 1093–1094); `host_is_allowed` (lines 1100–1115) admits a host of any port for an entry
+  without port (lines 1110–1113, `None => true`). In http 1.6.0, `Authority::try_from` does not
+  check the port range (`validate_authority_bytes`, `src/uri/authority.rs` around line 494, has no
+  such check), and `port()` is `Port::from_str(..).ok()` (`src/uri/authority.rs` lines 179–184),
+  where `Port::from_str` is `parse::<u16>` (`src/uri/port.rs` lines 37–43), so `port_u16()` (lines
+  196–198) is `None` for a port that is not a `u16`: out of range, empty or not decimal. An entry
+  such as `localhost:99999`, `localhost:` or `localhost:-1` therefore parses as `localhost` with no
+  port and admits `localhost` on every port; a reviewer's offline probe with http =1.6.0 found that
+  `localhost:99999`, `localhost:65536`, `localhost:`, `localhost:-1`, `localhost:0x50` and
+  `[::1]:99999` all parse with `port_u16() = None`, while `localhost:+80` and `localhost:080` give
+  `Some(80)`. The same holds for `allowed_origins` (decision TRD25): `parse_allowed_origin` (lines
+  1183–1208) reads an entry with `parse_origin_value` (lines 1127–1143), which parses it with
+  `http::Uri::try_from` (line 1135) and keeps `authority.port_u16()` (line 1141); an entry such as
+  `http://localhost:99999` parses with no port, so its port is `AllowedPort::Unspecified` (line
+  1205), which matches every port (`AllowedPort::matches`, lines 1164–1170); the probe found that
+  `http://localhost:65536` and `https://example.com:70000` also give no port. The field's
+  documentation says that an explicit port matches only that port (lines 260–266), and the startup
+  warning `warn_on_portless_allowed_origins` (lines 1232–1246, called at line 1559) calls such an
+  entry one without a port. The proofs cover what follows from the parse: TR22 and TR23, and
+  TR24–TR26 for origins, hold for every outcome of the opaque parsers (TRD3, TRD9), so an entry that
+  parses with no port admits its host, or its origin, on every port; that `http` gives this outcome
+  for these entries is not proved and rests on the http source and the probe. Impact: low; it needs
+  a mistyped entry, and for an origin the warning names the entry as portless. Agent safety: a
+  mistyped port widens an origin allowlist entry to pages served from every port of that host (for
+  example by another local service an agent's browser can open), and a `Host` entry to every port
+  named in the `Host` header; the host, and for an origin the scheme, must still match (TRD22,
+  TRD25; TR22 `Theorems.tower.parse_allowed_authority`, TR23 `Theorems.tower.host_is_allowed`, TR24
+  `Theorems.tower.parse_origin_value`, TR25 `Theorems.tower.parse_allowed_origin`, TR26
+  `Theorems.tower.origin_is_allowed`, internal, with `Defs.Tower.allowedAuthority`,
+  `authorityAdmits`, `originValue?`, `allowedOrigin?` and `originAdmits`).
 
 ## Recorded behaviours, not bugs
 
@@ -1127,3 +1253,86 @@ the crate, not an assignment), `Option::take` or `mem::take`, and `Default` (AN0
 sanitizes annotations from an untrusted server must use one of these, as replacing the audience with
 `vec![]` gives `Some([])` (ANR7, precedents ZR11 and RPR5; AN01–AN03 and the `with_*_default`
 compositions; patch 02 `an_with_audience`, `an_with_priority`, `an_with_timestamp`).
+
+In the targeted `transport/` code (decision TRD20, 2026-12-10; the spec owner classified TRSR-A1,
+TRSR-A3, TRSR-A4, TRSR-A9 and TRSR-B1 as bugs H77–H81 and the others as recorded behaviours; the
+trailing-dot behaviour below is decision TRD22): `EventId::from_str` accepts texts that its
+`Display` (`session/local.rs` lines 189–197) never writes, `+5`, `007`, `+1/+2`, `1/02`, while
+`1/2/3` fails (the request id `2/3` is not a number) and `/5` and `5/` fail with `Empty` (TRSR-A2;
+TR08 `Theorems.local.EventId.Insts.CoreStrTraitsFromStrEventIdParseError.from_str`);
+`validate_custom_header` rejects only `accept`, `mcp-session-id` and `last-event-id` up to ASCII
+case: `MCP-Protocol-Version` is reserved but allowed through, as documented (`http_header.rs` line
+29), and the SEP-2243 headers `Mcp-Method`, `Mcp-Name` and the prefix `Mcp-Param-` are not reserved
+(TRSR-A5; TR01 `Theorems.http_header.validate_custom_header`); cross-reference, found by reading
+untranslated code (the client worker is not a target), between TRSR-A5 and TRSR-B7: a user-set
+custom `MCP-Protocol-Version` header passes `validate_custom_header` and is sent unchanged on the
+initialization requests posted with the custom headers (startup, `streamable_http_client.rs` lines
+1231–1240; the fallback, lines 1620–1652; the re-initialization after a session-expired 404, lines
+1398–1405 and 1145), while a later initialization request from the handler gets the header of
+`request_version_headers` (lines 1704–1709, 79–90); after an initialization response the client
+passes its custom headers as the `base` of `negotiate_version_headers` (TR43; lines 1158, 1291,
+1679–1682), which replaces the entry only when the server's version text is a valid header value
+(lines 129–131), so otherwise the user's value is kept until a request whose `_meta` carries a
+version with a valid header text replaces it (lines 79–90, 1698–1718), and the non-legacy startup
+takes its headers from `request_version_headers` instead (lines 1239–1248, 1290–1294) (TRSR-B7; TR43
+`Theorems.streamable_http_client.negotiate_version_headers`); `quality_is_acceptable` refuses only
+the weights `0`, `0.`, `0.0`, `0.00`, `0.000`, so a malformed or out-of-range weight (`0.0000`,
+`00`, `+0`, `-0`, `0e0`, `.0`, `2`, `abc`) is acceptable, as the comment of `tower.rs` lines 97–100
+intends (TRSR-A6; TR11 `Theorems.tower.quality_is_acceptable`); `accepted_media_types` keeps an
+empty entry as an empty essence (`a,,b`, `a,`), neither lowercases an essence nor checks it is
+`type/subtype` (`text/html foo` is an item), accepts a parameter without `=`, recognises a `q`
+parameter after trimming and in either case (`Q=0` excludes), requires every `q` parameter of an
+entry to be acceptable, and skips an `Accept` value with a byte that is not valid header text (a
+control byte other than tab, DEL, or a byte from 0x80, obs-text) entirely (TRSR-A7; TR13
+`Theorems.tower.accepted_media_types`); `validate_protocol_version_header` rejects a value that is
+not valid header text even when `allow_unknown` is set (the encoding check comes first, lines
+439–449), inspects only the first `MCP-Protocol-Version` value, compares exactly (no trimming,
+case-sensitive) and treats an empty value as unknown (TRSR-A8; TR14
+`Theorems.tower.validate_protocol_version_header`); `jsonrpc_http_status` sends every JSON-RPC error
+with status 200 unless it is `UNSUPPORTED_PROTOCOL_VERSION`, `MISSING_REQUIRED_CLIENT_CAPABILITY`,
+`HEADER_MISMATCH` (400), `METHOD_NOT_FOUND` (404) or `INVALID_PARAMS` with malformed `_meta` (400),
+so `INVALID_REQUEST`, `PARSE_ERROR`, `INTERNAL_ERROR` and `INVALID_PARAMS` with well-formed `_meta`
+get 200, and legacy requests bypass it (the comment of line 796) (TRSR-A10; TR19
+`Theorems.tower.jsonrpc_http_status`); without `max_delay` the exponential delay grows to the base
+times `u32::MAX`, saturated at `Duration::MAX`, about 136 years for the default base of one second,
+and the `Default` sets no `max_delay` (TRSR-B2; TR31, TR33
+`Theorems.client_side_sse.ExponentialBackoff.Insts.CoreDefaultDefault.default`); `max_times =
+Some(0)` never retries and `None`, the `Default` of both policies, retries forever (TRSR-B3; TR30,
+TR31, TR33, TR34); `HttpStatusError::new` keeps a `Retry-After` text of at most 128 bytes,
+drops a longer one, does not otherwise check it, and does not restrict the status (TRSR-B4; TR35
+`Theorems.streamable_http_client.HttpStatusError.new`); `json_rpc_body_preview` gives the same
+preview text, `<empty>`, for an empty body (`Borrowed`) and for a body of those seven bytes
+(`Owned`) (TRSR-B5), and the `String::from_utf8_lossy` text of a non-JSON server body cut to its
+longest prefix of whole chars of at most 256 bytes (TRSR-B6; TR38
+`Theorems.streamable_http_client.json_rpc_body_preview`); `normalize_host` removes every leading and
+trailing `[`, then every leading and trailing `]`, so both trims act at both ends (TRSR-B8; TR20
+`Theorems.tower.normalize_host`, `Defs.Tower.normalizeHost`); `parse_allowed_authority` falls back
+to the whole trimmed entry as a host without port when `Authority::try_from` refuses it (TRSR-B9;
+TR22 `Theorems.tower.parse_allowed_authority`); `host_is_allowed` admits every host for an empty
+list (TRSR-B10), and an entry with a port never admits a host without one, no default port being
+applied (TRSR-B13) (TR23 `Theorems.tower.host_is_allowed`); a `Host` with a trailing dot
+(`localhost.`) is refused by the entry `localhost` (an empty list admits it, TRSR-B10), as host
+matching is exact after the normalisation of TR20, which removes no trailing dot, and origin
+matching likewise (TR26); this fails closed (decision TRD22; TR23, TR26); `parse_origin_value` does
+not look at the path, query or user information of the value (TRSR-B11; TR24
+`Theorems.tower.parse_origin_value`); `parse_allowed_origin` trims the entry and strips one `:*`,
+then parses the rest with TR24, which trims again, and gives `None` for `null:*` and for a rest with
+a port (TRSR-B12; TR25 `Theorems.tower.parse_allowed_origin`); and `origin_is_allowed` admits
+nothing for an empty list, while its caller `validate_origin_header` (lines 1357–1363, not a target)
+accepts every request for an empty list unless `config.validate_empty_origin_allowlist` is set
+(TRSR-B14; TR26 `Theorems.tower.origin_is_allowed`).
+
+Agent-safety notes on the `transport/` cycle (notes from the reviews, not findings, and not
+classified): server-chosen text reaches the client's error values, a `Retry-After` text of up to 128
+bytes (TR35, TRSR-B4) and up to 256 bytes of a non-JSON body (TR38, TRSR-B6), where a host may show
+it to an LLM; the SSE retry policies retry forever with no limit by default (TR33, TR34, TRSR-B3);
+the client takes the server's `protocolVersion` from the initialization response as given
+(`negotiate_version_headers`, line 127), not checked against `ProtocolVersion::KNOWN_VERSIONS`, and
+sends it as its `MCP-Protocol-Version` header when it is a valid header value (TR43); session
+recovery after a session-expired 404 re-initializes with the saved initialize request and the
+configured custom headers and replaces the negotiated version and headers by those of the new
+response (`streamable_http_client.rs` lines 1398–1405, 1425–1427; TR43), so a version a request set
+through `_meta` (lines 1698–1718) is dropped; and TR03 says nothing about whether session ids are
+unpredictable (the model has one opaque value, `ExtModel.uuidRandomBits`; that Rust's ids differ and
+that their random bits vary is tested in Rust only, the quality of the random source is not
+covered).
