@@ -23,7 +23,7 @@ externals, in the style of `model.request_state.RequestStateCodec.now_ms_spec`
 but `chrono.datetime.DateTime.to_rfc3339_spec` are step lemmas (decision ANSD6). Only `now_spec`
 mentions a restricted clock name (clock rule, AND7–AND7c); no lemma states a law of
 `ExtModel.rfc3339` (AND7). Each name is the generated name of the model plus `_spec`. Chrono line
-citations are to `chrono-0.4.45/src/` (pinned in `PINNED_DEPS`). The theorem docstrings below are
+citations are to `chrono-0.4.46/src/` (pinned in `PINNED_DEPS`). The theorem docstrings below are
 the signed-off text.
 
 Each is proved by unfolding its model (`simp only`); `to_rfc3339_spec` also rewrites with its

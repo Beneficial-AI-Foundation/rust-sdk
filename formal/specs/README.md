@@ -1518,7 +1518,8 @@ chrono's range, where `Utc::now` panics (chrono `offset/utc.rs` lines 96–98), 
 returns, so AN04 promises a result where Rust panics. Not covered (decisions AND1, AND2 and the
 file's "Not covered"): `Annotations::for_resource`, `model/extension.rs`, the serde, `schemars` and
 derived impls other than `Default` (so the wire forms), the `lastModified` text itself, any relation
-between two clock readings, the `wasm32` branch of `Utc::now`, drop glue and allocation failure.
+between two clock readings, the wasm branch (`target_family = "wasm"`) of `Utc::now`, drop glue and
+allocation failure.
 ANR1 and ANR4 are bugs H65 and H66; ANR2, ANR3, ANR5, ANR6 and ANR7 are recorded behaviours, not
 bugs (decision ANS2; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)); the `for_resource` comparison,
 the bound and the receive side of H65, the text of H66, the `:60` text of ANR4 (not part of H66),

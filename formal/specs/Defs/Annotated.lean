@@ -15,8 +15,9 @@ public import Rmcp.FunsExternal
 
 Signed off by the spec owner (Hoang Le Truong) on 2026-12-06 (decision ANS1) together with the 22
 statements (the signed-off file had sha256
-`47df327fde80a7ea0e0a6492e3388120c9604ff6cfbebd864ab80571ea54d9bd`; only this paragraph has changed
-since); drafted by AI (Claude Code `mcp-spec`, `claude-opus-5-5`) for the specification stage of
+`47df327fde80a7ea0e0a6492e3388120c9604ff6cfbebd864ab80571ea54d9bd`; only this paragraph and, by
+decision CP1 (2026-12-11), the chrono version in "Line citations" have changed since); drafted by AI
+(Claude Code `mcp-spec`, `claude-opus-5-5`) for the specification stage of
 `crates/rmcp/src/model/annotated.rs` (round 1; docstring revised in rounds 2, 3 and 5 and in the fix
 of round 5 (rewrapping only), the definition unchanged; name `utcNow`: lead decision ANSD1).
 Imported by the root `Defs.lean`. The statement that uses it is AN04 in
@@ -38,7 +39,7 @@ theorem of AN04, its restatement and the step lemma `chrono.offset.utc.Utc.now_s
 No statement has a premise or conclusion about its value, and none relates two calls of
 `with_timestamp_now` or `Utc::now`.
 
-**Line citations.** `chrono 0.4.45` (pinned in `PINNED_DEPS`), files under `chrono-0.4.45/src/`.
+**Line citations.** `chrono 0.4.46` (pinned in `PINNED_DEPS`), files under `chrono-0.4.46/src/`.
 -/
 
 namespace Defs.Annotated

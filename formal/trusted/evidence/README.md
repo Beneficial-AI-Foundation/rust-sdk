@@ -40,7 +40,7 @@ recorded below states its toolchain, the Phase 1 runs used `nightly-2026-06-01`)
 in
 `~/.cargo/registry/src/index.crates.io-*/`, at the versions pinned by
 `scripts/aeneas-translate.sh` (`hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`, `digest 0.11.3`,
-`zeroize 1.9.2`, `chrono 0.4.45`, `serde_json 1.0.157`; plan Section 4), and std's
+`zeroize 1.9.2`, `chrono 0.4.46`, `serde_json 1.0.157`; plan Section 4), and std's
 `hashbrown 0.17.1` per the toolchain's `library/Cargo.lock`. Test files: `wire` = `crates/rmcp/src/model/
 request_state_wire.rs`, `codec` = `crates/rmcp/src/model/request_state.rs`, both in the patched
 copy (patch 01 on origin/main 7caec76, `formal/trusted/patches/01-request-state-wire.patch`, D2
@@ -247,7 +247,7 @@ Tests: every keyring test of `codec` goes through `Zeroizing::deref` (`two_key_r
 - **Model.** `ok nowMs`, an opaque constant (`chrono::Utc::now().timestamp_millis()`,
   `codec` lines 729–731; lines 733–735 since translation patch 03).
 - **Environmental assumption (stated exception, not modelled).** `Utc::now` panics if the
-  system clock is before 1970 or outside chrono's range (`chrono-0.4.45/src/offset/utc.rs`
+  system clock is before 1970 or outside chrono's range (`chrono-0.4.46/src/offset/utc.rs`
   lines 96–98: `expect("system time before Unix epoch")`, `DateTime::from_timestamp(..)
   .unwrap()`); the model assumes the clock is in range.
 - **Limitation.** One constant cannot express that two readings differ, and it makes every
@@ -462,7 +462,7 @@ targets R09–R15, variant A). Translation patch 03 and the removal of eight Cha
 `open_json`, `open_json_with` and `new_with_keyring` translate; the externals they newly reach are
 modelled below (14 functions, 2 types, 3 `opaque` constants, no axiom). Toolchain: Aeneas
 `nightly-2026.11.24-fb44cb4`, `rust-src` of `nightly-2026-09-17`, hashbrown 0.17.1 (the
-toolchain's `library/Cargo.lock`), `serde_json 1.0.157` and `serde_core 1.0.229` (both in
+toolchain's `library/Cargo.lock`), `serde_json 1.0.157` and `serde_core 1.0.230` (both in
 `PINNED_DEPS`). The docstrings in `formal/trusted/Rmcp/{Funs,Types}External.lean` are
 authoritative. Test names are relative to `model::request_state::tests::` and run with
 `cargo test -p rmcp --no-default-features --features request-state --lib model::request_state`
@@ -1619,6 +1619,119 @@ reachable in rmcp through D07 `CallToolResult::into_typed` (`crates/rmcp/src/mod
 `Number::deserialize`, then `as_f64`) and read the same `f64` in both versions. It changes no
 statement and no model; the translated configuration has no `arbitrary_precision`.
 
+**`serde`, `serde_core`, `serde_derive` 1.0.230** (`PINNED_DEPS` bump of `serde_core` from
+`1.0.229`, human decision SP1, 2026-12-09). `serde`, `serde_core` and `serde_derive` 1.0.229 were
+yanked from crates.io and 1.0.230 published (none yanked); `serde` 1.0.230 requires `serde_core =
+"=1.0.230"`, so a fresh resolution (CI resolves without a committed lockfile) picks 1.0.230 for all
+three crates and the pin check of `scripts/aeneas-translate.sh --check-deps` failed (`BAD serde_core
+on rmcp edges resolves to ['1.0.230'], pinned 1.0.229`); the reproducer `initialization-4`, which
+pinned `serde ==1.0.229`, no longer resolved (Charon exit 1: "version 1.0.229 is yanked"). `serde`
+and `serde_derive` are not in `PINNED_DEPS` (lead decision): the models rely on the derived
+(de)serializers, but the pins fix both crates. `serde_core` 1.0.230 requires `serde_derive =
+"=1.0.230"` and `serde_json` 1.0.157 requires `serde = "^1.0.220"`, both as
+`[target."cfg(any())".dependencies]`, which Cargo resolves on every platform, and every `serde` from
+1.0.220 on requires `serde_core` of its own version; a bump of `serde_core` or `serde_json`
+re-checks this. Only `serde_core` is in `PINNED_DEPS`, for its translated trait declarations. Source
+comparison of the crates as published (`diff -r` of `serde-1.0.229`/`-1.0.230`,
+`serde_core-1.0.229`/`-1.0.230` and `serde_derive-1.0.229`/`-1.0.230` in the cargo registry; git
+commits `7fc3b4c` to `0233d41`; `serde/src/core` is a copy of `serde_core/src`, identical to it in
+both versions). The minimum Rust version goes from 1.56 to 1.71 (`serde`, `serde_core`) and the
+build scripts stop emitting the cfgs for compilers older than 1.71 (`no_core_cstr`, `no_std_atomic`,
+`no_std_atomic64`, `no_target_has_atomic`, `no_serde_derive`); the pinned `nightly-2026-11-25` never
+set them, so the code they guard is compiled the same: (1) `serde_core/src/crate_root.rs`,
+`de/impls.rs`, `ser/impls.rs`, `private/mod.rs` and `de/mod.rs` line 1258: the `cfg`s lose those
+names (the `CStr`/`CString` and atomic impls, merged into one `atomic_impl!` list; `Content` and
+`__deserialize_content_v1`); (2) `serde_core/src/lib.rs` and `serde/src/lib.rs`: the documentation
+URL, and the `unstable` feature no longer enables `feature(never_type)` (in `serde` only under
+`docsrs`; `unstable` is off in the translated configuration: `cargo tree -e features -i serde_core`
+gives `alloc`, `default`, `rc`, `result`, `std`, and `-i serde` `alloc`, `default`, `derive`, `rc`,
+`serde_derive`, `std`); (3) `serde_core/src/de/mod.rs`: `Display for Unexpected` (lines 405–410) and
+the `i128`/`u128` messages (lines 1410, 1472) use inline format arguments (`{b}` for `{}`, `{s:?}`
+for `{:?}`), the same text; the file keeps its 2392 lines and every line number, so the five trait
+declarations that `Types.lean` and `translation.json` cite (`Error` 165 and its macro invocation at
+304, `Deserialize` 554, `DeserializeOwned` 632, `Deserializer` 945, `Visitor` 1317) stay at their
+lines; (4) `serde/src/private/de.rs` (one message in inline-argument form, the same text, and
+`map_or(false, …)` replaced by `is_some_and(…)`; 1.0.229 lines 3247 on move up by 3),
+`private/ser.rs` (one message, the same text), `private/mod.rs` and `serde/src/lib.rs` (cfgs as in
+(1)), `integer128.rs` (the deprecation note of `serde_if_integer128!`); (5)
+`serde_derive/src/ser.rs` and `de.rs`: the inherent impl generated for `#[serde(remote = "…")]` no
+longer carries `#[automatically_derived]` (rmcp has no `serde(remote)`; the trait impls generated
+for rmcp's types keep it), and `lib.rs` the documentation URL; (6) the manifests, the packaged
+`Cargo.lock` (all three crates), `README.md` (`serde`, `serde_derive`) and `.cargo_vcs_info.json`.
+No model, docstring or statement relies on any changed line: the trusted base cites only
+`serde_core` (`DeserializeOwned`, `Deserialize`, the `Error` trait, whose supertrait is
+`core::error::Error`), whose declarations are unchanged. Every current citation of `serde_core
+1.0.229` was updated (`PINNED_DEPS`, `TOOLCHAIN.md`, three `FunsExternal.lean` docstrings, and the
+pinned-crate citations of this file (the Aeneas and `rust-src` versions next to them are those of
+the modelling run), sections "Public `request_state.rs` API externals", "`_meta` helper externals"
+and its meta-probe paragraph); the reproducer `initialization-4` now pins `serde` and `serde_derive`
+`=1.0.230` (re-run 2026-12-09: still present, the same messages). Records of runs made with 1.0.229
+keep it (the `serde_json 1.0.157` paragraph above). `serde_core` is opaque and `serde` excluded: the
+regenerated `Funs.lean` is byte-identical (it keeps its pin in `translation-pins.txt`), and
+`Types.lean` and `translation.json` change only in the 5 source paths of the `serde_core` trait
+declarations (`serde_core-1.0.229` to `serde_core-1.0.230`, at the same lines); with that path
+mapped back both files are byte-identical. Tests with 1.0.230 resolved (`scripts/aeneas-translate.sh
+--check-deps`), `RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo test --locked` with the features of the
+translated configuration plus `macros` on the patched copy (patches 01–22), 2026-12-09: 1006 passed,
+0 failed. The meta probe (`meta-probe/`, lock seeded from the checked `.llbc/work/Cargo.lock` as in
+CI, no entry outside the seed; `serde`, `serde_core`, `serde_derive` 1.0.230, `serde_json` 1.0.157):
+`cargo test --locked`, 7 passed, 0 failed (`cargo tree -e features -i serde_json`: `alloc`,
+`default`, `std`).
+
+**`chrono 0.4.46`** (`PINNED_DEPS` bump from `0.4.45`, human decision CP1, 2026-12-11). `chrono`
+0.4.46 was published on crates.io on 2026-12-10 (0.4.45 is not yanked), so a fresh resolution picks
+0.4.46 and the pin check of `scripts/aeneas-translate.sh --check-deps` failed
+(`BAD chrono on rmcp edges resolves to ['0.4.46'], pinned 0.4.45`); with the pin bumped it passes
+and every other pin is unchanged. Source comparison of the crates as published (`diff -r` of
+`chrono-0.4.45` and `chrono-0.4.46`, each `.crate` downloaded from crates.io with the sha256 of the
+index and of the cargo registry; minimum Rust version 1.62 in both, the same features, the same
+dependencies): (1) the wasm cfg `target_arch = "wasm32"` becomes `target_family = "wasm"`
+(`Cargo.toml`, `src/offset/utc.rs` lines 10, 90 and 103, `src/datetime/mod.rs` lines 1957, 1968 and
+1979, `src/offset/local/mod.rs`; neither file changes length); on the translated
+`x86_64-unknown-linux-gnu` configuration the same code is compiled, and the wasm branch of
+`Utc::now` (lines 102–111) is now selected by `target_family = "wasm"` instead of
+`target_arch = "wasm32"`, still only with chrono's `wasmbind` feature and not on emscripten, wasi or
+linux (CP1b); (2) `src/format/formatting.rs`: `OffsetFormat::format` with `OffsetPrecision::Minutes`
+rounds to at most `23:59` (`((off + 30) / 60).min(24 * 60 - 1)`, lines 412–418, two lines longer),
+so an offset from ±23:59:30 to ±23:59:59 is written `±23:59`, not `±24:00`; every later line moves
+down by 2 (`write_rfc3339` 504–564 to 506–566, `OffsetFormat::format` 395–469 to 395–471,
+`write_hundreds` 614–623 to 616–625), the code unchanged; the docstrings of `ExtModel.rfc3339` and
+`DateTime::to_rfc3339` state this (CP1a, trusted text only, no definition changes; rmcp reaches only
+the offset `0` of `Utc`, whose text is unchanged); (3) `src/naive/date/mod.rs`: the ISO-week
+constructor returns `None` instead of overflowing at the years `i32::MIN`/`i32::MAX`, and
+`NaiveDateDaysIterator`/`NaiveDateWeeksIterator` gain an `end` bound (a corrected `next_back`, a new
+`nth_back`); lines after 322 move (the cited `MAX_YEAR` 2446 to 2514, `MIN_YEAR` 2451 to 2519),
+lines 102–104 (`NaiveDate`) stay; neither function is reached by rmcp; (4) `src/offset/local/*`
+(tzdata index chunks, saturating transitions, time zone names up to 31 bytes and `_`): only `Local`,
+which rmcp does not reach; (5) `src/lib.rs`: a documentation banner (CP1c): taken from the crate's
+own text, chrono 0.4.46 declares itself deprecated and unmaintained and names the advisory
+RUSTSEC-2026-0543; the advisory (rustsec.org, read 2026-12-11) is of type INFO "Unmaintained",
+reported 2026-09-14 and issued 2026-11-17, "all versions are affected", no patched versions,
+recommended alternatives `jiff` and `time`; (6) test-only edits (the new test
+`test_offset_minute_rounding_no_24h_rollover` of `src/format/formatting.rs`, lines 954–989 in
+`mod tests`; `datetime/serde.rs`, `naive/date/tests.rs`, `datetime/tests.rs`, `tests/wasm.rs`) and
+the packaging files. `Utc::now`, the `Utc` instances, `FixedOffset`, the leap-second formatting and
+the serde (de)serialization of `DateTime<Utc>` are unchanged, and the source of `to_rfc3339`
+unchanged (its text changes only for offsets from ±23:59:30 to ±23:59:59, CP1a; rmcp formats only
+the offset `0` of `Utc`); `src/format/parse.rs`, `naive/time/mod.rs`, `naive/datetime/mod.rs`,
+`offset/mod.rs`, `offset/fixed.rs` and `traits.rs` are byte-identical, and `offset/utc.rs` and
+`datetime/mod.rs` keep every line number. Every current citation of `chrono 0.4.45` was updated with
+the re-derived lines (`PINNED_DEPS`, `TOOLCHAIN.md`, `FunsExternal.lean`, `TypesExternal.lean`,
+`Proofs/External/Chrono.lean`, the `Annotated` and `RequestState` module and theorem docstrings,
+`Defs/Annotated.lean`, `FINDINGS.md`, this file and the two comment citations of patch 02, whose
+`annotated.rs` blob after the patch becomes `85af88c`); the record of the probe run of 2026-12-06
+with `chrono = "=0.4.45"` keeps it. The regenerated `Funs.lean`, `Types.lean` and `translation.json`
+change only in the `chrono` source paths (`chrono-0.4.45` to `chrono-0.4.46`, at the same lines: 22
+in `translation.json`, 4 `Source:` lines in `Funs.lean` and 2 in `Types.lean`); with that path
+mapped back all three are byte-identical (the `Funs.lean` hash in `translation-pins.txt` updated,
+its two pinned lines (9538, 14608) unchanged). Tests with 0.4.46 resolved, 2026-12-11:
+`RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo test --locked` with the features of the translated
+configuration plus `macros` on the patched copy (patches 01–22): 1006 passed, 0 failed (the six
+`an_*` included); upstream `cargo test -p rmcp --lib` with the same features: 742 passed, 0 failed;
+the meta probe (lock seeded as in CI, no entry outside the seed, `chrono` 0.4.46): 7 passed, 0
+failed. The `ORIGINAL` linkage check (`scripts/check-original-linkage.sh` on the committed tree)
+passes, and its controls (`scripts/linkage/controls.py`) give 91 of 91 cases their expected outcome.
+
 ## Auth metadata externals (translation patch 06, targets A04–A10)
 
 Translation patch 06 (`formal/trusted/patches/06-auth-metadata.patch`; human decisions
@@ -2335,7 +2448,7 @@ evaluating anything that reaches them is meaningless, as for `sha256`). No exist
 statement inspects a `Value`; changing its definition required no change to any proof file (`lake
 build --wfail Defs Proofs Specs Rmcp RmcpExternal` passes with only `Proofs.External.Meta` added).
 
-Models, with their Rust source (`serde_json 1.0.157`, `serde_core 1.0.229`, `rust-src` of
+Models, with their Rust source (`serde_json 1.0.157`, `serde_core 1.0.230`, `rust-src` of
 `nightly-2026-09-17`; `rmcp` lines refer to `7caec76`, where `model.rs` and `meta.rs` before
 `mod tests` are upstream):
 
@@ -2452,7 +2565,7 @@ probe's `Cargo.lock` from the checked `.llbc/work/Cargo.lock` and requires every
 probe's lock (except `meta-probe`) to be in the seed with the same version and source;
 runs `cargo tree` and `cargo test` with `--locked`; and checks that the probe's dependencies come
 from crates.io except the path crate rmcp and that each `PINNED_DEPS` crate in the graph is
-present at its pinned version (`serde_json` 1.0.157 and `serde_core` 1.0.229 required). Recorded
+present at its pinned version (`serde_json` 1.0.157 and `serde_core` 1.0.230 required). Recorded
 run (2026-11-29, the CI step's script run locally on the patch-01..09 copy after
 `scripts/aeneas-translate.sh --check-deps`, `nightly-2026-09-17`): exit 0, 6 passed; controls: a
 `.cargo/config.toml` in `formal/trusted/evidence/` and a lock entry changed after seeding (itoa
@@ -2733,20 +2846,20 @@ records these two).
 
 Tests. `tool.rs` has no upstream test module; patch 02 appends `tool_boundary_tests` with three LD
 tests `l11_*` (expected values computed from the upstream source, not from the Lean models).
-Recorded run (2026-11-30, toolchain `nightly-2026-11-25` as in `patched-tests.yml`, overflow
-checks and debug assertions on, the resolution checked by `scripts/aeneas-translate.sh
---check-deps`): `cargo test --locked --no-default-features --features
+Recorded run (2026-11-30, toolchain `nightly-2026-11-25` as in `patched-tests.yml`, overflow checks
+and debug assertions on, the resolution checked by `scripts/aeneas-translate.sh --check-deps`):
+`cargo test --locked --no-default-features --features
 request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
 892 passed, 0 failed with patches 01–11 (889 before plus the three LD tests); the three LD tests
-also pass with patches 01–10 (upstream `tool.rs`). The tests run with `serde_json/arbitrary_precision`
-on (rmcp's dev-dependency, `crates/rmcp/Cargo.toml` line 574; Cargo unifies the feature into the
-test build), while the models are of the translated configuration without it (decision YD6). For
-these three models it does not matter: `Map::clone`, `Arc::as_ref` and the `Object` constructor
-never inspect a `Number` (the clone copies it whatever its representation), and `preserve_order`
-is off in both configurations (the test build enables only the `serde_json` features `std`,
-`alloc`, `default` and `arbitrary_precision`, `cargo tree -e features`, 2026-11-30), so the map is
-a `BTreeMap` in both and the key-order assertion of `l11_schema_as_json_value` holds for both. No
-probe is needed.
+also pass with patches 01–10 (upstream `tool.rs`). The tests run with
+`serde_json/arbitrary_precision` on (rmcp's dev-dependency, `crates/rmcp/Cargo.toml`, line 243 at
+upstream `7caec76`; Cargo unifies the feature into the test build), while the models are of the
+translated configuration without it (decision YD6). For these three models it does not matter:
+`Map::clone`, `Arc::as_ref` and the `Object` constructor never inspect a `Number` (the clone copies
+it whatever its representation), and `preserve_order` is off in both configurations (the test build
+enables only the `serde_json` features `std`, `alloc`, `default` and `arbitrary_precision`,
+`cargo tree -e features`, 2026-11-30), so the map is a `BTreeMap` in both and the key-order
+assertion of `l11_schema_as_json_value` holds for both. No probe is needed.
 
 | Models (and target paths) | Exercised by |
 |---|---|
@@ -4147,7 +4260,7 @@ Not covered: `for_resource` (AND2), the derived `Debug`, `Clone`, `PartialEq`, t
 schemars impls, and upstream's `mod tests`.
 
 Models, in `formal/trusted/Rmcp/TypesExternal.lean` and `FunsExternal.lean` (sections "Types of
-the `annotated.rs` builders" and "`annotated.rs` builders"), with their sources (`chrono 0.4.45`,
+the `annotated.rs` builders" and "`annotated.rs` builders"), with their sources (`chrono 0.4.46`,
 pinned in `PINNED_DEPS`; paths relative to the crate root):
 
 | Model | Source |
@@ -4163,7 +4276,7 @@ pinned in `PINNED_DEPS`; paths relative to the crate root):
 | `Offset::fix` for `Utc`: `FixedOffset` 0 (exact; `east_opt(0)` is `Some`) | `src/offset/utc.rs` lines 136–140; `src/offset/fixed.rs` lines 62–68 |
 | `TimeZone` for `Utc`: `from_offset`, `offset_from_utc_date`, `offset_from_utc_datetime` give `Utc`; `offset_from_local_date`, `offset_from_local_datetime` give `Single(Utc)` (exact) | `src/offset/utc.rs` lines 114–134 |
 | `Utc::now`: `ok` of the timestamp `nowMs / 1000` and sub-second nanoseconds `(nowMs % 1000) * 1_000_000 + nowSubmilliNanos`, offset `Utc` (one clock reading with `now_ms`; AND4) | `src/offset/utc.rs` lines 95–99; `src/datetime/mod.rs` lines 231–234 (`timestamp_millis`) |
-| `DateTime::to_rfc3339`: `fix` of the stored offset through the instance (lines 590, 638), then `ok (rfc3339 datetime off)` (AND3); the `expect` never panics (`write_hundreds`, the only `Err`, needs `n ≥ 100`, unreachable for chrono values; `String` writes return `Ok` and the integer `Display` impls cannot fail) | `src/datetime/mod.rs` lines 589–591, 634–642; `src/format/formatting.rs` lines 395–469, 504–564, 517, 547–551, 613–623; `alloc/src/string.rs` lines 3588–3600 (`rust-src`) |
+| `DateTime::to_rfc3339`: `fix` of the stored offset through the instance (lines 590, 638), then `ok (rfc3339 datetime off)` (AND3); the `expect` never panics (`write_hundreds`, the only `Err`, needs `n ≥ 100`, unreachable for chrono values; `String` writes return `Ok` and the integer `Display` impls cannot fail) | `src/datetime/mod.rs` lines 589–591, 634–642; `src/format/formatting.rs` lines 395–471, 506–566, 519, 549–553, 616–625; `alloc/src/string.rs` lines 3588–3600 (`rust-src`) |
 
 Two new `opaque` constants (39 in all), no axiom: `ExtModel.nowSubmilliNanos : {n : Nat // n <
 1000000}` (the nanoseconds within the millisecond of the one clock reading whose milliseconds are
@@ -4177,20 +4290,20 @@ Rust counterpart; only `Utc::now` builds one, below `1_000_000_000` nanoseconds)
 not modelled.
 
 Translation runs (2026-12-06, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
-`nightly-2026-11-25`, scratch clone at `334014f` with these and the lead-owned changes):
-`scripts/aeneas-translate.sh` exit 0 twice (1608 translated items, 525 `start_from` patterns
-matched, 425 of 425 `Type::method` patterns; "all 577 targets defined in Funs.lean; no sorry";
-`Funs.lean` sha256 `8e767eac04324057a7fcecae63e367aab9e13c0b8e0d777b3050ddf2e949bf64`; the second
-run, with the AN tests of patch 02, byte-identical to the first, without them). Every target has a
-`def` with a body in `Funs.lean`: `model.annotated.Annotations.with_audience`, `.with_priority`,
-`.with_timestamp`, `.with_timestamp_now`,
-`model.annotated.Annotations.Insts.CoreDefaultDefault.default`. New in the translation: the trait
-declarations `chrono.offset.Offset`, `chrono.offset.TimeZone` (`Types.lean`), the instances `Clone`,
-`Debug`, `Offset`, `TimeZone` of `Utc` (`Funs.lean`), and in the templates the six chrono types and
-ten chrono functions modelled above.
+`nightly-2026-11-25`, scratch clone of the stage after the `model.rs` second-half proofs (MH01–MH39)
+with these and the lead-owned changes): `scripts/aeneas-translate.sh` exit 0 twice (1608 translated
+items, 525 `start_from` patterns matched, 425 of 425 `Type::method` patterns; "all 577 targets
+defined in Funs.lean; no sorry"; `Funs.lean` sha256
+`8e767eac04324057a7fcecae63e367aab9e13c0b8e0d777b3050ddf2e949bf64`; the second run, with the AN
+tests of patch 02, byte-identical to the first, without them). Every target has a `def` with a body
+in `Funs.lean`: `model.annotated.Annotations.with_audience`, `.with_priority`, `.with_timestamp`,
+`.with_timestamp_now`, `model.annotated.Annotations.Insts.CoreDefaultDefault.default`. New in the
+translation: the trait declarations `chrono.offset.Offset`, `chrono.offset.TimeZone` (`Types.lean`),
+the instances `Clone`, `Debug`, `Offset`, `TimeZone` of `Utc` (`Funs.lean`), and in the templates
+the six chrono types and ten chrono functions modelled above.
 
 Blob ids of `crates/rmcp/src/model/annotated.rs` (`git hash-object`, abbreviated): upstream
-`65b31a1`; after patch 02 `905c6fe` (the new test module `annotated_boundary_tests` after the
+`65b31a1`; after patch 02 `85af88c` (the new test module `annotated_boundary_tests` after the
 upstream `mod tests`; no other patch touches the file).
 
 Tests. `annotated.rs` has an upstream `mod tests` (6 tests, serde and one `with_timestamp` round
@@ -4285,15 +4398,16 @@ statements (and those of HS04a–HS04c) take no length premise (patch header, "L
 `ExtModel.toolNameAllowedByte` predicate is a definition (the 65 allowed bytes).
 
 Translation runs (2026-12-07, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
-`nightly-2026-11-25`, scratch clone at `15fc4c0` with these and the lead-owned changes):
-`scripts/aeneas-translate.sh` exit 0 twice (1664 translated items, 540 `start_from` patterns
-matched, 427 of 427 `Type::method` patterns; "all 596 targets defined in Funs.lean; no sorry";
-`Funs.lean` sha256 `422c7fcb6462650fee34cf1a22031aa660f07e7c8c3fe59b179d4f5083b4d34b`; the two runs
-byte-identical, and a run without the HS tests of patch 02 byte-identical too). Every target has a
-`def` with a body in `Funs.lean`: `handler.server.tool_name_validation.validate_and_warn_tool_name`,
-`.validate_tool_name`, `.ToolNameValidationResult.new`, `service.server.negotiate_protocol_version`,
-`.fallback_version`, `.newest_version_with_initialize`, `.newest_index_with_initialize` (with
-`partial_fixpoint`, the first in the translation), `.is_newer_with_initialize`,
+`nightly-2026-11-25`, scratch clone of the `serde_json` pin stage with these and the lead-owned
+changes): `scripts/aeneas-translate.sh` exit 0 twice (1664 translated items, 540 `start_from`
+patterns matched, 427 of 427 `Type::method` patterns; "all 596 targets defined in Funs.lean; no
+sorry"; `Funs.lean` sha256 `422c7fcb6462650fee34cf1a22031aa660f07e7c8c3fe59b179d4f5083b4d34b`; the
+two runs byte-identical, and a run without the HS tests of patch 02 byte-identical too). Every
+target has a `def` with a body in `Funs.lean`:
+`handler.server.tool_name_validation.validate_and_warn_tool_name`, `.validate_tool_name`,
+`.ToolNameValidationResult.new`, `service.server.negotiate_protocol_version`, `.fallback_version`,
+`.newest_version_with_initialize`, `.newest_index_with_initialize` (with `partial_fixpoint`, the
+first in the translation), `.is_newer_with_initialize`,
 `model.ErrorData.unsupported_protocol_version`, the five
 `….Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result`, the four
 `….Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result` and

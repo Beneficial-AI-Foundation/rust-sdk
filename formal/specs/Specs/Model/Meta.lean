@@ -15,16 +15,17 @@ import Proofs.Model.Meta.NotificationMetaObject
 /-!
 # Public API of `crates/rmcp/src/model/meta.rs`: top-level functions
 
-This file states only the **top-level** public functions of `meta.rs`: those that no other
-verified function calls (human decision 2026-11-28). Of the 27 targets Y01–Y27 (the `pub` methods
-of `MetaObject`, `RequestMetaObject` and `NotificationMetaObject`), 18 are top-level. The nine
-public functions that another verified function calls are verified too: Y01 `MetaObject::new`
-(called by RP23 `SubscriptionsListenResultMeta::new` of `model.rs`, decision RPD5), Y08
-`MetaObject::extend`, Y09 `RequestMetaObject::new`, Y13 `set_progress_token`, Y14
-`protocol_version`, Y15 `set_protocol_version`, Y17 `set_client_info`, Y18 `client_capabilities`
-and Y19 `set_client_capabilities`. Their statements and the eight compositions that involve them
-are in `formal/proofs/Proofs/Internal/Model/Meta.lean`. The theorem docstrings below are unchanged
-signed-off text.
+This file states only the **top-level** public functions of `meta.rs`: those that no other verified
+function calls (human decision 2026-11-28). Of the 27 targets Y01–Y27 (the `pub` methods of
+`MetaObject`, `RequestMetaObject` and `NotificationMetaObject`), 18 are top-level. The nine public
+functions that another verified function calls are verified too: Y01 `MetaObject::new` (called by
+RP23 `SubscriptionsListenResultMeta::new` of `model.rs`, decision RPD5), Y08 `MetaObject::extend`,
+Y09 `RequestMetaObject::new`, Y13 `set_progress_token`, Y14 `protocol_version`, Y15
+`set_protocol_version`, Y17 `set_client_info`, Y18 `client_capabilities` and Y19
+`set_client_capabilities`. Their statements and the eight compositions that involve them are in
+`formal/proofs/Proofs/Internal/Model/Meta.lean`. The theorem docstrings below are unchanged
+signed-off text; in this module docstring the `serde_json` dev-dependency is cited by its upstream
+lines (owner decision "Fix now, by name" of 2026-12-11; citation only).
 
 One row per theorem below; the theorem is `Theorems.meta.<Statement>` without `_spec`.
 
@@ -107,10 +108,11 @@ string), and the three doc tests (traceparent, lines 281–288; `missing_require
 decision YD1); and the capabilities half of `is_empty_when_draft_keys_are_present` (851–860; it
 needs the round trip of `ClientCapabilities::default()` as a premise; the matching composition is
 `missing_required_keys_with_client_context`, which states the result with the round trip unopened).
-These unit and doc tests run with the `serde_json` feature `arbitrary_precision`
-(`crates/rmcp/Cargo.toml` lines 515–517, dev-dependency feature unification), so they check the same
-inputs in another serde configuration; the evidence for the translated configuration is the probe
-`formal/trusted/evidence/meta-probe/` (run by `patched-tests.yml`).
+These unit and doc tests run with the `serde_json` feature `arbitrary_precision` (the `serde_json`
+dev-dependency of `crates/rmcp/Cargo.toml`, lines 241–243 at upstream `7caec76`; dev-dependency
+feature unification), so they check the same inputs in another serde configuration; the evidence for
+the translated configuration is the probe `formal/trusted/evidence/meta-probe/` (run by
+`patched-tests.yml`).
 
 ## Premises (caller must ensure)
 

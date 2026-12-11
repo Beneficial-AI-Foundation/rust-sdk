@@ -20,7 +20,12 @@ statements; drafted by AI (Claude Code, `claude-opus-5-5`) for the specification
 `_meta` helpers (revision 4, after review rounds 1–4). The statements are in
 `formal/specs/Specs/Model/Meta.lean` (top-level) and `formal/proofs/Proofs/Internal/Model/Meta.lean`
 (internal); the internal-only `knownVersions` and `ProtocolVersionDecodes` are in
-`formal/proofs/Proofs/Defs/Meta.lean` (same namespace, decision XS3).
+`formal/proofs/Proofs/Defs/Meta.lean` (same namespace, decision XS3). Since sign-off, citations
+only: the `serde_json` version 1.0.157 and the line ranges of `stringOfValue` and `jsonNumberOfI64`
+(pin SJ1, 2026-12-07), the float rule and the stated exceptions cited in
+`formal/docs/TRUSTED_BASE.md` instead of `formal/README.md` (docs restructure, 2026-11-30), and the
+`serde_json` dev-dependency below, cited by its upstream line (owner decision "Fix now, by name" of
+2026-12-11).
 
 The vocabulary of the statements Y01–Y27 about `MetaObject`, `RequestMetaObject` and
 `NotificationMetaObject` of `crates/rmcp/src/model/meta.rs`: the reserved keys, the lookup of a
@@ -34,11 +39,11 @@ missing required keys.
 (`Defs.Skill.KeysSorted`), an invariant the Lean type does not carry; with the `serde_json` feature
 `preserve_order` (off in the translated configuration, `map.rs` lines 38–41) a map is an `IndexMap`
 in insertion order and does not meet it. The `Number` mirror models `serde_json` without the feature
-`arbitrary_precision`, which rmcp's dev-dependencies enable (`crates/rmcp/Cargo.toml` line 517) but
-the translated configuration does not (the translated-configuration probe, decision YD6).
-`Defs.Skill.mapLookup` is the first entry with the key, which for sorted entries is the `BTreeMap`
-search (`formal/docs/TRUSTED_BASE.md`, stated exceptions of `serde_json`). The newtypes
-`RequestMetaObject` and `NotificationMetaObject` (lines 393, 612) are the same map in the
+`arbitrary_precision`, which rmcp's dev-dependencies enable (`crates/rmcp/Cargo.toml`, line 243 at
+upstream `7caec76`) but the translated configuration does not (the translated-configuration probe,
+decision YD6). `Defs.Skill.mapLookup` is the first entry with the key, which for sorted entries is
+the `BTreeMap` search (`formal/docs/TRUSTED_BASE.md`, stated exceptions of `serde_json`). The
+newtypes `RequestMetaObject` and `NotificationMetaObject` (lines 393, 612) are the same map in the
 translation.
 
 **Strings.** A Rust `String` is a Lean `String`; a `&str` or `Str` is compared through its UTF-8

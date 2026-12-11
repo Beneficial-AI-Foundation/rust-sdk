@@ -656,6 +656,10 @@ of `lakefile.toml` by the lead; nothing blocks it.
   its translation, the Lean build and guards of its 12 statements, its patched-copy tests (the 6
   `an_*`) and its linkage (5 `ORIGINAL`) have run locally only, until they are pushed (see "CI on
   GitHub").
+- **chrono deprecated upstream (RUSTSEC-2026-0543)** (informational: unmaintained, reports no
+  vulnerability, no patched version): the models of `Utc::now`/`to_rfc3339` follow rmcp's
+  dependency; a move of rmcp away from chrono would need new models (owner's scope decision).
+  Recorded with the pin bump to chrono 0.4.46 (decision CP1c).
 - **`_meta` helpers of `meta.rs` (Y01–Y27)**: translated (patch 09; Y01, Y09, Y24 `ORIGINAL`, the
   other 24 `patch-09`), specified (44 statements, signed off 2026-11-29, decision YS1) and proved;
   S1–S5 are recorded behaviours (YS2). Still open: the draft upstream Aeneas issues in
