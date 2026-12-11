@@ -20,8 +20,10 @@ The derived `Default for Annotations` (AN05) and the setters `Annotations::with_
 that name the intermediate AN03 (`with_timestamp_spec`, `with_timestamp_with_timestamp`,
 `with_timestamp_default`) in `formal/proofs/Proofs/Internal/Model/Annotated.lean`. The theorem
 docstrings below are the signed-off text, except that the chrono version of the citations of AN03
-and AN04 became 0.4.46 (decision CP1, 2026-12-11; the cited lines are the same in 0.4.45 and
-0.4.46). Definitions: `Defs.Annotated` (`utcNow`, the value of the `Utc::now` model).
+and AN04 became 0.4.46 (decision CP1, 2026-12-11; the cited lines are the same in 0.4.45 and 0.4.46)
+and that AN03's call by AN04 is cited by function name instead of a line of `Rmcp/Funs.lean` (owner
+decision CP1F-6 of 2026-12-11). Definitions: `Defs.Annotated` (`utcNow`, the value of the `Utc::now`
+model).
 
 Proved by unfolding the translated bodies with the external models (`Option::default`, the chrono
 `to_rfc3339` and `Offset::fix` of `Utc`); AN03 applies the model lemma
@@ -101,7 +103,8 @@ leap second `60`; signed years outside `0..=9999`, not RFC 3339 although the met
 says "serialized as RFC 3339") is recorded behaviour ANR4, Rust-evidenced only. An earlier
 `last_modified` is overwritten whatever it held, including a verbatim date-only or invalid string
 kept by `Deserialize` (ANR5; composition `with_timestamp_with_timestamp`); the field is never
-cleared (ANR7). No premise. Placement: intermediate (called by AN04, `Rmcp/Funs.lean` line 500),
+cleared (ANR7). No premise. Placement: intermediate (called by AN04, in the body of
+`model.annotated.Annotations.with_timestamp_now` in `Rmcp/Funs.lean`),
 `formal/proofs/Proofs/Internal/Model/Annotated.lean`; restated as
 `Theorems.annotated.Annotations.with_timestamp`. -/
 @[step]

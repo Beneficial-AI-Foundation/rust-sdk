@@ -1680,22 +1680,22 @@ CI, no entry outside the seed; `serde`, `serde_core`, `serde_derive` 1.0.230, `s
 
 **`chrono 0.4.46`** (`PINNED_DEPS` bump from `0.4.45`, human decision CP1, 2026-12-11). `chrono`
 0.4.46 was published on crates.io on 2026-12-10 (0.4.45 is not yanked), so a fresh resolution picks
-0.4.46 and the pin check of `scripts/aeneas-translate.sh --check-deps` failed (`BAD chrono on rmcp
-edges resolves to ['0.4.46'], pinned 0.4.45`); with the pin bumped it passes and every other pin is
-unchanged. Source comparison of the crates as published (`diff -r` of `chrono-0.4.45` and
-`chrono-0.4.46`, each `.crate` downloaded from crates.io with the sha256 of the index and of the
-cargo registry; minimum Rust version 1.62 in both, the same features, the same dependencies): (1)
-the wasm cfg `target_arch = "wasm32"` becomes `target_family = "wasm"` (`Cargo.toml`,
-`src/offset/utc.rs` lines 10, 90 and 103, `src/datetime/mod.rs` lines 1957, 1968 and 1979,
-`src/offset/local/mod.rs`; neither file changes length); on the translated
+0.4.46 and the pin check of `scripts/aeneas-translate.sh --check-deps` failed
+(`BAD chrono on rmcp edges resolves to ['0.4.46'], pinned 0.4.45`); with the pin bumped it passes
+and every other pin is unchanged. Source comparison of the crates as published (`diff -r` of
+`chrono-0.4.45` and `chrono-0.4.46`, each `.crate` downloaded from crates.io with the sha256 of the
+index and of the cargo registry; minimum Rust version 1.62 in both, the same features, the same
+dependencies): (1) the wasm cfg `target_arch = "wasm32"` becomes `target_family = "wasm"`
+(`Cargo.toml`, `src/offset/utc.rs` lines 10, 90 and 103, `src/datetime/mod.rs` lines 1957, 1968 and
+1979, `src/offset/local/mod.rs`; neither file changes length); on the translated
 `x86_64-unknown-linux-gnu` configuration the same code is compiled, and the wasm branch of
-`Utc::now` (lines 102–111) is now selected by `target_family = "wasm"` instead of `target_arch =
-"wasm32"`, still only with chrono's `wasmbind` feature and not on emscripten, wasi or linux (CP1b);
-(2) `src/format/formatting.rs`: `OffsetFormat::format` with `OffsetPrecision::Minutes` rounds to at
-most `23:59` (`((off + 30) / 60).min(24 * 60 - 1)`, lines 412–418, two lines longer), so an offset
-from ±23:59:30 to ±23:59:59 is written `±23:59`, not `±24:00`; every later line moves down by 2
-(`write_rfc3339` 504–564 to 506–566, `OffsetFormat::format` 395–469 to 395–471, `write_hundreds`
-614–623 to 616–625), the code unchanged; the docstrings of `ExtModel.rfc3339` and
+`Utc::now` (lines 102–111) is now selected by `target_family = "wasm"` instead of
+`target_arch = "wasm32"`, still only with chrono's `wasmbind` feature and not on emscripten, wasi or
+linux (CP1b); (2) `src/format/formatting.rs`: `OffsetFormat::format` with `OffsetPrecision::Minutes`
+rounds to at most `23:59` (`((off + 30) / 60).min(24 * 60 - 1)`, lines 412–418, two lines longer),
+so an offset from ±23:59:30 to ±23:59:59 is written `±23:59`, not `±24:00`; every later line moves
+down by 2 (`write_rfc3339` 504–564 to 506–566, `OffsetFormat::format` 395–469 to 395–471,
+`write_hundreds` 614–623 to 616–625), the code unchanged; the docstrings of `ExtModel.rfc3339` and
 `DateTime::to_rfc3339` state this (CP1a, trusted text only, no definition changes; rmcp reaches only
 the offset `0` of `Utc`, whose text is unchanged); (3) `src/naive/date/mod.rs`: the ISO-week
 constructor returns `None` instead of overflowing at the years `i32::MIN`/`i32::MAX`, and
@@ -1708,15 +1708,15 @@ own text, chrono 0.4.46 declares itself deprecated and unmaintained and names th
 RUSTSEC-2026-0543; the advisory (rustsec.org, read 2026-12-11) is of type INFO "Unmaintained",
 reported 2026-09-14 and issued 2026-11-17, "all versions are affected", no patched versions,
 recommended alternatives `jiff` and `time`; (6) test-only edits (the new test
-`test_offset_minute_rounding_no_24h_rollover` of `src/format/formatting.rs`, lines 953–989 in `mod
-tests`; `datetime/serde.rs`, `naive/date/tests.rs`, `datetime/tests.rs`, `tests/wasm.rs`) and the
-packaging files. `Utc::now`, the `Utc` instances, `FixedOffset`, the leap-second formatting and the
-serde (de)serialization of `DateTime<Utc>` are unchanged, and the source of `to_rfc3339` unchanged
-(its text changes only for offsets from ±23:59:30 to ±23:59:59, CP1a; rmcp formats only the offset
-`0` of `Utc`); `src/format/parse.rs`, `naive/time/mod.rs`, `naive/datetime/mod.rs`, `offset/mod.rs`,
-`offset/fixed.rs` and `traits.rs` are byte-identical, and `offset/utc.rs` and `datetime/mod.rs` keep
-every line number. Every current citation of `chrono 0.4.45` was updated with the re-derived lines
-(`PINNED_DEPS`, `TOOLCHAIN.md`, `FunsExternal.lean`, `TypesExternal.lean`,
+`test_offset_minute_rounding_no_24h_rollover` of `src/format/formatting.rs`, lines 954–989 in
+`mod tests`; `datetime/serde.rs`, `naive/date/tests.rs`, `datetime/tests.rs`, `tests/wasm.rs`) and
+the packaging files. `Utc::now`, the `Utc` instances, `FixedOffset`, the leap-second formatting and
+the serde (de)serialization of `DateTime<Utc>` are unchanged, and the source of `to_rfc3339`
+unchanged (its text changes only for offsets from ±23:59:30 to ±23:59:59, CP1a; rmcp formats only
+the offset `0` of `Utc`); `src/format/parse.rs`, `naive/time/mod.rs`, `naive/datetime/mod.rs`,
+`offset/mod.rs`, `offset/fixed.rs` and `traits.rs` are byte-identical, and `offset/utc.rs` and
+`datetime/mod.rs` keep every line number. Every current citation of `chrono 0.4.45` was updated with
+the re-derived lines (`PINNED_DEPS`, `TOOLCHAIN.md`, `FunsExternal.lean`, `TypesExternal.lean`,
 `Proofs/External/Chrono.lean`, the `Annotated` and `RequestState` module and theorem docstrings,
 `Defs/Annotated.lean`, `FINDINGS.md`, this file and the two comment citations of patch 02, whose
 `annotated.rs` blob after the patch becomes `85af88c`); the record of the probe run of 2026-12-06
@@ -2846,20 +2846,20 @@ records these two).
 
 Tests. `tool.rs` has no upstream test module; patch 02 appends `tool_boundary_tests` with three LD
 tests `l11_*` (expected values computed from the upstream source, not from the Lean models).
-Recorded run (2026-11-30, toolchain `nightly-2026-11-25` as in `patched-tests.yml`, overflow
-checks and debug assertions on, the resolution checked by `scripts/aeneas-translate.sh
---check-deps`): `cargo test --locked --no-default-features --features
+Recorded run (2026-11-30, toolchain `nightly-2026-11-25` as in `patched-tests.yml`, overflow checks
+and debug assertions on, the resolution checked by `scripts/aeneas-translate.sh --check-deps`):
+`cargo test --locked --no-default-features --features
 request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,macros --lib`:
 892 passed, 0 failed with patches 01–11 (889 before plus the three LD tests); the three LD tests
-also pass with patches 01–10 (upstream `tool.rs`). The tests run with `serde_json/arbitrary_precision`
-on (rmcp's dev-dependency, `crates/rmcp/Cargo.toml` line 574; Cargo unifies the feature into the
-test build), while the models are of the translated configuration without it (decision YD6). For
-these three models it does not matter: `Map::clone`, `Arc::as_ref` and the `Object` constructor
-never inspect a `Number` (the clone copies it whatever its representation), and `preserve_order`
-is off in both configurations (the test build enables only the `serde_json` features `std`,
-`alloc`, `default` and `arbitrary_precision`, `cargo tree -e features`, 2026-11-30), so the map is
-a `BTreeMap` in both and the key-order assertion of `l11_schema_as_json_value` holds for both. No
-probe is needed.
+also pass with patches 01–10 (upstream `tool.rs`). The tests run with
+`serde_json/arbitrary_precision` on (rmcp's dev-dependency, `crates/rmcp/Cargo.toml`, line 243 at
+upstream `7caec76`; Cargo unifies the feature into the test build), while the models are of the
+translated configuration without it (decision YD6). For these three models it does not matter:
+`Map::clone`, `Arc::as_ref` and the `Object` constructor never inspect a `Number` (the clone copies
+it whatever its representation), and `preserve_order` is off in both configurations (the test build
+enables only the `serde_json` features `std`, `alloc`, `default` and `arbitrary_precision`,
+`cargo tree -e features`, 2026-11-30), so the map is a `BTreeMap` in both and the key-order
+assertion of `l11_schema_as_json_value` holds for both. No probe is needed.
 
 | Models (and target paths) | Exercised by |
 |---|---|

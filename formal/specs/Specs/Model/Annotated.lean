@@ -18,8 +18,9 @@ The 9 top-level statements of `annotated.rs`, signed off by the spec owner (Hoan
 intermediate AN03 `Annotations::with_timestamp` are restated in
 `formal/proofs/Proofs/Internal/Model/Annotated.lean`, and the 10 model lemmas are proved, not
 restated, in `formal/proofs/Proofs/External/Chrono.lean`. The theorem docstrings are the signed-off
-text, except that the chrono version of the citation in AN04's became 0.4.46 (decision CP1,
-2026-12-11; the cited lines are the same in 0.4.45 and 0.4.46), and keep their pre-classification
+text, except that the chrono version of the citations in AN04's and AN03's became 0.4.46 (decision
+CP1, 2026-12-11; the cited lines are the same in 0.4.45 and 0.4.46) and that AN03's call by AN04 is
+cited by function name (owner decision CP1F-6 of 2026-12-11), and keep their pre-classification
 labels: AN02's, in this file, "recorded behaviours ANR1, ANR2" (ANR1 is now bug H65), and AN03's, in
 `formal/proofs/Proofs/Internal/Model/Annotated.lean`, "recorded behaviour ANR4" (ANR4 is now bug
 H66). This module docstring is the signed-off one (decision ANS1), brought up to date at
@@ -29,8 +30,13 @@ in the clock rule, the classification of ANR1–ANR7 (decision ANS2; with the bu
 ANR2 and ANR4 bullets and in "Not covered"), the wording of the count of model lemmas, the place
 where (K) is defined and the Provenance section (replacing the draft's closing note); then, by the
 spec owner's decision of 2026-12-06, the `:60` text of ANR4 (in its bullet, the list of
-Rust-evidenced facts and "Not covered"); then the dependency pins SJ1 (citations) and CP1
-(citations; CP1b, the wasm branch).
+Rust-evidenced facts and "Not covered"); then the dependency pins SJ1 (citations; the probe re-run
+of 2026-12-07) and CP1 (citations; CP1b, the wasm branch; the probe re-check of 2026-12-11); then
+the call of AN03 cited by function name instead of a line of `Rmcp/Funs.lean` (owner decision CP1F-6
+of 2026-12-11), here and in AN03's theorem docstrings, and the bodies and the `serde_json`
+dev-dependency cited by name instead of lines of `Rmcp/Funs.lean` and of this repository's
+`crates/rmcp/Cargo.toml` (owner decision CP1F-6 of 2026-12-11, which covers these citation-only
+edits).
 
 The five targets of `crates/rmcp/src/model/annotated.rs` at upstream `7caec76` (human decisions
 AND1–AND7c of 2026-12-06, `formal/docs/DECISIONS.md`), in Rust source order: AN05 the derived
@@ -60,10 +66,10 @@ trusted base (AND3), of which no statement states a law (AND7).
 
 A statement `f x ⦃ (result : T) => P result ⦄` says that `f x` terminates without panicking and that
 its result satisfies `P` (plan Section 3). No target has a failing path in the model (no `fail` in
-the bodies, `Rmcp/Funs.lean` lines 448–500; the external models they reach, `Option::default`,
-`DateTime::to_rfc3339`, `Offset::fix` of `Utc` and `Utc::now`, all return `ok`), so there is no
-`_fail` companion. No restated statement has a premise, so each premise set is trivially
-satisfiable; each postcondition is an equality that pins the result.
+the bodies of the five `model.annotated.Annotations` definitions in `Rmcp/Funs.lean`; the external
+models they reach, `Option::default`, `DateTime::to_rfc3339`, `Offset::fix` of `Utc` and `Utc::now`,
+all return `ok`), so there is no `_fail` companion. No restated statement has a premise, so each
+premise set is trivially satisfiable; each postcondition is an equality that pins the result.
 
 **(K)** in this file means exception (K) of the `request_state.rs` table of `formal/specs/README.md`
 (an inherited exception, not a premise: the system clock is before 1970 or outside chrono's range,
@@ -107,16 +113,16 @@ nine), nine of them step lemmas (`to_rfc3339_spec` is not one, ANSD6).
 ## Placement (top-level rule, `formal/CONTRIBUTING.md`, "Spec files"; decision MHD9)
 
 The only call of a target from another translated body is AN03 `with_timestamp` from AN04
-`with_timestamp_now` (`Rmcp/Funs.lean` line 500, upstream line 66). AN03 is therefore intermediate:
-its statement and the two compositions that name it go to
-`formal/proofs/Proofs/Internal/Model/Annotated.lean`. AN05, AN01, AN02 and AN04 are top-level:
-`formal/specs/Specs/Model/Annotated.lean` (a new spec file, one per Rust source file), with the four
-compositions and the corollary that name only them. AN04's statement names no intermediate function:
-its conclusion is written through `Defs.Annotated.utcNow` and `ExtModel.rfc3339` (human decision
-AND7b), so it stays top-level. Restatement names `Theorems.annotated.Annotations.<name>`, `<name>`
-the spec theorem's name without `_spec` (`Insts.CoreDefaultDefault.default_spec` becomes
-`Insts.CoreDefaultDefault.default`; the compositions keep their names, e.g.
-`Theorems.annotated.Annotations.with_audience_default`).
+`with_timestamp_now` (in the body of `model.annotated.Annotations.with_timestamp_now` in
+`Rmcp/Funs.lean`, upstream line 66). AN03 is therefore intermediate: its statement and the two
+compositions that name it go to `formal/proofs/Proofs/Internal/Model/Annotated.lean`. AN05, AN01,
+AN02 and AN04 are top-level: `formal/specs/Specs/Model/Annotated.lean` (a new spec file, one per
+Rust source file), with the four compositions and the corollary that name only them. AN04's
+statement names no intermediate function: its conclusion is written through `Defs.Annotated.utcNow`
+and `ExtModel.rfc3339` (human decision AND7b), so it stays top-level. Restatement names
+`Theorems.annotated.Annotations.<name>`, `<name>` the spec theorem's name without `_spec`
+(`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`; the
+compositions keep their names, e.g. `Theorems.annotated.Annotations.with_audience_default`).
 
 ## Compositions (lead decision ANSD3)
 
@@ -147,9 +153,9 @@ reading (clock rule, AND7–AND7c; exception (K)). So ANR2, ANR4 (the signed yea
 per call, not monotonic; chrono `offset/utc.rs` lines 95–99) and its panic, the `for_resource` and
 receive-side parts of ANR1 and the other routes of ANR7 except `Default` (AN05), which is a Lean
 statement, are Rust-evidenced only: by the pinned sources cited and the patch-02 and upstream tests
-named. "Probe" means a scratch binary outside the repository (`serde_json = "=1.0.154"`, `chrono =
-"=0.4.45"`, run 2026-12-06, re-run with `serde_json = "=1.0.157"` on 2026-12-07 with the same
-results; not a patch-02 test); it only corroborates the sources. Its chrono facts (the
+named. "Probe" means a scratch binary outside the repository (`serde_json = "=1.0.154"`,
+`chrono = "=0.4.45"`, run 2026-12-06, re-run with `serde_json = "=1.0.157"` on 2026-12-07 with the
+same results; not a patch-02 test); it only corroborates the sources. Its chrono facts (the
 `MIN_UTC`/`MAX_UTC` and signed-year texts, their rejection by `parse_from_rfc3339` and the `:60`
 leap text) were checked again with `chrono = "=0.4.46"` on 2026-12-11 with the same results, by a
 new scratch probe (review of CP1; the source of the original probe is not kept).
@@ -176,15 +182,15 @@ new scratch probe (review of CP1; the source of the original probe is not kept).
   and `1.797693134862315649e308` (below `f64::MAX`) are rejected at line 652, while
   `1.79769313486231581e308` (which a correctly rounded parser rounds to infinity) is read as
   `f64::MAX` and narrows to `Some(inf)`. Cargo unifies features: a build in which any crate enables
-  `arbitrary_precision` has it on in rmcp too, and rmcp's own test build does (dev-dependencies,
-  `crates/rmcp/Cargo.toml` lines 1057–1059 in this repository, lines 241–243 at upstream `7caec76`).
-  Such a build behaves differently: numbers far beyond `f64` are rejected by `to_f64`
-  (`serde_impl.rs` lines 18–24; comment lines 19–20), and the outcomes near `f64::MAX` differ (probe
-  built with the feature: the first two examples read as `Some(inf)`, the third is rejected).
-  Upstream tests (`serde_impl.rs`, `mod test` at line 501, its `mod json_float` at line 888):
-  `fields_read_every_spelling` and `decimal_narrows_to_the_nearest_f32` (lines 931–975; a number is
-  read and narrowed to the nearest `f32`) and `fields_reject_anything_but_a_finite_number` (lines
-  1025–1045; `1e400` and a string rejected). They build with the dev-dependencies, so
+  `arbitrary_precision` has it on in rmcp too, and rmcp's own test build does (dev-dependencies, the
+  `serde_json` entry with `arbitrary_precision` in `crates/rmcp/Cargo.toml`, lines 241–243 at
+  upstream `7caec76`). Such a build behaves differently: numbers far beyond `f64` are rejected by
+  `to_f64` (`serde_impl.rs` lines 18–24; comment lines 19–20), and the outcomes near `f64::MAX`
+  differ (probe built with the feature: the first two examples read as `Some(inf)`, the third is
+  rejected). Upstream tests (`serde_impl.rs`, `mod test` at line 501, its `mod json_float` at line
+  888): `fields_read_every_spelling` and `decimal_narrows_to_the_nearest_f32` (lines 931–975; a
+  number is read and narrowed to the nearest `f32`) and `fields_reject_anything_but_a_finite_number`
+  (lines 1025–1045; `1e400` and a string rejected). They build with the dev-dependencies, so
   `arbitrary_precision` is on and the `1e400` case backs only the `to_f64` branch; no repository
   test covers the parser branch of the translated configuration. The received priority is never NaN
   (JSON has no NaN) but can be `±inf` (ANR2). So a host that ranks context by priority must clamp it
