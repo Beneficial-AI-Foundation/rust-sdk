@@ -4615,15 +4615,19 @@ TR12b, TR13a–TR13c, TR19, TR20–TR26, the three `SseRetryPolicy::retry` impls
 externals modelled above. `scripts/aeneas-translate.sh` pins `http 1.6.0`, `bytes 1.12.2`,
 `http-body 1.1.0`, `http-body-util 0.1.5` and `uuid 1.26.1` (`PINNED_DEPS`), whose sources the
 models cite (`http-body` by the `Body` and `Frame` citations of `ExtModel.textBody` and of the
-`BoxBody` type, which give the reason the bodies of hunks V1 and V3 are opaque). Measurement of each
-hunk (20 runs, one hunk or part reverted each): patch header, "Why each hunk is needed", and
-[`../issues/aeneas-transport.md`](../issues/aeneas-transport.md); reproducers `transport-1` and
-`transport-2` STILL PRESENT (`scripts/aeneas-issues.sh`, 2026-12-09 and again 2026-12-10, again with
-the round-7 fixes; all 46 standalone reproducers STILL PRESENT then), and `transport-3`
-(`patch=none`, Issue 3 of the issue file, the loop of borrowed slices) added with the follow-up
-fixes: STILL PRESENT, all 47 STILL PRESENT (2026-12-10). The five slicing `prim` functions of S1 and
-S2 (`char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`) are new functions, not
-upstream expressions (`tower.rs` lines 59–95 at `7caec76`, `split_unquoted` and
+`BoxBody` type, which give the reason the bodies of hunks V1 and V3 are opaque). The rmcp workspace
+declares `rust-version = "1.88"` with resolver 3, so Cargo's MSRV-aware resolution keeps `uuid` at
+1.26.1 (1.27 onward require Rust 1.89); the meta probe (`meta-probe/Cargo.toml`) declares the same
+`rust-version` and resolver, since without them its own resolution picked `uuid` 1.29.3 and its
+`PINNED_DEPS` check failed (first CI run of this area, 2026-12-11; owner's request to fix it).
+Measurement of each hunk (20 runs, one hunk or part reverted each): patch header, "Why each hunk is
+needed", and [`../issues/aeneas-transport.md`](../issues/aeneas-transport.md); reproducers
+`transport-1` and `transport-2` STILL PRESENT (`scripts/aeneas-issues.sh`, 2026-12-09 and again
+2026-12-10, again with the round-7 fixes; all 46 standalone reproducers STILL PRESENT then), and
+`transport-3` (`patch=none`, Issue 3 of the issue file, the loop of borrowed slices) added with the
+follow-up fixes: STILL PRESENT, all 47 STILL PRESENT (2026-12-10). The five slicing `prim` functions
+of S1 and S2 (`char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`) are new
+functions, not upstream expressions (`tower.rs` lines 59–95 at `7caec76`, `split_unquoted` and
 `accepted_media_types`, have only `get_all(ACCEPT).iter()` and `to_str().ok()` of them), each with
 an exact model, including the `fail panic` of the `expect` of `char_at` and of `essence_slices`;
 that the loops with them compute what the original chain computes, with the `expect`s never failing,
