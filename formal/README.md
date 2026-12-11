@@ -696,10 +696,10 @@ of `lakefile.toml` by the lead; nothing blocks it.
   patch 02 (a trust change, not made now); the wording "visible ASCII" for the accepted header-value
   bytes in the comments and test descriptions of patch 02 and in `trusted/evidence/README.md` (which
   also admit space and tab; TRS4F-5) is left until patch 02 is next regenerated (the citation-only
-  edit of CP1 is not that regeneration); nothing of this area has run in CI on BAIF `main` yet: its
-  translation, the Lean build and guards of its 48 statements, its 51 `tr_*` patched-copy library
-  tests and its linkage have run locally only (see "CI on GitHub"); `test_custom_headers` on the
-  patched copy is a local check only (CI runs the integration tests on the unpatched source).
+  edits of CP1 are not that regeneration); nothing of this area has run in CI on BAIF `main` yet:
+  its translation, the Lean build and guards of its 48 statements, its 51 `tr_*` patched-copy
+  library tests and its linkage have run locally only (see "CI on GitHub"); `test_custom_headers` on
+  the patched copy is a local check only (CI runs the integration tests on the unpatched source).
 - **Tracing-capture tests of patch 02** (`hs_negotiate_tracing_events`,
   `hs_validate_and_warn_tool_name`): flaked once in about 50 full-suite runs (the callsite interest
   cache is shared across test threads). Mutation runs re-run a mutant whose only failures are these

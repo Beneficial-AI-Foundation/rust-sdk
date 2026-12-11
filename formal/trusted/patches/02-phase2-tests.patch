@@ -1582,7 +1582,8 @@ equivalent ones. The run of round 6 (2026-12-10, on the rebuilt tree) re-ran 46 
 mutants (47 runs: B13 in its forms B13a and B13b): the 17 M mutants, the 7 equivalent ones, B01-B08,
 B13, B14-B16, B21, H2-c, S2-a, V2, A3, the trim_start mutant, and B09-B12. The other 69 were last
 run on the original tree (rounds 3-5) and killed by tests that are unchanged since (the replayed
-history contains every committed blob id quoted in the transcripts, commit message of fe442ac;
+history contains every committed blob id quoted in the transcripts, commit message of the
+scratch commit fe442ac;
 since then only tests and asserts were added, and one test's version lengthened, re-run with F16
 and X8), and an added test cannot let a killed mutant survive; review round 7 re-ran 13 of them
 on the rebuilt tree, all killed (reviewer a: the six U1 mutants, N9, N12, N14, N25 and
