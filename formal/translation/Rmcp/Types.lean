@@ -122,7 +122,7 @@ inductive alloc.borrow.Cow (B : Type _) (Clause0_Owned : Type _) where
 | Owned : Clause0_Owned → alloc.borrow.Cow B Clause0_Owned
 
 /-- Trait declaration: [chrono::offset::Offset]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/mod.rs', lines 291:0-291:44
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/mod.rs', lines 291:0-291:44
     Name pattern: [chrono::offset::Offset]
     Visibility: public -/
 @[rust_trait "chrono::offset::Offset"
@@ -133,7 +133,7 @@ structure chrono.offset.Offset (Self : Type _) where
   fix : Self → Result chrono.offset.fixed.FixedOffset
 
 /-- Trait declaration: [chrono::offset::TimeZone]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/mod.rs', lines 299:0-299:33
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/mod.rs', lines 299:0-299:33
     Name pattern: [chrono::offset::TimeZone]
     Visibility: public -/
 @[rust_trait "chrono::offset::TimeZone"

@@ -369,7 +369,7 @@ def alloc.vec.Vec.Insts.CoreDefaultDefault (T : Type _) : core.default.Default
 }
 
 /-- Trait implementation: [chrono::offset::utc::{impl core::clone::Clone for chrono::offset::utc::Utc}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 43:15-43:20
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 43:15-43:20
     Name pattern: [core::clone::Clone<chrono::offset::utc::Utc>] -/
 @[reducible, rust_trait_impl "core::clone::Clone<chrono::offset::utc::Utc>"]
 def chrono.offset.utc.Utc.Insts.CoreCloneClone : core.clone.Clone
@@ -378,7 +378,7 @@ def chrono.offset.utc.Utc.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [chrono::offset::utc::{impl core::fmt::Debug for chrono::offset::utc::Utc}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 142:0-142:23
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 142:0-142:23
     Name pattern: [core::fmt::Debug<chrono::offset::utc::Utc>] -/
 @[reducible, rust_trait_impl "core::fmt::Debug<chrono::offset::utc::Utc>"]
 def chrono.offset.utc.Utc.Insts.CoreFmtDebug : core.fmt.Debug
@@ -387,7 +387,7 @@ def chrono.offset.utc.Utc.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- Trait implementation: [chrono::offset::utc::{impl chrono::offset::Offset for chrono::offset::utc::Utc}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 136:0-136:19
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 136:0-136:19
     Name pattern: [chrono::offset::Offset<chrono::offset::utc::Utc>] -/
 @[reducible, rust_trait_impl
   "chrono::offset::Offset<chrono::offset::utc::Utc>"]
@@ -399,7 +399,7 @@ def chrono.offset.utc.Utc.Insts.ChronoOffsetOffset : chrono.offset.Offset
 }
 
 /-- Trait implementation: [chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.45/src/offset/utc.rs', lines 114:0-114:21
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chrono-0.4.46/src/offset/utc.rs', lines 114:0-114:21
     Name pattern: [chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>] -/
 @[reducible, rust_trait_impl
   "chrono::offset::TimeZone<chrono::offset::utc::Utc, chrono::offset::utc::Utc>"]
