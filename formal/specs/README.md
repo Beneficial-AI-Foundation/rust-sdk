@@ -2498,9 +2498,9 @@ Rust documentation. Used by: the proofs of all statements above.
 >   on GitHub CI on BAIF `main`, the workflows "Lean build", "Aeneas translation" (with the linkage
 >   check) and "Patched tests" passing at the merges of BAIF PR #43 (`704db6c`, 2026-12-05), BAIF
 >   PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46 (`e9415e5`, 2026-12-08). Nothing of the
->   `transport/` targets TR01–TR44 has run in CI yet: their translation (patch 23), the Lean build
->   and guards of their 48 statements, the 51 `tr_*` tests, 18 `ORIGINAL` and 15 `patch-23` linkages
->   have run locally only, until they are pushed.
+>   `transport/` targets TR01–TR44 has run in CI on BAIF `main` yet: their translation (patch 23),
+>   the Lean build and guards of their 48 statements, the 51 `tr_*` tests, 18 `ORIGINAL` and 15
+>   `patch-23` linkages have run locally only, until CI passes on BAIF `main`.
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 53 `opaque`
 >   constants, no trusted axiom (`axioms.lock` is empty); they do not appear in
 >   `#print axioms`, and their fidelity rests on review, their cited sources and the stated

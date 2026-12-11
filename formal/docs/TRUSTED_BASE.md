@@ -811,7 +811,7 @@ summary).
 >   HS06–HS14) with the `patch-22` linkage of HS01, HS02, HS04, HS05 and HS15 (BAIF PR #46, merge
 >   `e9415e5`, 2026-12-08); the 18 `ORIGINAL` and 15 `patch-23` linkages of `transport/` (TR01–TR44,
 >   translated, patch 23 signed off on 2026-12-10; 48 statements signed off and proved on
->   2026-12-10, TRD16) so far by local runs only (CI pending until they are pushed).
+>   2026-12-10, TRD16) so far by local runs only (CI on BAIF `main` pending).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

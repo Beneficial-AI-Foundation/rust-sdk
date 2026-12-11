@@ -424,7 +424,7 @@ translation" (with `scripts/check-original-linkage.sh`) and "Patched tests" pass
 BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46
 (`e9415e5`, 2026-12-08). The `transport/` targets TR01–TR44 (translation patch 23, the Lean build
 and guards of its 48 statements, the 51 `tr_*`, 18 `ORIGINAL` and 15 `patch-23`) have run locally
-only, until they are pushed.
+only, until CI passes on BAIF `main`.
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -695,10 +695,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `tr_exponential_backoff_resets_after_two_pow_32` (H81) is proposed for the next regeneration of
   patch 02 (a trust change, not made now); the wording "visible ASCII" for the accepted header-value
   bytes in the comments and test descriptions of patch 02 and in `trusted/evidence/README.md` (which
-  also admit space and tab; TRS4F-5) is left until patch 02 is next regenerated; nothing of this
-  area has run in CI yet: its translation, the Lean build and guards of its 48 statements, its
-  patched-copy tests (the 51 `tr_*` and `test_custom_headers`) and its linkage have run locally
-  only, until they are pushed (see "CI on GitHub").
+  also admit space and tab; TRS4F-5) is left until patch 02 is next regenerated (the citation-only
+  edit of CP1 is not that regeneration); nothing of this area has run in CI on BAIF `main` yet: its
+  translation, the Lean build and guards of its 48 statements, its 51 `tr_*` patched-copy library
+  tests and its linkage have run locally only (see "CI on GitHub"); `test_custom_headers` on the
+  patched copy is a local check only (CI runs the integration tests on the unpatched source).
 - **Tracing-capture tests of patch 02** (`hs_negotiate_tracing_events`,
   `hs_validate_and_warn_tool_name`): flaked once in about 50 full-suite runs (the callsite interest
   cache is shared across test threads). Mutation runs re-run a mutant whose only failures are these
@@ -854,9 +855,10 @@ of `lakefile.toml` by the lead; nothing blocks it.
   (`12d9dc2`, 2026-12-06) and for the `handler/server` targets HS01–HS15 (translation patch 22, the
   Lean build and guards of its 32 statements, the 15 `hs_*` tests, the 10 ORIGINAL and 5
   `patch-22` linkages) at the merge of BAIF PR #46 (`e9415e5`, 2026-12-08). Nothing of the
-  `transport/` targets TR01–TR44 has run in CI yet: their translation (patch 23), the Lean build
-  and guards of their 48 statements, the 51 `tr_*` tests and the `test_custom_headers` integration
-  test, the 18 ORIGINAL and 15 `patch-23` linkages have run locally only, until they are pushed.
+  `transport/` targets TR01–TR44 has run in CI on BAIF `main` yet: their translation (patch 23),
+  the Lean build and guards of their 48 statements, the 51 `tr_*` library tests and the 18 ORIGINAL
+  and 15 `patch-23` linkages have run locally only; the `test_custom_headers` integration test on
+  the patched copy is a local check only (CI runs the integration tests on the unpatched source).
   Still to do: show each CI check failing once on a throwaway branch, and reproduce the results
   from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
