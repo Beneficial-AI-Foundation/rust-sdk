@@ -1,0 +1,916 @@
+Translation patch: the transport/ helpers of crates/rmcp/src/transport/common/http_header.rs,
+crates/rmcp/src/transport/common/server_side_http.rs,
+crates/rmcp/src/transport/streamable_http_server/session/local.rs and
+crates/rmcp/src/transport/streamable_http_server/tower.rs, so that the patch-23 targets of
+TR01-TR44 translate and build with external models (human decisions of 2026-12-08: scope M, the
+targets TR01-TR44 with the patch-23 set below, TRD1; HTTP response bodies opaque values under
+the no-content rule, the response head modelled exactly with exact StatusCode constants, TRD2
+as worded on 2026-12-09; URI and Authority parsing opaque ExtModel functions, the allowlist logic
+exact, TRD3; String::from_utf8_lossy an exact model, one U+FFFD per maximal invalid
+subpart, TRD4). Linkage patch-23 for TR01 validate_custom_header (H1), TR02
+extract_scope_from_header (H2), TR03 session_id (U1), TR08 EventId::from_str (E1), TR11
+quality_is_acceptable (Q1), TR12 split_unquoted (S1) with its new private helpers TR12a
+split_unquoted_ranges and TR12b unquoted_step, TR13 accepted_media_types (S2) with its new private
+helpers TR13a push_accepted_essences, TR13b accepted_essence_range and TR13c
+parameter_is_acceptable, TR14 validate_protocol_version_header (V1-V3), TR20 normalize_host (A1),
+TR21 normalize_authority (calls TR20), TR22 parse_allowed_authority (A2), TR23 host_is_allowed
+(A3), TR24 parse_origin_value (O1), TR25 parse_allowed_origin (O2) and TR26 origin_is_allowed
+(O3). The other 18 targets, TR04-TR07, TR09, TR10, TR19, TR30-TR38, TR43 and TR44, translate
+unmodified and are not touched (linkage ORIGINAL, certified by scripts/check-original-linkage.sh).
+Reviewed in translation review rounds 1-4 and a follow-up review (on the original tree), rebuilt
+from transcripts and reviewed in round 6, round 7, a follow-up review of the round-7 fixes and a
+final delta check (2026-12-09/10); signed off by the spec owner on 2026-12-10 (TRD10).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-22 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). Files (blob upstream; after patches 01-22; after this patch):
+ - crates/rmcp/src/transport/common/http_header.rs (6c2abbc, untouched by patches 01-22;
+   b06b313). Hunks H1 and H2 at lines 29-45 and 51-70, the module prim inserted at line 75,
+   before the upstream mod tests.
+ - crates/rmcp/src/transport/common/server_side_http.rs (ba248ba, untouched by patches 01-22;
+   c49797d). Hunk U1 at lines 14-20, with the module prim after session_id.
+ - crates/rmcp/src/transport/streamable_http_server/session/local.rs (a3e6d19, untouched by
+   patches 01-22; 6ea5906). Hunk E1 at lines 212-218, the module prim inserted at line 1310,
+   before the upstream mod sep2260_routing_tests.
+ - crates/rmcp/src/transport/streamable_http_server/tower.rs (35f0ecf; 0fa6378, where
+   02-phase2-tests.patch appends test modules at the end of the file; 8c52b77). Hunks S1, S2,
+   Q1 and the module prim at lines 56-109 (prim inserted after quality_is_acceptable, before the
+   upstream mod media_type_parsing_tests), V1-V3 at lines 435-464, A1-A3 at lines 1066-1116 and
+   O1-O3 at lines 1125-1231, the same lines upstream. The comment that opens this module prim
+   lists the `format!` and the boxed `Full` bodies among "the original expressions that Aeneas
+   cannot translate", which is loose for them: they translate (exit 0; V1 and V3 under "Why each
+   hunk is needed" below) but need externals with no exact model; the hunk is left unchanged for
+   sign-off.
+All hunks lie before the test code of patch 02, so they apply at their recorded lines with or
+without patch 02's hunk of tower.rs; only the `index` line of tower.rs names the patch-01..22
+blob. Generated with git diff from the patch-01..22 copy, formatted with rustfmt of
+nightly-2026-09-17 and the repository rustfmt.toml (the pinned nightly-2026-11-25 has no rustfmt
+component installed).
+Toolchain measured: Aeneas nightly-2026.11.28-b434e6e, Charon 0.1.329, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(33 start_from entries for TR01-TR44, eight of them in the `{impl Trait for Type}::method` form;
+the opaque entries rmcp::transport::common::http_header::prim,
+rmcp::transport::common::server_side_http::prim,
+rmcp::transport::streamable_http_server::tower::prim and
+rmcp::transport::streamable_http_server::session::local::prim), TARGETS and PATCH23_TARGETS of
+scripts/aeneas-translate.sh (with the pins `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0`,
+`http-body-util 0.1.5` and `uuid 1.26.1` in PINNED_DEPS; http-body for the `Body` and `Frame`
+citations of the opaque body models of V1 and V3), the patch23 set, the four opaque entries and the
+http-1.6.0 instance rule of scripts/check-original-linkage.sh, the translation pins, and the
+external models of the sections "Transport targets" of formal/trusted/Rmcp/FunsExternal.lean and
+"Types of the transport targets" of TypesExternal.lean.
+
+Change (non-test lines only; no test is added or changed):
+ H1  http_header.rs validate_custom_header (TR01): `RESERVED_HEADERS.iter()` becomes
+     `reserved.iter()` over a local `let reserved: [&str; 4] = [HEADER_ACCEPT, HEADER_SESSION_ID,
+     HEADER_MCP_PROTOCOL_VERSION, HEADER_LAST_EVENT_ID];`, the four elements of RESERVED_HEADERS
+     (lines 20-25, its elements on lines 21-24) in its order, the literal "accept" as the new
+     local constant `const HEADER_ACCEPT: &str = "accept";`; `return Err(name.to_string());`
+     becomes `return Err(prim::header_name_string(name));`. The constant RESERVED_HEADERS itself
+     stays (it carries `#[allow(dead_code)]` upstream; the patch-02 test
+     tr_validate_custom_header_every_reserved_header fails if it gains an entry the local array
+     lacks).
+ H2  http_header.rs extract_scope_from_header (TR02): `header_lowercase.find(scope_key)`,
+     `value_slice.strip_prefix('"')`, `stripped.find('"')` and `value_slice.find(|c: char| c ==
+     ',' || c == ';' || c.is_whitespace())` become `prim::find(&header_lowercase, scope_key)`,
+     `prim::strip_quote(value_slice)`, `prim::find_quote(stripped)` and
+     `prim::find_scope_end(value_slice)` (the `.unwrap_or(value_slice.len())` is kept); the two
+     `.to_string()` of a `&str` slice become `.to_owned()`. The new module prim (before the
+     upstream mod tests, `#[cfg(feature = "client-side-sse")]` as its two callers, with a comment
+     naming the patch and `#[allow(dead_code)]`, see Warnings) holds header_name_string, find,
+     strip_quote, find_quote and find_scope_end, each the original expression with the receiver
+     as parameter.
+ U1  server_side_http.rs session_id (TR03): `uuid::Uuid::new_v4().to_string().into()` becomes
+     `prim::new_v4_string().into()`; the new module prim (after the function) holds
+     `new_v4_string() -> String { uuid::Uuid::new_v4().to_string() }`.
+ E1  session/local.rs EventId::from_str (TR08): `s.split_once("/")` becomes `prim::split_once(s,
+     "/")`; the new module prim (before mod sep2260_routing_tests) holds `split_once<'a>(value:
+     &'a str, delimiter: &str) -> Option<(&'a str, &'a str)> { value.split_once(delimiter) }`.
+ S1  tower.rs split_unquoted (TR12): the body `value.split(move |character| { .. })` becomes
+     `prim::slices(value, &split_unquoted_ranges(value, delimiter)).into_iter()` (the return type
+     `impl Iterator<Item = &str>` is kept). The new function split_unquoted_ranges (TR12a) walks
+     the chars with a `while index < value.len()` loop, reading `(character, width) =
+     prim::char_at(value, index)`, and threads the two flags of the original closure through the
+     new function unquoted_step (TR12b): `(quoted, escaped, character, delimiter) -> (quoted,
+     escaped, split)`, the original `if` chain with each branch returning the new flags and
+     whether the char splits (`'\\'` and `'"'` written `char::from(b'\\')` and
+     `char::from(b'"')`). On a split it pushes `(start, index)` and sets `start = index + width`;
+     at the end it pushes `(start, value.len())`. split_unquoted carries
+     `#[cfg_attr(not(test), allow(dead_code))]` (see Warnings).
+ S2  tower.rs accepted_media_types (TR13): the chain `headers.get_all(ACCEPT).iter()
+     .filter_map(to_str().ok()).flat_map(split_unquoted(value, ',')).filter_map(..)` becomes a
+     `while` loop over `value_index < prim::accept_count(headers)` that calls
+     `prim::accept_value(headers, value_index)` (the `to_str().ok()` of the value with that
+     index) and, for `Some(value)`, the new function push_accepted_essences (TR13a), which loops
+     over `split_unquoted_ranges(value, ',')` and pushes `(value_index, essence_start,
+     essence_end)` for each entry that the new function accepted_essence_range (TR13b) accepts;
+     the result is `prim::essence_slices(headers, &essences).into_iter()`. accepted_essence_range
+     is the original `filter_map` closure on byte ranges: the parts are
+     `split_unquoted_ranges(entry, ';')`, the essence is the range of `prim::trim(first)` inside
+     the first part (its start shifted by `first.len() - prim::trim_start(first).len()`), and the
+     original `parts.all(..)` is a `while acceptable && index < parts.len()` loop from the second
+     part, calling the new function parameter_is_acceptable (TR13c, the original `all` closure,
+     with `prim::split_once(parameter, '=')` and `prim::trim` for `split_once('=')` and `trim`);
+     `acceptable.then_some(essence)` is kept.
+ Q1  tower.rs quality_is_acceptable (TR11): `quality.split_once('.')` becomes
+     `prim::split_once(quality, '.')`; `whole != "0"` becomes `!(whole == "0")`, with
+     `#[allow(clippy::nonminimal_bool)]` on the function (as AD3 for patch 06).
+ V1  tower.rs validate_protocol_version_header (TR14): the body
+     `Full::new(Bytes::from(format!("Bad Request: Unsupported MCP-Protocol-Version:
+     {version_str}"))).boxed()` becomes `prim::text_body(prim::unsupported_version_message(
+     version_str))`.
+ V2  tower.rs validate_protocol_version_header: `headers.get(HEADER_MCP_PROTOCOL_VERSION)`
+     becomes `prim::get_header(headers, HEADER_MCP_PROTOCOL_VERSION)`.
+ V3  tower.rs validate_protocol_version_header: the body `Full::new(Bytes::from("Bad Request:
+     Invalid MCP-Protocol-Version header encoding")).boxed()` becomes
+     `prim::static_text_body("Bad Request: Invalid MCP-Protocol-Version header encoding")`.
+ A1  tower.rs normalize_host (TR20): `host.trim_matches('[').trim_matches(']')` becomes
+     `prim::trim_matches(prim::trim_matches(host, '['), ']')`; `.to_ascii_lowercase()` is kept.
+ A2  tower.rs parse_allowed_authority (TR22): `allowed.trim()` becomes `prim::trim(allowed)`.
+ A3  tower.rs host_is_allowed (TR23): `.filter_map(|allowed| parse_allowed_authority(allowed))
+     .any(|allowed| ..)` becomes `.any(|allowed| match parse_allowed_authority(allowed) {
+     Some(allowed) => .., None => false })`, the body of the original `any` closure unchanged.
+ O1  tower.rs parse_origin_value (TR24): `value.trim()` becomes `prim::trim(value)`.
+ O2  tower.rs parse_allowed_origin (TR25): `value.trim()` and `value.strip_suffix(":*")` become
+     `prim::trim(value)` and `prim::strip_suffix(value, ":*")`.
+ O3  tower.rs origin_is_allowed (TR26): `.filter_map(|raw| parse_allowed_origin(raw)).any(
+     |allowed| match (&allowed, origin) { .. })` becomes `.any(|raw| match
+     parse_allowed_origin(raw) { Some(allowed) => match (&allowed, origin) { .. }, None => false
+     })`, the inner `match` unchanged.
+ prim (tower.rs, after quality_is_acceptable, with a comment naming the patch and the reasons):
+     char_at (`value[index..].chars().next().expect(..)` and its `len_utf8`), slices (the
+     `&value[start..end]` of each range, collected), accept_count (`get_all(ACCEPT).iter()
+     .count()`), accept_value (`get_all(ACCEPT).iter().nth(index).and_then(|value|
+     value.to_str().ok())`), essence_slices (`&accept_value(headers, value_index).expect(..)
+     [start..end]` of each triple, collected), trim, trim_start, split_once (with a `char`),
+     trim_matches, strip_suffix, get_header (`headers.get(name)`), unsupported_version_message
+     (the original `format!`), static_text_body and text_body (`Full::new(Bytes::from(text))
+     .boxed()`, for a `&'static str` and a `String`). `use` lines for Infallible, Bytes,
+     HeaderMap, HeaderValue, BodyExt, Full and BoxBody are inside prim; the imports of tower.rs
+     are unchanged (each is still used elsewhere in the file).
+ Each hunk carries a one-line comment naming it.
+
+Why each hunk is needed (measured 2026-12-09 in scratch clones: the final patch with one hunk, or
+one part of a hunk, reverted at a time, scripts/aeneas-translate.sh; "exit 0" means the script
+passed and every target has a body, and the externals named are the new entries of
+FunsExternal_Template.lean and TypesExternal_Template.lean; the forms and reproducers are recorded
+in formal/trusted/issues/aeneas-transport.md):
+ H1  The local array reverted (the constant RESERVED_HEADERS iterated): Aeneas reports
+     "Unimplemented" at the use of the constant (http_header.rs lines 34:7-34:23 of that copy) and
+     "Could not translate the body of function validate_custom_header", so the script stops (exit
+     1; reproducer transport-2, Issue 2; as patch 06, hunk H1). `name.to_string()` inline: exit 0,
+     but the externals `alloc::string::ToString` (blanket) and `Display for HeaderName`, with no
+     exact model (`core::fmt::Formatter` and `Arguments` are not modelled; as patch 12, hunk C1).
+     The literal "accept" in the array instead of the constant HEADER_ACCEPT: exit 0, but the
+     `Array.make` of the translation proves the array length by `simp`, which declares the
+     congruence lemma `Aeneas.Std.toStr.congr_simp` in Rmcp.Funs, a name outside `rmcp.` and an
+     extension entry that scripts/check-original-linkage.sh refuses (step 5, "exports 1 entries
+     of Lean.Meta.congrKindsExt"; measured 2026-12-09 on the committed translation).
+ H2  Unmodified: "Unimplemented" at core/src/str/pattern.rs lines 103:0-103:31 (the `Pattern`
+     trait, B2) and the fatal "exception Aeneas.Errors.CFailure" (exit 2), as patches 04, 06, 07
+     and 22.
+ U1  Unmodified: exit 0, but the externals `uuid::Uuid` (type), `Uuid::new_v4`, `Display for
+     Uuid` and the blanket `ToString`: the random source is I/O and the `Display` path has no
+     exact model.
+ E1  Unmodified (`split_once` with a `&str` pattern): the `Pattern` error of H2 (exit 2).
+ S1  Unmodified (`split` with a closure pattern): the `Pattern` error of H2 (exit 2). The closure
+     with its two captured flags and the returned `Split` iterator would also need a model of the
+     `MultiCharEqSearcher` over a stateful closure; the loop over byte ranges avoids both.
+ S2  Unmodified: the `Pattern` error of H2 (exit 2; `split_once('=')` and the `split` of
+     split_unquoted are reached; its `trim` inline translates, as A2). The chain also uses
+     `get_all(..).iter()`, `filter_map`, `flat_map`, `all` and `then_some` over iterators with no
+     model (the default methods of the Aeneas library's abstract `Iterator`, as A3 and patch 22,
+     hunk S3), so it is rewritten as loops over byte ranges, with the reads of the `HeaderMap` in
+     prim.
+ Q1  `quality.split_once('.')` inline: the `Pattern` error of H2 (exit 2). `whole != "0"` inline:
+     exit 0, but the derived `PartialEq` instances in the translation gain a `ne` method, adding
+     four externals with no model (`ne` of `PartialEq` for `bool`, `char`, `Arc<T>` and `String`;
+     as patch 06, hunk H9, decision AD3).
+ V1  The `format!` inline (the text built in validate_protocol_version_header): exit 0, but the
+     externals `alloc::fmt::format`, `core::hint::must_use` and the `Display` of `&T` and `str`
+     (no exact model: `core::fmt::Arguments` is `Unit` in the Aeneas library, as patch 15). The
+     body built inline (`Full::new(Bytes::from(..)).boxed()`): exit 0, but the externals
+     `Full::new`, `From<String> for Bytes`, the default method `BodyExt::boxed`, the three
+     `Buf` methods of `Bytes` and `Full`'s `Body::poll_frame`, whose signature names
+     `core::pin::Pin` (FunsExternal_Template.lean lines 1920-1922 of that run) and the types
+     `Full`, `http_body::Frame` and `core::task::Context`: `Pin` is an axiom type of the Aeneas
+     library, which the axiom audit (scripts/lean-guard.sh axioms) rejects in any model, and the
+     body is an opaque value under TRD2 anyway.
+ V2  Unmodified (`headers.get(HEADER_MCP_PROTOCOL_VERSION)`): exit 0, but the Lean build of
+     Funs.lean fails: the instance of the sealed trait `AsHeaderName` for `&str` is emitted as
+     `try_entry := fun (T : Type) => ..` (Funs.lean line 571 of that run) against a field typed
+     `forall {T : Type}, ..`, and Lean reports "Type mismatch" whatever the model of
+     `HeaderMap::get` (reproducer transport-1, Issue 1). It also adds `HeaderMap::get`, the three
+     `Sealed` methods and the types `Entry` and `TryEntryError`.
+ V3  The body inline: as the body part of V1 (`From<&'static str> for Bytes` instead of
+     `From<String>`; the same `Pin` signature).
+ A1  Unmodified (`trim_matches` with a `char`): "Unimplemented" at core/src/str/mod.rs lines
+     2397:4-2399:57 (`str::trim_matches`) and the `Pattern` error of H2 (exit 2).
+ A2, O1  `trim()` inline: exit 0, but the external `core::str::trim` with no model in this tree.
+     An exact model would be the model of prim::trim (`ExtModel.trimWhitespace`, as
+     `transport.auth.prim.trim` of patch 06); the hunks keep one model per expression, the trim
+     of patch 06 and of S2 being prim functions too (a lead choice; see the report).
+ A3, O3  The `filter_map(..).any(..)` chain inline: exit 0, but the externals `FilterMap` (type),
+     its `Iterator::next` and the default method `Iterator::filter_map`, with no model over the
+     abstract `Iterator` of the Aeneas library (as patch 22, hunk S3).
+ O2  `strip_suffix(":*")` inline: "Unimplemented" at core/src/str/mod.rs lines 2506:4-2508:53
+     (`str::strip_suffix`) and the `Pattern` error (exit 2). `trim()` inline: as A2.
+ prim of S1 and S2 (char_at, slices, accept_count, accept_value, essence_slices). The rewrite keeps
+     the loops over byte ranges in the translated code and puts into prim five new functions that
+     read through iterators or HTTP types: char_at (`value[index..].chars().next().expect(..)` and
+     its `len_utf8`: the `Chars` iterator, with `expect`), slices (the pieces `&value[start..end]`
+     of the ranges, collected with `map` and `collect`), accept_count and accept_value
+     (`get_all(ACCEPT).iter()` with `count`, and with `nth(index)` and the original `to_str().ok()`:
+     `HeaderMap::get_all` and the iterators `GetAll` and `ValueIter`), and essence_slices (the cut
+     `&accept_value(headers, value_index).expect(..)[start..end]` of each triple, collected, with
+     `expect`). They are not upstream expressions. Each has an exact model (FunsExternal.lean,
+     section "Transport targets"), including the `fail panic` of its `expect`, so this layer adds
+     model code to trust, not an opaque value. That the loops with them compute what the original
+     chain computes, with the `expect`s never failing, is the S1/S2 argument below ("Why the
+     behaviour is unchanged"). Why they are in prim: for essence_slices and slices, measured
+     (2026-12-10, review round 7; formal/trusted/issues/aeneas-transport.md, "Measurement
+     (2026-12-10)"): an S2 variant of the crate (this patch with accepted_media_types rewritten as
+     two nested `while` loops, over the values and over their entries, that push
+     `&value[essence_start..essence_end]` into a `Vec<&str>`, instead of calling
+     push_accepted_essences and essence_slices) stops Aeneas with exit 1, "Internal error, please
+     file an issue. Found an already registered mapping: abs@50 -> borrow@2" at the loop, and the
+     body of accepted_media_types is not translated; for S1's pattern, a standalone one-file crate
+     whose `while` loop pushes `&value[start..end]` into a `Vec<&'a str>` (the loop that slices
+     would be) gives the same internal error (exit 1), and the same two pushes without a loop
+     translate (exit 0); slices itself was not reverted in the crate. For char_at, accept_count and
+     accept_value: a design choice, not measured; whether `get_all` inline meets transport-1 is not
+     measured (it has the same `K: AsHeaderName` bound as `get` in V2, http-1.6.0 src/header/map.rs
+     lines 940-943). The other measured reasons are those of S1 and S2 above (the `Pattern` error B2
+     of `split` and `split_once`; `filter_map`, `flat_map` and `all` over the Aeneas library's
+     abstract `Iterator`, with no model; `trim` inline translates, A2 and O1 above, and is a prim
+     function for one model per expression). The loop of borrowed slices is the reproducer
+     transport-3 (Issue 3 of formal/trusted/issues/aeneas-transport.md, `patch=none`: slices and
+     essence_slices are new functions, not a hunk that reverts); transport-1 (hunk V2) and
+     transport-2 (hunk H1) are not the reason. prim::trim_start of S2 is new too (upstream calls
+     `trim` only; S2 locates the start of the trimmed essence with it): its reason is that of
+     `trim` (one model per expression; `trim_start` inline not measured).
+No upstream Aeneas issue has been filed.
+
+Why the behaviour is unchanged (rust-src of nightly-2026-11-25):
+ H1  `reserved.iter()` on the local `[&str; 4]` is the slice iterator over the same four `&str`
+     in the same order as `RESERVED_HEADERS.iter()` (the constant's elements, http_header.rs lines
+     21-24; HEADER_ACCEPT is the same literal "accept"); `any` calls the unchanged closure on them
+     in order and stops at the first match.
+     `prim::header_name_string(name)` is `name.to_string()` on the same `&HeaderName`.
+ H2  Each prim function is the original call on the same receiver and pattern (`find` with the
+     same `&str`, `strip_prefix` and `find` with the same `char`, `find` with the same closure);
+     `str::to_owned` and `str::to_string` return the same `String` (alloc/src/str.rs lines
+     256-263, alloc/src/string.rs `SpecToString` for `str`; as patch 12, hunk C1).
+ U1  `prim::new_v4_string()` is the same expression, evaluated at the same point; the `.into()`
+     into `Arc<str>` is unchanged.
+ E1  `prim::split_once(s, "/")` is `s.split_once("/")` with the same `&str` pattern; the
+     returned slices borrow `s` as before (the lifetime `'a` of the wrapper).
+ S1  `str::split` with an `FnMut(char) -> bool` pattern (core/src/str/mod.rs lines 1690-1698,
+     `allow_trailing_empty: true`) searches with `MultiCharEqSearcher` (core/src/str/pattern.rs
+     lines 682-689 and 731-753), which calls the closure once per char, in order, and yields the
+     text between consecutive matches, the matched char excluded, and then the rest up to the end,
+     also when it is empty (core/src/str/iter.rs lines 642-674). split_unquoted_ranges visits
+     the same chars in the same order (`char_at` reads the char that starts at `index`, a char
+     boundary: `index` starts at 0 and advances by the char's `len_utf8`, and it is below
+     `value.len()` by the loop condition, so the `expect` of char_at never fails), applies the same
+     state change (unquoted_step returns, branch by branch, the flags the closure leaves and the
+     value it returns: an escaped char clears `escaped`; a backslash inside quotes sets it; a
+     quote flips `quoted`; otherwise the char splits exactly when it is the delimiter outside
+     quotes), records the piece before each splitting char and skips the char, and records the
+     rest at the end (so `""` gives one empty piece and a trailing delimiter a trailing empty
+     piece, as `split`). `slices` cuts the same `&str` pieces of `value` (every range lies on
+     char boundaries and has `start <= end`). The pieces are computed eagerly and returned through
+     a `Vec`, where `split` computed them as the caller pulled; the closure has no effect other
+     than its two flags, so only the time at which the work is done and the memory differ (two
+     `Vec`s). The return type stays `impl Iterator<Item = &str>`, so callers see the same items.
+ S2  The original chain visits the `Accept` values in order (`get_all(ACCEPT).iter()`), skips
+     those whose `to_str` fails, splits each at unquoted commas and, for each entry, splits at
+     unquoted semicolons, takes the trimmed first part (`parts.next()?` never returns `None`:
+     `split` yields at least one piece) and keeps it when every further part is an acceptable
+     parameter (`all` stops at the first unacceptable one). The loops of S2 visit the same values
+     in the same order (`accept_value(headers, i)` is the `to_str().ok()` of the i-th value of
+     the same `get_all(ACCEPT).iter()`; `accept_count` is its length), the same entries and parts
+     (the ranges of S1, the same pieces as `split_unquoted`), evaluate parameter_is_acceptable,
+     the original `all` closure, on the same parts in the same order and stop at the first
+     `false`, and keep the same essences in the same order. The essence range is that of
+     `first.trim()`: `str::trim` and `str::trim_start` both remove leading chars with
+     `char::is_whitespace` (core/src/str/mod.rs lines 2206-2208 and 2245-2247), so the trimmed text
+     starts `first.len() - first.trim_start().len()` bytes into `first` and has
+     `first.trim().len()` bytes. essence_slices cuts each range out of the same `&str` that
+     `to_str` returns for that value (the `expect` cannot fail: the value with that index exists
+     and is valid, the `HeaderMap` is borrowed shared throughout), so the items have the same
+     contents and, except for an empty essence, are the same slices of the same header bytes: a
+     first part of white space only gives the empty slice at its end, where `str::trim` returns
+     the empty slice at its start (`trim_matches` keeps `i = j = 0` when no char is rejected,
+     core/src/str/mod.rs lines 2397-2414); no caller observes the address of an item. As for S1,
+     the items are computed eagerly (a caller that stops early, such as an `any`, no longer saves
+     the rest of the parsing), `accept_value` walks the values from the start for each index
+     (quadratic in the number of `Accept` values) and `to_str` runs twice per value; these differ
+     only in time and memory (three `Vec`s).
+ Q1  `prim::split_once(quality, '.')` is the same call; `!(whole == "0")` is `whole != "0"`
+     (`PartialEq::ne` is `!self.eq(other)`, core/src/cmp.rs lines 277-280, and `str` does not
+     override it).
+ V1  `prim::unsupported_version_message(version_str)` is the same `format!` on the same `&str`;
+     `prim::text_body` builds the same `Full::new(Bytes::from(text)).boxed()` from the `String`,
+     moved in.
+ V2  `prim::get_header(headers, HEADER_MCP_PROTOCOL_VERSION)` is `headers.get(name)` with the same
+     `&str` (`HeaderMap::get::<&str>`, http-1.6.0 src/header/map.rs), returning the same
+     `Option<&HeaderValue>` borrowed from `headers`.
+ V3  `prim::static_text_body(text)` is the same `Full::new(Bytes::from(text)).boxed()` with the
+     same `&'static str` (`Bytes::from(&'static str)` stays a static slice, no copy).
+ A1, A2, O1, O2  Each prim function is the original call on the same receiver and pattern
+     (`trim_matches` with the same `char`, `trim`, `strip_suffix` with the same `&str`), nested in
+     the same order.
+ A3, O3  `iter.filter_map(f).any(g)` applies `f` to the elements in order and `g` to each
+     `Some` result, and stops at the first `true` of `g` (core/src/iter/adapters/filter_map.rs
+     lines 56-65 and core/src/iter/traits/iterator.rs lines 2906-2919); `iter.any(|x| match f(x)
+     { Some(y) => g(y), None => false })` calls `f` and `g` on the same elements in the same
+     order and stops at the same element; `parse_allowed_authority` and `parse_allowed_origin`
+     have no effect besides their result.
+ Drops: the `String` of V1 is built in prim and moved into the body, as before; the `Vec`s of S1
+     and S2 are freed when the returned iterator is dropped. Memory only, not modelled.
+
+Patch-induced premises (decision TRD12, 2026-12-10), unreachable in practice: S1 and S2 collect
+the slices into a `Vec<&str>` (`prim::slices`, `prim::essence_slices`), which panics at
+`16 * pieces > isize::MAX`; upstream's lazy `split` and iterator chain have no such panic. TR12
+(premise (F)) and TR13 (`AcceptFits` clause (1)) depend on it, and their `_fail` companions state
+a failure of the patched code only. It needs at least 2^59 pieces or kept essences, and the
+patched code panics earlier, at the first push that takes one of its `Vec`s to 2^58 + 1 elements:
+a `Vec` of ranges (S1, which S2 also calls for one value's entries and one entry's parameters)
+or the `Vec` of triples (S2).
+Limits of the models of this patch (stated exceptions, not premises): the eager evaluation of S1 and
+S2 (time, not modelled; the memory of the two collected `Vec`s is modelled by the size bound of
+`ExtModel.collectVec`, which yields the patch-induced premises above, TRD12); the panic of
+`Uuid::new_v4` when the operating system's random source fails (U1; uuid 1.26.1 `rng::u128`,
+getrandom), not modelled: new_v4_string is modelled as never panicking, with the random bits an
+opaque value (`ExtModel.uuidRandomBits`, one value: the model returns the same session id on every
+call, where Rust draws fresh random bits each time; that Rust's ids differ and that their random
+bits vary are facts the model cannot express, checked only by two patch-02 tests:
+tr_session_id_distinct_values checks that 64 ids differ, tr_session_id_random_bits_vary that each of
+the 122 free bits varies; no statement can rely on two ids being equal or different) and the
+version, variant and hyphenated lowercase text exact; the response bodies of V1 and V3 are opaque
+values (`ExtModel.textBody`, TRD2); the URI and authority parsing of the origin and host checks are
+opaque functions (TRD3).
+
+Warnings: none new. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
+--features <the translated features>,macros --lib`, also with `--profile test`) reports the same
+warnings with and without this patch (29 and 62 lines starting with "warning"), none in the code
+this patch adds or changes. Three attributes keep it so: `#[allow(clippy::nonminimal_bool)]` on
+quality_is_acceptable for `!(a == b)` (Q1, as AD3); `#[allow(dead_code)]` on the prim module of
+http_header.rs, whose only callers validate_custom_header and extract_scope_from_header are unused
+under these features (upstream warns for them; their callers are the reqwest and unix-socket
+client transports); and `#[cfg_attr(not(test), allow(dead_code))]` on split_unquoted and
+prim::slices, which S2 no longer calls (only the upstream and patch-02 tests call
+split_unquoted). Without the last two, rustc reports 7 new dead_code warnings.
+
+diff --git a/crates/rmcp/src/transport/common/http_header.rs b/crates/rmcp/src/transport/common/http_header.rs
+index 6c2abbc..b06b313 100644
+--- a/crates/rmcp/src/transport/common/http_header.rs
++++ b/crates/rmcp/src/transport/common/http_header.rs
+@@ -29,7 +29,17 @@ pub(crate) const RESERVED_HEADERS: &[&str] = &[
+ /// `MCP-Protocol-Version` is reserved but allowed through (the worker injects it post-init).
+ #[cfg(feature = "client-side-sse")]
+ pub(crate) fn validate_custom_header(name: &http::HeaderName) -> Result<(), String> {
+-    if RESERVED_HEADERS
++    // Translation patch 23, hunk H1: the elements of RESERVED_HEADERS, in its order, as a local
++    // array of constants (a constant of type &[&str] is not translated; a literal in the array
++    // makes Lean declare a congruence lemma for `toStr`), and the Display of the name in prim.
++    const HEADER_ACCEPT: &str = "accept";
++    let reserved: [&str; 4] = [
++        HEADER_ACCEPT,
++        HEADER_SESSION_ID,
++        HEADER_MCP_PROTOCOL_VERSION,
++        HEADER_LAST_EVENT_ID,
++    ];
++    if reserved
+         .iter()
+         .any(|&r| name.as_str().eq_ignore_ascii_case(r))
+     {
+@@ -39,7 +49,7 @@ pub(crate) fn validate_custom_header(name: &http::HeaderName) -> Result<(), Stri
+         {
+             return Ok(());
+         }
+-        return Err(name.to_string());
++        return Err(prim::header_name_string(name));
+     }
+     Ok(())
+ }
+@@ -51,20 +61,19 @@ pub(crate) fn extract_scope_from_header(header: &str) -> Option<String> {
+     let header_lowercase = header.to_ascii_lowercase();
+     let scope_key = "scope=";
+ 
+-    if let Some(pos) = header_lowercase.find(scope_key) {
++    // Translation patch 23, hunk H2: the str Pattern calls in prim, `to_owned` for `to_string`.
++    if let Some(pos) = prim::find(&header_lowercase, scope_key) {
+         let start = pos + scope_key.len();
+         let value_slice = &header[start..];
+ 
+-        if let Some(stripped) = value_slice.strip_prefix('"') {
+-            if let Some(end_quote) = stripped.find('"') {
+-                return Some(stripped[..end_quote].to_string());
++        if let Some(stripped) = prim::strip_quote(value_slice) {
++            if let Some(end_quote) = prim::find_quote(stripped) {
++                return Some(stripped[..end_quote].to_owned());
+             }
+         } else {
+-            let end = value_slice
+-                .find(|c: char| c == ',' || c == ';' || c.is_whitespace())
+-                .unwrap_or(value_slice.len());
++            let end = prim::find_scope_end(value_slice).unwrap_or(value_slice.len());
+             if end > 0 {
+-                return Some(value_slice[..end].to_string());
++                return Some(value_slice[..end].to_owned());
+             }
+         }
+     }
+@@ -72,6 +81,34 @@ pub(crate) fn extract_scope_from_header(header: &str) -> Option<String> {
+     None
+ }
+ 
++// Translation patch 23: the original expressions that Aeneas cannot translate (the str Pattern
++// API, B2, and the Display of a HeaderName), opaque in the translation and modelled in
++// formal/trusted/Rmcp/FunsExternal.lean. Unused where its two callers are unused (as upstream warns
++// for them without a client transport feature), hence the allow.
++#[cfg(feature = "client-side-sse")]
++#[allow(dead_code)]
++mod prim {
++    pub(super) fn header_name_string(name: &http::HeaderName) -> String {
++        name.to_string()
++    }
++
++    pub(super) fn find(haystack: &str, needle: &str) -> Option<usize> {
++        haystack.find(needle)
++    }
++
++    pub(super) fn strip_quote(value: &str) -> Option<&str> {
++        value.strip_prefix('"')
++    }
++
++    pub(super) fn find_quote(value: &str) -> Option<usize> {
++        value.find('"')
++    }
++
++    pub(super) fn find_scope_end(value: &str) -> Option<usize> {
++        value.find(|c: char| c == ',' || c == ';' || c.is_whitespace())
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     #[cfg(feature = "client-side-sse")]
+diff --git a/crates/rmcp/src/transport/common/server_side_http.rs b/crates/rmcp/src/transport/common/server_side_http.rs
+index ba248ba..c49797d 100644
+--- a/crates/rmcp/src/transport/common/server_side_http.rs
++++ b/crates/rmcp/src/transport/common/server_side_http.rs
+@@ -14,7 +14,17 @@ use crate::model::{ClientJsonRpcMessage, ServerJsonRpcMessage};
+ pub type SessionId = Arc<str>;
+ 
+ pub fn session_id() -> SessionId {
+-    uuid::Uuid::new_v4().to_string().into()
++    // Translation patch 23, hunk U1: the random UUID and its text in prim.
++    prim::new_v4_string().into()
++}
++
++// Translation patch 23: the original `uuid::Uuid::new_v4().to_string()` of session_id (the random
++// source and the Display of Uuid through core::fmt), opaque in the translation and modelled in
++// formal/trusted/Rmcp/FunsExternal.lean.
++mod prim {
++    pub(super) fn new_v4_string() -> String {
++        uuid::Uuid::new_v4().to_string()
++    }
+ }
+ 
+ pub const DEFAULT_AUTO_PING_INTERVAL: Duration = Duration::from_secs(15);
+diff --git a/crates/rmcp/src/transport/streamable_http_server/session/local.rs b/crates/rmcp/src/transport/streamable_http_server/session/local.rs
+index a3e6d19..6ea5906 100644
+--- a/crates/rmcp/src/transport/streamable_http_server/session/local.rs
++++ b/crates/rmcp/src/transport/streamable_http_server/session/local.rs
+@@ -212,7 +212,8 @@ pub enum EventIdParseError {
+ impl std::str::FromStr for EventId {
+     type Err = EventIdParseError;
+     fn from_str(s: &str) -> Result<Self, Self::Err> {
+-        if let Some((index, request_id)) = s.split_once("/") {
++        // Translation patch 23, hunk E1: `split_once` in prim.
++        if let Some((index, request_id)) = prim::split_once(s, "/") {
+             let index = usize::from_str(index).map_err(EventIdParseError::InvalidIndex)?;
+             let request_id = u64::from_str(request_id).map_err(EventIdParseError::InvalidIndex)?;
+             Ok(EventId {
+@@ -1307,6 +1308,14 @@ fn create_local_session_with_event_store(
+     (handle, session_worker)
+ }
+ 
++// Translation patch 23: the original `split_once` with a &str pattern (B2), opaque in the
++// translation and modelled in formal/trusted/Rmcp/FunsExternal.lean.
++mod prim {
++    pub(super) fn split_once<'a>(value: &'a str, delimiter: &str) -> Option<(&'a str, &'a str)> {
++        value.split_once(delimiter)
++    }
++}
++
+ #[cfg(test)]
+ mod sep2260_routing_tests {
+     use super::*;
+diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs
+index 0fa6378..8c52b77 100644
+--- a/crates/rmcp/src/transport/streamable_http_server/tower.rs
++++ b/crates/rmcp/src/transport/streamable_http_server/tower.rs
+@@ -56,54 +56,214 @@ const STATELESS_STREAM_CHANNEL_CAPACITY: usize = 16;
+ 
+ // HTTP lists and parameter lists may contain delimiters in quoted strings.
+ // A quoted-pair keeps an escaped quote from ending the string.
++// Translation patch 23, hunk S1: the parts are the slices (prim::slices) of the byte ranges that
++// `split_unquoted_ranges` computes, a loop over the chars with the state of the original `split`
++// closure (`unquoted_step`), returned as an iterator over a Vec. Hunk S2 no longer calls it, so
++// only the tests do, hence the allow.
++#[cfg_attr(not(test), allow(dead_code))]
+ fn split_unquoted(value: &str, delimiter: char) -> impl Iterator<Item = &str> {
++    prim::slices(value, &split_unquoted_ranges(value, delimiter)).into_iter()
++}
++
++fn split_unquoted_ranges(value: &str, delimiter: char) -> Vec<(usize, usize)> {
++    let mut ranges = Vec::new();
+     let mut quoted = false;
+     let mut escaped = false;
+-    value.split(move |character| {
+-        if escaped {
+-            escaped = false;
+-        } else if quoted && character == '\\' {
+-            escaped = true;
+-        } else if character == '"' {
+-            quoted = !quoted;
+-        } else if !quoted && character == delimiter {
+-            return true;
++    let mut start = 0;
++    let mut index = 0;
++    while index < value.len() {
++        let (character, width) = prim::char_at(value, index);
++        let (next_quoted, next_escaped, split) =
++            unquoted_step(quoted, escaped, character, delimiter);
++        quoted = next_quoted;
++        escaped = next_escaped;
++        if split {
++            ranges.push((start, index));
++            start = index + width;
+         }
+-        false
+-    })
++        index += width;
++    }
++    ranges.push((start, value.len()));
++    ranges
++}
++
++fn unquoted_step(
++    quoted: bool,
++    escaped: bool,
++    character: char,
++    delimiter: char,
++) -> (bool, bool, bool) {
++    if escaped {
++        (quoted, false, false)
++    } else if quoted && character == char::from(b'\\') {
++        (quoted, true, false)
++    } else if character == char::from(b'"') {
++        (!quoted, false, false)
++    } else {
++        (quoted, false, !quoted && character == delimiter)
++    }
+ }
+ 
+ // Yield quality-filtered essences; callers apply MCP's explicit media-type policy.
++// Translation patch 23, hunk S2: the iterator chain as loops over the `Accept` values
++// (prim::accept_count, prim::accept_value) that collect the byte ranges of the accepted essences
++// (`push_accepted_essences`, `accepted_essence_range`, `parameter_is_acceptable`, the closures of
++// the chain), returned as an iterator over their slices (prim::essence_slices).
+ fn accepted_media_types(headers: &HeaderMap) -> impl Iterator<Item = &str> {
+-    headers
+-        .get_all(http::header::ACCEPT)
+-        .iter()
+-        .filter_map(|value| value.to_str().ok())
+-        .flat_map(|value| split_unquoted(value, ','))
+-        .filter_map(|entry| {
+-            let mut parts = split_unquoted(entry, ';');
+-            let essence = parts.next()?.trim();
+-            parts
+-                .all(|parameter| {
+-                    let Some((name, value)) = parameter.split_once('=') else {
+-                        return true;
+-                    };
+-                    !name.trim().eq_ignore_ascii_case("q") || quality_is_acceptable(value.trim())
+-                })
+-                .then_some(essence)
+-        })
++    let count = prim::accept_count(headers);
++    let mut essences = Vec::new();
++    let mut value_index = 0;
++    while value_index < count {
++        if let Some(value) = prim::accept_value(headers, value_index) {
++            push_accepted_essences(&mut essences, value_index, value);
++        }
++        value_index += 1;
++    }
++    prim::essence_slices(headers, &essences).into_iter()
++}
++
++fn push_accepted_essences(
++    essences: &mut Vec<(usize, usize, usize)>,
++    value_index: usize,
++    value: &str,
++) {
++    let entries = split_unquoted_ranges(value, ',');
++    let mut entry_index = 0;
++    while entry_index < entries.len() {
++        let (start, end) = entries[entry_index];
++        if let Some((essence_start, essence_end)) = accepted_essence_range(value, start, end) {
++            essences.push((value_index, essence_start, essence_end));
++        }
++        entry_index += 1;
++    }
++}
++
++fn accepted_essence_range(value: &str, start: usize, end: usize) -> Option<(usize, usize)> {
++    let entry = &value[start..end];
++    let parts = split_unquoted_ranges(entry, ';');
++    let (first_start, first_end) = parts[0];
++    let first = &entry[first_start..first_end];
++    let essence_start = start + first_start + (first.len() - prim::trim_start(first).len());
++    let essence = (essence_start, essence_start + prim::trim(first).len());
++    let mut acceptable = true;
++    let mut index = 1;
++    while acceptable && index < parts.len() {
++        let (part_start, part_end) = parts[index];
++        acceptable = parameter_is_acceptable(&entry[part_start..part_end]);
++        index += 1;
++    }
++    acceptable.then_some(essence)
++}
++
++fn parameter_is_acceptable(parameter: &str) -> bool {
++    let Some((name, value)) = prim::split_once(parameter, '=') else {
++        return true;
++    };
++    !prim::trim(name).eq_ignore_ascii_case("q") || quality_is_acceptable(prim::trim(value))
+ }
+ 
+ // RFC 9110 section 12.4.2 permits up to three fractional digits. A weight
+ // that fails that grammar is ignored rather than excluding the media range,
+ // so a client that lists the media type with a malformed quality value keeps
+ // getting served; only an explicitly zero weight excludes the range.
++// Translation patch 23, hunk Q1: `split_once` in prim, `!(a == b)` for `a != b`.
++#[allow(clippy::nonminimal_bool)]
+ fn quality_is_acceptable(quality: &str) -> bool {
+-    let (whole, fraction) = quality.split_once('.').unwrap_or((quality, ""));
++    let (whole, fraction) = prim::split_once(quality, '.').unwrap_or((quality, ""));
+     if fraction.len() > 3 || !fraction.bytes().all(|digit| digit.is_ascii_digit()) {
+         return true;
+     }
+-    whole != "0" || fraction.bytes().any(|digit| digit != b'0')
++    !(whole == "0") || fraction.bytes().any(|digit| digit != b'0')
++}
++
++// Translation patch 23: the original expressions that Aeneas cannot translate (the str Pattern API,
++// B2, a format!, `HeaderMap::get` with a &str name, whose `Sealed` instance Aeneas emits ill-typed,
++// the boxed `Full` bodies, whose `Body` instance names the axiom type `Pin`), `trim` (one model
++// per expression) and six new functions of S1 and S2 (char_at, slices, accept_count, accept_value,
++// essence_slices, trim_start), opaque to Aeneas, modelled in formal/trusted/Rmcp/FunsExternal.lean.
++mod prim {
++    use std::convert::Infallible;
++
++    use bytes::Bytes;
++    use http::{HeaderMap, HeaderValue};
++    use http_body_util::{BodyExt, Full, combinators::BoxBody};
++
++    pub(super) fn char_at(value: &str, index: usize) -> (char, usize) {
++        let character = value[index..]
++            .chars()
++            .next()
++            .expect("a char starts at an index below the length");
++        (character, character.len_utf8())
++    }
++
++    #[cfg_attr(not(test), allow(dead_code))] // called by split_unquoted only
++    pub(super) fn slices<'a>(value: &'a str, ranges: &[(usize, usize)]) -> Vec<&'a str> {
++        ranges
++            .iter()
++            .map(|&(start, end)| &value[start..end])
++            .collect()
++    }
++
++    pub(super) fn accept_count(headers: &HeaderMap) -> usize {
++        headers.get_all(http::header::ACCEPT).iter().count()
++    }
++
++    pub(super) fn accept_value(headers: &HeaderMap, index: usize) -> Option<&str> {
++        headers
++            .get_all(http::header::ACCEPT)
++            .iter()
++            .nth(index)
++            .and_then(|value| value.to_str().ok())
++    }
++
++    pub(super) fn essence_slices<'a>(
++        headers: &'a HeaderMap,
++        essences: &[(usize, usize, usize)],
++    ) -> Vec<&'a str> {
++        essences
++            .iter()
++            .map(|&(value_index, start, end)| {
++                &accept_value(headers, value_index).expect("an Accept value with this index")
++                    [start..end]
++            })
++            .collect()
++    }
++
++    pub(super) fn trim(value: &str) -> &str {
++        value.trim()
++    }
++
++    pub(super) fn trim_start(value: &str) -> &str {
++        value.trim_start()
++    }
++
++    pub(super) fn split_once(value: &str, delimiter: char) -> Option<(&str, &str)> {
++        value.split_once(delimiter)
++    }
++
++    pub(super) fn trim_matches(value: &str, character: char) -> &str {
++        value.trim_matches(character)
++    }
++
++    pub(super) fn strip_suffix<'a>(value: &'a str, suffix: &str) -> Option<&'a str> {
++        value.strip_suffix(suffix)
++    }
++
++    pub(super) fn get_header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a HeaderValue> {
++        headers.get(name)
++    }
++
++    pub(super) fn unsupported_version_message(version_str: &str) -> String {
++        format!("Bad Request: Unsupported MCP-Protocol-Version: {version_str}")
++    }
++
++    pub(super) fn static_text_body(text: &'static str) -> BoxBody<Bytes, Infallible> {
++        Full::new(Bytes::from(text)).boxed()
++    }
++
++    pub(super) fn text_body(text: String) -> BoxBody<Bytes, Infallible> {
++        Full::new(Bytes::from(text)).boxed()
++    }
+ }
+ 
+ #[cfg(test)]
+@@ -435,16 +595,15 @@ fn validate_protocol_version_header(
+     headers: &http::HeaderMap,
+     allow_unknown: bool,
+ ) -> HttpResult<()> {
+-    if let Some(value) = headers.get(HEADER_MCP_PROTOCOL_VERSION) {
++    // Translation patch 23, hunk V2: `HeaderMap::get` with a &str name in prim.
++    if let Some(value) = prim::get_header(headers, HEADER_MCP_PROTOCOL_VERSION) {
+         let version_str = value.to_str().map_err(|_| {
+             Response::builder()
+                 .status(http::StatusCode::BAD_REQUEST)
+-                .body(
+-                    Full::new(Bytes::from(
+-                        "Bad Request: Invalid MCP-Protocol-Version header encoding",
+-                    ))
+-                    .boxed(),
+-                )
++                // Translation patch 23, hunk V3: the body in prim.
++                .body(prim::static_text_body(
++                    "Bad Request: Invalid MCP-Protocol-Version header encoding",
++                ))
+                 .expect("valid response")
+         })?;
+         let is_known = ProtocolVersion::KNOWN_VERSIONS
+@@ -453,12 +612,10 @@ fn validate_protocol_version_header(
+         if !allow_unknown && !is_known {
+             return Err(Response::builder()
+                 .status(http::StatusCode::BAD_REQUEST)
+-                .body(
+-                    Full::new(Bytes::from(format!(
+-                        "Bad Request: Unsupported MCP-Protocol-Version: {version_str}"
+-                    )))
+-                    .boxed(),
+-                )
++                // Translation patch 23, hunk V1: the format! and the body in prim.
++                .body(prim::text_body(prim::unsupported_version_message(
++                    version_str,
++                )))
+                 .expect("valid response")
+                 .into());
+         }
+@@ -1066,9 +1223,8 @@ fn forbidden_response(message: impl Into<String>) -> BoxResponse {
+ }
+ 
+ fn normalize_host(host: &str) -> String {
+-    host.trim_matches('[')
+-        .trim_matches(']')
+-        .to_ascii_lowercase()
++    // Translation patch 23, hunk A1: the str Pattern calls in prim.
++    prim::trim_matches(prim::trim_matches(host, '['), ']').to_ascii_lowercase()
+ }
+ 
+ #[derive(Debug, Clone, PartialEq, Eq)]
+@@ -1085,7 +1241,8 @@ fn normalize_authority(host: &str, port: Option<u16>) -> NormalizedAuthority {
+ }
+ 
+ fn parse_allowed_authority(allowed: &str) -> Option<NormalizedAuthority> {
+-    let allowed = allowed.trim();
++    // Translation patch 23, hunk A2: `trim` in prim.
++    let allowed = prim::trim(allowed);
+     if allowed.is_empty() {
+         return None;
+     }
+@@ -1102,15 +1259,18 @@ fn host_is_allowed(host: &NormalizedAuthority, allowed_hosts: &[String]) -> bool
+         // If the allowed hosts list is empty, allow all hosts (not recommended).
+         return true;
+     }
++    // Translation patch 23, hunk A3: the `filter_map` closure folded into the `any` closure.
+     allowed_hosts
+         .iter()
+-        .filter_map(|allowed| parse_allowed_authority(allowed))
+-        .any(|allowed| {
+-            allowed.host == host.host
+-                && match allowed.port {
+-                    Some(port) => host.port == Some(port),
+-                    None => true,
+-                }
++        .any(|allowed| match parse_allowed_authority(allowed) {
++            Some(allowed) => {
++                allowed.host == host.host
++                    && match allowed.port {
++                        Some(port) => host.port == Some(port),
++                        None => true,
++                    }
++            }
++            None => false,
+         })
+ }
+ 
+@@ -1125,7 +1285,8 @@ enum NormalizedOrigin {
+ }
+ 
+ fn parse_origin_value(value: &str) -> Option<NormalizedOrigin> {
+-    let value = value.trim();
++    // Translation patch 23, hunk O1: `trim` in prim.
++    let value = prim::trim(value);
+     if value.is_empty() {
+         return None;
+     }
+@@ -1181,8 +1342,9 @@ enum AllowedOrigin {
+ }
+ 
+ fn parse_allowed_origin(value: &str) -> Option<AllowedOrigin> {
+-    let value = value.trim();
+-    if let Some(base) = value.strip_suffix(":*") {
++    // Translation patch 23, hunk O2: `trim` and `strip_suffix` in prim.
++    let value = prim::trim(value);
++    if let Some(base) = prim::strip_suffix(value, ":*") {
+         let NormalizedOrigin::Tuple {
+             scheme,
+             host,
+@@ -1208,24 +1370,27 @@ fn parse_allowed_origin(value: &str) -> Option<AllowedOrigin> {
+ }
+ 
+ fn origin_is_allowed(origin: &NormalizedOrigin, allowed_origins: &[String]) -> bool {
++    // Translation patch 23, hunk O3: the `filter_map` closure folded into the `any` closure.
+     allowed_origins
+         .iter()
+-        .filter_map(|raw| parse_allowed_origin(raw))
+-        .any(|allowed| match (&allowed, origin) {
+-            (AllowedOrigin::Null, NormalizedOrigin::Null) => true,
+-            (
+-                AllowedOrigin::Tuple {
+-                    scheme: a_scheme,
+-                    host: a_host,
+-                    port: a_port,
+-                },
+-                NormalizedOrigin::Tuple {
+-                    scheme: o_scheme,
+-                    host: o_host,
+-                    port: o_port,
+-                },
+-            ) => a_scheme == o_scheme && a_host == o_host && a_port.matches(o_scheme, *o_port),
+-            _ => false,
++        .any(|raw| match parse_allowed_origin(raw) {
++            Some(allowed) => match (&allowed, origin) {
++                (AllowedOrigin::Null, NormalizedOrigin::Null) => true,
++                (
++                    AllowedOrigin::Tuple {
++                        scheme: a_scheme,
++                        host: a_host,
++                        port: a_port,
++                    },
++                    NormalizedOrigin::Tuple {
++                        scheme: o_scheme,
++                        host: o_host,
++                        port: o_port,
++                    },
++                ) => a_scheme == o_scheme && a_host == o_host && a_port.matches(o_scheme, *o_port),
++                _ => false,
++            },
++            None => false,
+         })
+ }
+ 

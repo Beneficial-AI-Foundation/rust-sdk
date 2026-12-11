@@ -138,7 +138,9 @@ body, renamed panic helper), and comments);
 pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`,
 `digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.46`, `serde_json 1.0.157` (plan Section 4) and, since
 translation patch 04, `percent-encoding 2.3.2`, `unicode-normalization 0.1.26` and
-`unicode-general-category 1.1.0`, and since translation patch 05 `url 2.5.9`. The
+`unicode-general-category 1.1.0`, since translation patch 05 `url 2.5.9`, and since translation
+patch 23 `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0`, `http-body-util 0.1.5` and
+`uuid 1.26.1`. The
 Rust tests that check the models are listed in `formal/trusted/evidence/README.md`.
 -/
 @[expose] public section
@@ -162,17 +164,25 @@ def utf8 (s : String) : List Std.U8 := s.toByteArray.toList.map (fun x => byte x
 
 /-- **UTF-8 premise** (the Rust `&str` invariant as a proposition): the bytes `l` are the UTF-8
 encoding of a string. Every Rust `&str` is valid UTF-8; an Aeneas `Str` need not be (the `Str`
-convention above). Review rule (translation patch 05, human decisions 2026-11-25/2026-11-26:
-rule (ii) 2026-11-26, nested `&str` 2026-11-26; the same statement is in
-`formal/docs/TRUSTED_BASE.md` ("Review rules") and `formal/trusted/evidence/README.md`): a statement
-may assume that a `Str` is valid UTF-8 (i) only as the premise `IsUtf8 s.val`, and (ii) only for (a)
-a `&str` argument of the function the statement is about, or a `&str` carried by an argument (such
-as the domain `d` of the argument `host : Host<&str>` of
-`AuthorizationManager::is_loopback_metadata_host`, `host = url.host.Host.Domain d`), and (b) the
-hosts that the opaque `url` functions return: `IsUtf8 d.val` for
-`urlHost u = some (url.host.Host.Domain d)` and `IsUtf8 h.val` for `urlHostStr u = some h`. That a
+convention above). Review rule (translation patch 05, human decisions 2026-11-25/2026-11-26: rule
+(ii) 2026-11-26, nested `&str` 2026-11-26; the same statement is in `formal/docs/TRUSTED_BASE.md`
+("Review rules") and `formal/trusted/evidence/README.md`). A statement may assume that a `Str` is
+valid UTF-8 (the Rust `&str` invariant) (i) only as the premise `ExtModel.IsUtf8 s.val`
+(`ExtModel.IsUtf8 l := ∃ t : String, l = ExtModel.utf8 t`, a definition in
+`formal/trusted/Rmcp/FunsExternal.lean`; no axiom asserts it, and it holds by definition of the
+`http` URI texts below), and (ii) only for (a) a `&str` argument of the function the statement is
+about, or a `&str` carried by an argument (such as the domain `d` of the argument
+`host : Host<&str>` of `AuthorizationManager::is_loopback_metadata_host`,
+`host = url.host.Host.Domain d`), or a `String` carried by an argument (such as an element of a
+`&[String]` argument; human decision TRD11 of 2026-12-10), and (b) the hosts that the opaque `url`
+functions return:
+`ExtModel.IsUtf8 d.val` for `ExtModel.urlHost u = some (url.host.Host.Domain d)` and
+`ExtModel.IsUtf8 h.val` for `ExtModel.urlHostStr u = some h`. No premise is needed for the scheme
+and host texts of the `http` URI functions: `ExtModel.uriSchemeStr` and `ExtModel.authorityHost`
+return `ExtModel.SliceString` values, whose `Str` (`SliceString.toStr`) is `ExtModel.utf8` of a Lean
+`String`, so `ExtModel.IsUtf8` holds of it by definition (human decision TRD8 of 2026-12-10). That a
 `Str` computed from such values is UTF-8 is proved, not assumed (`isUtf8_dropTrailingDots`,
-`isUtf8_map_asciiLowercase` in `Proofs.External.MetadataResolver`). No axiom or model asserts it.
+`isUtf8_map_asciiLowercase` in `Proofs.External.MetadataResolver`).
 Approved exception (spec owner, 2026-11-27): G04 `decode_header_value` assumes the conditional form
 `Defs.McpHeaders.sentinelInner? value.val = none → IsUtf8 value.val`, weaker than `IsUtf8 value.val`
 and shown exact by
@@ -1405,7 +1415,9 @@ equality (or inequality) of two maps, or of two codecs containing them, built by
 `HashMap::new` calls (for example two results of `new_with_keyring`): in the model they share
 `randomState`, in Rust their `RandomState` keys differ on the same thread and are independent random keys
 otherwise (`std/src/hash/random.rs` lines 71–75).
-The `hash_builder` is unobservable through the modelled API. -/
+The `hash_builder` is unobservable through the modelled API. A conclusion that a result's
+`hash_builder` equals that of an argument map (the same map, changed in place or moved through)
+names no value and is allowed (TRD13; `docs/TRUSTED_BASE.md`, "Review rules"). -/
 opaque ExtModel.randomState : std.hash.random.RandomState :=
   { k0 := 0#u64, k1 := 0#u64 }
 
@@ -5809,3 +5821,1714 @@ modelled, as at `handler.server.tool_name_validation.prim.issue_tool_name_warnin
 def service.server.prim.debug_fallback (_client_requested : model.ProtocolVersion)
     (_negotiated : model.ProtocolVersion) : Result Unit :=
   ok ()
+
+/-! ## Transport targets (TR01–TR44, translation patch 23, human decisions of 2026-12-08)
+
+External functions reached by the targets of the transport cycle (scope M): TR01
+`validate_custom_header` and TR02 `extract_scope_from_header` of
+`crates/rmcp/src/transport/common/http_header.rs`; TR03 `session_id` and TR04–TR07 the
+`ServerSseMessage` constructors of `common/server_side_http.rs`; TR08 `EventId::from_str` and
+TR09 the `Default` of `SessionConfig` of `streamable_http_server/session/local.rs`; TR10
+`SessionState::new` of `session/store.rs`; TR11–TR14 and TR19–TR26 the `Accept`,
+`MCP-Protocol-Version`, status, `Host` and `Origin` helpers of `streamable_http_server/tower.rs`
+(with the helpers TR12a, TR12b, TR13a–TR13c of patch 23); TR30–TR34 the SSE retry policies of
+`common/client_side_sse.rs`; TR35–TR38, TR43, TR44 of `streamable_http_client.rs`. TR01–TR03,
+TR08, TR11–TR14 and TR20–TR26 go through translation patch 23 (hunks H1, H2, U1, E1, S1, S2, Q1,
+V1–V3, A1–A3, O1–O3); the others are `ORIGINAL`.
+
+Patch 23 adds a private module `prim` to `http_header.rs`, `server_side_http.rs`, `session/local.rs`
+and `tower.rs`, whose functions (`Source:` lines refer to the patched copy, patch 23 on top of
+patches 01–22) are opaque in the translation and modelled here: the `str` pattern searches (`find`,
+`split_once`, `trim`, `trim_start`, `trim_matches`, `strip_prefix`, `strip_suffix`), the char at a
+byte index and the slices of byte ranges (hunk S1), the reads of the `Accept` values of a
+`HeaderMap` (hunk S2), the `format!`, the `HeaderMap::get` and the two boxed text bodies of TR14
+(hunks V1–V3), the `to_string` of a `HeaderName` (TR01) and of a fresh `Uuid` (TR03). The other
+functions reached are of `core`, `alloc`, `std` and `http`; the types reached are also of `bytes`
+and `http-body-util` (`Bytes`, `BoxBody`, in `Rmcp.TypesExternal`).
+
+Exact models, except where stated: the URI parser (`Uri::try_from`, `Uri::scheme_str`,
+`Uri::authority`, `Authority::try_from`, `Authority::host`, `Authority::port_u16`) is six `opaque`
+functions over the abstract `Uri` and `Authority` (human decision TRD3), whose text results, the
+scheme and the host, are Lean `String`s (`ExtModel.SliceString`), so their bytes are UTF-8 by
+construction, as a Rust `&str` is (human decision TRD8 of 2026-12-10, review finding TR6-3); the
+response bodies of TR14 are the opaque `ExtModel.textBody` of their text (TRD2: HTTP response bodies are opaque
+values, while the response head, its status, version and headers, is modelled exactly with exact
+`StatusCode` constants); the random bits of `Uuid::new_v4` are the opaque `ExtModel.uuidRandomBits`
+(as `ExtModel.randomState`). The no-content rule applies to all of them, in the words of the
+review rule "`transport/` values" of docs/TRUSTED_BASE.md (human decisions of 2026-12-09): a
+statement may branch on the outcome of any of the six URI functions and must then hold for every
+outcome (the allowlist results of TR20–TR26 are to be stated so); statements may also branch on the
+joint outcome of several of these functions if the conclusion holds for every combination (human
+decision of 2026-12-10, TRD9); facts true of every value of `uuidRandomBits` are allowed (the
+session id text has 36 characters, `-` at positions 8, 13, 18 and
+23, lowercase hexadecimal digits elsewhere, the version digit `4` and the variant digit `8`–`b`);
+no statement states or relies on a particular value of these functions or relates two of their
+values. Eight `opaque`
+functions and constants and four carriers (`Uri`, `Authority`, `BoxBody`, the `AnyMap` of
+`http::Extensions`, `Rmcp.TypesExternal`); no axiom.
+Stated exceptions, each at its model: the `Debug` of `http::Error` (total, not exact, as
+`ParseIntError`'s `Debug`), the panic of `Uuid::new_v4` when the operating system's random source
+fails, the `HashMap::insert` model (no hashing: keys are compared with their `Eq` instance and a
+new key is appended to the entries, so the entry order is not Rust's table order and no statement
+may depend on it, the review rule "`HashSet` order" of docs/TRUSTED_BASE.md extended to `HashMap`
+entries by the human decisions of 2026-12-09; faithful for TR43, whose `HeaderName` keys have a
+derived `Eq` and `Hash` that agree), and the memory convention (allocation failure not
+modelled). -/
+
+namespace ExtModel
+
+/-- The first index `i ≤ l.length` at which the bytes `needle` occur in `l`, `none` if they do not
+occur: `str::find` with a `&str` pattern (`core/src/str/mod.rs` lines 1516–1518,
+`pat.into_searcher(self).next_match()`; `StrSearcher`, `core/src/str/pattern.rs`, returns the
+leftmost match, and `0` for the empty needle). -/
+def findBytes (needle l : List Std.U8) : Option Nat :=
+  (List.range (l.length + 1)).find? (fun i => needle.isPrefixOf (l.drop i))
+
+/-- The first index `i < l.length` at which one of the byte strings `encs` occurs in `l`. For the
+UTF-8 encodings of a set of chars and a valid UTF-8 `l` this is the byte index of the first char
+of `l` in the set (`str::find` with a char predicate, the `MultiCharEqSearcher` of
+`core/src/str/pattern.rs`): an encoding begins with a byte that is not a continuation byte, so it
+occurs only at a char boundary, and UTF-8 is prefix-free, so the char there is the encoded one. -/
+def findEncoded (encs : List (List Std.U8)) (l : List Std.U8) : Option Nat :=
+  (List.range l.length).find? (fun i => encs.any (fun w => w.isPrefixOf (l.drop i)))
+
+/-- `l` without its leading and trailing occurrences of the byte strings `encs`: the leading run
+is dropped from the front, then the trailing run of the rest from the back, as
+`ExtModel.trimWhitespace` (which is this function for `ExtModel.whitespaceUtf8`). For the UTF-8
+encodings of a set of chars and a valid UTF-8 `l` this is the char-level `trim_matches`
+(`core/src/str/mod.rs` lines 2397–2414; the reason is given at `ExtModel.trimWhitespace`). -/
+def trimEncoded (encs : List (List Std.U8)) (l : List Std.U8) : List Std.U8 :=
+  let front := dropEncodedPrefixes encs l.length l
+  (dropEncodedPrefixes (encs.map List.reverse) front.length front.reverse).reverse
+
+/-- `trimEncoded` returns a list no longer than its input. -/
+theorem length_trimEncoded_le (encs : List (List Std.U8)) (l : List Std.U8) :
+    (trimEncoded encs l).length ≤ l.length := by
+  unfold trimEncoded
+  simp only [List.length_reverse]
+  refine le_trans (length_dropEncodedPrefixes_le _ _ _) ?_
+  rw [List.length_reverse]
+  exact length_dropEncodedPrefixes_le _ _ _
+
+/-- A slice without leading and trailing encodings fits in a slice. -/
+theorem length_trimEncoded_le_max (encs : List (List Std.U8)) (s : Slice Std.U8) :
+    (trimEncoded encs s.val).length ≤ Usize.max :=
+  le_trans (length_trimEncoded_le encs s.val) s.property
+
+/-- A slice without its leading encodings fits in a slice. -/
+theorem length_dropEncodedPrefixes_le_max (encs : List (List Std.U8)) (s : Slice Std.U8) :
+    (dropEncodedPrefixes encs s.val.length s.val).length ≤ Usize.max :=
+  le_trans (length_dropEncodedPrefixes_le encs _ s.val) s.property
+
+/-- The UTF-8 encoding of one char (`char::encode_utf8`). -/
+def utf8OfChar (c : Char) : List Std.U8 := utf8 (String.singleton c)
+
+/-- The number of bytes of the UTF-8 sequence that a lead byte announces: 1 below `0x80`, 2 below
+`0xE0`, 3 below `0xF0`, 4 otherwise (only meaningful for a lead byte). -/
+def utf8SeqLength (b : Std.U8) : Nat :=
+  if b.val < 0x80 then 1 else if b.val < 0xE0 then 2 else if b.val < 0xF0 then 3 else 4
+
+/-- The first char of the bytes `l` and its length in bytes, `none` if `l` does not begin with the
+UTF-8 encoding of a char (`Chars::next` on a valid UTF-8 `l`, `core/src/str/validations.rs`,
+`next_code_point`, which reads the sequence its lead byte announces). -/
+def utf8FirstChar? (l : List Std.U8) : Option (Char × Nat) :=
+  match l with
+  | [] => none
+  | b :: _ =>
+    match strOfBytes? (l.take (utf8SeqLength b)) with
+    | some s =>
+      match s.toList with
+      | [c] => some (c, utf8SeqLength b)
+      | _ => none
+    | none => none
+
+/-- Whether a byte is a UTF-8 continuation byte (`b & 0xC0 == 0x80`). -/
+def isContByte (b : Std.U8) : Bool := decide (128 ≤ b.val ∧ b.val < 192)
+
+/-- The byte at index `i`, `0` past the end (`safe_get`, `core/src/str/lossy.rs` lines
+207–209). -/
+def byteAt (l : List Std.U8) (i : Nat) : Std.U8 := l.getD i (byte 0)
+
+/-- One step of `Utf8Chunks::next` (`core/src/str/lossy.rs` lines 201–288) at the start of the
+nonempty `l`: `(some c, n)` if `l` begins with the `n`-byte encoding of the char `c`, otherwise
+`(none, n)` with `n ≥ 1` the length of the maximal invalid subpart at the start (the bytes the
+loop consumes before its `break`): an ASCII byte is a char; a lead byte of width 2 (`0xC2`–`0xDF`)
+needs a continuation byte; of width 3 (`0xE0`–`0xEF`) a second byte in `A0..BF` after `E0`,
+`80..9F` after `ED`, `80..BF` otherwise, then a continuation byte; of width 4 (`0xF0`–`0xF4`) a
+second byte in `90..BF` after `F0`, `80..8F` after `F4`, `80..BF` otherwise, then two
+continuation bytes; every other byte (`0x80`–`0xC1`, `0xF5`–`0xFF`, width 0 in `UTF8_CHAR_WIDTH`,
+`core/src/str/validations.rs` lines 254–280) is an invalid subpart of one byte. The char is
+computed from the payload bits of the bytes. -/
+def utf8LossyStep (l : List Std.U8) : Option Char × Nat :=
+  let b0 := byteAt l 0
+  let b1 := byteAt l 1
+  let b2 := byteAt l 2
+  let b3 := byteAt l 3
+  if b0.val < 0x80 then (some (Char.ofNat b0.val), 1)
+  else if 0xC2 ≤ b0.val ∧ b0.val ≤ 0xDF then
+    if isContByte b1 then (some (Char.ofNat ((b0.val % 32) * 64 + b1.val % 64)), 2)
+    else (none, 1)
+  else if 0xE0 ≤ b0.val ∧ b0.val ≤ 0xEF then
+    let secondOk :=
+      if b0.val = 0xE0 then decide (0xA0 ≤ b1.val ∧ b1.val ≤ 0xBF)
+      else if b0.val = 0xED then decide (0x80 ≤ b1.val ∧ b1.val ≤ 0x9F)
+      else isContByte b1
+    if !secondOk then (none, 1)
+    else if !isContByte b2 then (none, 2)
+    else (some (Char.ofNat ((b0.val % 16) * 4096 + (b1.val % 64) * 64 + b2.val % 64)), 3)
+  else if 0xF0 ≤ b0.val ∧ b0.val ≤ 0xF4 then
+    let secondOk :=
+      if b0.val = 0xF0 then decide (0x90 ≤ b1.val ∧ b1.val ≤ 0xBF)
+      else if b0.val = 0xF4 then decide (0x80 ≤ b1.val ∧ b1.val ≤ 0x8F)
+      else isContByte b1
+    if !secondOk then (none, 1)
+    else if !isContByte b2 then (none, 2)
+    else if !isContByte b3 then (none, 3)
+    else
+      (some (Char.ofNat ((b0.val % 8) * 262144 + (b1.val % 64) * 4096 + (b2.val % 64) * 64 +
+        b3.val % 64)), 4)
+  else (none, 1)
+
+/-- `utf8LossyStep` consumes at least one byte. -/
+theorem utf8LossyStep_pos (l : List Std.U8) : 0 < (utf8LossyStep l).2 := by
+  simp only [utf8LossyStep]
+  split_ifs <;> simp
+
+/-- The chars of `String::from_utf8_lossy(l)`: the decoded chars of the valid sequences and one
+`U+FFFD` for each maximal invalid subpart (`ExtModel.utf8LossyStep`), in order
+(`alloc/src/string.rs` lines 632–658: the chunks of `utf8_chunks`, each one's valid part, then
+`REPLACEMENT` if its invalid part is nonempty). -/
+def utf8LossyChars (l : List Std.U8) : List Char :=
+  match l with
+  | [] => []
+  | b :: rest =>
+    ((utf8LossyStep (b :: rest)).1.getD '�') ::
+      utf8LossyChars ((b :: rest).drop (utf8LossyStep (b :: rest)).2)
+termination_by l.length
+decreasing_by
+  have h1 := utf8LossyStep_pos (b :: rest)
+  simp only [List.length_drop, List.length_cons]
+  omega
+
+/-- Whether a byte is a `tchar` of RFC 9110 (`!#$%&'*+-.^_`|~`, digits, letters), the bytes with a
+nonzero entry in `http`'s `HEADER_CHARS` (`http-1.6.0/src/header/name.rs` lines 1009–1037). -/
+def isHeaderTchar (b : Std.U8) : Bool :=
+  decide (b.val ∈ [33, 35, 36, 37, 38, 39, 42, 43, 45, 46, 94, 95, 96, 124, 126] ∨
+    (48 ≤ b.val ∧ b.val ≤ 57) ∨ (65 ≤ b.val ∧ b.val ≤ 90) ∨ (97 ≤ b.val ∧ b.val ≤ 122))
+
+/-- The entry of `HEADER_CHARS` for a `tchar`: ASCII uppercase letters lowercased, every other
+`tchar` unchanged (`http-1.6.0/src/header/name.rs` lines 1009–1037). -/
+def headerCharLower (b : Std.U8) : Std.U8 :=
+  if 65 ≤ b.val ∧ b.val ≤ 90 then byte (b.val + 32) else b
+
+/-- The text of the header name that `http` parses from the bytes `l`, `none` if they are not a
+header name: `parse_hdr` with `HEADER_CHARS` (`http-1.6.0/src/header/name.rs` lines 1073–1107):
+empty or longer than `MAX_HEADER_NAME_LEN = 65535` (`header/mod.rs` line 137) is invalid, so is
+a byte that is not a `tchar` (entry 0 of the table); otherwise the name is the bytes lowercased
+through the table (for at most 64 bytes in the scratch buffer, above that compared with
+`eq_ignore_ascii_case`, lines 1622–1631, which is the same comparison). -/
+def headerNameOf? (l : List Std.U8) : Option (List Std.U8) :=
+  if l.length = 0 ∨ 65535 < l.length ∨ !(l.all isHeaderTchar) then none
+  else some (l.map headerCharLower)
+
+/-- Whether the bytes are a name that `HeaderName::from_static` accepts without being a standard
+name: nonempty, at most 65535 bytes, every byte a `tchar` other than an ASCII uppercase letter
+(the nonzero entries of `HEADER_CHARS_H2`, `http-1.6.0/src/header/name.rs` lines 1043–1071). -/
+def isStaticCustomName (l : List Std.U8) : Bool :=
+  decide (l.length ≠ 0 ∧ l.length ≤ 65535) &&
+    l.all (fun b => isHeaderTchar b && !(decide (65 ≤ b.val ∧ b.val ≤ 90)))
+
+/-- The 81 names of `http`'s `standard_headers!` table, in the order of the `StandardHeader`
+variants (`http-1.6.0/src/header/name.rs` lines 167–989); the index of a name is the
+discriminant of its variant. -/
+def standardHeaderNames : List String :=
+  ["accept", "accept-charset", "accept-encoding", "accept-language", "accept-ranges",
+    "access-control-allow-credentials", "access-control-allow-headers",
+    "access-control-allow-methods", "access-control-allow-origin",
+    "access-control-expose-headers", "access-control-max-age", "access-control-request-headers",
+    "access-control-request-method", "age", "allow", "alt-svc", "authorization",
+    "cache-control", "cache-status", "cdn-cache-control", "connection", "content-disposition",
+    "content-encoding", "content-language", "content-length", "content-location",
+    "content-range", "content-security-policy", "content-security-policy-report-only",
+    "content-type", "cookie", "dnt", "date", "etag", "expect", "expires", "forwarded", "from",
+    "host", "if-match", "if-modified-since", "if-none-match", "if-range", "if-unmodified-since",
+    "last-modified", "link", "location", "max-forwards", "origin", "pragma",
+    "proxy-authenticate", "proxy-authorization", "public-key-pins",
+    "public-key-pins-report-only", "range", "referer", "referrer-policy", "refresh",
+    "retry-after", "sec-websocket-accept", "sec-websocket-extensions", "sec-websocket-key",
+    "sec-websocket-protocol", "sec-websocket-version", "server", "set-cookie",
+    "strict-transport-security", "te", "trailer", "transfer-encoding", "user-agent", "upgrade",
+    "upgrade-insecure-requests", "vary", "via", "warning", "www-authenticate",
+    "x-content-type-options", "x-dns-prefetch-control", "x-frame-options", "x-xss-protection"]
+
+/-- The eight bytes of `n` in little-endian order (`usize::to_ne_bytes` on the 64-bit
+little-endian targets of the evidence runs, x86_64 and aarch64). -/
+def leBytes8 (n : Nat) : List Std.U8 := (List.range 8).map (fun i => byte (n / 256 ^ i))
+
+/-- The index of the bytes `l` in `standardHeaderNames`, `none` if they are not a standard
+name. -/
+def standardHeaderIndex? (l : List Std.U8) : Option Nat :=
+  (standardHeaderNames.map utf8).findIdx? (fun n => decide (n = l))
+
+/-- `leBytes8` has eight bytes. -/
+theorem length_leBytes8 (n : Nat) : (leBytes8 n).length = 8 := by
+  simp [leBytes8]
+
+/-- The eight little-endian bytes of `n` as a slice. -/
+def leBytes8Slice (n : Nat) : Slice Std.U8 :=
+  Slice.from (leBytes8 n) (by rw [length_leBytes8]; scalar_tac)
+
+/-- The byte strings that the derived `Hash` of a `HeaderName` with text `l` writes, one per call
+of `Hasher::write`: for a standard name with index `k` (`standardHeaderIndex?`) the discriminant
+`0` of `Repr::Standard`, then `k`, each as an `isize` (`write_isize`, whose default is
+`write_usize(i as usize)`, i.e. `write(&i.to_ne_bytes())`, `core/src/hash/mod.rs` lines 392–394
+and 429–431); for any other name the discriminant `1` of `Repr::Custom`, then the bytes (`impl
+Hash for Custom`: `hasher.write(self.0.as_bytes())`, `http-1.6.0/src/header/name.rs` lines
+1598–1603). The derived `Hash` of an enum hashes `discriminant_value(self)`, an `isize` for the
+default representation, before the fields. -/
+def headerNameHashBytes (l : List Std.U8) : List (List Std.U8) :=
+  match standardHeaderIndex? l with
+  | some k => [leBytes8 0, leBytes8 k]
+  | none => [leBytes8 1, l]
+
+/-- The model of the insertion of `HashMap::insert` into the entries: the first entry whose key
+`key` satisfies `k == key` (through the `Eq` instance, in hashbrown's orientation; its failures
+propagate) gets the value `v`, and its old value is returned; the stored key is kept. `none`
+and the entries unchanged if there is no such entry. -/
+def hashMapInsertEntries {K V : Type} (corecmpEqInst : core.cmp.Eq K) (k : K) (v : V) :
+    List (K × V) → Result (Option V × List (K × V))
+  | [] => ok (none, [])
+  | (key, old) :: rest => do
+    let b ← corecmpEqInst.partialEqInst.eq k key
+    if b then ok (some old, (key, v) :: rest)
+    else do
+      let (o, rest') ← hashMapInsertEntries corecmpEqInst k v rest
+      ok (o, (key, old) :: rest')
+
+/-- The text of the name `http::header::ACCEPT` (`http-1.6.0/src/header/name.rs` line 167). -/
+def acceptName : List Std.U8 := utf8 "accept"
+
+/-- The values of the name `accept` of a header map, in their `get_all` order. -/
+def acceptValues {T : Type} (h : http.header.map.HeaderMap T) : List T :=
+  (h.entries.filter (fun e => decide (e.1.text.val = acceptName))).map Prod.snd
+
+/-- Whether a byte is accepted by `http`'s `is_valid_ascii` (`b >= 32 && b < 127 || b == b'\t'`,
+`http-1.6.0/src/header/value.rs` lines 543–545). -/
+def isValidHeaderAscii (b : Std.U8) : Bool :=
+  decide ((32 ≤ b.val ∧ b.val < 127) ∨ b.val = 9)
+
+/-- The text of a `HeaderValue` if every byte passes `is_valid_ascii` (`isValidHeaderAscii`: visible
+ASCII, space or tab; `HeaderValue::to_str`), `none` otherwise. -/
+def headerValueText? (v : http.header.value.HeaderValue) : Option Str :=
+  if v.inner.data.val.all isValidHeaderAscii then some v.inner.data else none
+
+/-- The default head of a response (`Parts::new`, `http-1.6.0/src/response.rs` lines 497–507):
+status `200` (`StatusCode::default()` is `OK`, `status.rs` lines 230–235), `HTTP/1.1`
+(`version.rs` lines 55–60), no header, no extension. -/
+def defaultResponseParts : ResponseParts :=
+  { status := { code := 200#u16, code_range := by decide }, version := .Http11,
+    headers := { entries := [] }, extensions := { map := none } }
+
+/-- The `u32` power `b ^ e` saturated at `u32::MAX` (`u32::saturating_pow`, `checked_pow` or
+`MAX`). For `b ≥ 2` and `e ≥ 32` the power is at least `2^32`, so the saturated value is
+`U32.max` without computing it. -/
+def saturatingPowU32 (b e : Nat) : Nat :=
+  if b ≤ 1 then b ^ e else if 32 ≤ e then U32.max else min (b ^ e) U32.max
+
+/-- The digit loop of the unsigned `from_ascii_bytes_radix_impl` for radix 10 with the maximum
+`max` (`core/src/num/mod.rs` lines 1819–1874), as `ExtModel.u8DigitLoop` with `255` replaced by
+`max`: a byte that is not a decimal digit is `InvalidDigit`; a value above `max` is
+`PosOverflow`. -/
+def unsignedDigitLoop (max : Nat) (acc : Nat) : List Std.U8 → Except ExtModel.IntErrorKind Nat
+  | [] => .ok acc
+  | c :: rest =>
+    match decDigit? c with
+    | none => .error .InvalidDigit
+    | some d =>
+      if acc * 10 + d ≤ max then unsignedDigitLoop max (acc * 10 + d) rest
+      else .error .PosOverflow
+
+/-- `from_str` of an unsigned integer type with maximum `max` (`core/src/num/mod.rs` lines
+1649–1651 and 1784–1875, radix 10): empty input is `Empty`; a single `+` or `-` is
+`InvalidDigit`; a leading `+` is removed (a leading `-` stays and is an `InvalidDigit` of the
+loop); then `ExtModel.unsignedDigitLoop` from `0`. -/
+def unsignedFromAscii (max : Nat) (src : List Std.U8) : Except ExtModel.IntErrorKind Nat :=
+  match src with
+  | [] => .error .Empty
+  | [c] =>
+    if c.val = 43 ∨ c.val = 45 then .error .InvalidDigit
+    else unsignedDigitLoop max 0 [c]
+  | c :: rest =>
+    if c.val = 43 then unsignedDigitLoop max 0 rest
+    else unsignedDigitLoop max 0 (c :: rest)
+
+/-- The lowercase hexadecimal digit of `n < 16` (`nibble_to_hex` with the lowercase offset,
+`uuid-1.26.1/src/fmt.rs` lines 185–187). -/
+def uuidHexDigit (n : Nat) : Char :=
+  if n < 10 then Char.ofNat (48 + n) else Char.ofNat (87 + n)
+
+/-- The bits of `Uuid::new_v4()` from the random `u128` `r`: version 4 and the RFC 4122 variant
+set by `r & 0xFFFFFFFFFFFF4FFFBFFFFFFFFFFFFFFF | 0x40008000000000000000` (`uuid-1.26.1/src/v4.rs`
+lines 33–39). -/
+def uuidV4Bits (r : Nat) : Nat :=
+  (r &&& 0xFFFFFFFFFFFF4FFFBFFFFFFFFFFFFFFF) ||| 0x40008000000000000000
+
+/-- A `u32` built from a natural number below `10^9` has that value, so it is a valid
+`Duration::nanos`. -/
+theorem val_u32_ofNat_lt (v : Nat) (h : v < 1000000000) :
+    (⟨BitVec.ofNat 32 v⟩ : Std.U32).val < 1000000000 := by
+  show (BitVec.ofNat 32 v).toNat < _
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  omega
+
+/-- The hyphenated lowercase text of the `u128` `v` (`Uuid::from_u128` stores `v.to_be_bytes()`,
+`uuid-1.26.1/src/builder.rs` lines 206–208; `format_simple` and `format_hyphenated`, `src/fmt.rs`
+lines 190–234: the 32 hexadecimal digits from the most significant, with `-` after the 8th, 12th,
+16th and 20th). -/
+def uuidHyphenated (v : Nat) : String :=
+  let d := (List.range 32).map (fun i => uuidHexDigit (v / 16 ^ (31 - i) % 16))
+  String.ofList (d.take 8 ++ ['-'] ++ (d.drop 8).take 4 ++ ['-'] ++ (d.drop 12).take 4 ++
+    ['-'] ++ (d.drop 16).take 4 ++ ['-'] ++ d.drop 20)
+
+/-- **Random bits of `Uuid::new_v4`** (opaque, human decision 2026-12-08): the `u128` that
+`uuid::rng::u128()` returns for the UUID of `session_id` (TR03): sixteen bytes of `getrandom`
+read in native byte order (`uuid-1.26.1/src/rng.rs` lines 48–63). The model makes it one fixed
+value (as `ExtModel.randomState`); Rust draws a fresh value per call, so that two session ids
+differ (with overwhelming probability; the patch-02 test `tr_session_id_distinct_values`), a fact
+of the Rust code only, which this model cannot express. No-content rule and the review rule
+"`transport/` values" as changed by the human decision of 2026-12-09 (facts true of every value
+allowed): no statement states or depends on its particular value; a statement may state a fact
+that holds for every value, such as the length 36 of the text of the session id, the `-` at
+positions 8, 13, 18 and 23, lowercase hexadecimal digits elsewhere, the version digit `4` and
+the variant digit `8`–`b`; none relates two calls of `session_id` (two ids equal or unequal). -/
+opaque uuidRandomBits : Std.U128
+
+/-- **`URI` parse** (opaque, human decision TRD3): `Uri::try_from(s)` for the bytes `s`
+(`http-1.6.0/src/uri/mod.rs`, `TryFrom<&str> for Uri`, lines 718–725: `t.parse()`, the `FromStr` of
+lines 889 ff., through `Uri::from_shared`, line 293, and `parse_full`, line 823): `Ok` of the parsed
+URI or `Err` of an `InvalidUri`. No-content rule: no statement states or relies on which strings
+parse or on a particular result. Branching on the outcome is allowed; a statement that branches must
+hold for every outcome, and none states or relies on a particular outcome or relates two (the review
+rule "`transport/` values" of docs/TRUSTED_BASE.md, human decisions of 2026-12-09).
+Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
+uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
+holds for every combination (human decision of 2026-12-10, TRD9). The default only makes the type
+inhabited. -/
+opaque uriTryFrom : List Std.U8 → core.result.Result http.uri.Uri http.uri.InvalidUri :=
+  fun _ => core.result.Result.Err { kind := .Empty }
+
+/-- A Lean `String` whose UTF-8 encoding fits in an Aeneas `Slice` (at most `Usize.max` bytes).
+Every Rust `&str` does, having at most `isize::MAX` bytes. The text results of the opaque URI
+functions below are of this type, so they are valid UTF-8 by construction (a Lean `String` always
+is), as the `&str` results of `Uri::scheme_str` and `Authority::host` are (human decision TRD8 of
+2026-12-10 on review finding TR6-3), and their `Str` never exceeds the slice bound. -/
+abbrev SliceString : Type := {s : String // (utf8 s).length ≤ Usize.max}
+
+/-- The `Str` of a `SliceString`: its UTF-8 bytes (`utf8`, the conversion of
+`String::as_bytes`). -/
+def SliceString.toStr (s : SliceString) : Str := Std.Slice.from (utf8 s.val) s.property
+
+/-- The empty `SliceString`, the default of the opaque text functions below. -/
+def SliceString.empty : SliceString := ⟨"", by simp [utf8]⟩
+
+/-- **Scheme of a URI** (opaque, TRD3): `Uri::scheme_str` (`http-1.6.0/src/uri/mod.rs` lines
+502–508, `pub fn scheme_str(&self) -> Option<&str>`: the scheme's text, `None` for a URI without
+scheme). The text is a `SliceString`, a Lean `String`, so it is UTF-8 by construction, as a Rust
+`&str` is (human decision TRD8 of 2026-12-10, review finding TR6-3: the translated code applies
+`str::to_ascii_lowercase`, which fails `undef` off UTF-8, to it in TR24 `parse_origin_value`,
+reached from TR25 and TR26). This states no more than the Rust type: no statement states or relies on which text it is.
+No-content rule. Branching on the outcome is allowed; a statement that branches must hold for every
+outcome, and none states or relies on a particular outcome or relates two (the review rule
+"`transport/` values" of docs/TRUSTED_BASE.md, human decisions of 2026-12-09).
+Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
+uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
+holds for every combination (human decision of 2026-12-10, TRD9). -/
+opaque uriSchemeStr : http.uri.Uri → Option SliceString := fun _ => none
+
+/-- **Authority of a URI** (opaque, TRD3): `Uri::authority` (`http-1.6.0/src/uri/mod.rs` lines
+548–554): the authority, `None` for a URI without one. No-content rule. Branching on the outcome is
+allowed; a statement that branches must hold for every outcome, and none states or relies on a
+particular outcome or relates two (the review rule "`transport/` values" of docs/TRUSTED_BASE.md,
+human decisions of 2026-12-09).
+Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
+uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
+holds for every combination (human decision of 2026-12-10, TRD9). -/
+opaque uriAuthority : http.uri.Uri → Option http.uri.authority.Authority := fun _ => none
+
+/-- **Authority parse** (opaque, TRD3): `Authority::try_from(s)` for the bytes `s`
+(`http-1.6.0/src/uri/authority.rs`, `TryFrom<&str> for Authority`, lines 382–388, through
+`TryFrom<&[u8]>`, lines 370–380, and `create_authority`). No-content rule. Branching on the outcome
+is allowed; a statement that branches must hold for every outcome, and none states or relies on a
+particular outcome or relates two (the review rule "`transport/` values" of docs/TRUSTED_BASE.md,
+human decisions of 2026-12-09).
+Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
+uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
+holds for every combination (human decision of 2026-12-10, TRD9). The default only makes the type
+inhabited. -/
+opaque authorityTryFrom :
+    List Std.U8 → core.result.Result http.uri.authority.Authority http.uri.InvalidUri :=
+  fun _ => core.result.Result.Err { kind := .Empty }
+
+/-- **Host of an authority** (opaque, TRD3): `Authority::host` (`http-1.6.0/src/uri/authority.rs`
+lines 140–142, `pub fn host(&self) -> &str`, `host(self.as_str())`: the text without the userinfo
+and the port, an IPv6 literal with its brackets). The text is a `SliceString`, a Lean `String`, so
+it is UTF-8 by construction, as a Rust `&str` is (human decision TRD8 of 2026-12-10, review finding
+TR6-3: the translated code applies `str::to_ascii_lowercase` to it in TR20 `normalize_host`, reached
+through TR21 from TR22 and TR23, and from TR24, TR25 and TR26). This states no more than the Rust
+type: no statement states or relies on which text it is. No-content rule. Branching on the outcome
+is allowed; a statement that branches must hold for every outcome, and none states or relies on a
+particular outcome or relates two (the review rule "`transport/` values" of docs/TRUSTED_BASE.md,
+human decisions of 2026-12-09). Statements may also branch on the joint outcome of several of the
+six URI functions (uriTryFrom, uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost,
+authorityPortU16) if the conclusion holds for every combination (human decision of 2026-12-10,
+TRD9). The default only makes the type inhabited. -/
+opaque authorityHost : http.uri.authority.Authority → SliceString := fun _ => SliceString.empty
+
+/-- **Port of an authority** (opaque, TRD3): `Authority::port_u16`
+(`http-1.6.0/src/uri/authority.rs` lines 196–198, `self.port().map(|p| p.as_u16())`): the port,
+`None` without one. No-content rule. Branching on the outcome is allowed; a statement that branches
+must hold for every outcome, and none states or relies on a particular outcome or relates two (the
+review rule "`transport/` values" of docs/TRUSTED_BASE.md, human decisions of 2026-12-09).
+Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
+uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
+holds for every combination (human decision of 2026-12-10, TRD9). -/
+opaque authorityPortU16 : http.uri.authority.Authority → Option Std.U16 := fun _ => none
+
+/-- **Text body** (opaque, human decision TRD2): the `BoxBody<Bytes, Infallible>` that
+`Full::new(Bytes::from(text)).boxed()` builds from the bytes `t` of the text (the `prim` functions
+`static_text_body` and `text_body` of TR14, hunks V1 and V3 of patch 23; `Full::new`,
+`http-body-util-0.1.5/src/full.rs` lines 22–29, `BodyExt::boxed`, `src/lib.rs` lines 86–91, and
+`BoxBody::new`, `src/combinators/box_body.rs` lines 23–31: the `Full` body pinned in a `Box` as a
+trait object). Why opaque: the body is read only through the trait `http_body::Body` (declared at
+`http-body-1.1.0/src/lib.rs` line 38), whose one required method is `fn poll_frame(self: Pin<&mut
+Self>, cx: &mut Context<'_>) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>>` (lines 62–65;
+`Full`'s impl, `http-body-util-0.1.5/src/full.rs` lines 50–62, yields its data as one frame, none
+for empty data, and then `None`); `Frame<T>` holds a data buffer or trailers
+(`http-body-1.1.0/src/frame.rs` lines 3–17). `Pin` is an axiom type of the Aeneas library, so no
+model can state this method (patch 23, "Why each hunk is needed", V1). A function of the bytes: the
+model gives bodies of equal texts the same value. No statement states or depends on its value
+(no-content rule). -/
+noncomputable opaque textBody (t : List Std.U8) :
+    http_body_util.combinators.box_body.BoxBody bytes.bytes.Bytes Never
+
+end ExtModel
+
+/-- [core::convert::{impl core::convert::TryFrom<U, !> for T}::try_from]:
+    Source: '/rustc/library/core/src/convert/mod.rs', lines 821:4-821:44
+    Name pattern: [core::convert::{core::convert::TryFrom<@T, @U, !>}::try_from]
+    Visibility: public
+
+**Model:** `Ok(U::into(value))` (lines 821–823): the `Into` instance's conversion (its failure
+propagates), never `Err` (the error type is `!`). Exact. -/
+@[rust_fun "core::convert::{core::convert::TryFrom<@T, @U, !>}::try_from"]
+def core.convert.TryFromTUNever.Blanket.try_from {T : Type} {U : Type}
+    (IntoInst : core.convert.Into U T) (value : U) :
+    Result (core.result.Result T Never) := do
+  let t ← IntoInst.into value
+  ok (core.result.Result.Ok t)
+
+/-- [core::num::{u8}::is_ascii_digit]:
+    Source: '/rustc/library/core/src/num/mod.rs', lines 971:4-971:46
+    Name pattern: [core::num::{u8}::is_ascii_digit]
+    Visibility: public
+
+**Model:** `true` exactly for the bytes `0x30`–`0x39` (`matches!(*self, b'0'..=b'9')`, lines
+971–973). Exact. -/
+@[rust_fun "core::num::{u8}::is_ascii_digit"]
+def core.num.U8.is_ascii_digit (self : Std.U8) : Result Bool :=
+  ok (decide (48 ≤ self.val ∧ self.val ≤ 57))
+
+/-- [core::num::{u32}::saturating_pow]:
+    Source: '/rustc/library/core/src/num/uint_macros.rs', lines 2725:8-2725:59 (expanded at
+    '/rustc/library/core/src/num/mod.rs', lines 1299:4-1323:5)
+    Name pattern: [core::num::{u32}::saturating_pow]
+    Visibility: public
+
+**Model:** `min (self ^ exp) u32::MAX` (`match self.checked_pow(exp) { Some(x) => x, None =>
+Self::MAX }`, lines 2725–2730), computed as `ExtModel.saturatingPowU32`. Exact; never fails. -/
+@[rust_fun "core::num::{u32}::saturating_pow"]
+def core.num.U32.saturating_pow (self : Std.U32) (exp : Std.U32) : Result Std.U32 :=
+  ok ⟨BitVec.ofNat 32 (ExtModel.saturatingPowU32 self.val exp.val)⟩
+
+/-- [core::num::{impl core::str::traits::FromStr<core::num::error::ParseIntError> for usize}::from_str]:
+    Source: '/rustc/library/core/src/num/mod.rs', lines 1649:12-1649:68 (expanded at lines
+    1881:0-1881:57)
+    Name pattern: [core::num::{core::str::traits::FromStr<usize, core::num::error::ParseIntError>}::from_str]
+    Visibility: public
+
+**Model:** `Ok v` where `ExtModel.unsignedFromAscii Usize.max` gives the number `v`, `Err { kind
+}` where it gives the error kind. Rust: `usize::from_str_radix(src, 10)` (lines 1649–1651), i.e.
+`from_ascii_bytes_radix_impl(src.as_bytes(), 10)`; radix 10 passes the radix check, so this
+never panics. Grammar: an optional single `+`, then at least one ASCII digit and nothing else;
+error kinds `Empty`, `InvalidDigit`, `PosOverflow` (the first met from the left). Defined on
+every `Str`; the number is at most `Usize.max`, so it is the value of the `Usize` built from it.
+Exact. -/
+@[rust_fun
+  "core::num::{core::str::traits::FromStr<usize, core::num::error::ParseIntError>}::from_str"]
+def Usize.Insts.CoreStrTraitsFromStrParseIntError.from_str (src : Str) :
+    Result (core.result.Result Std.Usize core.num.error.ParseIntError) :=
+  match ExtModel.unsignedFromAscii Usize.max src.val with
+  | .ok v => ok (core.result.Result.Ok (ExtModel.usize v))
+  | .error kind => ok (core.result.Result.Err { kind })
+
+/-- [core::num::{impl core::str::traits::FromStr<core::num::error::ParseIntError> for u64}::from_str]:
+    Source: '/rustc/library/core/src/num/mod.rs', lines 1649:12-1649:68 (expanded at lines
+    1881:0-1881:57)
+    Name pattern: [core::num::{core::str::traits::FromStr<u64, core::num::error::ParseIntError>}::from_str]
+    Visibility: public
+
+**Model:** as the `usize` model with the maximum `U64.max`: `Ok v` where
+`ExtModel.unsignedFromAscii U64.max` gives `v`, `Err { kind }` otherwise (lines 1649–1651).
+Exact. -/
+@[rust_fun
+  "core::num::{core::str::traits::FromStr<u64, core::num::error::ParseIntError>}::from_str"]
+def U64.Insts.CoreStrTraitsFromStrParseIntError.from_str (src : Str) :
+    Result (core.result.Result Std.U64 core.num.error.ParseIntError) :=
+  match ExtModel.unsignedFromAscii U64.max src.val with
+  | .ok v => ok (core.result.Result.Ok ⟨BitVec.ofNat 64 v⟩)
+  | .error kind => ok (core.result.Result.Err { kind })
+
+/-- [core::str::iter::{impl core::iter::traits::iterator::Iterator<u8> for core::str::iter::Bytes<'_0>}::any]:
+    Source: '/rustc/library/core/src/str/iter.rs', lines 324:4-326:37
+    Name pattern: [core::str::iter::{core::iter::traits::iterator::Iterator<core::str::iter::Bytes<'0>, u8>}::any]
+    Visibility: public
+
+**Model:** calls the closure (through its `FnMut` instance, whose failures propagate) on the
+remaining bytes in order, stops at the first `true`, and returns whether one was found and the
+iterator advanced past every byte it consumed (`ExtModel.sliceIterAny`), as the `all` model of
+the same iterator. The Rust function is `self.0.any(f)` (lines 324–329) on
+`Copied<slice::Iter<u8>>`, the default `Iterator::any`, which consumes the items up to and
+including the first one for which the closure returns `true`. Exact. -/
+@[rust_fun
+  "core::str::iter::{core::iter::traits::iterator::Iterator<core::str::iter::Bytes<'0>, u8>}::any"]
+def core.str.iter.Bytes.Insts.CoreIterTraitsIteratorIteratorU8.any {F : Type}
+    (opsfunctionFnMutFTupleU8BoolInst : core.ops.function.FnMut F Std.U8 Bool)
+    (self : core.str.iter.Bytes) (f : F) : Result (Bool × core.str.iter.Bytes) := do
+  let (b, n) ← ExtModel.sliceIterAny opsfunctionFnMutFTupleU8BoolInst
+    (self.inner.slice.val.drop self.inner.i) f
+  ok (b, { inner := { self.inner with i := self.inner.i + n } })
+
+/-- [core::str::{str}::is_char_boundary]:
+    Source: '/rustc/library/core/src/str/mod.rs', lines 377:4-377:62
+    Name pattern: [core::str::{str}::is_char_boundary]
+    Visibility: public
+
+**Model:** `ExtModel.isCharBoundary` (lines 377–400: `0` always, the length and beyond exactly the
+length, inside when the byte there is not a continuation byte). Defined on every `Str`. Exact. -/
+@[rust_fun "core::str::{str}::is_char_boundary"]
+def core.str.Str.is_char_boundary (self : Str) (index : Std.Usize) : Result Bool :=
+  ok (ExtModel.isCharBoundary self.val index.val)
+
+/-- [core::str::traits::{impl core::ops::index::Index<I, Clause0_Output> for str}::index]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 64:4-64:43
+    Name pattern: [core::str::traits::{core::ops::index::Index<str, @I, @Clause0_Output>}::index]
+    Visibility: public
+
+**Model:** the `index` of the `SliceIndex` instance (`index.index(self)`, lines 64–66); its
+failure propagates. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::ops::index::Index<str, @I, @Clause0_Output>}::index"]
+def Str.Insts.CoreOpsIndexIndex.index {I : Type} {Clause0_Output : Type}
+    (sliceindexSliceIndexIStrClause0_OutputInst :
+      core.slice.index.SliceIndex I Str Clause0_Output)
+    (self : Str) (index : I) : Result Clause0_Output :=
+  sliceindexSliceIndexIStrClause0_OutputInst.index index self
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::get]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 192:4-192:54
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::get]
+    Visibility: public
+
+**Model:** `Some` of the bytes `start..end` if `start ≤ end` and both are char boundaries
+(`ExtModel.isCharBoundary`, which is `false` beyond the length), otherwise `None` (lines 192–194
+forward to `range::Range::get`, lines 263–272, with `check_range`, lines 127–150: `start <= end
+<= len`, then `start == len` or a boundary at `start`, and `end == len` or a boundary at `end`).
+Defined on every `Str`. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::get"]
+def core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get
+    (self : core.ops.range.Range Std.Usize) (slice : Str) : Result (Option Str) :=
+  if self.start.val ≤ self.end.val ∧ ExtModel.isCharBoundary slice.val self.start.val ∧
+      ExtModel.isCharBoundary slice.val self.end.val then
+    ok (some (Slice.from ((slice.val.take self.end.val).drop self.start.val)
+      (by have := slice.property; simp only [List.length_drop, List.length_take]; omega)))
+  else ok none
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::get_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 196:4-196:66
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::get_mut]
+    Visibility: public
+
+**Model:** as `get`, with a backward function that writes a returned slice of the same length
+back over the bytes `start..end` and otherwise returns the slice unchanged (the model of the
+Aeneas library for `[T]`, `core.slice.index.SliceIndexRangeUsizeSlice.get_mut`; lines 196–198,
+`range::Range::get_mut`, lines 274–282). No target calls it (a field of the instance). Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::get_mut"]
+def core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut
+    (self : core.ops.range.Range Std.Usize) (slice : Str) :
+    Result ((Option Str) × (Option Str → Str)) :=
+  if self.start.val ≤ self.end.val ∧ ExtModel.isCharBoundary slice.val self.start.val ∧
+      ExtModel.isCharBoundary slice.val self.end.val then
+    core.slice.index.SliceIndexRangeUsizeSlice.get_mut self slice
+  else ok (none, fun _ => slice)
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::get_unchecked]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 201:4-201:75
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::get_unchecked]
+    Visibility: public
+
+**Model:** `fail undef`, as the model of the Aeneas library for `[T]`
+(`core.slice.index.SliceIndexRangeUsizeSlice.get_unchecked`): raw pointers have no value model.
+Not exact (stated exception, unreachable): only the safe methods above reach it in Rust, and the
+models of those do not call it; no target calls it. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::get_unchecked"]
+def core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked
+    (_self : core.ops.range.Range Std.Usize) (_slice : ConstRawPtr Str) :
+    Result (ConstRawPtr Str) :=
+  fail undef
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::get_unchecked_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 229:4-229:75
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::get_unchecked_mut]
+    Visibility: public
+
+**Model:** `fail undef`, as `get_unchecked` (raw pointers have no value model; unreachable). -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::get_unchecked_mut"]
+def core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut
+    (_self : core.ops.range.Range Std.Usize) (_slice : MutRawPtr Str) :
+    Result (MutRawPtr Str) :=
+  fail undef
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::index]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 249:4-249:48
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::index]
+    Visibility: public
+
+**Model:** the `get` model, `fail panic` on `None` (`match self.get(slice) { Some(s) => s, None
+=> super::slice_error_fail(slice, start, end) }`, lines 249–251 forward to `range::Range::index`,
+lines 333–339; `slice_error_fail` panics). Defined on every `Str`. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::index"]
+def core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.index
+    (self : core.ops.range.Range Std.Usize) (slice : Str) : Result Str := do
+  let r ← core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get self slice
+  match r with
+  | some s => ok s
+  | none => fail panic
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::index_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 253:4-253:60
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::index_mut]
+    Visibility: public
+
+**Model:** as `index`, with the backward function of the Aeneas library model for `[T]`
+(`core.slice.index.SliceIndexRangeUsizeSlice.index_mut`; lines 253–255 forward to
+`range::Range::index_mut`, lines 341–350). No target calls it (a field of the instance). Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, str, str>}::index_mut"]
+def core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut
+    (self : core.ops.range.Range Std.Usize) (slice : Str) : Result (Str × (Str → Str)) :=
+  if self.start.val ≤ self.end.val ∧ ExtModel.isCharBoundary slice.val self.start.val ∧
+      ExtModel.isCharBoundary slice.val self.end.val then
+    core.slice.index.SliceIndexRangeUsizeSlice.index_mut self slice
+  else fail panic
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::get]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 425:4-425:54
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::get]
+    Visibility: public
+
+**Model:** `Some` of the first `end` bytes if `end` is a char boundary (`ExtModel.isCharBoundary`,
+`false` beyond the length), otherwise `None` (lines 425–433). Defined on every `Str`. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::get"]
+def core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get
+    (self : core.ops.range.RangeTo Std.Usize) (slice : Str) : Result (Option Str) :=
+  if ExtModel.isCharBoundary slice.val self.end.val then
+    ok (some (Slice.from (slice.val.take self.end.val) (ExtModel.length_take_le_max slice _)))
+  else ok none
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::get_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 435:4-435:66
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::get_mut]
+    Visibility: public
+
+**Model:** as `get`, with the backward function of the Aeneas library model for `[T]`
+(`core.slice.index.SliceIndexRangeToUsizeSlice.get_mut`; lines 435–443). No target calls it.
+Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::get_mut"]
+def core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut
+    (self : core.ops.range.RangeTo Std.Usize) (slice : Str) :
+    Result ((Option Str) × (Option Str → Str)) :=
+  if ExtModel.isCharBoundary slice.val self.end.val then
+    core.slice.index.SliceIndexRangeToUsizeSlice.get_mut self slice
+  else ok (none, fun _ => slice)
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::get_unchecked]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 445:4-445:75
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::get_unchecked]
+    Visibility: public
+
+**Model:** `fail undef` (raw pointers have no value model; unreachable, as for `Range`). -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::get_unchecked"]
+def core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked
+    (_self : core.ops.range.RangeTo Std.Usize) (_slice : ConstRawPtr Str) :
+    Result (ConstRawPtr Str) :=
+  fail undef
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::get_unchecked_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 450:4-450:75
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::get_unchecked_mut]
+    Visibility: public
+
+**Model:** `fail undef` (raw pointers have no value model; unreachable, as for `Range`). -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::get_unchecked_mut"]
+def core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut
+    (_self : core.ops.range.RangeTo Std.Usize) (_slice : MutRawPtr Str) :
+    Result (MutRawPtr Str) :=
+  fail undef
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::index]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 455:4-455:48
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::index]
+    Visibility: public
+
+**Model:** the `get` model, `fail panic` on `None` (lines 455–461: `slice_error_fail` panics).
+Defined on every `Str`. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::index"]
+def core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.index
+    (self : core.ops.range.RangeTo Std.Usize) (slice : Str) : Result Str :=
+  if ExtModel.isCharBoundary slice.val self.end.val then
+    ok (Slice.from (slice.val.take self.end.val) (ExtModel.length_take_le_max slice _))
+  else fail panic
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::index_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 463:4-463:60
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::index_mut]
+    Visibility: public
+
+**Model:** as `index`, with the backward function of the Aeneas library model for `[T]`
+(`core.slice.index.SliceIndexRangeToUsizeSlice.index_mut`; lines 463–470). No target calls it.
+Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, str, str>}::index_mut"]
+def core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut
+    (self : core.ops.range.RangeTo Std.Usize) (slice : Str) : Result (Str × (Str → Str)) :=
+  if ExtModel.isCharBoundary slice.val self.end.val then
+    core.slice.index.SliceIndexRangeToUsizeSlice.index_mut self slice
+  else fail panic
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::get]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 494:4-494:54
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::get]
+    Visibility: public
+
+**Model:** `Some` of the bytes from `start` if `start` is a char boundary
+(`ExtModel.isCharBoundary`, `false` beyond the length), otherwise `None` (lines 494–502).
+Defined on every `Str`. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::get"]
+def core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get
+    (self : core.ops.range.RangeFrom Std.Usize) (slice : Str) : Result (Option Str) :=
+  if ExtModel.isCharBoundary slice.val self.start.val then
+    ok (some (Slice.from (slice.val.drop self.start.val) (ExtModel.length_drop_le_max slice _)))
+  else ok none
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::get_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 504:4-504:66
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::get_mut]
+    Visibility: public
+
+**Model:** as `get`, with a backward function that writes a returned slice of the same length
+back over the bytes from `start` and otherwise returns the slice unchanged (lines 504–512). No
+target calls it. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::get_mut"]
+def core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut
+    (self : core.ops.range.RangeFrom Std.Usize) (slice : Str) :
+    Result ((Option Str) × (Option Str → Str)) :=
+  if ExtModel.isCharBoundary slice.val self.start.val then
+    ok (some (Slice.from (slice.val.drop self.start.val) (ExtModel.length_drop_le_max slice _)),
+      fun s' => match s' with
+        | some s' =>
+          if h : s'.val.length = slice.val.length - self.start.val then
+            Slice.from (slice.val.take self.start.val ++ s'.val) (by
+              have := slice.property
+              rw [List.length_append, List.length_take]
+              omega)
+          else slice
+        | none => slice)
+  else ok (none, fun _ => slice)
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::get_unchecked]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 514:4-514:75
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::get_unchecked]
+    Visibility: public
+
+**Model:** `fail undef` (raw pointers have no value model; unreachable, as for `Range`). -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::get_unchecked"]
+def core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked
+    (_self : core.ops.range.RangeFrom Std.Usize) (_slice : ConstRawPtr Str) :
+    Result (ConstRawPtr Str) :=
+  fail undef
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::get_unchecked_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 520:4-520:75
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::get_unchecked_mut]
+    Visibility: public
+
+**Model:** `fail undef` (raw pointers have no value model; unreachable, as for `Range`). -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::get_unchecked_mut"]
+def core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut
+    (_self : core.ops.range.RangeFrom Std.Usize) (_slice : MutRawPtr Str) :
+    Result (MutRawPtr Str) :=
+  fail undef
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::index]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 526:4-526:48
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::index]
+    Visibility: public
+
+**Model:** the `get` model, `fail panic` on `None` (lines 526–532: `slice_error_fail` panics).
+Defined on every `Str`. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::index"]
+def core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.index
+    (self : core.ops.range.RangeFrom Std.Usize) (slice : Str) : Result Str :=
+  if ExtModel.isCharBoundary slice.val self.start.val then
+    ok (Slice.from (slice.val.drop self.start.val) (ExtModel.length_drop_le_max slice _))
+  else fail panic
+
+/-- [core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::index_mut]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 534:4-534:60
+    Name pattern: [core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::index_mut]
+    Visibility: public
+
+**Model:** as `index`, with the backward function of `get_mut` (lines 534–542). No target calls
+it. Exact. -/
+@[rust_fun
+  "core::str::traits::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, str, str>}::index_mut"]
+def core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut
+    (self : core.ops.range.RangeFrom Std.Usize) (slice : Str) : Result (Str × (Str → Str)) :=
+  if ExtModel.isCharBoundary slice.val self.start.val then
+    ok (Slice.from (slice.val.drop self.start.val) (ExtModel.length_drop_le_max slice _),
+      fun s' =>
+        if h : s'.val.length = slice.val.length - self.start.val then
+          Slice.from (slice.val.take self.start.val ++ s'.val) (by
+            have := slice.property
+            rw [List.length_append, List.length_take]
+            omega)
+        else slice)
+  else fail panic
+
+/-- [core::time::{impl core::cmp::PartialEq<core::time::Duration> for core::time::Duration}::eq]:
+    Source: '/rustc/library/core/src/time.rs', lines 81:22-81:31
+    Name pattern: [core::time::{core::cmp::PartialEq<core::time::Duration, core::time::Duration>}::eq]
+    Visibility: public
+
+**Model:** field-wise equality (`#[derive(PartialEq)]` on `Duration { secs: u64, nanos:
+Nanoseconds }`, line 81; `Nanoseconds` is a `u32` newtype with derived equality). Exact. -/
+@[rust_fun
+  "core::time::{core::cmp::PartialEq<core::time::Duration, core::time::Duration>}::eq"]
+def core.time.Duration.Insts.CoreCmpPartialEqDuration.eq (self : core.time.Duration)
+    (other : core.time.Duration) : Result Bool :=
+  ok (decide (self.secs = other.secs ∧ self.nanos = other.nanos))
+
+/-- [core::time::{impl core::cmp::Eq for core::time::Duration}::assert_fields_are_eq]:
+    Source: '/rustc/library/core/src/time.rs', lines 81:33-81:35
+    Name pattern: [core::time::{core::cmp::Eq<core::time::Duration>}::assert_fields_are_eq]
+    Visibility: public
+
+**Model:** `ok ()` (the derived `Eq` method only asserts the field types at compile time,
+line 81). Exact. -/
+@[rust_fun
+  "core::time::{core::cmp::Eq<core::time::Duration>}::assert_fields_are_eq"]
+def core.time.Duration.Insts.CoreCmpEq.assert_fields_are_eq (_self : core.time.Duration) :
+    Result Unit :=
+  ok ()
+
+/-- [core::time::{impl core::cmp::PartialOrd<core::time::Duration> for core::time::Duration}::partial_cmp]:
+    Source: '/rustc/library/core/src/time.rs', lines 81:37-81:47
+    Name pattern: [core::time::{core::cmp::PartialOrd<core::time::Duration, core::time::Duration>}::partial_cmp]
+    Visibility: public
+
+**Model:** `Some` of the `Ord` model (`#[derive(PartialOrd)]`, line 81: the fields in order,
+`u64` and `u32` totally ordered). Exact. -/
+@[rust_fun
+  "core::time::{core::cmp::PartialOrd<core::time::Duration, core::time::Duration>}::partial_cmp"]
+def core.time.Duration.Insts.CoreCmpPartialOrdDuration.partial_cmp (self : core.time.Duration)
+    (other : core.time.Duration) : Result (Option Ordering) :=
+  ok (some ((compare self.secs.val other.secs.val).then (compare self.nanos.val other.nanos.val)))
+
+/-- [core::time::{impl core::cmp::Ord for core::time::Duration}::cmp]:
+    Source: '/rustc/library/core/src/time.rs', lines 81:49-81:52
+    Name pattern: [core::time::{core::cmp::Ord<core::time::Duration>}::cmp]
+    Visibility: public
+
+**Model:** the lexicographic order of `(secs, nanos)` (`#[derive(Ord)]`, line 81: the fields in
+declaration order). Exact. -/
+@[rust_fun "core::time::{core::cmp::Ord<core::time::Duration>}::cmp"]
+def core.time.Duration.Insts.CoreCmpOrd.cmp (self : core.time.Duration)
+    (other : core.time.Duration) : Result Ordering :=
+  ok ((compare self.secs.val other.secs.val).then (compare self.nanos.val other.nanos.val))
+
+/-- [core::time::{core::time::Duration}::from_secs]:
+    Source: '/rustc/library/core/src/time.rs', lines 306:4-306:49
+    Name pattern: [core::time::{core::time::Duration}::from_secs]
+    Visibility: public
+
+**Model:** `secs` seconds and no nanoseconds (`Duration { secs, nanos: Nanoseconds::ZERO }`,
+lines 306–308). Exact. -/
+@[rust_fun "core::time::{core::time::Duration}::from_secs"]
+def core.time.Duration.from_secs (secs : Std.U64) : Result core.time.Duration :=
+  ok { secs, nanos := 0#u32, nanos_lt := by decide }
+
+/-- [core::time::{core::time::Duration}::from_millis]:
+    Source: '/rustc/library/core/src/time.rs', lines 326:4-326:53
+    Name pattern: [core::time::{core::time::Duration}::from_millis]
+    Visibility: public
+
+**Model:** `millis / 1000` seconds and `(millis % 1000) * 1_000_000` nanoseconds (lines 326–334).
+Exact. -/
+@[rust_fun "core::time::{core::time::Duration}::from_millis"]
+def core.time.Duration.from_millis (millis : Std.U64) : Result core.time.Duration :=
+  ok { secs := ⟨BitVec.ofNat 64 (millis.val / 1000)⟩,
+       nanos := ⟨BitVec.ofNat 32 (millis.val % 1000 * 1000000)⟩,
+       nanos_lt := ExtModel.val_u32_ofNat_lt _ (by
+         have h : millis.val % 1000 < 1000 := Nat.mod_lt _ (by decide)
+         omega) }
+
+/-- [core::time::{core::time::Duration}::saturating_mul]:
+    Source: '/rustc/library/core/src/time.rs', lines 903:4-903:59
+    Name pattern: [core::time::{core::time::Duration}::saturating_mul]
+    Visibility: public
+
+**Model:** with `t = nanos * rhs` and `s = secs * rhs + t / 10^9`: `Duration { secs: s, nanos: t %
+10^9 }` if `s ≤ u64::MAX`, otherwise `Duration::MAX` (`u64::MAX` seconds and `999_999_999`
+nanoseconds) (lines 903–908: `checked_mul`, lines 872–885, computes `t` in `u64` without
+overflow, then `secs.checked_mul(rhs)` and `checked_add(t / 10^9)`; `None` exactly when `s`
+exceeds `u64::MAX`, and then `Duration::MAX`, line 252). Exact. -/
+@[rust_fun "core::time::{core::time::Duration}::saturating_mul"]
+def core.time.Duration.saturating_mul (self : core.time.Duration) (rhs : Std.U32) :
+    Result core.time.Duration :=
+  let t := self.nanos.val * rhs.val
+  let s := self.secs.val * rhs.val + t / 1000000000
+  if s ≤ U64.max then
+    ok { secs := ⟨BitVec.ofNat 64 s⟩, nanos := ⟨BitVec.ofNat 32 (t % 1000000000)⟩,
+         nanos_lt := ExtModel.val_u32_ofNat_lt _ (Nat.mod_lt _ (by decide)) }
+  else
+    ok { secs := ⟨BitVec.ofNat 64 U64.max⟩, nanos := 999999999#u32, nanos_lt := by decide }
+
+/-- [std::collections::hash::map::{std::collections::hash::map::HashMap<K, V, S, A>}::insert]:
+    Source: '/rustc/library/std/src/collections/hash/map.rs', lines 1332:4-1332:53
+    Name pattern: [std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::insert]
+    Visibility: public
+
+**Model:** if an entry with a key equal to `k` exists, its value is replaced by `v` and the old
+value returned (the stored key is kept and `k` dropped); otherwise `(k, v)` is appended and
+`None` returned. The Rust function is `self.base.insert(k, v)` (lines 1332–1334), i.e. hashbrown
+0.17.1 `HashMap::insert` (`src/map.rs` lines 1806–1822): it probes with
+`equivalent_key(&k)`, i.e. `k == stored.borrow()` (`src/lib.rs` lines 151–159), and either
+`mem::replace`s the slot's value or inserts the pair. Equality goes through the `Eq` instance of
+`K` in that orientation (its failure propagates); hashing is not modelled, for the reason given
+at `std.collections.hash.map.HashMap.get` (faithful for `Hash`/`Eq` instances that agree and do
+not fail; the instance here is `HeaderName`, whose equality and hash are functions of its text).
+Appending a new key gives an entry order that is not Rust's (Rust's order follows the hash table
+and is unspecified): no statement may depend on the order of the entries (the review rule
+"`HashSet` order" of docs/TRUSTED_BASE.md, extended to `HashMap` entries by the human decisions of
+2026-12-09). Not modelled: the allocation of the table growth (memory convention). -/
+@[rust_fun
+  "std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::insert"]
+def std.collections.hash.map.HashMap.insert
+    {K : Type} {V : Type} {S : Type} {A : Type} {Clause2_Hasher : Type}
+    (corecmpEqInst : core.cmp.Eq K) (_corehashHashInst : core.hash.Hash K)
+    (_corehashBuildHasherInst : core.hash.BuildHasher S Clause2_Hasher)
+    (self : std.collections.hash.map.HashMap K V S A) (k : K) (v : V) :
+    Result ((Option V) × (std.collections.hash.map.HashMap K V S A)) := do
+  let r ← ExtModel.hashMapInsertEntries corecmpEqInst k v self.entries
+  match r with
+  | (some old, entries) => ok (some old, { self with entries })
+  | (none, _) => ok (none, { self with entries := self.entries ++ [(k, v)] })
+
+/-- [alloc::rcs::arc::{alloc::rcs::arc::Arc<T>}::new]:
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 438:4-438:33
+    Name pattern: [alloc::rcs::arc::{alloc::rcs::arc::Arc<@T>}::new]
+    Visibility: public
+
+**Model:** the value in a new `Arc` (`Arc { ptr, alloc }` over a new `ArcInner { strong: 1,
+weak: 1, data }`, lines 438–448); the counts are not modelled (`alloc.rcs.arc.Arc`). Exact. -/
+@[rust_fun "alloc::rcs::arc::{alloc::rcs::arc::Arc<@T>}::new"]
+def alloc.rcs.arc.Arc.new {T : Type} (data : T) : Result (alloc.rcs.arc.Arc T) :=
+  ok { data }
+
+/-- [alloc::rcs::arc::{impl core::convert::From<alloc::string::String> for alloc::rcs::arc::Arc<str>}::from]:
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 4173:4-4173:34
+    Name pattern: [alloc::rcs::arc::{core::convert::From<alloc::rcs::arc::Arc<str>, alloc::string::String>}::from]
+    Visibility: public
+
+**Model:** an `Arc<str>` of the string's UTF-8 bytes (`Arc::from(&v[..])`, lines 4161–4175, which
+copies the bytes into a new allocation), through the `String::as_bytes` model (`fail
+maximumSizeExceeded` only for a Lean `String` longer than `Usize.max` bytes, which no Rust
+`String` is). Exact. -/
+@[rust_fun
+  "alloc::rcs::arc::{core::convert::From<alloc::rcs::arc::Arc<str>, alloc::string::String>}::from"]
+def alloc.rcs.arc.ArcStr.Insts.CoreConvertFromString.from (v : String) :
+    Result (alloc.rcs.arc.Arc Str) := do
+  let data ← alloc.string.String.as_bytes v
+  ok { data }
+
+/-- [alloc::string::{alloc::string::String}::from_utf8_lossy]:
+    Source: '/rustc/library/alloc/src/string.rs', lines 632:4-632:52
+    Name pattern: [alloc::string::{alloc::string::String}::from_utf8_lossy]
+    Visibility: public
+
+**Model:** `Borrowed(v)` if the bytes are valid UTF-8 (`ExtModel.strOfBytes?`, the set that
+`core::str::from_utf8` accepts; then `utf8_chunks` yields at most one chunk, with an empty invalid
+part, and the function returns `Cow::Borrowed(first_valid)`, which is all of `v`; `""` for no
+byte), otherwise `Owned` of the chars of `ExtModel.utf8LossyChars`: each valid sequence decoded,
+one `U+FFFD` per maximal invalid subpart (lines 632–658; `Utf8Chunks::next`,
+`core/src/str/lossy.rs` lines 201–288), through `ExtModel.growString` (the result is pushed into
+a `String`, whose growth panics above `isize::MAX` bytes). Exact (human decision TRD4). -/
+@[rust_fun "alloc::string::{alloc::string::String}::from_utf8_lossy"]
+def alloc.string.String.from_utf8_lossy (v : Slice Std.U8) :
+    Result (alloc.borrow.Cow Str String) :=
+  match ExtModel.strOfBytes? v.val with
+  | some _ => ok (alloc.borrow.Cow.Borrowed v)
+  | none => do
+    let s ← ExtModel.growString (String.ofList (ExtModel.utf8LossyChars v.val))
+    ok (alloc.borrow.Cow.Owned s)
+
+/-- [alloc::string::{alloc::string::String}::len]:
+    Source: '/rustc/library/alloc/src/string.rs', lines 1914:4-1914:36
+    Name pattern: [alloc::string::{alloc::string::String}::len]
+    Visibility: public
+
+**Model:** the number of UTF-8 bytes (`self.vec.len()`, lines 1914–1916), through the
+`String::as_bytes` model (`fail maximumSizeExceeded` only for a Lean `String` longer than
+`Usize.max` bytes, which no Rust `String` is). Exact. -/
+@[rust_fun "alloc::string::{alloc::string::String}::len"]
+def alloc.string.String.len (self : String) : Result Std.Usize := do
+  let b ← alloc.string.String.as_bytes self
+  ok (Slice.len b)
+
+/-- [http::error::{impl core::fmt::Debug for http::error::Error}::fmt]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/error.rs', lines 35:4-35:56
+    Name pattern: [http::error::{core::fmt::Debug<http::error::Error>}::fmt]
+    Visibility: public
+
+**Model (total, not exact; a stated exception, as `ParseIntError`'s `Debug`):** `Ok(())` and the
+formatter unchanged; the text `http::Error(..)` written (lines 35–42) is not modelled.
+`core::fmt::Formatter` is opaque in the Aeneas library, so no exact model exists. It is reached
+only through `Result::expect` in TR14 `validate_protocol_version_header`, whose `Err` path is
+`fail panic` whatever the formatter holds (`core.result.Result.expect` of the Aeneas library),
+and that path is never taken (`Builder::body` returns `Ok` for the builder of TR14). -/
+@[rust_fun "http::error::{core::fmt::Debug<http::error::Error>}::fmt"]
+def http.error.Error.Insts.CoreFmtDebug.fmt (_self : http.error.Error)
+    (f : core.fmt.Formatter) : Result ((core.result.Result Unit core.fmt.Error) ×
+    core.fmt.Formatter) :=
+  ok (core.result.Result.Ok (), f)
+
+/-- [http::error::{impl core::convert::From<!> for http::error::Error}::from]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/error.rs', lines 143:4-143:51
+    Name pattern: [http::error::{core::convert::From<http::error::Error, !>}::from]
+    Visibility: public
+
+**Model:** the empty match on the argument (`impl From<std::convert::Infallible> for Error`,
+lines 142–146: `match err {}`; `Infallible` is `!`, which has no value). Exact. -/
+@[rust_fun "http::error::{core::convert::From<http::error::Error, !>}::from"]
+def http.error.Error.Insts.CoreConvertFromNever.from (err : Never) : Result http.error.Error :=
+  nomatch err
+
+/-- [http::header::name::{impl core::cmp::PartialEq<http::header::name::HeaderName> for http::header::name::HeaderName}::eq]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 32:20-32:29
+    Name pattern: [http::header::name::{core::cmp::PartialEq<http::header::name::HeaderName, http::header::name::HeaderName>}::eq]
+    Visibility: public
+
+**Model:** equality of the texts (the derived `PartialEq` of `HeaderName` and `Repr<Custom>`,
+lines 32–47: the same `Standard` variant or equal `Custom` bytes; the text determines the
+variant, `http.header.name.HeaderName`). Exact. -/
+@[rust_fun
+  "http::header::name::{core::cmp::PartialEq<http::header::name::HeaderName, http::header::name::HeaderName>}::eq"]
+def http.header.name.HeaderName.Insts.CoreCmpPartialEqHeaderName.eq
+    (self : http.header.name.HeaderName) (other : http.header.name.HeaderName) : Result Bool :=
+  ok (decide (self.text.val = other.text.val))
+
+/-- [http::header::name::{impl core::cmp::Eq for http::header::name::HeaderName}::assert_fields_are_eq]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 32:16-32:18
+    Name pattern: [http::header::name::{core::cmp::Eq<http::header::name::HeaderName>}::assert_fields_are_eq]
+    Visibility: public
+
+**Model:** `ok ()` (the derived `Eq` method only asserts the field types at compile time,
+line 32). Exact. -/
+@[rust_fun
+  "http::header::name::{core::cmp::Eq<http::header::name::HeaderName>}::assert_fields_are_eq"]
+def http.header.name.HeaderName.Insts.CoreCmpEq.assert_fields_are_eq
+    (_self : http.header.name.HeaderName) : Result Unit :=
+  ok ()
+
+/-- [http::header::name::{impl core::hash::Hash for http::header::name::HeaderName}::hash]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 32:31-32:35
+    Name pattern: [http::header::name::{core::hash::Hash<http::header::name::HeaderName>}::hash]
+    Visibility: public
+
+**Model:** writes the byte strings `ExtModel.headerNameHashBytes` of the text through the
+hasher instance, one `write` each, in order (for a standard name with index `k`,
+`ExtModel.standardHeaderIndex?`, the eight bytes of `0` and of `k`; for any other name the eight
+bytes of `1` and the text) (the derived `Hash` of `HeaderName` and of `Repr`,
+lines 32 and 43, with `impl Hash for Custom`, lines 1598–1603; each `write_isize` of a
+discriminant is one `write` of its eight native-endian bytes, the default methods of `Hasher`,
+`core/src/hash/mod.rs` lines 392–394 and 429–431, which `DefaultHasher` does not override,
+`std/src/hash/random.rs` lines 125–143). Exact on the 64-bit little-endian targets. No model
+hashes a key (`HashMap::insert` compares keys only); the instance is required by its signature. -/
+@[rust_fun
+  "http::header::name::{core::hash::Hash<http::header::name::HeaderName>}::hash"]
+def http.header.name.HeaderName.Insts.CoreHashHash.hash {__H : Type}
+    (corehashHasherInst : core.hash.Hasher __H) (self : http.header.name.HeaderName)
+    (state : __H) : Result __H :=
+  match ExtModel.standardHeaderIndex? self.text.val with
+  | some k => do
+    let st ← corehashHasherInst.write state (ExtModel.leBytes8Slice 0)
+    corehashHasherInst.write st (ExtModel.leBytes8Slice k)
+  | none => do
+    let st ← corehashHasherInst.write state (ExtModel.leBytes8Slice 1)
+    corehashHasherInst.write st self.text
+
+/-- [http::header::name::{http::header::name::HeaderName}::from_static]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 1240:4-1240:61
+    Name pattern: [http::header::name::{http::header::name::HeaderName}::from_static]
+    Visibility: public
+
+**Model:** the name with the same text if it is one of the 81 standard names or passes the
+`HEADER_CHARS_H2` check (`ExtModel.isStaticCustomName`: nonempty, at most 65535 bytes, lowercase
+`tchar`s only), otherwise `fail panic` (lines 1240–1266: `StandardHeader::from_bytes`, then the
+check, then `panic!("HeaderName::from_static with invalid bytes")`). Every standard name passes
+the check, so the test is the check alone. Exact. -/
+@[rust_fun "http::header::name::{http::header::name::HeaderName}::from_static"]
+def http.header.name.HeaderName.from_static (src : Str) : Result http.header.name.HeaderName :=
+  if ExtModel.isStaticCustomName src.val then ok { text := src } else fail panic
+
+/-- [http::header::name::{http::header::name::HeaderName}::as_str]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 1272:4-1272:32
+    Name pattern: [http::header::name::{http::header::name::HeaderName}::as_str]
+    Visibility: public
+
+**Model:** the text (lines 1272–1277). Exact. -/
+@[rust_fun "http::header::name::{http::header::name::HeaderName}::as_str"]
+def http.header.name.HeaderName.as_str (self : http.header.name.HeaderName) : Result Str :=
+  ok self.text
+
+/-- [http::header::value::{http::header::value::HeaderValue}::from_str]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/value.rs', lines 105:4-105:73
+    Name pattern: [http::header::value::{http::header::value::HeaderValue}::from_str]
+    Visibility: public
+
+**Model:** `Ok` of the value with the same bytes, not sensitive, if every byte is accepted by
+`is_valid_ascii` (`ExtModel.isValidHeaderAscii`: `32 ≤ b < 127` or the tab `9`), otherwise
+`Err(InvalidHeaderValue)` (lines 105–111 through `try_from_generic`, lines 216–233, with
+`Bytes::copy_from_slice`). Exact. -/
+@[rust_fun "http::header::value::{http::header::value::HeaderValue}::from_str"]
+def http.header.value.HeaderValue.from_str (src : Str) :
+    Result (core.result.Result http.header.value.HeaderValue
+      http.header.value.InvalidHeaderValue) :=
+  if src.val.all ExtModel.isValidHeaderAscii then
+    ok (core.result.Result.Ok { inner := { data := src }, sensitive := false })
+  else ok (core.result.Result.Err {})
+
+/-- [http::header::value::{http::header::value::HeaderValue}::to_str]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/value.rs', lines 248:4-248:52
+    Name pattern: [http::header::value::{http::header::value::HeaderValue}::to_str]
+    Visibility: public
+
+**Model:** `Ok` of the bytes if every byte is accepted by `is_valid_ascii`
+(`ExtModel.headerValueText?`), otherwise `Err(ToStrError)` (lines 248–261). Exact. -/
+@[rust_fun "http::header::value::{http::header::value::HeaderValue}::to_str"]
+def http.header.value.HeaderValue.to_str (self : http.header.value.HeaderValue) :
+    Result (core.result.Result Str http.header.value.ToStrError) :=
+  match ExtModel.headerValueText? self with
+  | some s => ok (core.result.Result.Ok s)
+  | none => ok (core.result.Result.Err {})
+
+/-- [http::response::{http::response::Response<()>}::builder]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/response.rs', lines 226:4-226:31
+    Name pattern: [http::response::{http::response::Response<()>}::builder]
+    Visibility: public
+
+**Model:** the builder of the default head (`Builder::new()`, lines 226–228; `Builder::new` is
+`Builder::default()`, lines 536–538; the `Default` of `Builder` is `Builder { inner:
+Ok(Parts::new()) }`, lines 759–766; `ExtModel.defaultResponseParts`). Exact. -/
+@[rust_fun "http::response::{http::response::Response<()>}::builder"]
+def http.response.ResponseTuple.builder : Result http.response.Builder :=
+  ok { inner := core.result.Result.Ok ExtModel.defaultResponseParts }
+
+/-- [http::response::{http::response::Builder}::status]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/response.rs', lines 554:4-557:62
+    Name pattern: [http::response::{http::response::Builder}::status]
+    Visibility: public
+
+**Model:** on a builder holding a head, the head with the status that the `TryInto` instance
+returns, or the error that the `Into` instance makes of its error; a builder holding an error is
+returned unchanged (lines 554–563: `self.and_then(move |mut head| { head.status =
+status.try_into().map_err(Into::into)?; Ok(head) })`, with `and_then`, lines 749–756, applying
+the closure only to `Ok`). Failures of the instances propagate. Exact. -/
+@[rust_fun "http::response::{http::response::Builder}::status"]
+def http.response.Builder.status {T : Type} {Clause0_Error : Type}
+    (coreconvertTryIntoTStatusCodeClause0_ErrorInst :
+      core.convert.TryInto T http.status.StatusCode Clause0_Error)
+    (coreconvertIntoClause0_ErrorErrorInst : core.convert.Into Clause0_Error http.error.Error)
+    (self : http.response.Builder) (status : T) : Result http.response.Builder :=
+  match self.inner with
+  | core.result.Result.Ok head => do
+    let r ← coreconvertTryIntoTStatusCodeClause0_ErrorInst.try_into status
+    match r with
+    | core.result.Result.Ok sc => ok { inner := core.result.Result.Ok { head with status := sc } }
+    | core.result.Result.Err e => do
+      let e' ← coreconvertIntoClause0_ErrorErrorInst.into e
+      ok { inner := core.result.Result.Err e' }
+  | core.result.Result.Err e => ok { inner := core.result.Result.Err e }
+
+/-- [http::response::{http::response::Builder}::body]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/response.rs', lines 743:4-743:56
+    Name pattern: [http::response::{http::response::Builder}::body]
+    Visibility: public
+
+**Model:** `Ok` of the response with the builder's head and `body`, or the builder's error
+(`self.inner.map(move |head| Response { head, body })`, lines 743–745). Exact. -/
+@[rust_fun "http::response::{http::response::Builder}::body"]
+def http.response.Builder.body {T : Type} (self : http.response.Builder) (body : T) :
+    Result (core.result.Result (http.response.Response T) http.error.Error) :=
+  match self.inner with
+  | core.result.Result.Ok head => ok (core.result.Result.Ok { head, bodyValue := body })
+  | core.result.Result.Err e => ok (core.result.Result.Err e)
+
+/-- [http::status::{http::status::StatusCode}::BAD_REQUEST]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/status.rs', lines
+    310:12-310:40 (expanded at lines 326:0-525:1)
+    Name pattern: [http::status::{http::status::StatusCode}::BAD_REQUEST]
+    Visibility: public
+
+**Model:** the code `400` (`(400, BAD_REQUEST, "Bad Request")`, line 399, through
+`status_codes!`, lines 300–324). Exact (human decision TRD2). -/
+@[rust_const "http::status::{http::status::StatusCode}::BAD_REQUEST"]
+def http.status.StatusCode.BAD_REQUEST : Result http.status.StatusCode :=
+  ok { code := 400#u16, code_range := by decide }
+
+/-- [http::status::{http::status::StatusCode}::OK]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/status.rs', lines
+    310:12-310:40 (expanded at lines 326:0-525:1)
+    Name pattern: [http::status::{http::status::StatusCode}::OK]
+    Visibility: public
+
+**Model:** the code `200` (`(200, OK, "OK")`, line 342, through `status_codes!`). Exact. -/
+@[rust_const "http::status::{http::status::StatusCode}::OK"]
+def http.status.StatusCode.OK : Result http.status.StatusCode :=
+  ok { code := 200#u16, code_range := by decide }
+
+/-- [http::status::{http::status::StatusCode}::NOT_FOUND]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/status.rs', lines
+    310:12-310:40 (expanded at lines 326:0-525:1)
+    Name pattern: [http::status::{http::status::StatusCode}::NOT_FOUND]
+    Visibility: public
+
+**Model:** the code `404` (`(404, NOT_FOUND, "Not Found")`, line 411, through `status_codes!`).
+Exact. -/
+@[rust_const "http::status::{http::status::StatusCode}::NOT_FOUND"]
+def http.status.StatusCode.NOT_FOUND : Result http.status.StatusCode :=
+  ok { code := 404#u16, code_range := by decide }
+
+/-- [http::uri::authority::{http::uri::authority::Authority}::host]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/authority.rs', lines 140:4-140:30
+    Name pattern: [http::uri::authority::{http::uri::authority::Authority}::host]
+    Visibility: public
+
+**Model:** `ok` of the `Str` of the UTF-8 bytes of the opaque host `ExtModel.authorityHost`, a Lean
+`String` (`ExtModel.SliceString.toStr`; human decision TRD3, UTF-8 by construction since the human
+decision TRD8 of 2026-12-10; no-content rule at the constant). Never fails (`host(self.as_str())`,
+lines 140–142, slices the parsed text). -/
+@[rust_fun "http::uri::authority::{http::uri::authority::Authority}::host"]
+def http.uri.authority.Authority.host (self : http.uri.authority.Authority) : Result Str :=
+  ok (ExtModel.authorityHost self).toStr
+
+/-- [http::uri::authority::{http::uri::authority::Authority}::port_u16]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/authority.rs', lines 196:4-196:41
+    Name pattern: [http::uri::authority::{http::uri::authority::Authority}::port_u16]
+    Visibility: public
+
+**Model:** `ok` of the opaque port `ExtModel.authorityPortU16` (TRD3; no-content rule).
+Never fails (lines 196–198, `self.port().map(|p| p.as_u16())`; `port()`, lines 179–184, is
+`rfind(':')` and `Port::from_str(&bytes[i + 1..]).ok()`, which parses the text after the last `:`
+as a `u16`, so a port that is not a `u16` gives `None`, not a failure; the parser of the authority,
+`validate_authority_bytes`, lines 494 ff., does not check the port). -/
+@[rust_fun "http::uri::authority::{http::uri::authority::Authority}::port_u16"]
+def http.uri.authority.Authority.port_u16 (self : http.uri.authority.Authority) :
+    Result (Option Std.U16) :=
+  ok (ExtModel.authorityPortU16 self)
+
+/-- [http::uri::authority::{impl core::convert::TryFrom<&'_0 str, http::uri::InvalidUri> for http::uri::authority::Authority}::try_from]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/authority.rs', lines 385:4-385:53
+    Name pattern: [http::uri::authority::{core::convert::TryFrom<http::uri::authority::Authority, &'0 str, http::uri::InvalidUri>}::try_from]
+    Visibility: public
+
+**Model:** `ok` of the opaque outcome `ExtModel.authorityTryFrom` of the bytes (TRD3;
+no-content rule). Never fails: the parser returns `Err` for every input it rejects (lines
+382–388). -/
+@[rust_fun
+  "http::uri::authority::{core::convert::TryFrom<http::uri::authority::Authority, &'0 str, http::uri::InvalidUri>}::try_from"]
+def http.uri.authority.Authority.Insts.CoreConvertTryFromShared0StrInvalidUri.try_from
+    (s : Str) :
+    Result (core.result.Result http.uri.authority.Authority http.uri.InvalidUri) :=
+  ok (ExtModel.authorityTryFrom s.val)
+
+/-- [http::uri::{http::uri::Uri}::scheme_str]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/mod.rs', lines 502:4-502:44
+    Name pattern: [http::uri::{http::uri::Uri}::scheme_str]
+    Visibility: public
+
+**Model:** `ok` of the `Str` of the UTF-8 bytes of the opaque scheme `ExtModel.uriSchemeStr`, a
+Lean `String` (`ExtModel.SliceString.toStr`), `None` where it is `None` (TRD3, UTF-8 by
+construction since the human decision TRD8 of 2026-12-10; no-content rule). Never fails (lines
+502–508). -/
+@[rust_fun "http::uri::{http::uri::Uri}::scheme_str"]
+def http.uri.Uri.scheme_str (self : http.uri.Uri) : Result (Option Str) :=
+  ok ((ExtModel.uriSchemeStr self).map ExtModel.SliceString.toStr)
+
+/-- [http::uri::{http::uri::Uri}::authority]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/mod.rs', lines 548:4-548:49
+    Name pattern: [http::uri::{http::uri::Uri}::authority]
+    Visibility: public
+
+**Model:** `ok` of the opaque authority `ExtModel.uriAuthority` (TRD3; no-content rule).
+Never fails (lines 548–554). -/
+@[rust_fun "http::uri::{http::uri::Uri}::authority"]
+def http.uri.Uri.authority (self : http.uri.Uri) :
+    Result (Option http.uri.authority.Authority) :=
+  ok (ExtModel.uriAuthority self)
+
+/-- [http::uri::{impl core::convert::TryFrom<&'_0 str, http::uri::InvalidUri> for http::uri::Uri}::try_from]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/mod.rs', lines 722:4-722:53
+    Name pattern: [http::uri::{core::convert::TryFrom<http::uri::Uri, &'0 str, http::uri::InvalidUri>}::try_from]
+    Visibility: public
+
+**Model:** `ok` of the opaque outcome `ExtModel.uriTryFrom` of the bytes (TRD3;
+no-content rule). Never fails: the parser returns `Err` for every input it rejects (lines
+718–725). -/
+@[rust_fun
+  "http::uri::{core::convert::TryFrom<http::uri::Uri, &'0 str, http::uri::InvalidUri>}::try_from"]
+def http.uri.Uri.Insts.CoreConvertTryFromShared0StrInvalidUri.try_from (t : Str) :
+    Result (core.result.Result http.uri.Uri http.uri.InvalidUri) :=
+  ok (ExtModel.uriTryFrom t.val)
+
+/-- [rmcp::transport::common::http_header::prim::header_name_string] (patch 23, hunk H1: the
+original `name.to_string()` of TR01).
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 91:4-93:5
+
+**Model:** the `String` of the name's text (`ToString` through `Display for HeaderName`,
+`http-1.6.0/src/header/name.rs` lines 1316–1320: `fmt::Display::fmt(self.as_str(), fmt)`, which
+writes the text unchanged with no width), through the `str::to_owned` model (`fail undef` only
+for bytes that are not UTF-8, which no header name is: its bytes are ASCII `tchar`s). Exact. -/
+def transport.common.http_header.prim.header_name_string
+    (headerName : http.header.name.HeaderName) : Result String :=
+  Str.Insts.AllocBorrowToOwnedString.to_owned headerName.text
+
+/-- [rmcp::transport::common::http_header::prim::find] (patch 23, hunk H2: the original
+`header_lowercase.find(scope_key)` of TR02).
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 95:4-97:5
+
+**Model:** the index of the first occurrence of the bytes of `needle` in `haystack`
+(`ExtModel.findBytes`), `None` if they do not occur (`str::find` with a `&str` pattern). Defined
+on every `Str`. Exact. -/
+def transport.common.http_header.prim.find (haystack : Str) (needle : Str) :
+    Result (Option Std.Usize) :=
+  ok ((ExtModel.findBytes needle.val haystack.val).map ExtModel.usize)
+
+/-- [rmcp::transport::common::http_header::prim::strip_quote] (patch 23, hunk H2: the original
+`value_slice.strip_prefix('"')` of TR02).
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 99:4-101:5
+
+**Model:** `Some` of the bytes after the first if that is `"` (34), otherwise `None`
+(`str::strip_prefix` with a `char` pattern: `core/src/str/mod.rs` lines 2478–2480,
+`prefix.strip_prefix_of(self)`; for a one-byte char the prefix test of its byte). Defined on
+every `Str`. Exact. -/
+def transport.common.http_header.prim.strip_quote (value : Str) : Result (Option Str) :=
+  match value.val with
+  | b :: _ =>
+    if b.val = 34 then
+      ok (some (Slice.from (value.val.drop 1) (ExtModel.length_drop_le_max value _)))
+    else ok none
+  | [] => ok none
+
+/-- [rmcp::transport::common::http_header::prim::find_quote] (patch 23, hunk H2: the original
+`stripped.find('"')` of TR02).
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 103:4-105:5
+
+**Model:** the index of the first byte `"` (34), `None` if there is none (`str::find` with a
+`char` pattern; in UTF-8 the byte 34 occurs only as that char). Defined on every `Str`. Exact. -/
+def transport.common.http_header.prim.find_quote (value : Str) : Result (Option Std.Usize) :=
+  ok ((value.val.findIdx? (fun b => decide (b.val = 34))).map ExtModel.usize)
+
+/-- [rmcp::transport::common::http_header::prim::find_scope_end] (patch 23, hunk H2: the original
+`value_slice.find(|c: char| c == ',' || c == ';' || c.is_whitespace())` of TR02).
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 107:4-109:5
+
+**Model:** the index of the first `,` (44), `;` (59) or UTF-8-encoded `White_Space` char
+(`ExtModel.whitespaceUtf8`), `None` if there is none (`ExtModel.findEncoded`; `str::find` with a
+char predicate, `core/src/str/pattern.rs`, `CharPredicateSearcher`; `char::is_whitespace` at
+`ExtModel.whitespaceCodePoints`). Defined on every `Str`; it equals the char-level search on
+valid UTF-8 (every Rust `&str`; see `ExtModel.findEncoded`). -/
+def transport.common.http_header.prim.find_scope_end (value : Str) :
+    Result (Option Std.Usize) :=
+  ok ((ExtModel.findEncoded ([[44#u8], [59#u8]] ++ ExtModel.whitespaceUtf8) value.val).map
+    ExtModel.usize)
+
+/-- [rmcp::transport::common::server_side_http::prim::new_v4_string] (patch 23, hunk U1: the
+original `uuid::Uuid::new_v4().to_string()` of TR03).
+    Source: 'crates/rmcp/src/transport/common/server_side_http.rs', lines 25:4-27:5
+
+**Model:** the hyphenated lowercase text (`ExtModel.uuidHyphenated`) of the version-4 bits
+(`ExtModel.uuidV4Bits`) of the opaque random value `ExtModel.uuidRandomBits` (`ToString` through
+`Display for Uuid`, `uuid-1.26.1/src/fmt.rs` lines 31–35 and 55–59: `LowerHex` of the
+`Hyphenated` form, `f.write_str(self.encode_lower(..))`, lines 1154–1158, which writes the 36
+bytes with no width). Exact up to the random value. Stated exception: Rust's `getrandom` path
+panics when the operating system's random source fails (`src/rng.rs` lines 53–63); the model
+never fails. Allocation is not modelled (memory convention). -/
+def transport.common.server_side_http.prim.new_v4_string : Result String :=
+  ok (ExtModel.uuidHyphenated (ExtModel.uuidV4Bits ExtModel.uuidRandomBits.val))
+
+/-- [rmcp::transport::streamable_http_server::session::local::prim::split_once] (patch 23, hunk E1:
+the original `s.split_once("/")` of TR08).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/session/local.rs', lines 1314:4-1316:5
+
+**Model:** `Some` of the bytes before and after the first occurrence of the bytes of `delimiter`
+(`ExtModel.findBytes`), `None` if they do not occur (`str::split_once` with a `&str` pattern,
+`core/src/str/mod.rs` lines 2005–2009: `let (start, end) =
+delimiter.into_searcher(self).next_match()?;`, then the slices before `start` and from `end`).
+Defined on every `Str`. Exact. -/
+def transport.streamable_http_server.session.local.prim.split_once (value : Str)
+    (delimiter : Str) : Result (Option (Str × Str)) :=
+  match ExtModel.findBytes delimiter.val value.val with
+  | none => ok none
+  | some i =>
+    ok (some (Slice.from (value.val.take i) (ExtModel.length_take_le_max value _),
+      Slice.from (value.val.drop (i + delimiter.val.length)) (ExtModel.length_drop_le_max value _)))
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::char_at] (patch 23, hunk S1: a new
+function, not an upstream expression: the char at a byte index for the loop that replaces the
+`split` of `split_unquoted`; that its `expect` never fails there is the S1 argument of the patch
+header).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 191:4-197:5
+
+**Model:** `fail panic` if `index` is not a char boundary (`ExtModel.isCharBoundary`, `false`
+beyond the length: `value[index..]` panics) or equals the length (`chars().next()` is `None`
+and `expect` panics); otherwise the char that begins at `index` and its UTF-8 length
+(`ExtModel.utf8FirstChar?`; `char::len_utf8` of a decoded char is the length of its encoding),
+and `fail undef` if the bytes there are not the encoding of a char, which no Rust `&str` is.
+Exact on valid UTF-8. -/
+def transport.streamable_http_server.tower.prim.char_at (value : Str) (index : Std.Usize) :
+    Result (Char × Std.Usize) :=
+  if !ExtModel.isCharBoundary value.val index.val then fail panic
+  else
+    match value.val.drop index.val with
+    | [] => fail panic
+    | rest =>
+      match ExtModel.utf8FirstChar? rest with
+      | some (c, n) => ok (c, ExtModel.usize n)
+      | none => fail undef
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::slices] (patch 23, hunk S1: a new
+function, not an upstream expression: the slices of the byte ranges of `split_unquoted`).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 200:4-205:5
+
+**Model:** the slices `value[start..end]` of the ranges, in order, through the `Range` index model
+(`fail panic` for a range that is not a pair of char boundaries in order, as Rust's indexing),
+collected into a `Vec` (`ExtModel.collectVec` with the 16-byte `&str`). Exact. -/
+def transport.streamable_http_server.tower.prim.slices (value : Str)
+    (ranges : Slice (Std.Usize × Std.Usize)) : Result (alloc.vec.Vec Str) := do
+  let parts ← ranges.val.mapM (fun r =>
+    core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.index
+      { start := r.1, «end» := r.2 } value)
+  ExtModel.collectVec 16 parts
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::accept_count] (patch 23, hunk S2: a new
+function, not an upstream expression: the number of `Accept` values that `get_all(ACCEPT).iter()`,
+the start of the original iterator chain of `accepted_media_types`, yields).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 207:4-209:5
+
+**Model:** the number of values of the name `accept` (`ExtModel.acceptValues`;
+`headers.get_all(ACCEPT).iter().count()`: `GetAll::iter`, `http-1.6.0/src/header/map.rs`, yields
+the name's values in order). The count is at most the number of pairs, below `Usize.max` for any
+map that exists. Exact. -/
+def transport.streamable_http_server.tower.prim.accept_count
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) : Result Std.Usize :=
+  ok (ExtModel.usize (ExtModel.acceptValues headers).length)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::accept_value] (patch 23, hunk S2: a new
+function, not an upstream expression: the `Accept` value with an index, read with `nth`, and the
+original `to_str().ok()`).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 211:4-217:5
+
+**Model:** the text of the `index`-th value of the name `accept` if every byte passes
+`is_valid_ascii` (visible ASCII, space or tab; `ExtModel.headerValueText?`), `None` if there
+is no such value or one of its bytes does not
+(`get_all(ACCEPT).iter().nth(index).and_then(|value| value.to_str().ok())`). Exact. -/
+def transport.streamable_http_server.tower.prim.accept_value
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (index : Std.Usize) :
+    Result (Option Str) :=
+  match (ExtModel.acceptValues headers)[index.val]? with
+  | some v => ok (ExtModel.headerValueText? v)
+  | none => ok none
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::essence_slices] (patch 23, hunk S2: a new
+function, not an upstream expression: the slices of the accepted essences; that its `expect` never
+fails there is the S2 argument of the patch header).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 219:4-230:5
+
+**Model:** for each triple `(value_index, start, end)`, in order, the slice `start..end` (the
+`Range` index model) of the text of the `value_index`-th `Accept` value (the `accept_value`
+model; `fail panic` if it is `None`, the `expect`), collected into a `Vec`
+(`ExtModel.collectVec` with the 16-byte `&str`). Exact. -/
+def transport.streamable_http_server.tower.prim.essence_slices
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (essences : Slice (Std.Usize × Std.Usize × Std.Usize)) : Result (alloc.vec.Vec Str) := do
+  let parts ← essences.val.mapM (fun (e : Std.Usize × Std.Usize × Std.Usize) => do
+    let v ← transport.streamable_http_server.tower.prim.accept_value headers e.1
+    match v with
+    | some text =>
+      core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.index
+        { start := e.2.1, «end» := e.2.2 } text
+    | none => fail panic)
+  ExtModel.collectVec 16 parts
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::trim_start] (patch 23, hunk S2: a new
+function, not an upstream expression: upstream calls `trim` only, and S2 locates the start of the
+trimmed essence of a media type with the leading trim).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 236:4-238:5
+
+**Model:** the bytes without their leading UTF-8-encoded `White_Space` chars
+(`ExtModel.dropEncodedPrefixes` with `ExtModel.whitespaceUtf8`; `s.trim_start()`,
+`core/src/str/mod.rs` lines 2245–2247, `trim_start_matches(char::is_whitespace)`). Defined on
+every `Str`; it equals the char-level trim on valid UTF-8, as `transport.auth.prim.trim`. -/
+def transport.streamable_http_server.tower.prim.trim_start (value : Str) : Result Str :=
+  ok (Slice.from (ExtModel.dropEncodedPrefixes ExtModel.whitespaceUtf8 value.val.length value.val)
+    (ExtModel.length_dropEncodedPrefixes_le_max _ value))
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::trim] (patch 23, hunks S2, A2, O1, O2:
+the original `trim()` of the `Accept`, `Host` and `Origin` helpers).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 232:4-234:5
+
+**Model:** the bytes without leading and trailing `White_Space` chars
+(`ExtModel.trimWhitespace`), the model of `transport.auth.prim.trim` (patch 06). Defined on
+every `Str`; it equals the char-level trim on valid UTF-8. -/
+def transport.streamable_http_server.tower.prim.trim (value : Str) : Result Str :=
+  transport.auth.prim.trim value
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::split_once] (patch 23, hunks S2 and Q1:
+the original `split_once('=')` and `split_once('.')`).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 240:4-242:5
+
+**Model:** `Some` of the bytes before and after the first occurrence of the UTF-8 encoding of
+`delimiter` (`ExtModel.findBytes` with `ExtModel.utf8OfChar`), `None` if there is none
+(`str::split_once` with a `char` pattern, `core/src/str/mod.rs` lines 2005–2009). Defined on
+every `Str`; it equals the char-level split on valid UTF-8 (UTF-8 is prefix-free and an
+encoding begins at a char boundary). Exact. -/
+def transport.streamable_http_server.tower.prim.split_once (value : Str) (delimiter : Char) :
+    Result (Option (Str × Str)) :=
+  match ExtModel.findBytes (ExtModel.utf8OfChar delimiter) value.val with
+  | none => ok none
+  | some i =>
+    ok (some (Slice.from (value.val.take i) (ExtModel.length_take_le_max value _),
+      Slice.from (value.val.drop (i + (ExtModel.utf8OfChar delimiter).length))
+        (ExtModel.length_drop_le_max value _)))
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::trim_matches] (patch 23, hunk A1: the
+original `trim_matches('[')` and `trim_matches(']')` of `normalize_host`).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 244:4-246:5
+
+**Model:** the bytes without the leading and trailing repetitions of the UTF-8 encoding of
+`character` (`ExtModel.trimEncoded`; `str::trim_matches` with a `char` pattern,
+`core/src/str/mod.rs` lines 2397–2414). Defined on every `Str`; it equals the char-level trim on
+valid UTF-8. Exact. -/
+def transport.streamable_http_server.tower.prim.trim_matches (value : Str) (character : Char) :
+    Result Str :=
+  ok (Slice.from (ExtModel.trimEncoded [ExtModel.utf8OfChar character] value.val)
+    (ExtModel.length_trimEncoded_le_max _ value))
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::strip_suffix] (patch 23, hunk O2: the
+original `strip_suffix(":*")` of `parse_allowed_origin`).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 248:4-250:5
+
+**Model:** the model of `transport.auth.prim.strip_suffix` (patch 06): `Some` of all but the last
+`suffix.len()` bytes if the bytes of `suffix` are a suffix of the bytes of `value`, otherwise
+`None`. Defined on every `Str`. Exact. -/
+def transport.streamable_http_server.tower.prim.strip_suffix (value : Str) (suffix : Str) :
+    Result (Option Str) :=
+  transport.auth.prim.strip_suffix value suffix
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::get_header] (patch 23, hunk V2: the
+original `headers.get(HEADER_MCP_PROTOCOL_VERSION)` of TR14).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 252:4-254:5
+
+**Model:** `None` if the bytes of the name are not a header name (`ExtModel.headerNameOf?`: empty,
+longer than 65 535 bytes, or a byte that is not a `tchar`), otherwise the value of the first pair
+whose name is the lowercased name, `None` if there is none (`HeaderMap::get`,
+`http-1.6.0/src/header/map.rs` lines 865–870, `self.get2(&key)`, and `get2`, lines 872–883: `match
+key.find(self) { Some((_, found)) => Some(&self.entries[found].value), None => None }`, with the
+`Sealed for &str` impl, lines 4136–4139: `HdrName::from_bytes(self.as_bytes(), |hdr|
+map.find(&hdr)).unwrap_or(None)`; `parse_hdr`, `src/header/name.rs` lines 1073–1107, lowercases
+through `HEADER_CHARS` and rejects the bytes it maps to `0`; `HeaderMap::find`, `map.rs` lines
+1569–1597, returns the entry of the name, whose value is the name's first value in `get_all` order,
+the first pair of the name in the model). Exact. -/
+def transport.streamable_http_server.tower.prim.get_header
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (headerName : Str) :
+    Result (Option http.header.value.HeaderValue) :=
+  match ExtModel.headerNameOf? headerName.val with
+  | none => ok none
+  | some n => ok ((headers.entries.find? (fun e => decide (e.1.text.val = n))).map Prod.snd)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::static_text_body] (patch 23, hunk V3: the
+original `Full::new(Bytes::from("..")).boxed()` of TR14).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 260:4-262:5
+
+**Model:** `ok` of the opaque body `ExtModel.textBody` of the bytes of the text (human decision
+TRD2 of 2026-12-08, as worded on 2026-12-09: HTTP response bodies are opaque values; no-content
+rule at the constant).
+`Bytes::from(&'static str)` (`bytes-1.12.2/src/bytes.rs` lines 946–950), `Full::new`
+(`http-body-util-0.1.5/src/full.rs` lines 22–29) and `BodyExt::boxed` (`src/lib.rs` lines 86–91)
+do not fail (memory convention: the `Box` allocation is not modelled). -/
+noncomputable def transport.streamable_http_server.tower.prim.static_text_body (text : Str) :
+    Result (http_body_util.combinators.box_body.BoxBody bytes.bytes.Bytes Never) :=
+  ok (ExtModel.textBody text.val)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::text_body] (patch 23, hunk V1: the
+original `Full::new(Bytes::from(..)).boxed()` of TR14).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 264:4-266:5
+
+**Model:** `ok` of the opaque body `ExtModel.textBody` of the UTF-8 bytes of the text (human
+decision TRD2; no-content rule at the constant). `Bytes::from(String)`
+(`bytes-1.12.2/src/bytes.rs` lines 1043–1047), `Full::new` and `BodyExt::boxed` do not fail
+(memory convention). -/
+noncomputable def transport.streamable_http_server.tower.prim.text_body (text : String) :
+    Result (http_body_util.combinators.box_body.BoxBody bytes.bytes.Bytes Never) :=
+  ok (ExtModel.textBody (ExtModel.utf8 text))
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::unsupported_version_message] (patch 23,
+hunk V1: the original `format!` of the body of the `400` response of TR14).
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 256:4-258:5
+
+**Model:** `"Bad Request: Unsupported MCP-Protocol-Version: "` followed by the text of
+`version_str` (`Display for str` writes the text unchanged with no width, `f.pad(self)`),
+through `ExtModel.growString`; `fail undef` if the bytes are not UTF-8, which no Rust `&str` is.
+Exact. -/
+def transport.streamable_http_server.tower.prim.unsupported_version_message (version_str : Str) :
+    Result String :=
+  match ExtModel.strOfBytes? version_str.val with
+  | some v => ExtModel.growString ("Bad Request: Unsupported MCP-Protocol-Version: " ++ v)
+  | none => fail undef
+

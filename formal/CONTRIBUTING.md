@@ -683,10 +683,13 @@ see [Lean style](#lean-style) for the prose replacements):
 
 - No `sorry`, `admit`, `native_decide`, `bv_decide`, `decide +native`, `implemented_by`, `extern`,
   `unsafe`, `warningAsError`, `debug.` options, or `set_option linter.<name> false` anywhere outside
-  `translation/` (`trusted/` included), and no `axiom` outside `trusted/`. The one linter exception
-  (human decision): exactly one `set_option linter.dupNamespace false in` in
+  `translation/` (`trusted/` included), and no `axiom` outside `trusted/`. The two linter exceptions
+  (human decisions): exactly one `set_option linter.dupNamespace false in` in
   `trusted/Rmcp/FunsExternal.lean`, directly before the docstring, attributes and `def` of
-  `zeroize.Zeroize.Blanket.zeroize`, whose Aeneas name repeats `zeroize`.
+  `zeroize.Zeroize.Blanket.zeroize`, whose Aeneas name repeats `zeroize`; and exactly one in
+  `trusted/Rmcp/TypesExternal.lean`, directly before the docstring, attribute and `structure
+  bytes.bytes.Bytes` (decision
+  TRD6), whose name repeats `bytes`.
 - `set_option autoImplicit` / `relaxedAutoImplicit` only with the value `false` (quoted or not,
   `… in` form included); in `translation/` these option names may not occur at all (human decision
   XD3: the generated `Rmcp` library sets `autoImplicit = false`, as does `RmcpExternal` (XD9), so

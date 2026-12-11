@@ -21,7 +21,7 @@
 #
 #   scripts/lean-guard.sh sources
 #       First `lean_guard.py selftest` (the two exact exemptions of step 3: the Aeneas
-#       macro-site phrase in generated docstrings and the one dupNamespace option in trusted/;
+#       macro-site phrase in generated docstrings and the two dupNamespace options in trusted/;
 #       the autoImplicit rules of step 3; and the leanOptions rule of step 1).
 #       0. formal/lean-toolchain is exactly leanprover/lean4:v4.36.0 (LEAN_TOOLCHAIN in
 #          lean_guard.py, updated with the Aeneas rev); git tracks nothing under a `.lake`

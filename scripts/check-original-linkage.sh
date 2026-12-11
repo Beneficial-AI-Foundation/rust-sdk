@@ -58,8 +58,10 @@
 # argument), or a structure-instance field (innermost bracket `{`, no `:` before it inside that
 # brace at its depth, and after `{`, `,`, `with` or first on its line). Two committed-side
 # differences of a std trait-instance block (`@[reducible, rust_trait_impl …]` with a
-# `/rustc/` Source) are accepted (XD2): extra fields that only the committed block sets (Aeneas
-# emits a field only for a method the translated code reaches; the others take the defaults of
+# `/rustc/` Source, or one of the three derived `HeaderName` instances of the pinned http 1.6.0 by
+# exact name, HTTP_SRC and HTTP_DERIVED; human decision TRD6, 2026-12-09) are accepted (XD2):
+# extra fields that only the committed block sets (Aeneas emits a field only for a method the
+# translated code reaches; the others take the defaults of
 # the Aeneas structure), with `def` becoming `impl_def` when one of them refers to the instance
 # itself (the head, i.e. the docstring, attribute and declaration lines up to `:= {`, then compared
 # as `lex` token streams with comments, the docstring included, dropped and string literals kept
@@ -142,6 +144,13 @@
 # ORIGINAL) and the opaque entries ...::service::server::prim,
 # ...::handler::server::tool_name_validation::prim and ...::handler::server::router::tool::prim
 # (patch 22 also adds a function to the module prim of patch 15, whose opaque entry is dropped);
+# drop the fifteen patch-23 start points of transport/ (TR01 validate_custom_header, TR02
+# extract_scope_from_header, TR03 session_id, TR08 EventId::from_str, TR11-TR14 quality_is_acceptable,
+# split_unquoted, accepted_media_types, validate_protocol_version_header, TR20-TR26 the Host and
+# Origin helpers; the other TR targets stay, ORIGINAL) and the opaque entries
+# ...::transport::common::http_header::prim, ...::transport::common::server_side_http::prim,
+# ...::transport::streamable_http_server::tower::prim and
+# ...::transport::streamable_http_server::session::local::prim;
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -406,13 +415,34 @@ patch22 = {"rmcp::handler::server::tool_name_validation::validate_and_warn_tool_
            "rmcp::handler::server::router::tool::into_tool_argument_error"}
 if not patch22 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-22 start points {sorted(patch22 - set(meta['start_from']))}")
+# transport/ start points of translation patch 23 (human decisions of 2026-12-08, scope M: TR01,
+# TR02 through hunks H1, H2; TR03 through U1; TR08 through E1; TR11-TR14 through Q1, S1, S2, V1-V3
+# (their helpers TR12a-b and TR13a-c are new functions of the patch, reached from TR12 and TR13
+# only); TR20-TR26 through A1-A3 and O1-O3; the other TR targets are ORIGINAL).
+patch23 = {"rmcp::transport::common::http_header::validate_custom_header",
+           "rmcp::transport::common::http_header::extract_scope_from_header",
+           "rmcp::transport::common::server_side_http::session_id",
+           "{impl core::str::traits::FromStr for rmcp::transport::streamable_http_server::session::local::EventId}::from_str",
+           "rmcp::transport::streamable_http_server::tower::quality_is_acceptable",
+           "rmcp::transport::streamable_http_server::tower::split_unquoted",
+           "rmcp::transport::streamable_http_server::tower::accepted_media_types",
+           "rmcp::transport::streamable_http_server::tower::validate_protocol_version_header",
+           "rmcp::transport::streamable_http_server::tower::normalize_host",
+           "rmcp::transport::streamable_http_server::tower::normalize_authority",
+           "rmcp::transport::streamable_http_server::tower::parse_allowed_authority",
+           "rmcp::transport::streamable_http_server::tower::host_is_allowed",
+           "rmcp::transport::streamable_http_server::tower::parse_origin_value",
+           "rmcp::transport::streamable_http_server::tower::parse_allowed_origin",
+           "rmcp::transport::streamable_http_server::tower::origin_is_allowed"}
+if not patch23 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-23 start points {sorted(patch23 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
          and s not in patch15 and s not in patch16 and s not in patch17
          and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21
-         and s not in patch22]
+         and s not in patch22 and s not in patch23]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -423,7 +453,11 @@ opaque = [o for o in meta["opaque"] if o not in (
     "rmcp::model::meta::prim", "rmcp::model::task::prim", "rmcp::model::tool::prim",
     "rmcp::model::prim", "rmcp::service::server::prim",
     "rmcp::handler::server::tool_name_validation::prim",
-    "rmcp::handler::server::router::tool::prim")]
+    "rmcp::handler::server::router::tool::prim",
+    "rmcp::transport::common::http_header::prim",
+    "rmcp::transport::common::server_side_http::prim",
+    "rmcp::transport::streamable_http_server::tower::prim",
+    "rmcp::transport::streamable_http_server::session::local::prim")]
 exclude = [e for e in meta["exclude"] if not e.startswith("rmcp::model::request_state")]
 hide = meta.get("hide_marker_traits", False)
 def arr(xs):
@@ -794,14 +828,30 @@ def assign_binders(s):
 #     <field> := <value>          (one per line at indent 2; deeper lines continue it)
 #   }
 STD_SRC = re.compile(r"Source: '/rustc/")
+# Also, by exact name, three of the instances that `#[derive(Clone, Eq, PartialEq, Hash)]` generates
+# (PartialEq, Eq, Hash; the Clone is not translated) for `http::HeaderName` in the pinned http 1.6.0
+# (src/header/name.rs line 32; human decision TRD6, 2026-12-09, transport cycle: the `Eq` instance
+# gains its `assert_fields_are_eq` field in the committed translation only, as the std instances
+# do). No other block of the http sources, and none of another version, is read as a std instance
+# (the `Debug` of `http::Error` stays compared as text).
+HTTP_SRC = re.compile(r"Source: '/cargo/registry/src/index\.crates\.io-[0-9a-f]+/http-1\.6\.0/src/header/name\.rs', lines 32:")
+HTTP_DERIVED = frozenset({
+    "http.header.name.HeaderName.Insts.CoreCmpPartialEqHeaderName",
+    "http.header.name.HeaderName.Insts.CoreCmpEq",
+    "http.header.name.HeaderName.Insts.CoreHashHash",
+})
+def std_like(raw, name):
+    """Whether the block RAW, declaring NAME, is a std trait instance: from rust-src, or one of
+    the HTTP_DERIVED instances from the pinned http sources."""
+    return bool(STD_SRC.search(raw)) or (bool(HTTP_SRC.search(raw)) and name in HTTP_DERIVED)
 INST_ATTR = re.compile(r"^@\[reducible, rust_trait_impl\b", re.M)
 INST_FIELD = re.compile(rf"^  ({SEG}) :=(?: .*)?$")
 def std_instance(raw, b):
     """(keyword, head text, [(field, text)]) of a std trait-instance block B (normalised; RAW is
     the same block before normalisation), or None for any other block or layout."""
     hs = head.findall(b)
-    if len(hs) != 1 or hs[0][0] not in ("def", "impl_def") or not STD_SRC.search(raw) \
-            or not INST_ATTR.search(b):
+    if len(hs) != 1 or hs[0][0] not in ("def", "impl_def") \
+            or not std_like(raw, canon(hs[0][1])) or not INST_ATTR.search(b):
         return None
     lines = b.rstrip("\n").split("\n")
     k = next((j for j, l in enumerate(lines) if l.endswith(":= {")), None)
@@ -912,8 +962,8 @@ def sdk_forwarding_instance(raw, b):
     """[(field, line)] of a committed SDK trait-instance block B whose every field is `f := P.f`
     (P its own name), in exactly the layout above; None for any other block."""
     hs = head.findall(b)
-    if len(hs) != 1 or hs[0][0] != "def" or not SDK_SRC.search(raw) or STD_SRC.search(raw) \
-            or "Trait implementation: [rmcp::" not in raw:
+    if len(hs) != 1 or hs[0][0] != "def" or not SDK_SRC.search(raw) \
+            or std_like(raw, canon(hs[0][1])) or "Trait implementation: [rmcp::" not in raw:
         return None
     lines = b.rstrip("\n").split("\n")
     d = next((j for j, l in enumerate(lines) if l.startswith("def ")), None)

@@ -134,6 +134,43 @@ start_from = [
   "rmcp::transport::common::mcp_headers::is_tchar",  # G02 (patch 07)
   "rmcp::transport::common::mcp_headers::encode_header_value",  # G03 (patch 07)
   "rmcp::transport::common::mcp_headers::decode_header_value",  # G04 (patch 07)
+  # transport/ helpers (TR01-TR44, scope M, human decision of 2026-12-08; IDs of the scout, gaps
+  # are candidates left out of scope). TR01-TR03, TR08, TR11-TR14 and TR20-TR26 need translation
+  # patch 23 (formal/trusted/patches/23-transport.patch; TR12 and TR13 reach its new helpers
+  # TR12a-TR12b and TR13a-TR13c); the others are ORIGINAL.
+  "rmcp::transport::common::http_header::validate_custom_header",  # TR01 (patch 23)
+  "rmcp::transport::common::http_header::extract_scope_from_header",  # TR02 (patch 23)
+  "rmcp::transport::common::server_side_http::session_id",  # TR03 (patch 23)
+  "rmcp::transport::common::server_side_http::ServerSseMessage::new",  # TR04
+  "rmcp::transport::common::server_side_http::ServerSseMessage::from_message",  # TR05
+  "rmcp::transport::common::server_side_http::ServerSseMessage::priming",  # TR06
+  "rmcp::transport::common::server_side_http::ServerSseMessage::retry",  # TR07
+  "{impl core::str::traits::FromStr for rmcp::transport::streamable_http_server::session::local::EventId}::from_str",  # TR08 (patch 23)
+  "{impl core::default::Default for rmcp::transport::streamable_http_server::session::local::SessionConfig}::default",  # TR09
+  "rmcp::transport::streamable_http_server::session::store::SessionState::new",  # TR10
+  "rmcp::transport::streamable_http_server::tower::quality_is_acceptable",  # TR11 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::split_unquoted",  # TR12 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::accepted_media_types",  # TR13 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::validate_protocol_version_header",  # TR14 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::jsonrpc_http_status",  # TR19
+  "rmcp::transport::streamable_http_server::tower::normalize_host",  # TR20 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::normalize_authority",  # TR21 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::parse_allowed_authority",  # TR22 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::host_is_allowed",  # TR23 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::parse_origin_value",  # TR24 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::parse_allowed_origin",  # TR25 (patch 23)
+  "rmcp::transport::streamable_http_server::tower::origin_is_allowed",  # TR26 (patch 23)
+  "{impl rmcp::transport::common::client_side_sse::SseRetryPolicy for rmcp::transport::common::client_side_sse::FixedInterval}::retry",  # TR30
+  "{impl rmcp::transport::common::client_side_sse::SseRetryPolicy for rmcp::transport::common::client_side_sse::ExponentialBackoff}::retry",  # TR31
+  "{impl rmcp::transport::common::client_side_sse::SseRetryPolicy for rmcp::transport::common::client_side_sse::NeverRetry}::retry",  # TR32
+  "{impl core::default::Default for rmcp::transport::common::client_side_sse::ExponentialBackoff}::default",  # TR33
+  "{impl core::default::Default for rmcp::transport::common::client_side_sse::FixedInterval}::default",  # TR34
+  "rmcp::transport::streamable_http_client::HttpStatusError::new",  # TR35
+  "rmcp::transport::streamable_http_client::InsufficientScopeError::can_upgrade",  # TR36
+  "rmcp::transport::streamable_http_client::InsufficientScopeError::get_required_scope",  # TR37
+  "rmcp::transport::streamable_http_client::json_rpc_body_preview",  # TR38
+  "rmcp::transport::streamable_http_client::negotiate_version_headers",  # TR43
+  "{impl core::default::Default for rmcp::transport::streamable_http_client::StreamableHttpResponseLimits}::default",  # TR44
   # Elicitation schema builders of elicitation_schema.rs (X01-X75 in Rust source order; the f64
   # NumberSchema builders are not targets). `Type::method` patterns, which Charon resolves through
   # the type (`_` globs would also reach NumberSchema and other same-named methods). Entries marked
@@ -897,6 +934,28 @@ opaque = [
   # Created by translation patch 22: the one-line wrapper of str::starts_with with a &str pattern
   # (B2) of into_tool_argument_error; Lean model: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::handler::server::router::tool::prim",
+  # Created by translation patch 23: the original expressions of validate_custom_header and
+  # extract_scope_from_header that Aeneas cannot translate (the str Pattern API (B2) and the
+  # Display of http::HeaderName); Lean models: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::transport::common::http_header::prim",
+  # Created by translation patch 23: the original `uuid::Uuid::new_v4().to_string()` of session_id
+  # (random source; Display through core::fmt::Formatter, which is opaque in the Aeneas library);
+  # Lean model: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::transport::common::server_side_http::prim",
+  # Created by translation patch 23: the str Pattern API (B2: split_once, trim_matches,
+  # strip_suffix), trim (translates inline; kept for one model per expression), the format! of
+  # validate_protocol_version_header, get_header (HeaderMap::get with a &str name, issue
+  # transport-1), the two boxed bodies (Pin), and six new functions of hunks S1 and S2 (not
+  # upstream expressions): slices and essence_slices, since a loop that pushes borrowed slices into
+  # a Vec stops Aeneas (measured 2026-12-10: essence_slices in the crate, slices on a standalone
+  # loop, reproducer transport-3; formal/trusted/issues/aeneas-transport.md), trim_start (as trim;
+  # inline not measured)
+  # and char_at, accept_count and accept_value (a design choice, not measured); Lean models:
+  # formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::transport::streamable_http_server::tower::prim",
+  # Created by translation patch 23: the str Pattern API (B2: split_once with a &str pattern) of
+  # <EventId as FromStr>::from_str; Lean model: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::transport::streamable_http_server::session::local::prim",
 ]
 
 [dependencies]

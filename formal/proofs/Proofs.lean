@@ -42,6 +42,7 @@ public import Proofs.External.Resource
 public import Proofs.External.Vec
 public import Proofs.External.Json
 public import Proofs.External.Chrono
+public import Proofs.External.CharUtf8
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength
@@ -112,6 +113,8 @@ public import Proofs.Transport.AuthMetadata.Common
 public import Proofs.Transport.AuthMetadata
 public import Proofs.Transport.McpHeaders.Common
 public import Proofs.Transport.McpHeaders
+public import Proofs.Transport.TransportServer
+public import Proofs.Transport.TransportClient
 public import Proofs.Defs.Sse
 public import Proofs.Defs.Net
 public import Proofs.Defs.MetadataResolver
@@ -119,6 +122,11 @@ public import Proofs.Defs.AuthMetadata
 public import Proofs.Defs.McpHeaders
 public import Proofs.Defs.Methods
 public import Proofs.Defs.Tower
+public import Proofs.Defs.Text
+public import Proofs.Defs.HttpHeader
+public import Proofs.Defs.TowerHttp
+public import Proofs.Defs.TowerAllowlist
+public import Proofs.Defs.TransportClient
 public import Proofs.Defs.ElicitationSchema
 public import Proofs.Defs.Meta
 public import Proofs.Defs.Task
@@ -146,6 +154,8 @@ public import Proofs.Internal.Transport.Auth
 public import Proofs.Internal.Transport.Auth.MetadataResolver
 public import Proofs.Internal.Transport.Auth.AuthMetadata
 public import Proofs.Internal.Transport.Common.McpHeaders
+public import Proofs.Internal.Transport.Common.HttpHeader
+public import Proofs.Internal.Transport.StreamableHttpClient
 
 @[expose] public section
 
@@ -290,6 +300,18 @@ the 19 others in `Proofs.Internal.Handler.Server.ToolNameValidation`, `Proofs.In
 calls I03 and HS15 calls D03, so their statements (with the compositions that mention them) moved
 unchanged to `Proofs.Internal.Model`, and those of V01, V02, V05, V06 (called by HS06, HS07,
 HS10–HS13, HS15) to `Proofs.Internal.Model.Mrtr` (decision HSS2).
+
+`transport/` (2026-12-10): `Proofs.Transport.TransportServer` and `Proofs.Transport.TransportClient`
+prove the 33 targets TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44 of the targeted `transport/` code
+with the 5 patch-created helpers TR12a, TR12b, TR13a–TR13c (18 targets `ORIGINAL`; the other 15
+targets and the 5 helpers through translation patch 23), with the `Into` equations of
+`ServerSseMessage::{new, priming}` and the failure companions: 48 statements, signed off 2026-12-10
+(decision TRD16). The char-level lemmas they share are in `Proofs.External.CharUtf8`; the
+definitions used only by internal statements are in `Proofs.Defs.{Text, HttpHeader, TowerHttp,
+TowerAllowlist, TransportClient}`. The 19 top-level statements are restated in
+`Specs.Transport.{Common.ServerSideHttp, StreamableHttpServer.Session.Local,
+StreamableHttpServer.Session.Store, Common.ClientSideSse, StreamableHttpClient}`, the 29 others in
+`Proofs.Internal.Transport.{Common.HttpHeader, StreamableHttpServer.Tower, StreamableHttpClient}`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

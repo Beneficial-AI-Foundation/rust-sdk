@@ -44,7 +44,11 @@ as an abstract type over the `opaque` carrier `ExtModel.InputRequestCarrier`. Tr
 type `Extensions` as an abstract type over the `opaque` carrier `ExtModel.ExtensionsCarrier`.
 The targets AN01–AN05 of `annotated.rs` (no patch, human decision AND5) added six `chrono`
 types without a carrier: the structures `Utc`, `FixedOffset`, `NaiveDate`, `NaiveDateTime`,
-`DateTime` and the inductive `LocalResult` (last section). This module declares no axiom.
+`DateTime` and the inductive `LocalResult`. Translation patch 23 (targets TR01–TR44 of
+`transport/`, human decisions of 2026-12-08) added the `bytes`, `http` and `http-body-util` types
+of the last section, `Uri`, `Authority`, `BoxBody` and the `AnyMap` of `http::Extensions` abstract
+over the `opaque` carriers `ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier` and
+`HttpAnyMapCarrier`. This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
@@ -88,14 +92,18 @@ is the `S` value the Rust map stores and `alloc` the allocator of its table (std
 `hashbrown::HashMap { hash_builder: S, table: RawTable<(K, V), A> }`, hashbrown 0.17.1 as
 pinned by the toolchain's `library/Cargo.lock`, `src/map.rs`). The order of `entries` carries
 no meaning: the translated code only calls `get`, `clone`, `contains_key`, `is_empty`, `entry`
-(with `VacantEntry::insert`) and `HashMap::new`, none of which reveals the table order.
+(with `VacantEntry::insert`), `insert` (since the transport cycle: TR43 `negotiate_version_headers`
+inserts the `mcp-protocol-version` header into the map it is given) and `HashMap::new`, none of
+which reveals the table order.
 
 The Rust invariant "no two keys are equal" is not part of the type: a generic `clone` could not
 preserve a proof of it (`K::clone` is an arbitrary function). Since translation patch 03 one
 translated function builds a map, `new_with_keyring` (through `HashMap::new`, `entry` and
-`VacantEntry::insert`, whose models add an entry only for a key that no entry has). A statement
-that needs the invariant takes it as a hypothesis (the codec-state invariant, plan Section 4) or
-proves it for the maps that `new_with_keyring` builds.
+`VacantEntry::insert`), and since the transport cycle TR43 updates one (through `insert`, whose
+model replaces the value of the first entry with an equal key, or appends the pair if there is
+none); all these models add an entry only for a key that no entry has. A statement that needs the
+invariant takes it as a hypothesis (the codec-state invariant, plan Section 4) or proves it for
+the maps that `new_with_keyring` builds and that `insert` updates.
 `std.collections.hash.map.HashMap.get` returns the value of the first entry whose key equals
 the query, which is the Rust result whenever the keys are pairwise distinct. -/
 @[rust_type "std::collections::hash::map::HashMap"]
@@ -802,3 +810,318 @@ structure chrono.datetime.DateTime (Tz : Type) (Clause0_Offset : Type) : Type wh
   dtUtc : chrono.naive.datetime.NaiveDateTime
   /-- The offset (`offset: Tz::Offset`). -/
   dtOffset : Clause0_Offset
+
+/-! ## Types of the transport targets (TR01–TR44, patch 23, human decisions of 2026-12-08)
+
+The targets of the transport cycle (scope M) name types of `bytes`, `http` and `http-body-util`.
+Exact structures or inductives: `Bytes` (its bytes), `HeaderName` (its lowercase text),
+`HeaderValue`, `HeaderMap` (its pairs in `iter` order), `InvalidHeaderValue`, `ToStrError`,
+`StatusCode`, `Builder` and `Response` (with the head `ExtModel.ResponseParts`), `http::Error` and
+`InvalidUri`. Abstract types over `opaque` carriers: `Uri` and `Authority` (human decision TRD3: the
+URI parser is not modelled; the allowlist logic of the targets is translated and stays exact),
+`BoxBody` (TRD2: HTTP response bodies are opaque values under the no-content rule) and the `AnyMap`
+of `http::Extensions` (no target builds, reads or moves one). The structure `Bytes` carries this
+file's one linter exception: its Aeneas name repeats `bytes`. -/
+
+set_option linter.dupNamespace false in
+/-- [bytes::bytes::Bytes]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.12.2/src/bytes.rs', lines 101:0-101:16
+
+**Model: the bytes the value views.** The Rust struct is a pointer, a length and a shared
+"trait object" (`ptr`, `len`, `data`, `vtable`, `bytes.rs` lines 101–107) that views `len` bytes
+of a shared buffer. The value model keeps the viewed bytes (`as_slice()`); the sharing and the
+`vtable` (static, promotable or shared storage) are not modelled. No target reads or builds a
+`Bytes` directly. The models use it as the field `inner` of a `HeaderValue`: the model of
+`HeaderValue::from_str` builds one from the bytes of the text (`HeaderValue::from_str`,
+`http-1.6.0/src/header/value.rs` lines 105–111, passes the closure `|s|
+Bytes::copy_from_slice(s.as_bytes())` of line 108 to `try_from_generic`, lines 216–233, which
+stores its result as `inner` after the byte check; `Bytes::copy_from_slice`, `bytes.rs` lines
+347–349), and `ExtModel.headerValueText?` (the models of
+`HeaderValue::to_str`, of `get_header` and of the `Accept` reads of patch 23) reads its bytes. It
+is also the data type of the response bodies of TR14 (`BoxBody<Bytes, Infallible>`, built in the
+`prim` functions of hunks V1 and V3 of patch 23). -/
+@[rust_type "bytes::bytes::Bytes"]
+structure bytes.bytes.Bytes : Type where
+  /-- The viewed bytes (`as_slice()`). -/
+  data : Slice Std.U8
+
+/-- [http::header::name::HeaderName]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines 33:0-33:21
+
+**Model: the lowercase text of the name** (`HeaderName::as_str`, `name.rs` lines 1272–1277),
+instead of the private `inner: Repr<Custom>` (lines 32–47: `Standard(StandardHeader)` for the
+81 names of the `standard_headers!` table, lines 167–989, `Custom(ByteStr)` for every other
+name): a stated change of representation (as `Ipv6Addr`). Every constructor of `http` stores
+one of the 81 standard texts as `Standard` and no other text (`from_static`, lines 1240–1266;
+`parse_hdr`, lines 1073–1107, which tries `StandardHeader::from_bytes` first), so the text
+determines the `Repr` and conversely; the derived `PartialEq` and `Hash` are functions of the
+text (`ExtModel.headerNameHashBytes`, `Rmcp.FunsExternal`). The invariants (a nonempty text of
+at most 65 535 lowercase `tchar` bytes, `HEADER_CHARS`, lines 1009–1037) are not part of the
+type (as for `FixedOffset`). -/
+@[rust_type "http::header::name::HeaderName"]
+structure http.header.name.HeaderName : Type where
+  /-- The lowercase text of the name (`as_str()`). -/
+  text : Str
+
+/-- [http::header::value::HeaderValue]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/value.rs', lines 21:0-21:22
+
+**Model: the two fields of the Rust struct** `pub struct HeaderValue { inner: Bytes,
+is_sensitive: bool }` (`value.rs` lines 20–24). The second field is named `sensitive` because the
+generated name of the method `HeaderValue::is_sensitive` would be
+`http.header.value.HeaderValue.is_sensitive`. Exact. -/
+@[rust_type "http::header::value::HeaderValue"]
+structure http.header.value.HeaderValue : Type where
+  /-- The value's bytes (`inner`). -/
+  inner : bytes.bytes.Bytes
+  /-- Whether the value is marked sensitive (`is_sensitive`). -/
+  sensitive : Bool
+
+/-- [http::header::value::InvalidHeaderValue]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/value.rs', lines 28:0-28:29
+
+**Model: the Rust struct** `pub struct InvalidHeaderValue { _priv: () }` (`value.rs` lines
+28–30), one value. Exact. -/
+@[rust_type "http::header::value::InvalidHeaderValue"]
+structure http.header.value.InvalidHeaderValue : Type where
+
+/-- [http::header::value::ToStrError]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/value.rs', lines 37:0-37:21
+
+**Model: the Rust struct** `pub struct ToStrError { _priv: () }` (`value.rs` lines 37–39), one
+value. Exact. -/
+@[rust_type "http::header::value::ToStrError"]
+structure http.header.value.ToStrError : Type where
+
+/-- [http::header::map::HeaderMap]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/map.rs', lines 87:0-87:37
+
+**Model: the name-value pairs in `iter` order, one pair per value.** The Rust struct is a
+Robin Hood hash table (`indices: Box<[Pos]>`), the first value of each name in `entries:
+Vec<Bucket<T>>` and the further values of a name in a linked list of `extra_values`, held with the
+`Danger` state in the lazily allocated cold part `cold: Option<Box<Cold<T>>>` (`map.rs` lines
+87–93, the field at line 92; `struct Cold`, lines 280–283; the implementation notes, lines
+95–117). The model keeps what the public API
+observes: the pairs in the order of `HeaderMap::iter`, that is the names in the order of
+`entries`, each followed by all its values in their `get_all` order (`get_all` at line 940), so
+the first pair of a name holds the value `get` returns. The hash table, the capacity and the
+`Danger` state are not modelled; they change neither the values nor their order. The
+translated targets only read a map (`get`, `get_all` in the `prim` functions of patch 23); no
+target builds one. One model builds one: `ExtModel.defaultResponseParts` (`Rmcp.FunsExternal`,
+the head of `Response::builder()`) holds the empty map, `entries := []`, the
+`HeaderMap::default()` of `Parts::new` (`response.rs` lines 497–505; `map.rs` lines 512–519: no
+entry). -/
+@[rust_type "http::header::map::HeaderMap"]
+structure http.header.map.HeaderMap (T : Type) : Type where
+  /-- The name-value pairs, one per value, in `iter` order. -/
+  entries : List (http.header.name.HeaderName × T)
+
+/-- [http::status::StatusCode]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/status.rs', lines 45:0-45:21
+
+**Model: the code as a `u16` with its range.** The Rust struct is `pub struct
+StatusCode(NonZeroU16)` (`status.rs` lines 44–45); every constructor checks `100..=999` (`from_u16`,
+lines 73–80), and every constant of `status_codes!` (lines 300–324, invoked at line 326) is in that
+range: the invariant that `code_range` states. Exact. -/
+@[rust_type "http::status::StatusCode"]
+structure http.status.StatusCode : Type where
+  /-- The code (`as_u16()`). -/
+  code : Std.U16
+  /-- `100 ≤ code ≤ 999`. -/
+  code_range : 100 ≤ code.val ∧ code.val ≤ 999
+
+/-- The kinds of URI parsing error: the private `enum ErrorKind` of `http::uri`
+(`http-1.6.0/src/uri/mod.rs` lines 128–142), constructor for constructor, with the Rust variant
+names. Exact. -/
+inductive ExtModel.UriErrorKind : Type where
+  /-- `ErrorKind::InvalidUriChar`. -/
+  | InvalidUriChar
+  /-- `ErrorKind::InvalidScheme`. -/
+  | InvalidScheme
+  /-- `ErrorKind::InvalidAuthority`. -/
+  | InvalidAuthority
+  /-- `ErrorKind::InvalidPort`. -/
+  | InvalidPort
+  /-- `ErrorKind::InvalidFormat`. -/
+  | InvalidFormat
+  /-- `ErrorKind::SchemeMissing`. -/
+  | SchemeMissing
+  /-- `ErrorKind::AuthorityMissing`. -/
+  | AuthorityMissing
+  /-- `ErrorKind::PathAndQueryMissing`. -/
+  | PathAndQueryMissing
+  /-- `ErrorKind::PathDoesNotStartWithSlash`. -/
+  | PathDoesNotStartWithSlash
+  /-- `ErrorKind::TooLong`. -/
+  | TooLong
+  /-- `ErrorKind::Empty`. -/
+  | Empty
+  /-- `ErrorKind::SchemeTooLong`. -/
+  | SchemeTooLong
+
+/-- [http::uri::InvalidUri]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/mod.rs', lines 122:0-122:21
+
+**Model: the one field of the Rust struct** `pub struct InvalidUri(ErrorKind)` (`uri/mod.rs`
+line 122), the error kind (`ExtModel.UriErrorKind`). Exact; which kind a parse returns is part
+of the opaque parse functions (human decision TRD3). -/
+@[rust_type "http::uri::InvalidUri"]
+structure http.uri.InvalidUri : Type where
+  /-- The error kind (the tuple field `.0`). -/
+  kind : ExtModel.UriErrorKind
+
+/-- The carrier of `http.uri.Uri`: an opaque type together with the fact that it has an element
+(`NonemptyType`; `Uri::default()` is `/`). Opaque, adds no axiom. -/
+opaque ExtModel.UriCarrier : NonemptyType
+
+/-- [http::uri::Uri]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/mod.rs', lines 96:0-96:14
+
+**Model: an abstract type** (human decision TRD3). The Rust struct holds the parsed
+scheme, authority and path (`pub struct Uri { scheme, authority, path_and_query }`, `uri/mod.rs`
+lines 96–100). The targets read a `Uri` only through `Uri::scheme_str` and `Uri::authority`,
+whose models (`Rmcp.FunsExternal`) are opaque functions of it, under the no-content rule. -/
+@[rust_type "http::uri::Uri"]
+def http.uri.Uri : Type := ExtModel.UriCarrier.type
+
+/-- A `Uri` exists (the carrier's property). -/
+instance http.uri.instNonemptyUri : Nonempty http.uri.Uri :=
+  ExtModel.UriCarrier.property
+
+/-- The carrier of `http.uri.authority.Authority`: an opaque type together with the fact that it
+has an element (`NonemptyType`). Opaque, adds no axiom. -/
+opaque ExtModel.AuthorityCarrier : NonemptyType
+
+/-- [http::uri::authority::Authority]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/authority.rs', lines 26:0-26:20
+
+**Model: an abstract type** (human decision TRD3). The Rust struct is the
+authority's text (`pub struct Authority { data: ByteStr }`, `uri/authority.rs` lines 26–28).
+The targets read an `Authority` only through `Authority::host` and `Authority::port_u16`, whose
+models (`Rmcp.FunsExternal`) are opaque functions of it, under the no-content rule. -/
+@[rust_type "http::uri::authority::Authority"]
+def http.uri.authority.Authority : Type := ExtModel.AuthorityCarrier.type
+
+/-- An `Authority` exists (the carrier's property). -/
+instance http.uri.authority.instNonemptyAuthority : Nonempty http.uri.authority.Authority :=
+  ExtModel.AuthorityCarrier.property
+
+/-- [http::error::Error]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/error.rs', lines 17:0-17:16
+
+**Model: the error kind**, the private `enum ErrorKind` of `pub struct Error { inner: ErrorKind
+}` (`error.rs` lines 17–33), constructor for constructor with the Rust variant names, the struct
+and the enum flattened into one inductive. The payloads `InvalidStatusCode`, `InvalidMethod`,
+`InvalidHeaderName`, `InvalidHeaderValue` and `MaxSizeReached` are structs with one private unit
+field (one value each) and are left out; `InvalidUriParts` is the newtype of an `InvalidUri`
+(`uri/mod.rs` line 126). Exact. No target and no model builds an `http::Error` (the one
+conversion the targets name, `From<!>`, has no argument). -/
+@[rust_type "http::error::Error"]
+inductive http.error.Error : Type where
+  /-- `ErrorKind::StatusCode(_)`. -/
+  | StatusCode
+  /-- `ErrorKind::Method(_)`. -/
+  | Method
+  /-- `ErrorKind::Uri(e)`. -/
+  | Uri (e : http.uri.InvalidUri)
+  /-- `ErrorKind::UriParts(InvalidUriParts(e))`. -/
+  | UriParts (e : http.uri.InvalidUri)
+  /-- `ErrorKind::HeaderName(_)`. -/
+  | HeaderName
+  /-- `ErrorKind::HeaderValue(_)`. -/
+  | HeaderValue
+  /-- `ErrorKind::MaxSizeReached(_)`. -/
+  | MaxSizeReached
+
+/-- The HTTP version: `pub struct Version(Http)` with the private `enum Http { Http09, Http10,
+Http11, H2, H3, __NonExhaustive }` (`http-1.6.0/src/version.rs` lines 26 and 45–53), flattened
+into one inductive, constructor for constructor. Exact. The default is `Http11` (lines 55–60). -/
+inductive ExtModel.HttpVersion : Type where
+  /-- `HTTP/0.9`. -/
+  | Http09
+  /-- `HTTP/1.0`. -/
+  | Http10
+  /-- `HTTP/1.1`. -/
+  | Http11
+  /-- `HTTP/2.0`. -/
+  | H2
+  /-- `HTTP/3.0`. -/
+  | H3
+  /-- The hidden variant `__NonExhaustive`, which `http` never builds. -/
+  | NonExhaustive
+
+/-- The carrier of the type-indexed map of `http::Extensions`: an opaque type together with the
+fact that it has an element (`NonemptyType`). Opaque, adds no axiom. -/
+opaque ExtModel.HttpAnyMapCarrier : NonemptyType
+
+/-- The extensions of an HTTP message: `pub struct Extensions { map: Option<Box<AnyMap>> }` with
+`AnyMap = HashMap<TypeId, Box<dyn AnyClone + Send + Sync>, BuildHasherDefault<IdHasher>>`
+(`http-1.6.0/src/extensions.rs` lines 6 and 35–39), the map of trait objects over the abstract
+`ExtModel.HttpAnyMapCarrier`. The default, the only value any model builds, is `map := none`
+(`Extensions::new`, lines 44–46). -/
+structure ExtModel.HttpExtensions : Type where
+  /-- The boxed map, `none` while nothing was inserted. -/
+  map : Option ExtModel.HttpAnyMapCarrier.type
+
+/-- The head of an HTTP response: `pub struct Parts { status, version, headers, extensions,
+_priv: () }` (`http-1.6.0/src/response.rs` lines 182–197), field for field. Exact. Its default
+(`Parts::new`, lines 497–507) is `ExtModel.defaultResponseParts` (`Rmcp.FunsExternal`). -/
+structure ExtModel.ResponseParts : Type where
+  /-- The status (`status`). -/
+  status : http.status.StatusCode
+  /-- The HTTP version (`version`). -/
+  version : ExtModel.HttpVersion
+  /-- The headers (`headers`). -/
+  headers : http.header.map.HeaderMap http.header.value.HeaderValue
+  /-- The extensions (`extensions`). -/
+  extensions : ExtModel.HttpExtensions
+
+/-- [http::response::Builder]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/response.rs', lines 205:0-205:18
+
+**Model: the one field of the Rust struct** `pub struct Builder { inner: Result<Parts> }`
+(`response.rs` lines 205–207), the head built so far or the first error. Exact. -/
+@[rust_type "http::response::Builder"]
+structure http.response.Builder : Type where
+  /-- The head built so far, or the first error (`inner`). -/
+  inner : core.result.Result ExtModel.ResponseParts http.error.Error
+
+/-- [http::response::Response]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/response.rs', lines 174:0-174:22
+
+**Model: the two fields of the Rust struct** `pub struct Response<T> { head: Parts, body: T }`
+(`response.rs` lines 174–177). The second field is named `bodyValue` because the generated name
+of the method `Response::body` would be `http.response.Response.body`. Exact. -/
+@[rust_type "http::response::Response"]
+structure http.response.Response (T : Type) : Type where
+  /-- The head (`head`). -/
+  head : ExtModel.ResponseParts
+  /-- The body (`body`). -/
+  bodyValue : T
+
+/-- The carrier of `http_body_util.combinators.box_body.BoxBody D E`: for each pair of types an
+opaque type together with the fact that it has an element (`NonemptyType`). Opaque, adds no
+axiom. -/
+opaque ExtModel.BoxBodyCarrier : Type → Type → NonemptyType
+
+/-- [http_body_util::combinators::box_body::BoxBody]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-body-util-0.1.5/src/combinators/box_body.rs', lines 12:0-12:24
+
+**Model: an abstract type** (human decision TRD2: HTTP response bodies are opaque
+values under the no-content rule). The Rust struct is a pinned trait object (`pub struct
+BoxBody<D, E> { inner: Pin<Box<dyn Body<Data = D, Error = E> + Send + Sync + 'static>> }`,
+`box_body.rs` lines 12–14), which Aeneas cannot translate, and the body is read only through
+`http_body::Body::poll_frame`, whose receiver is `Pin<&mut Self>` (`http-body-1.1.0/src/lib.rs`
+lines 62–65; `Pin` is an axiom type of the Aeneas library). The only models that build one are
+the `prim` functions `static_text_body` and `text_body` of TR14 (the opaque `ExtModel.textBody`,
+`Rmcp.FunsExternal`); no target reads one. The response head that carries the body is modelled
+exactly (`ExtModel.ResponseParts`, with exact `StatusCode` constants; TRD2 as worded on
+2026-12-09). -/
+@[rust_type "http_body_util::combinators::box_body::BoxBody"]
+def http_body_util.combinators.box_body.BoxBody (D : Type) (E : Type) : Type :=
+  (ExtModel.BoxBodyCarrier D E).type
+
+/-- A `BoxBody` exists (the carrier's property). -/
+instance http_body_util.combinators.box_body.instNonemptyBoxBody (D E : Type) :
+    Nonempty (http_body_util.combinators.box_body.BoxBody D E) :=
+  (ExtModel.BoxBodyCarrier D E).property

@@ -9,6 +9,9 @@
 name = "meta-probe"
 version = "0.0.0"
 edition = "2021"
+# The rmcp workspace's minimum Rust version (Cargo.toml `rust-version`), so that Cargo's
+# MSRV-aware resolver picks the same versions here as for the patched copy (e.g. uuid 1.26.1).
+rust-version = "1.88"
 publish = false
 
 [dependencies]
@@ -16,3 +19,5 @@ rmcp = { path = "../../../../.llbc/work/crates/rmcp", default-features = false }
 serde_json = "=1.0.157"
 
 [workspace]
+# MSRV-aware resolution (as the rmcp workspace, resolver 3), with the rust-version above.
+resolver = "3"

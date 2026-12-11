@@ -23,21 +23,24 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for twenty-five areas of `rmcp` (the request-state codec, the JSON-RPC model,
-transports and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
-resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
-`_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
-model, the MRTR model, the capability builders, the completion API, the subscription filter API, the
-initialization and discovery API, the sampling API, the tool-call API, the request/notification
-parameter builders, the second half of `model.rs` (MH01–MH39), the `Annotations` builders of
-`model/annotated.rs` (AN01–AN05) and the synchronous `handler/server` code with the version
-negotiation of `service/server.rs` (HS01–HS15)), that under the premises its statement states each
-translated call returns without panicking and with exactly the result the statement gives; for many
-functions a companion statement (`f x = fail …`) also states inputs on which the code fails or
-panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are excluded by premises or
-listed as stated exceptions. In all: 1315 restated theorems. The project declares no trusted axiom
-and no native-code axiom; what it trusts is listed in
-[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Sixty-nine upstream bugs were found on the way
+Lean proves, for twenty-six areas of `rmcp` (the request-state codec, the JSON-RPC model, transports
+and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata resolver and
+issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the `_meta` helpers,
+the task model, the tool model, the resource model, the content model, the prompt model, the MRTR
+model, the capability builders, the completion API, the subscription filter API, the initialization
+and discovery API, the sampling API, the tool-call API, the request/notification parameter builders,
+the second half of `model.rs` (MH01–MH39), the `Annotations` builders of `model/annotated.rs`
+(AN01–AN05), the synchronous `handler/server` code with the version negotiation of
+`service/server.rs` (HS01–HS15) and the targeted `transport/` helpers (TR01–TR44, 33 targets: header
+checks, session and event ids, SSE messages and retry policies, the `Accept` parsing, the
+protocol-version check, and the `Host` and `Origin` allowlist matching of the HTTP server (not the
+request validators that call them), client error values and version headers)), that under the
+premises its statement states each translated call returns without panicking and with exactly the
+result the statement gives; for many functions a companion statement (`f x = fail …`) also states
+inputs on which the code fails or panics (e.g. `build_unchecked`, bug H20), and the other failing
+inputs are excluded by premises or listed as stated exceptions. In all: 1363 restated theorems. The
+project declares no trusted axiom and no native-code axiom; what it trusts is listed in
+[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Seventy-five upstream bugs were found on the way
 (below).
 
 ## The contract
@@ -80,10 +83,11 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Second half of `model.rs` | MH01–MH39 | 82 | MH36 `patch-21`; MH33 `patch-18`; 37 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | `Annotations` builders (`model/annotated.rs`) | AN01–AN05 | 12 | 5 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | `handler/server` tool names, version negotiation and result conversions | HS01–HS15 (internal HS04a–HS04d) | 32 | HS01, HS02, HS04, HS05, HS15 `patch-22` (with HS04a–HS04d; HS04a, HS04c, HS04d patch-only); 10 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
+| Targeted `transport/` helpers (`http_header.rs`, `server_side_http.rs`, `session/`, `tower.rs`, `client_side_sse.rs`, `streamable_http_client.rs`) | TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44 (internal TR12a, TR12b, TR13a–TR13c) | 48 | TR01–TR03, TR08, TR11–TR14, TR20–TR26 `patch-23` (with TR12a, TR12b, TR13a–TR13c, patch-only); 18 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (1315 in all: 730 about the top-level public API, 184
-about intermediate public functions and the skills and elicitation models, 284 about private,
+The statement counts are restated theorems (1363 in all: 749 about the top-level public API, 184
+about intermediate public functions and the skills and elicitation models, 313 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and which in
 `proofs/Proofs/Internal/`: [`specs/README.md`, "Functions by
@@ -91,7 +95,7 @@ group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
-Sixty-nine bugs (H7–H20, H22–H76), all in upstream `7caec76`, none **reported upstream yet**
+Seventy-five bugs (H7–H20, H22–H82), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. Each bug, its source lines, the statements that show it and the cycle
 that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
@@ -261,6 +265,23 @@ that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **H76:** in `negotiate_protocol_version` "has the handshake" is a byte comparison with
   `"2026-07-28"` (so `""` and `"1.0"` are echoed when listed, `"2026-07-28-draft"` never), list
   membership is by text, and of equal newest texts the later in the list is returned.
+- **H77:** `EventId::from_str` reports every parse error as `InvalidIndex`, also a request id that
+  does not parse; `InvalidNumericRequestId`, `InvalidRequestIdType` and `MissingRequestId` are never
+  built.
+- **H78:** `extract_scope_from_header` takes the first `scope=` substring anywhere in the lowercased
+  `WWW-Authenticate` header (`Bearer xscope=evil, scope=read` gives `evil`; a `realm="no scope=x"`
+  before the real parameter gives `x"`), not RFC 6750 auth-param parsing; the server still decides
+  what to grant.
+- **H79:** a quoted scope is not unescaped: `scope="a\"b"` gives `a\` (RFC 9110 quoted-string).
+- **H80:** the 400 response of `validate_protocol_version_header` echoes the client's
+  `MCP-Protocol-Version` text verbatim and sets no `Content-Type` (as H71).
+- **H81:** `ExponentialBackoff::retry` truncates `current_times as u32`, so after `2^32` attempts
+  the delay resets to the base, contrary to the comment "the delay stays monotonic".
+- **H82:** an allowlist entry whose port is not a `u16` (out of range, empty or not decimal:
+  `localhost:99999`, `localhost:`, `localhost:-1`) parses in http 1.6.0 with no port, so an
+  `allowed_hosts` entry admits that host on every port, and an `allowed_origins` entry
+  (`http://localhost:99999`) that origin on every port, although the `allowed_origins` documentation
+  says that an explicit port matches only that port (`tower.rs` lines 260–266; TRD25).
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -355,7 +376,23 @@ Recorded behaviours, not bugs (details in
   `with_timestamp` overwrites any earlier `last_modified`, including a verbatim string kept by
   `Deserialize`, and writes second `60` for chrono's leap-second representation also at an instant
   that is not a leap second (not part of H66); `with_timestamp_now` reads the wall clock (not
-  monotonic) and panics before 1970 or outside chrono's range; no setter can clear its field.
+  monotonic) and panics before 1970 or outside chrono's range; no setter can clear its field;
+- targeted `transport/` code (decision TRD20): `EventId::from_str` accepts non-canonical texts
+  (`+5`, `007`, `1/02`); `validate_custom_header` lets `MCP-Protocol-Version` and the SEP-2243
+  headers through (with the client worker, read from untranslated code: a custom
+  `MCP-Protocol-Version` header is sent on the initialization requests and kept unless the server's
+  version is a valid header value); any `q` weight other than the five zero forms is acceptable;
+  `accepted_media_types` keeps empty and non-`type/subtype` essences and skips a value that is not
+  valid header text; `validate_protocol_version_header` checks the encoding first, reads the first
+  value only and compares exactly; every other JSON-RPC error is sent with status 200; the default
+  retry policies retry forever, the exponential delay uncapped up to about 136 years; any
+  `Retry-After` text of at most 128 bytes is kept; an empty body and the body `<empty>` give the
+  same preview, a preview has at most 256 bytes; `normalize_host` trims brackets at both ends; an
+  allowlist entry that `Authority::try_from` refuses is a host without port; an empty `Host` list
+  admits every host, an empty `Origin` list nothing (its caller accepts every request then), and an
+  entry with a port never admits a host without one; a `Host` with a trailing dot (`localhost.`) is
+  refused by an entry without the dot (an empty list admits it, TRSR-B10; TRD22, fails closed); the
+  origin's path, query and user information are not looked at; `parse_allowed_origin` trims twice.
 
 ## Quick start
 
@@ -377,13 +414,17 @@ Each guarantee (see "What this is") holds under the stated premises of its state
 is translated by Charon and Aeneas from a patched copy of the crate (`scripts/aeneas-translate.sh`);
 the translation is committed and regenerated byte for byte by CI; proofs are checked by Lean's
 kernel, and `scripts/lean-guard.sh` audits the sources, the build log and every constant's axioms.
-Nothing of the second half of `model.rs` has run in CI yet: its translation (patch 21, the
-`Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy tests
-(the 14 `mh21_*`) and its linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`), and likewise of
-`model/annotated.rs` (AN01–AN05: translation, the Lean build and guards of its 12 statements, the 6
-`an_*`, 5 `ORIGINAL`) and of the `handler/server` targets HS01–HS15 (translation patch 22, the Lean
-build and guards of its 32 statements, the 15 `hs_*`, 10 `ORIGINAL` and 5 `patch-22`), have run
-locally only, until they are pushed.
+The second half of `model.rs` (MH01–MH39: translation patch 21, the `Extensions` opaque entry, the
+Lean build and guards of its 82 statements, the 14 `mh21_*`, its linkage of 37 `ORIGINAL`, MH33
+`patch-18`, MH36 `patch-21`), `model/annotated.rs` (AN01–AN05: translation, the Lean build and
+guards of its 12 statements, the 6 `an_*`, 5 `ORIGINAL`) and the `handler/server` targets HS01–HS15
+(translation patch 22, the Lean build and guards of its 32 statements, the 15 `hs_*`, 10 `ORIGINAL`
+and 5 `patch-22`) have run on GitHub CI on BAIF `main`: the workflows "Lean build", "Aeneas
+translation" (with `scripts/check-original-linkage.sh`) and "Patched tests" passed at the merges of
+BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46
+(`e9415e5`, 2026-12-08). The `transport/` targets TR01–TR44 (translation patch 23, the Lean build
+and guards of its 48 statements, the 51 `tr_*`, 18 `ORIGINAL` and 15 `patch-23`) have run locally
+only, until CI passes on BAIF `main`.
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -392,12 +433,14 @@ The link between the patched and the unpatched code is tested, not proved: the p
 regression tests run on the patched copy (`patched-tests.yml`), and a differential run of upstream
 against the patched copy found no difference. If the refactor lands upstream, patch 01 can be
 deleted and these targets can become `ORIGINAL`. Patches 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13,
-14, 15, 16, 17, 18, 19, 20, 21 and 22 are small behaviour-preserving rewrites (each hunk is
+14, 15, 16, 17, 18, 19, 20, 21, 22 and 23 are small behaviour-preserving rewrites (each hunk is
 explained in the patch header; for patch 16 hunk S3, under the Rust-level iterator condition of
 decisions ZD5–ZD5c; for patch 22 hunk S3, whose recursion takes a stack frame per element where
 upstream uses constant stack, with the stack depth as a stated exception, (W) of `specs/README.md`,
-decision HSD5a, `docs/TRUSTED_BASE.md`). Since patch 18 (hunk R1, `#![feature(register_tool)]`,
-decision OD1) the patched copy builds only on a nightly toolchain (`nightly-2026-11-25`).
+decision HSD5a, `docs/TRUSTED_BASE.md`; for patch 23, with two patch-induced premises from one
+bound, premise (F) of TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice, decision
+TRD12). Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the patched copy builds
+only on a nightly toolchain (`nightly-2026-11-25`).
 
 **Toolchain.** Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust `nightly-2026-11-25`,
 Lean `v4.36.0` (human decisions AU1–AU3); the history of the toolchain and what the upgrade of
@@ -417,7 +460,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 | `CONTRIBUTING.md` | — | how to contribute: workflow, style, PR format |
 | `docs/` | — | `TRUSTED_BASE.md`, `FINDINGS.md`, `TOOLCHAIN.md`, `REVIEW_CHECKLIST.md`, `DECISIONS.md` |
 | `translation/` | `Rmcp` | generated by Aeneas, never edited by hand |
-| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–22 and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
+| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–23 (23 signed off on 2026-12-10, TRD10) and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
 | `specs/` | `Defs`, `Specs` | the top-level public API only (public functions called by no other verified function): `README.md` (index of every guarantee), the definitions used by public statements (`Defs/`), the public spec files (`Specs/`); `Drafts/` is in no library |
 | `proofs/` | `Proofs` | proofs; laws of the external models (`Proofs/External/`); internal spec files for intermediate public functions (called by another verified function), private, crate-internal and patch-only functions and the model laws (`Proofs/Internal/`, same format as `specs/Specs/`); definitions used only by them (`Proofs/Defs/`) |
 
@@ -434,6 +477,14 @@ of `lakefile.toml` by the lead; nothing blocks it.
 
 ## Not covered
 
+- In `transport/` (decision TRD1, scope M: only the 33 targets TR01–TR14, TR19–TR26, TR30–TR38, TR43
+  and TR44, with the helpers TR12a, TR12b, TR13a–TR13c that patch 23 creates): request `_meta`
+  through `Extensions`, the other `tower` validators, further `mcp_headers` functions, the client
+  worker helpers, the SSE reconnect and replay logic, and the asynchronous request handling around
+  the targets. Within the targets: the freshness and unpredictability of session ids (one opaque
+  value in the model; that ids differ and their random bits vary is tested in Rust only), the panic
+  of `Uuid::new_v4` when the random source fails, the bytes of response bodies and the URI parser
+  (opaque, TRD2, TRD3).
 - In `handler/server` and `service/server.rs` (decision HSD1, scope B: only HS01–HS15 are
   targets): `Router`, `ToolRouter` and `PromptRouter` (the routing tables, their builders and
   their call paths), the request contexts (`RequestContext`, `ToolCallContext`, `PromptContext`),
@@ -629,6 +680,31 @@ of `lakefile.toml` by the lead; nothing blocks it.
 
 ## Open items
 
+- **Targeted `transport/` (TR01–TR44)**: translated (18 `ORIGINAL`, 15 through translation patch 23
+  with the patch-created helpers TR12a, TR12b, TR13a–TR13c; 12 new `opaque` declarations, 53 in all;
+  dependency pins http 1.6.0, bytes 1.12.2, http-body 1.1.0, http-body-util 0.1.5, uuid 1.26.1;
+  decisions TRD1–TRD11 and the review rules of 2026-12-09/10; patch 23 signed off by the spec owner
+  on 2026-12-10, TRD10), specified (48 statements, 19 top-level and 29 internal, signed off
+  2026-12-10, decision TRD16, after four specification rounds and a text-only follow-up review;
+  decisions TRD12–TRD18, TRD21) and proved (TRD19, TRD23); bugs H77–H81 and recorded behaviours
+  (TRD20), which classify the behaviours the reviewers had recorded for the owner, and H82 and the
+  trailing-dot recorded behaviour (TRD22), which classify the two further observations of the
+  translation review (H82 widened to every allowlist entry whose port is not a `u16`, `Host` and
+  `Origin`, after proof review round 2, TRD25). Still open: the Aeneas issues transport-1,
+  transport-2 and transport-3 (`trusted/issues/aeneas-transport.md`) are not filed; a patch-02 test
+  `tr_exponential_backoff_resets_after_two_pow_32` (H81) is proposed for the next regeneration of
+  patch 02 (a trust change, not made now); the wording "visible ASCII" for the accepted header-value
+  bytes in the comments and test descriptions of patch 02 and in `trusted/evidence/README.md` (which
+  also admit space and tab; TRS4F-5) is left until patch 02 is next regenerated (the citation-only
+  edits of CP1 are not that regeneration); nothing of this area has run in CI on BAIF `main` yet:
+  its translation, the Lean build and guards of its 48 statements, its 51 `tr_*` patched-copy
+  library tests and its linkage have run locally only (see "CI on GitHub"); `test_custom_headers` on
+  the patched copy is a local check only (CI runs the integration tests on the unpatched source).
+- **Tracing-capture tests of patch 02** (`hs_negotiate_tracing_events`,
+  `hs_validate_and_warn_tool_name`): flaked once in about 50 full-suite runs (the callsite interest
+  cache is shared across test threads). Mutation runs re-run a mutant whose only failures are these
+  tests; a test-only fix (`tracing::callsite::rebuild_interest_cache()` after installing the
+  capture subscriber) is deferred to the next round that touches `handler/server`.
 - **`handler/server` tool names, version negotiation and result conversions (HS01–HS15)**:
   translated (patch 22 for HS01, HS02, HS04 with its helpers HS04a–HS04d, HS05 and HS15; HS03 and
   HS06–HS14 `ORIGINAL`, 10 in all; the first `partial_fixpoint` in the translation; the opaque
@@ -637,9 +713,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   statements, 13 top-level and 19 internal, signed off 2026-12-08, decision HSS1; the 14 statements
   of earlier areas that the new targets call moved to `Internal/`, HSS2) and proved; bugs H67–H76
   (HSS5), and H50 is now stated by HS04. Still open: the Aeneas issues drafted in
-  `trusted/issues/aeneas-handler.md` are not filed; nothing of this area has run in CI yet: its
-  translation, the Lean build and guards of its 32 statements, its patched-copy tests (the 15
-  `hs_*`) and its linkage have run locally only, until they are pushed (see "CI on GitHub").
+  `trusted/issues/aeneas-handler.md` are not filed. Its translation, the Lean build and guards of
+  its 32 statements, its patched-copy tests (the 15 `hs_*`) and its linkage ran on GitHub CI on BAIF
+  `main` at the merge of BAIF PR #46 (`e9415e5`, 2026-12-08; see "CI on GitHub").
 - **`Annotations` builders of `model/annotated.rs` (AN01–AN05)**: translated (no patch; all five
   `ORIGINAL`; the chrono types as structures, the opaque `nowSubmilliNanos` and `rfc3339`, 39
   `opaque` constants; decisions AND1–AND7c), specified (12 restated statements and 10 unrestated
@@ -652,9 +728,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   on 2026-12-06, `with_audience(vec![])` serialized as `"audience": []`, unlike an absent audience
   (ANR3), and the second `60` written for chrono's leap-second representation at an instant that is
   not a leap second, e.g. `2025-01-12T15:00:60.500+00:00` (ANR4)); `model/extension.rs` and
-  `Annotations::for_resource` stay not covered (AND1, AND2); nothing of this area has run in CI yet:
-  its translation, the Lean build and guards of its 12 statements, its patched-copy tests (the 6
-  `an_*`) and its linkage (5 `ORIGINAL`) have run locally only, until they are pushed (see "CI on
+  `Annotations::for_resource` stay not covered (AND1, AND2). Its translation, the Lean build and
+  guards of its 12 statements, its patched-copy tests (the 6 `an_*`) and its linkage (5 `ORIGINAL`)
+  ran on GitHub CI on BAIF `main` at the merge of BAIF PR #44 (`12d9dc2`, 2026-12-06; see "CI on
   GitHub").
 - **chrono deprecated upstream (RUSTSEC-2026-0543)** (informational: unmaintained, reports no
   vulnerability, no patched version): the models of `Utc::now`/`to_rfc3339` follow rmcp's
@@ -750,10 +826,10 @@ of `lakefile.toml` by the lead; nothing blocks it.
   five request/notification compositions (MHD9a). Still open: the draft upstream Aeneas issues in
   `trusted/issues/aeneas-modelrest.md`, not filed; one rule for restating the equations of the
   `Option::get_or_insert`, `get_or_insert_with` and `get_or_insert_default` models (decision MHD12:
-  none is restated); nothing of this area has run in CI yet: its translation (patch 21, the
-  `Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy tests
-  (the 14 `mh21_*`) and its linkage (37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`) have run
-  locally only, until they are pushed (see "CI on GitHub").
+  none is restated). Its translation (patch 21, the `Extensions` opaque entry), the Lean build and
+  guards of its 82 statements, its patched-copy tests (the 14 `mh21_*`) and its linkage (37
+  `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`) ran on GitHub CI on BAIF `main` at the merge of
+  BAIF PR #43 (`704db6c`, 2026-12-05; see "CI on GitHub").
 - **Elicitation schema builders (X01–X75)**: translated (patch 08, 65 `ORIGINAL`, 10
   `patch-08`), specified (109 statements, signed off 2026-11-28) and proved. Still open: the draft
   upstream Aeneas issues (undefined float types, `keys().cloned().collect()`, `Cow<'static>` in a
@@ -770,21 +846,27 @@ of `lakefile.toml` by the lead; nothing blocks it.
   targets, the 17 ORIGINAL completion targets, the 10 ORIGINAL subscription targets, the 29 ORIGINAL
   initialization targets, the 39 ORIGINAL sampling targets, the 8 ORIGINAL tool-call targets, the 37
   ORIGINAL request/notification parameter targets) is checked by that CI step as well as by local
-  runs. Nothing of the second half of `model.rs` has run in CI yet: its translation (patch 21, the
-  `Extensions` opaque entry), the Lean build and guards of its 82 statements, its patched-copy tests
-  (the 14 `mh21_*`) and its linkage (the 37 ORIGINAL targets, MH33 `patch-18`, MH36 `patch-21`) have
-  run locally only, until they are pushed; the same holds for `model/annotated.rs` (AN01–AN05: its
-  translation, the Lean build and guards of its 12 statements, the 6 `an_*` tests and the 5 ORIGINAL
-  linkages) and for the `handler/server` targets HS01–HS15 (translation patch 22, the Lean build
-  and guards of its 32 statements, the 15 `hs_*` tests, the 10 ORIGINAL and 5 `patch-22` linkages).
-  Still to do: show each CI check failing once on a throwaway branch, and reproduce the results from
-  a fresh clone.
+  runs. The three workflows ("Lean build", "Aeneas translation", "Patched tests") also passed on
+  BAIF `main` for the second half of `model.rs` (MH01–MH39: translation patch 21, the `Extensions`
+  opaque entry, the Lean build and guards of its 82 statements, the 14 `mh21_*` tests, the 37
+  ORIGINAL targets, MH33 `patch-18`, MH36 `patch-21`) at the merge of BAIF PR #43 (`704db6c`,
+  2026-12-05), for `model/annotated.rs` (AN01–AN05: its translation, the Lean build and guards of
+  its 12 statements, the 6 `an_*` tests and the 5 ORIGINAL linkages) at the merge of BAIF PR #44
+  (`12d9dc2`, 2026-12-06) and for the `handler/server` targets HS01–HS15 (translation patch 22, the
+  Lean build and guards of its 32 statements, the 15 `hs_*` tests, the 10 ORIGINAL and 5
+  `patch-22` linkages) at the merge of BAIF PR #46 (`e9415e5`, 2026-12-08). Nothing of the
+  `transport/` targets TR01–TR44 has run in CI on BAIF `main` yet: their translation (patch 23),
+  the Lean build and guards of their 48 statements, the 51 `tr_*` library tests and the 18 ORIGINAL
+  and 15 `patch-23` linkages have run locally only; the `test_custom_headers` integration test on
+  the patched copy is a local check only (CI runs the integration tests on the unpatched source).
+  Still to do: show each CI check failing once on a throwaway branch, and reproduce the results
+  from a fresh clone.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22–H76**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H82**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human
-  decision.
+  decision; on 2026-12-09 the human deferred it to a separate change after the `transport/` cycle.
 - **Mathlib oleans** are not digest-checked (open scope question, see
   [`docs/TOOLCHAIN.md`, "Toolchain"](docs/TOOLCHAIN.md#toolchain)).
 - **`external_code` in `scripts/lean_guard.py`** does not treat `«…»` identifiers as one unit, so a
@@ -792,8 +874,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   layer (2) is authoritative). Fixing it is a follow-up.
 - **Clippy with the widened features** fails on unused upstream helpers (`dead_code`); run clippy
   with `--features request-state`.
-- **Candidate lemma** (not a signed-off statement): `∀ cap ≥ 1, Defs.Sse.observe cap (init m) h =
-  historyOutcome cap m h`, checked only on finite cases in `Defs/Sse.lean`.
+- **Candidate lemma** (not a signed-off statement):
+  `∀ cap ≥ 1, Defs.Sse.observe cap (init m) h = historyOutcome cap m h`, checked only on finite
+  cases in `Defs/Sse.lean`.
 - **Linkage pre-check**: an expected outcome per text negative-control case (review finding a5-5)
   is deferred.
 - **Accepted limits** listed under [`docs/TOOLCHAIN.md`, "What CI
