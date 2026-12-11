@@ -504,8 +504,8 @@ Value::Object of the input schema, with nested objects, an array of mixed values
 inserted out of order, its keys in ascending order; the tool's schema is unchanged and still
 the same Arc as the caller's; a second call gives the same value; an empty schema gives
 `{}`). They run with serde_json/arbitrary_precision on (rmcp's dev-dependency,
-crates/rmcp/Cargo.toml line 574), while the patch-11 models are of the translated configuration
-without it (decision YD6); for these models it does not matter: Map::clone,
+crates/rmcp/Cargo.toml, line 243 at upstream 7caec76), while the patch-11 models are of the
+translated configuration without it (decision YD6); for these models it does not matter: Map::clone,
 Arc::as_ref and the Object constructor never inspect a Number, and preserve_order is off in both
 configurations (the map is a BTreeMap in both), so the key-order assertion holds for both; no
 probe is needed. They pass on the copy with patches 01-10 (upstream tool.rs) and with patches 01-11;
