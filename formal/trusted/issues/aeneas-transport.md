@@ -14,7 +14,15 @@ the result stated.
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `transport-1`, `transport-2`, `transport-3` STILL PRESENT,
-the same verdict as with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
+the same verdict as with `nightly-2026.11.28-b434e6e`. The workaround is still needed. The hunks of
+the patch that no reproducer names were re-measured on 2026-12-12 with the same toolchain by
+re-translating without each (human decision AU7; record only, human decision AU10): H2, E1, S1, S2,
+Q1, A1 and O2 still needed (Aeneas exit 2 on the `Pattern` trait, `core/src/str/pattern.rs`
+103:0-103:31); without U1, V1, V3, A2, A3, O1 or O3 the translation succeeds, but the `lake build`
+then fails on the externals the hunk avoids (`uuid` and the blanket `ToString` for U1; `format!` for
+V1; `Full`, `poll_frame` and the types `Context`, `Frame`, `Full` for V1 and V3; `str::trim` for A2,
+O1; `Iterator::filter_map`, `FilterMap::next` and the type `FilterMap` for A3, O3), so they are
+kept; no retirement candidate (`../evidence/README.md`, "Hunk-deletion trials of 2026-12-12 (AU7)").
 
 Measurement (2026-12-09), per hunk of patch 23 reverted alone (the details and the reasons each
 form has no exact model are in the patch header, "Why each hunk is needed"; 20 runs on the original

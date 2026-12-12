@@ -14,7 +14,12 @@ Lean `v4.36.0`. The crate measurement translates the copy of upstream `7caec76` 
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `toolcall-1`, `toolcall-2`, `toolcall-3` STILL PRESENT, the
-same verdict as with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
+same verdict as with `nightly-2026.11.28-b434e6e`. The workaround is still needed. The hunks of the
+patch that no reproducer names were re-measured on 2026-12-12 with the same toolchain by
+re-translating without each (human decision AU7; record only, human decision AU10): H1 translates
+without it, but the template gains the blanket `ToString` and `Display for serde_json::Value` and
+the `lake build` fails (4 errors), so it is kept; no retirement candidate (`../evidence/README.md`,
+"Hunk-deletion trials of 2026-12-12 (AU7)").
 
 Measurement (2026-12-04). With the unmodified `model.rs` and the 11 start points, Charon exits 0
 and Aeneas reports "Internal error, please file an issue" on `CallToolResult::into_typed` (the

@@ -698,15 +698,14 @@ of `lakefile.toml` by the lead; nothing blocks it.
   translation review (H82 widened to every allowlist entry whose port is not a `u16`, `Host` and
   `Origin`, after proof review round 2, TRD25). Still open: the Aeneas issues transport-1,
   transport-2 and transport-3 (`trusted/issues/aeneas-transport.md`) are not filed; a patch-02 test
-  `tr_exponential_backoff_resets_after_two_pow_32` (H81) is proposed for the next regeneration of
-  patch 02 (a trust change, not made now); the wording "visible ASCII" for the accepted header-value
-  bytes in the comments and test descriptions of patch 02 and in `trusted/evidence/README.md` (which
-  also admit space and tab; TRS4F-5) is left until patch 02 is next regenerated (the citation-only
-  edits of CP1 are not that regeneration); its translation, the Lean build and guards of its 48
-  statements, its 51 `tr_*` patched-copy library tests and its linkage ran on GitHub CI on BAIF
-  `main` at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas
-  `nightly-2026.11.28-b434e6e` (see "CI on GitHub"); `test_custom_headers` on the patched copy is a
-  local check only (CI runs the integration tests on the unpatched source).
+  `tr_exponential_backoff_resets_after_two_pow_32` (H81) is proposed for a later regeneration of
+  patch 02 (a trust change, not chosen for the regeneration of 2026-12-12, AU9); the wording
+  "visible ASCII" for the accepted header-value bytes (which also admit space and tab; TRS4F-5) was
+  corrected in patch 02 and `trusted/evidence/README.md` by that regeneration; its translation, the
+  Lean build and guards of its 48 statements, its 51 `tr_*` patched-copy library tests and its
+  linkage ran on GitHub CI on BAIF `main` at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with
+  Aeneas `nightly-2026.11.28-b434e6e` (see "CI on GitHub"); `test_custom_headers` on the patched
+  copy is a local check only (CI runs the integration tests on the unpatched source).
 - **Tracing-capture tests of patch 02** (`hs_negotiate_tracing_events`,
   `hs_validate_and_warn_tool_name`): flaked once in about 50 full-suite runs (the callsite interest
   cache is shared across test threads). Mutation runs re-run a mutant whose only failures are these
@@ -869,11 +868,21 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `nightly-2026.11.28-b434e6e` or an earlier pin; nothing has run in CI with
   `nightly-2026.12.08-0a8562f` yet (AU5). Still to do: show each CI check failing once on
   a throwaway branch, and reproduce the results from a fresh clone.
-- **Follow-ups of the Aeneas upgrade of 2026-12-11:** the step-8 deletion trials of patches 04–07
-  and of the hunks no reproducer names, with an in-context check of the reason for 07 M1's
-  `.copied()` part (human decision AU7); the 11 clippy lints of patch 02's `model.rs` test module,
-  to be fixed in a follow-up PR by rewriting those tests (a patch-02 change with its own review;
-  human decision AU8).
+- **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
+  of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires
+  without a new model or dropping proved targets), and confirmed the reason for 07 M1's `.copied()`
+  part in context (AU7, AU10; record in `trusted/evidence/README.md`, "Hunk-deletion trials of
+  2026-12-12 (AU7)"); patch 02 was regenerated to fix the 11 clippy lints of its `model.rs` test
+  module (AU8, AU9). Open for a later retirement PR (the human's call): 06 H5's `or_else` part, with
+  an exact model of `Result::or_else`, and the helper split of 06 H8. Found by the review of these
+  follow-ups: the docstrings of `proofs/Proofs/Defs/McpHeaders.lean` and
+  `proofs/Proofs/Internal/Transport/Common/McpHeaders.lean` cite `http-1.5.0` (`is_visible_ascii`,
+  `is_valid`; pre-existing), while `http` is pinned at 1.6.0, whose `from_str` and `to_str` use
+  `is_valid_ascii`; the cited claims hold under 1.6.0 (the predicate quoted from 1.5.0's `is_valid`
+  is no longer the one `from_str` applies); and the docstring of
+  `proofs/Proofs/Transport/TransportServer.lean` identifies the patched `tower.rs` by its blob
+  before the AU9 regeneration (`8c52b77`, now `74f5884`; no cited line moved); a citation-only
+  follow-up.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
 - **Upstream reports of H7–H20, H22–H82**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`

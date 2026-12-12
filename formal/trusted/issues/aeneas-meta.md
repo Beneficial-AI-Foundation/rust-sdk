@@ -17,7 +17,13 @@ them are not kept). Every reproducer was re-run on 2026-11-29 with the result st
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `meta-1`, `meta-2`, `meta-3`, `meta-4`, `meta-5` STILL
 PRESENT, the same verdict as with `nightly-2026.11.28-b434e6e`. Issue 6 (no standalone reproducer)
-was not re-run. The workaround is still needed.
+was not re-run by the script; its hunk M3 was re-measured in context on 2026-12-12: still present.
+The workaround is still needed. The hunks of the patch that no reproducer names were re-measured on
+2026-12-12 with the same toolchain by re-translating without each (human decision AU7; record only,
+human decision AU10): M3 translates without it, but the `lake build` fails (10 errors: the type
+`serde_json::map::IntoIter` unknown, `collect`, `all`, `any` not fields of `Iterator`), so it is
+kept (Issue 6, still present, and no model of the type `serde_json::map::IntoIter`); no retirement
+candidate under step 8 (`../evidence/README.md`, "Hunk-deletion trials of 2026-12-12 (AU7)").
 
 **Still present with `nightly-2026.11.28-b434e6e`** (re-run 2026-11-29 for the Aeneas upgrade,
 human decision AU1; Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`): the standalone

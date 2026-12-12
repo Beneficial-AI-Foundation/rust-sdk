@@ -224,11 +224,37 @@ M6, 10 T1, 11 L1, 12 C1, 13 P1, 14 C1, C2, 15 F1, 16 S1, S2, S3, 17 K1, 18 E1, R
 T1, 20 S1, S2, 21 T1, 22 S2 and 23 H1, V2); no retirement candidate among them. Of the hunks no
 reproducer names, patch 03 was re-measured by re-translating without it: both of its workarounds are
 still needed (Aeneas "Unreachable" at `request_state.rs` lines 531:21-533:21 and "Arrow types are
-not supported yet" with an internal error at lines 137:4-137:48, as in its header). Not re-measured
-in this upgrade (no hunk-deletion trial of step 8 was run): patches 04–07, 08 E1–E5, 09 M3, 17 D1,
-D2, 18 R3, 19 H1, 22 S1, S3, V1, J1, R1 and the hunks of patch 23 that no reproducer names; these
-trials, and an in-context check of the `.copied()` reason of 07 M1, are deferred to a follow-up PR
-(human decision AU7).
+not supported yet" with an internal error at lines 137:4-137:48, as in its header). The
+hunk-deletion trials of step 8 that this upgrade deferred (human decision AU7) were run on
+2026-12-12 with the same toolchain, record only (human decision AU10): 79 trials for the 61 hunks of
+patches 04–07, 08 E1–E5, 09 M3, 17 D1, D2, 18 R3, 19 H1, 22 S1, S3, V1, J1, R1 and 23 H2, U1, E1,
+S1, S2, Q1, V1, V3, A1–A3, O1–O3 (59 deletions of a whole hunk and 20 trials of a part or variant),
+each tried alone: a whole hunk, a part of one, or a variant (a smaller form, or the hunk's other
+changes with a function kept that a Charon `start_from` entry names); two whole-hunk trials (05 H1,
+05 H6) with an adjustment of another hunk of the same patch so that the copy compiles. No retirement
+candidate under step 8. Needed (the translation stops without it): 04 H1 (Charon, GATs of
+hybrid-array), H2, H3, H5–H8; 05 H1–H5, H8, H9; 06 H1, H2, H4–H8, H10; 07 M1, M2, M4; 08 E3; 17 D1;
+22 J1, R1, S1, V1; 23 H2, E1, S1, S2, Q1, A1, O2 (most of them the `Pattern` trait). The translation
+succeeds without the hunk (or the part), but the hunk is kept: the `lake build` then fails on an
+external without a model or on a name clash: 04 H4, H9 (decision of 2026-11-25); 05 H7, 06 H3
+(`Url`); 06 H9 (`ToString`, `ne`); 07 M3 (`format!`, base64); 08 E1, E2, E4, E5; 09 M3; 17 D2; 18
+R3; 19 H1; 23 U1, V1, V3, A2, A3, O1, O3; and the parts 05 H6f (`Iterator::filter`), 06 H5a
+(`str::trim`), 06 H5b (`Result::or_else`); the `lake build` fails on Aeneas printing the char
+literal `'\''` unescaped, M2's own reason: 07 M2q; Charon and Aeneas exit 0, but the script's target
+check fails (two helper targets without a definition): 22 S3 (its two helper targets HS04c, HS04d
+carry proofs; no models of the four iterator externals `Iterator::filter`, `max_by`, `Filter::next`,
+`Option<&T>::cloned`) and 06 H8b (the two helpers carry proofs); 05 H6k (the async shell of H6)
+builds, but the translated helper is then no longer called. 07 M1's `.copied()` is still needed in
+context (Aeneas "Internal error" at `mcp_headers.rs` 67:7-67:50). The measured reasons of 06 H4, H5
+and H8 supersede those of row 06 above and of the header of patch 06 (left unchanged by the lead
+under the record-only scope of AU10): H4's `Host<&str>::clone` now translates, and H4 stays for the
+fn-item and let-else errors; H5's `or_else` meets no fn-item limitation, and H5 stays for
+`str::trim` and `Result::or_else`, which have no models, and for the `tracing` events; H8's closure
+translates (its "nested borrows" retire-when is met), and H8 stays for `Pattern` (`strip_suffix`)
+and for its two helper targets, which carry proofs. Per hunk, with the errors, their locations and
+the differences from the header reasons: `../evidence/README.md`, "Hunk-deletion trials of
+2026-12-12 (AU7)". A later retirement of any of these hunks is the human's call (human decision
+AU10).
 
 Before 2026-12-11: `scripts/aeneas-issues.sh` with `nightly-2026.11.28-b434e6e` (Charon `0.1.329`,
 Rust `nightly-2026-11-25`), 2026-11-30 for sixteen reproducers and 2026-12-01 for the two of patch
@@ -258,8 +284,10 @@ E1, R1, R2, V1, V2, 19 T1, 20 S1, S2, 21 T1, 22 S2 and 23 H1, V2 (no retirement 
 completed on 2026-12-11: the record of 2026-12-10 omitted the hunks of patches 18–20, which that
 run's per-hunk summary lists).
 
-With `nightly-2026.12.08-0a8562f` no hunk a reproducer names and neither hunk of patch 03 can be
-retired; for patches 04–07 and the other hunks no reproducer names this is not determined (AU7).
+With `nightly-2026.12.08-0a8562f` there is no retirement candidate under step 8 among the hunks a
+reproducer names, the two hunks of patch 03, the hunks of patches 04–07 and the other hunks no
+reproducer names (the trials of 2026-12-12, AU7, above); with this toolchain none of them retires
+without a new model or dropping proved targets.
 Patches 03–07 have no issue file; their reproducers were kept outside the repository, so an upgrade
 re-checks them by re-translating without the hunk; so are the hunks no reproducer names (08 E1–E5,
 09 M3, 17 D1, D2, 18 R3, 19 H1, 22 S1, S3, V1, J1, R1; 23 H2, U1, E1, S1, S2, Q1, V1, V3, A1–A3,

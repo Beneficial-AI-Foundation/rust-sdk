@@ -4455,7 +4455,8 @@ modelled above. `scripts/aeneas-translate.sh` pins `tracing 0.1.44` (`PINNED_DEP
 Blob ids (`git hash-object`, abbreviated; upstream; after patches 01–21; after patch 22):
 `handler/server/router/tool.rs` `f8fab02`, `b2f6350`, `e17279f`;
 `handler/server/tool_name_validation.rs` `8ae04b6`, `84011c8`, `c3deb83`; `model.rs` `5a493d4`,
-`2fa4ca0`, `4108d71`; `service/server.rs` `4e62de6`, `4e62de6`, `c44c255`.
+`e5a4d79`, `9aca9be` (`2fa4ca0` and `4108d71` before the patch-02 regeneration of AU9);
+`service/server.rs` `4e62de6`, `4e62de6`, `c44c255`.
 
 Tests (patch 02, 15 `hs_*` tests in the new modules `tool_name_boundary_tests`,
 `tool_argument_error_boundary_tests` and `handler_boundary_tests`). Recorded run (2026-12-07,
@@ -4689,10 +4690,10 @@ Blob ids (`git hash-object`, abbreviated; upstream; after patches 01–22; after
 `transport/common/http_header.rs` `6c2abbc`, `6c2abbc`, `b06b313`;
 `transport/common/server_side_http.rs` `ba248ba`, `ba248ba`, `c49797d`;
 `transport/streamable_http_server/session/local.rs` `a3e6d19`, `a3e6d19`, `6ea5906`;
-`transport/streamable_http_server/tower.rs` `35f0ecf`, `0fa6378`, `8c52b77` (`9ff6eb0` and
-`76b9a8e` before the final-check fixes, `e82dfcd` and `953021d` before the follow-up fixes,
-`df9d24b` and `22f9fc1` before the four tests of round 7, `66a53be` and `82c4c2d` before the nine
-tests of round 6).
+`transport/streamable_http_server/tower.rs` `35f0ecf`, `ddebe72`, `74f5884` (`0fa6378` and `8c52b77`
+before the patch-02 regeneration of AU9, `9ff6eb0` and `76b9a8e` before the final-check fixes,
+`e82dfcd` and `953021d` before the follow-up fixes, `df9d24b` and `22f9fc1` before the four tests of
+round 7, `66a53be` and `82c4c2d` before the nine tests of round 6).
 
 Tests (patch 02, 51 `tr_*` tests in the new module `tr_boundary_tests` of `tower.rs`). With F the
 translated features and `macros` (`request-state`, `server`, `client`, `client-side-sse`,
@@ -4789,19 +4790,19 @@ unquoted: escaped implies quoted; one `Accept` value too many: `accept_value` is
 end; the essence start without the first part's start, which is always 0; the port matched with
 the entry's scheme after the schemes compared equal). Three survive on unmodified upstream
 expressions, each on a line that no hunk of patch 23 changes (context lines at most; coverage only,
-no patch evidence), of the four of round 5: B09 `to_str` as `from_utf8` in TR14 (`tower.rs` line 439 at `7caec76`, a
-context line between hunk V2, line 438, and hunk V3, lines 442–447; a value that is valid UTF-8 but
-not visible ASCII), B10 the fallback of TR22 dropped (line 1097; hunk A2 changes line 1088 only),
-B11 the scheme of TR24 not lowercased (line 1136; hunk O1 changes line 1128 only); the fourth, B12
-the request id of TR08 trimmed (`session/local.rs` line 217; hunk E1 changes line 215 only), is
-killed since round 6 by `tr_event_id_delimiter_char_set_and_no_trim` (`"1/2 "`). A mutant whose only
-failing tests capture `tracing` events (`hs_negotiate_tracing_events`,
-`hs_validate_and_warn_tool_name`) is re-run, as those tests can fail spuriously under parallel test
-threads (review round 3, V5); none did in round 5 or in the runs of 2026-12-10. The char-set
-tests take their expectation from a table of the 25 Unicode White_Space code points, not
-from `char::is_whitespace`; the table equals the set that `char::is_whitespace` uses at
-`nightly-2026-11-25` (`core/src/char/methods.rs` lines 1086–1092, `core/src/unicode/unicode_data.rs`
-lines 923–946). The second column names what each test checks.
+no patch evidence), of the four of round 5: B09 `to_str` as `from_utf8` in TR14 (`tower.rs` line
+439 at `7caec76`, a context line between hunk V2, line 438, and hunk V3, lines 442–447; a value that
+is valid UTF-8 but not visible ASCII, space or tab), B10 the fallback of TR22 dropped (line 1097;
+hunk A2 changes line 1088 only), B11 the scheme of TR24 not lowercased (line 1136; hunk O1 changes
+line 1128 only); the fourth, B12 the request id of TR08 trimmed (`session/local.rs` line 217; hunk
+E1 changes line 215 only), is killed since round 6 by `tr_event_id_delimiter_char_set_and_no_trim`
+(`"1/2 "`). A mutant whose only failing tests capture `tracing` events
+(`hs_negotiate_tracing_events`, `hs_validate_and_warn_tool_name`) is re-run, as those tests can fail
+spuriously under parallel test threads (review round 3, V5); none did in round 5 or in the runs of
+2026-12-10. The char-set tests take their expectation from a table of the 25 Unicode White_Space
+code points, not from `char::is_whitespace`; the table equals the set that `char::is_whitespace`
+uses at `nightly-2026-11-25` (`core/src/char/methods.rs` lines 1086–1092,
+`core/src/unicode/unicode_data.rs` lines 923–946). The second column names what each test checks.
 
 | Models (and target paths) | Exercised by (what is checked) |
 |---|---|
@@ -4815,7 +4816,7 @@ lines 923–946). The second column names what each test checks.
 | `header_name_string` and the local array of H1 (TR01) | `tr_validate_custom_header_reserved_names` (each name, the lowercase error text), `tr_validate_custom_header_every_reserved_header` (every entry of `RESERVED_HEADERS`), `tr_validate_custom_header_standard_names_allowed` (of the 81 standard names of `http 1.6.0`, only `accept` rejected), `tr_validate_custom_header_mcp_names_allowed` (the SEP-2243 names and two non-standard names allowed) |
 | `find`, `strip_quote`, `find_quote`, `find_scope_end` (TR02) | `tr_extract_scope_from_header_cases`, `tr_extract_scope_quoted_value_keeps_case` (the extracted value), `tr_extract_scope_first_key_first_quote_unicode_space` (the first key, the first closing quote, the end at Unicode White_Space), `tr_extract_scope_boundaries` (the key at position 0, no quoted-pair, a quote in an unquoted value, spaces kept, white space before the quote, a non-ASCII char before the key), `tr_extract_scope_unquoted_end_char_set`, `tr_extract_scope_quoted_end_char_set`, `tr_extract_scope_opening_quote_char_set` (over every char: the unquoted value ends exactly at `,`, `;` and White_Space, the quoted value only at `"`, only `"` opens a quoted value) |
 | `char_at`, `slices`, S1 (TR12) | `tr_split_unquoted_utf8_and_edges`, `tr_split_unquoted_escaped_backslash`, `tr_split_unquoted_keeps_white_space`, `tr_split_unquoted_quote_and_escape_char_set`, `tr_split_unquoted_quote_or_backslash_delimiter` and the upstream `media_type_parsing_tests` (the pieces, untrimmed; an escaped backslash ends the escape; over every char, only `"` quotes and only `\` escapes; `"` as the delimiter never splits) |
-| `accept_count`, `accept_value`, `essence_slices`, `trim`, `trim_start`, `split_once` (TR11, TR13) | `tr_accepted_media_types_edges`, `tr_accepted_media_types_stop_at_zero_weight`, `tr_accepted_media_types_skip_non_ascii_utf8`, `tr_accepted_media_types_empty_value_and_bare_q`, `tr_quality_whole_part_of_zeros`, `tr_quality_whole_part_with_white_space`, `tr_accepted_media_types_trim_char_set` and the upstream `media_type_parsing_tests` (the essences in order; over every readable byte, the essence trimmed exactly of White_Space; a value that is not visible ASCII, invalid UTF-8 or not, skipped; an empty value, a bare `q`; only the whole part `0`, without white space, is a zero; a first or a last `split_once` give the same result here) |
+| `accept_count`, `accept_value`, `essence_slices`, `trim`, `trim_start`, `split_once` (TR11, TR13) | `tr_accepted_media_types_edges`, `tr_accepted_media_types_stop_at_zero_weight`, `tr_accepted_media_types_skip_non_ascii_utf8`, `tr_accepted_media_types_empty_value_and_bare_q`, `tr_quality_whole_part_of_zeros`, `tr_quality_whole_part_with_white_space`, `tr_accepted_media_types_trim_char_set` and the upstream `media_type_parsing_tests` (the essences in order; over every readable byte, the essence trimmed exactly of White_Space; a value that is not visible ASCII, space or tab, invalid UTF-8 or not, skipped; an empty value, a bare `q`; only the whole part `0`, without white space, is a zero; a first or a last `split_once` give the same result here) |
 | `get_header`, `unsupported_version_message`, `text_body`, `static_text_body` (TR14) | `tr_validate_protocol_version_header_cases`, `tr_validate_protocol_version_header_empty_value`, `tr_validate_protocol_version_header_echo_verbatim`, `tr_validate_protocol_version_header_echo_keeps_case`, `tr_validate_protocol_version_header_echo_long_version` (status and exact body bytes; the version neither trimmed before the lookup nor in the echo, its case kept, a long version echoed whole) |
 | `trim_matches`, `trim` (TR20–TR23) | `tr_host_allowlist_examples`, `tr_host_allowlist_port_less_host`, `tr_normalize_host_ascii_lowercase_only`, `tr_normalize_host_bracket_trim_order`, `tr_normalize_host_trimmed_char_set` (brackets and their trim order, over every char only the brackets trimmed, ASCII-only lowercase, the port rule), `tr_allowlists_trim_unicode_whitespace`, `tr_host_allowlist_trim_keeps_bom` (Unicode White_Space trimmed, U+FEFF kept), `tr_allowlists_compare_whole_hosts` (the host compared whole: an allowed host matches no host that it is a prefix or a suffix of and no host that is a prefix or a suffix of it) |
 | `strip_suffix`, `trim`, the opaque URI functions only through their outcomes (TR24–TR26) | `tr_origin_allowlist_examples`, `tr_allowlists_trim_unicode_whitespace`, `tr_origin_allowlist_host_and_null_kinds`, `tr_parse_origin_trim_char_set`, `tr_parse_allowed_origin_strips_one_any_port_suffix`, `tr_allowlists_compare_whole_hosts` (parsed origins and entries, one `:*` stripped, Unicode White_Space trimmed, over every char exactly White_Space; the host compared whole, as for TR23, and the scheme compared whole, an allowed scheme matching no scheme that it is a prefix of; a `null` entry and a tuple origin, and the reverse, do not match) |
@@ -5118,5 +5119,193 @@ by this upgrade): `cargo clippy --locked --no-default-features --features <trans
 `Cargo.lock`), exit 0 on all four runs; the lints of the patched copy outside the upstream set are
 patch 05's `dead_code` on `with_lookup` (`dev`) and, under `test`, eleven lints in the test module
 of patch 02 in `model.rs` (`clippy::field_reassign_with_default` twice, `clippy::clone_on_copy` on
-`Option<CacheScope>` nine times; pre-existing, not recorded before, fixed in a follow-up PR, human
-decision AU8); none in a line a non-test hunk adds.
+`Option<CacheScope>` nine times; pre-existing, not recorded before); none in a line a non-test hunk
+adds. The eleven lints are fixed (follow-up of human decision AU8; the human decided the scope only,
+these eleven lints and the TRS4F-5 wording, human decision AU9, 2026-12-12; the method below, the
+one clippy suggests, is the lead's): patch 02 regenerated with struct-update syntax and
+`..Default::default()` for `CompleteResult` and `ListToolsResult` in `mh21_strippable`, and the
+`Option<CacheScope>` copied instead of cloned in `mh21_cacheable` and
+`mh21_fill_missing_cache_hints` (same values, so the tests check the same facts). Clippy on the
+patched copy after the regeneration (same command, same nightly): `test` profile exit 0 with 50
+warnings instead of 61, the eleven gone and no new one, none in a line patch 02 adds; `dev` profile
+exit 0 with 28 warnings. The library tests of the patched copy (the command of
+`../../CONTRIBUTING.md`, "Building and checking", with overflow checks and debug assertions): 1057
+passed, 0 failed, as before. Formatting: the pinned `nightly-2026-11-25` has no `rustfmt` component
+installed (`scripts/aeneas-install.sh` installs the nightly with `--profile minimal`), as for
+patches 11–23; the regenerated files are clean under the `rustfmt` of `nightly-2026-09-17` with the
+repository's `rustfmt.toml` (that `rustfmt` the lead's choice).
+
+## Hunk-deletion trials of 2026-12-12 (AU7)
+
+The hunk-deletion trials of step 8 of the upgrade procedure that the Aeneas upgrade of 2026-12-11
+deferred (human decision AU7), run on 2026-12-12 with the toolchain of that upgrade (Aeneas
+`nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`) for the 61 hunks that no
+standalone reproducer names: every hunk of patches 04–07, 08 E1–E5, 09 M3, 17 D1, D2, 18 R3, 19 H1,
+22 S1, S3, V1, J1, R1 and 23 H2, U1, E1, S1, S2, Q1, V1, V3, A1–A3, O1–O3 (the list of the registry
+of `trusted/patches/README.md`, which agrees with the patch headers), and the in-context check of
+the `.copied()` reason of 07 M1. Record only (human decision AU10, 2026-12-12): no hunk is retired
+here; a hunk found not needed is listed as a retirement candidate, each retirement a later PR.
+
+**Method.** In scratch clones of the repository before this record (the translation and build of the
+upgrade): baseline `scripts/aeneas-translate.sh` exit 0 (all 634 targets defined, no `sorry`, 1896
+translated items, `Funs.lean` matching its pin) and `lake build --wfail Defs Proofs Specs Rmcp
+RmcpExternal` exit 0 (4013 jobs). Each trial reverts one hunk, one part of it or a variant of it
+(below) to the text before the patch (the patch body regenerated with `diff -u` against the file as
+the earlier patches leave it, the header kept), with every other hunk and patch, the Charon settings
+and the scripts unchanged; runs `scripts/aeneas-translate.sh`; compares the two
+`*External_Template.lean` with the baseline's; on a translation exit 0 runs the full `lake build`
+above; and restores the patch and `formal/translation/`. 79 trials: 59 deletions of a whole hunk and
+20 trials of a part or variant of a hunk, named by a suffix in the table (06 H9 was run only as its
+two parts H9a, H9b, and 05 H2 only as H2k and H2b). Where a hunk makes independent changes, each
+part reverted alone (05 H2b, 06 H5a–H5c, 06 H9a, H9b, 07 M1copied, M1b). Where the plain deletion
+removes a function that a Charon `start_from` entry names (05 H2: `with_base_url`, N04; 05 H4:
+`proxy_host`; 05 H6: `allowed_addresses`; 06 H6: the two `check_*_issuer` helpers; 06 H10:
+`check_resource_metadata_resource`), the hunk's other changes reverted with that function kept (05
+H2k, 05 H4k, H4c, 05 H6k, H6f, 06 H6a, H6b, 06 H10a); the plain deletions of 05 H4, 05 H6, 06 H6 and
+06 H10 were run and stop in Charon ("failed to resolve item path … does not correspond to any item",
+"Code failed to compile", exit 101, before any translation), that of 05 H2 was not run. One smaller
+form for 07 M2 (M2q, the quote literal), 07 M4 (M4s, `and_then` instead of the nested match), 08 E3
+(E3loop: the upstream `for` loop with its early return restored, E3's three `.to_owned()` kept) and
+06 H8 (H8b, the upstream closure form, with `prim::strip_suffix` and the helper `is_root_url`, now
+unused, kept). Twelve whole-hunk trials revert the hunk's changed lines but leave the items it adds
+in place (unused, unreached, or still called by another hunk): 17 D1, D2 and 22 J1 their functions
+in the module `prim` of patch 15; 22 R1, S1, V1 and 23 H2, U1, E1 their modules `prim`; 22 S3 its
+two helpers, with the comment and `#[allow(clippy::manual_map)]` on `newest_version_with_initialize`
+(a reviewer's strict deletion gave the identical outcome); 23 S1 its helpers TR12a, TR12b, which
+S2's helpers call; 23 S2 its helpers TR13a–TR13c. A module `prim` that a patch header lists as an
+entry of its own (patches 04–09 and 19, and the `tower.rs` module of 23) was kept whole in every
+trial, so wrappers only the reverted hunk called stay, unused and not translated (04 H1, H2, H3, H5,
+H6; 05 H3, H4; 06 H5, H7, H10; 07 M1, M3, M4; 08 E1; 09 M3; 19 H1; 23 S1, S2, V1, V3, A1, O2; the
+template of 08 E1, for example, loses `titles_mismatch_message`). Two whole-hunk trials needed an
+adjustment of another hunk of the same patch so that the copy compiles: 05 H1 with H2, H3 and
+`prim::system_lookup` switched from the newtype `Lookup` to `Arc<dyn Resolve>` (types only), and 05
+H6 with `this.lookup.0` (H1's newtype) kept. Every trial applied all 23 patches with `patch -p1 -F
+0`; no context line of a later hunk or patch needed adjusting. The exit codes in the table are those
+of Aeneas or Charon as the script reports them (the script then exits 1); line numbers are those of
+the trial copy; a build's error count excludes its final "build failed" line. The logs (trial patch,
+translation log, template diffs, build log) are kept outside the repository.
+
+| Hunk | Trial | Result | Error and location, or note |
+|---|---|---|---|
+| 04 H1 | plain | needed | Charon "GATs cannot work with the `--lift-associated-types` option" on hybrid-array 0.4.16 (`src/traits.rs` 22:1, `src/iter.rs` 65:1, 78:5), reached from `skill.rs` 121:9 and 124:17; the LLBC is flagged with errors and the script stops |
+| 04 H2 | plain | needed | Aeneas exit 1, "Early returns inside of loops are not supported yet" on `Skill::validate` (`skill.rs` 279:4-321:5), its body ignored |
+| 04 H3 | plain | needed | Aeneas exit 2, "Unimplemented" on `str::strip_suffix` (`core/src/str/mod.rs` 2506:4-2508:53), `str::rsplit` (1786:4-1788:53), `RSplit::next` (`str/iter.rs` 550:12-550:49) and the `Pattern` trait (`str/pattern.rs` 103:0-103:31), then CFailure |
+| 04 H4 | plain | translates; kept (decision of 2026-11-25) | exit 0; the template gains `nfkc`, `Recompositions::next` and the type `Recompositions`; build exit 1, 10 errors (`Recompositions` unknown; `collect`, `all`, `any` not fields of `Iterator`) |
+| 04 H5 | plain | needed | Aeneas exit 2, `Pattern`: "Unimplemented" on `str::strip_suffix` (2506:4-2508:53), `Split::next_back` (`str/iter.rs` 589:12-589:54), `pattern.rs` 103:0-103:31, CFailure |
+| 04 H6 | plain | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure |
+| 04 H7 | plain | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure |
+| 04 H8 | plain | needed | Aeneas exit 1, "Unimplemented: found a loan and its corresponding borrow in the same region abstraction" on `validate_skills` (`skill.rs` 490:4-497:1) |
+| 04 H9 | plain | translates; kept (decision of 2026-11-25) | exit 0; the template gains four `ne` (`bool`, `char`, `Arc<T>`, `String` against `str`); build exit 1, 5 errors (`ne` of the generated `PartialEq` instances undefined) |
+| 05 H1 | adjusted (see Method) | needed | Aeneas exit 2, "Dynamic trait types are not supported yet" at `metadata_resolver.rs` 93:0-98:1 and reqwest 0.13.5 `src/dns/resolve.rs` 21:0-21:30, CFailure |
+| 05 H2 | H2k: `with_base_url` kept, the match guard and `Arc::new([])` reverted | needed | Aeneas exit 1, "Internal error, please file an issue" at `metadata_resolver.rs` 116:27-124:27 (the match guard; the body of `with_base_url` is not translated) |
+| 05 H2 | H2b: `Arc::new([])` only | needed | Aeneas exit 1, "Invalid inputs for unsized cast" at 132:30-132:42 |
+| 05 H3 | plain | needed | Charon "Coroutine types are not supported yet" at `metadata_resolver.rs` 83:9 (the async block of `SystemResolver`); the LLBC is flagged with errors and the script stops |
+| 05 H4 | plain | not translated | Charon exit 101: the `start_from` entry `proxy_host` names no item |
+| 05 H4 | H4k: `proxy_host` kept | needed | Aeneas exit 2, "Unimplemented" on the fn item `normalize_host` (262:0-264:1) and "Internal error" at `core/src/iter/traits/iterator.rs` 42:0-42:24 (`chain`), CFailure |
+| 05 H4 | H4c: the closure of AU4 only | needed | Aeneas exit 1, "Unimplemented" at 255:0-257:1 and 241:4-244:28 (the fn item as `FnOnce`), as the header states |
+| 05 H5 | plain | needed | Aeneas exit 2, "Internal error" at `iterator.rs` 42:0-42:24 (`chain`), CFailure |
+| 05 H6 | plain, adjusted (see Method) | not translated | Charon exit 101: the `start_from` entry `allowed_addresses` names no item |
+| 05 H6 | H6k: `allowed_addresses` kept, the async shell reverted | translates; kept | exit 0, templates unchanged apart from `Source:` line numbers, build exit 0: the async shell is not translated with or without the hunk; rustc then warns "method `allowed_addresses` is never used", so the translated helper would no longer be the code the shell runs |
+| 05 H6 | H6f: `filter`/`collect` in `allowed_addresses` | translates; kept | exit 0; the template gains `Iterator::filter`, `Filter::next` and the type `Filter`; build exit 1, 6 errors (`Filter` unknown; `filter`, `collect`, `all`, `any` not fields of `Iterator`; `Iterator.filter.default` unknown) |
+| 05 H7 | plain | translates; kept | exit 0; build exit 1, 1 error: "Invalid field `Url`: The environment does not contain `ExtModel.UrlCarrier.Url`" (`Funs.lean` 15348:14) |
+| 05 H8 | plain | needed | Aeneas exit 2, `Pattern`: `str::trim_end_matches` (`str/mod.rs` 2659:4-2661:53), `pattern.rs` 103:0-103:31, CFailure |
+| 05 H9 | plain | needed | Aeneas exit 2, `Pattern`: `trim_end_matches` (2659:4-2661:53), `ends_with` (1465:4-1467:53), `pattern.rs` 103:0-103:31, CFailure |
+| 06 H1 | plain | needed | Aeneas exit 1, "Unimplemented" at the use of the constant (`auth.rs` 1388:15-1388:35) |
+| 06 H2 | plain | needed | Aeneas exit 2, `Pattern`: `trim_end_matches`, `ends_with`, `pattern.rs` 103:0-103:31, CFailure |
+| 06 H3 | plain | translates; kept | exit 0; build exit 1, 8 errors "Invalid field `Url`: … `ExtModel.UrlCarrier.Url`" (first at `Funs.lean` 15578:14) |
+| 06 H4 | plain | needed | Aeneas exit 1, "Unimplemented" on the fn item `is_loopback_metadata_host` (`auth.rs` 1399:4-1408:5) and "Internal error, please file an issue" on the let-else match (1423:20-1426:35); the template gains `From<Ipv4Addr>`, `From<Ipv6Addr>` for `IpAddr` and `Host::clone` |
+| 06 H5 | plain | needed | Aeneas exit 2, mixed recursive groups on the `tracing` callsite statics, as H5c (314 "Internal error" lines) |
+| 06 H5 | H5a: `trim` | translates; kept | exit 0; the template gains `str::trim`; build exit 1, 1 error "Unknown identifier `core.str.Str.trim`" (`Funs.lean` 15791:15) |
+| 06 H5 | H5b: `or_else` | translates; kept | exit 0; the template gains `Result::or_else`; build exit 1, 1 error "Unknown constant `Aeneas.Std.core.result.Result.or_else`" (`Funs.lean` 15823:6) |
+| 06 H5 | H5c: the `tracing` events | needed | Aeneas exit 2, "Detected groups of mixed mutually recursive definitions" on the callsite statics (tracing 0.1.44 `src/macros.rs` 885:8-896:10 and others, from `auth.rs` 1458, 1467, 1477, 1483), then 312 "Internal error" lines |
+| 06 H6 | plain | not translated | Charon exit 101: the `start_from` entries `check_authorization_metadata_issuer` and `check_authorization_response_issuer` name no item |
+| 06 H6 | H6a: `IssuerError` back to `AuthError` (the enum and `into_auth_error` left, unused) | needed | Aeneas exit 2, "Dynamic trait types are not supported yet" on `AuthError` (`auth.rs` 602:0-706:1), then the fatal `Not_found` |
+| 06 H6 | H6b: `.map(str::to_owned)` | needed | Aeneas exit 1, "Unimplemented" and "Internal error" on the fn item `str::to_owned` (`alloc/src/str.rs` 260:4-260:32) used at `auth.rs` 2835:30-2836:31 |
+| 06 H7 | plain | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), `pattern.rs` 103:0-103:31, CFailure |
+| 06 H8 | plain | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), `pattern.rs` 103:0-103:31, CFailure |
+| 06 H8 | H8b: the closure form, `prim::strip_suffix` kept | translates; kept (targets) | Aeneas exit 0, templates unchanged apart from `Source:` line numbers (the closure and its caller translate with real bodies), but the script stops: "2 target(s) have no definition" (`trim_root_slash`, `is_root_url`, the helpers H8 adds); the build of that output copied by hand exit 1, 7 errors in `proofs/Proofs/Transport/AuthMetadata/Common.lean` (the two helpers unknown, one follow-on error) |
+| 06 H9 | H9a: `.to_string()` | translates; kept | exit 0; the template gains the blanket `ToString::to_string` and `Display for str`; build exit 1, 8 errors (`alloc.string.ToString.Blanket.to_string` unknown) |
+| 06 H9 | H9b: `!=` | translates; kept | exit 0; the template gains four `ne` (as 04 H9); build exit 1, 8 errors |
+| 06 H10 | plain | not translated | Charon exit 101: the `start_from` entry `check_resource_metadata_resource` names no item |
+| 06 H10 | H10a: `starts_with`, `ends_with` | needed | Aeneas exit 2, `Pattern`: `ends_with` (1465:4-1467:53), `pattern.rs` 103:0-103:31, CFailure |
+| 07 M1 | plain | needed | Aeneas exit 2, `Pattern`: `ends_with` (1465:4-1467:53), `pattern.rs` 103:0-103:31, CFailure |
+| 07 M1 | M1copied: `bytes.first()`, `bytes.last()` without `.copied()` | needed | Aeneas exit 1, "Internal error, please file an issue" at `mcp_headers.rs` 67:7-67:50 (`interp/Interp.ml` line 686); the body of `requires_base64` is not translated |
+| 07 M1 | M1b: `chars().any` with the `c as u32` casts | needed | Aeneas exit 1, "Unreachable" at `mcp_headers.rs` 74:13-74:55 |
+| 07 M2 | plain | needed | Aeneas exit 1, "Unsupported switch scrutinee" at `mcp_headers.rs` 82:11-99:1 |
+| 07 M2 | M2q: `c == '\''` | translates; kept | exit 0; build exit 1, 1 error "unexpected token '''; expected term" (`Funs.lean` 16779:20): the char literal is still printed unescaped |
+| 07 M3 | plain | translates; kept | exit 0; the template gains 16 functions (`alloc::fmt::format`, `Display` instances, the base64 `Engine`) and 6 base64 types; build exit 1, 3 errors (base64 types unknown) |
+| 07 M4 | plain | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), `pattern.rs` 103:0-103:31, CFailure |
+| 07 M4 | M4s: `and_then` | needed | Aeneas exit 1, "Can't end abstraction 12 as it is set as non-endable" at `mcp_headers.rs` 252:18-252:73 |
+| 08 E1 | plain | translates; kept (library gap) | exit 0; the template gains `alloc::fmt::format`, `core::hint::must_use`; build exit 1, 3 errors |
+| 08 E2 | plain | translates; kept (library gap) | exit 0; blanket `ToString`, `Display for str`; build exit 1, 3 errors |
+| 08 E3 | plain | needed | Aeneas exit 1, "Internal error, please file an issue" at `elicitation_schema.rs` 994:8-1017:5 |
+| 08 E3 | E3loop: the upstream `for` loop with its early return restored, E3's three `.to_owned()` kept | needed | the same error at the same lines |
+| 08 E4 | plain | translates; kept (library gap) | as E2; build exit 1, 5 errors |
+| 08 E5 | plain | translates; kept (library gap) | as E2; build exit 1, 5 errors |
+| 09 M3 | plain | translates; kept | exit 0; the template gains `Map::extend`, `IntoIter::next`, `Map::into_iter` and the type `serde_json::map::IntoIter`; build exit 1, 10 errors (`serde_json.map.IntoIter` unknown; `collect`, `all`, `any` not fields of `Iterator`) |
+| 17 D1 | plain | needed | Aeneas exit 2, "Internal error", "Inconsistent projection", "Unimplemented" on the derived `Deserialize` visitors (`model.rs` 1701:27, 1652:27, 1632:27), then the fatal "Can't get the list of fields of this adt" |
+| 17 D2 | plain | translates; kept | exit 0; the template gains the six externals of the header (`serde_json::to_value`, `Serialize` of `String`, `Option`, `Vec`, `SerializeStruct::skip_field`, `Debug` of `serde_json::Error`); build exit 1, 8 errors (`serde_core.ser.Serializer` and others unknown) |
+| 18 R3 | plain | translates; kept | exit 0; four `ne` (as 04 H9); build exit 1, 5 errors |
+| 19 H1 | plain | translates; kept (library gap) | exit 0; blanket `ToString` and `Display for serde_json::Value`; build exit 1, 4 errors |
+| 22 J1 | plain | needed | Aeneas exit 2, the fatal "Can't get the list of fields of this adt" on `serde_json::value::Value` |
+| 22 R1 | plain | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure |
+| 22 S1 | plain: the two inline `tracing` events restored; S1's module `prim`, now unused, kept | needed (library gap) | Aeneas exit 2, mixed recursive groups on the `tracing` callsite statics (from `service/server.rs` 488:8-491:9 and 499:4-503:5), then 378 "Internal error" lines |
+| 22 S3 | plain: its two helpers kept, unreached | translates; kept (targets) | Charon and Aeneas exit 0; only the script's target check fails: "2 target(s) have no definition" (`newest_index_with_initialize`, `is_newer_with_initialize`, the two helpers, no longer reached; a reviewer's strict deletion, the helpers removed too, gave the identical outcome: the same log lines and template diff); no build run; the template gains `Iterator::filter`, `max_by`, `Filter::next`, `Option<&T>::cloned` and the type `Filter` |
+| 22 V1 | plain | needed | Aeneas exit 2, mixed recursive groups on the `tracing` callsite statics (from `tool_name_validation.rs` 112–120) and `Pattern`, then 1067 "Internal error" lines |
+| 23 H2 | plain | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure |
+| 23 U1 | plain | translates; kept (library gap) | exit 0; the template gains `Uuid::new_v4`, `Display for Uuid`, blanket `ToString` and the type `uuid::Uuid`; build exit 1, 6 errors |
+| 23 E1 | plain | needed | Aeneas exit 2, `Pattern`, CFailure |
+| 23 S1 | plain | needed | Aeneas exit 2, `Pattern`, CFailure |
+| 23 S2 | plain | needed | Aeneas exit 2, `Pattern`, CFailure |
+| 23 Q1 | plain | needed | Aeneas exit 2, `Pattern`, CFailure |
+| 23 V1 | plain | translates; kept (library gap) | exit 0; the template gains `alloc::fmt::format`, `Display` instances, `Full::new`, `poll_frame`, `BodyExt::boxed`, the `Buf` methods of `Bytes` and the types `Context`, `Frame`, `Full`; build exit 1, 7 errors |
+| 23 V3 | plain | translates; kept (library gap) | exit 0; the template gains `Full::new`, `poll_frame`, `BodyExt::boxed`, the `Buf` methods and `From<&'static str>` of `Bytes` and the types `Context`, `Frame`, `Full`; build exit 1, 7 errors |
+| 23 A1 | plain | needed | Aeneas exit 2, `Pattern`: `str::trim_matches` (2397:4-2399:57), `pattern.rs` 103:0-103:31, CFailure |
+| 23 A2 | plain | translates; kept | exit 0; the template gains `str::trim`; build exit 1, 1 error "Unknown identifier `core.str.Str.trim`" |
+| 23 A3 | plain | translates; kept | exit 0; the template gains `Iterator::filter_map`, `FilterMap::next` and the type `FilterMap`; build exit 1, 6 errors |
+| 23 O1 | plain | translates; kept | as A2; build exit 1, 1 error |
+| 23 O2 | plain | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), CFailure |
+| 23 O3 | plain | translates; kept | as A3; build exit 1, 6 errors |
+
+**07 M1, the `.copied()` in context.** With every other hunk of patch 07 applied and only the two
+`matches!` of `requires_base64` back to the upstream `matches!(bytes.first(), Some(b' ' | b'\t'))`
+and `matches!(bytes.last(), Some(b' ' | b'\t'))`, Aeneas reports "Internal error, please file an
+issue" at `mcp_headers.rs` 67:7-67:50 (`interp/Interp.ml` line 686), does not translate the body of
+`requires_base64` and exits 1. This confirms the reason in the header of patch 07 (the pattern
+`Some(b' ' | b'\t')` is a switch on the byte behind the reference in the `Some`): the `.copied()` is
+still needed.
+
+**Result.** No retirement candidate under step 8; with this toolchain none of these hunks retires
+without a new model or dropping proved targets. Every plain deletion and every part or variant
+either stops the translation (an Aeneas or Charon error) or translates and is kept. The trials that
+translate are kept: 04 H4 and H9 by the decision of 2026-11-25; 05 H7 and 06 H3 for the `Url` name
+clash; 07 M2q because the `lake build` fails on Aeneas printing the char literal `'\''` unescaped,
+M2's own reason (no model or name clash involved); 05 H6k because the helper would no longer be
+called; 06 H8b and 22 S3 because Charon and Aeneas exit 0 but the script's target check fails, two
+targets of the registry having no definition (06 H8b: `trim_root_slash`, `is_root_url`, which carry
+proofs; 22 S3: `newest_index_with_initialize`, `is_newer_with_initialize` (HS04c, HS04d), which
+carry proofs, and no models of the four iterator externals `Iterator::filter`, `max_by`,
+`Filter::next`, `Option<&T>::cloned`); and the rest because the `lake build` fails on externals
+without a model, some of them library gaps no model in `trusted/` can fill (for example 05 H6f, 09
+M3, 23 A3 and O3 on the library's `Iterator` without `filter`, `filter_map`, `collect`, `all`, `any`
+fields, Issue 2 of `../issues/aeneas-subscriptions.md` and, for 09 M3, Issue 6 of
+`../issues/aeneas-meta.md`; 08 E1 on `format!`, as `core::fmt::Arguments` is `Unit` in the Aeneas
+library, and 08 E2, E4, E5 on the blanket `ToString` over `Display for str`, as the library's
+`Formatter` is opaque; and 19 H1, 23 U1, V1, V3, which the table marks as library gaps) (`ne`,
+`str::trim`, `Result::or_else`, `Iterator::filter`, `filter_map`, the blanket `ToString`, `format!`,
+base64, `serde_json::map::IntoIter`, the `Serialize` instances, `uuid`, `Full`/`Pin`). Differences
+from the reasons in the patch headers, all measured above: 04 H9 (and 06 H9b, 18 R3) now adds four
+`ne` externals, `bool` among them (the header of 04 names three); the `Url` error of 05 H7 and 06 H3
+now names `ExtModel.UrlCarrier.Url` (the headers: `url.Url.Url`), the same name clash. The measured
+reasons of 06 H4, H5 and H8 supersede those of the registry's row 06 and of the header of patch 06
+(left unchanged by the lead under the record-only scope of AU10): H4's `Host<&str>::clone` now
+translates (a new external; no "unsupported nested borrows"), and H4 stays for the fn-item error
+(`is_loopback_metadata_host`) and the let-else internal error; H5's `or_else` meets no fn-item
+limitation, and H5 stays for `str::trim` (which no longer fails on `Pattern` but translates to an
+unmodelled external, as the registry already states for 23 A2, O1) and `Result::or_else`, which have
+no models, and for the `tracing` events (H5c); H8's closure translates (H8b; its "nested borrows"
+retire-when is met, and the plain deletion now fails first on `Pattern`), and H8 stays for `Pattern`
+(`strip_suffix`) and for its two helper targets, which carry proofs. A later retirement of any of
+these hunks is the human's call (human decision AU10). 05 H4c confirms the reason of AU4, 07 M2q the
+unescaped literal of M2, and 05 H6k shows that the async shell part of H6 changes no translated
+block apart from `Source:` line numbers (the shell is translated neither with nor without the hunk).

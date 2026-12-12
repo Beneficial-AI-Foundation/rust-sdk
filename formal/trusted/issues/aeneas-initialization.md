@@ -17,7 +17,13 @@ stated.
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `initialization-1`, `initialization-2`, `initialization-3`,
 `initialization-4`, `initialization-5` STILL PRESENT, the same verdict as with
-`nightly-2026.11.28-b434e6e`. The workaround is still needed.
+`nightly-2026.11.28-b434e6e`. The workaround is still needed. The hunks of the patch that no
+reproducer names were re-measured on 2026-12-12 with the same toolchain by re-translating without
+each (human decision AU7; record only, human decision AU10): D1 still needed (Aeneas exit 2:
+"Internal error", "Inconsistent projection" and "Unimplemented" on the derived `Deserialize`
+visitors, then the fatal "Can't get the list of fields of this adt"); D2 translates without it, but
+the template gains the six externals of the header and the `lake build` fails (8 errors), so it is
+kept; no retirement candidate (`../evidence/README.md`, "Hunk-deletion trials of 2026-12-12 (AU7)").
 
 Measurement (2026-12-02). With the unmodified `model.rs` and the 35 start points, Charon exits 0
 and Aeneas exits 2: "Internal error: please file an issue" and "Inconsistent projection" (a

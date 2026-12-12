@@ -16,7 +16,16 @@ them are not kept).
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `elicit-1`, `elicit-2`, `elicit-3`, `elicit-4`, `elicit-5`
 STILL PRESENT, the same verdict as with `nightly-2026.11.28-b434e6e`. Issue 6 (no standalone
-reproducer) was not re-run. The workaround is still needed.
+reproducer) was not re-run by the script; its hunk E3 was re-measured in context on 2026-12-12:
+still present. The workaround is still needed. The hunks of the patch that no reproducer names were
+re-measured on 2026-12-12 with the same toolchain by re-translating without each (human decision
+AU7; record only, human decision AU10): E3 still needed (Aeneas "Internal error, please file an
+issue" at `elicitation_schema.rs` 994:8-1017:5, also in the trial E3loop: the upstream `for` loop
+with its early return restored, E3's three `.to_owned()` kept); without E1, E2, E4 or E5 the
+translation succeeds, but the `lake build` then fails on the externals the hunk avoids
+(`alloc::fmt::format` for E1, the blanket `ToString` with `Display for str` for E2, E4, E5), so they
+are kept (library gaps: no exact model, as the header of patch 08 states); no retirement candidate
+under step 8 (`../evidence/README.md`, "Hunk-deletion trials of 2026-12-12 (AU7)").
 
 **Still present with `nightly-2026.11.28-b434e6e`** (re-run 2026-11-29 for the Aeneas upgrade,
 human decision AU1; Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`): the standalone
