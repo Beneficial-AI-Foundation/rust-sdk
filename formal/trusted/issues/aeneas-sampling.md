@@ -16,7 +16,11 @@ on 2026-12-03 with the result stated.
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `sampling-1`, `sampling-2`, `sampling-3`, `sampling-4`,
 `sampling-5` STILL PRESENT, the same verdict as with `nightly-2026.11.28-b434e6e`. The workaround is
-still needed.
+still needed. The hunks of the patch that no reproducer names were re-measured on 2026-12-12 with
+the same toolchain by re-translating without each (human decision AU7; record only, human decision
+AU10): R3 translates without it, but `!=` adds four `ne` externals (`bool`, `char`, `Arc<T>`,
+`String` against `str`) and the `lake build` fails (5 errors), so it is kept; no retirement
+candidate (`../evidence/README.md`, "Hunk-deletion trials of 2026-12-12 (AU7)").
 
 Measurement (2026-12-03). With the unmodified `model.rs` and the 42 start points (45 targets
 O01–O45), Charon exits 0 and Aeneas reports "Continue to outer loops are not supported yet" on

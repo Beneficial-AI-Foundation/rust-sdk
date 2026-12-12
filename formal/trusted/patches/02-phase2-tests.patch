@@ -130,10 +130,20 @@ patch and c3deb83 after patch 22, whose hunk V1 (lines 6-135; its module prim go
 upstream mod tests) lies before this hunk; so patch 22 applies at its recorded lines with or
 without these hunks (its `index` lines name the blobs after this patch).
 With the TR tests (a new #[cfg(test)] mod tr_boundary_tests at the end of tower.rs, after mod
-phase2_boundary_tests, in the same diff hunk), tower.rs (upstream blob 35f0ecf, touched by no
-other patch but 23-transport.patch) is blob 9ff6eb0 after this patch and 76b9a8e after patch 23,
-whose hunks (lines 56-1231) lie before this hunk, so patch 23 applies at its recorded lines with
-or without the new module (its `index` line names the blob after this patch).
+phase2_boundary_tests, in the same diff hunk), tower.rs (upstream blob 35f0ecf, touched by no other
+patch but 23-transport.patch) was blob 0fa6378 after this patch and 8c52b77 after patch 23 before
+the AU9 follow-up below (both checked by applying the patches of the tree before AU9); patch 23's
+hunks (lines 56-1231) lie before this hunk, so patch 23 applies at its recorded lines with or
+without the new module (its `index` line names those two blobs).
+With the follow-up of human decision AU9 (2026-12-12: the eleven clippy lints of the MH tests fixed,
+and "visible ASCII, space or tab" for the accepted header-value bytes in three comments of mod
+tr_boundary_tests, TRS4F-5), model.rs is blob 64ce7e1 after this patch (patches 01-02), e5a4d79
+after patches 01-21 and 9aca9be after 22-handler.patch, and tower.rs is blob ddebe72 after this
+patch and 74f5884 after patch 23; both hunks still start at the same lines, so patches 15-23 apply
+at their recorded lines. The `index` lines of patches 22 and 23 (22: 2fa4ca0..4108d71; 23:
+0fa6378..8c52b77) and the blob ids in the "Applies to" prose of their headers (the same four ids)
+still name the blobs before AU9; neither is regenerated, and `patch` ignores both (the headers of
+patches 22 and 23 are outside the scope of AU9).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -1286,15 +1296,16 @@ write):
 - tr_split_unquoted_utf8_and_edges (TR12, hunk S1: multi-byte chars and delimiters, "" gives
   one empty piece, trailing delimiters, a backslash outside quotes, an escape at the end).
 - tr_accepted_media_types_edges (TR13, hunk S2: no Accept header; trimmed essences, `q` without
-  case and with spaces, an empty entry kept as "", a value that is not visible ASCII skipped,
-  several values in order, a parameter without `=`, an entry whose first part is `q=0` kept as
-  its essence).
+  case and with spaces, an empty entry kept as "", a value that is not visible ASCII, space or
+  tab skipped, several values in order, a parameter without `=`, an entry whose first part is
+  `q=0` kept as its essence).
 - tr_accepted_media_types_stop_at_zero_weight (TR13, hunk S2: the parameters are checked only up
   to the first zero weight, a later `level=1` or `q=1` does not restore the entry; TT1-a-3, mutant
   S2-a).
 - tr_validate_protocol_version_header_cases (TR14, hunks V1-V3: no header, an unknown version
   with and without allow_unknown (400 and the exact body), the first of two values decides, a
-  value that is not visible ASCII rejected even with allow_unknown, with the exact body).
+  value that is not visible ASCII, space or tab rejected even with allow_unknown, with the exact
+  body).
 - tr_validate_protocol_version_header_empty_value (TR14, hunk V2: an empty value is present and
   unknown: 400 and the exact body "Bad Request: Unsupported MCP-Protocol-Version: " without
   allow_unknown, Ok with it; TT1-a-3, mutant V2 with a filter of empty values).
@@ -1312,8 +1323,8 @@ write):
 - tr_event_id_split_at_first_slash (TR08, hunk E1: "/1/2", "//" and "/" fail on the empty index
   with IntErrorKind::Empty, so the id is split at its first `/`; review round 2, U1).
 - tr_accepted_media_types_skip_non_ascii_utf8 (TR13, hunk S2: an Accept value that is valid UTF-8
-  but not visible ASCII, "y/\u{e9}", is skipped, as `to_str` fails on it, and the next value is
-  read; review round 2, U1).
+  but not visible ASCII, space or tab, "y/\u{e9}", is skipped, as `to_str` fails on it, and the
+  next value is read; review round 2, U1).
 - tr_allowlists_trim_unicode_whitespace (TR22-TR25, hunks A2, O1, O2: `str::trim` removes the
   Unicode White_Space chars U+00A0, U+0085, U+2028 and U+3000 from a host entry, an origin and an
   allowed origin with `:*`; an entry of U+2028 alone parses to nothing; review round 2, U1).
@@ -1551,11 +1562,11 @@ range of split_unquoted_ranges starts at 0); B20, the port matched with the entr
 a line that no hunk of patch 23 changes (a context line at most), so they are coverage only and not
 evidence of the patch: B09, `value.to_str()` of TR14 as `std::str::from_utf8` (tower.rs line 439 at
 7caec76, a context line between hunk V2, line 438, and hunk V3, lines 442-447; a value that is valid
-UTF-8 but not visible ASCII would tell them apart: the tests use the byte 0xff); B10, the fallback
-`Some(normalize_authority(allowed, None))` of TR22 dropped (tower.rs line 1097; hunk A2 changes line
-1088 only); B11, the scheme of TR24 not lowercased (tower.rs line 1136; hunk O1 changes line 1128
-only); B12, the request id of TR08 trimmed before parsing (session/local.rs line 217; hunk E1
-changes line 215 only). In round 5 no mutant failed only the tracing tests.
+UTF-8 but not visible ASCII, space or tab would tell them apart: the tests use the byte 0xff); B10,
+the fallback `Some(normalize_authority(allowed, None))` of TR22 dropped (tower.rs line 1097; hunk
+A2 changes line 1088 only); B11, the scheme of TR24 not lowercased (tower.rs line 1136; hunk O1
+changes line 1128 only); B12, the request id of TR08 trimmed before parsing (session/local.rs line
+217; hunk E1 changes line 215 only). In round 5 no mutant failed only the tracing tests.
 Review round 6 (2026-12-09, finding TR6-2) found 17 further mutants, M01-M17, of which 11 survived
 the 38 tests of round 5: M01 `!(whole.trim() == "0")` in TR11; M02 prim::strip_quote also
 stripping `'`; M03 E1 also splitting at `.`; M04 prim::trim_matches also trimming `.`; M05
@@ -1658,6 +1669,20 @@ clippy (same toolchain and features, --lib, dev and test profile; round 5, and a
 2026-12-10 with the fifty-one TR tests) exits 0 on both copies, with 29 and 62 lines starting with
 "warning" (as before the TR
 tests), none in the new module.
+AU9 (human decision, 2026-12-12, on the scope only: these eleven lints and the TRS4F-5 wording,
+nothing else): the eleven lints that clippy reports under the test profile in the MH tests
+(clippy::field_reassign_with_default in mh21_strippable twice, clippy::clone_on_copy on
+Option<CacheScope> in mh21_cacheable six times and in mh21_fill_missing_cache_hints three times) are
+fixed as clippy suggests (the lead's choice of method): struct-update syntax with
+..Default::default() for CompleteResult and ListToolsResult, the Copy value instead of .clone(); the
+values, and so the checked facts, are unchanged. Clippy (same toolchain and features, --lib, test
+profile) on the copy with patches 01-23 then exits 0 with 50 warnings instead of 61, none in a line
+this patch adds; the cargo test command of formal/CONTRIBUTING.md, "Building and checking"
+(RUSTUP_TOOLCHAIN=nightly-2026-11-25, --config profile.dev.overflow-checks=true --config
+profile.dev.debug-assertions=true): 1057 passed, 0 failed, before and after. Formatting: the pinned
+nightly-2026-11-25 has no rustfmt component installed (scripts/aeneas-install.sh installs it with
+--profile minimal), so the regenerated files were checked with the rustfmt of nightly-2026-09-17 and
+the repository's rustfmt.toml, as for patches 11-23 (the lead's choice): clean.
 
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
@@ -2212,10 +2237,10 @@ index 8ae04b6..84011c8 100644
 +    }
 +}
 diff --git a/crates/rmcp/src/model.rs b/crates/rmcp/src/model.rs
-index 315f83c..3617332 100644
+index 315f83c..64ce7e1 100644
 --- a/crates/rmcp/src/model.rs
 +++ b/crates/rmcp/src/model.rs
-@@ -6284,4 +6284,4100 @@ mod tests {
+@@ -6284,4 +6284,4103 @@ mod tests {
              result
          );
      }
@@ -5029,9 +5054,11 @@ index 315f83c..3617332 100644
 +    // The ten variants that carry `result_type: Option<ResultType>`, in the order of
 +    // strip_result_type_for_legacy_peer, each with every optional field set where it has one.
 +    fn mh21_strippable(rt: &Option<ResultType>) -> Vec<ServerResult> {
-+        let mut complete = CompleteResult::default();
-+        complete.result_type = rt.clone();
-+        complete.meta = Some(mh21_meta());
++        let complete = CompleteResult {
++            result_type: rt.clone(),
++            meta: Some(mh21_meta()),
++            ..Default::default()
++        };
 +        let mut prompt = GetPromptResult::new(vec![]).with_description("d");
 +        prompt.result_type = rt.clone();
 +        let mut prompts = ListPromptsResult::default()
@@ -5046,9 +5073,11 @@ index 315f83c..3617332 100644
 +        templates.result_type = rt.clone();
 +        let mut read = ReadResourceResult::new(vec![]).with_ttl_ms(3);
 +        read.result_type = rt.clone();
-+        let mut tools = ListToolsResult::default();
-+        tools.result_type = rt.clone();
-+        tools.meta = Some(mh21_meta());
++        let tools = ListToolsResult {
++            result_type: rt.clone(),
++            meta: Some(mh21_meta()),
++            ..Default::default()
++        };
 +        let mut call = CallToolResult::success(vec![]);
 +        call.result_type = rt.clone();
 +        let mut skills = ListSkillsResult::default().with_ttl_ms(u64::MAX);
@@ -5568,26 +5597,25 @@ index 315f83c..3617332 100644
 +        scope: Option<CacheScope>,
 +    ) -> Vec<ServerResult> {
 +        let mut tools = ListToolsResult::default();
-+        (tools.result_type, tools.ttl_ms, tools.cache_scope) = (rt.clone(), ttl, scope.clone());
++        (tools.result_type, tools.ttl_ms, tools.cache_scope) = (rt.clone(), ttl, scope);
 +        let mut prompts = ListPromptsResult::default();
-+        (prompts.result_type, prompts.ttl_ms, prompts.cache_scope) =
-+            (rt.clone(), ttl, scope.clone());
++        (prompts.result_type, prompts.ttl_ms, prompts.cache_scope) = (rt.clone(), ttl, scope);
 +        let mut resources = ListResourcesResult::default();
 +        (
 +            resources.result_type,
 +            resources.ttl_ms,
 +            resources.cache_scope,
-+        ) = (rt.clone(), ttl, scope.clone());
++        ) = (rt.clone(), ttl, scope);
 +        let mut templates = ListResourceTemplatesResult::default();
 +        (
 +            templates.result_type,
 +            templates.ttl_ms,
 +            templates.cache_scope,
-+        ) = (rt.clone(), ttl, scope.clone());
++        ) = (rt.clone(), ttl, scope);
 +        let mut read = ReadResourceResult::new(vec![]);
-+        (read.result_type, read.ttl_ms, read.cache_scope) = (rt.clone(), ttl, scope.clone());
++        (read.result_type, read.ttl_ms, read.cache_scope) = (rt.clone(), ttl, scope);
 +        let mut skills = ListSkillsResult::default();
-+        (skills.result_type, skills.ttl_ms, skills.cache_scope) = (rt.clone(), ttl, scope.clone());
++        (skills.result_type, skills.ttl_ms, skills.cache_scope) = (rt.clone(), ttl, scope);
 +        let mut skill = GetSkillResult::new(mh21_skill());
 +        (skill.result_type, skill.ttl_ms, skill.cache_scope) = (rt.clone(), ttl, scope);
 +        vec![
@@ -5614,12 +5642,12 @@ index 315f83c..3617332 100644
 +                    let (ettl, escope) = if fills {
 +                        (
 +                            Some(ttl.unwrap_or(0)),
-+                            Some(scope.clone().unwrap_or(CacheScope::Private)),
++                            Some(scope.unwrap_or(CacheScope::Private)),
 +                        )
 +                    } else {
-+                        (ttl, scope.clone())
++                        (ttl, scope)
 +                    };
-+                    for (mut r, e) in mh21_cacheable(&rt, ttl, scope.clone())
++                    for (mut r, e) in mh21_cacheable(&rt, ttl, scope)
 +                        .into_iter()
 +                        .zip(mh21_cacheable(&rt, ettl, escope))
 +                    {
@@ -11676,7 +11704,7 @@ index 9882884..4ee60aa 100644
 +    }
  }
 diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-index 35f0ecf..0fa6378 100644
+index 35f0ecf..ddebe72 100644
 --- a/crates/rmcp/src/transport/streamable_http_server/tower.rs
 +++ b/crates/rmcp/src/transport/streamable_http_server/tower.rs
 @@ -2611,3 +2611,1342 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
@@ -12094,7 +12122,7 @@ index 35f0ecf..0fa6378 100644
 +    }
 +
 +    // TR13 (hunk S2): trimmed essences, `q` without case and with spaces, an empty entry, an
-+    // `Accept` value that is not visible ASCII, and no `Accept` header.
++    // `Accept` value that is not visible ASCII, space or tab, and no `Accept` header.
 +    #[test]
 +    fn tr_accepted_media_types_edges() {
 +        let mut headers = HeaderMap::new();
@@ -12123,7 +12151,7 @@ index 35f0ecf..0fa6378 100644
 +    }
 +
 +    // TR14 (hunks V1, V2): the first `MCP-Protocol-Version` value, looked up without case; a
-+    // value that is not visible ASCII is rejected even with `allow_unknown`.
++    // value that is not visible ASCII, space or tab is rejected even with `allow_unknown`.
 +    #[tokio::test]
 +    async fn tr_validate_protocol_version_header_cases() {
 +        async fn rejection(headers: &HeaderMap, allow_unknown: bool) -> (StatusCode, Bytes) {
@@ -12368,8 +12396,8 @@ index 35f0ecf..0fa6378 100644
 +        assert_eq!(kind("/"), IntErrorKind::Empty);
 +    }
 +
-+    // TR13 (hunk S2): an `Accept` value that is valid UTF-8 but not visible ASCII is skipped
-+    // (`HeaderValue::to_str` fails on it), and the next value is still read.
++    // TR13 (hunk S2): an `Accept` value that is valid UTF-8 but not visible ASCII, space or tab
++    // is skipped (`HeaderValue::to_str` fails on it), and the next value is still read.
 +    #[test]
 +    fn tr_accepted_media_types_skip_non_ascii_utf8() {
 +        let mut headers = HeaderMap::new();

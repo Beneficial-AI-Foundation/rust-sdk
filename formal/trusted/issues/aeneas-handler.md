@@ -13,7 +13,16 @@ of hunk V1) reverted at a time, with the 15 start points HS01–HS15 and the opt
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `handler-1`, `handler-2` STILL PRESENT, the same verdict as
-with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
+with `nightly-2026.11.28-b434e6e`. The workaround is still needed. The hunks of the patch that no
+reproducer names were re-measured on 2026-12-12 with the same toolchain by re-translating without
+each (human decision AU7; record only, human decision AU10): S1, V1, J1 and R1 still needed (Aeneas
+exit 2: mixed recursive groups on the `tracing` callsite statics for S1 and V1, V1 also the
+`Pattern` trait; the fatal "Can't get the list of fields of this adt" on `serde_json::value::Value`
+for J1; the `Pattern` trait for R1); without S3, Charon and Aeneas exit 0 but the script stops on
+two targets without a definition (`newest_index_with_initialize`, `is_newer_with_initialize`), and
+the template gains `Iterator::filter`, `max_by`, `Filter::next`, `Option<&T>::cloned` and the type
+`Filter`; no retirement candidate (`../evidence/README.md`, "Hunk-deletion trials of 2026-12-12
+(AU7)").
 
 Measurement (2026-12-07), per hunk of patch 22 reverted alone (the details and the reasons each
 form has no exact model are in the patch header, "Why each hunk is needed"):
