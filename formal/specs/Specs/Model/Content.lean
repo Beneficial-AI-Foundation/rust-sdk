@@ -142,7 +142,7 @@ no companion. B29 converts its `String` with the identity `Into` of the Aeneas l
   laws `from_toStr`, `into_toStr` and `from_eq_to_owned`
   (`formal/proofs/Proofs/External/Resource.lean`); only `embedded_text_eq_resource_text`
   reaches it, through U16 `ResourceContents::text` (`resource.rs` line 196).
-From the Aeneas library (`nightly-2026.11.28-b434e6e`): `Std.Array.to_slice` and
+From the Aeneas library (`nightly-2026.12.08-0a8562f`): `Std.Array.to_slice` and
 `alloc.slice.Slice.into_vec` (the `vec![x]` of B28, B29), `alloc.vec.Vec.new` (the `vec![]` of
 B30), `core.convert.IntoFrom` with `core.convert.FromSame` (the `Into<String>` of `String` in
 B29). No statement reaches a native-code assumption (the `toStr` side condition of the literal of
@@ -291,8 +291,9 @@ source (`ORIGINAL`), certified by the linkage check.
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan
 Section 15), with `overflow-checks=true` and `debug-assertions=true` (plan Section 1). Aeneas
-`nightly-2026.11.28-b434e6e`. The translation (`8490007`) is of upstream origin/main `7caec76`
-with translation patches 01–12 applied in order (`scripts/apply-patches.sh`).
+`nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`). The translation
+(`8490007`) is of upstream origin/main `7caec76` with translation patches 01–12 applied in order
+(`scripts/apply-patches.sh`).
 -/
 
 open Aeneas Aeneas.Std Result

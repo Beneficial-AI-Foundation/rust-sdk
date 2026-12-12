@@ -38,8 +38,8 @@ theorem docstrings keep their signed-off wording.
 Translated configuration (the proofs hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan Section 15,
-human decision H1), `overflow-checks=true`, `debug-assertions=true`; Charon 0.1.329, Aeneas
-`nightly-2026.11.28-b434e6e`.
+human decision H1), `overflow-checks=true`, `debug-assertions=true`; Charon 0.1.338, Aeneas
+`nightly-2026.12.08-0a8562f` (until 2026-12-11 Charon 0.1.329, Aeneas `nightly-2026.11.28-b434e6e`).
 
 ## Not covered
 

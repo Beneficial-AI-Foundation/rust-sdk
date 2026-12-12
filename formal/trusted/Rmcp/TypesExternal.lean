@@ -52,7 +52,9 @@ over the `opaque` carriers `ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCa
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
-(Aeneas upgrade to `nightly-2026.11.28-b434e6e`, 2026-11-29, human decision AU2: every cited
+(unchanged by the Aeneas upgrade to `nightly-2026.12.08-0a8562f`, 2026-12-11, which keeps that
+nightly; record in `formal/trusted/evidence/README.md`; Aeneas upgrade to
+`nightly-2026.11.28-b434e6e`, 2026-11-29, human decision AU2: every cited
 `rust-src` range was compared with `nightly-2026-09-17` and renumbered; no change of behaviour:
 `Arc` moved to `alloc/src/rcs/arc.rs` and got a variance attribute, the allocator parameters of
 `Arc`, `HashMap`, its entries, `HashSet` and `BTreeMap` changed their `unstable` attribute, and a

@@ -73,8 +73,8 @@ Translated configuration (the proofs hold only for it): target `x86_64-unknown-l
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (widened for
 Phase 2, plan Section 15, human decision H1), with `overflow-checks=true` and
 `debug-assertions=true` (plan Section 1), so arithmetic overflow panics, which Aeneas models as
-failure. Aeneas `nightly-2026.11.28-b434e6e` (until 2026-11-29 `nightly-2026.11.24-fb44cb4`, until
-2026-11-24 `nightly-2026.08.20-5d08da4`).
+failure. Aeneas `nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`, until
+2026-11-29 `nightly-2026.11.24-fb44cb4`, until 2026-11-24 `nightly-2026.08.20-5d08da4`).
 
 Definitions used by T07 and T08: `Defs.Tower`, in module `Proofs.Defs.Tower`
 (`formal/proofs/Proofs/Defs/Tower.lean`; the Lean names are unchanged): `defaultPort`, `http`,

@@ -181,8 +181,9 @@ they equal the upstream lines for all targets. L18 is translated from the patche
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan
 Section 15), with `overflow-checks=true` and `debug-assertions=true` (plan Section 1). Aeneas
-`nightly-2026.11.28-b434e6e`. The translation (`9addc15`) is of upstream origin/main `7caec76`
-with translation patches 01–11 applied in order (`scripts/apply-patches.sh`).
+`nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`). The translation
+(`9addc15`) is of upstream origin/main `7caec76` with translation patches 01–11 applied in order
+(`scripts/apply-patches.sh`).
 -/
 
 open Aeneas Aeneas.Std Result

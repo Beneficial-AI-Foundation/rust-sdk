@@ -2,13 +2,18 @@
 
 Status: **worked around** by translation patch 22 (`formal/trusted/patches/22-handler.patch`, human
 decisions HSD1, HSD2 of 2026-12-07, scope B). **No upstream issue filed** as of 2026-12-07; the
-drafts below are not filed. Measured 2026-12-07 with Aeneas `nightly-2026.11.28-b434e6e` (the pin),
-Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`. The crate measurement translates the copy
-of upstream `7caec76` with patches 01–21 and patch 22 with one hunk (or one part of hunk V1)
-reverted at a time, with the 15 start points HS01–HS15 and the options of
+drafts below are not filed. Measured 2026-12-07 with Aeneas `nightly-2026.11.28-b434e6e` (the pin
+until 2026-12-11), Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`. The crate measurement
+translates the copy of upstream `7caec76` with patches 01–21 and patch 22 with one hunk (or one part
+of hunk V1) reverted at a time, with the 15 start points HS01–HS15 and the options of
 `scripts/aeneas-translate.sh`. The standalone reproducers are one-file crates (`[package] name =
 "repro"`, `edition = "2024"`, no dependency, an empty `[workspace]`), translated as
 `scripts/aeneas-issues.sh` runs them; each was run on 2026-12-07 with the result stated.
+
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `handler-1`, `handler-2` STILL PRESENT, the same verdict as
+with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
 
 Measurement (2026-12-07), per hunk of patch 22 reverted alone (the details and the reasons each
 form has no exact model are in the patch header, "Why each hunk is needed"):

@@ -456,17 +456,18 @@ by translation patch 09).
 
 ## Public `request_state.rs` API externals (translation patch 03, R09–R15)
 
-**Reviewed in two rounds and signed off by the spec owner 2026-11-24** (human decisions:
-targets R09–R15, variant A). Translation patch 03 and the removal of eight Charon `exclude` entries make `seal`,
-`seal_with` (through the private `seal_at`), `with_rs1_signing`, `with_rs1_fallback`,
+**Reviewed in two rounds and signed off by the spec owner 2026-11-24** (human decisions: targets
+R09–R15, variant A). Translation patch 03 and the removal of eight Charon `exclude` entries make
+`seal`, `seal_with` (through the private `seal_at`), `with_rs1_signing`, `with_rs1_fallback`,
 `open_json`, `open_json_with` and `new_with_keyring` translate; the externals they newly reach are
-modelled below (14 functions, 2 types, 3 `opaque` constants, no axiom). Toolchain: Aeneas
-`nightly-2026.11.24-fb44cb4`, `rust-src` of `nightly-2026-09-17`, hashbrown 0.17.1 (the
-toolchain's `library/Cargo.lock`), `serde_json 1.0.157` and `serde_core 1.0.230` (both in
-`PINNED_DEPS`). The docstrings in `formal/trusted/Rmcp/{Funs,Types}External.lean` are
-authoritative. Test names are relative to `model::request_state::tests::` and run with
-`cargo test -p rmcp --no-default-features --features request-state --lib model::request_state`
-on the patched copy (`byte_identity::*` come from patch 01).
+modelled below (14 functions, 13 since the Aeneas upgrade of 2026-12-11 dropped the model of the
+default `Error::source`, decision AU6; 2 types, 3 `opaque` constants, no axiom). Toolchain: Aeneas
+`nightly-2026.11.24-fb44cb4`, `rust-src` of `nightly-2026-09-17`, hashbrown 0.17.1 (the toolchain's
+`library/Cargo.lock`), `serde_json 1.0.157` and `serde_core 1.0.230` (both in `PINNED_DEPS`). The
+docstrings in `formal/trusted/Rmcp/{Funs,Types}External.lean` are authoritative. Test names are
+relative to `model::request_state::tests::` and run with `cargo test -p rmcp --no-default-features
+--features request-state --lib model::request_state` on the patched copy (`byte_identity::*` come
+from patch 01).
 
 **Opaque constants** (no axiom):
 - `ExtModel.randomState : RandomState`: the keys `HashMap::new` stores (`RandomState::new`,
@@ -507,9 +508,14 @@ on the patched copy (`byte_identity::*` come from patch 01).
 | `Borrow<str> for String` | `String` deref (same bytes) | `alloc/src/str.rs` 233–235 | through `contains_key` in `with_rs1_*` |
 | `String == str` (`PartialEq<str> for String`) | byte equality of `utf8 self` and `other` | `alloc/src/string.rs` 2740–2742, `impl_eq! { String, str }` 2763 | `key_rotation::multiple_legacy_fallbacks_are_supported`, `key_rotation::rolling_migration_is_bidirectionally_compatible` (the `any → false` path: a new kid is appended); since 2026-11-25 the `any → true` branch (de-duplication when the kid is already in `rs1_fallbacks`; `request_state.rs` lines 404–406 and 436–438 of the repository source, 394–396 and 426–428 of the patched copy: `if !rs1_fallbacks.iter().any(…) { rs1_fallbacks.push(…) }`) is pinned by patch 02's `public_api_boundaries::rs1_builders_keep_fallbacks_unique_and_ordered` (repeated `with_rs1_fallback("b")`, `with_rs1_signing("a")` twice, then `with_rs1_fallback("a")`: the list stays `["b", "a"]`), and the `false` path with order by `rs1_fallbacks_append_in_call_order_and_signing_registers_its_id`; before, only by reading the source and a scratch test |
 | `slice::Iter::any` (helper `ExtModel.sliceIterAny`) | call the `FnMut` on `slice[i..]` in order, stop at the first `true`, advance `i` by the consumed count | `core/src/slice/iter/macros.rs` 321–332, instantiated by `iterator!` in `core/src/slice/iter.rs` 140–148 | as for `String == str`, and `with_rs1_signing` in `key_rotation::rolling_migration_is_bidirectionally_compatible` (`any → false` only); since 2026-11-25 the `any → true` branch (de-duplication) is pinned by patch 02's `public_api_boundaries::rs1_builders_keep_fallbacks_unique_and_ordered` (both builders, a kid already in the list; stop at the first `true`), and the in-order `false` path by `rs1_fallbacks_append_in_call_order_and_signing_registers_its_id`; before, only by reading the source and a scratch test |
-| `Iterator::any` (default) | `next`/closure loop through `Aeneas.Std.loop`; stated exception: an overridden `try_fold` | `core/src/iter/traits/iterator.rs` 2897–2910 | — (declared by the template, called by no generated definition) |
+| `Iterator::any` (default) | `next`/closure loop through `Aeneas.Std.loop`; stated exception: an overridden `try_fold` | `core/src/iter/traits/iterator.rs` 2897–2910 | — (declared by the template; since patch 18 called by `CreateMessageRequestParams::validate_message`, see the model's docstring) |
 | `serde_json::from_slice` | `ok (serdeJsonFromSlice inst v)`; stated exceptions: a panicking or non-terminating caller `Deserialize` impl, and a non-deterministic or side-effecting one (global or thread-local state, RNG) | `serde_json-1.0.157/src/de.rs` 2787–2792 | `seal_open_roundtrips_json` (Ok), `key_rotation::serde_is_reached_only_after_integrity_verification` (invalid JSON → `Deserialization`; tampered → integrity error before serde) |
-| `Error::source` (default) | `ok none` | `core/src/error.rs` 111–113 | — (declared by the template because the `serde_core` error traits have `Error` as supertrait; not called) |
+
+The model of the default `Error::source` (`ok none`, `core/src/error.rs` 111–113), declared by the
+template until 2026-12-11 because the `serde_core` error traits have `Error` as supertrait and
+called by no generated definition, and its lemma `core.error.Error.source.default_spec` were dropped
+in the Aeneas upgrade of 2026-12-11 (human decision AU6): the template no longer declares the
+function and nothing else referenced them.
 
 Changed docstrings (facts only): `core.time.Duration` is now read by `seal_at` through
 `as_millis`; `std.collections.hash.map.HashMap` lists the called functions and notes that
@@ -5025,3 +5031,92 @@ Lints: `dead_code` (`with_lookup` (patch 05 only); upstream: `SseEventSizeLimite
 `clippy::question_mark` and `clippy::unnecessary_to_owned` (one each in `auth.rs`); none in a
 file or line that patch 05 adds. `cargo test --lib` on the patch-01..10 copy with the new patch
 05: 889 passed.
+
+## Citation re-check of the Aeneas upgrade of 2026-12-11 (human decisions AU5–AU8)
+
+The Aeneas upgrade to `nightly-2026.12.08-0a8562f` (commit `0a8562fa`, the first of its four
+lightweight release tags, the one `git describe --tags --exact-match` gives; human decision AU5)
+moves Charon from `0.1.329` to `0.1.338` (commit `3f69bd9f`) and keeps the Rust toolchain
+`nightly-2026-11-25` (`rustc 1.102.0-nightly (739adecd4 2026-11-24)`), Lean `v4.36.0`, Mathlib
+`fc4f59e5` and the eight packages Mathlib brings in. Done on 2026-12-11 in a scratch clone of the
+repository before the upgrade.
+
+**Method.** The bundle's `rust-toolchain` names the same channel as before, `rustc -vV` of the
+selected toolchain is the pinned one, and the installed `rust-src` component is the one of the
+channel manifest of 2026-11-25 (`rust-src-nightly.tar.gz`, sha256 `00b0a9a9…0fc45`), the same
+`rust-src` as for the citations of 2026-11-29 (AU2, previous section) and later ones written against
+it. The Aeneas Lean library changed only in `backends/lean/Aeneas/Std/Core/Core.lean` (new models of
+`Clone` for `()` and tuples of up to six components, after the definition at its lines 115–116),
+which no docstring of the project cites. The translation was compared with the translation before
+the upgrade (Aeneas `nightly-2026.11.28-b434e6e`; the committed `Funs.lean`, `Types.lean` and
+`translation.json` before the upgrade, which a second scratch clone regenerated byte for byte,
+`Funs.lean` matching its pin, and the two git-ignored `*External_Template.lean` files of that
+regeneration). A block is the text between blank lines (the file split on lines holding only white
+space, empty blocks dropped); a named block is one that declares a `def`, `impl_def`, `structure`,
+`inductive` or `axiom`; files were compared as multisets of blocks, byte for byte, `Source:` fields
+included. `Funs.lean`: 1209 blocks on each side, 1203 named (1172 `def`, 31 `impl_def`), the
+multisets equal, only the order changed. `Types.lean`: 330 blocks, 325 named (154 `structure`, 116
+`def`, 55 `inductive`), the multisets equal, only the order changed. `FunsExternal_Template.lean`:
+325 of the 326 blocks before (322 of its 323 named `axiom` blocks) equal, none new; the one missing
+is `core.error.Error.source.default`. `TypesExternal_Template.lean`: 49 of 49 blocks (46 of 46
+named) equal, in the same order. `translation.json`: the items of its five lists (`functions`,
+`types`, `globals`, `trait_decls`, `trait_impls`) compared as a multiset after dropping the fields
+`def_id` and `impl_trait_def_id` (Charon's numbering): 1897 items before, 1896 after, all 1896 equal
+to one before (`source` fields included) and one removed, the function `core::error::Error::source`
+(`functions` 1225 to 1224; the other four lists 353, 85, 18 and 216 on both sides); 1837 distinct
+`rust_name`s before, 1836 after; the top-level fields differ only in `aeneas_version` and
+`charon_version`.
+
+**Result.** No `rust-src` citation changed and no modelled behaviour changed: the toolchain whose
+`rust-src` the citations name is the same, the dependency pins are unchanged
+(`scripts/aeneas-translate.sh` unchanged), and every `Source:` field Aeneas generates
+is the same. Model change: none in any definition kept; the template no longer declares
+`core::error::Error::source` (Charon `0.1.338` no longer emits it; no generated definition called
+it), so the model `core.error.Error.source.default` (`ok none`) and its lemma
+`core.error.Error.source.default_spec`, which nothing else referenced, were dropped with their
+docstrings and the evidence row above (human decision AU6, 2026-12-11; patch 03 now counts 13
+modelled functions). The new library models of `Clone` for tuples replace no model of
+`trusted/Rmcp/` (no tuple `Clone` is modelled or reached).
+
+**Checks** (2026-12-11, in a scratch clone of the repository before the upgrade). The Rust-side runs
+used the tree after the re-translation (`crates/`, the patches and `scripts/aeneas-translate.sh` are
+unchanged from there to the head): `scripts/aeneas-install.sh` exit 0 (bundle sha256 `e28fcc91…`,
+the committed entry); `lake update aeneas` changes only the Aeneas entry of `lake-manifest.json`;
+`scripts/aeneas-translate.sh` exit 0 twice, byte-identical output, every patch applying unchanged,
+all 634 targets defined, no `sorry`, 1896 translated items, `Funs.lean` sha256 `8a096ee8…` (new pin;
+the `initialize` line of `InitializeResultMethod`'s `VALUE` moved from 9713 to 9728, still in a
+string literal); `scripts/aeneas-translate.sh --check-deps` exit 0; `cargo test --locked
+--no-default-features --features <translated>,macros --lib` with overflow checks and debug
+assertions on the patched copy (`RUSTUP_TOOLCHAIN=nightly-2026-11-25`), 1057 passed; the meta probe
+as the `patched-tests.yml` step runs it, exit 0, 7 passed; `scripts/aeneas-issues.sh` exit 0, all 47
+standalone reproducers STILL PRESENT, two issues SKIPPED (no standalone reproducer), no retirement
+candidate among the 31 hunks of its per-hunk summary; patch 03 re-measured by re-translating without
+it (both workarounds still needed). After the removal of AU6 (whose Lean sources and translation the
+head keeps): `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` exit 0 (4013 jobs, no
+`warning:` or `error:` line); `lean-guard.sh` `sources` (198 files, the two git-ignored templates
+included; 196 tracked), `build-log`, `axioms` (21184 constants in 196 modules, 5 fewer than before
+the removal, only `propext`, `Classical.choice`, `Quot.sound`; 0 trusted and 0 native-code axioms;
+kernel replay of 21075 constants accepted, 5 more before) and `aeneas-archive` (2227 installed files
+identical to the archive with the committed digest) exit 0; statement identity, checked mechanically
+between the trees before the upgrade and after the removal (comments and docstrings stripped, white
+space normalised; each `theorem`/`lemma` from its keyword to the first `:=` outside brackets,
+compared per file as a multiset): 3896 statements of `formal/specs/` and `formal/proofs/` before,
+3895 after, the only difference the removed `core.error.Error.source.default_spec` of
+`proofs/Proofs/External/Std.lean`; the 1363 `#guard_msgs` expectations of `#print axioms` and the
+1363 `#print axioms` commands identical; of the 194 Lean files of `formal/specs/`, `formal/proofs/`
+and `formal/trusted/Rmcp/`, all but `Proofs/External/Std.lean` and `trusted/Rmcp/FunsExternal.lean`
+identical up to comments and docstrings, and these two differ only by the removed lemma and model;
+`scripts/check-original-linkage.sh` on the tree after the removal (committed, clean) exit 0
+(Funs.lean 705 blocks from the unmodified source: 698 identical and 7 std trait instances equal up
+to committed-only fields; Types.lean 248, the templates 113 and 28 identical; 3301 constants and 137
+externals elaborated) and `scripts/linkage/controls.py` on that run, 97 of 97;
+`scripts/aeneas-translate.sh` once more on that tree: exit 0, translation unchanged. (The linkage
+run of the first round, before the removal, gave the same figures.) Clippy, on the tree after the
+re-translation (`clippy 0.1.102 (739adecd44 2026-11-24)`, the same nightly as before, so unchanged
+by this upgrade): `cargo clippy --locked --no-default-features --features <translated>,macros
+--lib`, profiles `dev` and `test`, on the patched copy and on the unpatched upstream copy (same
+`Cargo.lock`), exit 0 on all four runs; the lints of the patched copy outside the upstream set are
+patch 05's `dead_code` on `with_lookup` (`dev`) and, under `test`, eleven lints in the test module
+of patch 02 in `model.rs` (`clippy::field_reassign_with_default` twice, `clippy::clone_on_copy` on
+`Option<CacheScope>` nine times; pre-existing, not recorded before, fixed in a follow-up PR, human
+decision AU8); none in a line a non-test hunk adds.

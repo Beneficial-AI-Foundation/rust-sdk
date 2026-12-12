@@ -13,6 +13,11 @@ dependencies `serde = "1"` and `serde_json = "1"` (1.0.154), an empty `[workspac
 `scripts/aeneas-issues.sh` with `--opaque serde_json --opaque serde_core --exclude serde`; their
 sources are below.
 
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `reqparams-1`, `reqparams-2` STILL PRESENT, the same verdict
+as with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
+
 Of the 45 start points measured, 39 translate from the unmodified source (37 of the 43 targets,
 and the two `Deref` impls left out by RPD2). Two need no hunk but reach the
 patch-17 helpers (RP26, RP27 `SubscriptionsListenResultMeta::{server_info, set_server_info}`, which

@@ -1646,15 +1646,15 @@ inductive model.skill.SkillValidationError where
 | MalformedDigest : String → String → model.skill.SkillValidationError
 | DuplicateSkill : String → model.skill.SkillValidationError
 
-/-- [rmcp::model::skill::is_sha256_digest::{closure}::{closure}]
-    Source: 'crates/rmcp/src/model/skill.rs', lines 483:43-483:85 -/
-@[reducible]
-def model.skill.is_sha256_digest.closure.closure := Unit
-
 /-- [rmcp::model::skill::is_sha256_digest::{closure}]
     Source: 'crates/rmcp/src/model/skill.rs', lines 482:54-484:5 -/
 @[reducible]
 def model.skill.is_sha256_digest.closure := Unit
+
+/-- [rmcp::model::skill::is_sha256_digest::{closure}::{closure}]
+    Source: 'crates/rmcp/src/model/skill.rs', lines 483:43-483:85 -/
+@[reducible]
+def model.skill.is_sha256_digest.closure.closure := Unit
 
 /-- [rmcp::model::task::DetailedTaskWire]
     Source: 'crates/rmcp/src/model/task.rs', lines 189:0-198:1 -/
@@ -1979,21 +1979,21 @@ structure model.SubscriptionFilterBuilder where
 @[reducible]
 def model.SubscriptionFilter.intersection.closure_1 := Unit
 
+/-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}]
+    Source: 'crates/rmcp/src/model.rs', lines 2292:22-2297:13 -/
+@[reducible]
+def model.SubscriptionFilter.intersection.closure := model.SubscriptionFilter
+
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}::{closure}]
     Source: 'crates/rmcp/src/model.rs', lines 2296:25-2296:76 -/
 @[reducible]
 def model.SubscriptionFilter.intersection.closure.closure :=
   alloc.vec.Vec String
 
-/-- [rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2292:22-2297:13 -/
+/-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}]
+    Source: 'crates/rmcp/src/model.rs', lines 2340:83-2347:9 -/
 @[reducible]
-def model.SubscriptionFilter.intersection.closure := model.SubscriptionFilter
-
-/-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{closure}]
-    Source: 'crates/rmcp/src/model.rs', lines 2345:33-2345:68 -/
-@[reducible]
-def model.SubscriptionFilter.is_subset_of.closure_1.closure.closure := String
+def model.SubscriptionFilter.is_subset_of.closure_1 := model.SubscriptionFilter
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}]
     Source: 'crates/rmcp/src/model.rs', lines 2341:32-2346:13 -/
@@ -2001,10 +2001,10 @@ def model.SubscriptionFilter.is_subset_of.closure_1.closure.closure := String
 def model.SubscriptionFilter.is_subset_of.closure_1.closure :=
   model.SubscriptionFilter
 
-/-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}]
-    Source: 'crates/rmcp/src/model.rs', lines 2340:83-2347:9 -/
+/-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{closure}]
+    Source: 'crates/rmcp/src/model.rs', lines 2345:33-2345:68 -/
 @[reducible]
-def model.SubscriptionFilter.is_subset_of.closure_1 := model.SubscriptionFilter
+def model.SubscriptionFilter.is_subset_of.closure_1.closure.closure := String
 
 /-- [rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure}]
     Source: 'crates/rmcp/src/model.rs', lines 2339:13-2339:90 -/

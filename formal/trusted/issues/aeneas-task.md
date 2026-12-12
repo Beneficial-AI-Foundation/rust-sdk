@@ -11,6 +11,11 @@ and `aeneas -backend lean repro.llbc -dest out` (`RUSTUP_TOOLCHAIN=nightly-2026-
 bundle directory first on `PATH`); the scratch directories that held them are not kept. Each was
 re-run on 2026-11-29 with the result stated.
 
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `task-1`, `task-2` STILL PRESENT, the same verdict as with
+`nightly-2026.11.28-b434e6e`. The workaround is still needed.
+
 **Still present with `nightly-2026.11.28-b434e6e`** (re-run 2026-11-29 for the Aeneas upgrade,
 human decision AU1; Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`): both reproducers
 give the same result: `toStr "status "failed" and a backslash \\ here"` (Issue 1; Aeneas exit 0)

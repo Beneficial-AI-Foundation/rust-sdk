@@ -1243,15 +1243,6 @@ theorem serde_json.de.from_slice_spec {T : Type}
         result = serdeJsonFromSlice serde_coredeDeserializeInst v.val ⦄ := by
   simp only [serde_json.de.from_slice, WP.spec_ok]
 
-/-- **Spec theorem for the default `Error::source`**: `None`, for every error type; never
-fails. -/
-@[step]
-theorem core.error.Error.source.default_spec {Self : Type} (ErrorInst : core.error.Error Self)
-    (self : Self) :
-    core.error.Error.source.default ErrorInst self
-      ⦃ (result : Option (Dyn (fun _dyn => core.error.Error _dyn))) => result = none ⦄ := by
-  simp only [core.error.Error.source.default, WP.spec_ok]
-
 namespace Proofs.External.SliceIter
 
 /-- `ExtModel.sliceIterAny` with a closure that computes `p` without changing its state:

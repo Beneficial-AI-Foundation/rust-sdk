@@ -187,9 +187,9 @@ reason and why each value is unchanged).
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan
 Section 15), with `overflow-checks=true` and `debug-assertions=true` (plan Section 1). Aeneas
-`nightly-2026.11.28-b434e6e` (until 2026-11-29 `nightly-2026.11.24-fb44cb4`). The translation is of
-upstream origin/main `7caec76` with translation patches 01–04 applied in order
-(`scripts/apply-patches.sh`).
+`nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`, until 2026-11-29
+`nightly-2026.11.24-fb44cb4`). The translation is of upstream origin/main `7caec76` with translation
+patches 01–04 applied in order (`scripts/apply-patches.sh`).
 
 *Line citations*: "upstream" is `crates/rmcp/src/model/skill.rs` at `7caec76` (= working tree);
 "patched" is `.llbc/work/crates/rmcp/src/model/skill.rs` (patches 01–04), whose line numbers the

@@ -5,14 +5,19 @@ hunk T1; human decision MHD1, 2026-12-05: adopted as drafted, scope MH01–MH39)
 Charon `opaque` entry for the type `rmcp::model::extension::Extensions` (human decision MHD2,
 2026-12-05) for Issue 2. **No upstream
 issue filed** as of 2026-12-05; the drafts below are not filed. Measured 2026-12-05 with Aeneas
-`nightly-2026.11.28-b434e6e` (the pin), Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`.
-The crate measurements translate the copy of upstream `7caec76` with patches 01–20
+`nightly-2026.11.28-b434e6e` (the pin until 2026-12-11), Charon 0.1.329, Rust `nightly-2026-11-25`,
+Lean `v4.36.0`. The crate measurements translate the copy of upstream `7caec76` with patches 01–20
 (`scripts/apply-patches.sh`) with the options of `scripts/aeneas-translate.sh` and the 41 start
 points measured (the 39 targets MH01–MH39 and the `Deref`/`DerefMut` impls of
 `TaskStatusNotificationParams`). The standalone reproducers are one-file crates, translated as
 `scripts/aeneas-issues.sh` runs them (`charon cargo --preset=aeneas --dest-file <id>.llbc`, then
 `aeneas -backend lean -dest out <id>.llbc`, `RUSTUP_TOOLCHAIN=nightly-2026-11-25`; on macOS
 `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`).
+
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `modelrest-1`, `modelrest-2` STILL PRESENT, the same verdict
+as with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
 
 Measurement (2026-12-05).
 

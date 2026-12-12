@@ -2,15 +2,21 @@
 
 Status: **worked around** by translation patch 14 (`formal/trusted/patches/14-capabilities.patch`;
 human decision JD1, 2026-12-01). **No upstream issue filed** as of 2026-12-01; the drafts below are
-not filed. Measured 2026-12-01 with Aeneas `nightly-2026.11.28-b434e6e` (the pin), Charon 0.1.329,
-Rust `nightly-2026-11-25`, Lean `v4.36.0`. The crate measurement translates the copy of upstream
-`7caec76` with patches 01–13 (`scripts/apply-patches.sh`) and the start points of the candidate
-targets, with the options of `scripts/aeneas-translate.sh`. The standalone reproducers are one-file
-crates (`[package] name = "repro"`, `edition = "2024"`, no dependency, an empty `[workspace]`),
-translated as `scripts/aeneas-issues.sh` runs them (`charon cargo --preset=aeneas --dest-file
-<id>.llbc`, then `aeneas -backend lean -dest out <id>.llbc`, `RUSTUP_TOOLCHAIN=nightly-2026-11-25`;
-on macOS `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); the scratch directories that held them are not
-kept. Each reproducer was run on 2026-12-01 with `scripts/aeneas-issues.sh` and the result stated.
+not filed. Measured 2026-12-01 with Aeneas `nightly-2026.11.28-b434e6e` (the pin until 2026-12-11),
+Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`. The crate measurement translates the copy
+of upstream `7caec76` with patches 01–13 (`scripts/apply-patches.sh`) and the start points of the
+candidate targets, with the options of `scripts/aeneas-translate.sh`. The standalone reproducers are
+one-file crates (`[package] name = "repro"`, `edition = "2024"`, no dependency, an empty
+`[workspace]`), translated as `scripts/aeneas-issues.sh` runs them
+(`charon cargo --preset=aeneas --dest-file <id>.llbc`, then
+`aeneas -backend lean -dest out <id>.llbc`, `RUSTUP_TOOLCHAIN=nightly-2026-11-25`; on macOS
+`DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); the scratch directories that held them are not kept. Each
+reproducer was run on 2026-12-01 with `scripts/aeneas-issues.sh` and the result stated.
+
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `capabilities-1`, `capabilities-2` STILL PRESENT, the same
+verdict as with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
 
 Measurement (2026-12-01). With the unmodified `capabilities.rs` and the 47 start points of J01–J47,
 Charon exits 0 and Aeneas exits 1: "Arrow types are not supported yet" for

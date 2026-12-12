@@ -12,6 +12,12 @@ reproducers are one-file crates (`[package] name = "repro"`, `edition = "2024"`,
 `aeneas -backend lean -split-files`; their sources are below (the scratch directories that held
 them are not kept).
 
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `elicit-1`, `elicit-2`, `elicit-3`, `elicit-4`, `elicit-5`
+STILL PRESENT, the same verdict as with `nightly-2026.11.28-b434e6e`. Issue 6 (no standalone
+reproducer) was not re-run. The workaround is still needed.
+
 **Still present with `nightly-2026.11.28-b434e6e`** (re-run 2026-11-29 for the Aeneas upgrade,
 human decision AU1; Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`): the standalone
 reproducers of Issues 1–5 (one crate per issue, whole-crate translation) give the same result:

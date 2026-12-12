@@ -215,12 +215,27 @@ I/O that stays opaque).
 | [`22-handler.patch`](22-handler.patch) | `handler/server/router/tool.rs`, `handler/server/tool_name_validation.rs`, `model.rs`, `service/server.rs` | HS01, HS02 (V1), HS04 with its helpers HS04a–HS04d (S1–S3; HS04b rewritten, HS04a, HS04c, HS04d new), HS05 (J1), HS15 (R1) (`patch-22`; HS03, HS06–HS14 `ORIGINAL`) | `prim` wrappers (`Pattern`, `format!`, `HashSet`, `tracing`, opaque-crate enum) + Aeneas workarounds | [`aeneas-handler.md`](../issues/aeneas-handler.md): S2 Issue 1 (unsupported nested borrows for the `if` that moves a `Cow<'static, str>` value, `handler-1`); S3 the iterator chain (`Iterator::filter`/`max_by`, `Filter::next`, `Option<&T>::cloned`: no models, generated `Iterator` instances as `subscriptions-2`) and Issue 2 (the `while` form, "Not implemented", `handler-2`, `patch=none`), so an early-return recursion (`partial_fixpoint`); R1 and the `char` patterns of V1 the `Pattern` trait (B2, as patches 04, 06, 07); the `format!` and `HashSet` code of V1 (library gap, no exact model; random order); J1 the opaque `serde_json::Value` (as `meta-4`); S1 and the events of V1 the `tracing` callsite statics (mixed recursive groups; not reduced) | 15 | S2: `handler-1` FIXED: back to the upstream `if`. S3: models of the four iterator externals (and the generated instances, `subscriptions-2`) FIXED: back to the chain; with `handler-2` FIXED alone, a loop instead of the recursion. R1, V1 (`char` patterns): the `Pattern` trait translates (B2). V1 (`format!`, `HashSet`), J1, S1 and the events of V1 never retire by an Aeneas fix alone: they stay while `core::fmt::Arguments` is `Unit`, `HashSet` iteration has no model, `serde_json` is opaque and the `tracing` events are I/O. The hunks lie before patch 02's hunks of the four files; J1 extends the module `prim` of patches 15–20 (human decisions HSD1–HSD8, 2026-12-07: HSD1 scope B, the targets HS01–HS15; HSD2 the patch, S3 a recursion with `partial_fixpoint`; HSD3 two opaque constants under the no-content rule; HSD5a (2026-12-08, replacing the HSD5 premise) the stack depth of S3 a stated exception, no length premise; HSD6 the explicit event targets; HSD8 the warning text one value per name; signed off by the human 2026-12-08) |
 | [`23-transport.patch`](23-transport.patch) | `transport/common/http_header.rs`, `transport/common/server_side_http.rs`, `transport/streamable_http_server/session/local.rs`, `transport/streamable_http_server/tower.rs` | TR01 (H1), TR02 (H2), TR03 (U1), TR08 (E1), TR11 (Q1), TR12 with its helpers TR12a, TR12b (S1; new), TR13 with its helpers TR13a–TR13c (S2; new), TR14 (V1–V3), TR20 (A1), TR21 (through TR20), TR22 (A2), TR23 (A3), TR24 (O1), TR25 (O2), TR26 (O3) (`patch-23`; TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44 `ORIGINAL`) | `prim` wrappers (`Pattern`, `format!`, `Display`, the random UUID, `HeaderMap::get`, the boxed bodies) + rewrites (byte-range loops for a `split` and an iterator chain; `filter_map(..).any(..)` as one `any`) | [`aeneas-transport.md`](../issues/aeneas-transport.md): V2 Issue 1 (the instance of a trait with a generic method is emitted ill-typed, `transport-1`, `check=manual`); H1 Issue 2 (a constant of type `&[&str]`, `transport-2`, as patch 06 H1); H2, E1, Q1, S1, S2, A1, O2 the `Pattern` trait (B2, as patches 04, 06, 07, 22); S1 also the closure state of `split`, S2 the iterator chain (`flat_map`, `filter_map`, `all`: no models over the abstract `Iterator`); S1, S2 the slicing prims `slices` and `essence_slices` (a loop pushing borrowed slices into a `Vec`: Aeneas internal error "already registered mapping", measured 2026-12-10; Issue 3, `transport-3`, `patch=none`), `char_at`, `accept_count`, `accept_value` a design choice, `trim_start` (new, kept as `trim`); A3, O3 `filter_map` (`FilterMap` and its `next`, `Iterator::filter_map`: no models); A2, O1, O2 `str::trim` (translates inline with an unmodelled external, not an Aeneas issue; kept in prim for one model with the `trim` of patch 06); H1 the blanket `ToString` and `Display for HeaderName` (library gap, as patch 12 C1); Q1 `!=` regenerates `ne` of four `PartialEq` instances (as AD3); U1 the random source and `Display for Uuid`; V1 `format!` (`core::fmt::Arguments` is `Unit`); V1, V3 the `Body` instance of `Full`, whose `poll_frame` names the library axiom type `Pin` (the axiom audit rejects it) | 51 | V2: `transport-1` FIXED: back to `headers.get(..)` (with a model of `HeaderMap::get` and the `Sealed` instance). H1: `transport-2` FIXED: back to the constant. H2, E1, Q1 (`split_once`), S1, A1, O2 (`strip_suffix`): the `Pattern` trait translates (B2). A2, O1, O2 (`trim`), Q1 (`!=`): a model of `str::trim` and of the `ne` externals instead (no Aeneas fix needed; kept as prim wrappers for one model per expression, lead's call). S2, A3, O3: models of the iterator adapters over the abstract `Iterator` (and S2 also `Pattern`). H1 (`Display`), U1, V1, V3 never retire by an Aeneas fix alone: they stay while `core::fmt::Arguments` is `Unit`, the random source is I/O and `Pin` is a library axiom type. The hunks lie before patch 02's hunk of `tower.rs` (human decisions of 2026-12-08/09: scope M, the targets TR01–TR44, 18 of them `ORIGINAL`; HTTP response bodies opaque, the response head exact (TRD2 as worded on 2026-12-09); URI and Authority parsing opaque; an exact `from_utf8_lossy`; reviewed in translation review rounds 1–4 and a follow-up review (on the original tree), rebuilt from transcripts and reviewed in round 6, round 7, a follow-up review of the round-7 fixes and a final delta check (2026-12-09/10); signed off by the spec owner on 2026-12-10 (TRD10); TRD12 (2026-12-10): two patch-induced premises, header text only, hunks byte-identical; TRD26 (2026-12-11): the model-limit sentence aligned with `TRUSTED_BASE.md`, header text only, hunks byte-identical) |
 
-**Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.11.28-b434e6e`
-(Charon `0.1.329`, Rust `nightly-2026-11-25`), 2026-11-30 for sixteen reproducers and 2026-12-01 for
-the two of patch 14 and the two of `aeneas-completion.md`, and 2026-12-02 for the five of
-`aeneas-subscriptions.md` and the five of `aeneas-initialization.md`: all thirty standalone
-reproducers STILL PRESENT (`capabilities-1`, `capabilities-2`, `completion-1`, `completion-2` (run
-2026-12-01), `content-1`, `content-2`, `elicit-1`–`elicit-5`, `meta-1`–`meta-5`, `prompt-1`,
+**Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.12.08-0a8562f`
+(Charon `0.1.338`, Rust `nightly-2026-11-25`), 2026-12-11, for the Aeneas upgrade of 2026-12-11
+(human decisions AU5–AU8): all 47 standalone reproducers STILL PRESENT, Issue 6 of
+`aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` SKIPPED (no standalone reproducer).
+Per hunk: keep for each of the 31 hunks of the per-hunk summary (08 E6, E7, E8, 09 M1, M2, M4, M5,
+M6, 10 T1, 11 L1, 12 C1, 13 P1, 14 C1, C2, 15 F1, 16 S1, S2, S3, 17 K1, 18 E1, R1, R2, V1, V2, 19
+T1, 20 S1, S2, 21 T1, 22 S2 and 23 H1, V2); no retirement candidate among them. Of the hunks no
+reproducer names, patch 03 was re-measured by re-translating without it: both of its workarounds are
+still needed (Aeneas "Unreachable" at `request_state.rs` lines 531:21-533:21 and "Arrow types are
+not supported yet" with an internal error at lines 137:4-137:48, as in its header). Not re-measured
+in this upgrade (no hunk-deletion trial of step 8 was run): patches 04–07, 08 E1–E5, 09 M3, 17 D1,
+D2, 18 R3, 19 H1, 22 S1, S3, V1, J1, R1 and the hunks of patch 23 that no reproducer names; these
+trials, and an in-context check of the `.copied()` reason of 07 M1, are deferred to a follow-up PR
+(human decision AU7).
+
+Before 2026-12-11: `scripts/aeneas-issues.sh` with `nightly-2026.11.28-b434e6e` (Charon `0.1.329`,
+Rust `nightly-2026-11-25`), 2026-11-30 for sixteen reproducers and 2026-12-01 for the two of patch
+14 and the two of `aeneas-completion.md`, and 2026-12-02 for the five of `aeneas-subscriptions.md`
+and the five of `aeneas-initialization.md`: all thirty standalone reproducers STILL PRESENT
+(`capabilities-1`, `capabilities-2`, `completion-1`, `completion-2` (run 2026-12-01), `content-1`,
+`content-2`, `elicit-1`–`elicit-5`, `meta-1`–`meta-5`, `prompt-1`,
 `subscriptions-1`–`subscriptions-5` (run 2026-12-02), `initialization-1`–`initialization-5` (run
 2026-12-02), `task-1`, `task-2`, `tool-1`; of these, `elicit-1` and `content-2` are manual checks
 (and `completion-1`, whose marker gained `check=manual` on 2026-12-01), `meta-3`, `task-2`,
@@ -236,15 +251,19 @@ the `while` form of S3), STILL PRESENT (keep 22 S2); and 2026-12-09 for the two 
 `aeneas-transport.md`, `transport-1` (`check=manual`; the pattern matches) and `transport-2`, STILL
 PRESENT (keep 23 H1, V2); and 2026-12-10 for `transport-3` (`patch=none`, the loop of borrowed
 slices behind `prim::slices` and `prim::essence_slices` of 23 S1, S2), STILL PRESENT, in a run of
-all 47 standalone reproducers, all STILL PRESENT;
-Issue 6 of `aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` have no
-standalone reproducer (SKIPPED). Per hunk: keep for 08 E6, E7, E8, 09 M1, M2, M4, M5, M6, 10 T1, 11
-L1, 12 C1, 13 P1, 14 C1, C2, 15 F1, 16 S1, S2, S3, 17 K1, 21 T1, 22 S2 and 23 H1, V2 (no retirement
-candidate).
-No patch can be retired. Patches 03–07 have no issue file; their reproducers were kept outside the
-repository, so an upgrade re-checks them by re-translating without the hunk; so are the hunks no
-reproducer names (08 E1–E5, 09 M3; 23 H2, U1, E1, S1, S2, Q1, V1, V3, A1–A3, O1–O3, the `Pattern`
-trait and library gaps, measured in the patch header).
+all 47 standalone reproducers, all STILL PRESENT; Issue 6 of `aeneas-elicitation-schema.md` and
+Issue 6 of `aeneas-meta.md` have no standalone reproducer (SKIPPED). Per hunk: keep for 08 E6, E7,
+E8, 09 M1, M2, M4, M5, M6, 10 T1, 11 L1, 12 C1, 13 P1, 14 C1, C2, 15 F1, 16 S1, S2, S3, 17 K1, 18
+E1, R1, R2, V1, V2, 19 T1, 20 S1, S2, 21 T1, 22 S2 and 23 H1, V2 (no retirement candidate; list
+completed on 2026-12-11: the record of 2026-12-10 omitted the hunks of patches 18–20, which that
+run's per-hunk summary lists).
+
+With `nightly-2026.12.08-0a8562f` no hunk a reproducer names and neither hunk of patch 03 can be
+retired; for patches 04–07 and the other hunks no reproducer names this is not determined (AU7).
+Patches 03–07 have no issue file; their reproducers were kept outside the repository, so an upgrade
+re-checks them by re-translating without the hunk; so are the hunks no reproducer names (08 E1–E5,
+09 M3, 17 D1, D2, 18 R3, 19 H1, 22 S1, S3, V1, J1, R1; 23 H2, U1, E1, S1, S2, Q1, V1, V3, A1–A3,
+O1–O3, the `Pattern` trait and library gaps, measured in the patch header).
 
 ### What each patch changes
 
@@ -760,13 +779,15 @@ order:
    closure-instance names), which are meaning-preserving and re-signed as one batch (AU3); and
    body changes, each reviewed like a translation change. Update the models and proofs that
    name renamed constants.
-7. **Diff the external templates.** Keep a copy of the `*External_Template.lean` files
-   (git-ignored, next to `Funs.lean`) from before step 5 and diff the regenerated ones against
-   it. A model that the new Aeneas library now provides is dropped from
+7. **Diff the external templates.** Keep a copy of the `*External_Template.lean` files (git-ignored,
+   next to `Funs.lean`) from before step 5 and diff the regenerated ones against it. A model that
+   the new Aeneas library now provides is dropped from
    `../Rmcp/FunsExternal.lean`/`TypesExternal.lean` (or adjusted to the library's signature) and
-   moves to the Aeneas trust item, as lead decision N8 did for four standard-library models
-   (record it in [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md), "External
-   models"); a new template entry needs a model.
+   moves to the Aeneas trust item, as lead decision N8 did for four standard-library models (record
+   it in [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md), "External models"); a new
+   template entry needs a model. A model whose template entry is no longer generated and that
+   nothing else references is dropped in the upgrade PR, or kept by a recorded human decision
+   (precedent AU6).
 8. **Retire workarounds.** Run `scripts/aeneas-issues.sh`. Its per-hunk summary names a hunk a
    retirement candidate only when every reproducer naming that patch and hunk is FIXED (08 E7
    needs `elicit-2`, `elicit-3` and `elicit-5`); a `patch=none` reproducer (an alternative form
@@ -785,9 +806,16 @@ order:
    `lean-guard.sh` checks `sources`, `build-log`, `axioms` (still 0 trusted and 0 native-code
    axioms) and `aeneas-archive`; check that no statement under `formal/specs/` and no
    `#print axioms` list changed, or record each change for re-sign-off.
-10. **Re-check the citations.** Every `rust-src` citation of the models, and the modelled
-    behaviour behind it, against the new toolchain's `rust-src` (method and result as in the
-    evidence record of AU2); also the citations under `formal/proofs/` and `formal/specs/`.
+10. **Re-check the citations.** Every `rust-src` citation of the models, and the modelled behaviour
+    behind it, against the new toolchain's `rust-src` (method and result as in the evidence record
+    of AU2); also the citations under `formal/proofs/` and `formal/specs/`, and, for a crate whose
+    `PINNED_DEPS` entry changes, every citation of that crate (source comparison as in the records
+    of SJ1, SP1 and CP1). In every upgrade, diff `backends/lean` of the Aeneas package between the
+    old and the new commit and record the changed files; a changed or removed definition that the
+    translation, a model or a proof reaches is reviewed as a trust change, and a cited file is
+    re-checked. If the Rust channel and its `rust-src` digest and the dependency pins
+    (`PINNED_DEPS`) are unchanged and every generated `Source:` field is identical, record that; the
+    library diff is then the only re-check.
 11. **Linkage and tests.** `scripts/check-original-linkage.sh` and `scripts/linkage/controls.py`;
     `scripts/aeneas-translate.sh --check-deps`, the crate's library tests and the meta probe on
     the patched copy; clippy of the new nightly on the patched and the unpatched copy (add the

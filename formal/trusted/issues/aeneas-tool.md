@@ -3,8 +3,8 @@
 Status: **worked around** by translation patch 11 (`formal/trusted/patches/11-tool.patch`,
 human decision LD1, 2026-11-30). **No upstream issue filed** as of
 2026-11-30; the draft below is not filed. Measured 2026-11-30 with Aeneas
-`nightly-2026.11.28-b434e6e` (the pin), Charon 0.1.329, Rust `nightly-2026-11-25`, Lean
-`v4.36.0`. The crate measurement translates the copy of upstream `7caec76` with patches 01–10
+`nightly-2026.11.28-b434e6e` (the pin until 2026-12-11), Charon 0.1.329, Rust `nightly-2026-11-25`,
+Lean `v4.36.0`. The crate measurement translates the copy of upstream `7caec76` with patches 01–10
 (`scripts/apply-patches.sh`) and the 18 start points L01–L18, with the options of
 `scripts/aeneas-translate.sh`. The standalone reproducer is a one-file crate (`[package] name =
 "mini"`, `edition = "2021"`, dependencies `serde = "1"` and `serde_json = "1"` (1.0.154), an
@@ -13,6 +13,11 @@ empty `[workspace]`), translated with the bundle's
 and `aeneas -backend lean -dest out mini.llbc` (`RUSTUP_TOOLCHAIN=nightly-2026-11-25`; on macOS
 `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`), as `scripts/aeneas-issues.sh` runs it; the scratch
 directory that held it is not kept. It was run on 2026-11-30 with the result stated.
+
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `tool-1` STILL PRESENT, the same verdict as with
+`nightly-2026.11.28-b434e6e`. The workaround is still needed.
 
 Measurement (2026-11-30). With the unmodified `tool.rs`, Charon translates every target (exit 0);
 Aeneas aborts on L18 `Tool::schema_as_json_value` (below, exit 2). With L18 removed from

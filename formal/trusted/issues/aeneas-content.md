@@ -4,8 +4,8 @@ Status: **worked around** by translation patch 12 (`formal/trusted/patches/12-co
 human decision BD1, 2026-11-30) and, for the start point of B30, by the `IMPL_MULTI` entry of
 `scripts/aeneas-translate.sh` (human decision BD2, 2026-11-30). **No upstream issue filed** as of
 2026-11-30; the drafts below are not filed. Measured 2026-11-30 with Aeneas
-`nightly-2026.11.28-b434e6e` (the pin), Charon 0.1.329, Rust `nightly-2026-11-25`, Lean
-`v4.36.0`. The crate measurement translates the copy of upstream `7caec76` with patches 01–11
+`nightly-2026.11.28-b434e6e` (the pin until 2026-12-11), Charon 0.1.329, Rust `nightly-2026-11-25`,
+Lean `v4.36.0`. The crate measurement translates the copy of upstream `7caec76` with patches 01–11
 (`scripts/apply-patches.sh`) and the 30 start points of B01–B30, with the options of
 `scripts/aeneas-translate.sh`. The standalone reproducers are one-file crates (`[package] name =
 "repro"`, `edition = "2024"`, no dependency, an empty `[workspace]`), translated as
@@ -13,6 +13,11 @@ human decision BD1, 2026-11-30) and, for the start point of B30, by the `IMPL_MU
 <charon>`, then `aeneas -backend lean -dest out <id>.llbc`, `RUSTUP_TOOLCHAIN=nightly-2026-11-25`;
 on macOS `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); the scratch directories that held them are not
 kept. Both were run on 2026-11-30 with the result stated.
+
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `content-1`, `content-2` STILL PRESENT, the same verdict as
+with `nightly-2026.11.28-b434e6e`. The workaround is still needed.
 
 Measurement (2026-11-30). With the unmodified `content.rs` and the 30 start points (B30 through
 the `{impl … for _}` pattern of Issue 2), Charon and Aeneas translate every target with a real

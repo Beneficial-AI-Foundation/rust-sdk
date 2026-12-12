@@ -13,6 +13,12 @@ and `aeneas -backend lean -dest out mini.llbc` (`RUSTUP_TOOLCHAIN=nightly-2026-0
 `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); their sources are below (the scratch directories that held
 them are not kept). Every reproducer was re-run on 2026-11-29 with the result stated.
 
+**Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
+the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `meta-1`, `meta-2`, `meta-3`, `meta-4`, `meta-5` STILL
+PRESENT, the same verdict as with `nightly-2026.11.28-b434e6e`. Issue 6 (no standalone reproducer)
+was not re-run. The workaround is still needed.
+
 **Still present with `nightly-2026.11.28-b434e6e`** (re-run 2026-11-29 for the Aeneas upgrade,
 human decision AU1; Charon 0.1.329, Rust `nightly-2026-11-25`, Lean `v4.36.0`): the standalone
 reproducers of Issues 1–5 give the same result (four "could not find region" warnings;
