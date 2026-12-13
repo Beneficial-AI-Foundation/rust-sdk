@@ -44,7 +44,7 @@ companion statement (`f x = fail …`) also states inputs on which the code fail
 `build_unchecked`, bug H20), and the other failing inputs are excluded by premises or listed as
 stated exceptions. In all: 1366 restated theorems. The project declares no trusted axiom and no
 native-code axiom; what it trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md).
-Seventy-five upstream bugs were found on the way (below).
+Seventy-nine upstream bugs were found on the way (below).
 
 ## The contract
 
@@ -99,7 +99,7 @@ group"](specs/README.md#functions-by-group).
 
 ## Bugs found
 
-Seventy-five bugs (H7–H20, H22–H82), all in upstream `7caec76`, none **reported upstream yet**
+Seventy-nine bugs (H7–H20, H22–H86), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. Each bug, its source lines, the statements that show it and the cycle
 that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
@@ -286,6 +286,31 @@ that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
   `allowed_hosts` entry admits that host on every port, and an `allowed_origins` entry
   (`http://localhost:99999`) that origin on every port, although the `allowed_origins` documentation
   says that an explicit port matches only that port (`tower.rs` lines 260–266; TRD25).
+- **H83:** the `Router` answers routed `tools/call` and `prompts/get`, and its own `tools/list` and
+  `prompts/list`, without `ServerHandler`'s `handle_request`, so none of its steps runs: the `_meta`
+  protocol-version and required-metadata checks (the handler answers -32022 or -32602), the SEP-2663
+  task gate (a task result reaches a peer that declared no tasks capability; the handler: -32021),
+  the `InputRequiredResult` gate (it reaches a 2025-11-25 peer; the handler: -32600), the legacy
+  strip (`resultType: "complete"` kept for 2025-11-25 and older peers and peers with no version)
+  and, for `prompts/get`, the `RESOURCE_NOT_FOUND` mapping (for `tools/call` the handler returns an
+  error of `call_tool` before the mapping too; H86); no statement: from reading and reviewers'
+  scratch sessions, the list answers also pinned by patch-02 tests; medium severity (RTD11).
+- **H84:** in a `serve_server` session a repeated `initialize` stores the client's requested
+  protocol version as peer info, unnegotiated and unchecked (any string; versions compare as
+  strings, so `zzz-not-a-version` counts as 2026-07-28 or later), while the client was answered with
+  the negotiated version; later requests and the server's own requests to the client are gated by
+  it; not specific to `Router`; no statement: from reading and a reviewer's scratch session; medium
+  severity (RTD11).
+- **H85:** `ToolRouter::add_route`, `merge` and `remove_route` send no
+  `notifications/tools/list_changed` (only `disable_route` and `enable_route` do), so a client keeps
+  a stale tool list after tools are added, removed, replaced or hidden at runtime; no statement:
+  from reading; low severity (RTD11).
+- **H86:** an error that `ServerHandler`'s `handle_request` returns early (a user handler's
+  `call_tool`, `list_skills` or `get_skill` error, passed on with `?`) skips the mapping of
+  `RESOURCE_NOT_FOUND` to `INVALID_PARAMS`, so a 2026-07-28 peer receives the legacy -32002,
+  contrary to the comment of `handler/server.rs` lines 326–327 and to the documentation of
+  `ErrorData::resource_not_found`; no statement: from reading, confirmed in reviewers' scratch
+  probes; low severity (RTD12).
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -396,7 +421,12 @@ Recorded behaviours, not bugs (details in
   admits every host, an empty `Origin` list nothing (its caller accepts every request then), and an
   entry with a port never admits a host without one; a `Host` with a trailing dot (`localhost.`) is
   refused by an entry without the dot (an empty list admits it, TRSR-B10; TRD22, fails closed); the
-  origin's path, query and user information are not looked at; `parse_allowed_origin` trims twice.
+  origin's path, query and user information are not looked at; `parse_allowed_origin` trims twice;
+- `Router` code (decision RTD11): the `tools/list` and `prompts/list` arms ignore the request's
+  cursor and return the whole list (`next_cursor` `None`); `Router`'s `get_info` always sets
+  `tools.list_changed = Some(true)`; no SDK serving path shows that `get_info` to a client
+  (`initialize` and `discover` read the handler's own `get_info`, and `StreamableHttpService` cannot
+  serve a `Router`).
 
 ## Quick start
 
@@ -703,16 +733,13 @@ of `lakefile.toml` by the lead; nothing blocks it.
   RTD2; patch 24 and the four patch-02 `rt_*` tests signed off 2026-12-13, RTD4), specified (3
   statements, all internal, signed off 2026-12-13, decision RTD8) and proved; MH10, RP32 and the
   composition MH37 ∘ MH10 moved to `proofs/Proofs/Internal/Model.lean`, statements unchanged (RTD7).
-  Still open, for the owner's classification: the recorded behaviours of
-  [`specs/README.md`](specs/README.md#internal-guarantees) and
-  `proofs/Proofs/Internal/Handler/Server/Router.lean`, RTSR-1 (the candidate finding RPS8, the two
-  list arms only, RTD5; its cache-hint half is already part of bug H58; once the owner classifies
-  RTSR-1, the H58 entry of [`docs/FINDINGS.md`](docs/FINDINGS.md) may list
-  `Theorems.router.list_tools_result` and `Theorems.router.list_prompts_result`, whose docstrings
-  already count that half as part of H58), RTSR-2 (the list arms do not read the request's cursor;
-  from reading) and RTSR-3 (RTD3 item 2: `get_info` always sets `list_changed: Some(true)`), and
-  RTD3 items 1 and 3–9 (public, RTD6) in [`trusted/evidence/README.md`](trusted/evidence/README.md),
-  section of patch 24, "Observations for the owner (RTD3)". Deferred: the patch-02 contrast test
+  Classified by the spec owner (RTD11): RTD3 items 1 and 5–8 with the `resultType` half of RTSR-1
+  (the candidate finding RPS8) are bug H83, RTD3 item 9 is H84 and RTD3 item 3 is H85
+  ([`docs/FINDINGS.md`](docs/FINDINGS.md)); the cache-hint half of RTSR-1 stays part of H58, whose
+  entry now lists `Theorems.router.list_tools_result` and `Theorems.router.list_prompts_result`;
+  RTSR-2, RTSR-3 (RTD3 item 2) and RTD3 item 4 are recorded behaviours, not bugs; the item texts
+  stay in [`trusted/evidence/README.md`](trusted/evidence/README.md), section of patch 24,
+  "Observations for the owner (RTD3)". Deferred: the patch-02 contrast test
   `rt_handler_without_router_strips_for_legacy_peer` also checks the cache-hint fill for 2026-07-28
   and the handler's `_meta` rejections, so its name is narrower than its checks; proposing a rename
   is the lead's call, but the regeneration of the signed-off patch 02 (RTD4) that a rename needs is
@@ -925,7 +952,7 @@ of `lakefile.toml` by the lead; nothing blocks it.
   of `model.rs`), each a "Source lines" paragraph but the first. Whether to do it together with the
   `http-1.5.0` citation item above is the lead's call.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
-- **Upstream reports of H7–H20, H22–H82**: need the owner's go-ahead (H9 privately first).
+- **Upstream reports of H7–H20, H22–H86**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`
   and `patched-tests.yml` each resolve their own. Pinned crates and sources are identical by
   check; unpinned transitive crates could differ. Committing a shared lockfile is a human

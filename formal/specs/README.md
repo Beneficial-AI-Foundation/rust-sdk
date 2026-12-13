@@ -108,7 +108,7 @@
 > and 03–24, the hand-written models (including the one clock reading of `open`, `open_json`, `seal`
 > and `with_timestamp_now`, and the opaque SHA-256, NFKC and General_Category functions); no
 > native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
-> reviewed and re-signed by the spec owner 2026-11-24). Seventy-five bugs found (H7–H20, H22–H82;
+> reviewed and re-signed by the spec owner 2026-11-24). Seventy-nine bugs found (H7–H20, H22–H86;
 > `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
 > builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
 > resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
@@ -121,8 +121,12 @@
 > not a target; H58 extended to `ListToolsResult` and `ListSkillsResult` of the second half of
 > `model.rs`), three (H62–H64) in the second half of `model.rs`, two (H65, H66) in the `Annotations`
 > builders, ten (H67–H76) in the `handler/server` code and the version negotiation, six (H77–H82) in
-> the targeted `transport/` helpers; none in the request-state codec, `skill.rs`, `meta.rs` or the
-> subscription filter API. H21 is a recorded behaviour, not a bug (decision XS7).
+> the targeted `transport/` helpers; three (H83–H85) found with the `Router` helpers (H83 in the
+> `Router` code of `handler/server/router.rs`, H84 in the handling of a repeated `initialize` in a
+> server session, H85 in `ToolRouter`, none of them a target); one (H86), a reviewer finding of the
+> records of RTD11 (in `ServerHandler`'s `handle_request`, not a target); none in the request-state
+> codec, `skill.rs`, `meta.rs` or the subscription filter API. H21 is a recorded behaviour, not a
+> bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -2254,20 +2258,23 @@ body of `Router::get_info` after the handler's `get_info` (lines 155–159). All
 `Router::get_info`, neither a target; that these produce the same values is the patch's argument
 backed by the patch-02 RT tests, not a Lean theorem. RT01 calls MH10, RT02 calls RP32 (both
 intermediate since decision RTD7). Signed off on 2026-12-13 (decision RTD8). No premise, no
-definition, no new model. Recorded behaviours, for the owner to classify: **RTSR-1** (candidate
-finding RPS8; decisions RTD2, RTD5) `Router` returns these two list answers without
-`ServerHandler`'s legacy strip and cache-hint fill (`handler/server.rs` lines 317–320), so
-`"resultType": "complete"` reaches a peer on a version older than 2026-07-28 or with no version, and
-no cache hints a 2026-07-28 peer (the absent hints are part of bug H58); **RTSR-2** the two arms do
-not read the request's cursor (`next_cursor` is `None`); **RTSR-3** (RTD3 item 2, public by decision
-RTD6) `Router::get_info` always returns the tools capability with `list_changed: Some(true)`, also
-when the handler declares none or `Some(false)` (reach, from reading: no SDK serving path sends this
-value to a client for a handler that keeps the default methods).
+definition, no new model. The behaviours recorded for the owner, classified by the spec owner after
+sign-off (decision RTD11): **RTSR-1** (candidate finding RPS8; decisions RTD2, RTD5) `Router`
+returns these two list answers without `ServerHandler`'s legacy strip and cache-hint fill
+(`handler/server.rs` lines 317–320), so `"resultType": "complete"` reaches a peer on a version older
+than 2026-07-28 or with no version, and no cache hints a 2026-07-28 peer (the `resultType` half is
+part of bug H83, the absent hints are part of bug H58); **RTSR-2** the two arms do not read the
+request's cursor (`next_cursor` is `None`); **RTSR-3** (RTD3 item 2, public by decision RTD6)
+`Router::get_info` always returns the tools capability with `list_changed: Some(true)`, also when
+the handler declares none or `Some(false)` (reach, from reading: no SDK serving path sends this
+value to a client for a handler that keeps the default methods). RTSR-2 and RTSR-3 are recorded
+behaviours, not bugs; the other observations of RTD3 are bugs H83–H85 or recorded behaviours
+(`../docs/FINDINGS.md`).
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
 | --- | --- | --- | --- | --- | --- |
-| RT01 | `list_tools_result` (patch-only) | `ServerResult::ListToolsResult {Some(COMPLETE), None, None, None, None, tools}`: MH10's value with `tools` (RTSR-1, RTSR-2; bug H58). `patch-24`. | none | [`Theorems.router.list_tools_result`](../proofs/Proofs/Internal/Handler/Server/Router.lean) | `Router::handle_request`, `tools/list` arm (upstream lines 119–125) |
-| RT02 | `list_prompts_result` (patch-only) | `ServerResult::ListPromptsResult {Some(COMPLETE), None, None, None, None, prompts}`: RP32's value with `prompts` (RTSR-1, RTSR-2; bug H58). `patch-24`. | none | [`Theorems.router.list_prompts_result`](../proofs/Proofs/Internal/Handler/Server/Router.lean) | `Router::handle_request`, `prompts/list` arm (upstream lines 142–148) |
+| RT01 | `list_tools_result` (patch-only) | `ServerResult::ListToolsResult {Some(COMPLETE), None, None, None, None, tools}`: MH10's value with `tools` (RTSR-1, RTSR-2; bug H58; the `resultType` half of RTSR-1 is H83, not stated). `patch-24`. | none | [`Theorems.router.list_tools_result`](../proofs/Proofs/Internal/Handler/Server/Router.lean) | `Router::handle_request`, `tools/list` arm (upstream lines 119–125) |
+| RT02 | `list_prompts_result` (patch-only) | `ServerResult::ListPromptsResult {Some(COMPLETE), None, None, None, None, prompts}`: RP32's value with `prompts` (RTSR-1, RTSR-2; bug H58; the `resultType` half of RTSR-1 is H83, not stated). `patch-24`. | none | [`Theorems.router.list_prompts_result`](../proofs/Proofs/Internal/Handler/Server/Router.lean) | `Router::handle_request`, `prompts/list` arm (upstream lines 142–148) |
 | RT03 | `mark_tools_list_changed` (patch-only) | `info` with `capabilities.tools = Some(ToolsCapability { list_changed: Some(true) })`, every other field unchanged (RTSR-3). `patch-24`. | none | [`Theorems.router.mark_tools_list_changed`](../proofs/Proofs/Internal/Handler/Server/Router.lean) | `Router::get_info` (upstream lines 153–160) |
 
 **SSE event-size limiter** — [`Internal/Transport/Common/ClientSideSse.lean`](../proofs/Proofs/Internal/Transport/Common/ClientSideSse.lean)
@@ -2600,11 +2607,15 @@ Rust documentation. Used by: the proofs of all statements above.
 - For the `handler/server` code (decision HSD1): `Router`, `ToolRouter` and `PromptRouter`
   (registration, routing and their call paths; of `Router` only the three expressions patch 24 moves
   into the helpers RT01–RT03 are stated, about the patched copy, RTD1; so the registration side of
-  H70 has no statement; HS01 states validity only), the request contexts, the schema caches, the
-  generic `IntoCallToolResult` for `T: IntoContents`, the callers of `negotiate_protocol_version`
-  and `into_tool_argument_error`, the logging side effects (the `tracing` events are `ok ()`, H74)
-  and the texts of the opaque invalid-characters warning and unsupported-protocol-version data (H71,
-  H75).
+  H70 and the bugs H83 and H85 have no statement; HS01 states validity only), the async blanket
+  `handle_request` of `impl<H: ServerHandler> Service<RoleServer> for H` (`handler/server.rs` lines
+  81–334; some of its steps are stated, among them MH36, MH37, Y22 and HS05, but not the function,
+  so H86 has no statement, nor H84, which also needs the default `initialize` handler,
+  `set_peer_info` and the service loop, none of them a target), the request contexts, the schema
+  caches, the generic `IntoCallToolResult` for `T: IntoContents`, the callers of
+  `negotiate_protocol_version` and `into_tool_argument_error`, the logging side effects (the
+  `tracing` events are `ok ()`, H74) and the texts of the opaque invalid-characters warning and
+  unsupported-protocol-version data (H71, H75).
 - For the targeted `transport/` helpers (decision TRD1, scope M): the other `transport/` functions,
   among them the client worker (so the routes of the cross-reference of TRSR-A5 and TRSR-B7 and the
   session recovery rest on reading the source), the `tower` service and its validators other than
@@ -2631,7 +2642,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H82:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H86:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -2721,5 +2732,11 @@ the statements describe the code as it is):
   echoes the client's header text verbatim with no `Content-Type`; `client_side_sse.rs`: the
   exponential backoff resets to the base after `2^32` attempts; `tower.rs`: an allowlist entry, of
   `allowed_hosts` or `allowed_origins`, whose port is not a `u16` admits its host or origin on every
-  port). H21 (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision
-  XS7).
+  port), H83–H85 found with the `Router` helpers (`router.rs`: the `Router` answers routed
+  `tools/call` and `prompts/get` and its own list requests without `ServerHandler`'s request and
+  response steps; `handler/server.rs` and `service.rs`: a repeated `initialize` stores the client's
+  requested protocol version as peer info, unnegotiated and unchecked; `router/tool.rs`: adding or
+  removing a tool sends no `notifications/tools/list_changed`), H86, a reviewer finding of the
+  records of RTD11 (`handler/server.rs`: an error returned early inside `handle_request` skips the
+  `RESOURCE_NOT_FOUND` mapping for 2026-07-28 peers). H21 (unchecked single bounds and defaults) is
+  a recorded behaviour, not a bug (decision XS7).

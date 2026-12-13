@@ -88,13 +88,24 @@ restatements and the composition that names MH10,
 
 RTSR-1: the RPS8 values of RT01 and RT02 (what `Router::handle_request` answers for `tools/list` and
 `prompts/list`). RTSR-2: the arms do not read the request's cursor. RTSR-3: RT03's tools capability.
-RTSR-3 is RTD3 item 2, which human decision RTD6 makes public and leaves to the owner to classify at
+RTSR-3 is RTD3 item 2, which human decision RTD6 made public and left to the owner to classify at
 the records stage. RTSR-1 (candidate finding RPS8; RTD2, RTD5) and RTSR-2 (an observation of the
-specification stage, not an RTD3 item) are for the owner to classify, as every recorded behaviour
-is (`CLAUDE.md`, "Specs, not tests"; `formal/docs/FINDINGS.md`). None of the three is a premise or a
-claim of the statements, which state the helpers' values only. The absent cache hints of the two
-list answers are already part of bug H58 (`formal/docs/FINDINGS.md`, which names these two `Router`
-answers); what RPS8 adds is that the legacy strip does not run for them.
+specification stage, not an RTD3 item) were left to the owner to classify, as every recorded
+behaviour is (`CLAUDE.md`, "Specs, not tests"; `formal/docs/FINDINGS.md`). None of the three is a
+premise or a claim of the statements, which state the helpers' values only. The absent cache hints
+of the two list answers are already part of bug H58 (`formal/docs/FINDINGS.md`, which names these
+two `Router` answers); what RPS8 adds is that the legacy strip does not run for them.
+
+The spec owner classified the recorded behaviours after sign-off (RTD11): the `resultType` half of
+RTSR-1 (the candidate finding RPS8) is, with the observations RTD3 items 1 and 5–8, the bug H83 (the
+`Router` bypasses `ServerHandler`'s request and response steps), and its cache-hint half stays part
+of the bug H58; RTSR-2 and RTSR-3 (RTD3 item 2) are recorded behaviours, not bugs. Of the other
+observations, RTD3 item 9 (a repeated handshake request stores the client's requested protocol
+version as peer info, unnegotiated and unchecked) is the bug H84, item 3 (`add_route`, `merge` and
+`remove_route` of `ToolRouter` send no tools list-changed notification) the bug H85, and item 4 a
+recorded behaviour; see `formal/docs/FINDINGS.md`. Nothing about H83–H85 is stated here: the
+statements give the helpers' values only. The theorem docstrings that leave RTSR-1..3 to the owner's
+classification are signed-off text (RTD8) and are not changed for it.
 
 ## Not covered
 

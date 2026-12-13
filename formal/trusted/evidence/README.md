@@ -5097,6 +5097,14 @@ not committed).
    arbitrary string (`zzz-not-a-version`) stored and treated as 2026-07-28 or later. The rest from
    reading.
 
+Classification by the spec owner (human decision RTD11, 2026-12-13): items 1 and 5–8, with the
+`resultType` half of RTSR-1 (the candidate finding RPS8), are bug H83 (medium severity); item 9 is
+bug H84 (medium severity); item 3 is bug H85 (low severity); items 2 (RTSR-3) and 4 are recorded
+behaviours, not bugs; the cache-hint half of RTSR-1 stays part of bug H58. See
+`formal/docs/FINDINGS.md`. The item texts above are unchanged; H83 limits item 1's
+`RESOURCE_NOT_FOUND` mapping to `prompts/get`: for `tools/call` the handler returns an error of
+`call_tool` before the mapping (`handler/server.rs` line 238).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes
