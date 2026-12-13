@@ -29,12 +29,13 @@ The targets of `model.rs` from upstream line 3833 to 5164: `Root` (MH01–MH03),
 task_ack, strip_result_type_for_legacy_peer, fill_missing_cache_hints}` (MH34–MH37) and
 `TryInto<CancelledNotification>` for `ServerNotification` and `ClientNotification` (MH38, MH39);
 the failure companions, corollaries and compositions. Statements as signed off on 2026-12-05
-(decision MHS1), 82 in all: the 72 top-level statements are restated in
-`formal/specs/Specs/Model.lean` (section "Second half of `model.rs` (MH01–MH39)"), the 10 about
-the intermediate MH11, MH15, MH20, MH24 and the private MH06 in
-`formal/proofs/Proofs/Internal/Model.lean`. The theorem docstrings below are the signed-off text,
-with the bug numbers of decision MHS2 added (MHR1: bug H63, MHR4: bug H58, MHR7: bug H62, MHR8:
-bug H64). Definitions: `Defs.ModelRest`.
+(decision MHS1), 82 in all: the 70 top-level statements are restated in
+`formal/specs/Specs/Model.lean` (section "Second half of `model.rs` (MH01–MH39)"), the 12
+about the intermediate MH10, MH11, MH15, MH20, MH24 and the private MH06 or mentioning them
+in `formal/proofs/Proofs/Internal/Model.lean` (72 and 10 when signed off; MH10, called by RT01
+of translation patch 24, and the composition MH37 ∘ MH10 moved there by decision RTD7). The
+theorem docstrings below are the signed-off text, with the bug numbers of decision MHS2 added
+(MHR1: bug H63, MHR4: bug H58, MHR7: bug H62, MHR8: bug H64). Definitions: `Defs.ModelRest`.
 
 Proved by unfolding the translated bodies with the external models; the compositions with
 MH35, MH10, D02 and RP05 go through their spec theorems (`step`). The constructors, setters,

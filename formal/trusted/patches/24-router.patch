@@ -1,0 +1,201 @@
+Translation patch: the tools/list and prompts/list results and the tools capability of get_info of
+`Router<S>` in crates/rmcp/src/handler/server/router.rs, moved unchanged but for G1's closure
+into three private synchronous functions, so that RT01-RT03 translate and build with the existing
+external models (RTD1 of 2026-12-12: scope A (a patch with hunks L1, L2, G1), no new model, no
+opaque entry, no exclude; signed off on 2026-12-13, RTD4). Linkage patch-24 for RT01
+list_tools_result (L1), RT02 list_prompts_result (L2) and RT03 mark_tools_list_changed (G1): all
+three are new functions of this patch, absent from the unmodified source
+(scripts/check-original-linkage.sh drops their start points). Router::new,
+with_tool(s), with_prompt(s), handle_notification, handle_request, get_info and
+supported_protocol_versions are not targets.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-23 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File (blob upstream; after patches 01-23; after this patch):
+ - crates/rmcp/src/handler/server/router.rs (c49c408; b35885b, where 02-phase2-tests.patch
+   appends a test module at the end of the file, and no other patch touches the file;
+   e128b27; the `index` line names these two blobs).
+   Hunk L1 at lines 118-127 (the arm, upstream lines 119-125), hunks L2 and G1 in one diff hunk
+   at lines 141-162 (the arm, lines 142-148; get_info, lines 153-160), and the three new
+   functions in a diff hunk at lines 164-169, inserted after line 166, between the impl block and
+   the upstream mod tests; the same lines upstream.
+All hunks lie before the test code of patch 02, so they apply at their recorded lines with or
+without patch 02's hunk of router.rs; only the `index` line names a patch-01..23 blob.
+Generated with git diff from the patch-01..23 copy, formatted with rustfmt of nightly-2026-09-17
+and the repository rustfmt.toml (the pinned nightly-2026-11-25 has no rustfmt component
+installed).
+Toolchain measured: Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(three start_from entries for RT01-RT03; no opaque or exclude entry), TARGETS and PATCH24_TARGETS
+of scripts/aeneas-translate.sh (no new PINNED_DEPS entry), the patch24 set of
+scripts/check-original-linkage.sh, and the translation pins. No external model is added: the
+translation reaches only definitions the earlier cycles translate or model (the paginated_result!
+Default of ListToolsResult, MH10, and of ListPromptsResult, RP32, both ORIGINAL; the derived
+Default of ToolsCapability; Option::get_or_insert_with, modelled for patch 14, JD2).
+
+Change (non-test lines only; no test is added or changed):
+ L1  Router::handle_request, the ClientRequest::ListToolsRequest arm:
+     `Ok(ServerResult::ListToolsResult(ListToolsResult { tools, ..Default::default() }))`
+     becomes `Ok(list_tools_result(tools))`; the new private function
+     `list_tools_result(tools: Vec<crate::model::Tool>) -> ServerResult` (RT01, with a doc
+     comment naming the hunk) returns the original expression
+     `ServerResult::ListToolsResult(ListToolsResult { tools, ..Default::default() })`.
+ L2  Router::handle_request, the ClientRequest::ListPromptsRequest arm: likewise
+     `Ok(list_prompts_result(prompts))`, with the new private function
+     `list_prompts_result(prompts: Vec<crate::model::Prompt>) -> ServerResult` (RT02) returning
+     `ServerResult::ListPromptsResult(ListPromptsResult { prompts, ..Default::default() })`.
+ G1  get_info of `impl Service<RoleServer> for Router<S>`: `let mut info =
+     ServerHandler::get_info(&self.service); info.capabilities.tools
+     .get_or_insert_with(Default::default).list_changed = Some(true); info` becomes `let info =
+     ServerHandler::get_info(&self.service); mark_tools_list_changed(info)`; the new private
+     function `mark_tools_list_changed(mut info: <RoleServer as
+     crate::service::ServiceRole>::Info) -> <RoleServer as crate::service::ServiceRole>::Info`
+     (RT03, with a doc comment naming the hunk and `#[allow(clippy::redundant_closure)]`) holds
+     the original statement with the function item `Default::default` written as the closure
+     `|| crate::model::ToolsCapability::default()`, then returns `info`.
+
+Why each hunk is needed (measured 2026-12-12 in scratch clones with scripts/aeneas-translate.sh;
+the issue and its reproducer are recorded in formal/trusted/issues/aeneas-router.md):
+ L1, L2  The results are built inside the async `handle_request` of `impl Service<RoleServer> for
+     Router<S>`. With the unmodified source and the start points `{impl rmcp::service::Service for
+     rmcp::handler::server::router::Router<S>}::handle_request` and `::get_info` (in place of the
+     three RT entries), Charon reports, among others, "Coroutine types are not supported yet"
+     (router.rs 78:5, 82:10, 93:5, 97:10, service.rs 116:1, 154:5, handler/server.rs 739:1, 740:5,
+     and 16 times at lib.rs 1:1) and "Coroutines are not supported" (router.rs 82:39, 97:86,
+     service.rs 158:9, handler/server.rs 740:5) on the async methods of the impl and of the traits
+     Service and ServerHandler, "GATs cannot work with the `--lift-associated-types` option" on
+     the traits ServerHandler (handler/server.rs 739:1), ServiceRole (service.rs 116:1) and
+     Service (service.rs 281:1), the expansion of impl_server_handler_for_wrapper!
+     (handler/server.rs 997:1) and the impl ServiceRole for RoleServer (service/server.rs 34:1),
+     and the warnings "Unexpected error: could not find region" (model.rs 2966:12,
+     model/serde_impl.rs 23:28);
+     the script stops with "charon reported errors" (exit 1, before Aeneas). Charon does
+     not translate async functions (coroutines); the synchronous expression in a function of its
+     own translates.
+ G1  get_info alone as start point (the get_info entry only) gives the same Charon errors (exit 1):
+     Charon translates the whole impl, with the async handle_request and handle_notification, and
+     the trait ServerHandler of `S`, whose get_info the method calls. The helper takes the
+     handler's value and holds the rest of the body. With the original `Default::default` in the
+     helper, Aeneas reports "Arrow types are not supported yet" at router.rs lines 180:0-188:1
+     (the helper) and does not generate it (exit 1; reproducer router-1, Issue 1 of
+     aeneas-router.md, as capabilities-1 for an associated function item, patch 14 hunk C1). The
+     closure translates (an FnOnce instance whose call_once calls the derived Default of
+     ToolsCapability).
+No upstream Aeneas issue has been filed.
+
+Why the behaviour is unchanged:
+ L1, L2  Each helper evaluates the same struct expression on the same moved vector: the
+     functional update `..Default::default()` calls the same `Default` of ListToolsResult
+     (ListPromptsResult), the `paginated_result!` impl (model.rs lines 1940-1944, calling
+     `with_all_items(Default::default())`, lines 1947-1956), so result_type is
+     Some(ResultType::COMPLETE) and meta, next_cursor, ttl_ms and cache_scope are None, as
+     before; the arm wraps the returned ServerResult in the same `Ok`. The vector is computed by
+     the same `list_all()` before the call; the default value's empty vector is dropped inside
+     the helper, as it was inside the arm (no allocation). The arms contain no `.await`, so the
+     async state machine has the same suspension points.
+ G1  `ServerHandler::get_info(&self.service)` is called first, as before; its value is moved
+     into the helper, which performs the same statement on it and returns it. The type
+     `<RoleServer as ServiceRole>::Info` is the same as the return type of get_info
+     (`ServerConfig`, an alias of InitializeResult; service/server.rs line 41, model.rs line
+     1343). `Option::get_or_insert_with` (core/src/option.rs lines 1807-1834 of rust-src
+     nightly-2026-11-25) calls its argument once, only on None; the closure captures nothing and
+     calls `<ToolsCapability as Default>::default`, the function the item `Default::default`
+     resolves to there (the type of the option's payload); the derived Default of
+     ToolsCapability (model/capabilities.rs lines 55-62) is `ToolsCapability { list_changed:
+     None }`, then `list_changed` is set to Some(true) in both forms.
+
+Patch-induced premises: none.
+Limits: none of the moved code panics, allocates or has side effects beyond what the original
+does at the same point; the helpers are not proved equal to the unmodified code (tested by the
+RT tests of patch 02, which use only the upstream API and pass with and without this patch).
+
+Warnings: none. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
+--features <the translated features>,macros --lib`, also with `--profile test`) reports the same
+warnings with and without this patch (29 and 51 lines starting with "warning"), none in
+router.rs; without `#[allow(clippy::redundant_closure)]` on mark_tools_list_changed one new
+redundant_closure warning (its suggestion, the associated function item
+`crate::model::ToolsCapability::default`, is the form Aeneas rejects).
+
+diff --git a/crates/rmcp/src/handler/server/router.rs b/crates/rmcp/src/handler/server/router.rs
+index b35885b..e128b27 100644
+--- a/crates/rmcp/src/handler/server/router.rs
++++ b/crates/rmcp/src/handler/server/router.rs
+@@ -118,10 +118,7 @@ where
+             }
+             ClientRequest::ListToolsRequest(_) => {
+                 let tools = self.tool_router.list_all();
+-                Ok(ServerResult::ListToolsResult(ListToolsResult {
+-                    tools,
+-                    ..Default::default()
+-                }))
++                Ok(list_tools_result(tools))
+             }
+             ClientRequest::GetPromptRequest(request) => {
+                 if self.prompt_router.has_route(request.params.name.as_ref()) {
+@@ -141,22 +138,15 @@ where
+             }
+             ClientRequest::ListPromptsRequest(_) => {
+                 let prompts = self.prompt_router.list_all();
+-                Ok(ServerResult::ListPromptsResult(ListPromptsResult {
+-                    prompts,
+-                    ..Default::default()
+-                }))
++                Ok(list_prompts_result(prompts))
+             }
+             rest => self.service.handle_request(rest, context).await,
+         }
+     }
+ 
+     fn get_info(&self) -> <RoleServer as crate::service::ServiceRole>::Info {
+-        let mut info = ServerHandler::get_info(&self.service);
+-        info.capabilities
+-            .tools
+-            .get_or_insert_with(Default::default)
+-            .list_changed = Some(true);
+-        info
++        let info = ServerHandler::get_info(&self.service);
++        mark_tools_list_changed(info)
+     }
+ 
+     fn supported_protocol_versions(&self) -> Cow<'static, [ProtocolVersion]> {
+@@ -164,6 +154,39 @@ where
+     }
+ }
+ 
++/// Hunk L1 of translation patch 24: the `tools/list` result of `handle_request`, the original
++/// expression, in a synchronous function of its own (the async `handle_request` is not a target).
++fn list_tools_result(tools: Vec<crate::model::Tool>) -> ServerResult {
++    ServerResult::ListToolsResult(ListToolsResult {
++        tools,
++        ..Default::default()
++    })
++}
++
++/// Hunk L2 of translation patch 24: the `prompts/list` result of `handle_request`, the original
++/// expression, in a synchronous function of its own.
++fn list_prompts_result(prompts: Vec<crate::model::Prompt>) -> ServerResult {
++    ServerResult::ListPromptsResult(ListPromptsResult {
++        prompts,
++        ..Default::default()
++    })
++}
++
++/// Hunk G1 of translation patch 24: the body of `get_info` after the handler's `get_info`, in a
++/// function of its own (`get_info` of the generic `Router<S>` calls the handler's trait method).
++/// The closure replaces the function item `Default::default`, which Aeneas rejects ("Arrow types
++/// are not supported yet"); it calls the same `ToolsCapability::default`, only on `None`.
++#[allow(clippy::redundant_closure)]
++fn mark_tools_list_changed(
++    mut info: <RoleServer as crate::service::ServiceRole>::Info,
++) -> <RoleServer as crate::service::ServiceRole>::Info {
++    info.capabilities
++        .tools
++        .get_or_insert_with(|| crate::model::ToolsCapability::default())
++        .list_changed = Some(true);
++    info
++}
++
+ #[cfg(test)]
+ mod tests {
+     use std::sync::Arc;

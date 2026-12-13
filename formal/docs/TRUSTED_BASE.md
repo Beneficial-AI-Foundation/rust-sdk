@@ -20,7 +20,7 @@ around, its boundary tests, when it can be retired and what it changes, is the
 changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
-- `02-phase2-tests.patch` (test only, **H3**): 256 `#[cfg(test)]` boundary tests; no linkage
+- `02-phase2-tests.patch` (test only, **H3**): 260 `#[cfg(test)]` boundary tests; no linkage
   effect, the re-translation is byte-identical.
 - `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
   patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
@@ -57,23 +57,28 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   `negotiate_protocol_version` and `ErrorData::unsupported_protocol_version`: three new modules
   `prim` and a wrapper in the module `prim` of patch 15; hunk S3 replaces an iterator chain by the
   early-return recursion `newest_index_with_initialize`, emitted with `partial_fixpoint`, whose
-  stack depth is a stated exception; decisions HSD2, HSD5a), `23-transport.patch` (TR01–TR03,
-  TR08, TR11–TR14, TR20–TR26 of the `transport/` helpers: four new modules `prim`; hunks S1 and S2
-  replace a `split` and an iterator chain by loops over byte ranges with five new helpers, A3 and
-  O3 a `filter_map(..).any(..)` by one `any`; human decisions of 2026-12-08, scope M; two
-  patch-induced premises from one bound, premise (F) of TR12 and clause (1) of `AcceptFits` of TR13,
-  decision TRD12): Aeneas workarounds, mostly a private opaque module `prim` holding the original
-  expressions.
+  stack depth is a stated exception; decisions HSD2, HSD5a), `23-transport.patch` (TR01–TR03, TR08,
+  TR11–TR14, TR20–TR26 of the `transport/` helpers: four new modules `prim`; hunks S1 and S2 replace
+  a `split` and an iterator chain by loops over byte ranges with five new helpers, A3 and O3 a
+  `filter_map(..).any(..)` by one `any`; human decisions of 2026-12-08, scope M; two patch-induced
+  premises from one bound, premise (F) of TR12 and clause (1) of `AcceptFits` of TR13, decision
+  TRD12), `24-router.patch` (RT01–RT03 of `handler/server/router.rs`: three private synchronous
+  helpers holding the value `Router` answers `tools/list` and `prompts/list` with and the `get_info`
+  capability update, which Charon cannot translate in place: `handle_request` is async, and the
+  synchronous `get_info` belongs to the `Service` impl of `Router<S>` with its async methods and
+  calls the generic `ServerHandler`; G1 with a closure for the function item Aeneas rejects;
+  decisions RTD1 and RTD4): Aeneas workarounds, mostly a private opaque module `prim` holding the
+  original expressions, and one extraction (patch 24).
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–23 add and change no test; patch 02 holds the boundary tests of patches 03
-(R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 and 23, and of the
-`resource.rs` builders and their model (decision UD1) and the `model/annotated.rs` builders and
-their chrono models (decisions AND3–AND5), which need no translation patch. Each patch
-is tested, not proved, to preserve behaviour. Hunk S3 of patch 16 agrees with upstream only under a
-Rust-level condition on the caller's iterator (human decisions ZD5–ZD5c; "Stated exceptions of the
-external models", "Subscription filter API of `model.rs`"). The start point of B30 (the
-`IntoContents` impl for `()`, which Charon cannot name) is the impl glob
+unchanged. Patches 03–24 add and change no test; patch 02 holds the boundary tests of patches 03
+(R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 and 24 (with
+the tests of decision RTD2), and of the `resource.rs` builders and their model (decision UD1) and
+the `model/annotated.rs` builders and their chrono models (decisions AND3–AND5), which need no
+translation patch. Each patch is tested, not proved, to preserve behaviour. Hunk S3 of patch 16
+agrees with upstream only under a Rust-level condition on the caller's iterator (human decisions
+ZD5–ZD5c; "Stated exceptions of the external models", "Subscription filter API of `model.rs`"). The
+start point of B30 (the `IntoContents` impl for `()`, which Charon cannot name) is the impl glob
 `{impl rmcp::model::content::IntoContents for _}::into_contents`, which
 `scripts/aeneas-translate.sh` accepts only through its `IMPL_MULTI` list, naming exactly B28–B30 (a
 script setting, not a patch; decision BD2; [`TOOLCHAIN.md`, "Translated
@@ -786,8 +791,8 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–23** (02 is test only and changes no translation; patch 23,
->   `transport/`, reviewed and signed off on 2026-12-10, TRD10): small rewrites on `7caec76`, each
+> - **Translation patches 01 and 03–24** (02 is test only and changes no translation; patch 24,
+>   `Router`, reviewed and signed off on 2026-12-13, RTD4): small rewrites on `7caec76`, each
 >   reviewed and signed off; their equivalence with the unpatched code is tested, not proved (patch
 >   01: regression tests and about 2.9M differential `open` calls; the others: the existing tests,
 >   the patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2, UD1, BD2, PD1, JD1, FD1, ZD1,

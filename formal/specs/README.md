@@ -13,17 +13,18 @@
 > sampling API of `model.rs` (O01–O45), the tool-call API of `model.rs` (D01–D11), the
 > request/notification parameter builders of `model.rs` (RP01–RP43), the second half of `model.rs`
 > (MH01–MH39), the `Annotations` builders of `model/annotated.rs` (AN01–AN05), the synchronous
-> `handler/server` code with the version negotiation of `service/server.rs` (HS01–HS15, HS04a–HS04d)
-> and the targeted `transport/` helpers (TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44, TR12a, TR12b,
-> TR13a–TR13c), that under the premises a statement states the translated call does not panic and
-> returns what the statement says; for many functions a companion statement (`f x = fail …`) also
-> states inputs on which the code fails or panics (e.g. `build_unchecked`, bug H20), and the other
-> failing inputs are excluded by premises or are stated exceptions ("Not covered";
-> `../docs/TRUSTED_BASE.md`). Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the
-> elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19
-> resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14 MRTR-model
-> targets, 45 capability-builder targets, 17 completion targets, 10 subscription targets, 29
-> initialization targets, 39 sampling targets, 8 tool-call targets, 37 request/notification
+> `handler/server` code with the version negotiation of `service/server.rs` (HS01–HS15,
+> HS04a–HS04d), the three private `Router` helpers that patch 24 extracts from
+> `handler/server/router.rs` (RT01–RT03) and the targeted `transport/` helpers (TR01–TR14,
+> TR19–TR26, TR30–TR38, TR43, TR44, TR12a, TR12b, TR13a–TR13c), that under the premises a statement
+> states the translated call does not panic and returns what the statement says; for many functions
+> a companion statement (`f x = fail …`) also states inputs on which the code fails or panics (e.g.
+> `build_unchecked`, bug H20), and the other failing inputs are excluded by premises or are stated
+> exceptions ("Not covered"; `../docs/TRUSTED_BASE.md`). Phase 2, 13 of the `skill.rs` functions,
+> N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model
+> targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14
+> MRTR-model targets, 45 capability-builder targets, 17 completion targets, 10 subscription targets,
+> 29 initialization targets, 39 sampling targets, 8 tool-call targets, 37 request/notification
 > parameter targets, 37 targets of the second half of `model.rs`, the 5 `Annotations` targets, the
 > 10 `handler/server` targets HS03, HS06–HS14 and the 18 `transport/` targets TR04–TR07, TR09, TR10,
 > TR19, TR30–TR38, TR43, TR44 are upstream `7caec76` unmodified; the others are about a copy with
@@ -34,49 +35,50 @@
 > I16a, I17a and the patch-only I04a, I04b, and RP26, RP27, 18 for O05, O34, O42–O45, O34a and the
 > patch-only O34b–O34f, and MH33, 19 for D04, D05, D07, 20 for RP23–RP25, RP29, 21 for MH36, 22 for
 > HS01, HS02, HS04, HS04a–HS04d, HS05, HS15, 23 for TR01–TR03, TR08, TR11–TR14, TR20–TR26 and the
-> patch-only TR12a, TR12b, TR13a–TR13c). 749 guarantees are about the top-level public API
-> (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation builders, 27 for the
-> `_meta` helpers, 15 for the task model, 34 for the tool model, 36 for the resource model, 30 for
-> the content model, 27 for the prompt model, 13 for the MRTR model, 45 for the capability builders,
-> 43 for the completion API, 26 for the subscription filter API, 47 for the initialization and
-> discovery API, 71 for the sampling API, 24 for the tool-call API, 60 for the request/notification
-> parameter builders, 72 for the second half of `model.rs`, 9 for the `Annotations` builders, 13 for
-> the `handler/server` code, 19 for the targeted `transport/` helpers; public functions that no
-> other verified function calls), 184 about the intermediate public functions that another verified
-> function calls (with their corollaries and compositions) and the skills and elicitation models,
-> 313 about private, crate-internal or patch-only functions and 117 are laws of the trusted models
-> (these three in `../proofs/Proofs/Internal/`): 1363 restated theorems (the lemmas about the
-> external models in `../proofs/Proofs/External/` are proved but not all restated). The public
-> `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
-> excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
-> `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation targets X01–X75
-> completely, signed off and proved on 2026-11-28 (not translated: the float `NumberSchema` methods,
-> the small enum constructors and setters, `from_json_schema`, `from_type`; see "Not covered"); the
-> `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29 (not translated:
-> `insert_extension`, the `pub(crate)` `static_empty`); the task model Q01–Q16, signed off and
-> proved on 2026-11-29 (not covered: the serde and derived impls); the tool model L01–L18, signed
-> off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema, with_input_schema}` and the
-> derived impls); the resource model U01–U19, signed off and proved on 2026-11-30 (not covered: the
-> derived impls and upstream's serde tests); the content model B01–B30, signed off and proved on
-> 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde and derived impls, and
-> that the `as_*` accessors return references); the prompt model P01–P14, signed off and proved on
-> 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the serde and derived impls);
-> the MRTR model V01–V14, signed off and proved on 2026-12-01 (not covered: `PartialEq for
-> InputRequest`, `Deserialize for InputRequiredResult`, the derived impls and the 20 `ts_union!`
-> `From` impls of `ServerResult`); the capability builders J01–J47, signed off and proved on
-> 2026-12-01 (not covered: the skills functions, `enable_elicitation_schema_validation`, the serde
-> and derived impls); the completion API F01–F21, signed off and proved on 2026-12-01 (not covered:
-> `CompletionContext::argument_names`, the `RequestParamsMeta` impl of `CompleteRequestParams`, the
-> derived impls); the subscription filter API Z01–Z13, signed off and proved on 2026-12-02 (not
-> covered: the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the derived impls,
-> and Z09 for caller iterators outside the Rust-level condition of decisions ZD5–ZD5c); the
-> initialization and discovery API I01–I35, signed off and proved on 2026-12-02 (not covered: the
-> `RequestParamsMeta` impl of `InitializeRequestParams`, `Display for ProtocolVersion`, the derived,
-> serde and `schemars` impls); the sampling API O01–O45, signed off and proved on 2026-12-03 (not
-> covered: the `RequestParamsMeta` impl of `CreateMessageRequestParams`, the derived, serde and
-> `schemars` impls, the `STOP_REASON_*` constants and the float values of the `f32` setters); the
-> tool-call API D01–D11, signed off and proved on 2026-12-04 (not covered: the custom `Deserialize`
-> of `CallToolResult`, the `RequestParamsMeta` impl and the derived `Default` of
+> patch-only TR12a, TR12b, TR13a–TR13c, 24 for the patch-only RT01–RT03). 746 guarantees are about
+> the top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation
+> builders, 27 for the `_meta` helpers, 15 for the task model, 34 for the tool model, 36 for the
+> resource model, 30 for the content model, 27 for the prompt model, 13 for the MRTR model, 45 for
+> the capability builders, 43 for the completion API, 26 for the subscription filter API, 47 for the
+> initialization and discovery API, 71 for the sampling API, 24 for the tool-call API, 59 for the
+> request/notification parameter builders, 70 for the second half of `model.rs`, 9 for the
+> `Annotations` builders, 13 for the `handler/server` code, 19 for the targeted `transport/`
+> helpers; public functions that no other verified function calls), 187 about the intermediate
+> public functions that another verified function calls (with their corollaries and compositions)
+> and the skills and elicitation models, 316 about private, crate-internal or patch-only functions
+> and 117 are laws of the trusted models (these three in `../proofs/Proofs/Internal/`): 1366
+> restated theorems (the lemmas about the external models in `../proofs/Proofs/External/` are proved
+> but not all restated). The public `request_state.rs` API is covered except 2 of its 17 public
+> functions (R16–R17 `seal_json*`, excluded, blocked upstream); R09–R15 were signed off by the spec
+> owner on 2026-11-25; the `skill.rs` API is covered completely, signed off on 2026-11-25; the 75
+> elicitation targets X01–X75 completely, signed off and proved on 2026-11-28 (not translated: the
+> float `NumberSchema` methods, the small enum constructors and setters, `from_json_schema`,
+> `from_type`; see "Not covered"); the `_meta` helpers Y01–Y27 completely, signed off and proved on
+> 2026-11-29 (not translated: `insert_extension`, the `pub(crate)` `static_empty`); the task model
+> Q01–Q16, signed off and proved on 2026-11-29 (not covered: the serde and derived impls); the tool
+> model L01–L18, signed off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema,
+> with_input_schema}` and the derived impls); the resource model U01–U19, signed off and proved on
+> 2026-11-30 (not covered: the derived impls and upstream's serde tests); the content model B01–B30,
+> signed off and proved on 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde
+> and derived impls, and that the `as_*` accessors return references); the prompt model P01–P14,
+> signed off and proved on 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the
+> serde and derived impls); the MRTR model V01–V14, signed off and proved on 2026-12-01 (not
+> covered: `PartialEq for InputRequest`, `Deserialize for InputRequiredResult`, the derived impls
+> and the 20 `ts_union!` `From` impls of `ServerResult`); the capability builders J01–J47, signed
+> off and proved on 2026-12-01 (not covered: the skills functions,
+> `enable_elicitation_schema_validation`, the serde and derived impls); the completion API F01–F21,
+> signed off and proved on 2026-12-01 (not covered: `CompletionContext::argument_names`, the
+> `RequestParamsMeta` impl of `CompleteRequestParams`, the derived impls); the subscription filter
+> API Z01–Z13, signed off and proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of
+> `SubscriptionsListenRequestParams`, the derived impls, and Z09 for caller iterators outside the
+> Rust-level condition of decisions ZD5–ZD5c); the initialization and discovery API I01–I35, signed
+> off and proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of
+> `InitializeRequestParams`, `Display for ProtocolVersion`, the derived, serde and `schemars`
+> impls); the sampling API O01–O45, signed off and proved on 2026-12-03 (not covered: the
+> `RequestParamsMeta` impl of `CreateMessageRequestParams`, the derived, serde and `schemars` impls,
+> the `STOP_REASON_*` constants and the float values of the `f32` setters); the tool-call API
+> D01–D11, signed off and proved on 2026-12-04 (not covered: the custom `Deserialize` of
+> `CallToolResult`, the `RequestParamsMeta` impl and the derived `Default` of
 > `CallToolRequestParams`, the derived, serde and `schemars` impls, what the opaque `serde_json`
 > decoders return and the text of a float); the request/notification parameter builders RP01–RP43,
 > signed off and proved on 2026-12-04 (not covered: the six `RequestParamsMeta` impls, the custom
@@ -92,23 +94,29 @@
 > between two clock readings); the synchronous `handler/server` code HS01–HS15 with HS04a–HS04d,
 > signed off and proved on 2026-12-08 (not covered: `Router`, `ToolRouter`, `PromptRouter`, the
 > request contexts, the schema caches, the generic `IntoCallToolResult` for `T: IntoContents`, the
-> logging side effects and the texts of the opaque warning and error data); the targeted
-> `transport/` helpers TR01–TR44 with TR12a, TR12b, TR13a–TR13c, signed off and proved on 2026-12-10
-> (not covered: the other `transport/` functions, among them the client worker and the `tower`
-> service, request `_meta` through `Extensions`, the bytes of response bodies, the URI parser, and
-> the freshness and unpredictability of session ids). Main trust items: Charon/Aeneas/Lean, the
-> translated configuration, patches 01 and 03–23, the hand-written models (including the one clock
-> reading of `open`, `open_json`, `seal` and `with_timestamp_now`, and the opaque SHA-256, NFKC and
-> General_Category functions); no native-code assumption remains (35 were locked until the Aeneas
-> upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Seventy-five
-> bugs found (H7–H20, H22–H82; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22,
-> H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the tool model,
-> five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38, H39) in the
-> prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two
-> (H46, H47) in the completion API, three (H48–H50) found with the initialization and discovery API
-> (H50 in `negotiate_protocol_version` of `service/server.rs`, a target since the `handler/server`
-> cycle, HS04), three (H51–H53) found with the sampling API (H53 in the SDK callers of the two
-> `validate` functions, not targets), four (H54–H57) in the tool-call API, four (H58–H61) in the
+> logging side effects and the texts of the opaque warning and error data); the values of the
+> `Router` list answers and tools capability, as three private helpers that patch 24 extracts from
+> `handler/server/router.rs` (RT01–RT03; proved about the patched copy; not the `Router` methods
+> that call them: that they return these values is the patch's argument and the patch-02 RT tests,
+> not a Lean theorem), signed off and proved on 2026-12-13 (not covered: the async
+> `Router::handle_request` and the synchronous `Router::get_info` that call them, `PromptRouter`,
+> `ToolRouter` and the `Router` builders); the targeted `transport/` helpers TR01–TR44 with TR12a,
+> TR12b, TR13a–TR13c, signed off and proved on 2026-12-10 (not covered: the other `transport/`
+> functions, among them the client worker and the `tower` service, request `_meta` through
+> `Extensions`, the bytes of response bodies, the URI parser, and the freshness and unpredictability
+> of session ids). Main trust items: Charon/Aeneas/Lean, the translated configuration, patches 01
+> and 03–24, the hand-written models (including the one clock reading of `open`, `open_json`, `seal`
+> and `with_timestamp_now`, and the opaque SHA-256, NFKC and General_Category functions); no
+> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
+> reviewed and re-signed by the spec owner 2026-11-24). Seventy-five bugs found (H7–H20, H22–H82;
+> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
+> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
+> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
+> (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46, H47) in the
+> completion API, three (H48–H50) found with the initialization and discovery API (H50 in
+> `negotiate_protocol_version` of `service/server.rs`, a target since the `handler/server` cycle,
+> HS04), three (H51–H53) found with the sampling API (H53 in the SDK callers of the two `validate`
+> functions, not targets), four (H54–H57) in the tool-call API, four (H58–H61) in the
 > request/notification parameter builders (H61 in the `DerefMut` of `SubscriptionsListenResultMeta`,
 > not a target; H58 extended to `ListToolsResult` and `ListSkillsResult` of the second half of
 > `model.rs`), three (H62–H64) in the second half of `model.rs`, two (H65, H66) in the `Annotations`
@@ -193,6 +201,7 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Second half of `model.rs` | MH01–MH39 (82 statements) | `Root::{new, with_name, with_meta}`, `ListRootsResult::{new, with_meta}`, `TryFrom<ElicitRequestParamsWire> for ElicitRequestParams` (private wire type), `ElicitResult::{new, with_content, with_meta}`, for `ListToolsResult` and `ListSkillsResult` (the `paginated_result!` expansions) `Default`, `with_all_items`, `with_ttl_ms`, `with_cache_scope`, `Default for GetPromptResult`, `GetPromptResult::{new, with_description}`, `GetTaskParams::new`, `UpdateTaskParams::new`, `CancelTaskParams::new`, `TaskStatusNotificationParams::{new, with_meta}`, `From<DetailedTask> for TaskStatusNotificationParams`, `GetSkillRequestParams::{new, with_meta}`, `ReadResourceDirectoryRequestParams::{new, with_cursor, with_meta}`, `ClientRequest::method`, `ClientResult::empty`, `ServerResult::{empty, task_ack, strip_result_type_for_legacy_peer, fill_missing_cache_hints}` and `TryInto<CancelledNotification>` for `ServerNotification` and `ClientNotification` of `model.rs`, with the custom-request method, the discriminator and cache-hint corollaries, `default()` = `with_all_items(Vec::new())` or `new(Vec::new())`, `from` = `new`, the fourteen setter replacements, strip and fill idempotent, and strip or fill after `task_ack`, `CallToolResult::success` and the `Default`s of `ListResourcesResult` and `ListToolsResult` | MH36 `patch-21`; MH33 `patch-18`; others `ORIGINAL` |
 | `Annotations` builders | AN01–AN05 (12 statements) | `Default for Annotations` and `Annotations::{with_audience, with_priority, with_timestamp, with_timestamp_now}` of `model/annotated.rs`, with `with_audience(vec![])`, the three later-call replacements and the three setters on `Default` | `ORIGINAL` |
 | Synchronous `handler/server` code and version negotiation | HS01–HS15, HS04a–HS04d (32 statements) | `tool_name_validation::{validate_and_warn_tool_name, validate_tool_name, ToolNameValidationResult::new}`; `service::server::{negotiate_protocol_version, fallback_version, newest_version_with_initialize, newest_index_with_initialize, is_newer_with_initialize}`; `ErrorData::unsupported_protocol_version`; `IntoCallToolResult for {CallToolResult, InputRequiredResult, CallToolResponse, ErrorData, Result<T, E>}`; `IntoGetPromptResult for {GetPromptResult, InputRequiredResult, Vec<PromptMessage>, Result<T, ErrorData>}`; `router::tool::into_tool_argument_error` | `patch-22` (HS01, HS02, HS04, HS04a–HS04d, HS05, HS15), `ORIGINAL` (HS03, HS06–HS14) |
+| `Router` helpers | RT01–RT03 (3 statements) | the private patch-only helpers `handler::server::router::{list_tools_result, list_prompts_result, mark_tools_list_changed}` (the `tools/list` and `prompts/list` answers of `Router::handle_request` and the tools capability of `Router::get_info`, extracted by patch 24 (unchanged; G1 with a closure for `Default::default`); proved about the patched copy, not the `Router` methods that call them) | `patch-24` (patch-only) |
 | Targeted `transport/` helpers | TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44, TR12a, TR12b, TR13a–TR13c (48 statements) | `common::http_header::{validate_custom_header, extract_scope_from_header}`; `common::server_side_http::{session_id, ServerSseMessage::{new, from_message, priming, retry}}`; `session::local::{EventId::from_str, Default for SessionConfig}`; `session::store::SessionState::new`; `streamable_http_server::tower::{quality_is_acceptable, split_unquoted, accepted_media_types, validate_protocol_version_header, jsonrpc_http_status, normalize_host, normalize_authority, parse_allowed_authority, host_is_allowed, parse_origin_value, parse_allowed_origin, origin_is_allowed}` with the patch-only `split_unquoted_ranges`, `unquoted_step`, `push_accepted_essences`, `accepted_essence_range`, `parameter_is_acceptable`; `common::client_side_sse::{SseRetryPolicy::retry for FixedInterval, ExponentialBackoff, NeverRetry; Default for ExponentialBackoff, FixedInterval}`; `streamable_http_client::{HttpStatusError::new, InsufficientScopeError::{can_upgrade, get_required_scope}, json_rpc_body_preview, negotiate_version_headers, Default for StreamableHttpResponseLimits}`; with the `Into` equations of `ServerSseMessage::{new, priming}` and the `_fail` companions | `patch-23` (TR01–TR03, TR08, TR11–TR14, TR12a, TR12b, TR13a–TR13c, TR20–TR26), `ORIGINAL` (TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44) |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
@@ -203,13 +212,13 @@ Y17–Y19, and Q05, Q13, Q14, Q15 of `task.rs`, B01, B04, B07, B10, B14, B15, B1
 `content.rs`, V01, V02, V05, V06, V11 of `mrtr.rs`, J10, J32 of `capabilities.rs`, F07, F14 of the
 completion API of `model.rs`, I01, I02, I03, I16, I17, I31 of the initialization and discovery API
 of `model.rs`, O05, O11–O14, O23, O35 of the sampling API of `model.rs`, D03 of the tool-call API of
-`model.rs`, RP06, RP10, RP23, RP28, RP33 of the request/notification parameter builders of
-`model.rs`, MH11, MH15, MH20, MH24 of the second half of `model.rs`, AN03 of `annotated.rs` and HS05
-`ErrorData::unsupported_protocol_version`, called by another verified function, with the
+`model.rs`, RP06, RP10, RP23, RP28, RP32, RP33 of the request/notification parameter builders of
+`model.rs`, MH10, MH11, MH15, MH20, MH24 of the second half of `model.rs`, AN03 of `annotated.rs`
+and HS05 `ErrorData::unsupported_protocol_version`, called by another verified function, with the
 compositions that mention them), private, crate-internal and patch-only functions (including M06,
 M07, T01–T08, A01–A10, G01–G04, the N group, Z03a, I04a, I04b, I16a, I17a, O34a–O34f, MH06,
-HS02–HS04, HS04a–HS04d, HS15 and the `transport/` targets TR01, TR02, TR11–TR14, TR12a, TR12b,
-TR13a–TR13c, TR19–TR26, TR38, TR43) and the laws of the external models are in
+HS02–HS04, HS04a–HS04d, HS15, RT01–RT03 and the `transport/` targets TR01, TR02, TR11–TR14, TR12a,
+TR12b, TR13a–TR13c, TR19–TR26, TR38, TR43) and the laws of the external models are in
 `proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
 unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
@@ -1318,12 +1327,14 @@ H57; DR2 and DR6–DR9 are recorded behaviours, not bugs (decision DS2;
 **Request/notification parameter builders, top-level public API** —
 [`Specs/Model.lean`](Specs/Model.lean), section "Request/notification parameter builders
 (RP01–RP43)" (`crates/rmcp/src/model.rs`, upstream lines 1769–2830; of the 43 targets RP01–RP43, the
-38 top-level ones with 14 failure companions, the 2 corollaries of RP24 and RP26 under "every key
-fits" and 6 compositions: 60 theorems; the 5 intermediate targets RP06, RP10, RP33 `with_all_items`
+37 top-level ones with 14 failure companions, the 2 corollaries of RP24 and RP26 under "every key
+fits" and 6 compositions: 59 theorems; the 5 intermediate targets RP06, RP10, RP33 `with_all_items`
 (called by the `Default`s RP05, RP09, RP32), RP23 `SubscriptionsListenResultMeta::new` with its
 failure companion and RP28 `SubscriptionsListenResult::new` (both called by RP29 `complete`), with
-the five compositions that mention them (since decision MHD9a, 2026-12-05), are under "Internal
-guarantees"). RP23–RP25 and RP29 are about the copy with translation patch 20
+the five compositions that mention them (since decision MHD9a, 2026-12-05), and RP32
+`Default for ListPromptsResult` (called by RT02 `list_prompts_result` of `handler/server/router.rs`;
+since decision RTD7, 2026-12-13) are under "Internal guarantees"). RP23–RP25 and RP29 are about the
+copy with translation patch 20
 ([`../trusted/patches/20-reqparams.patch`](../trusted/patches/20-reqparams.patch): hunk S1 moves the
 `subscription_id.into_json_value()` of `new` and `set_subscription_id`, unchanged, into
 `prim::request_id_to_value`, hunk S2 the `RequestId::deserialize(value).ok()` of the closure of
@@ -1383,7 +1394,6 @@ statement); RPR1–RPR3, RPR5–RPR7, RPR9 and RPR12 are recorded behaviours, no
 | RP29 | `SubscriptionsListenResult::complete` (patch 20) | `COMPLETE`, meta as RP23 (RPR10, bug H60). | (U); `_fail`: (Ū) | [`…SubscriptionsListenResult.complete`](Specs/Model.lean), [`…SubscriptionsListenResult.complete_fail`](Specs/Model.lean) |
 | RP30 | `SubscriptionsAcknowledgedNotificationParams::new` | `{None, notifications}`. | none | [`…SubscriptionsAcknowledgedNotificationParams.new`](Specs/Model.lean) |
 | RP31 | `SubscriptionsAcknowledgedNotificationParams::with_meta` | `meta := Some(meta)` (RPR5). | none | [`…SubscriptionsAcknowledgedNotificationParams.with_meta`](Specs/Model.lean) |
-| RP32 | `Default for ListPromptsResult` | As RP05 (RPR3). | none | [`…ListPromptsResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
 | RP34 | `ListPromptsResult::with_ttl_ms` | As RP07. | none | [`…ListPromptsResult.with_ttl_ms`](Specs/Model.lean) |
 | RP35 | `ListPromptsResult::with_cache_scope` | As RP08. | none | [`…ListPromptsResult.with_cache_scope`](Specs/Model.lean) |
 | RP36 | `GetPromptRequestParams::new` | `{None, name.into(), None, None, None}` (RPR6). | caller code | [`…GetPromptRequestParams.new`](Specs/Model.lean), [`…GetPromptRequestParams.new_fail`](Specs/Model.lean) |
@@ -1405,12 +1415,14 @@ statement); RPR1–RPR3, RPR5–RPR7, RPR9 and RPR12 are recorded behaviours, no
 
 **Second half of `model.rs`, top-level public API** — [`Specs/Model.lean`](Specs/Model.lean),
 section "Second half of `model.rs` (MH01–MH39)" (`crates/rmcp/src/model.rs`, upstream lines
-3833–5164; of the 39 targets MH01–MH39, the 34 top-level ones with 10 failure companions, 8
-corollaries and 20 compositions: 72 theorems; the intermediate MH11
+3833–5164; of the 39 targets MH01–MH39, the 33 top-level ones with 10 failure companions, 8
+corollaries and 19 compositions: 70 theorems; the intermediate MH11
 `ListToolsResult::with_all_items`, MH15 `GetPromptResult::new`, MH20
 `TaskStatusNotificationParams::new` and MH24 `ListSkillsResult::with_all_items` (called by the
 `Default`s MH10, MH14, MH23 and by MH22 `From<DetailedTask>`), the conversion MH06 on the private
-`ElicitRequestParamsWire` with its corollary, and the four identities that mention them are under
+`ElicitRequestParamsWire` with its corollary, and the four identities that mention them, and MH10
+`Default for ListToolsResult` (called by RT01 `list_tools_result` of `handler/server/router.rs`)
+with the composition MH37 ∘ MH10 that names it (since decision RTD7, 2026-12-13), are under
 "Internal guarantees"). MH36 is about the copy with translation patch 21
 ([`../trusted/patches/21-modelrest.patch`](../trusted/patches/21-modelrest.patch): hunk T1 replaces
 `result_type.take_if(|result_type| result_type.is_complete())` by `if
@@ -1448,7 +1460,6 @@ and MHR15 are recorded behaviours, not bugs (decision MHS2;
 | MH07 | `ElicitResult::new` | `{action, None, None}`. | none | [`…ElicitResult.new`](Specs/Model.lean) |
 | MH08 | `ElicitResult::with_content` | `content := Some(content)`, whatever the action (MHR7, bug H62). | none | [`…ElicitResult.with_content`](Specs/Model.lean) |
 | MH09 | `ElicitResult::with_meta` | `meta := Some(meta)` (MHR10). | none | [`…ElicitResult.with_meta`](Specs/Model.lean) |
-| MH10 | `Default for ListToolsResult` | `{Some(COMPLETE), None, None, None, None, []}` (MHR4, bug H58, MHR11). | none | [`…ListToolsResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
 | MH12 | `ListToolsResult::with_ttl_ms` | `ttl_ms := Some(t)` (MHR10). | none | [`…ListToolsResult.with_ttl_ms`](Specs/Model.lean) |
 | MH13 | `ListToolsResult::with_cache_scope` | `cache_scope := Some(s)` (MHR10). | none | [`…ListToolsResult.with_cache_scope`](Specs/Model.lean) |
 | MH14 | `Default for GetPromptResult` | `{Some(COMPLETE), None, [], None}` (MHR11). | none | [`…GetPromptResult.Insts.CoreDefaultDefault.default`](Specs/Model.lean) |
@@ -1501,7 +1512,6 @@ and MHR15 are recorded behaviours, not bugs (decision MHS2;
 | MH36 ∘ MH35 | `task_ack(())`, then strip | `TaskAckResult({COMPLETE, None})`, kept (MHR2). | none | [`…ServerResult.strip_result_type_for_legacy_peer_task_ack`](Specs/Model.lean) |
 | MH36 ∘ D02 | `CallToolResult(success(c))`, then strip (doc example) | `result_type: None`, the rest as D02. | none | [`…ServerResult.strip_result_type_for_legacy_peer_callToolResult_success`](Specs/Model.lean) |
 | MH37 ∘ RP05 | `ListResourcesResult(default())`, then fill (doc example) | `ttl_ms: Some(0)`, `cache_scope: Some(Private)`, the rest as RP05. | none | [`…ServerResult.fill_missing_cache_hints_listResourcesResult_default`](Specs/Model.lean) |
-| MH37 ∘ MH10 | `ListToolsResult(default())`, then fill | `ttl_ms: Some(0)`, `cache_scope: Some(Private)`, the rest as MH10 (MHR4, bug H58). | none | [`…ServerResult.fill_missing_cache_hints_listToolsResult_default`](Specs/Model.lean) |
 
 **`Annotations` builders, top-level public API** —
 [`Specs/Model/Annotated.lean`](Specs/Model/Annotated.lean) (`crates/rmcp/src/model/annotated.rs`,
@@ -1579,8 +1589,9 @@ namespaces: `Theorems.tool_name_validation.…` for `handler/server/tool_name_va
 exception, **not a premise**: **(N)** (HS01) the `HashSet`s of `invalid_chars_message` take
 `RandomState::new`, which panics if the operating system's random source fails (key (N) of the
 request-state table above). Not covered (decision HSD1): `Router`, `ToolRouter` and `PromptRouter`
-(registration and routing), the request contexts, the schema caches, the generic
-`IntoCallToolResult` for `T: IntoContents`, the callers of `negotiate_protocol_version` and
+(registration and routing; of `Router` only the three expressions patch 24 moves into the helpers
+RT01–RT03 are stated, about the patched copy, RTD1), the request contexts, the schema caches, the
+generic `IntoCallToolResult` for `T: IntoContents`, the callers of `negotiate_protocol_version` and
 `into_tool_argument_error`, the logging side effects and the texts of the opaque invalid-characters
 warning and unsupported-protocol-version data. HSR1–HSR4 and HSR6–HSR11 are bugs H67–H70 and H71–H76
 of low severity, HSR5 is bug H50 (decision HSS5; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)); H74
@@ -2028,11 +2039,12 @@ API, top-level public API" above.
 `ListResourcesResult::with_all_items` by RP05, RP10 `ListResourceTemplatesResult::with_all_items` by
 RP09 and RP33 `ListPromptsResult::with_all_items` by RP32 (the `Default` impls of
 `paginated_result!`); RP23 `SubscriptionsListenResultMeta::new` (`patch-20`) and RP28
-`SubscriptionsListenResult::new` by RP29 `SubscriptionsListenResult::complete`. With the failure
-companion of RP23 and the five compositions that mention these functions (decision MHD9a,
-2026-12-05: the three `default_eq_with_all_items`, `complete_eq_new` and `subscription_id_new`): 11
-theorems. RP06, RP10, RP28, RP33 are `ORIGINAL`. Keys as in "Request/notification parameter
-builders, top-level public API" above.
+`SubscriptionsListenResult::new` by RP29 `SubscriptionsListenResult::complete`; RP32 `Default for
+ListPromptsResult` by RT02 `list_prompts_result` (`handler/server/router.rs`, patch 24; since
+decision RTD7, 2026-12-13). With the failure companion of RP23 and the five compositions that
+mention these functions (decision MHD9a, 2026-12-05: the three `default_eq_with_all_items`,
+`complete_eq_new` and `subscription_id_new`): 12 theorems. RP06, RP10, RP28, RP32, RP33 are
+`ORIGINAL`. Keys as in "Request/notification parameter builders, top-level public API" above.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
@@ -2040,6 +2052,7 @@ builders, top-level public API" above.
 | RP10 | `ListResourceTemplatesResult::with_all_items` | As RP06 (RPR4, bug H58). | none | [`…ListResourceTemplatesResult.with_all_items`](../proofs/Proofs/Internal/Model.lean) |
 | RP23 | `SubscriptionsListenResultMeta::new` (patch 20) | The one entry subscription-id key ↦ the id's JSON value (RPR7). | (U); `_fail`: (Ū) | [`…SubscriptionsListenResultMeta.new`](../proofs/Proofs/Internal/Model.lean), [`…SubscriptionsListenResultMeta.new_fail`](../proofs/Proofs/Internal/Model.lean) |
 | RP28 | `SubscriptionsListenResult::new` | `{COMPLETE, meta}` (RPR10, bug H60). | none | [`…SubscriptionsListenResult.new`](../proofs/Proofs/Internal/Model.lean) |
+| RP32 | `Default for ListPromptsResult` | `{Some(COMPLETE), None, None, None, None, []}` (RPR3; RPR4, bug H58). | none | [`…ListPromptsResult.Insts.CoreDefaultDefault.default`](../proofs/Proofs/Internal/Model.lean) |
 | RP33 | `ListPromptsResult::with_all_items` | As RP06 (RPR4, bug H58). | none | [`…ListPromptsResult.with_all_items`](../proofs/Proofs/Internal/Model.lean) |
 | RP05 = RP06 | `ListResourcesResult::default()` | `= with_all_items(Vec::new())` (RPR3). | none | [`…ListResourcesResult.default_eq_with_all_items`](../proofs/Proofs/Internal/Model.lean) |
 | RP09 = RP10 | `ListResourceTemplatesResult::default()` | `= with_all_items(Vec::new())` (RPR3). | none | [`…ListResourceTemplatesResult.default_eq_with_all_items`](../proofs/Proofs/Internal/Model.lean) |
@@ -2051,13 +2064,16 @@ builders, top-level public API" above.
 (`model.rs`). Called by: MH11 `ListToolsResult::with_all_items` by MH10 and MH24
 `ListSkillsResult::with_all_items` by MH23 (the `Default` impls of `paginated_result!`); MH15
 `GetPromptResult::new` by MH14 `Default for GetPromptResult`; MH20
-`TaskStatusNotificationParams::new` by MH22 `From<DetailedTask> for TaskStatusNotificationParams`.
-With the four identities that mention them (decision MHD9): 8 theorems. All four are `ORIGINAL`.
+`TaskStatusNotificationParams::new` by MH22 `From<DetailedTask> for TaskStatusNotificationParams`;
+MH10 `Default for ListToolsResult` by RT01 `list_tools_result` (`handler/server/router.rs`, patch
+24; since decision RTD7, 2026-12-13). With the four identities that mention them (decision MHD9) and
+the composition MH37 ∘ MH10, which names MH10 (decision RTD7): 10 theorems. All five are `ORIGINAL`.
 Keys as in "Second half of `model.rs`, top-level public API" above.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
-| MH11 | `ListToolsResult::with_all_items` | `{Some(COMPLETE), None, None, None, None, items}` (MHR4, bug H58). | none | [`Theorems.model.ListToolsResult.with_all_items`](../proofs/Proofs/Internal/Model.lean) |
+| MH10 | `Default for ListToolsResult` | `{Some(COMPLETE), None, None, None, None, []}` (MHR4, bug H58, MHR11). | none | [`Theorems.model.ListToolsResult.Insts.CoreDefaultDefault.default`](../proofs/Proofs/Internal/Model.lean) |
+| MH11 | `ListToolsResult::with_all_items` | `{Some(COMPLETE), None, None, None, None, items}` (MHR4, bug H58). | none | [`…ListToolsResult.with_all_items`](../proofs/Proofs/Internal/Model.lean) |
 | MH15 | `GetPromptResult::new` | `{Some(COMPLETE), None, messages, None}`. | none | [`…GetPromptResult.new`](../proofs/Proofs/Internal/Model.lean) |
 | MH20 | `TaskStatusNotificationParams::new` | `{None, task}`. | none | [`…TaskStatusNotificationParams.new`](../proofs/Proofs/Internal/Model.lean) |
 | MH24 | `ListSkillsResult::with_all_items` | As MH11 (MHR4, bug H58). | none | [`…ListSkillsResult.with_all_items`](../proofs/Proofs/Internal/Model.lean) |
@@ -2065,6 +2081,7 @@ Keys as in "Second half of `model.rs`, top-level public API" above.
 | MH14 = MH15 | `GetPromptResult::default()` | `= new(Vec::new())` (MHR11). | none | [`…GetPromptResult.default_eq_new`](../proofs/Proofs/Internal/Model.lean) |
 | MH22 = MH20 | `TaskStatusNotificationParams::from(task)` | `= new(task)`. | none | [`…TaskStatusNotificationParams.from_eq_new`](../proofs/Proofs/Internal/Model.lean) |
 | MH23 = MH24 | `ListSkillsResult::default()` | `= with_all_items(Vec::new())` (MHR11). | none | [`…ListSkillsResult.default_eq_with_all_items`](../proofs/Proofs/Internal/Model.lean) |
+| MH37 ∘ MH10 | `ListToolsResult(default())`, then fill | `ttl_ms: Some(0)`, `cache_scope: Some(Private)`, the rest as MH10 (MHR4, bug H58). | none | [`…ServerResult.fill_missing_cache_hints_listToolsResult_default`](../proofs/Proofs/Internal/Model.lean) |
 
 *`Annotations` builders* —
 [`Internal/Model/Annotated.lean`](../proofs/Proofs/Internal/Model/Annotated.lean) (`annotated.rs`).
@@ -2223,6 +2240,35 @@ rows.
 | HS04d | `…` (`_fail_index`, `_fail_best`) | `index` out of bounds; or the handshake at `index` and the kept index out of bounds: `arrayOutOfBounds`. | (B̄) | [`…is_newer_with_initialize_fail_index`](../proofs/Proofs/Internal/Service/Server.lean), [`…_fail_best`](../proofs/Proofs/Internal/Service/Server.lean) | — |
 | HS15 | `into_tool_argument_error` | Code `INVALID_PARAMS` and message starting with `"failed to deserialize parameters:"`: `Ok(Complete(CallToolResult::error([text(message)])))`, `data` dropped (HSR7, bug H72); else `Err(error)`. `patch-22`. | (M) | [`Theorems.tool.into_tool_argument_error`](../proofs/Proofs/Internal/Handler/Server/Router/Tool.lean) | `ToolRouter::call` (`router/tool.rs` line 575) |
 | HS15 | `…` (`_fail_fits`, `_fail_utf8`) | (M̄): `maximumSizeExceeded`, `undef` (Lean only). | (M̄) | [`…into_tool_argument_error_fail_fits`](../proofs/Proofs/Internal/Handler/Server/Router/Tool.lean), [`…_fail_utf8`](../proofs/Proofs/Internal/Handler/Server/Router/Tool.lean) | — |
+
+**`Router` helpers, private and patch-only (patch 24)** —
+[`Internal/Handler/Server/Router.lean`](../proofs/Proofs/Internal/Handler/Server/Router.lean)
+(`handler/server/router.rs`, patched copy; rows in Rust source order of the patched copy: RT01 line
+159, RT02 168, RT03 180). The three private synchronous helpers that hunks L1, L2 and G1 of
+[`../trusted/patches/24-router.patch`](../trusted/patches/24-router.patch) create (decisions RTD1,
+RTD4), each holding, moved unchanged, an expression of the `Router` code at `7caec76` (G1: but for
+the closure that replaces the function item `Default::default`): the `tools/list` answer of
+`Router::handle_request` (upstream lines 121–124), the `prompts/list` answer (lines 144–147) and the
+body of `Router::get_info` after the handler's `get_info` (lines 155–159). All three are `patch-24`
+(patch-only). Called by: RT01 and RT02 by the async `Router::handle_request`, RT03 by
+`Router::get_info`, neither a target; that these produce the same values is the patch's argument
+backed by the patch-02 RT tests, not a Lean theorem. RT01 calls MH10, RT02 calls RP32 (both
+intermediate since decision RTD7). Signed off on 2026-12-13 (decision RTD8). No premise, no
+definition, no new model. Recorded behaviours, for the owner to classify: **RTSR-1** (candidate
+finding RPS8; decisions RTD2, RTD5) `Router` returns these two list answers without
+`ServerHandler`'s legacy strip and cache-hint fill (`handler/server.rs` lines 317–320), so
+`"resultType": "complete"` reaches a peer on a version older than 2026-07-28 or with no version, and
+no cache hints a 2026-07-28 peer (the absent hints are part of bug H58); **RTSR-2** the two arms do
+not read the request's cursor (`next_cursor` is `None`); **RTSR-3** (RTD3 item 2, public by decision
+RTD6) `Router::get_info` always returns the tools capability with `list_changed: Some(true)`, also
+when the handler declares none or `Some(false)` (reach, from reading: no SDK serving path sends this
+value to a client for a handler that keeps the default methods).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
+| --- | --- | --- | --- | --- | --- |
+| RT01 | `list_tools_result` (patch-only) | `ServerResult::ListToolsResult {Some(COMPLETE), None, None, None, None, tools}`: MH10's value with `tools` (RTSR-1, RTSR-2; bug H58). `patch-24`. | none | [`Theorems.router.list_tools_result`](../proofs/Proofs/Internal/Handler/Server/Router.lean) | `Router::handle_request`, `tools/list` arm (upstream lines 119–125) |
+| RT02 | `list_prompts_result` (patch-only) | `ServerResult::ListPromptsResult {Some(COMPLETE), None, None, None, None, prompts}`: RP32's value with `prompts` (RTSR-1, RTSR-2; bug H58). `patch-24`. | none | [`Theorems.router.list_prompts_result`](../proofs/Proofs/Internal/Handler/Server/Router.lean) | `Router::handle_request`, `prompts/list` arm (upstream lines 142–148) |
+| RT03 | `mark_tools_list_changed` (patch-only) | `info` with `capabilities.tools = Some(ToolsCapability { list_changed: Some(true) })`, every other field unchanged (RTSR-3). `patch-24`. | none | [`Theorems.router.mark_tools_list_changed`](../proofs/Proofs/Internal/Handler/Server/Router.lean) | `Router::get_info` (upstream lines 153–160) |
 
 **SSE event-size limiter** — [`Internal/Transport/Common/ClientSideSse.lean`](../proofs/Proofs/Internal/Transport/Common/ClientSideSse.lean)
 (private struct `SseEventSizeLimiter`). `sat(a + b)` is addition saturating at `usize::MAX`;
@@ -2483,7 +2529,7 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–23 (23 signed off on 2026-12-10, decision TRD10) (registry:
+> - **Translation patches** 01 and 03–24 (24 signed off on 2026-12-13, decision RTD4) (registry:
 >   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
 >   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
 >   condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the recursion of hunk S3 of patch
@@ -2552,11 +2598,12 @@ Rust documentation. Used by: the proofs of all statements above.
   impls and the wire conversion; the "not covered" cases of the elicitation table (caller side
   effects, allocation, unsorted map, capacity, panic message).
 - For the `handler/server` code (decision HSD1): `Router`, `ToolRouter` and `PromptRouter`
-  (registration, routing and their call paths, so the registration side of H70 has no statement;
-  HS01 states validity only), the request contexts, the schema caches, the generic
-  `IntoCallToolResult` for `T: IntoContents`, the callers of `negotiate_protocol_version` and
-  `into_tool_argument_error`, the logging side effects (the `tracing` events are `ok ()`, H74) and
-  the texts of the opaque invalid-characters warning and unsupported-protocol-version data (H71,
+  (registration, routing and their call paths; of `Router` only the three expressions patch 24 moves
+  into the helpers RT01–RT03 are stated, about the patched copy, RTD1; so the registration side of
+  H70 has no statement; HS01 states validity only), the request contexts, the schema caches, the
+  generic `IntoCallToolResult` for `T: IntoContents`, the callers of `negotiate_protocol_version`
+  and `into_tool_argument_error`, the logging side effects (the `tracing` events are `ok ()`, H74)
+  and the texts of the opaque invalid-characters warning and unsupported-protocol-version data (H71,
   H75).
 - For the targeted `transport/` helpers (decision TRD1, scope M): the other `transport/` functions,
   among them the client worker (so the routes of the cross-reference of TRSR-A5 and TRSR-B7 and the

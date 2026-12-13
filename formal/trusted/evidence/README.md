@@ -4911,6 +4911,192 @@ exception of the memory convention (`trusted/Rmcp/FunsExternal.lean`, module doc
 95–103). No test reaches the bound; the patch-02 tests `tr_split_unquoted_*` and
 `tr_accepted_media_types_*` check the pieces and the essences below it (table above).
 
+## `Router` results (translation patch 24, targets RT01–RT03)
+
+Measured and drafted at the translation stage (2026-12-12) under the human decisions RTD1 (scope A
+(a patch with hunks L1, L2, G1), no new model, no `opaque`, no `exclude`; signed off on 2026-12-13,
+RTD4) and RTD2 (the boundary test of the answer to a peer on an older protocol version), with Aeneas
+`nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`. Targets, all three
+private functions that `24-router.patch` creates in `crates/rmcp/src/handler/server/router.rs`
+(linkage `patch-24`; none `ORIGINAL`, as none exists in the unmodified source): RT01
+`list_tools_result` (hunk L1, the `tools/list` result of the async `Router::handle_request`,
+upstream lines 119–125 at `7caec76`), RT02 `list_prompts_result` (hunk L2, the `prompts/list`
+result, lines 142–148) and RT03 `mark_tools_list_changed` (hunk G1, the body of `get_info` after the
+handler's `get_info`, lines 153–160, with the function item `Default::default` written as a
+closure). Not covered: `Router`, `ToolRouter`, `PromptRouter` themselves, `handle_request`,
+`handle_notification`, `get_info` and the other `Router` methods (async, or in the same `Service`
+impl: Charon stops on them, the patch header, "Why each hunk is needed").
+
+No new model and no new `opaque` constant (`formal/trusted/Rmcp/` is unchanged), no axiom. The
+translation of RT01–RT03 reaches only what earlier cycles translate or model:
+`ListToolsResult::default` (MH10, `ORIGINAL`) and `ListPromptsResult::default` (RP32, `ORIGINAL`),
+both the `paginated_result!` `Default` (`model.rs` lines 1940–1956); the derived `Default` of
+`ToolsCapability`, translated (`model/capabilities.rs` lines 55–62, through the existing `Option`
+`Default`); and `Option::get_or_insert_with`, the reviewed model of patch 14 (decision JD2; this
+file, "Capability builder externals"). The two External templates of the translation are
+byte-identical to those of the translation before patch 24 (`diff` against a translation of
+`ae60487`: no line added or removed). Compared as multisets of blocks (text between blank lines),
+`Funs.lean` gains exactly five blocks and loses none (1209 before, 1214 after): the three
+definitions and, for the closure of RT03, its `call_once` (which calls
+`model.capabilities.ToolsCapability.Insts.CoreDefaultDefault.default`) and its `FnOnce` instance;
+`Types.lean` gains only the closure type `handler.server.router.mark_tools_list_changed.closure :=
+Unit` (330 blocks before, 331 after). Every other block of both files is unchanged, but both are
+reordered: in `Funs.lean` five existing blocks move earlier, each just before the new definition
+that calls it (`with_all_items` and the `Default` of `ListToolsResult` and of `ListPromptsResult`,
+and the derived `Default` of `ToolsCapability`); in `Types.lean` existing declarations change places
+(`CacheScope` through `ServerResult` against the capability, `Implementation` and `ProtocolVersion`
+declarations).
+
+Tests (patch 02, mod `router_boundary_tests` of `router.rs`, 4 `rt_*` tests; they use only the
+upstream API, so they compile and run with and without patch 24). The request contexts are built
+through peer info (peer info naming the version, no `_meta`), or inline (no peer info, the peer
+marked with `set_inline_protocol_version` as `service/server.rs` line 660 does, and `_meta` with the
+version and `clientCapabilities`, the keys the first inline request must carry, lines 595–615);
+after the mark `request_metadata_required()` is true (`service.rs` lines 1073–1076). Thirteen of the
+fourteen contexts below arise under `serve_server`: peer info for the versions older than
+2026-07-28, the negotiated version the handshake ends with (it stores the client's params as sent,
+`service/server.rs` lines 680–682, the default `initialize` stores them again, `handler/server.rs`
+line 384, and only `service/server.rs` lines 699–710 replace the version with the negotiated one; no
+list request runs before line 710); 2026-07-28 through peer info, which the handshake never leaves
+stored (`negotiate_protocol_version`, `service/server.rs` lines 478–509, never yields 2026-07-28,
+which has no `initialize`: `has_initialize`, `model.rs` lines 183 and 230–232) but a later
+`initialize` in the session stores, with the version it names as given (`router.rs` line 149
+forwards it; `handler/server.rs` lines 135–138 and 384; `set_peer_info` overwrites, `service.rs`
+lines 1049–1051; RTD3 item 9); the inline and rejected inline contexts. The fourteenth, no version,
+arises only under `serve_directly`, which takes the peer info from its caller, a version or none
+(`service.rs` lines 1301–1340, the peer info at 1330–1331). `rt_list_tools_result_unstripped` and
+`rt_list_prompts_result_unstripped` (RT01, RT02, through `Router::handle_request`): for fourteen
+contexts (each version older than 2026-07-28 and 2026-07-28 itself, through peer info and inline; no
+version; and three later requests of an inline 2026-07-28 session that the handler rejects: no
+`_meta`, `_meta` without `clientCapabilities`, `_meta` naming `1999-01-01`) the answer is `Ok` with
+`ListToolsResult`/`ListPromptsResult` holding the router's items sorted by name, `result_type`
+`Some(COMPLETE)`, `meta`, `next_cursor`, `ttl_ms` and `cache_scope` `None`, equal to
+`with_all_items(list_all())`, serialized with `"resultType": "complete"` and without `ttlMs` and
+`cacheScope`, and `Default::default()` for an empty router: the Router neither strips `result_type`
+for an older peer nor fills the cache hints for a 2026-07-28 peer (RTD2).
+`rt_handler_without_router_strips_for_legacy_peer` (the contrast, the same requests answered by
+the handler alone through `ServerHandler`'s `handle_request`): for `tools/list` and `prompts/list`,
+`result_type`, `ttl_ms` and `cache_scope` all `None` for each older version, and exactly
+`Some(COMPLETE)`, `Some(0)` and `Some(CacheScope::Private)` for 2026-07-28 (`model.rs` lines
+5138–5139), through peer info and inline alike; and `Err` with code -32602 for the two requests
+missing required `_meta` (`handler/server.rs` lines 115–131) and -32022 for `1999-01-01` (lines
+95–102), where the Router answers `Ok`. `rt_get_info_marks_tools_list_changed` (RT03: the
+handler's info with `capabilities.tools = Some(ToolsCapability { list_changed: Some(true) })` from
+each of `None`, `Some` with `None`, `Some(false)`, `Some(true)`, every other field unchanged).
+1061 library tests pass on the copy with patches 01–23 and the RT tests and on the copy with patches
+01–24 (translation fix round 1; rerun after fix rounds 2 to 4). Mutation check (patch 02 header):
+18 mutants of the lines patch 24 adds, 16 killed, 2 equivalent (first draft); 13 mutants of the
+upstream async arms, all killed, four of them only by the inline contexts of fix round 1.
+
+Linkage: RT01–RT03 are dropped from the unmodified-source run (`patch24` of
+`scripts/check-original-linkage.sh`, `PATCH24_TARGETS` of `scripts/aeneas-translate.sh`).
+`scripts/check-original-linkage.sh` exit 0 (2026-12-12, on the committed scratch clone; unmodified-
+source run with 455 Phase 2 start points, 366 of 366 `Type::method` patterns, "all 469 targets
+defined"; 3301 constants and 137 externals of the unmodified-source translation compared with the
+committed one). Negative check (2026-12-12): with RT03 `mark_tools_list_changed` left in the
+ORIGINAL set (dropped from `patch24`), the script exits 1: Charon "failed to resolve item path
+`rmcp::handler::server::router::mark_tools_list_changed`: path ... does not correspond to any
+item" (exit 101), "translation of the unmodified source failed". Controls
+(`scripts/linkage/controls.py`): 97 of 97 (no new case: patch 24 adds no instance, opaque entry or
+SDK type).
+
+### Observations for the owner (RTD3)
+
+Recorded for the owner's classification after the specification stage (human decision RTD3); no
+extra targets, and the classification of everything here is the owner's. RPS8 as defined covers
+only the two list arms, that is the value they return (`result_type` unstripped, no cache hints;
+pinned by the RT tests above); the other observations are outside it. Citations are upstream lines
+at `7caec76`, re-checked on 2026-12-12. Each item is marked "from reading" or "observed in a
+reviewer's scratch session, not in a repository test" (reviewer probes that drive a real
+`serve_server` session over an in-memory duplex stream, and for item 8 also a `handle_request`-level
+probe; item 4 also rests on a reviewer's scratch compile, which fails with E0277; their output is
+not committed).
+
+1. The routed `tools/call` and `prompts/get` arms (`handler/server/router.rs` lines 99–118 and
+   126–141) return `Ok(ServerResult::from(result))` for a routed item without going through
+   `ServerHandler`'s `handle_request`, so none of its steps runs for them: the `_meta`
+   protocol-version check (`handler/server.rs` lines 95–102), the required-metadata check
+   (115–131), the SEP-2663 task gate of `tools/call` (234–247: a `CallToolResponse::Task` for a
+   request that did not declare the tasks capability becomes -32021; the routed arm, `router.rs`
+   lines 99–112, returns `ServerResult::from(result)`, which maps `Task` to `CreateTaskResult`,
+   `model/mrtr.rs` lines 127–135), the `InputRequiredResult` gate (308–313), the legacy strip
+   (320) and the `RESOURCE_NOT_FOUND` mapping (328–332). From reading; items 5, 6 and 8 observe
+   parts of it.
+2. `Router`'s `get_info` always sets `capabilities.tools.list_changed` to `Some(true)`
+   (`router.rs` lines 153–160), whatever the handler's value. From reading; pinned by
+   `rt_get_info_marks_tools_list_changed`.
+3. `ToolRouter::add_route` (`handler/server/router/tool.rs` lines 436–440), `merge` (442–447) and
+   `remove_route` (456–458) never call the notifier; only `disable_route` (472–479) and
+   `enable_route` (483–489) call `notify_if_visible`. From reading.
+4. The `Router`'s `get_info`, which RT03 serves, is not what a `serve_server` session answers
+   `initialize` with: `router.rs` line 149 passes `InitializeRequest` to the handler, whose
+   `handle_request` calls `self.initialize` (`handler/server.rs` lines 135–138), whose default reads
+   the handler's own `get_info` (line 431, reached through `negotiate_initialize`, lines 385 and
+   427–431); `service/server.rs` has no call of `get_info`. `discover` is likewise answered from the
+   handler's own `get_info`: `router.rs` line 149 forwards `DiscoverRequest` to the handler, whose
+   `handle_request` calls `self.discover` (`handler/server.rs` lines 139–140), whose default
+   (454–462) reads `get_info` (line 460), and `serve_server` passes a client's opening `discover` (a
+   bootstrap probe before any lifecycle, `service/server.rs` lines 565–567) to the service's
+   `handle_request` (617–628). The `Service` method is read by `serve_directly` (`service.rs` line
+   1331), which for `RoleServer` passes it to the no-op default `configure_direct_peer`
+   (`service.rs` line 134), and by wrappers that forward it
+   (`transport/streamable_http_server/tower.rs` lines 519–521; `DynService`, `service.rs` lines
+   395–397 and 457–459). So no SDK serving path shows RT03's `listChanged` to a client. From
+   reading; in the scratch sessions of item 5 the routed server answered `initialize` with
+   `"capabilities":{}`. Moreover, the SDK's streamable HTTP server cannot serve a `Router`:
+   `StreamableHttpService` requires `S: ServerHandler` (`transport/streamable_http_server/tower.rs`
+   lines 1495–1498 and 1549–1551), which `Router<S>` does not implement (it implements only
+   `Service<RoleServer>`, `router.rs` lines 74–165), so the `tower.rs` forwarder cited above (lines
+   519–521) never wraps a `Router`, and the behaviour of items 1 and 5–8 is reached through
+   `serve_server` or `serve_directly` over another transport only. From reading; a reviewer's
+   scratch compile of `StreamableHttpService::new` with a `Router` fails with E0277.
+5. After an `initialize` on 2025-11-25 (and on each older version for the list requests), routed
+   `tools/call` and `prompts/get` answer with `"resultType":"complete"`, as do `tools/list` and
+   `prompts/list`; the handler alone answers the list requests without `resultType`. Observed in a
+   reviewer's scratch session, not in a repository test (the list arms are pinned by the RT
+   tests at the `handle_request` level).
+6. A routed tool returning an `InputRequiredResult` reaches a peer on 2025-11-25 as
+   `{"requestState":"s","resultType":"input_required"}`, where the handler path answers -32600
+   ("InputRequiredResult requires negotiated protocol version 2026-07-28 or newer"). Observed in a
+   reviewer's scratch session, not in a repository test.
+7. In an inline session opened on 2026-07-28, the Router answers later `tools/list` and
+   `prompts/list` requests with no `_meta`, with `_meta` lacking `clientCapabilities`, or with
+   `_meta` naming `1999-01-01`, where the handler returns -32602 or -32022 (routed `tools/call` and
+   `prompts/get` without `_meta` likewise succeed). Observed in a reviewer's scratch session; the
+   list part is also pinned at the `handle_request` level by the RT tests (the rejected inline
+   contexts: `Ok` from the Router, the error code from the handler alone).
+8. A routed tool returning a task result reaches a peer that declared no tasks capability (on
+   2025-11-25 after `initialize`, and in an inline 2026-07-28 session whose `_meta` declares no
+   tasks) as `{"resultType":"task",…}` / `Ok(CreateTaskResult)`, where the handler path answers
+   -32021 (item 1). Observed in reviewers' scratch sessions (a real `serve_server` over a duplex,
+   and a `handle_request`-level probe), not in a repository test.
+9. In a `serve_server` session a repeated `initialize` replaces the negotiated peer info with the
+   client's requested version, unnegotiated and unchecked against the supported versions (any
+   string), while the client was answered with the negotiated one. The request reaches the service
+   (`service.rs` line 1635; `RoleServer` keeps the default `enforce_peer_request_association`, which
+   returns `Ok`, lines 173–179), `Router` forwards it (`router.rs` line 149), `ServerHandler`'s
+   `handle_request` calls `initialize` with no handshake check (`handler/server.rs` lines 135–138),
+   whose default stores the request's params, the version as sent, as peer info (line 384), and
+   `set_peer_info` overwrites (`service.rs` lines 1049–1051); only the first handshake is followed
+   by the overwrite with the negotiated version (`service/server.rs` lines 699–710). Later requests
+   are then handled under the new version: `is_2026_07_28_or_later` (`handler/server.rs` lines
+   88–92) selects the cache-hint fill or the legacy strip and also governs the `InputRequiredResult`
+   gate (308–313) and the `RESOURCE_NOT_FOUND` mapping (328–332); `legacy_request`
+   (`handler/server.rs` lines 132–133, through `uses_legacy_lifecycle`, `service.rs` lines 201–206)
+   gates `ping` (143–149), `subscriptions/listen` (178–181) and `subscribe`/`unsubscribe` (216–233);
+   the server's own requests to the client are checked by `RoleServer::enforce_outbound_request`
+   (`service/server.rs` lines 54–69, called at `service.rs` line 895), and fail with -32600 without
+   reaching the client once the version is 2026-07-28 or later; for non-inline sessions
+   `client_info()` and `client_capabilities()` (`service.rs` lines 1267–1287) read the new params,
+   which feeds the task gate of `tools/call` (`handler/server.rs` lines 235–237). Versions compare
+   as strings (the derived `PartialOrd`, `model.rs` line 152), so any string from `"2026-07-28"` up
+   counts as 2026-07-28 or later. Not specific to `Router`; outside RT01–RT03; for the owner's
+   classification. Observed in a reviewer's scratch session: cache hints filled, `ping` -32601 and
+   `peer.list_roots()` failing with -32600 after the second `initialize`; an `initialize` naming
+   `1999-01-01` stored as given (legacy answers return, `roots/list` reaches the client); an
+   arbitrary string (`zzz-not-a-version`) stored and treated as 2026-07-28 or later. The rest from
+   reading.
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

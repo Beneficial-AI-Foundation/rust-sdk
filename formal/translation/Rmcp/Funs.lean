@@ -887,6 +887,110 @@ def handler.server.router.tool.into_tool_argument_error
     else ok (core.result.Result.Err error)
   else ok (core.result.Result.Err error)
 
+/-- [rmcp::model::{rmcp::model::ListToolsResult}::with_all_items]:
+    Source: 'crates/rmcp/src/model.rs', lines 1964:12-1973:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4546:0-4550:1
+    Visibility: public -/
+def model.ListToolsResult.with_all_items
+  (items : alloc.vec.Vec model.tool.Tool) : Result model.ListToolsResult := do
+  ok
+    {
+      result_type := (some model.ResultType.COMPLETE),
+      «meta» := none,
+      next_cursor := none,
+      ttl_ms := none,
+      cache_scope := none,
+      tools := items
+    }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListToolsResult}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 1958:12-1960:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4546:0-4550:1
+    Visibility: public -/
+def model.ListToolsResult.Insts.CoreDefaultDefault.default
+  : Result model.ListToolsResult := do
+  let v ← alloc.vec.Vec.Insts.CoreDefaultDefault.default model.tool.Tool
+  model.ListToolsResult.with_all_items v
+
+/-- [rmcp::handler::server::router::list_tools_result]:
+    Source: 'crates/rmcp/src/handler/server/router.rs', lines 159:0-164:1 -/
+def handler.server.router.list_tools_result
+  (tools : alloc.vec.Vec model.tool.Tool) : Result model.ServerResult := do
+  let ltr ← model.ListToolsResult.Insts.CoreDefaultDefault.default
+  ok (model.ServerResult.ListToolsResult { ltr with tools })
+
+/-- [rmcp::model::{rmcp::model::ListPromptsResult}::with_all_items]:
+    Source: 'crates/rmcp/src/model.rs', lines 1964:12-1973:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2689:0-2691:2
+    Visibility: public -/
+def model.ListPromptsResult.with_all_items
+  (items : alloc.vec.Vec model.prompt.Prompt) :
+  Result model.ListPromptsResult
+  := do
+  ok
+    {
+      result_type := (some model.ResultType.COMPLETE),
+      «meta» := none,
+      next_cursor := none,
+      ttl_ms := none,
+      cache_scope := none,
+      prompts := items
+    }
+
+/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListPromptsResult}::default]:
+    Source: 'crates/rmcp/src/model.rs', lines 1958:12-1960:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2689:0-2691:2
+    Visibility: public -/
+def model.ListPromptsResult.Insts.CoreDefaultDefault.default
+  : Result model.ListPromptsResult := do
+  let v ← alloc.vec.Vec.Insts.CoreDefaultDefault.default model.prompt.Prompt
+  model.ListPromptsResult.with_all_items v
+
+/-- [rmcp::handler::server::router::list_prompts_result]:
+    Source: 'crates/rmcp/src/handler/server/router.rs', lines 168:0-173:1 -/
+def handler.server.router.list_prompts_result
+  (prompts : alloc.vec.Vec model.prompt.Prompt) :
+  Result model.ServerResult
+  := do
+  let lpr ← model.ListPromptsResult.Insts.CoreDefaultDefault.default
+  ok (model.ServerResult.ListPromptsResult { lpr with prompts })
+
+/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ToolsCapability}::default]:
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 55:58-55:65
+    Visibility: public -/
+def model.capabilities.ToolsCapability.Insts.CoreDefaultDefault.default
+  : Result model.capabilities.ToolsCapability := do
+  let o ← core.option.Option.Insts.CoreDefaultDefault.default Bool
+  ok { list_changed := o }
+
+/-- [rmcp::handler::server::router::mark_tools_list_changed::{impl core::ops::function::FnOnce<(), rmcp::model::capabilities::ToolsCapability> for rmcp::handler::server::router::mark_tools_list_changed::{closure}}::call_once]:
+    Source: 'crates/rmcp/src/handler/server/router.rs', lines 185:28-185:71 -/
+def
+  handler.server.router.mark_tools_list_changed.closure.Insts.CoreOpsFunctionFnOnceTupleToolsCapability.call_once
+  (c : handler.server.router.mark_tools_list_changed.closure) (_ : Unit) :
+  Result model.capabilities.ToolsCapability
+  := do
+  model.capabilities.ToolsCapability.Insts.CoreDefaultDefault.default
+
+/-- Trait implementation: [rmcp::handler::server::router::mark_tools_list_changed::{impl core::ops::function::FnOnce<(), rmcp::model::capabilities::ToolsCapability> for rmcp::handler::server::router::mark_tools_list_changed::{closure}}]
+    Source: 'crates/rmcp/src/handler/server/router.rs', lines 185:28-185:71 -/
+@[reducible]
+def
+  handler.server.router.mark_tools_list_changed.closure.Insts.CoreOpsFunctionFnOnceTupleToolsCapability
+  : core.ops.function.FnOnce
+  handler.server.router.mark_tools_list_changed.closure Unit
+  model.capabilities.ToolsCapability := {
+  call_once :=
+    handler.server.router.mark_tools_list_changed.closure.Insts.CoreOpsFunctionFnOnceTupleToolsCapability.call_once
+}
+
+/-- [rmcp::handler::server::router::mark_tools_list_changed]:
+    Source: 'crates/rmcp/src/handler/server/router.rs', lines 180:0-188:1 -/
+def handler.server.router.mark_tools_list_changed
+  (info : model.InitializeResult) : Result model.InitializeResult := do
+  let (_, get_or_insert_with_back) ←
+    core.option.Option.get_or_insert_with
+      handler.server.router.mark_tools_list_changed.closure.Insts.CoreOpsFunctionFnOnceTupleToolsCapability
+      info.capabilities.tools ()
+  let o := get_or_insert_with_back { list_changed := (some true) }
+  ok { info with capabilities := { info.capabilities with tools := o } }
+
 /-- [rmcp::handler::server::tool::{impl rmcp::handler::server::tool::IntoCallToolResult for rmcp::model::CallToolResult}::into_call_tool_result]:
     Source: 'crates/rmcp/src/handler/server/tool.rs', lines 102:4-104:5
     Visibility: public -/
@@ -1244,14 +1348,6 @@ def model.capabilities.ResourcesCapability.Insts.CoreDefaultDefault.default
   : Result model.capabilities.ResourcesCapability := do
   let o ← core.option.Option.Insts.CoreDefaultDefault.default Bool
   ok { subscribe := o, list_changed := o }
-
-/-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ToolsCapability}::default]:
-    Source: 'crates/rmcp/src/model/capabilities.rs', lines 55:58-55:65
-    Visibility: public -/
-def model.capabilities.ToolsCapability.Insts.CoreDefaultDefault.default
-  : Result model.capabilities.ToolsCapability := do
-  let o ← core.option.Option.Insts.CoreDefaultDefault.default Bool
-  ok { list_changed := o }
 
 /-- [rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::RootsCapabilities}::default]:
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 67:58-67:65
@@ -11597,23 +11693,6 @@ impl_def model.ListPromptsRequestMethod.Insts.RmcpModelConstString :
     model.ListPromptsRequestMethod.Insts.RmcpModelConstString
 }
 
-/-- [rmcp::model::{rmcp::model::ListPromptsResult}::with_all_items]:
-    Source: 'crates/rmcp/src/model.rs', lines 1964:12-1973:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2689:0-2691:2
-    Visibility: public -/
-def model.ListPromptsResult.with_all_items
-  (items : alloc.vec.Vec model.prompt.Prompt) :
-  Result model.ListPromptsResult
-  := do
-  ok
-    {
-      result_type := (some model.ResultType.COMPLETE),
-      «meta» := none,
-      next_cursor := none,
-      ttl_ms := none,
-      cache_scope := none,
-      prompts := items
-    }
-
 /-- [rmcp::model::{rmcp::model::ListPromptsResult}::with_cache_scope]:
     Source: 'crates/rmcp/src/model.rs', lines 1982:12-1985:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2689:0-2691:2
     Visibility: public -/
@@ -11631,14 +11710,6 @@ def model.ListPromptsResult.with_ttl_ms
   Result model.ListPromptsResult
   := do
   ok { self with ttl_ms := (some ttl_ms) }
-
-/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListPromptsResult}::default]:
-    Source: 'crates/rmcp/src/model.rs', lines 1958:12-1960:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2689:0-2691:2
-    Visibility: public -/
-def model.ListPromptsResult.Insts.CoreDefaultDefault.default
-  : Result model.ListPromptsResult := do
-  let v ← alloc.vec.Vec.Insts.CoreDefaultDefault.default model.prompt.Prompt
-  model.ListPromptsResult.with_all_items v
 
 /-- [rmcp::model::{impl core::default::Default for rmcp::model::GetPromptRequestMethod}::default]:
     Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 2693:0-2693:53
@@ -13431,21 +13502,6 @@ impl_def model.ListToolsRequestMethod.Insts.RmcpModelConstString :
     model.ListToolsRequestMethod.Insts.RmcpModelConstString
 }
 
-/-- [rmcp::model::{rmcp::model::ListToolsResult}::with_all_items]:
-    Source: 'crates/rmcp/src/model.rs', lines 1964:12-1973:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4546:0-4550:1
-    Visibility: public -/
-def model.ListToolsResult.with_all_items
-  (items : alloc.vec.Vec model.tool.Tool) : Result model.ListToolsResult := do
-  ok
-    {
-      result_type := (some model.ResultType.COMPLETE),
-      «meta» := none,
-      next_cursor := none,
-      ttl_ms := none,
-      cache_scope := none,
-      tools := items
-    }
-
 /-- [rmcp::model::{rmcp::model::ListToolsResult}::with_cache_scope]:
     Source: 'crates/rmcp/src/model.rs', lines 1982:12-1985:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4546:0-4550:1
     Visibility: public -/
@@ -13463,14 +13519,6 @@ def model.ListToolsResult.with_ttl_ms
   Result model.ListToolsResult
   := do
   ok { self with ttl_ms := (some ttl_ms) }
-
-/-- [rmcp::model::{impl core::default::Default for rmcp::model::ListToolsResult}::default]:
-    Source: 'crates/rmcp/src/model.rs', lines 1958:12-1960:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4546:0-4550:1
-    Visibility: public -/
-def model.ListToolsResult.Insts.CoreDefaultDefault.default
-  : Result model.ListToolsResult := do
-  let v ← alloc.vec.Vec.Insts.CoreDefaultDefault.default model.tool.Tool
-  model.ListToolsResult.with_all_items v
 
 /-- [rmcp::model::{impl core::default::Default for rmcp::model::CallToolRequestMethod}::default]:
     Source: 'crates/rmcp/src/model.rs', lines 89:37-89:44; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4552:0-4552:51

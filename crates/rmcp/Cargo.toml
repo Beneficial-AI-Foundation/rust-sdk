@@ -809,6 +809,15 @@ start_from = [
   "{impl rmcp::handler::server::prompt::IntoGetPromptResult for alloc::vec::Vec<rmcp::model::prompt::PromptMessage>}::into_get_prompt_result",  # HS13
   "{impl rmcp::handler::server::prompt::IntoGetPromptResult for core::result::Result<T, rmcp::model::ErrorData>}::into_get_prompt_result",  # HS14
   "rmcp::handler::server::router::tool::into_tool_argument_error",  # HS15
+  # The Router results of handler/server/router.rs (RT01-RT03; human decision RTD1 of 2026-12-12,
+  # scope A): the private synchronous helpers that translation patch 24 extracts from the async
+  # Router::handle_request (the tools/list and prompts/list results, RT01, RT02) and from the
+  # generic Router::get_info (the tools capability with list_changed, RT03); all three need
+  # patch 24 (formal/trusted/patches/24-router.patch). Not covered: Router, ToolRouter,
+  # PromptRouter themselves, handle_request, get_info and the other Router methods.
+  "rmcp::handler::server::router::list_tools_result",  # RT01 (patch 24)
+  "rmcp::handler::server::router::list_prompts_result",  # RT02 (patch 24)
+  "rmcp::handler::server::router::mark_tools_list_changed",  # RT03 (patch 24)
 ]
 hide_marker_traits = true
 exclude = [

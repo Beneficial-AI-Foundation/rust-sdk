@@ -39,12 +39,14 @@ and AND7a, 2026-12-06), and boundary cases of the handler/server targets HS01-HS
 paths that 22-handler.patch rewrites, with the Rust evidence of their external models (human
 decisions of 2026-12-07, scope B), and boundary cases of the transport targets TR01-TR44 and of
 the paths that 23-transport.patch rewrites, with the Rust evidence of their external models
-(human decisions of 2026-12-08, scope M)
+(human decisions of 2026-12-08, scope M), and boundary cases of the Router results RT01-RT03 and
+of the paths that 24-router.patch rewrites (human decisions RTD1 and RTD2 of 2026-12-12, scope A)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
-patched). Files: crates/rmcp/src/handler/server/router/tool.rs,
+patched). Files: crates/rmcp/src/handler/server/router.rs,
+crates/rmcp/src/handler/server/router/tool.rs,
 crates/rmcp/src/handler/server/tool_name_validation.rs,
 crates/rmcp/src/model.rs, crates/rmcp/src/model/annotated.rs,
 crates/rmcp/src/model/capabilities.rs,
@@ -144,6 +146,13 @@ at their recorded lines. The `index` lines of patches 22 and 23 (22: 2fa4ca0..41
 0fa6378..8c52b77) and the blob ids in the "Applies to" prose of their headers (the same four ids)
 still name the blobs before AU9; neither is regenerated, and `patch` ignores both (the headers of
 patches 22 and 23 are outside the scope of AU9).
+With the RT tests (a new #[cfg(test)] mod router_boundary_tests at the end of
+handler/server/router.rs, after its upstream mod tests), router.rs (upstream blob c49c408, touched
+by no other patch but 24-router.patch) is blob b35885b after this patch and e128b27 after patch
+24, whose hunks (lines 118-169: L1, L2, G1 and the three new functions, inserted before the
+upstream mod tests) lie before this hunk, so patch 24 applies at its recorded lines with or without
+the new module (its `index` line names b35885b and e128b27, the blobs of router.rs after this
+patch and after patch 24).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -166,7 +175,8 @@ handler_boundary_tests at the end of model.rs, and a new #[cfg(test)] mod
 tool_argument_error_boundary_tests at the end of handler/server/router/tool.rs and a new
 #[cfg(test)] mod tool_name_boundary_tests at the end of handler/server/tool_name_validation.rs,
 each after the upstream mod tests, and a new #[cfg(test)] mod tr_boundary_tests at the end of
-tower.rs, after mod phase2_boundary_tests (the
+tower.rs, after mod phase2_boundary_tests, and a new #[cfg(test)] mod router_boundary_tests at
+the end of handler/server/router.rs, after its upstream mod tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -1684,6 +1694,101 @@ nightly-2026-11-25 has no rustfmt component installed (scripts/aeneas-install.sh
 --profile minimal), so the regenerated files were checked with the rustfmt of nightly-2026-09-17 and
 the repository's rustfmt.toml, as for patches 11-23 (the lead's choice): clean.
 
+RT tests (4, human decisions RTD1 and RTD2 of 2026-12-12: RTD1 scope A, RT01-RT03, translation
+patch 24 (hunks L1, L2, G1), signed off 2026-12-13 (RTD4); handler/server/router.rs, in the new
+mod router_boundary_tests at the end of the file, after the upstream mod tests; the module is gated
+by the `server` feature of handler/server, as the upstream tests are): named rt_<subject>; they
+back 24-router.patch (each hunk) and the targets RT01-RT03 (all through patch 24). They use only
+the upstream API (Router::new, with_tool, with_prompt, the Service methods handle_request and
+get_info, the pub(crate) Peer::new and Peer::set_inline_protocol_version, and the public
+RequestContext::new, as the upstream tests of router/tool.rs use Peer::new; the helpers of patch 24
+are reached through handle_request and get_info), so they compile and run with and without patch 24,
+and their passing on both copies checks on these inputs that each helper returns what the inline
+expression did. Expected values from the upstream source at 7caec76 (router.rs lines 119-125,
+142-148 and 153-160; the paginated_result! Default and with_all_items, model.rs lines 1940-1956;
+ServerHandler's handle_request, handler/server.rs lines 81-131 (the version and `_meta` checks) and
+308-324 (the strip and the fill); fill_missing_cache_hints, model.rs lines 5138-5139;
+RequestContext::protocol_version, service.rs lines 1259-1265; the derived Default of
+ToolsCapability, model/capabilities.rs lines 55-62), not from a Lean model. Helpers: rt_context
+builds a RequestContext either with peer info naming a version and no `_meta`, or inline: no peer
+info, the peer marked with set_inline_protocol_version (as service/server.rs line 660 does;
+request_metadata_required() is then true, service.rs lines 1073-1076), and `_meta` carrying the
+version and clientCapabilities (the two keys serve_server requires on the first inline request,
+service/server.rs lines 595-615), or with no version at all. Thirteen of the fourteen contexts of
+rt_contexts arise under serve_server: peer info for the versions older than 2026-07-28, the
+negotiated version the handshake ends with (it stores the client's params as sent, service/server.rs
+lines 680-682, the default initialize stores them again, handler/server.rs line 384, and only
+service/server.rs lines 699-710 replace the version with the negotiated one; no list request runs
+before line 710); 2026-07-28 through peer info, which the handshake never leaves stored
+(negotiate_protocol_version never yields it, service/server.rs lines 478-509, with has_initialize,
+model.rs lines 183 and 230-232) but a later `initialize` in the session stores, with the version it
+names as given (Router forwards it, router.rs line 149; handler/server.rs lines 135-138 and 384;
+set_peer_info overwrites, service.rs lines 1049-1051); the inline contexts; the rejected inline
+contexts. The fourteenth, no version, arises only under serve_directly, which takes the peer info
+from its caller, a version or none (service.rs lines 1301-1340, the peer info at 1330-1331). The
+other helpers: rt_rejected_inline_contexts (three later requests of an inline session opened on
+2026-07-28 that ServerHandler's handle_request rejects: no `_meta` and `_meta` without
+clientCapabilities, -32602, handler/server.rs lines 115-131; `_meta` naming 1999-01-01, -32022,
+lines 95-102); rt_contexts (each version older than 2026-07-28, 2024-11-05, 2025-03-26, 2025-06-18
+and 2025-11-25, and 2026-07-28 itself, through peer info and inline, no version, and the three
+rejected inline contexts: 14 contexts); rt_handler_lists (the handler's answers to both list
+requests); rt_tool, rt_prompt, the request builders, DummyHandler and InfoHandler (a handler whose
+get_info returns a given value). So the Router answers list requests that the handler alone would
+reject, with an unsupported version (-32022) or with missing required `_meta` (-32602):
+- rt_list_tools_result_unstripped (RT01, hunk L1; RTD2: for every context, a Router with three
+  tools added out of order answers tools/list with Ok(ServerResult::ListToolsResult) whose tools
+  are its tool router's, sorted by name, result_type Some(ResultType::COMPLETE), meta,
+  next_cursor, ttl_ms and cache_scope None, equal to ListToolsResult::with_all_items of
+  list_all(), serialized with "resultType": "complete" and without ttlMs and cacheScope; a Router
+  without tools answers ListToolsResult::default(): for a peer that negotiated a version older
+  than 2026-07-28 the Router does not strip result_type, and for a 2026-07-28 peer it does not
+  fill the cache hints).
+- rt_list_prompts_result_unstripped (RT02, hunk L2: the same for prompts/list and the prompt
+  router).
+- rt_handler_without_router_strips_for_legacy_peer (the contrast: the same requests answered by
+  DummyHandler through the blanket Service impl of ServerHandler: for tools/list and
+  prompts/list, through peer info and inline alike, result_type, ttl_ms and cache_scope None for
+  each older version, and exactly Some(COMPLETE), Some(0) and Some(CacheScope::Private) for
+  2026-07-28; Err with code -32602 or -32022 for each rejected inline context).
+- rt_get_info_marks_tools_list_changed (RT03, hunk G1: the Router's get_info is the handler's
+  get_info with capabilities.tools Some(ToolsCapability { list_changed: Some(true) }), whether the
+  handler's tools is None or Some with list_changed None, Some(false) or Some(true); instructions
+  and the prompts capability unchanged; also for DummyHandler's default get_info).
+They pass on the copy with patches 01-23 and this patch (router.rs upstream but for the new module,
+blob b35885b) and with patches 01-24 (blob e128b27); recorded run (2026-12-12, translation fix round
+1, rerun after the comment changes of fix rounds 2 to 4), the cargo test command of the GD3
+paragraph with RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1061 passed, 0 failed on both copies (1057
+before plus the four RT tests).
+Mutation check (2026-12-12, first draft, copy with patches 01-24, filtered to
+handler::server::router, 14 tests; each mutant alone, non-test code only): 18 mutants of the lines
+patch 24 adds, 16 killed, 2 equivalent. L1 (six: result_type None, ttl_ms Some(0), cache_scope
+Some(Public), next_cursor Some(""), the tools dropped for an empty vector, the tools reversed) by
+rt_list_tools_result_unstripped alone; L2 (five: result_type None, ttl_ms Some(0), cache_scope
+Some(Public), meta Some(default), the prompts dropped for an empty vector) by
+rt_list_prompts_result_unstripped alone; G1 (five: list_changed Some(false), list_changed None,
+the statement dropped, the capability inserted with Some(true) only when tools is None, the
+prompts capability cleared) by rt_get_info_marks_tools_list_changed alone. Equivalent:
+`insert(ToolsCapability::default())` for `get_or_insert_with(..)`, and a closure returning
+`ToolsCapability { list_changed: Some(false) }`: ToolsCapability has the one field list_changed
+(model/capabilities.rs lines 59-62), which the statement then sets to Some(true) either way. The
+fix round kept every assertion of the first draft and the Router reads nothing of the context in
+these arms, so these kills carry over; they were not re-run. Mutants of the upstream async arms
+(translation fix round 1, copy with patches 01-23 and this patch, same filter, each mutant alone):
+13 of 13 killed. Nine from the review (tools/list: result_type None; ttl_ms and cache_scope
+filled; strip or fill by context.protocol_version(); fill for 2026-07-28 only; prompts/list:
+delegated to the handler; stripped by peer info, by `_meta`, unless 2026-07-28; get_info: the
+capability inserted only when tools is None) and four that only the realistic inline contexts
+kill (tools/list rejects a marked peer's request without the required `_meta`; prompts/list
+rejects an unsupported `_meta` version; tools/list strips for a marked peer on an older version;
+prompts/list fills the hints for a peer marked on 2026-07-28); each of the four passes the tests
+of the first draft.
+clippy (same toolchain and features, --lib, dev and test profile) exits 0 on the copy with patches
+01-24 with and without the RT tests, with 29 and 51 lines starting with "warning" on both (28 and
+50 warnings), none in router.rs; re-run in fix round 1 with the new module, on the copies with
+patches 01-24 and with patches 01-23 and this patch: the same counts, none in router.rs.
+Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check,
+skip_children) reports no change in router.rs with this patch, and with this patch and patch 24.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -1886,9 +1991,394 @@ with this patch's tower.rs hunk as before the TR tests, ending after phase2_boun
 Funs.lean, Types.lean, the two External templates and translation.json are byte-identical. With
 the forty-seven of round 6 and the fifty-one of round 7 (2026-12-10), scripts/aeneas-translate.sh
 leaves formal/translation/ byte-identical to the committed translation of the thirty-eight.
+The RT tests are a new module at the end of handler/server/router.rs, after its upstream mod
+tests; with all four of them the check was run on 2026-12-12 (scripts/aeneas-translate.sh in a
+scratch clone with patches 01-24, exit 0, against the same run without this patch's router.rs
+hunk): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical. With the module of translation fix round 1 and again with the comments of fix
+rounds 2 to 4 (2026-12-12), scripts/aeneas-translate.sh (exit 0) leaves formal/translation/
+byte-identical to the committed translation and Funs.lean matches its pin.
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
+diff --git a/crates/rmcp/src/handler/server/router.rs b/crates/rmcp/src/handler/server/router.rs
+index c49c408..b35885b 100644
+--- a/crates/rmcp/src/handler/server/router.rs
++++ b/crates/rmcp/src/handler/server/router.rs
+@@ -233,3 +233,373 @@ mod tests {
+         ));
+     }
+ }
++
++#[cfg(test)]
++mod router_boundary_tests {
++    // Boundary tests of the Router arms that 24-router.patch moves into helpers (RTD1, RTD2). They
++    // use only the upstream API, so they compile and run with and without patch 24.
++    use std::sync::Arc;
++
++    use super::*;
++    use crate::{
++        model::{
++            CacheScope, CallToolResult, ClientCapabilities, ErrorCode, GetPromptResult,
++            Implementation, InitializeRequestParams, ListPromptsRequest, ListToolsRequest, Prompt,
++            PromptsCapability, ResultType, ServerCapabilities, ServerInfo, Tool, ToolsCapability,
++        },
++        service::{AtomicU32RequestIdProvider, Peer, RequestContext, RequestIdProvider},
++    };
++
++    struct DummyHandler;
++    impl ServerHandler for DummyHandler {}
++
++    // A handler whose get_info returns the given value.
++    struct InfoHandler(ServerInfo);
++    impl ServerHandler for InfoHandler {
++        fn get_info(&self) -> ServerInfo {
++            self.0.clone()
++        }
++    }
++
++    // The protocol versions older than 2026-07-28, and that version.
++    fn rt_legacy_versions() -> [ProtocolVersion; 4] {
++        [
++            ProtocolVersion::V_2024_11_05,
++            ProtocolVersion::V_2025_03_26,
++            ProtocolVersion::V_2025_06_18,
++            ProtocolVersion::V_2025_11_25,
++        ]
++    }
++
++    // A request context as the SDK's serving paths build it. Without `inline`: peer info naming
++    // `version` (or none for no version) and no `_meta`. serve_server's handshake ends with the
++    // negotiated version stored, never 2026-07-28 (service/server.rs lines 478-509 and 680-710);
++    // a later `initialize` in the session stores the version it names as given (handler/server.rs
++    // lines 135-138 and 384), 2026-07-28 included; serve_directly takes the peer info from its
++    // caller, a version or none (service.rs lines 1330-1331), so no version arises only there.
++    // With `inline` (built by serve_server): no peer info, the session opened inline on `version`
++    // (serve_server marks the peer with set_inline_protocol_version, service/server.rs line 660),
++    // and the request's `_meta` carries `version` and the client capabilities, the two keys the
++    // first inline request must carry (service/server.rs lines 595-615).
++    fn rt_context(version: Option<ProtocolVersion>, inline: bool) -> RequestContext<RoleServer> {
++        let id_provider: Arc<dyn RequestIdProvider> =
++            Arc::new(AtomicU32RequestIdProvider::default());
++        let peer_info = match (&version, inline) {
++            (Some(version), false) => Some(
++                InitializeRequestParams::new(
++                    ClientCapabilities::default(),
++                    Implementation::new("rt-client", "1.0.0"),
++                )
++                .with_protocol_version(version.clone()),
++            ),
++            _ => None,
++        };
++        let (peer, _rx) = Peer::<RoleServer>::new(id_provider, peer_info);
++        if let (Some(version), true) = (&version, inline) {
++            peer.set_inline_protocol_version(version.clone());
++        }
++        let mut context = RequestContext::new(crate::model::NumberOrString::Number(1), peer);
++        if let (Some(version), true) = (version, inline) {
++            context.meta.set_protocol_version(version);
++            context
++                .meta
++                .set_client_capabilities(ClientCapabilities::default());
++        }
++        context
++    }
++
++    // Later requests of an inline session opened on 2026-07-28 whose `_meta` ServerHandler's
++    // handle_request rejects, with the error code: no `_meta` and `_meta` without the client
++    // capabilities (-32602, handler/server.rs lines 115-131), and `_meta` naming a version the
++    // handler does not support (-32022, lines 95-102).
++    fn rt_rejected_inline_contexts() -> Vec<(String, RequestContext<RoleServer>, ErrorCode)> {
++        let unsupported: ProtocolVersion =
++            serde_json::from_value(serde_json::json!("1999-01-01")).unwrap();
++        let cases = [
++            ("no _meta", None, false, ErrorCode::INVALID_PARAMS),
++            (
++                "_meta without clientCapabilities",
++                Some(ProtocolVersion::V_2026_07_28),
++                false,
++                ErrorCode::INVALID_PARAMS,
++            ),
++            (
++                "_meta version 1999-01-01",
++                Some(unsupported),
++                true,
++                ErrorCode::UNSUPPORTED_PROTOCOL_VERSION,
++            ),
++        ];
++        cases
++            .into_iter()
++            .map(|(label, version, capabilities, code)| {
++                let mut context = rt_context(Some(ProtocolVersion::V_2026_07_28), true);
++                context.meta = Default::default();
++                if let Some(version) = version {
++                    context.meta.set_protocol_version(version);
++                }
++                if capabilities {
++                    context
++                        .meta
++                        .set_client_capabilities(ClientCapabilities::default());
++                }
++                (format!("inline 2026-07-28 session, {label}"), context, code)
++            })
++            .collect()
++    }
++
++    // Every context the Router tests use: each legacy version through peer info and inline, the
++    // current version both ways, no version at all, and the rejected inline contexts.
++    fn rt_contexts() -> Vec<(String, RequestContext<RoleServer>)> {
++        let mut contexts = Vec::new();
++        for version in rt_legacy_versions()
++            .into_iter()
++            .chain([ProtocolVersion::V_2026_07_28])
++        {
++            for inline in [false, true] {
++                contexts.push((
++                    format!("{version} inline={inline}"),
++                    rt_context(Some(version.clone()), inline),
++                ));
++            }
++        }
++        contexts.push(("no version".to_owned(), rt_context(None, false)));
++        contexts.extend(
++            rt_rejected_inline_contexts()
++                .into_iter()
++                .map(|(label, context, _code)| (label, context)),
++        );
++        contexts
++    }
++
++    fn rt_list_tools_request() -> ClientRequest {
++        ClientRequest::ListToolsRequest(ListToolsRequest {
++            method: Default::default(),
++            params: None,
++            extensions: Default::default(),
++        })
++    }
++
++    fn rt_list_prompts_request() -> ClientRequest {
++        ClientRequest::ListPromptsRequest(ListPromptsRequest {
++            method: Default::default(),
++            params: None,
++            extensions: Default::default(),
++        })
++    }
++
++    fn rt_tool(name: &str) -> tool::ToolRoute<DummyHandler> {
++        tool::ToolRoute::new_dyn(
++            Tool::new(name.to_owned(), "rt tool", Arc::new(Default::default())),
++            |_ctx| Box::pin(async { Ok(CallToolResult::default().into()) }),
++        )
++    }
++
++    fn rt_prompt(name: &str) -> prompt::PromptRoute<DummyHandler> {
++        prompt::PromptRoute::new_dyn(
++            Prompt::new(name.to_owned(), Some("rt prompt"), None),
++            |_ctx| Box::pin(async { Ok(GetPromptResult::new(vec![]).into()) }),
++        )
++    }
++
++    // L1 (list_tools_result): the Router answers tools/list with the tools of its tool router,
++    // sorted by name, and every other field as `ListToolsResult::default()` sets it:
++    // result_type Some(COMPLETE), meta, next_cursor, ttl_ms and cache_scope None. It does not
++    // strip result_type for a peer that negotiated a version older than 2026-07-28, and it does
++    // not fill the cache hints for a 2026-07-28 peer: the arm does not reach the version logic of
++    // ServerHandler's handle_request. It answers also the inline requests the handler rejects.
++    #[tokio::test]
++    async fn rt_list_tools_result_unstripped() {
++        let empty = Router::new(DummyHandler);
++        let router = Router::new(DummyHandler)
++            .with_tool(rt_tool("zeta"))
++            .with_tool(rt_tool("alpha"))
++            .with_tool(rt_tool("mid"));
++        for (label, context) in rt_contexts() {
++            let Ok(ServerResult::ListToolsResult(result)) = router
++                .handle_request(rt_list_tools_request(), context)
++                .await
++            else {
++                panic!("{label}: expected Ok(ListToolsResult)");
++            };
++            assert_eq!(result.result_type, Some(ResultType::COMPLETE), "{label}");
++            assert_eq!(result.meta, None, "{label}");
++            assert_eq!(result.next_cursor, None, "{label}");
++            assert_eq!(result.ttl_ms, None, "{label}");
++            assert_eq!(result.cache_scope, None, "{label}");
++            let wire = serde_json::to_value(&result).unwrap();
++            assert_eq!(wire["resultType"], "complete", "{label}");
++            assert!(
++                wire.get("ttlMs").is_none() && wire.get("cacheScope").is_none(),
++                "{label}"
++            );
++            let names: Vec<&str> = result.tools.iter().map(|tool| tool.name.as_ref()).collect();
++            assert_eq!(names, ["alpha", "mid", "zeta"], "{label}");
++            assert_eq!(
++                result,
++                ListToolsResult::with_all_items(router.tool_router.list_all()),
++                "{label}"
++            );
++        }
++        for (label, context) in rt_contexts() {
++            let Ok(ServerResult::ListToolsResult(result)) =
++                empty.handle_request(rt_list_tools_request(), context).await
++            else {
++                panic!("{label}: expected Ok(ListToolsResult)");
++            };
++            assert_eq!(result, ListToolsResult::default(), "{label}");
++            assert_eq!(result.result_type, Some(ResultType::COMPLETE), "{label}");
++            assert!(result.tools.is_empty(), "{label}");
++        }
++    }
++
++    // L2 (list_prompts_result): the same for prompts/list and the prompt router.
++    #[tokio::test]
++    async fn rt_list_prompts_result_unstripped() {
++        let empty = Router::new(DummyHandler);
++        let router = Router::new(DummyHandler)
++            .with_prompt(rt_prompt("zeta"))
++            .with_prompt(rt_prompt("alpha"))
++            .with_prompt(rt_prompt("mid"));
++        for (label, context) in rt_contexts() {
++            let Ok(ServerResult::ListPromptsResult(result)) = router
++                .handle_request(rt_list_prompts_request(), context)
++                .await
++            else {
++                panic!("{label}: expected Ok(ListPromptsResult)");
++            };
++            assert_eq!(result.result_type, Some(ResultType::COMPLETE), "{label}");
++            assert_eq!(result.meta, None, "{label}");
++            assert_eq!(result.next_cursor, None, "{label}");
++            assert_eq!(result.ttl_ms, None, "{label}");
++            assert_eq!(result.cache_scope, None, "{label}");
++            let wire = serde_json::to_value(&result).unwrap();
++            assert_eq!(wire["resultType"], "complete", "{label}");
++            assert!(
++                wire.get("ttlMs").is_none() && wire.get("cacheScope").is_none(),
++                "{label}"
++            );
++            let names: Vec<&str> = result
++                .prompts
++                .iter()
++                .map(|prompt| prompt.name.as_str())
++                .collect();
++            assert_eq!(names, ["alpha", "mid", "zeta"], "{label}");
++            assert_eq!(
++                result,
++                ListPromptsResult::with_all_items(router.prompt_router.list_all()),
++                "{label}"
++            );
++        }
++        for (label, context) in rt_contexts() {
++            let Ok(ServerResult::ListPromptsResult(result)) = empty
++                .handle_request(rt_list_prompts_request(), context)
++                .await
++            else {
++                panic!("{label}: expected Ok(ListPromptsResult)");
++            };
++            assert_eq!(result, ListPromptsResult::default(), "{label}");
++            assert_eq!(result.result_type, Some(ResultType::COMPLETE), "{label}");
++            assert!(result.prompts.is_empty(), "{label}");
++        }
++    }
++
++    // The handler alone (not through a Router), through the blanket Service impl of ServerHandler:
++    // its answers to tools/list and to prompts/list in the context `context` builds.
++    async fn rt_handler_lists(
++        context: impl Fn() -> RequestContext<RoleServer>,
++    ) -> [Result<ServerResult, crate::ErrorData>; 2] {
++        [
++            Service::handle_request(&DummyHandler, rt_list_tools_request(), context()).await,
++            Service::handle_request(&DummyHandler, rt_list_prompts_request(), context()).await,
++        ]
++    }
++
++    // For contrast: the same requests answered by the handler alone go through ServerHandler's
++    // handle_request, which strips result_type for a peer on a version older than 2026-07-28,
++    // fills the cache hints ttl_ms Some(0) and cache_scope Some(Private) for a 2026-07-28 peer
++    // (model.rs lines 5138-5139), through peer info and inline alike, and rejects the inline
++    // requests of rt_rejected_inline_contexts.
++    #[tokio::test]
++    async fn rt_handler_without_router_strips_for_legacy_peer() {
++        let versions = rt_legacy_versions()
++            .into_iter()
++            .chain([ProtocolVersion::V_2026_07_28]);
++        for version in versions {
++            for inline in [false, true] {
++                let label = format!("{version} inline={inline}");
++                let [tools, prompts] =
++                    rt_handler_lists(|| rt_context(Some(version.clone()), inline)).await;
++                let Ok(ServerResult::ListToolsResult(tools)) = tools else {
++                    panic!("{label}: expected Ok(ListToolsResult)");
++                };
++                let Ok(ServerResult::ListPromptsResult(prompts)) = prompts else {
++                    panic!("{label}: expected Ok(ListPromptsResult)");
++                };
++                let expected = if version == ProtocolVersion::V_2026_07_28 {
++                    (
++                        Some(ResultType::COMPLETE),
++                        Some(0),
++                        Some(CacheScope::Private),
++                    )
++                } else {
++                    (None, None, None)
++                };
++                let tools = (tools.result_type, tools.ttl_ms, tools.cache_scope);
++                assert_eq!(tools, expected, "{label}");
++                let prompts = (prompts.result_type, prompts.ttl_ms, prompts.cache_scope);
++                assert_eq!(prompts, expected, "{label}");
++            }
++        }
++        for (index, (label, _context, code)) in
++            rt_rejected_inline_contexts().into_iter().enumerate()
++        {
++            let results = rt_handler_lists(|| rt_rejected_inline_contexts().remove(index).1).await;
++            for result in results {
++                let Err(error) = result else {
++                    panic!("{label}: expected Err, got {result:?}");
++                };
++                assert_eq!(error.code, code, "{label}");
++            }
++        }
++    }
++
++    // G1 (mark_tools_list_changed): get_info of the Router is the handler's get_info with
++    // capabilities.tools set to Some, list_changed Some(true): inserted when tools is None, set
++    // when it is Some with list_changed None or Some(false), kept when Some(true); every other
++    // field unchanged.
++    #[test]
++    fn rt_get_info_marks_tools_list_changed() {
++        let mut base = ServerInfo::new(ServerCapabilities::default());
++        base.instructions = Some("rt instructions".to_owned());
++        base.capabilities.prompts = Some(PromptsCapability::default());
++        let tools_cases = [
++            None,
++            Some(ToolsCapability { list_changed: None }),
++            Some(ToolsCapability {
++                list_changed: Some(false),
++            }),
++            Some(ToolsCapability {
++                list_changed: Some(true),
++            }),
++        ];
++        for tools in tools_cases {
++            let mut handler_info = base.clone();
++            handler_info.capabilities.tools = tools.clone();
++            let router = Router::new(InfoHandler(handler_info.clone()));
++            let info = Service::<RoleServer>::get_info(&router);
++            let mut expected = handler_info;
++            expected.capabilities.tools = Some(ToolsCapability {
++                list_changed: Some(true),
++            });
++            assert_eq!(info, expected, "{tools:?}");
++        }
++        let info = Service::<RoleServer>::get_info(&Router::new(DummyHandler));
++        let mut expected = ServerHandler::get_info(&DummyHandler);
++        assert_eq!(expected.capabilities.tools, None);
++        expected.capabilities.tools = Some(ToolsCapability {
++            list_changed: Some(true),
++        });
++        assert_eq!(info, expected);
++    }
++}
 diff --git a/crates/rmcp/src/handler/server/router/tool.rs b/crates/rmcp/src/handler/server/router/tool.rs
 index f8fab02..b2f6350 100644
 --- a/crates/rmcp/src/handler/server/router/tool.rs

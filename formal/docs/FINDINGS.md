@@ -61,19 +61,20 @@ correction)); the statements of H58–H60 were signed off and proved on 2026-12-
 H62–H64 (low severity) were found in the cycle of the second half of `model.rs` (decision MHS2,
 2026-12-05), which also extended H58 to `ListToolsResult` and `ListSkillsResult` (MHR4); their
 statements were signed off and proved on 2026-12-05 (`specs/Specs/Model.lean`; for the H58 extension
-also MH11, MH24 in `proofs/Proofs/Internal/Model.lean`). H65 and H66 (low severity) were found in
-the `model/annotated.rs` cycle (decision ANS2, 2026-12-06); their statements were signed off and
-proved on 2026-12-06 (`specs/Specs/Model/Annotated.lean`; for H66 AN03 in
-`proofs/Proofs/Internal/Model/Annotated.lean`). These facts rest on Rust evidence only: the
-`for_resource` comparison, the bound and the receive side of H65, the text of H66, the `:60` text of
-ANR4, ANR2, part of ANR3, the `Deserialize` part of ANR5, the wall clock and panic of ANR6 and the
-routes of ANR7 other than `Default` (the serde impls and `for_resource` are not targets, the opaque
-`rfc3339` has no law, AND7, and the model has one clock reading; module docstring of
-`specs/Specs/Model/Annotated.lean`, "Recorded behaviours"). H67–H76 (low severity) were found in the
-cycle of the synchronous `handler/server` code and `negotiate_protocol_version` (decision HSS5,
-2026-12-08: the recorded behaviours HSR1–HSR4 and HSR6–HSR11 of the drafts, in that order; HSR5 is
-H50); their statements were signed off and proved on 2026-12-08
-(`specs/Specs/Handler/Server/ToolNameValidation.lean`, `specs/Specs/Handler/Server/Tool.lean`,
+also MH10, MH11, MH24 and MH37 ∘ MH10 in `proofs/Proofs/Internal/Model.lean`, MH10 and the
+composition since decision RTD7). H65 and H66 (low severity) were found in the `model/annotated.rs`
+cycle (decision ANS2, 2026-12-06); their statements were signed off and proved on 2026-12-06
+(`specs/Specs/Model/Annotated.lean`; for H66 AN03 in `proofs/Proofs/Internal/Model/Annotated.lean`).
+These facts rest on Rust evidence only: the `for_resource` comparison, the bound and the receive
+side of H65, the text of H66, the `:60` text of ANR4, ANR2, part of ANR3, the `Deserialize` part of
+ANR5, the wall clock and panic of ANR6 and the routes of ANR7 other than `Default` (the serde impls
+and `for_resource` are not targets, the opaque `rfc3339` has no law, AND7, and the model has one
+clock reading; module docstring of `specs/Specs/Model/Annotated.lean`, "Recorded behaviours").
+H67–H76 (low severity) were found in the cycle of the synchronous `handler/server` code and
+`negotiate_protocol_version` (decision HSS5, 2026-12-08: the recorded behaviours HSR1–HSR4 and
+HSR6–HSR11 of the drafts, in that order; HSR5 is H50); their statements were signed off and proved
+on 2026-12-08 (`specs/Specs/Handler/Server/ToolNameValidation.lean`,
+`specs/Specs/Handler/Server/Tool.lean`,
 `proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean`, `proofs/Proofs/Internal/Model.lean`
 (HS05), `proofs/Proofs/Internal/Service/Server.lean`,
 `proofs/Proofs/Internal/Handler/Server/Router/Tool.lean`). H74 and H75 have no statement (the
