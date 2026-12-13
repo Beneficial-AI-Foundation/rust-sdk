@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Seventy-five bugs (H7–H20, H22–H82), all in upstream `7caec76`, none **reported upstream yet**
+Seventy-nine bugs (H7–H20, H22–H86), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -98,7 +98,16 @@ TRD25, 2026-12-11); its statements TR22, TR23 and, for origins, TR24–TR26 were
 2026-12-10 (TRD16) and proved on 2026-12-10
 (`proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`); they hold for every outcome of
 the opaque `Authority` and `Uri` parsers, so the parse outcomes behind H82 rest on the source of
-http 1.6.0 and a reviewer's probe.
+http 1.6.0 and a reviewer's probe. H83 and H84 (medium severity) and H85 (low severity) were found
+in the `Router` cycle (decision RTD11, 2026-12-13: the observations RTD3 items 1 and 5–8 with the
+`resultType` half of the recorded behaviour RTSR-1, the candidate finding RPS8, for H83; RTD3 item 9
+for H84; RTD3 item 3 for H85). They rest on reading the upstream source and on reviewers' scratch
+sessions, partly pinned by the patch-02 RT tests; nothing about them is proved in Lean: RT01–RT03
+(`proofs/Proofs/Internal/Handler/Server/Router.lean`, signed off on 2026-12-13, RTD8, and proved)
+state only the values of the three helpers that translation patch 24 extracts. The same decision
+keeps the cache-hint half of RTSR-1 in H58, whose entry now lists RT01 and RT02. H86 (low severity),
+a reviewer finding of the records of RTD11 (decision RTD12, 2026-12-13), was classified from reading
+and confirmed afterwards in reviewers' scratch probes; it has no statement.
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -486,8 +495,11 @@ http 1.6.0 and a reviewer's probe.
   `Insts.CoreDefaultDefault.default`; RP tests `rp20_paginated_results`, `rp20_read_resource`; MHR4:
   `ListToolsResult.with_all_items`, `ListSkillsResult.with_all_items`, their
   `Insts.CoreDefaultDefault.default` and
-  `ServerResult.fill_missing_cache_hints_listToolsResult_default`; MH test
-  `mh21_paginated_results`).
+  `ServerResult.fill_missing_cache_hints_listToolsResult_default`; MH test `mh21_paginated_results`;
+  the two `Router` answers (decision RTD11): RT01 `Theorems.router.list_tools_result` and RT02
+  `Theorems.router.list_prompts_result`, internal, the values of the helpers that translation patch
+  24 extracts from the two arms, that the `Router` returns them being the patch's argument; patch-02
+  tests `rt_list_tools_result_unstripped` and `rt_list_prompts_result_unstripped`).
 - **H59: `SubscriptionsListenResultMeta::subscription_id` conflates an absent and an invalid id.**
   `subscription_id` (lines 2493–2497) returns `None` both when the key
   `"io.modelcontextprotocol/subscriptionId"` is absent and when its value does not decode as a
@@ -833,6 +845,136 @@ http 1.6.0 and a reviewer's probe.
   `Theorems.tower.parse_origin_value`, TR25 `Theorems.tower.parse_allowed_origin`, TR26
   `Theorems.tower.origin_is_allowed`, internal, with `Defs.Tower.allowedAuthority`,
   `authorityAdmits`, `originValue?`, `allowedOrigin?` and `originAdmits`).
+- **H83: the `Router` bypasses `ServerHandler`'s request and response steps.** The routed
+  `tools/call` and `prompts/get` arms of `Router::handle_request` (`handler/server/router.rs` lines
+  99–118 and 126–141) return `Ok(ServerResult::from(result))` for a routed item, and its
+  `tools/list` and `prompts/list` arms (lines 119–125 and 142–148) answer with the `Router`'s own
+  lists, without going through `ServerHandler`'s `handle_request`, so none of its steps runs for
+  them: the `_meta` protocol-version check (`handler/server.rs` lines 95–102) and the
+  required-metadata check (115–131), where the handler answers -32022 or -32602; the SEP-2663 task
+  gate of `tools/call` (234–247), where a `CallToolResponse::Task` for a request that did not
+  declare the tasks capability becomes -32021 (the routed arm, `router.rs` lines 99–112, returns
+  `ServerResult::from(result)`, which maps `Task` to `CreateTaskResult`, `model/mrtr.rs` lines
+  127–135); the `InputRequiredResult` gate (308–313), where the handler answers -32600
+  ("InputRequiredResult requires negotiated protocol version 2026-07-28 or newer"); the legacy strip
+  (320), so `"resultType": "complete"` is kept for a peer on 2025-11-25 or older and for a peer with
+  no version (the list answers pinned by the RT tests at the `handle_request` level; the routed
+  calls observed after an `initialize` on 2025-11-25; the rest from reading); and, for
+  `prompts/get`, the `RESOURCE_NOT_FOUND` mapping (328–332; for `tools/call` the handler itself
+  returns an error of `call_tool` early at line 238, before the mapping, so the two paths do not
+  differ there; H86). Observed in reviewers' scratch sessions (a real `serve_server` session over an
+  in-memory duplex stream, and a `handle_request`-level probe), not in a repository test: after an
+  `initialize` on 2025-11-25 the routed `tools/call` and `prompts/get` answer with
+  `"resultType":"complete"`, as do the two list requests, also on each older version; a routed
+  tool's `InputRequiredResult` reaches a peer on 2025-11-25 as
+  `{"requestState":"s","resultType":"input_required"}`; a routed task result reaches a peer that
+  declared no tasks capability (on 2025-11-25 after `initialize`, and in an inline 2026-07-28
+  session whose `_meta` declares no tasks) as `{"resultType":"task",…}` / `Ok(CreateTaskResult)`; in
+  an inline session opened on 2026-07-28 the list requests with no `_meta`, with `_meta` lacking
+  `clientCapabilities`, or with `_meta` naming `1999-01-01` succeed (the list part also pinned at
+  the `handle_request` level by the RT tests), as do routed `tools/call` and `prompts/get` without
+  `_meta`. The rest from reading. The `Router` is reached through `serve_server` or `serve_directly`
+  over a transport other than the SDK's streamable HTTP server, which cannot serve it
+  (`StreamableHttpService` requires `S: ServerHandler`, `transport/streamable_http_server/tower.rs`
+  lines 1495–1498 and 1549–1551, which `Router<S>` does not implement; RTD3 item 4). The missing
+  cache hints of the two list answers for a 2026-07-28 peer are part of H58. Impact: medium; results
+  reach peers that cannot interpret them. Agent safety: a host or agent could read a non-final
+  result (a task, an input request) as final; and a routed tool or prompt runs, side effects
+  included, for a request the handler refuses before dispatch (an unsupported `_meta` version,
+  missing required metadata; `handler/server.rs` lines 95–131, before the dispatch at 134), though
+  the same client could send conforming `_meta` (RTD3 items 1 and 5–8 and the `resultType` half of
+  RTSR-1, the candidate finding RPS8; decisions RTD5, RTD11; no statement about the `Router`
+  methods, which are not targets: RT01 `Theorems.router.list_tools_result` and RT02
+  `Theorems.router.list_prompts_result`, internal, state only the values of the two list answers as
+  the helpers of translation patch 24, not that the `Router` returns them; patch-02 tests
+  `rt_list_tools_result_unstripped` and `rt_list_prompts_result_unstripped` (the list answers
+  through `Router::handle_request`, the inline contexts the handler rejects included) and
+  `rt_handler_without_router_strips_for_legacy_peer` (the handler alone strips, fills and rejects);
+  no repository test covers the routed `tools/call` and `prompts/get`).
+- **H84: a repeated `initialize` stores the client's requested protocol version as peer info,
+  unnegotiated and unchecked.** In a `serve_server` session a second `initialize` request reaches
+  the service (`service.rs` line 1635; `RoleServer` keeps the default
+  `enforce_peer_request_association`, which returns `Ok`, lines 173–179); `Router` forwards it
+  (`router.rs` line 149), and `ServerHandler`'s `handle_request` calls `initialize` with no
+  handshake check (`handler/server.rs` lines 135–138), whose default stores the request's params,
+  the version as sent, as peer info (line 384), and `set_peer_info` overwrites (`service.rs` lines
+  1049–1051); only the first handshake is followed by the overwrite with the negotiated version
+  (`service/server.rs` lines 699–710). The client is answered with the negotiated version
+  (`negotiate_initialize`, `handler/server.rs` lines 427–438, the negotiation at 432–436), while the
+  session keeps the requested one, any string, not checked against the supported versions. Later
+  requests are handled under it: `is_2026_07_28_or_later` (`handler/server.rs` lines 88–92) selects
+  the cache-hint fill or the legacy strip and also governs the `InputRequiredResult` gate (308–313)
+  and the `RESOURCE_NOT_FOUND` mapping (328–332); `legacy_request` (`handler/server.rs` lines
+  132–133, through `uses_legacy_lifecycle`, `service.rs` lines 201–206) gates `ping`
+  (`handler/server.rs` lines 143–149), `subscriptions/listen` (178–181) and
+  `subscribe`/`unsubscribe` (216–233); for non-inline sessions `client_info()` and
+  `client_capabilities()` (`service.rs` lines 1267–1287) read the new params, which feeds the task
+  gate of `tools/call` (`handler/server.rs` lines 235–237); and the server's own requests to the
+  client, checked by `RoleServer::enforce_outbound_request` (`service/server.rs` lines 54–69, called
+  at `service.rs` line 895), fail with -32600 without reaching the client once the version is
+  2026-07-28 or later. Versions compare as strings (`as_str()` at `handler/server.rs` lines 92 and
+  113 and in `has_initialize`, `model.rs` line 231; the derived `PartialOrd`, `model.rs` line 152,
+  in `service/server.rs` line 62), so any string from `"2026-07-28"` up counts as 2026-07-28 or
+  later. Not specific to `Router`; a client affects only its own session (peer info belongs to the
+  session's `Peer`, `service/server.rs` line 563). Observed in a reviewer's scratch session, not in
+  a repository test: cache hints filled, `ping` -32601 and `peer.list_roots()` failing with -32600
+  after the second `initialize`; an `initialize` naming `1999-01-01` stored as given (legacy answers
+  return, `roots/list` reaches the client); an arbitrary string (`zzz-not-a-version`) stored and
+  treated as 2026-07-28 or later. The rest from reading. Impact: medium. Agent safety: an unchecked
+  client string drives the later protocol gates of the session (the result shape, the
+  `InputRequiredResult` and task gates, the server's own requests) (RTD3 item 9; decision RTD11; no
+  statement: the default `initialize`, `set_peer_info` and the service loop are not targets; HS04
+  `Theorems.server.negotiate_protocol_version` is about the version of the answer only).
+- **H85: adding or removing a tool at runtime sends no `notifications/tools/list_changed`.**
+  `ToolRouter::add_route` (`handler/server/router/tool.rs` lines 436–440), `merge` (442–447) and
+  `remove_route` (456–458) never call the notifier; only `disable_route` (472–479) and
+  `enable_route` (483–489) call `notify_if_visible` (lines 552–558), which calls the notifier that
+  `bind_peer_notifier` (lines 519–529) or `Router::new` (`router.rs` lines 32–34, through
+  `deferred_peer_notifier`, `router/tool.rs` lines 532–550) installs to send
+  `notifications/tools/list_changed`, although `set_notifier`'s documentation says the callback is
+  invoked when the visible tool list changes (`router/tool.rs` line 508). A route replaced under the
+  same name (`add_route`'s `map.insert`, line 439; H70) and a tool hidden by `merge` (its
+  `disabled.extend`, line 443) also change the visible list without a notification. So a client
+  keeps a stale tool list after tools are added, removed, replaced or hidden at runtime, until it
+  lists the tools again. From reading; no test. Impact: low. Agent safety: a host or agent may offer
+  a removed or hidden tool, miss an added one, or call a replaced one by its old description and
+  schema (RTD3 item 3; decision RTD11; no statement: the registration of `ToolRouter` is not a
+  target, decision HSD1).
+- **H86: an error returned early inside `ServerHandler`'s `handle_request` skips the
+  `RESOURCE_NOT_FOUND` mapping.** In the blanket `impl<H: ServerHandler> Service<RoleServer> for H`
+  (`handler/server.rs` lines 81–82), `handle_request` computes `let result = match request {` (line
+  134) directly in the async fn and then maps `RESOURCE_NOT_FOUND` (-32002) to `INVALID_PARAMS`
+  (-32602) for a peer on 2026-07-28 or later (`map_err`, lines 328–332; the comment of lines
+  326–327: "Peers on 2026-07-28+ get the standard INVALID_PARAMS code for resource-not-found; older
+  peers keep RESOURCE_NOT_FOUND"). The public documentation of `ErrorData::resource_not_found` says
+  the same with no restriction to a method (`model.rs` lines 683–684: "The server upgrades this to
+  `INVALID_PARAMS` (`-32602`) for peers negotiating protocol `2026-07-28` or newer (SEP-2164)");
+  upstream's tests of the mapping (`crates/rmcp/tests/test_resource_not_found_version.rs` and, over
+  stateless HTTP, `stateless_handler_invalid_params_stays_in_band` in
+  `crates/rmcp/tests/test_streamable_http_protocol_version.rs`, lines 496–537) send `resources/read`
+  only. An error returned early from inside the `match`, with `?` or `return`, leaves the function
+  before that mapping. The early exits that pass on an error of the handler are
+  `self.call_tool(..).await?` (line 238), `self.list_skills(..).await?` (278) and
+  `self.get_skill(..).await?` (291); the other early exits (lines 184, 206, 244, 259, 265, 271, 277,
+  279, 283, 285, 293, 298, 302) return errors that the SDK builds with other codes. The arms that
+  keep the handler's error as a value, such as `get_prompt` (lines 158–161) and `read_resource`
+  (174–177), are mapped. So a 2026-07-28 peer receives a `RESOURCE_NOT_FOUND` (-32002) error of a
+  user handler's `call_tool`, `list_skills` or `get_skill` unmapped, with the legacy code, contrary
+  to the comment and to the documentation. No SDK code builds -32002 except the public constructor
+  `ErrorData::resource_not_found` (`model.rs` lines 683–687): the SDK's `ToolRouter` answers a
+  disabled or unknown tool with `invalid_params` (`handler/server/router/tool.rs` lines 566 and 571)
+  and its `SkillCatalog` an unknown skill (`handler/server/skill_catalog.rs` line 206), so only
+  errors built by user code are affected, among them a `#[tool]` function's `Err(ErrorData)`, which
+  the tool router passes on unchanged (`handler/server/tool.rs` lines 119–123 and 142;
+  `handler/server/router/tool.rs` lines 573–576, whose `into_tool_argument_error`, lines 146–156,
+  changes only an `INVALID_PARAMS` error with the deserialization prefix). Impact: low. Agent
+  safety: the client gets the legacy code for "not found" and may misclassify the error; there is no
+  wrong success (decision RTD12, a reviewer finding of the records of RTD11; classified from
+  reading, confirmed afterwards in reviewers' scratch probes (`serve_directly` over an in-memory
+  duplex stream, as upstream's tests; not a repository test): on 2026-07-28 `tools/call` (also
+  through a `#[tool]` function), `skills/list` and `skills/get` answer -32002, `prompts/get` and
+  `resources/read` -32602; on 2025-11-25 all five answer -32002; no statement: the async
+  `handle_request` is not a target, decision HSD1).
 
 ## Recorded behaviours, not bugs
 
@@ -1337,3 +1479,26 @@ through `_meta` (lines 1698–1718) is dropped; and TR03 says nothing about whet
 unpredictable (the model has one opaque value, `ExtModel.uuidRandomBits`; that Rust's ids differ and
 that their random bits vary is tested in Rust only, the quality of the random source is not
 covered).
+
+In the `Router` code of `handler/server/router.rs` (decision RTD11, 2026-12-13; the spec owner
+classified RTD3 items 1 and 5–8 with the `resultType` half of RTSR-1 as bug H83, RTD3 item 9 as H84,
+RTD3 item 3 as H85, and the following as recorded behaviours): the `tools/list` and `prompts/list`
+arms of `Router::handle_request` do not read the request's parameters (the patterns
+`ClientRequest::ListToolsRequest(_)` and `ClientRequest::ListPromptsRequest(_)`, upstream lines 119
+and 142), so a cursor sent by the client is ignored, and their answer has `next_cursor: None`, the
+whole list as one page (RTSR-2, from reading; RT01 `Theorems.router.list_tools_result` and RT02
+`Theorems.router.list_prompts_result` state `next_cursor` `None` for the helpers of patch 24);
+`Router`'s `Service::get_info` (lines 153–160) always returns the tools capability with
+`list_changed: Some(true)`, also when the handler's `get_info` declares none or `Some(false)`, and
+leaves the prompts capability as the handler set it (RTSR-3, RTD3 item 2; RT03
+`Theorems.router.mark_tools_list_changed` for the helper of patch 24; patch-02 test
+`rt_get_info_marks_tools_list_changed`); and no SDK serving path shows that value to a client (RTD3
+item 4, from reading): `initialize` and `discover` are forwarded to the handler (`router.rs` line
+149) and answered from the handler's own `get_info` (`handler/server.rs` lines 135–138 and 139–140;
+the default methods at lines 384–385, 427–431 and 454–462), `service/server.rs` has no call of
+`get_info`, `serve_directly` passes it only to the no-op default `configure_direct_peer`
+(`service.rs` lines 1331 and 134), and the SDK's streamable HTTP server cannot serve a `Router`:
+`StreamableHttpService` requires `S: ServerHandler` (`transport/streamable_http_server/tower.rs`
+lines 1495–1498 and 1549–1551), which `Router<S>` does not implement (in a reviewer's scratch
+session the routed server answered `initialize` with `"capabilities":{}`, and a reviewer's scratch
+compile of `StreamableHttpService::new` with a `Router` fails with E0277).

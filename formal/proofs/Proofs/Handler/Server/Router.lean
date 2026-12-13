@@ -33,6 +33,17 @@ Proved by unfolding the translated bodies: RT01 and RT02 with MH10 and RP32 (the
 `ListToolsResult` and `ListPromptsResult`, through their spec theorems), RT03 by cases on the
 handler's tools capability, with the model of `Option::get_or_insert_with`, the closure of hunk G1
 and the derived `Default` of `ToolsCapability`.
+
+The spec owner classified the recorded behaviours after sign-off (RTD11): the `resultType` half of
+RTSR-1 (the candidate finding RPS8) is, with the observations RTD3 items 1 and 5–8, the bug H83 (the
+`Router` bypasses `ServerHandler`'s request and response steps), and its cache-hint half stays part
+of the bug H58; RTSR-2 and RTSR-3 (RTD3 item 2) are recorded behaviours, not bugs. Of the other
+observations, RTD3 item 9 (a repeated handshake request stores the client's requested protocol
+version as peer info, unnegotiated and unchecked) is the bug H84, item 3 (`add_route`, `merge` and
+`remove_route` of `ToolRouter` send no tools list-changed notification) the bug H85, and item 4 a
+recorded behaviour; see `formal/docs/FINDINGS.md`. Nothing about H83–H85 is stated here: the
+statements give the helpers' values only. The theorem docstrings that leave RTSR-1..3 to the owner's
+classification are signed-off text (RTD8) and are not changed for it.
 -/
 
 open Aeneas Aeneas.Std Result
