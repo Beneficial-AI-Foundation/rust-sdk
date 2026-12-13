@@ -102,6 +102,7 @@ public import Proofs.Handler.Server.ToolNameValidation
 public import Proofs.Handler.Server.Tool
 public import Proofs.Handler.Server.Prompt
 public import Proofs.Handler.Server.Router.Tool
+public import Proofs.Handler.Server.Router
 public import Proofs.Service.Server
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
@@ -147,6 +148,7 @@ public import Proofs.Internal.Model.Annotated
 public import Proofs.Internal.Handler.Server.ToolNameValidation
 public import Proofs.Internal.Service.Server
 public import Proofs.Internal.Handler.Server.Router.Tool
+public import Proofs.Internal.Handler.Server.Router
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -300,6 +302,14 @@ the 19 others in `Proofs.Internal.Handler.Server.ToolNameValidation`, `Proofs.In
 calls I03 and HS15 calls D03, so their statements (with the compositions that mention them) moved
 unchanged to `Proofs.Internal.Model`, and those of V01, V02, V05, V06 (called by HS06, HS07,
 HS10–HS13, HS15) to `Proofs.Internal.Model.Mrtr` (decision HSS2).
+
+`Router` helpers (2026-12-13): `Proofs.Handler.Server.Router` proves RT01–RT03, the three private
+helpers `list_tools_result`, `list_prompts_result` and `mark_tools_list_changed` that translation
+patch 24 creates in `handler/server/router.rs` (patch-only; statements signed off 2026-12-13,
+decision RTD8). The 3 statements are internal, restated in
+`Proofs.Internal.Handler.Server.Router`. RT01 calls MH10 and RT02 calls RP32, so their statements,
+with the composition MH37 ∘ MH10 that names MH10, moved unchanged from `Specs.Model` to
+`Proofs.Internal.Model` (decision RTD7).
 
 `transport/` (2026-12-10): `Proofs.Transport.TransportServer` and `Proofs.Transport.TransportClient`
 prove the 33 targets TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44 of the targeted `transport/` code

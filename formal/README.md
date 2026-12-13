@@ -23,25 +23,28 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for twenty-six areas of `rmcp` (the request-state codec, the JSON-RPC model, transports
-and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata resolver and
-issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the `_meta` helpers,
-the task model, the tool model, the resource model, the content model, the prompt model, the MRTR
-model, the capability builders, the completion API, the subscription filter API, the initialization
-and discovery API, the sampling API, the tool-call API, the request/notification parameter builders,
-the second half of `model.rs` (MH01–MH39), the `Annotations` builders of `model/annotated.rs`
-(AN01–AN05), the synchronous `handler/server` code with the version negotiation of
-`service/server.rs` (HS01–HS15) and the targeted `transport/` helpers (TR01–TR44, 33 targets: header
-checks, session and event ids, SSE messages and retry policies, the `Accept` parsing, the
-protocol-version check, and the `Host` and `Origin` allowlist matching of the HTTP server (not the
-request validators that call them), client error values and version headers)), that under the
-premises its statement states each translated call returns without panicking and with exactly the
-result the statement gives; for many functions a companion statement (`f x = fail …`) also states
-inputs on which the code fails or panics (e.g. `build_unchecked`, bug H20), and the other failing
-inputs are excluded by premises or listed as stated exceptions. In all: 1363 restated theorems. The
-project declares no trusted axiom and no native-code axiom; what it trusts is listed in
-[`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Seventy-five upstream bugs were found on the way
-(below).
+Lean proves, for twenty-seven areas of `rmcp` (the request-state codec, the JSON-RPC model,
+transports and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata
+resolver and issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the
+`_meta` helpers, the task model, the tool model, the resource model, the content model, the prompt
+model, the MRTR model, the capability builders, the completion API, the subscription filter API, the
+initialization and discovery API, the sampling API, the tool-call API, the request/notification
+parameter builders, the second half of `model.rs` (MH01–MH39), the `Annotations` builders of
+`model/annotated.rs` (AN01–AN05), the synchronous `handler/server` code with the version negotiation
+of `service/server.rs` (HS01–HS15), the values of the `Router` list answers and tools capability,
+as three private helpers that translation patch 24 extracts from `handler/server/router.rs`
+(RT01–RT03; proved about the patched copy; not the `Router` methods that call them: that they
+return these values is the patch's argument and the patch-02 RT tests, not a Lean theorem) and the
+targeted `transport/` helpers (TR01–TR44, 33 targets: header checks, session and event ids, SSE
+messages and retry policies, the `Accept` parsing, the protocol-version check, and the `Host` and
+`Origin` allowlist matching of the HTTP server (not the request validators that call them), client
+error values and version headers)), that under the premises its statement states each translated
+call returns without panicking and with exactly the result the statement gives; for many functions a
+companion statement (`f x = fail …`) also states inputs on which the code fails or panics (e.g.
+`build_unchecked`, bug H20), and the other failing inputs are excluded by premises or listed as
+stated exceptions. In all: 1366 restated theorems. The project declares no trusted axiom and no
+native-code axiom; what it trusts is listed in [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md).
+Seventy-five upstream bugs were found on the way (below).
 
 ## The contract
 
@@ -83,11 +86,12 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Second half of `model.rs` | MH01–MH39 | 82 | MH36 `patch-21`; MH33 `patch-18`; 37 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | `Annotations` builders (`model/annotated.rs`) | AN01–AN05 | 12 | 5 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | `handler/server` tool names, version negotiation and result conversions | HS01–HS15 (internal HS04a–HS04d) | 32 | HS01, HS02, HS04, HS05, HS15 `patch-22` (with HS04a–HS04d; HS04a, HS04c, HS04d patch-only); 10 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
+| Values of the `Router` list answers and tools capability, as three private helpers that patch 24 extracts from `handler/server/router.rs` (proved about the patched copy; not the `Router` methods that call them) | RT01–RT03 | 3 | `patch-24` (all three patch-only) | [internal](specs/README.md#internal-guarantees) |
 | Targeted `transport/` helpers (`http_header.rs`, `server_side_http.rs`, `session/`, `tower.rs`, `client_side_sse.rs`, `streamable_http_client.rs`) | TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44 (internal TR12a, TR12b, TR13a–TR13c) | 48 | TR01–TR03, TR08, TR11–TR14, TR20–TR26 `patch-23` (with TR12a, TR12b, TR13a–TR13c, patch-only); 18 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Laws of the trusted models | `Theorems.External.*` | 117 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (1363 in all: 749 about the top-level public API, 184
-about intermediate public functions and the skills and elicitation models, 313 about private,
+The statement counts are restated theorems (1366 in all: 746 about the top-level public API, 187
+about intermediate public functions and the skills and elicitation models, 316 about private,
 crate-internal or patch-only functions, 117 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and which in
 `proofs/Proofs/Internal/`: [`specs/README.md`, "Functions by
@@ -442,8 +446,13 @@ decisions ZD5–ZD5c; for patch 22 hunk S3, whose recursion takes a stack frame 
 upstream uses constant stack, with the stack depth as a stated exception, (W) of `specs/README.md`,
 decision HSD5a, `docs/TRUSTED_BASE.md`; for patch 23, with two patch-induced premises from one
 bound, premise (F) of TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice, decision
-TRD12). Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the patched copy builds
-only on a nightly toolchain (`nightly-2026-11-25`).
+TRD12). Patch 24 is an extraction: it moves three expressions of `Router` (upstream `router.rs`
+lines 121–124, 144–147 and 155–159) into private synchronous helpers (hunk G1 with a closure for
+the function item `Default::default`), so RT01–RT03 are about functions that exist only in the
+patched copy; that `Router::handle_request` and `Router::get_info` return their values is the
+patch's argument ("Why the behaviour is unchanged"), backed by the four patch-02 `rt_*` tests, not a
+Lean theorem (decisions RTD1, RTD4). Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision
+OD1) the patched copy builds only on a nightly toolchain (`nightly-2026-11-25`).
 
 **Toolchain.** Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`,
 Lean `v4.36.0` (since 2026-12-11, human decisions AU5–AU8; run
@@ -466,7 +475,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 | `CONTRIBUTING.md` | — | how to contribute: workflow, style, PR format |
 | `docs/` | — | `TRUSTED_BASE.md`, `FINDINGS.md`, `TOOLCHAIN.md`, `REVIEW_CHECKLIST.md`, `DECISIONS.md` |
 | `translation/` | `Rmcp` | generated by Aeneas, never edited by hand |
-| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–23 (23 signed off on 2026-12-10, TRD10) and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
+| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–24 (24 signed off on 2026-12-13, RTD4) and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
 | `specs/` | `Defs`, `Specs` | the top-level public API only (public functions called by no other verified function): `README.md` (index of every guarantee), the definitions used by public statements (`Defs/`), the public spec files (`Specs/`); `Drafts/` is in no library |
 | `proofs/` | `Proofs` | proofs; laws of the external models (`Proofs/External/`); internal spec files for intermediate public functions (called by another verified function), private, crate-internal and patch-only functions and the model laws (`Proofs/Internal/`, same format as `specs/Specs/`); definitions used only by them (`Proofs/Defs/`) |
 
@@ -491,11 +500,14 @@ of `lakefile.toml` by the lead; nothing blocks it.
   value in the model; that ids differ and their random bits vary is tested in Rust only), the panic
   of `Uuid::new_v4` when the random source fails, the bytes of response bodies and the URI parser
   (opaque, TRD2, TRD3).
-- In `handler/server` and `service/server.rs` (decision HSD1, scope B: only HS01–HS15 are
-  targets): `Router`, `ToolRouter` and `PromptRouter` (the routing tables, their builders and
-  their call paths), the request contexts (`RequestContext`, `ToolCallContext`, `PromptContext`),
-  the thread-local schema caches of `handler/server/common.rs` (`schema_for_type` and the other
-  `cached_schema` users), and the generic `IntoCallToolResult` impl for `T: IntoContents`.
+- In `handler/server` and `service/server.rs` (decision HSD1, scope B: only HS01–HS15 are targets;
+  for `Router`, decision RTD1 adds only the helpers RT01–RT03 of patch 24): `Router` (its builders
+  and `Service` methods; only the three expressions patch 24 moves into the helpers RT01–RT03 are
+  stated, about the patched copy), `ToolRouter` and `PromptRouter` (the routing tables, their
+  builders and their call paths), the request contexts (`RequestContext`, `ToolCallContext`,
+  `PromptContext`), the thread-local schema caches of `handler/server/common.rs` (`schema_for_type`
+  and the other `cached_schema` users), and the generic `IntoCallToolResult` impl for
+  `T: IntoContents`.
 - In HS04 `negotiate_protocol_version` (patch 22, decision HSD5a): a supported-version list long
   enough to overflow the stack in the recursion of hunk S3 (measured on aarch64-apple-darwin in a
   debug build: between 21,210 and 21,987 entries in a 2 MiB thread, between 87,284 and 88,062 in an
@@ -686,6 +698,26 @@ of `lakefile.toml` by the lead; nothing blocks it.
 
 ## Open items
 
+- **`Router` helpers of `handler/server/router.rs` (RT01–RT03)**: translated (patch 24, hunks L1, L2
+  and G1, three private patch-only helpers; no new model, `opaque` or `exclude`; decisions RTD1,
+  RTD2; patch 24 and the four patch-02 `rt_*` tests signed off 2026-12-13, RTD4), specified (3
+  statements, all internal, signed off 2026-12-13, decision RTD8) and proved; MH10, RP32 and the
+  composition MH37 ∘ MH10 moved to `proofs/Proofs/Internal/Model.lean`, statements unchanged (RTD7).
+  Still open, for the owner's classification: the recorded behaviours of
+  [`specs/README.md`](specs/README.md#internal-guarantees) and
+  `proofs/Proofs/Internal/Handler/Server/Router.lean`, RTSR-1 (the candidate finding RPS8, the two
+  list arms only, RTD5; its cache-hint half is already part of bug H58; once the owner classifies
+  RTSR-1, the H58 entry of [`docs/FINDINGS.md`](docs/FINDINGS.md) may list
+  `Theorems.router.list_tools_result` and `Theorems.router.list_prompts_result`, whose docstrings
+  already count that half as part of H58), RTSR-2 (the list arms do not read the request's cursor;
+  from reading) and RTSR-3 (RTD3 item 2: `get_info` always sets `list_changed: Some(true)`), and
+  RTD3 items 1 and 3–9 (public, RTD6) in [`trusted/evidence/README.md`](trusted/evidence/README.md),
+  section of patch 24, "Observations for the owner (RTD3)". Deferred: the patch-02 contrast test
+  `rt_handler_without_router_strips_for_legacy_peer` also checks the cache-hint fill for 2026-07-28
+  and the handler's `_meta` rejections, so its name is narrower than its checks; proposing a rename
+  is the lead's call, but the regeneration of the signed-off patch 02 (RTD4) that a rename needs is
+  the owner's decision (as for AU9, [`docs/DECISIONS.md`](docs/DECISIONS.md)) and goes through the
+  patch review ([`trusted/patches/README.md`](trusted/patches/README.md)).
 - **Targeted `transport/` (TR01–TR44)**: translated (18 `ORIGINAL`, 15 through translation patch 23
   with the patch-created helpers TR12a, TR12b, TR13a–TR13c; 12 new `opaque` declarations, 53 in all;
   dependency pins http 1.6.0, bytes 1.12.2, http-body 1.1.0, http-body-util 0.1.5, uuid 1.26.1;
@@ -883,6 +915,15 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `proofs/Proofs/Transport/TransportServer.lean` identifies the patched `tower.rs` by its blob
   before the AU9 regeneration (`8c52b77`, now `74f5884`; no cited line moved); a citation-only
   follow-up.
+- **Citation-only follow-up (decision RTD9)**: after the `Router` cycle, refresh the "patched"
+  `model.rs` line citations written before patch 22 (in `specs/Specs/Model.lean`,
+  `proofs/Proofs/Internal/Model.lean` and the model proof files) that no longer match the `Source:`
+  lines of `Rmcp/Funs.lean`. Among others, these passages of `specs/Specs/Model.lean` claim that
+  the "patched" lines are the `Source:` lines: lines 75–76 (module docstring), 686–694 (subscription
+  filter API), 1063–1072 (initialization and discovery API), 1481–1487 (sampling API), 1819–1824
+  (tool-call API), 2246–2257 (request/notification parameter builders) and 2742–2751 (second half
+  of `model.rs`), each a "Source lines" paragraph but the first. Whether to do it together with the
+  `http-1.5.0` citation item above is the lead's call.
 - **Project owner and budget (H5)**: not named. The spec owner is Hoang Le Truong.
 - **Upstream reports of H7–H20, H22–H82**: need the owner's go-ahead (H9 privately first).
 - **No shared verification lockfile**: `Cargo.lock` is not committed, so `aeneas-translation.yml`

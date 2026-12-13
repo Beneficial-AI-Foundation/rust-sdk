@@ -99,7 +99,7 @@ non-composition statements of RP01–RP22 of the request/notification parameter 
 1770–2228; section "Request/notification parameter builders (RP01–RP43)" below, each function with
 its failure companion), the 18 non-composition statements of the subscription filter API (section
 "Subscription filter API (Z01–Z13)" below; Z01–Z13, lines 2261–2456, Z09 and Z10 each followed by
-their failure companions), the 26 top-level non-composition statements of RP24–RP43 of the
+their failure companions), the 25 top-level non-composition statements of RP24–RP43 of the
 request/notification parameter builders (lines 2493–2828), the 3 `ToolChoice` statements of the
 sampling API (O01–O03, lines 2895–2911; section "Sampling API (O01–O45)" below), M09 (2926), M10
 (2934), M11 (2942), the sampling API's O04 (2951), M12 (2958), the 43 non-composition statements of
@@ -108,13 +108,13 @@ companions, O34 also with its `Ok` corollary), M13 (3741, with `as_prompt_name_f
 with `as_resource_uri_fail`), with the 35 non-composition statements of the completion API (section
 "Completion API (F01–F21)" below) at their place in the source: F01–F17 (lines 3511–3733, each with
 its failure companions, corollaries and boundary statements) between O41 and M13, and F18–F21 (lines
-3765–3806) after M14, then the 44 top-level non-composition statements of the second half of
+3765–3806) after M14, then the 43 top-level non-composition statements of the second half of
 `model.rs` (MH01–MH39, lines 3835–5165; section "Second half of `model.rs` (MH01–MH39)" below, each
 function with its failure companion) interleaved in source order with the 15 top-level
 non-composition statements of the tool-call API (D01, D02, D04–D11, lines 4228–4460; section
 "Tool-call API (D01–D11)" below, each function with its failure companion) and the 6 statements of
 the sampling API's O42–O45 (lines 4501–4532): the 10 statements of MH01–MH09 (lines 3835–4112)
-before D01, the 9 of D01, D02, D04–D07, the 3 of MH10, MH12, MH13 (the `ListToolsResult` expansion,
+before D01, the 9 of D01, D02, D04–D07, the 2 of MH12, MH13 (the `ListToolsResult` expansion,
 lines 4398–4402) between D07 and D08, the 6 of D08–D11, the 6 of O42–O45, and the 31 of MH14–MH39
 (lines 4559–5165) after O45. The compositions come last: the joint lemmas of plan Section 16.1
 (`SamplingContent.is_empty_eq_len_eq_zero`, `SamplingContent.first_eq_head?_into_vec`,
@@ -128,8 +128,8 @@ section's table) and the 9 top-level corollary, concrete vectors and composition
 API (D07's corollary `into_typed_of_structured_content_eq_some`, the 2 vectors of D04/D05 and 6
 compositions, in the order of that section's table), the 8 top-level corollaries and compositions of
 the request/notification parameter builders (the 2 corollaries of RP24 and RP26 under "every key
-fits" and 6 compositions, in the order of that section's table) and the 28 top-level corollaries and
-compositions of the second half of `model.rs` (8 corollaries and 20 compositions, in the order of
+fits" and 6 compositions, in the order of that section's table) and the 27 top-level corollaries and
+compositions of the second half of `model.rs` (8 corollaries and 19 compositions, in the order of
 that section's table; section "Corollaries and compositions of the second half of `model.rs`
 (MH01–MH39)" below).
 
@@ -1885,18 +1885,18 @@ RP25 `set_subscription_id` (hunk S1: `subscription_id.into_json_value()` becomes
 
 Signed off by the spec owner on 2026-12-04 (decision RPS1) and proved in
 `formal/proofs/Proofs/Model/ReqParams.lean`; the theorem docstrings below are the signed-off text,
-with the bug numbers of decision RPS2 added. The 60 top-level statements are restated below (in
-source order, see "Statements here", the corollaries and compositions last), the 11 about
-intermediate functions and the compositions that mention them in
-`formal/proofs/Proofs/Internal/Model.lean` (65 and 6 when signed off: five compositions moved there
-unchanged in the cycle of the second half of `model.rs`, decision MHD9a), each as
-`Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
-(`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`,
-`subscription_id_spec_of_keys_fit` becomes `subscription_id_of_keys_fit`). Line numbers are upstream
-`7caec76` unless marked "patched" (see "Source lines"). No new definition: the statements use
-`Defs.Meta` (`KeysFit`, `StringAtFits`, `Inserted`, `NumberOrStringEncodes`,
-`NumberOrStringDecodes`, signed off with `meta.rs`, decision YS1) and `Defs.Skill` (`mapLookup`,
-`UsizeFits`).
+with the bug numbers of decision RPS2 added. The 59 top-level statements are restated below (in
+source order, see "Statements here", the corollaries and compositions last), the 12 about
+intermediate functions and the statements that mention them in
+`formal/proofs/Proofs/Internal/Model.lean` (65 and 6 when signed off; 60 and 11 after five
+compositions moved there unchanged in the cycle of the second half of `model.rs`, decision MHD9a; 59
+and 12 since RP32 moved there, decision RTD7), each as `Theorems.model.<Type>.<name>`, where
+`<name>` is the spec theorem's name without `_spec` (`Insts.CoreDefaultDefault.default_spec` becomes
+`Insts.CoreDefaultDefault.default`, `subscription_id_spec_of_keys_fit` becomes
+`subscription_id_of_keys_fit`). Line numbers are upstream `7caec76` unless marked "patched" (see
+"Source lines"). No new definition: the statements use `Defs.Meta` (`KeysFit`, `StringAtFits`,
+`Inserted`, `NumberOrStringEncodes`, `NumberOrStringDecodes`, signed off with `meta.rs`, decision
+YS1) and `Defs.Skill` (`mapLookup`, `UsizeFits`).
 
 | ID | Function | Statement | Guarantee | Premises | Place |
 |---|---|---|---|---|---|
@@ -1931,7 +1931,7 @@ unchanged in the cycle of the second half of `model.rs`, decision MHD9a), each a
 | RP29 | `SubscriptionsListenResult::complete` (patch 20) | `SubscriptionsListenResult.complete_spec`, `_fail` | `COMPLETE`, meta as RP23 (RPR10, bug H60) | (U); `_fail`: (Ū) | Specs |
 | RP30 | `SubscriptionsAcknowledgedNotificationParams::new` | `SubscriptionsAcknowledgedNotificationParams.new_spec` | `{None, notifications}` | none | Specs |
 | RP31 | `…::with_meta` | `SubscriptionsAcknowledgedNotificationParams.with_meta_spec` | `meta := Some(meta)` (RPR5) | none | Specs |
-| RP32 | `Default for ListPromptsResult` | `ListPromptsResult.Insts.CoreDefaultDefault.default_spec` | as RP05 (RPR3) | none | Specs |
+| RP32 | `Default for ListPromptsResult` | `ListPromptsResult.Insts.CoreDefaultDefault.default_spec` | as RP05 (RPR3) | none | Internal (RTD7) |
 | RP33 | `ListPromptsResult::with_all_items` | `ListPromptsResult.with_all_items_spec` | as RP06 (RPR4, bug H58) | none | Internal |
 | RP34 | `ListPromptsResult::with_ttl_ms` | `ListPromptsResult.with_ttl_ms_spec` | as RP07 | none | Specs |
 | RP35 | `ListPromptsResult::with_cache_scope` | `ListPromptsResult.with_cache_scope_spec` | as RP08 | none | Specs |
@@ -1959,10 +1959,11 @@ unchanged in the cycle of the second half of `model.rs`, decision MHD9a), each a
 
 So 43 targets (43 function statements), 15 failure companions (caller code: RP04, RP13, RP16, RP20,
 RP21, RP22, RP36, RP40, RP43, one each; Lean only: RP23, RP25, RP29 one each for (Ū), RP24 two, RP26
-one), 2 corollaries under "every key fits" (RP24, RP26) and 11 compositions: 71 statements, 60 for
-`Specs` and 11 for `Internal` (RP06, RP10, RP33, RP23 with its `_fail`, RP28, and since decision
-MHD9a the five compositions that mention them: the three `default_eq_with_all_items`,
-`complete_eq_new` and `subscription_id_new`).
+one), 2 corollaries under "every key fits" (RP24, RP26) and 11 compositions: 71 statements, 59 for
+`Specs` and 12 for `Internal` (RP06, RP10, RP33, RP23 with its `_fail`, RP28, since decision MHD9a
+the five compositions that mention them: the three `default_eq_with_all_items`, `complete_eq_new`
+and `subscription_id_new`, and since decision RTD7 RP32 `Default for ListPromptsResult`; 65 and 6
+when signed off, 60 and 11 after decision MHD9a).
 
 ### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`; decisions RPD1–RPD5)
 
@@ -1983,6 +1984,13 @@ intermediate function is internal; decision MHD9a, 2026-12-05, in the cycle of t
 `default_eq_with_all_items` (RP06, RP10, RP33), `complete_eq_new` (RP23, RP28) and
 `subscription_id_new` (RP23), moved unchanged to `formal/proofs/Proofs/Internal/Model.lean`; the
 other six stay in `Specs`.
+
+This held until the `Router` cycle. Since then RP32 `Default for ListPromptsResult` is called
+by RT02 `list_prompts_result` (patch-only, hunk L2 of translation patch 24; patched
+`handler/server/router.rs` lines 168–173), so its statement moved unchanged to
+`formal/proofs/Proofs/Internal/Model.lean` (decision RTD7, 2026-12-13); its docstring still reads as
+signed off. No statement left in `Specs` names RP32 (the composition RP32 = RP33 was already
+internal).
 
 Effect on earlier statements (decision RPD5, 2026-12-04): Y01 `MetaObject::new` (`meta.rs`) is
 called only by RP23 (`Rmcp/Funs.lean` with sha256 `06c978d7…`, line 10615) and became intermediate;
@@ -2327,10 +2335,11 @@ for the other 37 targets.
 
 Signed off by the spec owner on 2026-12-05 (decision MHS1) and proved in
 `formal/proofs/Proofs/Model/ModelRest.lean`; the theorem docstrings below are the signed-off text,
-with the bug numbers of decision MHS2 added. 82 statements (see "Statements here"): the 72
+with the bug numbers of decision MHS2 added. 82 statements (see "Statements here"): the 70
 top-level statements are restated below (in source order, the corollaries and compositions last),
-the 10 about intermediate and private functions in `formal/proofs/Proofs/Internal/Model.lean`, each
-as `Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
+the 12 about intermediate and private functions and the statements that mention them (10 when
+signed off; MH10 and MH37 ∘ MH10 since decision RTD7) in `formal/proofs/Proofs/Internal/Model.lean`,
+each as `Theorems.model.<Type>.<name>`, where `<name>` is the spec theorem's name without `_spec`
 (`Insts.CoreDefaultDefault.default_spec` becomes `Insts.CoreDefaultDefault.default`). Line numbers
 are upstream `7caec76` unless marked "patched" (see "Source lines"). Definitions used:
 `Defs.ModelRest` (`clientRequestMethod`, `initializeMethod`, `stripComplete`, `resultTypeField`,
@@ -2352,7 +2361,7 @@ are upstream `7caec76` unless marked "patched" (see "Source lines"). Definitions
 | MH07 | `ElicitResult::new` | `ElicitResult.new_spec` | `{action, None, None}` | none | Specs |
 | MH08 | `ElicitResult::with_content` | `ElicitResult.with_content_spec` | `content := Some(content)`, whatever the action (MHR7, bug H62) | none | Specs |
 | MH09 | `ElicitResult::with_meta` | `ElicitResult.with_meta_spec` | `meta := Some(meta)` (MHR10) | none | Specs |
-| MH10 | `Default for ListToolsResult` | `ListToolsResult.Insts.CoreDefaultDefault.default_spec` | `{Some(COMPLETE), None, None, None, None, []}` (MHR4, bug H58, MHR11) | none | Specs |
+| MH10 | `Default for ListToolsResult` | `ListToolsResult.Insts.CoreDefaultDefault.default_spec` | `{Some(COMPLETE), None, None, None, None, []}` (MHR4, bug H58, MHR11) | none | Internal (RTD7) |
 | MH11 | `ListToolsResult::with_all_items` | `ListToolsResult.with_all_items_spec` | `{Some(COMPLETE), None, None, None, None, items}` (MHR4, bug H58) | none | Internal |
 | MH12 | `ListToolsResult::with_ttl_ms` | `ListToolsResult.with_ttl_ms_spec` | `ttl_ms := Some(t)` (MHR10) | none | Specs |
 | MH13 | `ListToolsResult::with_cache_scope` | `ListToolsResult.with_cache_scope_spec` | `cache_scope := Some(s)` (MHR10) | none | Specs |
@@ -2414,14 +2423,15 @@ are upstream `7caec76` unless marked "patched" (see "Source lines"). Definitions
 | MH36 ∘ MH35 | `task_ack(())`, then strip | `ServerResult.strip_result_type_for_legacy_peer_task_ack` | `TaskAckResult({COMPLETE, None})`, kept (MHR2) | none | Specs |
 | MH36 ∘ D02 | `CallToolResult(success(c))`, then strip (doc example, lines 5059–5067) | `ServerResult.strip_result_type_for_legacy_peer_callToolResult_success` | `result_type: None`, the rest as D02 | none | Specs |
 | MH37 ∘ RP05 | `ListResourcesResult(default())`, then fill (doc example, lines 5100–5111) | `ServerResult.fill_missing_cache_hints_listResourcesResult_default` | `ttl_ms: Some(0)`, `cache_scope: Some(Private)` | none | Specs |
-| MH37 ∘ MH10 | `ListToolsResult(default())`, then fill | `ServerResult.fill_missing_cache_hints_listToolsResult_default` | `ttl_ms: Some(0)`, `cache_scope: Some(Private)` (MHR4, bug H58) | none | Specs |
+| MH37 ∘ MH10 | `ListToolsResult(default())`, then fill | `ServerResult.fill_missing_cache_hints_listToolsResult_default` | `ttl_ms: Some(0)`, `cache_scope: Some(Private)` (MHR4, bug H58) | none | Internal (RTD7) |
 
 So 39 targets (39 function statements), 10 failure companions (caller code: MH01, MH02, MH16, MH17,
 MH18, MH19, MH27, MH29, MH30, one each, the one conversion; Lean only: MH32, a custom method over
 `usize::MAX` bytes), 9 corollaries (MH06 one, MH32 one, MH36 two, MH37 three, MH38 and MH39 one
 each) and 24 compositions (4 `Default`/`From` identities, 14 setter replacements, 2
-idempotences, 4 with another function): 82 statements, 72 for `Specs` and 10 for `Internal` (MH06
-with its corollary, MH11, MH15, MH20, MH24 and the four identities that mention them).
+idempotences, 4 with another function): 82 statements, 70 for `Specs` and 12 for `Internal` (MH06
+with its corollary, MH11, MH15, MH20, MH24 and the four identities that mention them, and since
+decision RTD7 MH10 with the composition MH37 ∘ MH10, which names it; 72 and 10 when signed off).
 
 ### Placement (top-level rule, computed from the bodies in `Rmcp/Funs.lean`; decisions MHD1–MHD7)
 
@@ -2444,7 +2454,9 @@ intermediate function are internal; decision MHD9, precedent DD6, the compositio
 `default_eq_new` (MH14) and `from_eq_new` (MH22) are `Internal`; the other 20 compositions mention
 only top-level functions (MH02, MH03, MH05, MH08, MH09, MH12, MH13, MH16, MH21, MH25, MH26, MH28,
 MH30, MH31, MH35–MH37, MH10, and the earlier D02 `CallToolResult::success` and RP05 `Default for
-ListResourcesResult`, both top-level and called by no MH target) and are `Specs`.
+ListResourcesResult`, both top-level and called by no MH target) and are `Specs`. This held when
+signed off; since decision RTD7 MH10 is intermediate (called by RT01), so 33 targets are top-level
+and 19 compositions are `Specs` (see "Effect of the `Router` cycle" below).
 
 Effect on earlier statements (decisions MHD8 and MHD9a, as OD8, DD6, RPD5): MH35 calls Q14
 `TaskAckResult::new` (`Rmcp/Funs.lean` with sha256 `06c978d7…`, line 13426), and MH36 and MH37 call
@@ -2490,6 +2502,19 @@ before and after the move):
 | `Theorems.model.ListPromptsResult.default_eq_with_all_items` (RP32 = RP33) | `formal/specs/Specs/Model.lean` 8601–8612 (row 1910) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
 | `Theorems.model.SubscriptionsListenResult.complete_eq_new` (RP29 = RP28 ∘ RP23) | `formal/specs/Specs/Model.lean` 8618–8633 (row 1911) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
 | `Theorems.model.SubscriptionsListenResultMeta.subscription_id_new` (RP24 ∘ RP23) | `formal/specs/Specs/Model.lean` 8660–8680 (row 1912) | `formal/proofs/Proofs/Internal/Model.lean` | MHD9a |
+| `Theorems.model.ListPromptsResult.Insts.CoreDefaultDefault.default` (RP32) | `formal/specs/Specs/Model.lean` 5141–5162 | `formal/proofs/Proofs/Internal/Model.lean` | RTD7 |
+| `Theorems.model.ListToolsResult.Insts.CoreDefaultDefault.default` (MH10) | `formal/specs/Specs/Model.lean` 7582–7602 | `formal/proofs/Proofs/Internal/Model.lean` | RTD7 |
+| `Theorems.model.ServerResult.fill_missing_cache_hints_listToolsResult_default` (MH37 ∘ MH10) | `formal/specs/Specs/Model.lean` 10547–10567 | `formal/proofs/Proofs/Internal/Model.lean` | RTD7 |
+
+Effect of the `Router` cycle (after sign-off): MH10 `Default for ListToolsResult` is called by RT01
+`list_tools_result` (patch-only, hunk L1 of translation patch 24; patched
+`handler/server/router.rs` lines 159–164), and RP32 `Default for ListPromptsResult` by RT02, so
+their statements and the composition MH37 ∘ MH10
+`Theorems.model.ServerResult.fill_missing_cache_hints_listToolsResult_default`, which names MH10,
+moved unchanged to `formal/proofs/Proofs/Internal/Model.lean` (decision RTD7, 2026-12-13; the last
+three rows of the table above, with their lines before the move); their docstrings still read as
+signed off, line citations included (decision RTD9). No statement left in `Specs` names MH10 or
+RP32 (the identities MH10 = MH11 and RP32 = RP33 were already internal).
 
 ### What the statements promise
 
@@ -5138,29 +5163,6 @@ end rmcp.model.SubscriptionsAcknowledgedNotificationParams
 
 namespace rmcp.model.ListPromptsResult
 
-/-- **Spec theorem for `rmcp::model::ListPromptsResult::default`** (RP32, `Default`)
-
-The hand-written `Default` of the `paginated_result!` body, upstream lines 1940–1944
-(`Self::with_all_items(Default::default())`; expansion at lines 2643–2645; patched 1958–1962):
-`result_type` `Some(ResultType::COMPLETE)` (not `None`, RPR3), `meta`, `next_cursor`, `ttl_ms`
-and `cache_scope` `None` (RPR4, bug H58), `prompts` empty (`Vec::new()`). No premise. Placement:
-top-level, `Specs`. -/
-theorem _root_.Theorems.model.ListPromptsResult.Insts.CoreDefaultDefault.default :
-    Insts.CoreDefaultDefault.default ⦃ (result : model.ListPromptsResult) =>
-      result =
-        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
-          ttl_ms := none, cache_scope := none,
-          prompts := alloc.vec.Vec.new model.prompt.Prompt } ⦄ :=
-  rmcp.model.ListPromptsResult.Insts.CoreDefaultDefault.default_spec
-
-/--
-info: 'Theorems.model.ListPromptsResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ListPromptsResult.Insts.CoreDefaultDefault.default
-
 /-- **Spec theorem for `rmcp::model::ListPromptsResult::with_ttl_ms`** (RP34)
 
 `self` with `ttl_ms := Some(ttl_ms)`, every other field unchanged (`paginated_result!` body,
@@ -7575,31 +7577,9 @@ info: 'Theorems.model.CallToolResult.into_typed_fail' depends on axioms: [propex
 
 end rmcp.model.CallToolResult
 
-/-! ## Second half of `model.rs` (MH01–MH39): MH10, MH12, MH13 (`ListToolsResult`) -/
+/-! ## Second half of `model.rs` (MH01–MH39): MH12, MH13 (`ListToolsResult`) -/
 
 namespace rmcp.model.ListToolsResult
-
-/-- **Spec theorem for `rmcp::model::ListToolsResult::default`** (MH10, `Default`)
-
-The hand-written `Default` of the `paginated_result!` body, upstream lines 1940–1944
-(`Self::with_all_items(Default::default())`; expansion at lines 4398–4402; patched 1958–1962):
-`result_type` `Some(ResultType::COMPLETE)` (not `None`, MHR11), `meta`, `next_cursor`, `ttl_ms` and
-`cache_scope` `None` (MHR4, bug H58), `tools` empty (`Vec::new()`). No premise. Placement:
-top-level, `Specs`. -/
-theorem _root_.Theorems.model.ListToolsResult.Insts.CoreDefaultDefault.default :
-    Insts.CoreDefaultDefault.default ⦃ (result : model.ListToolsResult) =>
-      result =
-        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
-          ttl_ms := none, cache_scope := none, tools := alloc.vec.Vec.new model.tool.Tool } ⦄ :=
-  rmcp.model.ListToolsResult.Insts.CoreDefaultDefault.default_spec
-
-/--
-info: 'Theorems.model.ListToolsResult.Insts.CoreDefaultDefault.default' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ListToolsResult.Insts.CoreDefaultDefault.default
 
 /-- **Spec theorem for `rmcp::model::ListToolsResult::with_ttl_ms`** (MH12)
 
@@ -10543,27 +10523,5 @@ info: 'Theorems.model.ServerResult.fill_missing_cache_hints_listResourcesResult_
 -/
 #guard_msgs in
 #print axioms Theorems.model.ServerResult.fill_missing_cache_hints_listResourcesResult_default
-
-/-- **MH37 ∘ MH10**: filling `ListToolsResult(ListToolsResult::default())` gives `ttl_ms: Some(0)`
-and `cache_scope: Some(Private)` (the server handler's compensation of MHR4, bug H58, for a
-`2026-07-28` peer, `handler/server.rs` lines 315–318; `model.rs` lines 5138–5139). No premise.
-Placement: top-level, `Specs`. -/
-theorem _root_.Theorems.model.ServerResult.fill_missing_cache_hints_listToolsResult_default :
-    (do
-      let r ← model.ListToolsResult.Insts.CoreDefaultDefault.default
-      fill_missing_cache_hints (.ListToolsResult r)) ⦃ (result : model.ServerResult) =>
-      result = .ListToolsResult
-        { result_type := some model.ResultType.COMPLETE, «meta» := none, next_cursor := none,
-          ttl_ms := some 0#u64, cache_scope := some .Private,
-          tools := alloc.vec.Vec.new model.tool.Tool } ⦄ :=
-  rmcp.model.ServerResult.fill_missing_cache_hints_listToolsResult_default
-
-/--
-info: 'Theorems.model.ServerResult.fill_missing_cache_hints_listToolsResult_default' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms Theorems.model.ServerResult.fill_missing_cache_hints_listToolsResult_default
 
 end rmcp.model.ServerResult

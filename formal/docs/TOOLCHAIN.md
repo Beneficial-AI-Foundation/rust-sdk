@@ -204,31 +204,34 @@ are reached from HS04 only; decision HSD2); TR01 `validate_custom_header`, TR02
 `validate_protocol_version_header` and TR20–TR26 `normalize_host` … `origin_is_allowed`, the 15
 patch-23 targets of `transport/` (the `patch23` set; `PATCH23_TARGETS` also lists the helpers TR12a,
 TR12b and TR13a–TR13c, which are reached from TR12 and TR13 only; decision TRD1; the other 18
-transport start points are `ORIGINAL` and kept); the `IMPL_MULTI` start point of B28–B30 (decision
-BD2) and the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets
-are `ORIGINAL`) and the opaque entries that exist only in the patched copy
-(`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
-`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
-`rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17 it also holds the serde
-wrappers `implementation_from_value` and `implementation_to_value`, since patch 18 the error texts
-`unmatched_tool_result_message` and `unbalanced_tool_use_message`, since patch 19 the wrappers
-`value_to_string` and `null_value`, since patch 20 the wrappers `request_id_to_value` and
-`request_id_from_value`, since patch 22 the wrapper `unsupported_protocol_version_data`),
-`rmcp::service::server::prim`, `rmcp::handler::server::tool_name_validation::prim`,
-`rmcp::handler::server::router::tool::prim` (patch 22),
-`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`, `rmcp::transport::auth::prim`,
-`rmcp::transport::common::mcp_headers::prim`, and the four of patch 23,
-`rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
+transport start points are `ORIGINAL` and kept); RT01 `list_tools_result`, RT02
+`list_prompts_result` and RT03 `mark_tools_list_changed`, the three patch-24 targets of
+`handler/server/router.rs` (the `patch24` set, the same as `PATCH24_TARGETS`; decisions RTD1,
+RTD4); the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the four typed
+`IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and the
+opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
+`…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
+`rmcp::model::meta::prim`, `rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim`
+(patch 15; since patch 17 it also holds the serde wrappers `implementation_from_value` and
+`implementation_to_value`, since patch 18 the error texts `unmatched_tool_result_message` and
+`unbalanced_tool_use_message`, since patch 19 the wrappers `value_to_string` and `null_value`, since
+patch 20 the wrappers `request_id_to_value` and `request_id_from_value`, since patch 22 the wrapper
+`unsupported_protocol_version_data`), `rmcp::service::server::prim`,
+`rmcp::handler::server::tool_name_validation::prim`, `rmcp::handler::server::router::tool::prim`
+(patch 22), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
+`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`, and the four of patch
+23, `rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
 `rmcp::transport::streamable_http_server::tower::prim` and
-`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20 and 21
-add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21 and
+24 add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
 `PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`,
-`PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS` or `PATCH23_TARGETS` translates from the
-unmodified source, which would mean the patch list disagrees with the call graph). These switches
-are refused unless the output goes to a scratch directory outside the repository. Then:
+`PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS` or `PATCH24_TARGETS`
+translates from the unmodified source, which would mean the patch list disagrees with the call
+graph). These switches are refused unless the output goes to a scratch directory outside the
+repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
