@@ -31,6 +31,13 @@ same Lean namespace. Plain definitions only, written from the Rust source; their
 docstrings) is the signed-off text of the draft, unchanged.
 -/
 
+/-!
+Note (decision TRRD11, 2026-12-14; the signed-off module docstring above is unchanged): HS01 is no
+longer a public statement; it is restated, unchanged, in
+`formal/proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean`, and its definitions stay in
+`formal/specs/Defs/Handler.lean` as an exception.
+-/
+
 open Aeneas Aeneas.Std
 open rmcp
 open Defs (utf8Bytes)

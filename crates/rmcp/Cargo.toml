@@ -818,6 +818,28 @@ start_from = [
   "rmcp::handler::server::router::list_tools_result",  # RT01 (patch 24)
   "rmcp::handler::server::router::list_prompts_result",  # RT02 (patch 24)
   "rmcp::handler::server::router::mark_tools_list_changed",  # RT03 (patch 24)
+  # The registration and visibility code of ToolRouter (TRR01-TRR17, human decisions TRRD1-TRRD4
+  # of 2026-12-14; TRR07a notify_if_visible is reached from TRR07 and TRR08); all need translation
+  # patch 25 (formal/trusted/patches/25-tool-router.patch). The Add and AddAssign impls are named
+  # without their trait generics, which --start-from refuses. Not covered (TRRD1): IntoIterator
+  # (issue subscriptions-2) and the WithToolAttr builders.
+  "rmcp::handler::server::router::tool::ToolRouter::new",  # TRR01 (patch 25)
+  "{impl core::default::Default for rmcp::handler::server::router::tool::ToolRouter<S>}::default",  # TRR02 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::add_route",  # TRR03 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::merge",  # TRR04 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::remove_route",  # TRR05 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::has_route",  # TRR06 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::disable_route",  # TRR07 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::enable_route",  # TRR08 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::is_disabled",  # TRR09 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::with_disabled",  # TRR10 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::set_notifier",  # TRR11 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::clear_notifier",  # TRR12 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::list_all",  # TRR13 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRouter::get",  # TRR14 (patch 25)
+  "{impl core::ops::arith::Add for rmcp::handler::server::router::tool::ToolRouter<S>}::add",  # TRR15 (patch 25)
+  "{impl core::ops::arith::AddAssign for rmcp::handler::server::router::tool::ToolRouter<S>}::add_assign",  # TRR16 (patch 25)
+  "rmcp::handler::server::router::tool::ToolRoute::name",  # TRR17 (patch 25)
 ]
 hide_marker_traits = true
 exclude = [
@@ -965,6 +987,12 @@ opaque = [
   # Created by translation patch 23: the str Pattern API (B2: split_once with a &str pattern) of
   # <EventId as FromStr>::from_str; Lean model: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::transport::streamable_http_server::session::local::prim",
+  # Human decision TRRD2 (2026-12-14): ToolRoute holds `call: Arc<DynCallToolHandler<S>>`, whose
+  # type reaches the async service layer (Charon: coroutines, GATs); no target calls it. The type
+  # only: its field attr is read through prim::tool_attr (translation patch 25, hunk A). Lean
+  # model: formal/trusted/Rmcp/TypesExternal.lean (an abstract type), FunsExternal.lean
+  # (ExtModel.toolAttr).
+  "rmcp::handler::server::router::tool::ToolRoute",
 ]
 
 [dependencies]

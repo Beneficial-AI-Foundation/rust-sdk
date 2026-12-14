@@ -37,10 +37,13 @@ MHD1-MHD3, 2026-12-05), and boundary cases of the annotated.rs targets AN01-AN05
 no translation patch) with the Rust evidence of their chrono models (human decisions AND1-AND7
 and AND7a, 2026-12-06), and boundary cases of the handler/server targets HS01-HS15 and of the
 paths that 22-handler.patch rewrites, with the Rust evidence of their external models (human
-decisions of 2026-12-07, scope B), and boundary cases of the transport targets TR01-TR44 and of
-the paths that 23-transport.patch rewrites, with the Rust evidence of their external models
-(human decisions of 2026-12-08, scope M), and boundary cases of the Router results RT01-RT03 and
-of the paths that 24-router.patch rewrites (human decisions RTD1 and RTD2 of 2026-12-12, scope A)
+decisions of 2026-12-07, scope B), and boundary cases of the transport targets TR01-TR44 and of the
+paths that 23-transport.patch rewrites, with the Rust evidence of their external models (human
+decisions of 2026-12-08, scope M), and boundary cases of the Router results RT01-RT03 and of the
+paths that 24-router.patch rewrites (human decisions RTD1 and RTD2 of 2026-12-12, scope A), and
+boundary cases of the ToolRouter registration and visibility API TRR01-TRR17 and TRR07a and of the
+paths that 25-tool-router.patch rewrites (human decisions TRRD1-TRRD4 of 2026-12-14, scope Medium;
+TRRD3: tests that count the notifier's calls; TRRD7: the tests of translation review round 3)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -118,19 +121,19 @@ With the RP tests, model.rs is blob 21c70f2 after this patch (patches 01-02), 2c
 patches 01-19 and 19d0ef1 after 20-reqparams.patch, whose hunks (lines 2523-2547, 3748-3754 and
 3783-3788 of the patch-01..19 copy) lie before this hunk, so it applies at its recorded lines with
 or without the new module.
-With the HS tests (a new #[cfg(test)] mod handler_boundary_tests at the end of model.rs, after
-mod modelrest_boundary_tests), model.rs is blob 3617332 after this patch (patches 01-02),
-2fa4ca0 after patches 01-21 and 4108d71 after 22-handler.patch, whose hunk J1 (lines 711-720 and
-3797-3802 of the patch-01..21 copy) lies before this hunk, so it applies at its recorded lines
-with or without the new module. router/tool.rs (upstream blob f8fab02) and
-tool_name_validation.rs (upstream blob 8ae04b6) are touched by no other patch but
-22-handler.patch; this patch appends a new #[cfg(test)] mod tool_argument_error_boundary_tests
-and a new #[cfg(test)] mod tool_name_boundary_tests after their upstream mod tests, at the end of
-each file; router/tool.rs is blob b2f6350 after this patch and e17279f after patch 22, whose hunk
-R1 (lines 145-160) lies before this hunk; tool_name_validation.rs is blob 84011c8 after this
-patch and c3deb83 after patch 22, whose hunk V1 (lines 6-135; its module prim goes before the
-upstream mod tests) lies before this hunk; so patch 22 applies at its recorded lines with or
-without these hunks (its `index` lines name the blobs after this patch).
+With the HS tests (a new #[cfg(test)] mod handler_boundary_tests at the end of model.rs, after mod
+modelrest_boundary_tests), model.rs is blob 3617332 after this patch (patches 01-02), 2fa4ca0 after
+patches 01-21 and 4108d71 after 22-handler.patch, whose hunk J1 (lines 711-720 and 3797-3802 of the
+patch-01..21 copy) lies before this hunk, so it applies at its recorded lines with or without the
+new module. router/tool.rs (upstream blob f8fab02) and tool_name_validation.rs (upstream blob
+8ae04b6) are touched by no other patch but 22-handler.patch; this patch appends a new #[cfg(test)]
+mod tool_argument_error_boundary_tests and a new #[cfg(test)] mod tool_name_boundary_tests after
+their upstream mod tests, at the end of each file; router/tool.rs was blob b2f6350 after this patch
+and e17279f after patch 22 (before the TRR tests; now cbd3c1b and 72632c8, see below), whose hunk R1
+(lines 145-160) lies before this hunk; tool_name_validation.rs is blob 84011c8 after this patch and
+c3deb83 after patch 22, whose hunk V1 (lines 6-135; its module prim goes before the upstream mod
+tests) lies before this hunk; so patch 22 applies at its recorded lines with or without these hunks
+(its `index` lines name the blobs after this patch).
 With the TR tests (a new #[cfg(test)] mod tr_boundary_tests at the end of tower.rs, after mod
 phase2_boundary_tests, in the same diff hunk), tower.rs (upstream blob 35f0ecf, touched by no other
 patch but 23-transport.patch) was blob 0fa6378 after this patch and 8c52b77 after patch 23 before
@@ -153,6 +156,14 @@ by no other patch but 24-router.patch) is blob b35885b after this patch and e128
 upstream mod tests) lie before this hunk, so patch 24 applies at its recorded lines with or without
 the new module (its `index` line names b35885b and e128b27, the blobs of router.rs after this
 patch and after patch 24).
+With the TRR tests (a new #[cfg(test)] mod tool_router_boundary_tests at the end of
+handler/server/router/tool.rs, after mod tool_argument_error_boundary_tests, in the same diff hunk),
+router/tool.rs (upstream blob f8fab02, touched by no other patch but 22-handler.patch and
+25-tool-router.patch) is blob cbd3c1b after this patch, 72632c8 after patch 22 and 6caf5f5 after
+patch 25; the hunk R1 of patch 22 (lines 145-160) and the hunks of patch 25 (lines 160-610 of the
+patch-01..24 copy) lie before this hunk, so both apply at their recorded lines with or without the
+new module (the `index` lines name cbd3c1b and 72632c8 for patch 22 and 72632c8 and 6caf5f5 for
+patch 25, regenerated with the tests of translation review round 3; `patch` ignores them).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -176,7 +187,9 @@ tool_argument_error_boundary_tests at the end of handler/server/router/tool.rs a
 #[cfg(test)] mod tool_name_boundary_tests at the end of handler/server/tool_name_validation.rs,
 each after the upstream mod tests, and a new #[cfg(test)] mod tr_boundary_tests at the end of
 tower.rs, after mod phase2_boundary_tests, and a new #[cfg(test)] mod router_boundary_tests at
-the end of handler/server/router.rs, after its upstream mod tests (the
+the end of handler/server/router.rs, after its upstream mod tests, and a new #[cfg(test)] mod
+tool_router_boundary_tests at the end of handler/server/router/tool.rs, after mod
+tool_argument_error_boundary_tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -1789,6 +1802,126 @@ patches 01-24 and with patches 01-23 and this patch: the same counts, none in ro
 Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check,
 skip_children) reports no change in router.rs with this patch, and with this patch and patch 24.
 
+TRR tests (21, human decisions TRRD1-TRRD7 of 2026-12-14: TRRD1 scope Medium, TRR01-TRR17 and the
+private notify_if_visible TRR07a, translation patch 25 (hunks N1, N2, A, L, M); TRRD3 the notifier
+as a ghost call counter, backed by tests that count its calls; TRRD7 the four tests of translation
+review round 3; handler/server/router/tool.rs, in the new mod tool_router_boundary_tests at the end
+of the file, after mod tool_argument_error_boundary_tests; the module is gated by the `server`
+feature of handler/server, as the upstream tests are): named trr_<subject>; they back
+25-tool-router.patch (each hunk) and the external models of the ToolRouter cycle (the ghost counter
+of prim::Notifier, the opaque projection toolAttr, visible_tools, extend_names, the stable sort_by,
+HashMap::into_values and remove, HashSet::new, contains and remove), and they pin the behaviours
+that the owner classified or that are recorded for the owner (H70: a later route of the same name
+replaces the earlier one, invalid names are registered and listed; H85: add_route, remove_route,
+merge, Add and AddAssign never call the notifier; observations O1-O5 of
+formal/trusted/evidence/README.md, patch 25, among them merge re-keying the other router's routes by
+their attr name and list_all listing routes of equal names more than once, O1). They use only the
+public API (ToolRouter::new, Default, add_route, merge, remove_route, has_route, disable_route,
+enable_route, is_disabled, with_disabled, set_notifier, clear_notifier, list_all, get, Add,
+AddAssign, Clone, Debug, ToolRoute::new_dyn, ToolRoute::name) and the pub fields map,
+transparent_when_not_found and ToolRoute::attr (read and written), never the private disabled or
+notifier fields, so they compile and run with and without patch 25, and their passing on both copies
+checks on these inputs that each rewritten path computes what the original did. Expected values from
+the upstream source at 7caec76 (handler/server/router/tool.rs lines 158-163, 211-213, 325-370,
+389-391, 436-514, 552-558, 581-603, 605-623), not from a Lean model. The notifier of each test is an
+AtomicUsize counter (trr_counter: set_notifier with a closure that adds one); each check compares
+the count before and after one operation (TRRD3). Helpers: trr_tool, trr_route (ToolRoute::new_dyn
+with a Tool::new attr and a handler returning the default result), trr_router (add_route of each
+name), trr_counter, trr_calls, trr_names (the names of list_all). Tests:
+- trr_new_and_default_are_empty (TRR01, TRR02; N1: Debug prints the notifier as None, then as
+  Some("...") after set_notifier, with no call).
+- trr_tool_route_name (TRR17, hunk A: the name of the route's attr, read when called).
+- trr_add_route_keys_by_name_and_replaces (TRR03, hunk A; H70: the key is the attr's name, a later
+  route replaces the earlier one, "", "bad name" and "t\u{43e}\u{43e}l" are registered and listed;
+  H85: no call; a route added under a pre-disabled name stays hidden).
+- trr_list_all_sorted_and_visible (TRR13, hunk L: the visible attrs sorted by name in byte order,
+  "" < "B" < "a" < "ab" < "b" < "c"; disabled names hidden, re-enabled shown; list_all returns
+  copies).
+- trr_get_has_route_is_disabled (TRR06, TRR09, TRR14, TRR05, hunk A: get None for a disabled or
+  absent name, else the attr; has_route and is_disabled; a pre-disabled name without a route is
+  neither; remove_route keeps the disabled state, a later add_route inherits it).
+- trr_key_and_attr_name_differ (O1, through the pub map: a route under the key "k" with the attr
+  name "n": list_all filters by the attr's name, has_route, is_disabled, get and the notification
+  by the key; disabling "n" hides it from list_all without a notification, disabling "k" hides it
+  from get and has_route, not from list_all, with one notification).
+- trr_disable_route_notifies_when_visible (TRR07, TRR07a, hunks N1, N2: one call when the name is
+  a registered key and not disabled; none when already disabled or without a route; the bool
+  result; String and Cow arguments; no notifier).
+- trr_enable_route_notifies_when_registered (TRR08, TRR07a, hunk N2: one call after removing a
+  registered name; none for a pre-disabled name without a route or a name not disabled).
+- trr_notifier_set_clear_and_clone (TRR11, TRR12, hunk N1: set_notifier calls nothing and
+  replaces the earlier callback; clear_notifier removes it; a clone shares the callback).
+- trr_with_disabled_hides_without_notifying (TRR10, O4: with_disabled hides a visible tool with no
+  call; a later enable_route of it calls once).
+- trr_remove_route_does_not_notify (TRR05; H85: no call when remove_route removes a visible tool,
+  an absent name or a disabled tool, the names left are listed, and a route added again under the
+  removed disabled name stays hidden; translation review round 1, findings TTa-1, TTb-1).
+- trr_list_all_and_get_return_the_whole_tool (TRR13, TRR14, hunks A, L: a route whose attr has a
+  title, an output_schema, annotations and a nested _meta; list_all returns exactly that Tool and
+  get Some of it; translation review round 2, findings TUa-1, TUb-7).
+- trr_disable_absent_name_is_case_sensitive (TRR07, TRR13, hunk L: disable_route("B") with only
+  "b" registered returns true (newly inserted), calls nothing and hides nothing; review round 2).
+- trr_panicking_notifier_on_disable_leaves_tool_enabled (TRR07, O5: with a callback that panics,
+  disable_route panics before the insert; the tool stays registered, not disabled and listed;
+  review round 2).
+- trr_panicking_notifier_on_enable_leaves_tool_enabled (TRR08, O5: with a callback that panics,
+  enable_route panics after the removal; the tool ends up enabled; review round 2).
+- trr_merge_unions_and_replaces (TRR04, hunk M; H70, H85, O2: the other's disabled names are added
+  and its routes replace self's of the same name, no call; self keeps its notifier and its
+  transparent_when_not_found, the other's are dropped).
+- trr_add_and_add_assign_merge (TRR15, TRR16: both are merge, with no call).
+- trr_merge_rekeys_by_attr_name (TRR04, hunks A, M; O1: a route stored in the other router under
+  the key "k" with the attr name "n" is added under "n", where it replaces self's route "n", and no
+  route is under "k"; H85: no call; translation review round 3, TRRD7).
+- trr_list_all_lists_routes_of_equal_names (TRR13, TRR07, hunk L; O1: two routes of the attr name
+  "n" under the keys "k1" and "k2" are both listed, names ["n", "n"], compared by description after
+  sorting; disable_route("n") returns true and hides both; round 3).
+- trr_merge_keeps_routes_of_disabled_names (TRR04, hunk M: merge registers the other's routes also
+  when their name is disabled in self or in the other; they stay hidden until enable_route, as the
+  doc comment of remove_route, lines 449-455, says; round 3).
+- trr_tool_route_name_is_exact (TRR17, hunk A: the name " padded name\t" is returned byte for byte;
+  round 3).
+They pass on the copy with patches 01-24 and this patch (router/tool.rs blob 72632c8) and with
+patches 01-25 (blob 6caf5f5); recorded run (2026-12-14), the cargo test command of the GD3
+paragraph with RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1082 passed, 0 failed on both copies (1061
+before plus the 21 TRR tests; translation review round 3).
+Mutation check (2026-12-14, copy with patches 01-25, filtered to
+handler::server::router::tool::tool_router_boundary_tests, 12 tests; each mutant alone, non-test
+code only): 18 mutants of the lines patch 25 adds or of the functions it changes, 18 killed, none
+equivalent; rerun with the thirteen tests of translation review round 1 (2026-12-14): the same 18
+killed, and two more mutants, both making remove_route call the notifier (H85; with prim::notify
+after the removal, and with notify_if_visible before it when the name is not disabled), which
+survived the twelve tests of the first draft, killed by trr_remove_route_does_not_notify alone;
+rerun with the seventeen tests of translation review round 2 (2026-12-14): the same 20 killed, and
+reviewer a's five more, which survived the thirteen tests of round 1, killed: T1 (visible_tools
+drops _meta of the clone), T2 (drops every optional field), T5 (get hides a route with _meta), each
+by trr_list_all_and_get_return_the_whole_tool alone; T3 (the filter compares names ignoring ASCII
+case) by trr_disable_absent_name_is_case_sensitive alone; T4 (disable_route notifies after the
+insert) by trr_panicking_notifier_on_disable_leaves_tool_enabled alone; rerun with the 21 tests of
+translation review round 3 (2026-12-14): the same 25 killed, and the reviewers' five more, which
+survived the seventeen tests of round 2, each killed by one new test alone: M1 (visible_tools keeps
+one tool per name) and MB2 (list_all drops tools of equal names, dedup_by) by
+trr_list_all_lists_routes_of_equal_names; M5 (merge skips the names disabled in self) by
+trr_merge_keeps_routes_of_disabled_names; M10 (ToolRoute::name trims the name) by
+trr_tool_route_name_is_exact; MB1 (merge inserts the other's routes under their keys) by
+trr_merge_rekeys_by_attr_name; 30 of 30 killed. The first 18: N1 (two: prim::notifier drops the
+callback; set_notifier stores None); N2 (three: notify calls the callback twice; notify does not
+call it; notify_if_visible without the key check, killed by the pre-disabled name without a route in
+trr_enable_route_notifies_when_registered, trr_with_disabled_hides_without_notifying and
+trr_key_and_attr_name_differ); A (three: ToolRoute::name returns ""; add_route keys every route by
+""; get of a present route is None); L (seven: visible_tools keeps disabled tools; negates the
+filter; filters by "" only; drops the description of the clone; filters by the map key, killed by
+trr_key_and_attr_name_differ alone; list_all passes an empty disabled set; list_all without the
+sort); M (three: extend_names does nothing; replaces the set with the other's; merge does not call
+it).
+clippy (same toolchain and features, --lib, dev and test profile) exits 0 on the copy with patches
+01-24 before the TRR tests, with patches 01-24 and the TRR tests and with patches 01-25, with 29
+and 51 lines starting with "warning" on each, none in router/tool.rs (rerun with the 21 TRR tests
+of translation review round 3: the same counts).
+Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check,
+skip_children) reports no change in router/tool.rs with this patch, and with this patch and
+patches 22 and 25.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -1998,6 +2131,16 @@ hunk): Funs.lean, Types.lean, the two External templates and translation.json ar
 byte-identical. With the module of translation fix round 1 and again with the comments of fix
 rounds 2 to 4 (2026-12-12), scripts/aeneas-translate.sh (exit 0) leaves formal/translation/
 byte-identical to the committed translation and Funs.lean matches its pin.
+The TRR tests are a new module at the end of handler/server/router/tool.rs, after
+tool_argument_error_boundary_tests; with all twelve of them the check was run on 2026-12-14
+(scripts/aeneas-translate.sh in a scratch clone with patches 01-25, exit 0, against the same run
+without the module): Funs.lean, Types.lean, the two External templates and translation.json are
+byte-identical, and a second run with the module leaves formal/translation/ byte-identical to the
+first. With the thirteen of translation review round 1 (2026-12-14), scripts/aeneas-translate.sh
+(exit 0) leaves formal/translation/ and the two External templates byte-identical to the
+translation of the twelve and Funs.lean matches its pin; so it does with the seventeen of
+translation review round 2 (2026-12-14), and with the 21 of translation review round 3
+(2026-12-14).
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
@@ -2380,10 +2523,10 @@ index c49c408..b35885b 100644
 +    }
 +}
 diff --git a/crates/rmcp/src/handler/server/router/tool.rs b/crates/rmcp/src/handler/server/router/tool.rs
-index f8fab02..b2f6350 100644
+index f8fab02..cbd3c1b 100644
 --- a/crates/rmcp/src/handler/server/router/tool.rs
 +++ b/crates/rmcp/src/handler/server/router/tool.rs
-@@ -724,3 +724,78 @@ mod tests {
+@@ -724,3 +724,590 @@ mod tests {
          assert_eq!(err.message, "tool not found");
      }
  }
@@ -2460,6 +2603,518 @@ index f8fab02..b2f6350 100644
 +            let e = ErrorData::new(code, message, Some(serde_json::json!({"k": message})));
 +            assert_eq!(hs_result(into_tool_argument_error(e.clone())), Err(e));
 +        }
++    }
++}
++
++#[cfg(test)]
++mod tool_router_boundary_tests {
++    // ---- Patch 02 (TRR tests): the registration and visibility API of ToolRouter (TRR01-TRR17
++    // and the private notify_if_visible, TRR07a; human decisions TRRD1-TRRD4 of 2026-12-14,
++    // scope Medium) and the paths that translation patch 25 rewrites (hunks N1, N2, A, L, M).
++    // They use only the public API and the pub fields map, transparent_when_not_found and
++    // ToolRoute::attr (read and written), so they compile and pass with and without patch 25.
++    // Expected values from the upstream source at 7caec76 (handler/server/router/tool.rs), not
++    // from the Lean models. The notifier is an AtomicUsize counter: each check compares the
++    // count before and after one operation (TRRD3).
++    use std::sync::{
++        Arc,
++        atomic::{AtomicUsize, Ordering},
++    };
++
++    use super::*;
++
++    struct TrrService;
++
++    fn trr_tool(name: &'static str, description: &'static str) -> Tool {
++        Tool::new(name, description, Arc::new(Default::default()))
++    }
++
++    fn trr_route(name: &'static str, description: &'static str) -> ToolRoute<TrrService> {
++        ToolRoute::new_dyn(trr_tool(name, description), |_ctx| {
++            Box::pin(async { Ok(CallToolResult::default().into()) })
++        })
++    }
++
++    fn trr_router(names: &[&'static str]) -> ToolRouter<TrrService> {
++        let mut router = ToolRouter::new();
++        for name in names {
++            router.add_route(trr_route(name, "first"));
++        }
++        router
++    }
++
++    fn trr_counter(router: &mut ToolRouter<TrrService>) -> Arc<AtomicUsize> {
++        let count = Arc::new(AtomicUsize::new(0));
++        let inner = count.clone();
++        router.set_notifier(move || {
++            inner.fetch_add(1, Ordering::SeqCst);
++        });
++        count
++    }
++
++    fn trr_calls(count: &AtomicUsize) -> usize {
++        count.load(Ordering::SeqCst)
++    }
++
++    fn trr_names(router: &ToolRouter<TrrService>) -> Vec<String> {
++        router
++            .list_all()
++            .into_iter()
++            .map(|tool| tool.name.into_owned())
++            .collect()
++    }
++
++    #[test]
++    fn trr_new_and_default_are_empty() {
++        // TRR01, TRR02: no route, not transparent, nothing disabled, no notifier (Debug prints
++        // the notifier as None; the map and the disabled set print as {}).
++        for router in [ToolRouter::<TrrService>::new(), ToolRouter::default()] {
++            assert!(router.map.is_empty());
++            assert!(!router.transparent_when_not_found);
++            assert_eq!(router.list_all(), Vec::<Tool>::new());
++            assert!(!router.has_route("a"));
++            assert!(!router.is_disabled("a"));
++            assert_eq!(router.get("a"), None);
++            assert_eq!(
++                format!("{router:?}"),
++                "ToolRouter { map: {}, transparent_when_not_found: false, disabled: {}, \
++                 notifier: None }"
++            );
++        }
++        // Hunk N1: Debug prints an installed notifier as Some("..."), with and without patch 25.
++        let mut router = ToolRouter::<TrrService>::new();
++        let count = trr_counter(&mut router);
++        assert_eq!(
++            format!("{router:?}"),
++            "ToolRouter { map: {}, transparent_when_not_found: false, disabled: {}, \
++             notifier: Some(\"...\") }"
++        );
++        assert_eq!(trr_calls(&count), 0);
++    }
++
++    #[test]
++    fn trr_tool_route_name() {
++        // TRR17, hunk A: ToolRoute::name is the name of the route's attr, read when called.
++        let mut route = trr_route("alpha", "A");
++        assert_eq!(route.name(), "alpha");
++        route.attr.name = Cow::Borrowed("beta");
++        assert_eq!(route.name(), "beta");
++        route.attr.name = Cow::Owned(String::new());
++        assert_eq!(route.name(), "");
++    }
++
++    #[test]
++    fn trr_add_route_keys_by_name_and_replaces() {
++        // TRR03, hunk A: add_route stores the route under its attr's name; a later route of the
++        // same name replaces the earlier one (H70), invalid names are stored and listed (H70),
++        // and no call adds a notification (H85).
++        let mut router = ToolRouter::<TrrService>::new();
++        let count = trr_counter(&mut router);
++        router.add_route(trr_route("b", "first"));
++        assert_eq!(trr_calls(&count), 0);
++        assert_eq!(
++            router.map.keys().cloned().collect::<Vec<_>>(),
++            vec![Cow::Borrowed("b")]
++        );
++        assert_eq!(router.get("b"), Some(&trr_tool("b", "first")));
++        router.add_route(trr_route("b", "second"));
++        assert_eq!(trr_calls(&count), 0);
++        assert_eq!(router.map.len(), 1);
++        assert_eq!(router.get("b"), Some(&trr_tool("b", "second")));
++        assert_eq!(router.list_all(), vec![trr_tool("b", "second")]);
++        for name in ["", "bad name", "t\u{43e}\u{43e}l"] {
++            router.add_route(trr_route(name, "invalid"));
++            assert_eq!(trr_calls(&count), 0);
++            assert!(router.has_route(name));
++        }
++        assert_eq!(
++            trr_names(&router),
++            vec!["", "b", "bad name", "t\u{43e}\u{43e}l"]
++        );
++        // A route added under a disabled name stays hidden (it inherits the disabled state).
++        router.disable_route("c");
++        router.add_route(trr_route("c", "late"));
++        assert_eq!(trr_calls(&count), 0);
++        assert!(!router.has_route("c"));
++        assert!(router.is_disabled("c"));
++        assert_eq!(router.get("c"), None);
++        assert!(router.map.contains_key("c"));
++    }
++
++    #[test]
++    fn trr_list_all_sorted_and_visible() {
++        // TRR13, hunk L: list_all is the attr of every route whose attr's name is not disabled,
++        // sorted by name (byte order of the str).
++        let mut router = trr_router(&["b", "a", "c", "B", "ab", ""]);
++        assert_eq!(trr_names(&router), vec!["", "B", "a", "ab", "b", "c"]);
++        assert_eq!(router.list_all()[1], trr_tool("B", "first"));
++        router.disable_route("ab");
++        router.disable_route("");
++        router.disable_route("zz");
++        assert_eq!(trr_names(&router), vec!["B", "a", "b", "c"]);
++        router.enable_route("ab");
++        assert_eq!(trr_names(&router), vec!["B", "a", "ab", "b", "c"]);
++        // list_all returns copies: the router is unchanged.
++        let mut listed = router.list_all();
++        listed.clear();
++        assert_eq!(router.list_all().len(), 5);
++    }
++
++    #[test]
++    fn trr_get_has_route_is_disabled() {
++        // TRR06, TRR09, TRR14, hunk A: get is None for a disabled or absent name, else the
++        // route's attr; has_route is registered and not disabled; is_disabled is registered and
++        // disabled.
++        let mut router = trr_router(&["a", "b"]);
++        assert_eq!(router.get("a"), Some(&trr_tool("a", "first")));
++        assert!(router.has_route("a") && !router.is_disabled("a"));
++        assert_eq!(router.get("x"), None);
++        assert!(!router.has_route("x") && !router.is_disabled("x"));
++        router.disable_route("a");
++        assert_eq!(router.get("a"), None);
++        assert!(!router.has_route("a") && router.is_disabled("a"));
++        // A pre-disabled name without a route: not registered, so not "disabled" either.
++        router.disable_route("x");
++        assert!(!router.has_route("x") && !router.is_disabled("x"));
++        assert_eq!(router.get("x"), None);
++        // remove_route (TRR05) keeps the disabled state; a later add_route inherits it.
++        router.remove_route("a");
++        assert!(!router.has_route("a") && !router.is_disabled("a"));
++        assert!(!router.map.contains_key("a"));
++        router.add_route(trr_route("a", "again"));
++        assert!(router.is_disabled("a"));
++        assert!(router.enable_route("a"));
++        assert_eq!(router.get("a"), Some(&trr_tool("a", "again")));
++        router.remove_route("absent");
++        assert_eq!(trr_names(&router), vec!["a", "b"]);
++    }
++
++    #[test]
++    fn trr_key_and_attr_name_differ() {
++        // O1 (pub map): list_all filters by the attr's name, has_route, is_disabled, get and the
++        // notification by the map key. A route stored under the key "k" with the attr name "n":
++        let mut router = ToolRouter::<TrrService>::new();
++        let count = trr_counter(&mut router);
++        router.map.insert(Cow::Borrowed("k"), trr_route("n", "N"));
++        assert_eq!(trr_names(&router), vec!["n"]);
++        assert!(router.has_route("k") && !router.has_route("n"));
++        assert_eq!(router.get("k"), Some(&trr_tool("n", "N")));
++        assert_eq!(router.get("n"), None);
++        // Disabling "n" hides it from list_all but not from get("k"); no notification ("n" is
++        // not a key).
++        assert!(router.disable_route("n"));
++        assert_eq!(trr_calls(&count), 0);
++        assert_eq!(trr_names(&router), Vec::<String>::new());
++        assert!(router.has_route("k"));
++        assert_eq!(router.get("k"), Some(&trr_tool("n", "N")));
++        assert!(router.enable_route("n"));
++        assert_eq!(trr_calls(&count), 0);
++        // Disabling "k" hides it from get and has_route but list_all still lists "n"; one
++        // notification ("k" is a visible key).
++        assert!(router.disable_route("k"));
++        assert_eq!(trr_calls(&count), 1);
++        assert_eq!(trr_names(&router), vec!["n"]);
++        assert!(!router.has_route("k") && router.is_disabled("k"));
++        assert_eq!(router.get("k"), None);
++        assert!(router.enable_route("k"));
++        assert_eq!(trr_calls(&count), 2);
++    }
++
++    #[test]
++    fn trr_disable_route_notifies_when_visible() {
++        // TRR07, TRR07a, hunks N1, N2: disable_route calls the notifier once when the name is a
++        // registered key and not disabled, and returns whether the name was newly disabled.
++        let mut router = trr_router(&["a", "b"]);
++        let count = trr_counter(&mut router);
++        assert!(router.disable_route("a"));
++        assert_eq!(trr_calls(&count), 1);
++        assert!(!router.disable_route("a"));
++        assert_eq!(trr_calls(&count), 1);
++        assert!(router.disable_route(String::from("b")));
++        assert_eq!(trr_calls(&count), 2);
++        // A name without a route: recorded, no notification.
++        assert!(router.disable_route("x"));
++        assert!(!router.disable_route(Cow::Owned(String::from("x"))));
++        assert_eq!(trr_calls(&count), 2);
++        // No notifier: nothing to call, same results.
++        let mut quiet = trr_router(&["a"]);
++        assert!(quiet.disable_route("a"));
++        assert!(quiet.is_disabled("a"));
++    }
++
++    #[test]
++    fn trr_enable_route_notifies_when_registered() {
++        // TRR08, TRR07a, hunk N2: enable_route removes the name from the disabled set, returns
++        // whether it was there, and then calls the notifier once if the name is a registered key.
++        let mut router = trr_router(&["a"]);
++        router.disable_route("a");
++        router.disable_route("x");
++        let count = trr_counter(&mut router);
++        assert!(router.enable_route("a"));
++        assert_eq!(trr_calls(&count), 1);
++        assert!(!router.enable_route("a"));
++        assert_eq!(trr_calls(&count), 1);
++        // A pre-disabled name without a route: removed, no notification.
++        assert!(router.enable_route("x"));
++        assert_eq!(trr_calls(&count), 1);
++        assert!(!router.enable_route("x"));
++        assert!(!router.enable_route("never"));
++        assert_eq!(trr_calls(&count), 1);
++        router.add_route(trr_route("x", "first"));
++        assert!(router.has_route("x"));
++    }
++
++    #[test]
++    fn trr_notifier_set_clear_and_clone() {
++        // TRR11, TRR12, hunk N1: set_notifier installs the callback without calling it and
++        // replaces an earlier one; clear_notifier removes it; a clone shares the callback.
++        let mut router = trr_router(&["a"]);
++        let first = trr_counter(&mut router);
++        assert_eq!(trr_calls(&first), 0);
++        let second = trr_counter(&mut router);
++        router.disable_route("a");
++        assert_eq!((trr_calls(&first), trr_calls(&second)), (0, 1));
++        router.clear_notifier();
++        assert!(router.enable_route("a"));
++        assert_eq!((trr_calls(&first), trr_calls(&second)), (0, 1));
++        router.clear_notifier();
++        assert!(router.disable_route("a"));
++        assert_eq!(trr_calls(&second), 1);
++        let third = trr_counter(&mut router);
++        let mut copy = router.clone();
++        assert!(copy.enable_route("a"));
++        assert_eq!(trr_calls(&third), 1);
++        assert!(router.enable_route("a"));
++        assert_eq!(trr_calls(&third), 2);
++    }
++
++    #[test]
++    fn trr_with_disabled_hides_without_notifying() {
++        // TRR10 (O4): with_disabled records the name like disable_route but never calls the
++        // notifier, also when it hides a visible tool.
++        let mut router = trr_router(&["a", "b"]);
++        let count = trr_counter(&mut router);
++        let router = router.with_disabled("a").with_disabled(String::from("x"));
++        assert_eq!(trr_calls(&count), 0);
++        assert!(router.is_disabled("a"));
++        assert_eq!(trr_names(&router), vec!["b"]);
++        let mut router = router.with_disabled("a");
++        assert!(!router.disable_route("x"));
++        assert!(router.enable_route("x"));
++        assert_eq!(trr_calls(&count), 0);
++        assert!(router.enable_route("a"));
++        assert_eq!(trr_calls(&count), 1);
++    }
++
++    #[test]
++    fn trr_remove_route_does_not_notify() {
++        // TRR05 (H85): remove_route never calls the notifier, also when it removes a visible
++        // tool, and keeps a disabled name in the disabled set (lines 449-458).
++        let mut router = trr_router(&["a", "b"]);
++        let count = trr_counter(&mut router);
++        router.remove_route("a");
++        assert_eq!(trr_calls(&count), 0);
++        assert_eq!(trr_names(&router), vec!["b"]);
++        router.remove_route("absent");
++        assert_eq!(trr_calls(&count), 0);
++        assert!(router.disable_route("b"));
++        assert_eq!(trr_calls(&count), 1);
++        router.remove_route("b");
++        assert_eq!(trr_calls(&count), 1);
++        assert_eq!(trr_names(&router), Vec::<String>::new());
++        router.add_route(trr_route("b", "again"));
++        assert!(router.is_disabled("b"));
++        assert_eq!(trr_calls(&count), 1);
++    }
++
++    #[test]
++    fn trr_list_all_and_get_return_the_whole_tool() {
++        // TRR13, TRR14, hunks A, L: list_all and get return the route's attr with every field,
++        // including title, output_schema, annotations and a nested _meta (lines 581-601).
++        let mut tool = trr_tool("full", "described");
++        tool.title = Some("Full".to_string());
++        tool.output_schema = Some(Arc::new(crate::model::object(
++            serde_json::json!({"type": "object", "properties": {"n": {"type": "integer"}}}),
++        )));
++        tool.annotations = Some(crate::model::ToolAnnotations::with_title("annotated"));
++        tool.meta = Some(crate::model::MetaObject(crate::model::object(
++            serde_json::json!({"outer": {"inner": [1, {"deep": true}]}}),
++        )));
++        let mut router = ToolRouter::<TrrService>::new();
++        router.add_route(ToolRoute::new_dyn(tool.clone(), |_ctx| {
++            Box::pin(async { Ok(CallToolResult::default().into()) })
++        }));
++        assert_eq!(router.list_all(), vec![tool.clone()]);
++        assert_eq!(router.get("full"), Some(&tool));
++    }
++
++    #[test]
++    fn trr_disable_absent_name_is_case_sensitive() {
++        // TRR07, TRR13, hunk L: disabling "B" with only "b" registered records "B" (returns
++        // true: newly inserted), calls nothing, and hides nothing: names compare by bytes.
++        let mut router = trr_router(&["b"]);
++        let count = trr_counter(&mut router);
++        assert!(router.disable_route("B"));
++        assert_eq!(trr_calls(&count), 0);
++        assert_eq!(trr_names(&router), vec!["b"]);
++        assert!(router.has_route("b"));
++        assert!(!router.is_disabled("b"));
++    }
++
++    #[test]
++    fn trr_panicking_notifier_on_disable_leaves_tool_enabled() {
++        // TRR07, O5: disable_route calls the notifier before inserting the name into the
++        // disabled set (lines 474-478); a panicking callback leaves the tool enabled.
++        let mut router = trr_router(&["a"]);
++        router.set_notifier(|| panic!("notifier"));
++        let result =
++            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| router.disable_route("a")));
++        assert!(result.is_err());
++        assert!(router.has_route("a"));
++        assert!(!router.is_disabled("a"));
++        assert_eq!(trr_names(&router), vec!["a"]);
++    }
++
++    #[test]
++    fn trr_panicking_notifier_on_enable_leaves_tool_enabled() {
++        // TRR08, O5: enable_route removes the name from the disabled set before calling the
++        // notifier (lines 484-486); a panicking callback leaves the tool enabled.
++        let mut router = trr_router(&["a"]);
++        assert!(router.disable_route("a"));
++        router.set_notifier(|| panic!("notifier"));
++        let result =
++            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| router.enable_route("a")));
++        assert!(result.is_err());
++        assert!(router.has_route("a"));
++        assert!(!router.is_disabled("a"));
++        assert_eq!(trr_names(&router), vec!["a"]);
++    }
++
++    #[test]
++    fn trr_merge_unions_and_replaces() {
++        // TRR04, hunk M: merge adds the other's disabled names and then its routes (a route of
++        // the same name replaces self's, H70); no notification (H85), also when a visible tool is
++        // hidden or replaced; self's notifier and transparent_when_not_found are kept, the
++        // other's are dropped (O2).
++        let mut router = trr_router(&["a", "b"]);
++        router.disable_route("p");
++        let count = trr_counter(&mut router);
++        let mut other = trr_router(&["b", "c"]);
++        other.add_route(trr_route("b", "other"));
++        other.disable_route("a");
++        other.disable_route("q");
++        other.transparent_when_not_found = true;
++        let other_count = trr_counter(&mut other);
++        router.merge(other);
++        assert_eq!((trr_calls(&count), trr_calls(&other_count)), (0, 0));
++        assert!(!router.transparent_when_not_found);
++        assert_eq!(trr_names(&router), vec!["b", "c"]);
++        assert_eq!(router.get("b"), Some(&trr_tool("b", "other")));
++        assert!(router.is_disabled("a"));
++        assert_eq!(router.map.len(), 3);
++        // self's earlier disabled name is kept; the other's names are added.
++        router.add_route(trr_route("p", "first"));
++        router.add_route(trr_route("q", "first"));
++        assert!(router.is_disabled("p") && router.is_disabled("q"));
++        // The notifier is self's.
++        assert!(router.enable_route("a"));
++        assert_eq!((trr_calls(&count), trr_calls(&other_count)), (1, 0));
++        // A router without a notifier does not take the other's.
++        let mut plain = trr_router(&["a"]);
++        let mut noisy = trr_router(&["z"]);
++        let noisy_count = trr_counter(&mut noisy);
++        plain.merge(noisy);
++        assert!(plain.disable_route("z"));
++        assert_eq!(trr_calls(&noisy_count), 0);
++        // Merging into a transparent router keeps it transparent.
++        let mut transparent = trr_router(&[]);
++        transparent.transparent_when_not_found = true;
++        transparent.merge(trr_router(&["a"]));
++        assert!(transparent.transparent_when_not_found);
++        assert_eq!(trr_names(&transparent), vec!["a"]);
++    }
++
++    #[test]
++    fn trr_add_and_add_assign_merge() {
++        // TRR15 (Add), TRR16 (AddAssign): both are merge, with no notification.
++        let mut left = trr_router(&["a", "b"]);
++        let count = trr_counter(&mut left);
++        let right = trr_router(&["b", "c"]).with_disabled("a");
++        let mut sum = left + right;
++        assert_eq!(trr_calls(&count), 0);
++        assert_eq!(trr_names(&sum), vec!["b", "c"]);
++        let mut extra = trr_router(&["d"]);
++        extra.add_route(trr_route("c", "extra"));
++        sum += extra;
++        assert_eq!(trr_calls(&count), 0);
++        assert_eq!(trr_names(&sum), vec!["b", "c", "d"]);
++        assert_eq!(sum.get("c"), Some(&trr_tool("c", "extra")));
++        assert!(sum.enable_route("a"));
++        assert_eq!(trr_calls(&count), 1);
++    }
++
++    #[test]
++    fn trr_merge_rekeys_by_attr_name() {
++        // TRR04, hunk M (O1, pub map): merge adds each of the other's routes through add_route,
++        // keyed by its attr name (lines 436-447), not by its key in the other's map: a route
++        // stored under "k" with the name "n" lands under "n" and replaces self's "n"; H85: no
++        // call.
++        let mut router = trr_router(&["n"]);
++        let count = trr_counter(&mut router);
++        let mut other = ToolRouter::<TrrService>::new();
++        other
++            .map
++            .insert(Cow::Borrowed("k"), trr_route("n", "other"));
++        router.merge(other);
++        assert!(!router.map.contains_key("k"));
++        assert_eq!(router.map.len(), 1);
++        assert_eq!(router.get("n"), Some(&trr_tool("n", "other")));
++        assert_eq!(trr_calls(&count), 0);
++    }
++
++    #[test]
++    fn trr_list_all_lists_routes_of_equal_names() {
++        // TRR13, hunk L (O1, pub map): two keys whose routes carry the same attr name are both
++        // listed, so the name appears twice (equal names keep the table order, so the check
++        // sorts by description); disabling that name hides both.
++        let mut router = ToolRouter::<TrrService>::new();
++        router
++            .map
++            .insert(Cow::Borrowed("k1"), trr_route("n", "one"));
++        router
++            .map
++            .insert(Cow::Borrowed("k2"), trr_route("n", "two"));
++        assert_eq!(trr_names(&router), vec!["n", "n"]);
++        let mut listed = router.list_all();
++        listed.sort_by(|a, b| a.description.cmp(&b.description));
++        assert_eq!(listed, vec![trr_tool("n", "one"), trr_tool("n", "two")]);
++        assert!(router.disable_route("n"));
++        assert_eq!(router.list_all(), Vec::<Tool>::new());
++    }
++
++    #[test]
++    fn trr_merge_keeps_routes_of_disabled_names() {
++        // TRR04, hunk M: merge adds every route of the other router, also one whose name is
++        // disabled (in self or in the other): it is registered and hidden until enable_route
++        // (lines 442-447; the doc comment of remove_route, lines 449-455).
++        let mut router = trr_router(&["a"]);
++        router.disable_route("p");
++        let mut other = trr_router(&["p", "q"]);
++        other.disable_route("q");
++        router.merge(other);
++        assert!(router.map.contains_key("p") && router.map.contains_key("q"));
++        assert!(router.is_disabled("p") && router.is_disabled("q"));
++        assert_eq!(trr_names(&router), vec!["a"]);
++        assert!(router.enable_route("q"));
++        assert_eq!(router.get("q"), Some(&trr_tool("q", "first")));
++    }
++
++    #[test]
++    fn trr_tool_route_name_is_exact() {
++        // TRR17, hunk A: ToolRoute::name returns the attr's name byte for byte (H70: such names
++        // are registered unchanged).
++        let route = trr_route(" padded name\t", "P");
++        assert_eq!(route.name(), " padded name\t");
 +    }
 +}
 diff --git a/crates/rmcp/src/handler/server/tool_name_validation.rs b/crates/rmcp/src/handler/server/tool_name_validation.rs

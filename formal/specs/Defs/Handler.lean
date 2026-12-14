@@ -33,6 +33,16 @@ HS15) are in `formal/proofs/Proofs/Defs/Handler.lean` (human decision 2026-11-24
 unchanged from the signed-off draft. Plain definitions only.
 -/
 
+/-!
+Note (added after sign-off, decision TRRD11, 2026-12-14; the signed-off module docstring above and
+the definitions are unchanged): TRR03 `ToolRouter::add_route` calls HS01, so since the `ToolRouter`
+cycle HS01 is an intermediate function and its statement is restated, unchanged, in
+`formal/proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean`; the file
+`formal/specs/Specs/Handler/Server/ToolNameValidation.lean` named above is removed. `toolNameChars`
+and `isValidToolName` are thus used only by internal statements and stay in this file as an
+exception (as `TranscriptV1Fits`, `formal/CONTRIBUTING.md`).
+-/
+
 open Aeneas Aeneas.Std
 
 namespace Defs.Handler

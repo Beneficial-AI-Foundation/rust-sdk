@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Seventy-nine bugs (H7–H20, H22–H86), all in upstream `7caec76`, none **reported upstream yet**
+Eighty-one bugs (H7–H20, H22–H88), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -73,14 +73,17 @@ clock reading; module docstring of `specs/Specs/Model/Annotated.lean`, "Recorded
 H67–H76 (low severity) were found in the cycle of the synchronous `handler/server` code and
 `negotiate_protocol_version` (decision HSS5, 2026-12-08: the recorded behaviours HSR1–HSR4 and
 HSR6–HSR11 of the drafts, in that order; HSR5 is H50); their statements were signed off and proved
-on 2026-12-08 (`specs/Specs/Handler/Server/ToolNameValidation.lean`,
-`specs/Specs/Handler/Server/Tool.lean`,
+on 2026-12-08 (`specs/Specs/Handler/Server/Tool.lean`,
 `proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean`, `proofs/Proofs/Internal/Model.lean`
 (HS05), `proofs/Proofs/Internal/Service/Server.lean`,
-`proofs/Proofs/Internal/Handler/Server/Router/Tool.lean`). H74 and H75 have no statement (the
+`proofs/Proofs/Internal/Handler/Server/Router/Tool.lean`; HS01 was restated in
+`specs/Specs/Handler/Server/ToolNameValidation.lean` until decision TRRD11 moved it, unchanged, to
+the internal file on 2026-12-14). H74 and H75 have no statement (the
 `tracing` events are `ok ()` in the model, HSD6, and the invalid-characters warning is one opaque
 text per name, HSD8); the echo of H71 rests on Rust evidence only (the error data is opaque, HSD3);
-for H70 a statement states validity only (registration is not a target, HSD1). Their examples use
+for H70 HS01 states validity only (registration was not a target, HSD1); since the `ToolRouter`
+cycle (decision TRRD16, 2026-12-14) TRR03 and TRR04 also state the replacement, about the copy
+with translation patch 25. Their examples use
 neutral placeholders: an argument text is written `<instruction-like text>` and a look-alike name in
 escaped form (decision HSS6). H77–H81 (low severity) were found in the specification cycle of the
 targeted `transport/` code (decision TRD20, 2026-12-10: the recorded behaviours TRSR-A1, TRSR-A3,
@@ -107,7 +110,17 @@ sessions, partly pinned by the patch-02 RT tests; nothing about them is proved i
 state only the values of the three helpers that translation patch 24 extracts. The same decision
 keeps the cache-hint half of RTSR-1 in H58, whose entry now lists RT01 and RT02. H86 (low severity),
 a reviewer finding of the records of RTD11 (decision RTD12, 2026-12-13), was classified from reading
-and confirmed afterwards in reviewers' scratch probes; it has no statement.
+and confirmed afterwards in reviewers' scratch probes; it has no statement. H87 and H88 (low
+severity) were found in the translation stage of the `ToolRouter` registration cycle (decision
+TRRD10, 2026-12-14: the observations O1 and O5 of translation patch 25,
+`trusted/evidence/README.md`, "Observations for the owner (patch 25)"; TRRD14 item 2 adds
+`remove_route` to O1, and TRRD17, 2026-12-15, the spec-stage finding TRRSR-2 to H87); the
+statements TRR01–TRR17 and TRR07a
+(`specs/Specs/Handler/Server/Router/Tool.lean`,
+`proofs/Proofs/Internal/Handler/Server/Router/Tool.lean`) were signed off on 2026-12-14 (TRRD16) and
+proved, about the copy with translation patch 25 (linkage `patch-25`; none is `ORIGINAL`), whose
+ghost notifier counter models the notifier calls (decision TRRD3; rule TRRD5, TRRD8). The same
+statements now state H70's replacement and H85's missing notifier calls (entries below).
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -658,8 +671,11 @@ and confirmed afterwards in reviewers' scratch probes; it has no statement.
   another source can have a trusted tool shadowed silently. Agent safety: a host or LLM agent cannot
   rely on listed tool names conforming to the SEP; look-alike names reach the client, and for
   invalid names only a `WARN` log line records them (HSR4; HS01
-  `Theorems.tool_name_validation.validate_and_warn_tool_name` states validity only; `add_route`,
-  `merge` and the registration are not targets, decision HSD1).
+  `Theorems.tool_name_validation.validate_and_warn_tool_name` states validity only; since decision
+  TRRD16, TRR03 `Theorems.tool.ToolRouter.add_route` and TRR04 `Theorems.tool.ToolRouter.merge`
+  state the route stored under its `attr.name`, replacing a route of an equal key, about the copy
+  with translation patch 25; patch-02 tests `trr_add_route_keys_by_name_and_replaces`,
+  `trr_merge_unions_and_replaces`).
 - **H71: the unsupported-protocol-version error echoes the requested version verbatim.**
   `ErrorData::unsupported_protocol_version` (`model.rs` lines 691–704) puts `{"requested":
   requested, "supported": [..]}` into the error data, the requested version string unchanged
@@ -936,10 +952,15 @@ and confirmed afterwards in reviewers' scratch probes; it has no statement.
   same name (`add_route`'s `map.insert`, line 439; H70) and a tool hidden by `merge` (its
   `disabled.extend`, line 443) also change the visible list without a notification. So a client
   keeps a stale tool list after tools are added, removed, replaced or hidden at runtime, until it
-  lists the tools again. From reading; no test. Impact: low. Agent safety: a host or agent may offer
-  a removed or hidden tool, miss an added one, or call a replaced one by its old description and
-  schema (RTD3 item 3; decision RTD11; no statement: the registration of `ToolRouter` is not a
-  target, decision HSD1).
+  lists the tools again. Found from reading; pinned by the patch-02 tests
+  `trr_add_route_keys_by_name_and_replaces`, `trr_remove_route_does_not_notify`,
+  `trr_merge_unions_and_replaces` and `trr_add_and_add_assign_merge` (notifier call counts), and
+  stated since decision TRRD16 (2026-12-14) about the copy with translation patch 25, whose ghost
+  counter counts the notifier calls: TRR03 `Theorems.tool.ToolRouter.add_route`, TRR04
+  `Theorems.tool.ToolRouter.merge`, TRR05 `Theorems.tool.ToolRouter.remove_route`, TRR15 and TRR16
+  (`Add`, `AddAssign`) leave the count unchanged. Impact: low. Agent safety: a host or agent may
+  offer a removed or hidden tool, miss an added one, or call a replaced one by its old description
+  and schema (RTD3 item 3; decision RTD11).
 - **H86: an error returned early inside `ServerHandler`'s `handle_request` skips the
   `RESOURCE_NOT_FOUND` mapping.** In the blanket `impl<H: ServerHandler> Service<RoleServer> for H`
   (`handler/server.rs` lines 81–82), `handle_request` computes `let result = match request {` (line
@@ -975,6 +996,47 @@ and confirmed afterwards in reviewers' scratch probes; it has no statement.
   through a `#[tool]` function), `skills/list` and `skills/get` answer -32002, `prompts/get` and
   `resources/read` -32602; on 2025-11-25 all five answer -32002; no statement: the async
   `handle_request` is not a target, decision HSD1).
+- **H87: a route's map key and its `attr.name` can differ, and the router lists, looks up and
+  notifies by different ones.** In `handler/server/router/tool.rs`, `list_all` filters and lists by
+  each route's `attr.name` (lines 581–590, the filter at 585), while `has_route` (462–464),
+  `is_disabled` (494–496), `get` (596–601), `call` (564–571), `remove_route` (456–458) and the
+  visibility check of the notification (`notify_if_visible`, 552–558) use the map key. `add_route`
+  keys each route by its `attr.name` (436–440), so the two agree for routes added through the API,
+  but the field `map` is public (line 327): a route stored under another key is hidden from
+  `list_all` by disabling its name but stays reachable through `get`, `has_route` and `call`, with
+  no notification, while disabling its key hides it from `get` and `has_route` but `list_all` still
+  lists it; `remove_route` of the listed name leaves it in place. `merge` (442–447), and through it
+  `Add` (610–613) and `AddAssign` (620–622), re-keys the other router's routes by their `attr.name`,
+  so such a route silently replaces a route of self with that name; `list_all` lists every route of
+  a repeated `attr.name`, so a `tools/list` answer can carry the same name more than once
+  (`router.rs` lines 119–124, from reading), in an order that follows the hash table, so it is
+  unspecified and may differ between runs (TRRSR-2, decision TRRD17). A `tools/call` of an
+  advertised name looks the name up as a key, so it can run the handler of another route, listed
+  under another name. From the patch-02 tests `trr_key_and_attr_name_differ`,
+  `trr_merge_rekeys_by_attr_name` and `trr_list_all_lists_routes_of_equal_names`; `call` from
+  reading and a reviewer's scratch probe (not a repository test). Impact: low (only code that writes
+  `map` directly or merges such a router is affected). Agent safety: the name a host or agent sees
+  in `tools/list` is not necessarily the tool it calls; a listed tool can be disabled in appearance
+  but still callable, and a name can be listed twice in an order that may change between runs
+  (decision TRRD10, observation O1 of patch 25, with TRRD14 item 2; TRRSR-2 of the spec stage,
+  decision TRRD17, 2026-12-15; stated about the copy with translation patch 25 by TRR04–TRR09,
+  TRR07a and TRR13–TRR16, `Theorems.tool.ToolRouter.…`).
+- **H88: `disable_route` fails open when the SDK's notifier panics.** The SDK's own notifier
+  callbacks (`bind_peer_notifier`, `handler/server/router/tool.rs` lines 519–529, and the deferred
+  notifier of `Router::new`, 532–550, once a peer is bound) call `tokio::spawn` (lines 523 and 542),
+  which panics on a thread outside a Tokio runtime (tokio 1.54.2 as resolved on 2026-12-14, not
+  pinned, `src/task/spawn.rs` lines 101–103 and 211–214). `disable_route` calls the notifier before
+  it inserts the name into the disabled set (lines 476–478), so a `disable_route` called outside a
+  runtime on a router with such a notifier panics before the insert and leaves the tool enabled;
+  `enable_route` calls it after the removal (484–486), so the tool is enabled when the panic occurs.
+  From the patch-02 tests `trr_panicking_notifier_on_disable_leaves_tool_enabled` and
+  `trr_panicking_notifier_on_enable_leaves_tool_enabled` (with a callback that panics) for the state
+  left behind; from reading for the panic of the SDK's callbacks outside a runtime. Impact: low (a
+  caller outside a Tokio runtime that survives the panic: it catches it, or the panic ends a thread
+  of its own). Agent safety: a server that disables a tool for safety and recovers from the panic
+  keeps offering and serving it (decision TRRD10, observation O5 of patch 25; no statement: the
+  model's `notify` always returns, a stated exception, `docs/TRUSTED_BASE.md`, bullet "`ToolRouter`
+  registration and visibility", item (1); TRR07 and TRR08 hold for a notifier that returns).
 
 ## Recorded behaviours, not bugs
 
@@ -1502,3 +1564,26 @@ the default methods at lines 384–385, 427–431 and 454–462), `service/serve
 lines 1495–1498 and 1549–1551), which `Router<S>` does not implement (in a reviewer's scratch
 session the routed server answered `initialize` with `"capabilities":{}`, and a reviewer's scratch
 compile of `StreamableHttpService::new` with a `Router` fails with E0277).
+
+In the `ToolRouter` registration code of `handler/server/router/tool.rs` (decisions TRRD10,
+2026-12-14, and TRRD17, 2026-12-15; the spec owner classified the observations O1 and O5 of
+translation patch 25 as bugs H87 and H88, the spec-stage finding TRRSR-2 as part of H87, and the
+following as recorded behaviours): `merge` (lines 442–447), and through it `Add` (610–613) and
+`AddAssign` (620–622), takes the other router's routes and disabled names but keeps self's
+`notifier` and `transparent_when_not_found` (O2; patch-02 test `trr_merge_unions_and_replaces`;
+TRR04, TRR15, TRR16); `disable_route` calls the notifier before it inserts the name into the
+disabled set (lines 474–478) and `enable_route` after it removes the name (484–487), so a callback
+that inspected the router synchronously would see the old state on disable and the new one on
+enable; the SDK's callbacks only spawn a task, and the router is mutably borrowed during the call
+(O3, from reading); and `with_disabled` (503–506) hides a tool like `disable_route` but never calls
+the notifier (O4; patch-02 test `trr_with_disabled_hides_without_notifying`; TRR10
+`Theorems.tool.ToolRouter.with_disabled`); and, found at the spec stage (TRRSR-1, decision TRRD17,
+from reading; cross-reference H85), `a + b` keeps the left operand's notifier (a consequence of O2),
+so `other + router.tool_router`, or assigning to the public field `router.tool_router` a router that
+does not carry its notifier, drops the deferred notifier that `Router::new` installs (`router.rs`
+lines 32–34), while `router.tool_router += other` and `router.tool_router + other` keep it; later
+changes of the tool list are then notified by the router only through the notifier the result
+carries, if any (cited in the docstrings of TRR04 `Theorems.tool.ToolRouter.merge`, TRR11
+`Theorems.tool.ToolRouter.set_notifier`, TRR12 `Theorems.tool.ToolRouter.clear_notifier`, TRR15
+`Theorems.tool.ToolRouter.Insts.CoreOpsArithAddToolRouterToolRouter.add` and TRR16
+`Theorems.tool.ToolRouter.Insts.CoreOpsArithAddAssignToolRouter.add_assign`).

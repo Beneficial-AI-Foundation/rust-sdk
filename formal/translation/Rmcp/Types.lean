@@ -606,6 +606,59 @@ inductive model.mrtr.CallToolResponse where
   model.mrtr.CallToolResponse
 | Task : model.task.CreateTaskResult → model.mrtr.CallToolResponse
 
+/-- [rmcp::model::tool::ToolAnnotations]
+    Source: 'crates/rmcp/src/model/tool.rs', lines 54:0-92:1
+    Visibility: public -/
+structure model.tool.ToolAnnotations where
+  title : Option String
+  read_only_hint : Option Bool
+  destructive_hint : Option Bool
+  idempotent_hint : Option Bool
+  open_world_hint : Option Bool
+
+/-- [rmcp::model::tool::Tool]
+    Source: 'crates/rmcp/src/model/tool.rs', lines 17:0-40:1
+    Visibility: public -/
+structure model.tool.Tool where
+  «name» : alloc.borrow.Cow Str String
+  title : Option String
+  description : Option (alloc.borrow.Cow Str String)
+  input_schema : alloc.rcs.arc.Arc (serde_json.map.Map String
+    serde_json.value.Value)
+  output_schema : Option (alloc.rcs.arc.Arc (serde_json.map.Map String
+    serde_json.value.Value))
+  annotations : Option model.tool.ToolAnnotations
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+
+/-- Trait declaration: [rmcp::service::MaybeSend]
+    Source: 'crates/rmcp/src/service.rs', lines 20:0-20:35
+    Visibility: public -/
+structure service.MaybeSend (Self : Type _) where
+
+/-- [rmcp::handler::server::router::tool::ToolRouter]
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 375:0-384:1
+    Visibility: public -/
+structure handler.server.router.tool.ToolRouter (S : Type _) where
+  map : std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+    (handler.server.router.tool.ToolRoute S) std.hash.random.RandomState
+    alloc.alloc.Global
+  transparent_when_not_found : Bool
+  disabled : std.collections.hash.set.HashSet (alloc.borrow.Cow Str String)
+    std.hash.random.RandomState alloc.alloc.Global
+  notifier : Option handler.server.router.tool.prim.Notifier
+
+/-- [rmcp::handler::server::tool_name_validation::ToolNameValidationResult]
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 11:0-16:1 -/
+structure handler.server.tool_name_validation.ToolNameValidationResult where
+  is_valid : Bool
+  warnings : alloc.vec.Vec String
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{closure}]
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 633:22-633:48 -/
+@[reducible]
+def handler.server.router.tool.ToolRouter.list_all.closure (S : Type _) := Unit
+
 /-- [rmcp::model::CacheScope]
     Source: 'crates/rmcp/src/model.rs', lines 1869:0-1875:1
     Visibility: public -/
@@ -659,31 +712,6 @@ structure model.ListSkillsResult where
   ttl_ms : Option Std.U64
   cache_scope : Option model.CacheScope
   skills : alloc.vec.Vec model.skill.Skill
-
-/-- [rmcp::model::tool::ToolAnnotations]
-    Source: 'crates/rmcp/src/model/tool.rs', lines 54:0-92:1
-    Visibility: public -/
-structure model.tool.ToolAnnotations where
-  title : Option String
-  read_only_hint : Option Bool
-  destructive_hint : Option Bool
-  idempotent_hint : Option Bool
-  open_world_hint : Option Bool
-
-/-- [rmcp::model::tool::Tool]
-    Source: 'crates/rmcp/src/model/tool.rs', lines 17:0-40:1
-    Visibility: public -/
-structure model.tool.Tool where
-  «name» : alloc.borrow.Cow Str String
-  title : Option String
-  description : Option (alloc.borrow.Cow Str String)
-  input_schema : alloc.rcs.arc.Arc (serde_json.map.Map String
-    serde_json.value.Value)
-  output_schema : Option (alloc.rcs.arc.Arc (serde_json.map.Map String
-    serde_json.value.Value))
-  annotations : Option model.tool.ToolAnnotations
-  icons : Option (alloc.vec.Vec model.Icon)
-  «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::ListToolsResult]
     Source: 'crates/rmcp/src/model.rs', lines 1919:8-1955:9; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4546:0-4550:1
@@ -993,12 +1021,6 @@ def handler.server.router.mark_tools_list_changed.closure := Unit
 structure handler.server.tool.IntoCallToolResult (Self : Type _) where
   into_call_tool_result : Self → Result (core.result.Result
     model.mrtr.CallToolResponse model.ErrorData)
-
-/-- [rmcp::handler::server::tool_name_validation::ToolNameValidationResult]
-    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 11:0-16:1 -/
-structure handler.server.tool_name_validation.ToolNameValidationResult where
-  is_valid : Bool
-  warnings : alloc.vec.Vec String
 
 /-- [rmcp::model::capabilities::RootsCapabilities]
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 71:0-74:1

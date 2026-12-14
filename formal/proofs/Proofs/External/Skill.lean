@@ -34,7 +34,9 @@ gives for free: the parts of the UTF-8 bytes of a string split at an ASCII byte 
 and so are its bytes with ASCII lowercase letters mapped to uppercase
 (`exists_map_asciiUppercase_utf8_eq_utf8`); the `_of_eq_utf8` variants of the split and
 uppercase specs use them. Section "`serde_json::Map`" proves that the `BTreeMap` model keeps its
-entries sorted by key and returns the old value of the key.
+entries sorted by key and returns the old value of the key. It also gives the order laws
+`bytesLt_asymm` and `bytesLt_eq_false_trans` that the `sort_by` comparator of `ToolRouter::list_all`
+needs (added 2026-12-14).
 
 Section "Char boundaries" proves that the sub-slices the targets take of a `&str` are `&str`s:
 the parts at a char boundary (`split_at`, `split_at_checked`:
@@ -604,6 +606,12 @@ theorem bytesLt_trans : ∀ {a b c : List U8}, bytesLt a b = true → bytesLt b 
           · rw [ite_eq_right hyz'] at h2; exact absurd h2 Bool.false_ne_true
       · rw [ite_eq_right hxy'] at h1; exact absurd h1 Bool.false_ne_true
 
+/-- `bytesLt` is asymmetric: if `a` is less than `b`, then `b` is not less than `a`. -/
+theorem bytesLt_asymm {a b : List U8} (h : bytesLt a b = true) : bytesLt b a = false := by
+  cases h' : bytesLt b a
+  · rfl
+  · have := bytesLt_trans h h'; rw [bytesLt_self] at this; exact absurd this Bool.false_ne_true
+
 /-- Of two distinct byte lists, one is less than the other. -/
 theorem bytesLt_or_bytesLt_of_ne : ∀ {a b : List U8}, a ≠ b →
     bytesLt a b = true ∨ bytesLt b a = true
@@ -622,6 +630,18 @@ theorem bytesLt_or_bytesLt_of_ne : ∀ {a b : List U8}, a ≠ b →
           cases x; cases y; simp only [UScalar.val] at hv; congr; exact BitVec.eq_of_toNat_eq hv
         have hne : xs ≠ ys := fun he => h (by rw [hx, he])
         exact bytesLt_or_bytesLt_of_ne hne
+
+/-- "Not less than" is transitive for `bytesLt`: if `a` is not less than `b` and `b` not less than
+`c`, then `a` is not less than `c`. -/
+theorem bytesLt_eq_false_trans {a b c : List U8} (h1 : bytesLt a b = false)
+    (h2 : bytesLt b c = false) : bytesLt a c = false := by
+  cases h : bytesLt a c
+  · rfl
+  · by_cases hab : a = b
+    · subst hab; rw [h] at h2; exact h2
+    · rcases bytesLt_or_bytesLt_of_ne hab with h3 | h3
+      · rw [h1] at h3; exact absurd h3 Bool.false_ne_true
+      · rw [bytesLt_trans h3 h] at h2; exact h2
 
 /-- The entries of a `serde_json::Map` are sorted: each key is less than every later key in
 Rust's `String` order (`ExtModel.bytesLt` on the UTF-8 bytes), so the keys are distinct. -/

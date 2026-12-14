@@ -24,7 +24,8 @@
   lean_guard.py build-log FILE      the `lake build` log has a "Build completed successfully"
                                     line and no `warning:`/`error:` line.
   lean_guard.py selftest            self-tests of the two exact `sources` exemptions (generated
-                                    macro-site docstrings; the two dupNamespace options), of the
+                                    macro-site docstrings; the dupNamespace options: zeroize,
+                                    the Cow borrow (TRRD4), bytes.bytes.Bytes), of the
                                     autoImplicit rules of `sources` and of the leanOptions rule
                                     of `lakefile` (the autoImplicit
                                     option of Rmcp and RmcpExternal).
@@ -707,22 +708,26 @@ def lineno(text, pos):
 MACRO_SITE_PHRASE = "this code is generated from a macro invocation at:"
 MACRO_SITE_LINE = re.compile(r"[ ]*Source: '[^'\n]*', lines [0-9:-]+; "
                              + re.escape(MACRO_SITE_PHRASE) + r" '[^'\n]*', lines [0-9:-]+( -/)?")
-# (2) trusted/: exactly one `set_option linter.dupNamespace false in` in each file of DUPNS,
-# directly before the docstring, attributes and declaration (keyword and name as listed) whose
-# Aeneas name repeats a namespace component, which the Lean 4.36 linter rejects; the names are fixed
-# by the `rust_fun`/`rust_type` mapping: `zeroize` (human decision 2026-11-24) and the type
-# `bytes::bytes::Bytes` of the transport cycle (translation patch 23, human decision TRD6).
+# (2) trusted/: one `set_option linter.dupNamespace false in` per listed declaration of DUPNS,
+# at most one each, directly before the docstring, attributes and declaration (keyword and name as
+# listed) whose Aeneas name repeats a namespace component, which the Lean 4.36 linter rejects; the
+# names are fixed by the `rust_fun`/`rust_type` mapping: `zeroize` (human decision 2026-11-24), the
+# type `bytes::bytes::Bytes` of the transport cycle (translation patch 23, human decision TRD6) and
+# `Borrow::borrow` of `Cow` (`alloc.borrow.Cow.Insts.CoreBorrowBorrow.borrow`, the ToolRouter cycle,
+# translation patch 25, human decision TRRD4).
 DUPNS_FILE = "trusted/Rmcp/FunsExternal.lean"
 DUPNS_LINE = "set_option linter.dupNamespace false in"
 DUPNS_DECL = "zeroize.Zeroize.Blanket.zeroize"
-DUPNS = {DUPNS_FILE: ("def", DUPNS_DECL),
-         "trusted/Rmcp/TypesExternal.lean": ("structure", "bytes.bytes.Bytes")}
+DUPNS_COW_DECL = "alloc.borrow.Cow.Insts.CoreBorrowBorrow.borrow"
+DUPNS = {DUPNS_FILE: (("def", DUPNS_DECL), ("def", DUPNS_COW_DECL)),
+         "trusted/Rmcp/TypesExternal.lean": (("structure", "bytes.bytes.Bytes"),)}
 # The docstring and the attribute lines may not contain `/-`: a nested comment opened there
 # (Lean nests block comments) would extend the comment past the declaration line, and the option
 # would then apply to a later declaration (review finding upg-a-2).
-DUPNS_NEXT = {rel: re.compile(r"\n/--(?:(?!-/|/-).)*-/\n(?:@\[(?:(?!/-)[^\]\n])*\]\n)*" + kw + " "
-                              + re.escape(decl) + r"[ \n]", re.S)
-              for rel, (kw, decl) in DUPNS.items()}
+DUPNS_NEXT = {rel: [(decl, re.compile(r"\n/--(?:(?!-/|/-).)*-/\n(?:@\[(?:(?!/-)[^\]\n])*\]\n)*" + kw
+                                      + " " + re.escape(decl) + r"[ \n]", re.S))
+                    for kw, decl in decls]
+              for rel, decls in DUPNS.items()}
 
 
 def macro_site_excused(text, pos):
@@ -735,11 +740,13 @@ def macro_site_excused(text, pos):
 
 
 def dupns_excused(rel, text, pos):
-    """The linter hit at POS is the one allowed DUPNS_LINE before the declaration of DUPNS[REL]."""
+    """The declaration of DUPNS[REL] that the linter hit at POS, a DUPNS_LINE, directly precedes
+    (None if there is none); the caller excuses one hit per declaration."""
     a = text.rfind("\n", 0, pos) + 1
     b = text.find("\n", pos)
-    return (rel in DUPNS_NEXT and a == pos and text[a:b] == DUPNS_LINE
-            and DUPNS_NEXT[rel].match(text, b) is not None)
+    if rel not in DUPNS_NEXT or a != pos or text[a:b] != DUPNS_LINE:
+        return None
+    return next((decl for decl, rx in DUPNS_NEXT[rel] if rx.match(text, b) is not None), None)
 
 
 def check_sources(formal):
@@ -806,15 +813,16 @@ def check_sources(formal):
                     errs.append(f"{rel}: note: sha256 differs from its pin in {PINS_FILE}; "
                                 "the strict rule applies (update the pin in a reviewed PR)")
             used = set()
-            dupns = 0
+            dupns = set()
             for name, rx in rules:
                 for m in rx.finditer(text):
                     n = lineno(text, m.start())
                     if generated and name == "macro" and macro_site_excused(text, m.start()):
                         continue
-                    if (name, rx) == RULE_LINTER and dupns_excused(rel, text, m.start()):
-                        dupns += 1
-                        if dupns == 1:
+                    if (name, rx) == RULE_LINTER:
+                        decl = dupns_excused(rel, text, m.start())
+                        if decl is not None and decl not in dupns:
+                            dupns.add(decl)
                             continue
                     if ((name, rx) in RULES_META and n in pinned and pinned[n][0] == name
                             and line_at(text, m.start()) == pinned[n][1]):
@@ -1168,6 +1176,8 @@ def selftest():
     zero = ("/-- doc -/\n@[rust_fun \"zeroize::{zeroize::Zeroize<@Z>}::zeroize\"]\ndef "
             + DUPNS_DECL + " {Z : Type} : Z → Z := id\n")
     bytes_ty = "/-- doc -/\n@[rust_type \"bytes::bytes::Bytes\"]\nstructure bytes.bytes.Bytes : Type where\n"
+    cow = ("/-- doc -/\n@[rust_fun \"alloc::borrow::{core::borrow::Borrow<alloc::borrow::Cow<'a, @B, @O>, @B>}"
+           "::borrow\"]\ndef " + DUPNS_COW_DECL + " {B : Type} (b : B) : B := b\n")
     cases = [
         ("macro site in generated docstring", {gen: "/-- [x]\n" + src_line + "\n"}, True, None),
         ("macro site line with extra text", {gen: "/-- [x]\n" + src_line + " macro\n"}, False, "banned: macro"),
@@ -1207,6 +1217,23 @@ def selftest():
         ("dupNamespace option, nested comment closed inside the docstring",
          {DUPNS_FILE: DUPNS_LINE + "\n/-- a /- b -/ c -/\ndef " + DUPNS_DECL + " : Nat := 1\n"},
          False, "banned: set_option linter"),
+        # The second declaration of the functions file (human decision TRRD4, translation patch 25).
+        ("dupNamespace option on the Cow borrow", {DUPNS_FILE: DUPNS_LINE + "\n" + cow}, True, None),
+        ("dupNamespace option on both declarations of the functions file",
+         {DUPNS_FILE: DUPNS_LINE + "\n" + zero + DUPNS_LINE + "\n" + cow}, True, None),
+        ("dupNamespace option twice on the Cow borrow",
+         {DUPNS_FILE: DUPNS_LINE + "\n" + cow + DUPNS_LINE + "\n" + cow}, False, "banned: set_option linter"),
+        ("dupNamespace option twice on zeroize, with the Cow borrow",
+         {DUPNS_FILE: DUPNS_LINE + "\n" + zero + DUPNS_LINE + "\n" + zero + DUPNS_LINE + "\n" + cow},
+         False, "banned: set_option linter"),
+        ("dupNamespace option, Cow borrow in the types file",
+         {"trusted/Rmcp/TypesExternal.lean": DUPNS_LINE + "\n" + cow}, False, "banned: set_option linter"),
+        ("dupNamespace option, another Cow instance",
+         {DUPNS_FILE: DUPNS_LINE + "\n" + cow.replace("CoreBorrowBorrow.borrow", "CoreCmpOrd.cmp")}, False,
+         "banned: set_option linter"),
+        ("dupNamespace option, Cow borrow as a theorem",
+         {DUPNS_FILE: DUPNS_LINE + "\n" + cow.replace("\ndef ", "\ntheorem ")}, False,
+         "banned: set_option linter"),
         ("other linter option on the declaration",
          {DUPNS_FILE: "set_option linter.unusedVariables false in\n" + zero}, False, "banned: set_option linter"),
         # autoImplicit (human decision XD3, review finding TR7)

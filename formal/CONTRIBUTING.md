@@ -185,7 +185,11 @@ accepted modules:
   `TranscriptV1Fits` and `TranscriptV2Fits` stay in `specs/Defs/CodecState.lean`, signed off there,
   although since the intermediate public functions R08 and R14 moved to
   `proofs/Proofs/Internal/Model/RequestState.lean` only internal statements use them; moving them
-  would be a `Defs` change that reopens their review.
+  would be a `Defs` change that reopens their review. Likewise (human decision TRRD11 (1),
+  2026-12-14) `isValidToolName` and `toolNameChars` stay in `specs/Defs/Handler.lean`, although
+  since the intermediate public function HS01 moved to
+  `proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean` only internal statements (HS01,
+  HS02) use them.
 
 Statements awaiting proofs stay in `specs/Drafts/`. A proof with `sorry` is never merged: every
 library sets `warningAsError`, and CI fails on any warning in this project's files.
@@ -252,7 +256,11 @@ statements are in `proofs/Proofs/Defs/` (human decision). Exception (human decis
 `TranscriptV1Fits` and `TranscriptV2Fits` stay in `specs/Defs/CodecState.lean`, signed off there,
 although since the intermediate public functions R08 and R14 moved to
 `proofs/Proofs/Internal/Model/RequestState.lean` only internal statements use them; moving them
-would be a `Defs` change that reopens their review. For example:
+would be a `Defs` change that reopens their review. Likewise (human decision TRRD11 (1),
+2026-12-14) `isValidToolName` and `toolNameChars` stay in `specs/Defs/Handler.lean`, although since
+the intermediate public function HS01 moved to
+`proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean` only internal statements (HS01,
+HS02) use them. For example:
 
 - `Defs/Wire.lean`: `splitOn` components, `be64`, transcripts, framing and expiry.
 - `Defs/RequestState.lean`: codec outputs and error predicates.
@@ -683,10 +691,12 @@ see [Lean style](#lean-style) for the prose replacements):
 
 - No `sorry`, `admit`, `native_decide`, `bv_decide`, `decide +native`, `implemented_by`, `extern`,
   `unsafe`, `warningAsError`, `debug.` options, or `set_option linter.<name> false` anywhere outside
-  `translation/` (`trusted/` included), and no `axiom` outside `trusted/`. The two linter exceptions
+  `translation/` (`trusted/` included), and no `axiom` outside `trusted/`. The linter exceptions
   (human decisions): exactly one `set_option linter.dupNamespace false in` in
   `trusted/Rmcp/FunsExternal.lean`, directly before the docstring, attributes and `def` of
-  `zeroize.Zeroize.Blanket.zeroize`, whose Aeneas name repeats `zeroize`; and exactly one in
+  `zeroize.Zeroize.Blanket.zeroize`, whose Aeneas name repeats `zeroize`, and exactly one directly
+  before the docstring, attributes and `def` of `alloc.borrow.Cow.Insts.CoreBorrowBorrow.borrow`
+  (decision TRRD4), whose name repeats `borrow`; and exactly one in
   `trusted/Rmcp/TypesExternal.lean`, directly before the docstring, attribute and `structure
   bytes.bytes.Bytes` (decision
   TRD6), whose name repeats `bytes`.

@@ -19,9 +19,11 @@ public import Proofs.Transport.Auth
 
 HS03 `ToolNameValidationResult::new` (upstream lines 20–24, `ORIGINAL`), HS02 `validate_tool_name`
 (lines 27–108; patched lines 26–83, hunk V1 of patch 22) and HS01 `validate_and_warn_tool_name`
-(lines 123–132, patch 22). HS01 is restated in
-`formal/specs/Specs/Handler/Server/ToolNameValidation.lean`; HS03 and HS02, private, in
-`formal/proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean`. Definitions:
+(lines 123–132, patch 22). All three are restated in
+`formal/proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean`: HS03 and HS02 are private,
+and HS01 is intermediate, called by `ToolRouter::add_route`, proved as TRR03 (linkage `patch-25`)
+(human decision TRRD11, 2026-12-14). HS01's signed-off docstring, reproduced byte for byte, still
+says "Placement: top-level, `Specs`"; decision TRRD11 supersedes that sentence. Definitions:
 `Defs.Handler.toolNameChars`, `Defs.Handler.isValidToolName` (`formal/specs/Defs/Handler.lean`).
 
 Statements as signed off by the spec owner (Hoang Le Truong) on 2026-12-08, with their signed-off

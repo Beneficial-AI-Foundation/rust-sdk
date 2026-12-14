@@ -142,8 +142,9 @@ pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base
 translation patch 04, `percent-encoding 2.3.2`, `unicode-normalization 0.1.26` and
 `unicode-general-category 1.1.0`, since translation patch 05 `url 2.5.9`, and since translation
 patch 23 `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0`, `http-body-util 0.1.5` and
-`uuid 1.26.1`. The
-Rust tests that check the models are listed in `formal/trusted/evidence/README.md`.
+`uuid 1.26.1`. One crate is cited without a pin: tokio 1.54.2, as resolved on 2026-12-14 (not
+pinned; cited only for a stated exception, no model relies on it). The Rust tests that check the
+models are listed in `formal/trusted/evidence/README.md`.
 -/
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -527,7 +528,12 @@ key it compares through the `Borrow<str>` model, which is `String.as_bytes` and 
 maximumSizeExceeded` for a Lean `String` of more than `Usize.max` bytes, which no Rust `String` is
 (the size convention, as for M13/M14). Pairwise distinct keys are needed only to identify *which*
 value is returned: `find` returns `some` exactly when an entry with an equal key exists, with or
-without duplicates (see `std.collections.hash.map.HashMap`). -/
+without duplicates (see `std.collections.hash.map.HashMap`). Since translation patch 25 also
+`K = Cow<'static, str>` (`ToolRouter`) with `Q = str` (`Borrow<B> for Cow`,
+`alloc.borrow.Cow.Insts.CoreBorrowBorrow`): `Hash for Cow` hashes `&**self` (`alloc/src/borrow.rs`
+lines 446–454) and that `Borrow` returns `&**self` (lines 186–193), so both hash the bytes of the
+`str`, and `Cow`'s equality is that of the `str`s it derefs to (lines 386–395): they agree and do
+not fail (the `Cow` models of the section "`ToolRouter` registration and visibility"). -/
 @[rust_fun
   "std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::get"]
 def std.collections.hash.map.HashMap.get
@@ -1378,7 +1384,14 @@ are `K = String` with `Q = str` (`with_rs1_signing`, `with_rs1_fallback`) and wi
 (`new_with_keyring`); `String` and `str` equality are byte equality, `Hash for String` hashes the
 bytes as `Hash for str` does (`(**self).hash(hasher)`), and `Borrow<str> for String` returns the
 same bytes, so they agree, and none fails. Unlike `get`, the result does not depend on which of
-several equal keys is found, so it is exact also for a map with duplicate keys. -/
+several equal keys is found, so it is exact also for a map with duplicate keys. Since translation
+patch 25 also `K = Cow<'static, str>` (`ToolRouter`; `has_route`, `is_disabled`, `disable_route`,
+`notify_if_visible`) with `Q = str` (`Borrow<B> for Cow`, `alloc.borrow.Cow.Insts.CoreBorrowBorrow`)
+and with `Q = Cow<'static, str>` (the blanket `Borrow`): `Hash for Cow` hashes `&**self`
+(`alloc/src/borrow.rs` lines 446–454) and that `Borrow` returns `&**self` (lines 186–193), so both
+hash the bytes of the `str`, and `Cow`'s equality is that of the `str`s it derefs to (lines
+386–395): they agree and do not fail (the `Cow` models of the section "`ToolRouter` registration and
+visibility"). -/
 @[rust_fun
   "std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::contains_key"]
 def std.collections.hash.map.HashMap.contains_key
@@ -2456,8 +2469,11 @@ and the set unchanged; otherwise `true` and the set with `value` added. The Rust
 (`src/map.rs` lines 1806–1823) replaces the unit value of an equal key, keeping the stored key,
 or inserts the new one. Hashing is not modelled, for the reason given at
 `std.collections.hash.map.HashMap.get` (faithful for `Hash`/`Eq` instances that agree and do not
-fail; the only instance in the translation is `T = String`). Not modelled: the growth of the
-table (memory convention). -/
+fail; the instances in the translation are `T = String` and, since translation patch 25,
+`T = Cow<'static, str>` (`disable_route`, `with_disabled`), whose `Hash` hashes `&**self`
+(`alloc/src/borrow.rs` lines 446–454) and whose equality is that of the `str`s it derefs to (lines
+386–395), so they agree and do not fail; the `Cow` models of the section "`ToolRouter`
+registration and visibility"). Not modelled: the growth of the table (memory convention). -/
 @[rust_fun
   "std::collections::hash::set::{std::collections::hash::set::HashSet<@T, @S, @A>}::insert"]
 def std.collections.hash.set.HashSet.insert {T : Type} {S : Type} {A : Type}
@@ -2495,7 +2511,7 @@ def alloc.borrow.Cow.into_owned {B : Type} {Clause0_Owned : Type}
 `ToOwned` instance (its failure propagates) (lines 350–355). -/
 @[rust_fun
   "alloc::borrow::{core::ops::deref::Deref<alloc::borrow::Cow<'0, @B, @Clause0_Owned>, @B>}::deref"]
-def alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref {B : Type} {Clause0_Owned : Type}
+def alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref {B : Type _} {Clause0_Owned : Type _}
     (ToOwnedInst : alloc.borrow.ToOwned B Clause0_Owned)
     (self : alloc.borrow.Cow B Clause0_Owned) : Result B :=
   match self with
@@ -5635,8 +5651,8 @@ with the `Deref` model of `Cow` (`alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
 with the `PartialEq<C>` instance of `B`; every failure propagates. Exact. -/
 @[rust_fun
   "alloc::borrow::{core::cmp::PartialEq<alloc::borrow::Cow<'a, @B, @Clause1_Owned>, alloc::borrow::Cow<'b, @C, @Clause2_Owned>>}::eq"]
-def alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq {B : Type} {C : Type} {Clause1_Owned : Type}
-    {Clause2_Owned : Type} (corecmpPartialEqInst : core.cmp.PartialEq B C)
+def alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq {B : Type _} {C : Type _} {Clause1_Owned : Type _}
+    {Clause2_Owned : Type _} (corecmpPartialEqInst : core.cmp.PartialEq B C)
     (ToOwnedInst : alloc.borrow.ToOwned B Clause1_Owned)
     (ToOwnedInst1 : alloc.borrow.ToOwned C Clause2_Owned)
     (self : alloc.borrow.Cow B Clause1_Owned) (other : alloc.borrow.Cow C Clause2_Owned) :
@@ -6830,7 +6846,11 @@ value returned (the stored key is kept and `k` dropped); otherwise `(k, v)` is a
 `mem::replace`s the slot's value or inserts the pair. Equality goes through the `Eq` instance of
 `K` in that orientation (its failure propagates); hashing is not modelled, for the reason given
 at `std.collections.hash.map.HashMap.get` (faithful for `Hash`/`Eq` instances that agree and do
-not fail; the instance here is `HeaderName`, whose equality and hash are functions of its text).
+not fail; the instances here are `HeaderName`, whose equality and hash are functions of its text,
+and, since translation patch 25, `K = Cow<'static, str>` (`add_route`), whose `Hash` hashes
+`&**self` (`alloc/src/borrow.rs` lines 446–454) and whose equality is that of the `str`s it derefs
+to (lines 386–395); see the `Cow` models of the section "`ToolRouter` registration and
+visibility").
 Appending a new key gives an entry order that is not Rust's (Rust's order follows the hash table
 and is unspecified): no statement may depend on the order of the entries (the review rule
 "`HashSet` order" of docs/TRUSTED_BASE.md, extended to `HashMap` entries by the human decisions of
@@ -7521,3 +7541,393 @@ def transport.streamable_http_server.tower.prim.unsupported_version_message (ver
   | some v => ExtModel.growString ("Bad Request: Unsupported MCP-Protocol-Version: " ++ v)
   | none => fail undef
 
+
+/-! ## `ToolRouter` registration and visibility (TRR01–TRR17, translation patch 25)
+
+The models of the ToolRouter cycle (human decisions TRRD1–TRRD4 of 2026-12-14, scope Medium):
+
+* three instances of `Cow` (`Borrow::borrow`, `Ord::cmp`, `Hash::hash`), each the instance of the
+  borrowed type applied to `&**self` (the `Deref` model), exact. `Borrow::borrow` carries this
+  file's second linter exception (its Aeneas name repeats `Cow`'s namespace component `borrow`;
+  human decision TRRD4). Since this cycle the `Cow` models `Deref::deref` and `PartialEq<Cow>::eq`
+  take their type arguments in any universe (`Type _`; the instances that the translation of
+  `ToolRouter<S>`, whose `S : Type _` is universe-polymorphic, passes them): a universe widening
+  with no semantic change, the bodies are unchanged (approved with patch 25, human decision TRRD6);
+* `slice::sort_by`: a stable sort by the comparator (TRRD4), exact for a comparator that is a total
+  preorder, with the stated exception below;
+* `HashMap::into_values` with `IntoValues::next`, `HashMap::remove`, `HashSet::new`,
+  `HashSet::contains` and `HashSet::remove`, over the association-list models (hashing not
+  modelled, as for `HashMap::get`; the order of the entries carries no meaning);
+* the `prim` functions of patch 25: `notifier` and `notify` over the ghost counter
+  `prim::Notifier` (TRRD3), `tool_attr` (the opaque projection `ExtModel.toolAttr` of the abstract
+  `ToolRoute`, TRRD2), `visible_tools` and `extend_names` (the original expressions, exact up to
+  the order of the `HashMap`/`HashSet` models).
+
+Evidence: `formal/trusted/evidence/README.md`, "`ToolRouter` externals (translation patch 25,
+targets TRR01–TRR17)"; the tests `trr_*` of `02-phase2-tests.patch`. -/
+
+set_option linter.dupNamespace false in
+/-- [alloc::borrow::{impl core::borrow::Borrow<B> for alloc::borrow::Cow<'a, B, Clause0_Owned>}::borrow]:
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 190:4-190:26
+    Name pattern: [alloc::borrow::{core::borrow::Borrow<alloc::borrow::Cow<'a, @B, @Clause0_Owned>, @B>}::borrow]
+    Visibility: public
+
+**Model:** the `Deref` model of `Cow` (`alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref`): the Rust
+body is `self` coerced to `&B` (lines 190–192), i.e. `&**self` through `Deref for Cow` (lines
+344–356: `Borrowed(borrowed) => borrowed`, `Owned(ref owned) => owned.borrow()`). Exact. In the
+translation it borrows a `Cow<'static, str>` key of the tool map or the disabled set as `str`, for
+`contains_key`, `contains` and `remove` with a `&str` argument. -/
+@[rust_fun "alloc::borrow::{core::borrow::Borrow<alloc::borrow::Cow<'a, @B, @Clause0_Owned>, @B>}::borrow"]
+def alloc.borrow.Cow.Insts.CoreBorrowBorrow.borrow {B : Type _} {Clause0_Owned : Type _}
+    (ToOwnedInst : alloc.borrow.ToOwned B Clause0_Owned)
+    (self : alloc.borrow.Cow B Clause0_Owned) : Result B :=
+  alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref ToOwnedInst self
+
+/-- [alloc::borrow::{impl core::cmp::Ord for alloc::borrow::Cow<'_0, B, Clause1_Owned>}::cmp]:
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 380:4-380:43
+    Name pattern: [alloc::borrow::{core::cmp::Ord<alloc::borrow::Cow<'0, @B, @Clause1_Owned>>}::cmp]
+    Visibility: public
+
+**Model:** `Ord::cmp(&**self, &**other)` (lines 375–383): both sides through the `Deref` model,
+then the `Ord` instance of `B`; every failure propagates. Exact. In the translation `B = str`
+(the comparator of `list_all`, `a.name.cmp(&b.name)`), whose `Ord` is the byte-lexicographic
+order. -/
+@[rust_fun "alloc::borrow::{core::cmp::Ord<alloc::borrow::Cow<'0, @B, @Clause1_Owned>>}::cmp"]
+def alloc.borrow.Cow.Insts.CoreCmpOrd.cmp {B : Type _} {Clause1_Owned : Type _}
+    (corecmpOrdInst : core.cmp.Ord B) (ToOwnedInst : alloc.borrow.ToOwned B Clause1_Owned)
+    (self other : alloc.borrow.Cow B Clause1_Owned) : Result Ordering := do
+  let a ← alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref ToOwnedInst self
+  let b ← alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref ToOwnedInst other
+  corecmpOrdInst.cmp a b
+
+/-- [alloc::borrow::{impl core::hash::Hash for alloc::borrow::Cow<'_0, B, Clause1_Owned>}::hash]:
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 451:4-451:44
+    Name pattern: [alloc::borrow::{core::hash::Hash<alloc::borrow::Cow<'0, @B, @Clause1_Owned>>}::hash]
+    Visibility: public
+
+**Model:** `Hash::hash(&**self, state)` (lines 446–454): the `Deref` model, then the `Hash`
+instance of `B` on the hasher state; every failure propagates. Exact. The translation passes it as
+the `Hash` instance of the keys of the tool map and the disabled set, which the `HashMap` and
+`HashSet` models do not call (hashing is not modelled; `std.collections.hash.map.HashMap.get`). -/
+@[rust_fun "alloc::borrow::{core::hash::Hash<alloc::borrow::Cow<'0, @B, @Clause1_Owned>>}::hash"]
+def alloc.borrow.Cow.Insts.CoreHashHash.hash {B : Type _} {H : Type _} {Clause1_Owned : Type _}
+    (corehashHashInst : core.hash.Hash B) (ToOwnedInst : alloc.borrow.ToOwned B Clause1_Owned)
+    (corehashHasherInst : core.hash.Hasher H)
+    (self : alloc.borrow.Cow B Clause1_Owned) (state : H) : Result H := do
+  let b ← alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref ToOwnedInst self
+  corehashHashInst.hash corehashHasherInst b state
+
+namespace ExtModel
+
+/-- Insert `x`, which precedes every element of the sorted list in the input, into it: `x` moves
+past an element `y` exactly when `compare(y, x)` is `Less` (Rust's `is_less(y, x)`), so it stays
+before every element that is not less than it (stability). The comparator closure is called
+through its `FnMut` instance and its state is threaded; each failure propagates. -/
+def sortByInsert {T F : Type} (inst : core.ops.function.FnMut F (T × T) Ordering) (f : F)
+    (x : T) : List T → Result (List T × F)
+  | [] => ok ([x], f)
+  | y :: rest => do
+    let (o, f1) ← inst.call_mut f (y, x)
+    match o with
+    | .lt => do
+      let (r, f2) ← sortByInsert inst f1 x rest
+      ok (y :: r, f2)
+    | _ => ok (x :: y :: rest, f1)
+
+/-- Stable insertion sort of `l` by the comparator closure: sort the tail, then insert the head
+(`sortByInsert`). -/
+def sortBy {T F : Type} (inst : core.ops.function.FnMut F (T × T) Ordering) (f : F) :
+    List T → Result (List T × F)
+  | [] => ok ([], f)
+  | x :: rest => do
+    let (s, f1) ← sortBy inst f rest
+    sortByInsert inst f1 x s
+
+/-- Remove the first entry of `entries` whose key `key` satisfies `k == key.borrow()` (as
+`ExtModel.HashMap.find` compares); its value and the other entries in order. -/
+def HashMap.removeFirst {K V Q : Type} (coreborrowBorrowInst : core.borrow.Borrow K Q)
+    (corecmpEqInst : core.cmp.Eq Q) (k : Q) :
+    List (K × V) → Result (Option V × List (K × V))
+  | [] => ok (none, [])
+  | (key, v) :: rest => do
+    let kb ← coreborrowBorrowInst.borrow key
+    let b ← corecmpEqInst.partialEqInst.eq k kb
+    if b then ok (some v, rest)
+    else do
+      let (o, rest') ← HashMap.removeFirst coreborrowBorrowInst corecmpEqInst k rest
+      ok (o, (key, v) :: rest')
+
+/-- The bytes of a `Cow<'_, str>`: of the slice for `Borrowed`, of the string for `Owned` (what
+`Deref` yields; `str` equality is byte equality, `core/src/str/traits.rs` lines 28–33). -/
+def cowStrUtf8 : alloc.borrow.Cow Str String → List Std.U8
+  | .Borrowed s => s.val
+  | .Owned o => utf8 o
+
+end ExtModel
+
+/-- [alloc::slice::{[T]}::sort_by]:
+    Source: '/rustc/library/alloc/src/slice.rs', lines 192:4-194:37
+    Name pattern: [alloc::slice::{[@T]}::sort_by]
+    Visibility: public
+
+**Model: a stable sort by the comparator** (human decision TRRD4), the insertion sort
+`ExtModel.sortBy`. The Rust function is `stable_sort(self, |a, b| compare(a, b) == Less)` (lines
+192–197; `stable_sort`, lines 871–876, is the driftsort of `core::slice::sort::stable`): a stable
+sort, which keeps two elements in input order unless the later one is less than the earlier one.
+For a comparator that is a total preorder and does not fail, the stably sorted order is unique, so
+the model's result is Rust's. Stated exceptions: (1) for a comparator that is not a total
+preorder, Rust's order is unspecified and Rust may panic ("user-provided comparison function does
+not correctly implement a total order"), while the model returns its insertion order; (2) the
+model calls the comparator in its own order and number of times (the closure state it threads is
+dropped, as Rust drops `compare`), so the effects of a stateful comparator are not Rust's; (3) the
+scratch buffer that Rust may allocate is not modelled (memory convention). The one call in the
+translation is `list_all`'s `tools.sort_by(|a, b| a.name.cmp(&b.name))`: a stateless comparator
+that does not fail, the total order of `Cow<str>` (`alloc.borrow.Cow.Insts.CoreCmpOrd.cmp`, byte
+order), so none of the exceptions applies; tools with equal names (possible only with keys other
+than the names, observation O1, bug H87) keep the order of `visible_tools`, which carries no
+meaning. -/
+@[rust_fun "alloc::slice::{[@T]}::sort_by"]
+def alloc.slice.Slice.sort_by {T : Type} {F : Type}
+    (inst : core.ops.function.FnMut F (T × T) Ordering) (s : Slice T) (compare : F) :
+    Result (Slice T) := do
+  let (l, _) ← ExtModel.sortBy inst compare s.val
+  if h : l.length ≤ Usize.max then ok (Std.Slice.from l h) else fail .panic
+
+/-- [rmcp::handler::server::router::tool::prim::notifier]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 170:4-172:5
+    (the module `prim` added by patch 25, hunk N1; lines of the patched copy)
+
+**Model: a notifier with no call yet** (the ghost counter `calls := 0`; human decision TRRD3).
+The Rust body is `Notifier(std::sync::Arc::new(f))`, the original `Arc::new(f)` of `set_notifier`
+(upstream line 510); it does not call `f`. The callback is not kept (`prim::Notifier`). Exact for
+the counter: building the notifier calls nothing. -/
+def handler.server.router.tool.prim.notifier {T0 : Type}
+    (_inst : core.ops.function.Fn T0 Unit Unit) (_f : T0) :
+    Result handler.server.router.tool.prim.Notifier :=
+  ok { calls := 0 }
+
+/-- [rmcp::handler::server::router::tool::prim::notify]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 176:4-178:5
+    (the module `prim` added by patch 25, hunk N2; lines of the patched copy)
+
+**Model: one call** (the ghost counter plus one; human decision TRRD3). The Rust body is
+`(notifier.0)()`, the original call `notifier()` of `notify_if_visible` (upstream line 556): it
+calls the installed callback once. What the callback does is not modelled (the callbacks of
+`bind_peer_notifier` and `deferred_peer_notifier`, upstream lines 519–529 and 532–550, spawn a task
+that sends `notifications/tools/list_changed`, or do nothing while no peer is bound). Stated
+exception: the model's `notify` is always `ok`; a callback that panics is not modelled, nor a
+callback that does not return (TRRD14). The SDK's own callbacks can panic: both call `tokio::spawn`
+(upstream lines 523 and 542, the second once the peer slot is filled), which panics when called
+outside a Tokio runtime (tokio 1.54.2, as resolved on 2026-12-14 (not pinned; cited only for a
+stated exception, no model relies on it), `src/task/spawn.rs` lines 101–103 and 211–214). In
+`disable_route` the call precedes `self.disabled.insert(name)` (upstream lines 476–478), so such a
+panic leaves the name not disabled (observation O5, bug H88); in `enable_route` it follows the
+removal (lines 484–486). -/
+def handler.server.router.tool.prim.notify (n : handler.server.router.tool.prim.Notifier) :
+    Result handler.server.router.tool.prim.Notifier :=
+  ok { calls := n.calls + 1 }
+
+namespace ExtModel
+
+/-- **The `attr` of a route** (opaque; human decision TRRD2): the field `attr` of the abstract
+`handler.server.router.tool.ToolRoute`. An `opaque` constant (adds no axiom); its default value
+only witnesses that the type is inhabited and cannot be unfolded. -/
+opaque toolAttr {S : Type} : handler.server.router.tool.ToolRoute S → model.tool.Tool :=
+  fun _ => ⟨.Owned "", none, none, ⟨⟨[]⟩⟩, none, none, none, none⟩
+
+end ExtModel
+
+/-- [rmcp::handler::server::router::tool::prim::tool_attr]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 182:4-184:5
+    (the module `prim` added by patch 25, hunk A; lines of the patched copy)
+
+**Model:** `ok (ExtModel.toolAttr route)`. The Rust body is the field read `&route.attr` (upstream
+`&self.attr.name` of `ToolRoute::name`, line 212, `&item.attr.name` of `add_route`, line 437, and
+`|r| &r.attr` of `get`, line 600); it does not fail. Exact for the abstract `ToolRoute`. -/
+noncomputable def handler.server.router.tool.prim.tool_attr {S : Type}
+    (route : handler.server.router.tool.ToolRoute S) : Result model.tool.Tool :=
+  ok (ExtModel.toolAttr route)
+
+/-- [rmcp::handler::server::router::tool::prim::visible_tools]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 188:4-196:5
+    (the module `prim` added by patch 25, hunk L; lines of the patched copy)
+
+**Model:** the `attr` (`ExtModel.toolAttr`) of every entry of `map` whose `attr.name` is equal to
+no element of `disabled`, in the order of the entries. The Rust body is the original chain of
+`list_all` (upstream lines 582–587): `map.values().filter(|item|
+!disabled.contains(&item.attr.name)).map(|item| item.attr.clone()).collect()`. `contains` with a
+`&Cow<str>` compares `Cow<str>` values, whose equality is the equality of the `str` they deref to
+(`PartialEq for Cow`, `alloc/src/borrow.rs` lines 386–395, and `str`'s byte equality), so the model
+compares the bytes (`ExtModel.cowStrUtf8`); hashing is not modelled, for the reason given at
+`std.collections.hash.map.HashMap.get`. `Tool::clone` is derived, so the clone is equal to the
+`attr`; it is recursive through the `serde_json` values of `_meta`, and a stack overflow on a deeply
+nested `_meta` is not modelled (`TRUSTED_BASE.md`, bullet "`ToolRouter` registration and
+visibility", item (6)). Exact up to the order and that clone: Rust's order is the table order of
+`values()` (unspecified), the model's that of `entries`; `list_all` sorts the vector afterwards.
+The length of the result is at
+most that of `entries`; the `fail .panic` branch for more than `Usize.max` elements is the size
+convention (no Rust vector is that long). -/
+noncomputable def handler.server.router.tool.prim.visible_tools {S : Type}
+    (map : std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+      (handler.server.router.tool.ToolRoute S) std.hash.random.RandomState alloc.alloc.Global)
+    (disabled : std.collections.hash.set.HashSet (alloc.borrow.Cow Str String)
+      std.hash.random.RandomState alloc.alloc.Global) :
+    Result (alloc.vec.Vec model.tool.Tool) :=
+  let l := (map.entries.map (fun e => ExtModel.toolAttr e.2)).filter
+    (fun t => !(disabled.elements.any
+      (fun d => decide (ExtModel.cowStrUtf8 d = ExtModel.cowStrUtf8 t.name))))
+  if h : l.length ≤ Usize.max then ok (alloc.vec.Vec.from l h) else fail .panic
+
+/-- [std::collections::hash::map::{std::collections::hash::map::HashMap<K, V, S, A>}::into_values]:
+    Source: '/rustc/library/std/src/collections/hash/map.rs', lines 642:4-642:51
+    Name pattern: [std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::into_values]
+    Visibility: public
+
+**Model:** the values of the entries, in the order of `entries`, and the allocator. The Rust
+function is `IntoValues { inner: self.into_iter() }` (lines 642–644), which yields every value once
+and drops the keys. Exact up to the order: Rust's order is the table order (unspecified); no
+statement may depend on it (the review rule of `std.collections.hash.map.HashMap`). In the
+translation `merge` adds the other router's routes in this order, so the result of `merge` depends
+on the order only when two routes of the other router carry equal `attr` names (possible only
+through the public `map` with keys other than the names, observation O1, bug H87); a statement
+about `merge` excludes that case or speaks only of what does not depend on the order. -/
+@[rust_fun
+  "std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::into_values"]
+def std.collections.hash.map.HashMap.into_values {K : Type} {V : Type} {S : Type} {A : Type}
+    (self : std.collections.hash.map.HashMap K V S A) :
+    Result (std.collections.hash.map.IntoValues K V A) :=
+  ok { alloc := self.alloc, values := self.entries.map Prod.snd }
+
+/-- [std::collections::hash::map::{impl core::iter::traits::iterator::Iterator<V> for std::collections::hash::map::IntoValues<K, V, A>}::next]:
+    Source: '/rustc/library/std/src/collections/hash/map.rs', lines 2383:4-2383:35
+    Name pattern: [std::collections::hash::map::{core::iter::traits::iterator::Iterator<std::collections::hash::map::IntoValues<@K, @V, @A>, @V>}::next]
+    Visibility: public
+
+**Model:** the first remaining value and the iterator without it; `None` and the iterator
+unchanged when no value remains. The Rust body is `self.inner.next().map(|(_, v)| v)` (lines
+2383–2385); a finished `IntoIter` keeps returning `None` (hashbrown's `RawIntoIter`). Exact for the
+order of the model. -/
+@[rust_fun
+  "std::collections::hash::map::{core::iter::traits::iterator::Iterator<std::collections::hash::map::IntoValues<@K, @V, @A>, @V>}::next"]
+def std.collections.hash.map.IntoValues.Insts.CoreIterTraitsIteratorIterator.next {K : Type}
+    {V : Type} {A : Type} (self : std.collections.hash.map.IntoValues K V A) :
+    Result ((Option V) × (std.collections.hash.map.IntoValues K V A)) :=
+  match self.values with
+  | [] => ok (none, self)
+  | v :: rest => ok (some v, { self with values := rest })
+
+/-- [std::collections::hash::map::{std::collections::hash::map::HashMap<K, V, S, A>}::remove]:
+    Source: '/rustc/library/std/src/collections/hash/map.rs', lines 1390:4-1393:21
+    Name pattern: [std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::remove]
+    Visibility: public
+
+**Model:** the first entry whose key `key` satisfies `k == key.borrow()` is removed and its value
+returned (`ExtModel.HashMap.removeFirst`); `None` and the map unchanged when there is none. The
+Rust function is `self.base.remove(k)` (lines 1390–1396), i.e. hashbrown 0.17.1 `HashMap::remove`
+(`src/map.rs` lines 1956–1965, through `remove_entry`), which removes the entry with an equivalent
+key. Hashing is not modelled, for the reason given at `std.collections.hash.map.HashMap.get`
+(faithful for `Hash`/`Eq` instances that agree and do not fail; here `K = Cow<'static, str>` with
+`Q = str`, through `alloc.borrow.Cow.Insts.CoreBorrowBorrow.borrow`, byte equality). Exact when the
+keys are pairwise distinct (the invariant of `std.collections.hash.map.HashMap`; with duplicates
+Rust's map cannot exist and the model removes only the first). -/
+@[rust_fun
+  "std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::remove"]
+def std.collections.hash.map.HashMap.remove
+    {K : Type} {V : Type} {S : Type} {A : Type} {Q : Type} {Clause2_Hasher : Type}
+    (_corecmpEqInst : core.cmp.Eq K) (_corehashHashInst : core.hash.Hash K)
+    (_corehashBuildHasherInst : core.hash.BuildHasher S Clause2_Hasher)
+    (coreborrowBorrowInst : core.borrow.Borrow K Q) (_corehashHashInst1 : core.hash.Hash Q)
+    (corecmpEqInst1 : core.cmp.Eq Q)
+    (self : std.collections.hash.map.HashMap K V S A) (k : Q) :
+    Result ((Option V) × (std.collections.hash.map.HashMap K V S A)) := do
+  let (o, entries) ← ExtModel.HashMap.removeFirst coreborrowBorrowInst corecmpEqInst1 k
+    self.entries
+  ok (o, { self with entries })
+
+/-- [std::collections::hash::set::{std::collections::hash::set::HashSet<T, std::hash::random::RandomState, alloc::alloc::Global>}::new]:
+    Source: '/rustc/library/std/src/collections/hash/set.rs', lines 149:4-149:43
+    Name pattern: [std::collections::hash::set::{std::collections::hash::set::HashSet<@T, std::hash::random::RandomState, alloc::alloc::Global>}::new]
+    Visibility: public
+
+**Model:** the empty set with hash builder `ExtModel.randomState` and the `Global` allocator, as
+`HashSet::with_capacity`. The Rust function is `Default::default()` (lines 149–151), i.e.
+`HashSet::with_hasher(RandomState::new())`. Stated exceptions, as for `HashMap::new`: the
+`RandomState` keys are random in Rust and an unknown constant here (`ExtModel.randomState`, whose
+review rule applies), and the panic of the operating system's random source is not modelled. -/
+@[rust_fun
+  "std::collections::hash::set::{std::collections::hash::set::HashSet<@T, std::hash::random::RandomState, alloc::alloc::Global>}::new"]
+def std.collections.hash.set.HashSetTRandomStateGlobal.new (T : Type) :
+    Result (std.collections.hash.set.HashSet T std.hash.random.RandomState alloc.alloc.Global) :=
+  ok { hash_builder := ExtModel.randomState, alloc := alloc.alloc.Global.mk, elements := [] }
+
+/-- [std::collections::hash::set::{std::collections::hash::set::HashSet<T, S, A>}::contains]:
+    Source: '/rustc/library/std/src/collections/hash/set.rs', lines 806:4-809:21
+    Name pattern: [std::collections::hash::set::{std::collections::hash::set::HashSet<@T, @S, @A>}::contains]
+    Visibility: public
+
+**Model:** whether some element `x` satisfies `value == x.borrow()` (`ExtModel.HashMap.find` on the
+elements paired with `()`). The Rust function is `self.base.contains(value)` (lines 806–812), i.e.
+hashbrown 0.17.1 `HashSet::contains` (`src/set.rs` lines 850–855: `self.map.contains_key(value)`).
+Hashing is not modelled, for the reason given at `std.collections.hash.map.HashMap.get`; here
+`T = Cow<'static, str>` with `Q = str` (through the `Borrow` model of `Cow`) or
+`Q = Cow<'static, str>` (the reflexive `Borrow`), both byte equality. Exact (with or without
+duplicate elements). -/
+@[rust_fun
+  "std::collections::hash::set::{std::collections::hash::set::HashSet<@T, @S, @A>}::contains"]
+def std.collections.hash.set.HashSet.contains
+    {T : Type} {S : Type} {A : Type} {Q : Type} {Clause2_Hasher : Type}
+    (_corecmpEqInst : core.cmp.Eq T) (_corehashHashInst : core.hash.Hash T)
+    (_corehashBuildHasherInst : core.hash.BuildHasher S Clause2_Hasher)
+    (coreborrowBorrowInst : core.borrow.Borrow T Q) (_corehashHashInst1 : core.hash.Hash Q)
+    (corecmpEqInst1 : core.cmp.Eq Q)
+    (self : std.collections.hash.set.HashSet T S A) (value : Q) : Result Bool := do
+  let r ← ExtModel.HashMap.find coreborrowBorrowInst corecmpEqInst1 value
+    (self.elements.map (fun x => (x, ())))
+  ok r.isSome
+
+/-- [std::collections::hash::set::{std::collections::hash::set::HashSet<T, S, A>}::remove]:
+    Source: '/rustc/library/std/src/collections/hash/set.rs', lines 1081:4-1084:21
+    Name pattern: [std::collections::hash::set::{std::collections::hash::set::HashSet<@T, @S, @A>}::remove]
+    Visibility: public
+
+**Model:** the first element `x` with `value == x.borrow()` is removed and `true` returned; `false`
+and the set unchanged when there is none (`ExtModel.HashMap.removeFirst`). The Rust function is
+`self.base.remove(value)` (lines 1081–1087), i.e. hashbrown 0.17.1 `HashSet::remove` (`src/set.rs`
+lines 1161–1166: `self.map.remove(value).is_some()`). Hashing is not modelled, as for `contains`.
+Exact when the elements are pairwise distinct (the invariant of
+`std.collections.hash.set.HashSet`). -/
+@[rust_fun
+  "std::collections::hash::set::{std::collections::hash::set::HashSet<@T, @S, @A>}::remove"]
+def std.collections.hash.set.HashSet.remove
+    {T : Type} {S : Type} {A : Type} {Q : Type} {Clause2_Hasher : Type}
+    (_corecmpEqInst : core.cmp.Eq T) (_corehashHashInst : core.hash.Hash T)
+    (_corehashBuildHasherInst : core.hash.BuildHasher S Clause2_Hasher)
+    (coreborrowBorrowInst : core.borrow.Borrow T Q) (_corehashHashInst1 : core.hash.Hash Q)
+    (corecmpEqInst1 : core.cmp.Eq Q)
+    (self : std.collections.hash.set.HashSet T S A) (value : Q) :
+    Result (Bool × (std.collections.hash.set.HashSet T S A)) := do
+  let (o, entries) ← ExtModel.HashMap.removeFirst coreborrowBorrowInst corecmpEqInst1 value
+    (self.elements.map (fun x => (x, ())))
+  ok (o.isSome, { self with elements := entries.map Prod.fst })
+
+/-- [rmcp::handler::server::router::tool::prim::extend_names]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 200:4-205:5
+    (the module `prim` added by patch 25, hunk M; lines of the patched copy)
+
+**Model:** each element of `other`, in the order of `other.elements`, is appended to `disabled`
+unless an element with the same bytes is already there (the `HashSet::insert` model with the
+equality of `Cow<str>`, byte equality). The Rust body is the original `disabled.extend(other)` of
+`merge` (upstream line 443): `HashSet::extend` (`std/src/collections/hash/set.rs` lines
+1232–1241) is hashbrown 0.17.1's `self.map.extend(iter.into_iter().map(|k| (k, ())))`
+(`src/set.rs` lines 1291–1293), and `HashMap::extend` (`src/map.rs` lines 4867–4882) reserves room
+and then calls `insert` on each pair, which keeps the stored key of an equal one. Exact up to the
+order of the elements; the reservation is not modelled (memory convention). -/
+def handler.server.router.tool.prim.extend_names
+    (disabled other : std.collections.hash.set.HashSet (alloc.borrow.Cow Str String)
+      std.hash.random.RandomState alloc.alloc.Global) :
+    Result (std.collections.hash.set.HashSet (alloc.borrow.Cow Str String)
+      std.hash.random.RandomState alloc.alloc.Global) :=
+  let add := fun (l : List (alloc.borrow.Cow Str String)) (x : alloc.borrow.Cow Str String) =>
+    if l.any (fun d => decide (ExtModel.cowStrUtf8 d = ExtModel.cowStrUtf8 x)) then l
+    else l ++ [x]
+  ok { disabled with elements := other.elements.foldl add disabled.elements }
