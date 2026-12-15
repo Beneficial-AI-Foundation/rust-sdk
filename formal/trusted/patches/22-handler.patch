@@ -45,12 +45,12 @@ Not part of this patch (they stay in the repository): the Charon settings in cra
 HS06-HS10 and four for HS11-HS14; the opaque entries rmcp::service::server::prim,
 rmcp::handler::server::tool_name_validation::prim and rmcp::handler::server::router::tool::prim,
 and the extended comment of rmcp::model::prim), TARGETS and PATCH22_TARGETS of
-scripts/aeneas-translate.sh (with the `tracing 0.1.44` pin in PINNED_DEPS, HSD7), the patch22 set,
-the three dropped opaque entries and the two SDK_EXTERNAL blocks in Aeneas's new order
-(InputRequest, Extensions; HSD4) of scripts/check-original-linkage.sh, the two GROW_OK entries of
-scripts/linkage/compare_env.py for the `partial_fixpoint` of HS04c (HSD2), the translation pins,
-and the external models of the section "`handler/server` tool names, version negotiation and result
-conversions" in formal/trusted/Rmcp/FunsExternal.lean.
+scripts/aeneas-translate.sh (with the `tracing 0.1.45` pin in PINNED_DEPS, HSD7, TP1; 0.1.44 until
+TP1), the patch22 set, the three dropped opaque entries and the two SDK_EXTERNAL blocks in Aeneas's
+new order (InputRequest, Extensions; HSD4) of scripts/check-original-linkage.sh, the two GROW_OK
+entries of scripts/linkage/compare_env.py for the `partial_fixpoint` of HS04c (HSD2), the
+translation pins, and the external models of the section "`handler/server` tool names, version
+negotiation and result conversions" in formal/trusted/Rmcp/FunsExternal.lean.
 
 Change (non-test lines only; no test is added or changed):
  R1  router/tool.rs into_tool_argument_error (HS15):
@@ -137,7 +137,12 @@ formal/trusted/issues/aeneas-handler.md):
      callsite statics `negotiate_protocol_version::__CALLSITE` of the `tracing` event forms,
      tracing-0.1.44 src/macros.rs lines 885:8-896:10, grouped with the function) and stops with
      "Can't get the list of fields of this adt" for tracing_core::callsite::Identifier (exit 2).
-     The events in a module of their own that is opaque need no translation.
+     The events in a module of their own that is opaque need no translation. S1 and V1 were measured
+     with tracing 0.1.44, the pin then; in 0.1.45 (the pin since TP1) the same static (unchanged
+     text) of the same event arm is at src/macros.rs lines 871:8-882:10. Re-measured by review on
+     2026-12-15 with 0.1.45 (Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338): the same error on
+     this static at 871:8-882:10, for S1 (from server.rs 488:8-491:9 and 499:4-503:5, then "Can't
+     get the list of fields of this adt" for tracing_core::callsite::Identifier, exit 2) and for V1.
  S2  Unmodified (with S1 and S3 applied), Aeneas reports "Found a case of unsupported nested
      borrows" at server.rs lines 486:19-490:5 (the `if` expression moving `preferred_fallback`
      into `Some` in one branch and borrowing `server_supported` in the other) and does not
@@ -175,7 +180,7 @@ Why the behaviour is unchanged:
      tool_name_validation.rs; without it the target would become the module path of prim). What
      changes is the callsite metadata a subscriber can read besides the target: the
      `module_path()` (now ending in `::prim`), `line()`, the `name()` (`"event <file>:<line>"`,
-     tracing-0.1.44 src/macros.rs lines 885-891, so its line part) and the callsite identity; no
+     tracing-0.1.45 src/macros.rs lines 871-877, so its line part) and the callsite identity; no
      SDK code reads them (accepted, as for the events of patch 06, decisions AD2 and HSD6). Drops
      move earlier: the two `HashSet`s (and, on the warning path, the list of quoted characters)
      are dropped at the end of invalid_chars_message, before the caller pushes the warnings,

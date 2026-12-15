@@ -140,7 +140,7 @@ PINNED_DEPS=(
   # handler/server targets HS01-HS15 (translation patch 22): the models of the tracing events of
   # prim::{warn_no_initialize_version, debug_fallback, issue_tool_name_warning} cite the event
   # macros of this crate.
-  "tracing 0.1.44"
+  "tracing 0.1.45"
   # transport targets TR01-TR44 (translation patch 23, human decisions of 2026-12-08): the models
   # of HeaderName, HeaderValue, HeaderMap, StatusCode, the response Builder and the Uri/Authority
   # signatures cite http; the Bytes type and the text bodies of TR14 cite bytes and

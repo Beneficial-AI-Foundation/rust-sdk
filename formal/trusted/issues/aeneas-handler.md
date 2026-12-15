@@ -39,12 +39,17 @@ form has no exact model are in the patch header, "Why each hunk is needed"):
   blanket `ToString` (library gap, as patch 12). The `tracing` events inline: as S1.
 - J1 (the `json!` inline): "Can't get the list of fields of this adt" for the opaque
   `serde_json::value::Value`, exit 2 (as `meta-4` of [`aeneas-meta.md`](aeneas-meta.md)).
-- S1 (the two `tracing` events inline): "Detected groups of mixed mutually recursive
-  definitions" (the callsite statics `negotiate_protocol_version::__CALLSITE` of
-  tracing-0.1.44 `src/macros.rs` lines 885:8-896:10, grouped with the function), then "Can't get
-  the list of fields of this adt" for `tracing_core::callsite::Identifier`, exit 2. Not reduced
-  (the reproducer needs the `tracing` crate with its callsite registration); the events live in
-  an opaque module instead.
+- S1 (the two `tracing` events inline): "Detected groups of mixed mutually recursive definitions"
+  (the callsite statics `negotiate_protocol_version::__CALLSITE` of tracing-0.1.44 `src/macros.rs`
+  lines 885:8-896:10, grouped with the function), then "Can't get the list of fields of this adt"
+  for `tracing_core::callsite::Identifier`, exit 2. Not reduced (the reproducer needs the `tracing`
+  crate with its callsite registration); the events live in an opaque module instead. Measured with
+  tracing 0.1.44, the pin then; in 0.1.45, the pin since 2026-12-15 (TP1), the same static
+  (unchanged text) of the same event arm is at lines 871:8-882:10. Re-measured by review on
+  2026-12-15 with 0.1.45 (Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338): the same error on this
+  static at 871:8-882:10, for S1 (exit 2, then "Can't get the list of fields of this adt" for
+  `tracing_core::callsite::Identifier`) and for the V1 events (`../evidence/README.md`,
+  "`tracing 0.1.45`").
 - S2: Issue 1 below.
 - S3 (the iterator chain): exit 0, but four externals with no model (`Iterator::filter`,
   `Iterator::max_by`, `Filter::next`, `Option<&T>::cloned`; the generated iterator instances are

@@ -1742,6 +1742,88 @@ the meta probe (lock seeded as in CI, no entry outside the seed, `chrono` 0.4.46
 failed. The `ORIGINAL` linkage check (`scripts/check-original-linkage.sh` on the committed tree)
 passes, and its controls (`scripts/linkage/controls.py`) give 97 of 97 cases their expected outcome.
 
+**`tracing 0.1.45`** (`PINNED_DEPS` bump from `0.1.44`, human decision TP1, 2026-12-15). `tracing`
+0.1.45 was published on crates.io (its changelog is dated 2026-12-14; 0.1.44 is not yanked), so a
+fresh resolution (CI resolves without a committed lockfile) picks 0.1.45 and the pin check of
+`scripts/aeneas-translate.sh --check-deps` failed (`BAD tracing on rmcp edges resolves to
+['0.1.45'], pinned 0.1.44`), and with it the translation, the linkage check and CI; with the pin
+bumped it passes and every other pin is unchanged. Source comparison of the crates as published
+(`diff -r` of `tracing-0.1.44` and `tracing-0.1.45` in the cargo registry, the sha256 of each
+`.crate` equal to the checksum of the crates.io index, `9261c4c3…` for 0.1.45; git commits `2d55f6f`
+to `d7c901a`): (1) `src/macros.rs` (3342 to 3319 lines): in the `span!` arms (0.1.44 lines 34–37,
+65–68), the six `event!` arms with a `{ fields }` block (lines 627–630, 680–683, 737–740, 790–793,
+842–845, 897–900) and `enabled!` (lines 1230–1232), the test `!interest.is_never()` moves into
+`__macro_support::__is_enabled`, and `__CALLSITE.metadata()` is evaluated before
+`__CALLSITE.interest()` instead of after it; `level_to_log!` calls the new function
+`__macro_support::__level_to_log` (feature `log` only). (2) `src/lib.rs`: `__is_enabled(meta,
+interest)` is `!interest.is_never() && (interest.is_always() || dispatcher::get_default(|d|
+d.enabled(meta)))` (lines 1014–1018) instead of the same without the first conjunct, every caller of
+0.1.44 having tested `!interest.is_never()` itself; the new `__level_to_log` (`cfg(feature =
+"log")`); the lint `no_mangle_generic_items` leaves the `deny` list; documentation (the minimum Rust
+version, an HTML warning block). (3) `src/instrument.rs`: a new method
+`Instrumented::span_and_inner_pin_mut`; `src/span.rs`: documentation only (the
+`await-holding-invalid-types` lint). (4) The manifest: minimum Rust version 1.65 to 1.71 (the pinned
+`nightly-2026-11-25` is newer), `tracing-attributes` `0.1.31` to `0.1.32` (already the resolved
+version before the bump), `tracing-core` `0.1.36` and the features unchanged; `CHANGELOG.md`,
+`README.md`, the packaged `Cargo.lock` and `.cargo_vcs_info.json` change, and the directory
+`test-macros` is no longer packaged. So every event of the translated configuration is enabled,
+dispatched and skipped exactly as before: `level_enabled!` is unchanged, the `&&` keeps the short
+circuit, the same `Interest` is read, and `DefaultCallsite::metadata` is a field read
+(`tracing-core-0.1.37` `src/callsite.rs` lines 368–370), so moving it before `interest()` (which
+registers the callsite on first use, lines 347–354) changes no value and no side effect; the feature
+`log` is off (`cargo tree -e features -i tracing` in the translated configuration and in the test
+configuration: `attributes`, `default`, `std`, `tracing-attributes`). The `__CALLSITE` static that
+hunks S1 and V1 of patch 22 move out of the translation keeps its text, 14 lines higher
+(`src/macros.rs` 885:8–896:10 to 871:8–882:10, the static of the event arm `(target: $target:expr,
+$lvl:expr, { $($fields:tt)* })`), and with it the `name:` of the callsite (`"event <file>:<line>"`),
+at 871–877 instead of 885–891; the `enabled` test of that event arm (lines 897–900) becomes lines
+883–884. Patch 22's header (hunk S1, which also covers the V1 events),
+`formal/trusted/issues/aeneas-handler.md` and the 06 H5c row of "Hunk-deletion trials of 2026-12-12
+(AU7)" give both versions: the Aeneas errors of S1 and V1 were measured with 0.1.44, the pin then,
+and re-measured by review on 2026-12-15 with 0.1.45 (Aeneas nightly-2026.12.08-0a8562f, Charon
+0.1.338): the same error on this static at 871:8-882:10 (S1 with both events inline and its `prim`
+module kept, as in AU7: Aeneas exit 2, "Detected groups of mixed mutually recursive definitions" on
+`negotiate_protocol_version::__CALLSITE`, from `server.rs` 488:8-491:9 and 499:4-503:5, then 378
+"Internal error" lines, as in AU7, then "Can't get the list of fields of this adt" for
+`tracing_core::callsite::Identifier`; V1 with the original events of `issue_tool_name_warning`
+inline, `prim` kept: the same mixed groups on the same static; a control run with 0.1.44 forced
+gives the same lines, compared as sets, apart from line ranges and LLBC ids); the 06 H5c row is not
+re-measured. The `name()` citation of V1 in "Why the behaviour is unchanged" gives 0.1.45 only
+(updated). Every current citation of `tracing 0.1.44` was updated (`PINNED_DEPS`, `TOOLCHAIN.md`,
+the patch-22 header, this file, `aeneas-handler.md`); the HSD1–HSD8 row of
+`formal/docs/DECISIONS.md` and the records of the runs of 2026-12-07 keep it. Lock changes in the
+fresh resolution of 2026-12-15 against the lock of 2026-12-14 (`tracing` 0.1.44): `tracing` 0.1.44
+to 0.1.45, the only change in the normal-edge tree of the translated configuration
+(`x86_64-unknown-linux-gnu`, 138 packages); `cargo update -p tracing --precise 0.1.45` on the lock
+of 2026-12-14 changes nothing else. Independently of the pin, a fresh resolution now also gives
+`tracing-subscriber` 0.3.24 (0.3.23; a dev-dependency of rmcp that no library test uses: no file
+under `src/` of the patched copy names it; the event-capturing tests install their own `Subscriber`;
+its `src/fmt/format/mod.rs` is byte-identical to 0.3.23's, so the subscriber-side note of H74, which
+cites its lines 1332–1338, holds unchanged) and `httpdate` 1.0.4 (1.0.3; dev and build edges of the
+test configuration only: its RFC 850 parser now requires the space before the time, `src/date.rs`
+line 336), and, for other targets only, `jni`, `jni-macros` 0.22.4 to 0.22.5, a third `windows-link`
+version, 0.100.0 (the lock of 2026-12-14 already had 0.2.1 and 0.101.0), and `combine`, `same-file`,
+`walkdir`, `winapi-util` no longer resolved; `tracing-core` stays 0.1.37 and `tracing-attributes`
+0.1.32. `tracing` and `tracing_core` are opaque in the Charon settings and no translated body names
+them: the regenerated `Funs.lean`, `Types.lean` and `translation.json` are byte-identical to the
+committed ones (no source path names `tracing`; `Funs.lean` keeps its pin, and
+`translation-pins.txt` is unchanged), and two runs are byte-identical, the two git-ignored templates
+included. Tests with 0.1.45 resolved, 2026-12-15: `RUSTUP_TOOLCHAIN=nightly-2026-11-25 cargo test
+--locked` with the features of the translated configuration plus `macros` on the patched copy
+(patches 01–25, the tree with the `ToolRouter` cycle): 1082 passed, 0 failed (among them
+`hs_negotiate_tracing_events` and `hs_validate_and_warn_tool_name`, which capture the level, target
+and fields of the events of S1 and V1); the upstream, unpatched `cargo test --locked -p rmcp
+--no-default-features --features <F>,macros --lib`, `<F>` the features of the translated
+configuration (toolchain from `rust-toolchain.toml`, `tracing` 0.1.45; run by both reviewers): 742
+passed, 0 failed, the same count as CP1; the meta probe, run as the CI step does (lock seeded from
+`.llbc/work/Cargo.lock`, no entry outside the seed, every `PINNED_DEPS` crate of its graph at its
+pin, `tracing` 0.1.45): 7 passed, 0 failed. On that tree the `ORIGINAL` linkage check
+(`scripts/check-original-linkage.sh` on the committed tree) passes, and its controls
+(`scripts/linkage/controls.py`) give 98 of 98 cases their expected outcome. On BAIF `main` `29d09e1`
+with the pin (before the `ToolRouter` cycle, patches 01–24): the translation is unchanged (637
+targets), the build and the four guards pass, 1061 patched-copy tests pass, 0 failed, and the
+linkage check passes with its controls 97 of 97.
+
 ## Auth metadata externals (translation patch 06, targets A04–A10)
 
 Translation patch 06 (`formal/trusted/patches/06-auth-metadata.patch`; human decisions
@@ -4449,8 +4531,9 @@ first in the translation), `.is_newer_with_initialize`,
 `….Insts.RmcpHandlerServerToolIntoCallToolResult.into_call_tool_result`, the four
 `….Insts.RmcpHandlerServerPromptIntoGetPromptResult.into_get_prompt_result` and
 `handler.server.router.tool.into_tool_argument_error`. New in the templates: the 15 externals
-modelled above. `scripts/aeneas-translate.sh` pins `tracing 0.1.44` (`PINNED_DEPS`, HSD7), whose
-`src/macros.rs` the patch header cites.
+modelled above. `scripts/aeneas-translate.sh` pinned `tracing 0.1.44` for these runs (`PINNED_DEPS`,
+HSD7), whose `src/macros.rs` the patch header cites; the pin is `tracing 0.1.45` since 2026-12-15
+(TP1; section "`tracing 0.1.45`").
 
 Blob ids (`git hash-object`, abbreviated; upstream; after patches 01–21; after patch 22):
 `handler/server/router/tool.rs` `f8fab02`, `b2f6350`, `e17279f`;
@@ -5411,7 +5494,7 @@ translation log, template diffs, build log) are kept outside the repository.
 | 06 H5 | plain | needed | Aeneas exit 2, mixed recursive groups on the `tracing` callsite statics, as H5c (314 "Internal error" lines) |
 | 06 H5 | H5a: `trim` | translates; kept | exit 0; the template gains `str::trim`; build exit 1, 1 error "Unknown identifier `core.str.Str.trim`" (`Funs.lean` 15791:15) |
 | 06 H5 | H5b: `or_else` | translates; kept | exit 0; the template gains `Result::or_else`; build exit 1, 1 error "Unknown constant `Aeneas.Std.core.result.Result.or_else`" (`Funs.lean` 15823:6) |
-| 06 H5 | H5c: the `tracing` events | needed | Aeneas exit 2, "Detected groups of mixed mutually recursive definitions" on the callsite statics (tracing 0.1.44 `src/macros.rs` 885:8-896:10 and others, from `auth.rs` 1458, 1467, 1477, 1483), then 312 "Internal error" lines |
+| 06 H5 | H5c: the `tracing` events | needed | Aeneas exit 2, "Detected groups of mixed mutually recursive definitions" on the callsite statics (tracing 0.1.44, the pin then, `src/macros.rs` 885:8-896:10 and others, from `auth.rs` 1458, 1467, 1477, 1483; that static is at 871:8-882:10 in 0.1.45, section "`tracing 0.1.45`"), then 312 "Internal error" lines |
 | 06 H6 | plain | not translated | Charon exit 101: the `start_from` entries `check_authorization_metadata_issuer` and `check_authorization_response_issuer` name no item |
 | 06 H6 | H6a: `IssuerError` back to `AuthError` (the enum and `into_auth_error` left, unused) | needed | Aeneas exit 2, "Dynamic trait types are not supported yet" on `AuthError` (`auth.rs` 602:0-706:1), then the fatal `Not_found` |
 | 06 H6 | H6b: `.map(str::to_owned)` | needed | Aeneas exit 1, "Unimplemented" and "Internal error" on the fn item `str::to_owned` (`alloc/src/str.rs` 260:4-260:32) used at `auth.rs` 2835:30-2836:31 |
