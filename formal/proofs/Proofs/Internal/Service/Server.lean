@@ -59,6 +59,13 @@ so that the statement text is unchanged; statement identity with the signed-off 
 HSS1) was checked mechanically (comments stripped, whitespace normalised).
 -/
 
+/-!
+Note (decision TRRD11, 2026-12-14; the module docstring above is unchanged): the file
+`formal/specs/Specs/Handler/Server/ToolNameValidation.lean` named above for the translated
+configuration is removed; the same paragraph is in
+`formal/proofs/Proofs/Internal/Handler/Server/ToolNameValidation.lean`, which now restates HS01.
+-/
+
 open Aeneas Aeneas.Std Result
 open rmcp  -- for `model.…` in the statements; theorems named in full
 open Defs (utf8Bytes)

@@ -48,7 +48,11 @@ types without a carrier: the structures `Utc`, `FixedOffset`, `NaiveDate`, `Naiv
 `transport/`, human decisions of 2026-12-08) added the `bytes`, `http` and `http-body-util` types
 of the last section, `Uri`, `Authority`, `BoxBody` and the `AnyMap` of `http::Extensions` abstract
 over the `opaque` carriers `ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier` and
-`HttpAnyMapCarrier`. This module declares no axiom.
+`HttpAnyMapCarrier`. Translation patch 25 (targets TRR01–TRR17 of `handler/server/router/tool.rs`,
+human decisions TRRD1–TRRD8, signed off on 2026-12-14, TRRD9) added the `rmcp` type `ToolRoute` as
+an abstract type over the `opaque` carrier `ExtModel.ToolRouteCarrier`, the structure
+`prim::Notifier` (a ghost call counter) and the structure `IntoValues` of `HashMap::into_values`
+(last section). This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
@@ -95,8 +99,12 @@ is the `S` value the Rust map stores and `alloc` the allocator of its table (std
 pinned by the toolchain's `library/Cargo.lock`, `src/map.rs`). The order of `entries` carries
 no meaning: the translated code only calls `get`, `clone`, `contains_key`, `is_empty`, `entry`
 (with `VacantEntry::insert`), `insert` (since the transport cycle: TR43 `negotiate_version_headers`
-inserts the `mcp-protocol-version` header into the map it is given) and `HashMap::new`, none of
-which reveals the table order.
+inserts the `mcp-protocol-version` header into the map it is given), `HashMap::new` and, since
+translation patch 25, `remove` and `into_values` with `IntoValues::next`; none of these reveals the
+table order except `IntoValues::next`, which yields the values in the table order (in the model,
+the order of `entries`; `TRUSTED_BASE.md`, bullet "`ToolRouter` registration and visibility",
+item (4)), and the opaque `prim::visible_tools` of patch 25, whose model lists the visible tools in
+the order of `entries` where Rust's `values()` follows the table (`list_all` sorts them).
 
 The Rust invariant "no two keys are equal" is not part of the type: a generic `clone` could not
 preserve a proof of it (`K::clone` is an arbitrary function). Since translation patch 03 one
@@ -395,7 +403,10 @@ value and `alloc` the allocator. The Rust set is `HashSet { base: hashbrown::Has
 the model is the `HashMap` model (`std.collections.hash.map.HashMap`) with unit values left out.
 The order of `elements` carries no meaning: the iteration order of a Rust `HashSet` is
 unspecified (it depends on the random `RandomState` keys), and the translated code only calls
-`HashSet::with_capacity` and `HashSet::insert`, whose result does not reveal the table order.
+`HashSet::with_capacity`, `HashSet::insert` and, since translation patch 25, `HashSet::new`,
+`contains` and `remove` (and the opaque `prim::visible_tools` and `prim::extend_names`, whose
+models read and extend `elements` without depending on their order), whose results do not reveal
+the table order.
 Review rule (lead decision 2026-11-25): no statement may depend on the order of `elements`;
 statements about a set speak only of membership (`x ∈ s.elements`), of the `bool` that `insert`
 returns, and of quantities that do not depend on the order (such as the length). The Rust
@@ -1127,3 +1138,98 @@ def http_body_util.combinators.box_body.BoxBody (D : Type) (E : Type) : Type :=
 instance http_body_util.combinators.box_body.instNonemptyBoxBody (D E : Type) :
     Nonempty (http_body_util.combinators.box_body.BoxBody D E) :=
   (ExtModel.BoxBodyCarrier D E).property
+
+/-! ## Types of the `ToolRouter` registration and visibility API (TRR01–TRR17, translation patch 25)
+
+The targets of the ToolRouter cycle (human decisions TRRD1–TRRD4 of 2026-12-14, scope Medium) name
+three types that are not translated. `ToolRoute` is an abstract type over an `opaque` carrier
+(TRRD2: its field `call` is a trait object whose type reaches the async service layer; the only
+field the targets read, `attr`, is read through the opaque projection `ExtModel.toolAttr` of
+`Rmcp.FunsExternal`). The notifier `prim::Notifier` of patch 25 (hunk N1) is a ghost call counter
+(TRRD3). `IntoValues` of `HashMap` (`merge` moves the other router's routes out with
+`into_values`) is exact up to the order of the `HashMap` model. -/
+
+/-- The carrier of `handler.server.router.tool.ToolRoute S`: for each type an opaque type together
+with the fact that it has an element (`NonemptyType`). Opaque, adds no axiom. -/
+opaque ExtModel.ToolRouteCarrier : Type → NonemptyType
+
+/-- [rmcp::handler::server::router::tool::ToolRoute]
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 209:0-213:1
+    Visibility: public
+    (lines of the patched copy; upstream `7caec76` lines 158–163)
+
+**Model: an abstract type** (human decision TRRD2). The Rust struct is `#[non_exhaustive] pub
+struct ToolRoute<S> { pub call: Arc<DynCallToolHandler<S>>, pub attr: crate::model::Tool }`
+(`handler/server/router/tool.rs` lines 158–163 at `7caec76`). `DynCallToolHandler<S>` is a `dyn
+Fn(ToolCallContext<'_, S>) -> MaybeBoxFuture<..>` whose types reach `RequestContext` and `Peer`,
+which Charon rejects (generic associated types, coroutines), so the type is `opaque` in the Charon
+settings (`crates/rmcp/Cargo.toml`). No target builds a route, calls `call` or clones a route; the
+targets read only `attr` (`ToolRoute::name`, `add_route`, `list_all`, `get`), each through
+`prim::tool_attr` (patch 25, hunk A), whose model is the opaque projection `ExtModel.toolAttr`
+(`Rmcp.FunsExternal`; `Tool` is a translated type, which this module cannot name). So a statement
+can speak of a route only through `ExtModel.toolAttr`, i.e. of the `Tool` it carries, and of
+nothing else. The carrier depends on `S` as the Rust type does. -/
+@[rust_type "rmcp::handler::server::router::tool::ToolRoute"]
+def handler.server.router.tool.ToolRoute (S : Type) : Type := (ExtModel.ToolRouteCarrier S).type
+
+/-- A `ToolRoute` exists (the carrier's property). -/
+instance handler.server.router.tool.instNonemptyToolRoute (S : Type) :
+    Nonempty (handler.server.router.tool.ToolRoute S) :=
+  (ExtModel.ToolRouteCarrier S).property
+
+/-- [rmcp::handler::server::router::tool::prim::Notifier]
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 167:4-167:71
+    (the module `prim` added by patch 25, hunk N1; lines of the patched copy)
+
+**Model: a ghost call counter** (human decision TRRD3). The Rust newtype
+`#[derive(Clone)] pub(super) struct Notifier(std::sync::Arc<dyn Fn() + Send + Sync>)` of patch 25
+holds the callback that `set_notifier` installs (upstream the field
+`notifier: Option<Arc<dyn Fn() + Send + Sync>>` of `ToolRouter`, line 333; Aeneas rejects the trait
+object). Its field is private to the module `prim`, whose function `prim::notify` is the only caller
+of the callback (`(notifier.0)()`, the upstream call `notifier()` of `notify_if_visible`, line 556).
+`calls` is the number of calls of `prim::notify` on this value since `prim::notifier` built it, a
+ghost quantity that the Rust value does not store. Review rule (from TRRD3; TRRD5, TRRD8): a
+statement may compare `calls` before and after one operation (the number of notifier calls that
+operation makes, e.g. `calls` of the result is `calls` of the argument plus one, or unchanged) and
+may say whether the field `notifier` of a `ToolRouter` is `none`; it may not state the absolute
+value of `calls` as a fact about the Rust value, except that `set_notifier` installs a notifier with
+`calls = 0`, a fact about the model (no call since the callback was installed), not a value the Rust
+router stores (TRRD5, TRRD8), and says nothing about what the callback does (in the SDK:
+`bind_peer_notifier` and `Router::new` install callbacks that spawn a task sending
+`notifications/tools/list_changed`). The model keeps no callback: every notifier that `set_notifier`
+installs is `{ calls := 0 }`. A statement may not conclude that two notifiers created by different
+`set_notifier` calls (`prim::notifier`), or two `ToolRouter` values holding such notifiers, are
+equal or different (e.g. `set_notifier r f = set_notifier r g`), nor relate the `calls` of two
+different notifiers (e.g. of a router and its clone). Nor may a statement conclude that two values
+differ only because their `calls` differ (e.g. the result of `notify_if_visible` and its argument:
+upstream `notify_if_visible` takes `&self`, lines 552–558). It may state that an operation leaves
+the field `notifier` of its argument unchanged, that it adds one to its `calls` (the Rust field
+keeps the same `Arc`), and that `set_notifier` installs a notifier with `calls = 0`. The rule
+governs what a stated theorem concludes (in `Specs/` and `Proofs/`, corollaries and internal lemmas
+included), not what is derivable: the forbidden equation follows in one step from the permitted
+statement of `set_notifier` and still may not be stated. (Human decisions TRRD5, TRRD8.) A clone of
+a `ToolRouter` (upstream lines 361–370) copies the counter, while the Rust clone shares the callback
+(the `Arc`, line 333): the counts of a router and of its clone are separate in the model and both
+include the calls made before the clone, so they are not the calls of the one Rust callback (no
+statement relates them, TRRD5); no target clones a router. -/
+@[rust_type "rmcp::handler::server::router::tool::prim::Notifier"]
+structure handler.server.router.tool.prim.Notifier : Type where
+  /-- The number of calls of `prim::notify` on this value (ghost). -/
+  calls : Nat
+
+/-- [std::collections::hash::map::IntoValues]
+    Source: '/rustc/library/std/src/collections/hash/map.rs', lines 1926:0-1930:1
+    Name pattern: [std::collections::hash::map::IntoValues]
+    Visibility: public
+
+**Model: the values not yet yielded, and the allocator.** The Rust struct is `IntoValues { inner:
+IntoIter<K, V, A> }` (lines 1926–1932), the owning iterator of the table with the keys dropped
+(`next` is `self.inner.next().map(|(_, v)| v)`, lines 2383–2385). `values` lists the values in the
+order of the entries of the `HashMap` model, which carries no meaning (Rust's order follows the hash
+table and is unspecified; the review rule of `std.collections.hash.map.HashMap`). -/
+@[rust_type "std::collections::hash::map::IntoValues"]
+structure std.collections.hash.map.IntoValues (K : Type) (V : Type) (A : Type) : Type where
+  /-- The allocator of the table. -/
+  alloc : A
+  /-- The values still to be yielded. -/
+  values : List V

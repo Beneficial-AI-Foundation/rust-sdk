@@ -47,6 +47,13 @@ lookup, for any entry list (`find_borrowStr_mapInsert_of_ne`).
 
 Added 2026-12-08 (`handler/server` follow-up): section "`Slice::index_usize`", the lemmas
 `Aeneas.Std.Slice.index_usize_eq_ok` and `index_usize_eq_fail` used by the negotiation proofs.
+
+Added 2026-12-14 (`ToolRouter` registration, moved from
+`formal/proofs/Proofs/Handler/Server/Router/Tool.lean`): generic laws of the association-list models
+for instances whose results are known only per entry, `find_eq_of_exists`, `removeFirst_eq`,
+`listContainsEq_eq`, `insertEntries_none` and `insertEntries_some` (namespace
+`Proofs.External.HashMap`), and the list laws `eraseP_eq_filter` and `find?_filter_of_imp`
+(namespace `Proofs.External.List`).
 -/
 
 open Aeneas Aeneas.Std Result
@@ -598,6 +605,84 @@ theorem lookupEntry_eq {K V : Type} (eqK : core.cmp.Eq K) (key : K) (eqk : K →
     · simp only [Bool.false_eq_true, ↓reduceIte, ih]
     · simp only [↓reduceIte]
 
+/-- `ExtModel.HashMap.find` when each entry's key borrows to some `kb` on which `k == kb` returns
+`p` of the key (the borrowed value need not be a function of the key, as for the `&str` a `Cow`
+derefs to). The lookup is `List.find?` by `p`. -/
+theorem find_eq_of_exists {K V Q : Type} (bi : core.borrow.Borrow K Q) (ei : core.cmp.Eq Q) (k : Q)
+    (p : K → Bool) : ∀ (entries : List (K × V)),
+    (∀ e ∈ entries, ∃ kb, bi.borrow e.1 = ok kb ∧ ei.partialEqInst.eq k kb = ok (p e.1)) →
+    ExtModel.HashMap.find bi ei k entries = ok ((entries.find? fun e => p e.1).map Prod.snd)
+  | [], _ => rfl
+  | (key, v) :: rest, h => by
+    obtain ⟨kb, h1, h2⟩ := h (key, v) (by simp)
+    simp only [ExtModel.HashMap.find, h1, h2, bind_ok, List.find?_cons]
+    cases hp : p key
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      exact find_eq_of_exists bi ei k p rest (fun e he => h e (by simp [he]))
+    · simp
+
+/-- `ExtModel.HashMap.removeFirst` under the hypothesis of `find_eq_of_exists`: the value of the
+first entry satisfying `p`, and the entries without it (`List.eraseP`). -/
+theorem removeFirst_eq {K V Q : Type} (bi : core.borrow.Borrow K Q) (ei : core.cmp.Eq Q) (k : Q)
+    (p : K → Bool) : ∀ (entries : List (K × V)),
+    (∀ e ∈ entries, ∃ kb, bi.borrow e.1 = ok kb ∧ ei.partialEqInst.eq k kb = ok (p e.1)) →
+    ExtModel.HashMap.removeFirst bi ei k entries =
+      ok ((entries.find? fun e => p e.1).map Prod.snd, entries.eraseP fun e => p e.1)
+  | [], _ => rfl
+  | (key, v) :: rest, h => by
+    obtain ⟨kb, h1, h2⟩ := h (key, v) (by simp)
+    simp only [ExtModel.HashMap.removeFirst, h1, h2, bind_ok, List.find?_cons, List.eraseP_cons]
+    cases hp : p key
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [removeFirst_eq bi ei k p rest (fun e he => h e (by simp [he]))]
+      simp only [bind_ok]
+      rfl
+    · simp
+
+/-- `ExtModel.listContainsEq` when `value == x` returns `p x` for each element: `List.any p`. -/
+theorem listContainsEq_eq {T : Type} (ei : core.cmp.Eq T) (value : T) (p : T → Bool) :
+    ∀ (l : List T), (∀ x ∈ l, ei.partialEqInst.eq value x = ok (p x)) →
+    ExtModel.listContainsEq ei value l = ok (l.any p)
+  | [], _ => rfl
+  | x :: rest, h => by
+    simp only [ExtModel.listContainsEq, h x (by simp), bind_ok, List.any_cons]
+    cases hp : p x
+    · simp only [Bool.false_eq_true, ↓reduceIte, Bool.false_or]
+      exact listContainsEq_eq ei value p rest (fun y hy => h y (by simp [hy]))
+    · simp
+
+/-- `ExtModel.hashMapInsertEntries` when no entry's key equals `k` (`k == key` returns `p key`,
+`false` for each): no old value, the entries unchanged (the caller appends the new entry). -/
+theorem insertEntries_none {K V : Type} (ei : core.cmp.Eq K) (k : K) (v : V) (p : K → Bool) :
+    ∀ (l : List (K × V)), (∀ e ∈ l, ei.partialEqInst.eq k e.1 = ok (p e.1)) →
+    (∀ e ∈ l, p e.1 = false) → ExtModel.hashMapInsertEntries ei k v l = ok (none, l)
+  | [], _, _ => rfl
+  | (key, old) :: rest, h, hf => by
+    simp only [ExtModel.hashMapInsertEntries, h (key, old) (by simp), hf (key, old) (by simp),
+      bind_ok, Bool.false_eq_true, ↓reduceIte]
+    rw [insertEntries_none ei k v p rest (fun e he => h e (by simp [he]))
+      (fun e he => hf e (by simp [he]))]
+    simp only [bind_ok, uncurry_apply_pair]
+
+/-- `ExtModel.hashMapInsertEntries` when the first entry whose key equals `k` is `(key, old)`: the
+old value, and the entries with its value replaced by `v` (the key `key` is kept). -/
+theorem insertEntries_some {K V : Type} (ei : core.cmp.Eq K) (k : K) (v : V) (p : K → Bool)
+    (key : K) (old : V) (post : List (K × V)) :
+    ∀ (pre : List (K × V)),
+    (∀ e ∈ pre ++ (key, old) :: post, ei.partialEqInst.eq k e.1 = ok (p e.1)) →
+    (∀ e ∈ pre, p e.1 = false) → p key = true →
+    ExtModel.hashMapInsertEntries ei k v (pre ++ (key, old) :: post) =
+      ok (some old, pre ++ (key, v) :: post)
+  | [], h, _, hp => by
+    simp only [List.nil_append, ExtModel.hashMapInsertEntries, h (key, old) (by simp), hp,
+      bind_ok, ↓reduceIte]
+  | (a, b) :: pre, h, hf, hp => by
+    simp only [List.cons_append, ExtModel.hashMapInsertEntries, h (a, b) (by simp),
+      hf (a, b) (by simp), bind_ok, Bool.false_eq_true, ↓reduceIte]
+    rw [insertEntries_some ei k v p key old post pre (fun e he => h e (by simp at he ⊢; tauto))
+      (fun e he => hf e (by simp [he])) hp]
+    simp only [bind_ok, uncurry_apply_pair]
+
 open rmcp in
 /-- **Lookup with a `&str` query skips a fitting key with other bytes**: an entry whose key has
 at most `Usize.max` bytes and bytes other than the query's is borrowed and passed over. -/
@@ -657,6 +742,37 @@ theorem mapM_eq_ok {α β : Type} (g : α → Result β) (r : α → β) :
     rw [List.mapM_cons, hy, bind_tc_ok,
       mapM_eq_ok g r rest (fun z hz => h z (List.mem_cons_of_mem _ hz)), bind_tc_ok, hyv,
       pure_tc_eq, List.map_cons]
+
+/-- Under distinct images `f e`, erasing the first element with image `b` is filtering out every
+element with image `b`. -/
+theorem eraseP_eq_filter {α β : Type} (f : α → β) (b : β) [DecidableEq β] :
+    ∀ (l : List α), (l.map f).Nodup →
+    l.eraseP (fun e => decide (f e = b)) = l.filter (fun e => decide (f e ≠ b))
+  | [], _ => rfl
+  | x :: xs, h => by
+    rw [List.map_cons, List.nodup_cons] at h
+    rw [List.eraseP_cons, List.filter_cons]
+    by_cases hx : f x = b
+    · simp only [hx, decide_true, ↓reduceIte, ne_eq, not_true_eq_false, decide_false,
+        Bool.false_eq_true]
+      symm
+      rw [List.filter_eq_self]
+      intro a ha
+      have : f a ≠ b := fun h' => h.1 (hx ▸ h' ▸ List.mem_map_of_mem ha)
+      simpa using this
+    · simp only [hx, decide_false, Bool.false_eq_true, ↓reduceIte, ne_eq, not_false_eq_true,
+        decide_true]
+      rw [eraseP_eq_filter f b xs h.2]
+
+/-- Filtering by `q` does not change the first element satisfying `p` when `p` implies `q`. -/
+theorem find?_filter_of_imp {α : Type} (p q : α → Bool) (hpq : ∀ a, p a = true → q a = true)
+    (l : List α) : (l.filter q).find? p = l.find? p := by
+  rw [List.find?_filter]
+  congr 1
+  funext a
+  cases hp : p a
+  · simp
+  · simp [hpq a hp]
 
 end Proofs.External.List
 

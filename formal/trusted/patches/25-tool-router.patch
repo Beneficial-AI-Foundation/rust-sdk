@@ -1,0 +1,293 @@
+Translation patch: the registration and visibility code of `ToolRouter<S>` and `ToolRoute::name` in
+crates/rmcp/src/handler/server/router/tool.rs, so that TRR01-TRR17 and the private notify_if_visible
+(TRR07a) translate and build with external models (human decisions TRRD1-TRRD8 of 2026-12-14: TRRD1
+scope Medium; TRRD2 ToolRoute opaque and the HashMap/HashSet/Cow/prim models; TRRD3 the notifier
+modelled as a ghost call counter; TRRD4 a stable-sort model of slice::sort_by and the second
+dupNamespace exemption; TRRD5 and TRRD8 the review rule of the notifier counter narrowed and
+clarified; TRRD6 the Cow models Deref::deref and PartialEq<Cow>::eq widened from Type to Type _;
+TRRD7 the boundary tests of translation review round 3; reviewed and signed off on 2026-12-14,
+TRRD9; the statements TRR01-TRR17 and TRR07a signed off on 2026-12-14, TRRD16, and proved on the
+patched copy, which is not proved equal to the unmodified code). Linkage patch-25 for all
+eighteen: TRR01 new, TRR02 Default::default, TRR03 add_route, TRR04 merge, TRR05 remove_route, TRR06
+has_route, TRR07 disable_route, TRR07a notify_if_visible, TRR08 enable_route, TRR09 is_disabled,
+TRR10 with_disabled, TRR11 set_notifier, TRR12 clear_notifier, TRR13 list_all, TRR14 get, TRR15
+Add::add, TRR16 AddAssign::add_assign, TRR17 ToolRoute::name (hunk N1 changes the type ToolRouter,
+whose field notifier every ToolRouter method carries, and hunk A the reads of attr; with the
+unmodified source none of them translates, scripts/check-original-linkage.sh). Not covered (TRRD1):
+IntoIterator::into_iter, the WithToolAttr builders, with_route, with_sync_tool, with_async_tool,
+bind_peer_notifier, deferred_peer_notifier, call, Clone and Debug of ToolRouter.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-24 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/handler/server/router/tool.rs only (blob
+f8fab02 upstream; cbd3c1b after 02-phase2-tests.patch, which appends the test modules
+tool_argument_error_boundary_tests and tool_router_boundary_tests at the end of the file;
+72632c8 after 22-handler.patch, whose hunk R1 adds the module prim (lines 156-163 of the copy);
+6caf5f5 after this patch; the `index` line names 72632c8 and 6caf5f5). The diff has eight hunks,
+at lines 160-165 (the module prim, extended at its end), 216-222, 337-343, 441-453, 514-520,
+556-566, 586-597 and 604-610 of the patch-01..24 copy; every one lies before the test code of
+patch 02, so they apply at their recorded lines with or without patch 02's hunk of tool.rs.
+Generated with git diff from the patch-01..24 copy; the patched file is formatted with rustfmt of
+nightly-2026-09-17 and the repository rustfmt.toml (`--check`, skip_children: no change; the
+pinned nightly-2026-11-25 has no rustfmt component installed).
+Toolchain measured: Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(seventeen start_from entries for TRR01-TRR17, the Add and AddAssign impls as
+`{impl core::ops::arith::Add for rmcp::handler::server::router::tool::ToolRouter<S>}::add` and
+`{impl core::ops::arith::AddAssign for ...}::add_assign`, because Charon's --start-from refuses
+trait generics; TRR07a is reached from TRR07 and TRR08; the new opaque entry
+rmcp::handler::server::router::tool::ToolRoute; the module rmcp::handler::server::router::tool::prim
+is opaque since patch 22), TARGETS and PATCH25_TARGETS of scripts/aeneas-translate.sh (no new
+PINNED_DEPS entry), the patch25 set of scripts/check-original-linkage.sh, the second dupNamespace
+entry of scripts/lean_guard.py (TRRD4), the translation pins, and the external models of
+formal/trusted/Rmcp/TypesExternal.lean (ToolRoute over the opaque ExtModel.ToolRouteCarrier,
+prim::Notifier, IntoValues) and FunsExternal.lean (Cow Borrow::borrow, Ord::cmp and Hash::hash; the
+Cow models Deref::deref and PartialEq<Cow>::eq, widened from Type to Type _ (TRRD6); slice::sort_by;
+HashMap::into_values, IntoValues::next, HashMap::remove; HashSet::new, contains and remove; the prim
+functions notifier, notify, tool_attr, visible_tools and extend_names).
+
+Change (non-test lines only; no test is added or changed; the boundary tests are in
+02-phase2-tests.patch, mod tool_router_boundary_tests):
+ N1  The private field `notifier: Option<Arc<dyn Fn() + Send + Sync>>` of ToolRouter becomes
+     `Option<prim::Notifier>`, with the new newtype `#[derive(Clone)] pub(super) struct
+     Notifier(std::sync::Arc<dyn Fn() + Send + Sync>)` in the module prim (its field private to
+     prim); set_notifier stores `Some(prim::notifier(f))`, where `prim::notifier(f)` is
+     `Notifier(std::sync::Arc::new(f))`, the original `Arc::new(f)`.
+ N2  notify_if_visible takes `&mut self` and binds `&mut self.notifier`; the call `notifier()`
+     becomes `prim::notify(notifier)`, whose body is `(notifier.0)()` (`notify(notifier: &mut
+     Notifier)`). Its callers disable_route and enable_route take `&mut self` already.
+ A   The three reads of the field attr of a ToolRoute go through the new `prim::tool_attr(route)`
+     (`&route.attr`): ToolRoute::name `&self.attr.name` becomes `&prim::tool_attr(self).name`;
+     add_route `&item.attr.name` becomes `&prim::tool_attr(&item).name`; get's
+     `self.map.get(name).map(|r| &r.attr)` becomes `match self.map.get(name) { Some(r) =>
+     Some(prim::tool_attr(r)), None => None }`.
+ L   list_all: the chain `self.map.values().filter(|item|
+     !self.disabled.contains(&item.attr.name)).map(|item| item.attr.clone()).collect()` moves
+     unchanged into the new `prim::visible_tools(&self.map, &self.disabled)` (with `map` and
+     `disabled` for `self.map` and `self.disabled`); the sort that follows stays.
+ M   merge: `self.disabled.extend(other.disabled)` moves unchanged into the new
+     `prim::extend_names(&mut self.disabled, other.disabled)` (`disabled.extend(other)`).
+Each new prim item has a doc comment naming its hunk.
+
+Why each hunk is needed (measured 2026-12-14 in a scratch clone with scripts/aeneas-translate.sh;
+the issues and their reproducers are recorded in formal/trusted/issues/aeneas-tool-router.md):
+ (all) The unmodified source with the seventeen start points: Charon follows the type of the
+     field call of ToolRoute (`Arc<DynCallToolHandler<S>>`, a `dyn Fn(ToolCallContext<'_, S>) ->
+     MaybeBoxFuture<..>`) into ToolCallContext, RequestContext and Peer and reports "GATs cannot
+     work with the `--lift-associated-types` option" (service.rs 116:1, service/server.rs 34:1),
+     "Coroutine types are not supported yet" and "Coroutines are not supported" (service.rs 154:5,
+     158:9); the script stops with "charon reported errors" (exit 1, before Aeneas). Hence the
+     opaque entry for ToolRoute (Charon setting, not a hunk); no target calls `call`.
+ N1  With ToolRoute opaque and no hunk, Aeneas reports "Dynamic trait types are not supported yet"
+     on the struct ToolRouter (tool.rs lines 332:0-341:1 of the patch-01..24 copy; the type, and
+     with it every method, is not generated) and "Unsupported cast to a dynamic trait" on
+     set_notifier, and stops with "Fatal error: exception Not_found" (exit 2). Issue
+     tool-router-1 (Aeneas: dynamic trait types).
+ N2  With N1 but notify taking `&Notifier` and notify_if_visible `&self` (only the call moved),
+     Aeneas reports "Found a case of unsupported nested borrows" on disable_route's `if
+     was_visible { self.notify_if_visible(&name); }` (lines 482:8-484:9 of that copy) and does not
+     generate disable_route (exit 1). Issue tool-router-2.
+ A   With ToolRoute opaque, Aeneas reports "Unexpected error" on every read of the field attr of
+     the opaque type: ToolRoute::name (219:8-219:23), list_all's two closures (592:51-592:66,
+     593:24-593:33) and get's closure (607:35-607:42), and those functions are not generated.
+     Issue tool-router-3 (a field of an opaque struct is not accessible).
+ L   With N1, N2, A and the chain in list_all, Aeneas reports "Unreachable" on list_all; written as
+     a loop over `self.map.values()` in list_all, "Internal error, please file an issue"; neither
+     generates list_all (exit 1). Inside the opaque prim module the chain is not translated.
+     Issue tool-router-4.
+ M   With ToolRoute opaque and no hunk, Aeneas reports "Could not compute a loop fixed point in
+     2 iterations" on merge's loop (451:8-453:9). With N1, N2, A and L and
+     `self.disabled.extend(other.disabled)` still in merge, merge translates, but the generated
+     Funs.lean contains an Iterator instance of hash_set::IntoIter (the IntoIterator of HashSet
+     that extend consumes) with the fields collect, all and any, which the Lean library's structure
+     core.iter.traits.iterator.Iterator lacks, and lake build Rmcp fails ("`collect` is not a field
+     of structure `core.iter.traits.iterator.Iterator`"): issue subscriptions-2 of
+     formal/trusted/issues/aeneas-subscriptions.md (the same symptom, patch 16). With extend in the
+     opaque prim module, merge (with its loop over `other.map.into_values()`) translates and
+     builds.
+ Not covered (TRRD1): IntoIterator::into_iter of ToolRouter gives "Found a case of unsupported
+     nested borrows" on its loop `for name in &self.disabled { map.remove(name); }` (385:8-387:9);
+     with the loop moved into a prim function it translates, but the impl's `type IntoIter =
+     IntoValues<..>` makes Aeneas generate an Iterator instance of IntoValues with the same fields
+     collect, all and any, and lake build Rmcp fails as for M (subscriptions-2), so into_iter is
+     not a target. The WithToolAttr builders (name, title, description, input_schema,
+     output_schema, annotation, ...) give Charon errors through their bounds (exit 1).
+No upstream Aeneas or Charon issue has been filed.
+
+Why the behaviour is unchanged:
+ N1  The newtype holds the same `Arc<dyn Fn() + Send + Sync>` that set_notifier built before
+     (`Arc::new(f)` of the same closure, now inside `prim::notifier`); clear_notifier still stores
+     None; the derived Clone of Notifier clones the Arc, as Clone of ToolRouter did with the
+     Option<Arc<..>> (the callback is shared, not copied); Debug of ToolRouter prints only
+     `self.notifier.as_ref().map(|_| "...")`, so `Some("...")` or `None` as before. The field is
+     private and no other code reads it.
+ N2  notify_if_visible checks the same `self.map.contains_key(name)` first and then the same
+     `Some(notifier)`; `prim::notify` calls the same callback once through `Fn::call` (`&` access
+     inside the `&mut`); the `&mut self` receiver changes no value read and writes nothing.
+     disable_route and enable_route call it at the same point as before (disable_route before the
+     insert, enable_route after the removal).
+ A   `prim::tool_attr` returns the reference `&route.attr`, so each caller reads the same field
+     of the same route; get's match is the body of Option::map with the closure inlined
+     (core/src/option.rs, `match self { Some(x) => Some(f(x)), None => None }`).
+ L   The chain is moved verbatim (only `self.map`/`self.disabled` passed as arguments): the same
+     iterator over the same map, the same filter and clone, collected into the same Vec, then
+     sorted by the same comparator in list_all.
+ M   `extend` is called on the same set with the same moved argument, before the loop over the
+     routes, as before.
+
+Patch-induced premises: none.
+Limits: none of the moved code panics, allocates or has side effects beyond what the original
+does at the same point; the rewritten functions are not proved equal to the unmodified code. They
+are tested by the TRR tests of patch 02 (mod tool_router_boundary_tests, 21 tests that use only
+the public API and the pub fields map, transparent_when_not_found and ToolRoute::attr, which they
+read and write, and pass with and without this patch: 1082 passed on both copies, 2026-12-14,
+translation review round 3, TRRD7), and all 30 mutants are killed by them
+(27 of the lines this patch adds or of the functions it changes, 3 in `remove_route` and
+`disable_route` code it does not change) (formal/trusted/evidence/README.md, "`ToolRouter`
+externals").
+
+Warnings: none. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
+--features <the translated features>,macros --lib`, also with `--profile test`) exits 0 and reports
+the same warnings with and without this patch (29 and 51 lines starting with "warning"; also 29 and
+51 on the copy before the TRR tests of patch 02), none in router/tool.rs. No `#[allow]` is added:
+visible_tools without one reports no type_complexity warning.
+
+diff --git a/crates/rmcp/src/handler/server/router/tool.rs b/crates/rmcp/src/handler/server/router/tool.rs
+index 72632c8..6caf5f5 100644
+--- a/crates/rmcp/src/handler/server/router/tool.rs
++++ b/crates/rmcp/src/handler/server/router/tool.rs
+@@ -160,6 +160,49 @@ mod prim {
+     pub(super) fn starts_with(message: &str, prefix: &str) -> bool {
+         message.starts_with(prefix)
+     }
++
++    /// Translation patch 25 (hunk N1): the notifier trait object of `ToolRouter`, unchanged,
++    /// behind a type that is opaque in the translation (Aeneas: dynamic trait types).
++    #[derive(Clone)]
++    pub(super) struct Notifier(std::sync::Arc<dyn Fn() + Send + Sync>);
++
++    /// Hunk N1: `Arc::new(f)` of `set_notifier`, unchanged.
++    pub(super) fn notifier(f: impl Fn() + Send + Sync + 'static) -> Notifier {
++        Notifier(std::sync::Arc::new(f))
++    }
++
++    /// Hunk N2: the call `notifier()` of `notify_if_visible`, unchanged; the only call of the
++    /// notifier (the field of `Notifier` is private to this module).
++    pub(super) fn notify(notifier: &mut Notifier) {
++        (notifier.0)()
++    }
++
++    /// Hunk A: the field read `route.attr` (`ToolRoute` is opaque in the translation: its field
++    /// `call` is a dynamic trait type).
++    pub(super) fn tool_attr<S>(route: &super::ToolRoute<S>) -> &crate::model::Tool {
++        &route.attr
++    }
++
++    /// Hunk L: the iterator chain of `list_all`, unchanged (Aeneas: "Unreachable" on the chain,
++    /// "Internal error" on a loop over the values of the map).
++    pub(super) fn visible_tools<S>(
++        map: &std::collections::HashMap<std::borrow::Cow<'static, str>, super::ToolRoute<S>>,
++        disabled: &std::collections::HashSet<std::borrow::Cow<'static, str>>,
++    ) -> Vec<crate::model::Tool> {
++        map.values()
++            .filter(|item| !disabled.contains(&item.attr.name))
++            .map(|item| item.attr.clone())
++            .collect()
++    }
++
++    /// Hunk M: `disabled.extend(other)` of `merge`, unchanged (Aeneas generates an `Iterator`
++    /// instance for `hash_set::IntoIter` that the Lean library rejects, issue subscriptions-2).
++    pub(super) fn extend_names(
++        disabled: &mut std::collections::HashSet<std::borrow::Cow<'static, str>>,
++        other: std::collections::HashSet<std::borrow::Cow<'static, str>>,
++    ) {
++        disabled.extend(other);
++    }
+ }
+ 
+ #[non_exhaustive]
+@@ -216,7 +259,7 @@ impl<S: MaybeSend + 'static> ToolRoute<S> {
+         }
+     }
+     pub fn name(&self) -> &str {
+-        &self.attr.name
++        &prim::tool_attr(self).name
+     }
+ }
+ 
+@@ -337,7 +380,7 @@ pub struct ToolRouter<S> {
+ 
+     disabled: std::collections::HashSet<Cow<'static, str>>,
+ 
+-    notifier: Option<Arc<dyn Fn() + Send + Sync>>,
++    notifier: Option<prim::Notifier>,
+ }
+ 
+ impl<S> std::fmt::Debug for ToolRouter<S> {
+@@ -441,13 +484,13 @@ where
+     }
+ 
+     pub fn add_route(&mut self, item: ToolRoute<S>) {
+-        let new_name = &item.attr.name;
++        let new_name = &prim::tool_attr(&item).name;
+         validate_and_warn_tool_name(new_name);
+         self.map.insert(new_name.clone(), item);
+     }
+ 
+     pub fn merge(&mut self, other: ToolRouter<S>) {
+-        self.disabled.extend(other.disabled);
++        prim::extend_names(&mut self.disabled, other.disabled);
+         for item in other.map.into_values() {
+             self.add_route(item);
+         }
+@@ -514,7 +557,7 @@ where
+ 
+     /// Install a callback invoked when the visible tool list changes.
+     pub fn set_notifier(&mut self, f: impl Fn() + Send + Sync + 'static) {
+-        self.notifier = Some(Arc::new(f));
++        self.notifier = Some(prim::notifier(f));
+     }
+ 
+     pub fn clear_notifier(&mut self) {
+@@ -556,11 +599,11 @@ where
+         (notifier, peer_slot)
+     }
+ 
+-    fn notify_if_visible(&self, name: &str) {
++    fn notify_if_visible(&mut self, name: &str) {
+         if self.map.contains_key(name)
+-            && let Some(notifier) = &self.notifier
++            && let Some(notifier) = &mut self.notifier
+         {
+-            notifier();
++            prim::notify(notifier);
+         }
+     }
+ 
+@@ -586,12 +629,7 @@ where
+     }
+ 
+     pub fn list_all(&self) -> Vec<crate::model::Tool> {
+-        let mut tools: Vec<_> = self
+-            .map
+-            .values()
+-            .filter(|item| !self.disabled.contains(&item.attr.name))
+-            .map(|item| item.attr.clone())
+-            .collect();
++        let mut tools: Vec<_> = prim::visible_tools(&self.map, &self.disabled);
+         tools.sort_by(|a, b| a.name.cmp(&b.name));
+         tools
+     }
+@@ -604,7 +642,10 @@ where
+         if self.disabled.contains(name) {
+             return None;
+         }
+-        self.map.get(name).map(|r| &r.attr)
++        match self.map.get(name) {
++            Some(r) => Some(prim::tool_attr(r)),
++            None => None,
++        }
+     }
+ }
+ 

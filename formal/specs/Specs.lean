@@ -18,7 +18,7 @@ public import Specs.Model.Prompt
 public import Specs.Model.Mrtr
 public import Specs.Model.Capabilities
 public import Specs.Model.Annotated
-public import Specs.Handler.Server.ToolNameValidation
+public import Specs.Handler.Server.Router.Tool
 public import Specs.Handler.Server.Tool
 public import Specs.Handler.Server.Prompt
 public import Specs.Transport.Common.ServerSideHttp
@@ -87,17 +87,23 @@ about the intermediate J10, J32 `build` and the 12 compositions are in
 `annotated.rs`, AN01, AN02, AN04, AN05, with the corollary `with_audience_vec_new` and the
 compositions of top-level functions: 9 statements; signed off and proved 2026-12-06; the 3
 statements about the intermediate AN03 are in `Proofs.Internal.Model.Annotated`), and
-`Specs.Handler.Server.ToolNameValidation`, `Specs.Handler.Server.Tool` and
-`Specs.Handler.Server.Prompt` (the synchronous `handler/server` code: HS01
-`validate_and_warn_tool_name` (patch 22), the five `IntoCallToolResult` impls HS06–HS10 and the four
-`IntoGetPromptResult` impls HS11–HS14 (`ORIGINAL`), with the failure companion of HS10 and the
-`Ok`-branch equations of HS10 and HS14: 13 statements; signed off and proved 2026-12-08, decision
-HSS1; the 19 statements about the intermediate HS05 and the private, crate-internal or patch-only
-HS02–HS04, HS04a–HS04d and HS15 are in `Proofs.Internal.Handler.Server.ToolNameValidation`,
-`Proofs.Internal.Model`, `Proofs.Internal.Service.Server` and
-`Proofs.Internal.Handler.Server.Router.Tool`; the 3 statements about the private patch-only
-RT01–RT03 of `handler/server/router.rs` (patch 24; signed off and proved 2026-12-13, decision RTD8)
-are in `Proofs.Internal.Handler.Server.Router`), and `Specs.Transport.Common.ServerSideHttp`,
+`Specs.Handler.Server.Tool` and `Specs.Handler.Server.Prompt` (the synchronous `handler/server`
+code: the five `IntoCallToolResult` impls HS06–HS10 and the four `IntoGetPromptResult` impls
+HS11–HS14 (`ORIGINAL`), with the failure companion of HS10 and the `Ok`-branch equations of HS10 and
+HS14: 12 statements; signed off and proved 2026-12-08, decision HSS1; the 20 statements about the
+intermediate HS01 `validate_and_warn_tool_name` (restated in
+`Specs.Handler.Server.ToolNameValidation` until TRR03 `add_route`, which calls it, was restated,
+decision TRRD11) and HS05 and the private, crate-internal or patch-only HS02–HS04, HS04a–HS04d and
+HS15 are in `Proofs.Internal.Handler.Server.ToolNameValidation`, `Proofs.Internal.Model`,
+`Proofs.Internal.Service.Server` and `Proofs.Internal.Handler.Server.Router.Tool`; the 3 statements
+about the private patch-only RT01–RT03 of `handler/server/router.rs` (patch 24; signed off and
+proved 2026-12-13, decision RTD8) are in `Proofs.Internal.Handler.Server.Router`), and
+`Specs.Handler.Server.Router.Tool` (the registration and visibility API of `ToolRouter` with
+`ToolRoute::name` in `handler/server/router/tool.rs`, TRR01 and TRR05–TRR17 (patch 25), with the
+order-free companions of `Add` and `AddAssign`: 16 statements; signed off and proved 2026-12-14,
+decision TRRD16; the 5 statements about the intermediate TRR02–TRR04 (with the order-free companion
+of `merge`) and the private TRR07a are in `Proofs.Internal.Handler.Server.Router.Tool`), and
+`Specs.Transport.Common.ServerSideHttp`,
 `Specs.Transport.StreamableHttpServer.Session.Local`,
 `Specs.Transport.StreamableHttpServer.Session.Store`, `Specs.Transport.Common.ClientSideSse` and
 `Specs.Transport.StreamableHttpClient` (the top-level functions of the targeted `transport/` code:

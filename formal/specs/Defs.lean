@@ -20,6 +20,7 @@ public import Defs.ToolCall
 public import Defs.ModelRest
 public import Defs.Annotated
 public import Defs.Handler
+public import Defs.ToolRouter
 public import Defs.TransportServer
 public import Defs.TransportClient
 
@@ -45,12 +46,16 @@ signed off 2026-12-05, decision MHS1), `Defs.Annotated` (`utcNow`, the value of 
 model, for AN04 of `model/annotated.rs`, signed off 2026-12-06, decision ANS1) and `Defs.Handler`
 (`toolNameChars`, `isValidToolName`, the valid tool names of HS01 of the synchronous
 `handler/server` code, signed off 2026-12-08, decision HSS1; its internal-only definitions are in
-`Proofs.Defs.Handler`), `Defs.TransportServer` (`isSessionIdText`, `parseUnsigned`, `eventIdOf`,
-`seconds`, for TR03, TR08 and TR09 of the targeted `transport/` code) and `Defs.TransportClient`
-(`retryLimitReached`, `durationNanos`, `maxDurationNanos`, `backoffMultiplier`,
-`backoffDelayNanos`, for TR30 and TR31), signed off 2026-12-10, decision TRD16; the internal-only
-`transport/` definitions are in `Proofs.Defs.{Text, HttpHeader, TowerHttp, TowerAllowlist,
-TransportClient}`. The definitions used only by internal statements (`Defs.Methods`,
+`Proofs.Defs.Handler`; since HS01 is internal, decision TRRD11, these two are used only by internal
+statements and stay here as an exception, as `TranscriptV1Fits`), `Defs.ToolRouter` (the routes,
+visible tools, merge and notifier-count definitions of TRR01–TRR17 of
+`handler/server/router/tool.rs`, signed off 2026-12-14, decision TRRD16; `insertRoute`, used only by
+TRR03, is in `Proofs.Defs.ToolRouter`), `Defs.TransportServer` (`isSessionIdText`, `parseUnsigned`,
+`eventIdOf`, `seconds`, for TR03, TR08 and TR09 of the targeted `transport/` code) and
+`Defs.TransportClient` (`retryLimitReached`, `durationNanos`, `maxDurationNanos`,
+`backoffMultiplier`, `backoffDelayNanos`, for TR30 and TR31), signed off 2026-12-10, decision TRD16;
+the internal-only `transport/` definitions are in `Proofs.Defs.{Text, HttpHeader, TowerHttp,
+TowerAllowlist, TransportClient}`. The definitions used only by internal statements (`Defs.Methods`,
 `Defs.Tower` at S24; `Defs.Sse`, `Defs.Net` at S25) live in modules `Proofs.Defs.*` under
 `formal/proofs/Proofs/Defs/`, with their Lean names unchanged (human decision 2026-11-24).
 -/

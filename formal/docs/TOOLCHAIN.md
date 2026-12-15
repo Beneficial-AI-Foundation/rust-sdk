@@ -206,10 +206,16 @@ patch-23 targets of `transport/` (the `patch23` set; `PATCH23_TARGETS` also list
 TR12b and TR13a–TR13c, which are reached from TR12 and TR13 only; decision TRD1; the other 18
 transport start points are `ORIGINAL` and kept); RT01 `list_tools_result`, RT02
 `list_prompts_result` and RT03 `mark_tools_list_changed`, the three patch-24 targets of
-`handler/server/router.rs` (the `patch24` set, the same as `PATCH24_TARGETS`; decisions RTD1,
-RTD4); the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the four typed
-`IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and the
-opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
+`handler/server/router.rs` (the `patch24` set, the same as `PATCH24_TARGETS`; decisions RTD1, RTD4);
+the 17 start points TRR01–TRR17 of `handler/server/router/tool.rs`, the patch-25 targets
+(`ToolRouter::{new, add_route, merge, remove_route, has_route, disable_route, enable_route,
+is_disabled, with_disabled, set_notifier, clear_notifier, list_all, get}`, `Default`, `Add` and
+`AddAssign` for `ToolRouter`, and `ToolRoute::name`; the `patch25` set; `PATCH25_TARGETS` also lists
+the private TRR07a `notify_if_visible`, which is reached from TRR07 and TRR08 only; hunks N1 (the
+type `ToolRouter`) and A (the read of `attr` in `ToolRoute::name`) change them, so none is
+`ORIGINAL`; decision TRRD1); the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the four
+typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and
+the opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
 `…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
 `rmcp::model::meta::prim`, `rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim`
 (patch 15; since patch 17 it also holds the serde wrappers `implementation_from_value` and
@@ -222,28 +228,30 @@ patch 20 the wrappers `request_id_to_value` and `request_id_from_value`, since p
 `rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`, and the four of patch
 23, `rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
 `rmcp::transport::streamable_http_server::tower::prim` and
-`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21 and
-24 add none), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21, 24
+and 25 add none; the Charon `opaque` entry `ToolRoute` of the patch-25 cycle is an SDK type, kept,
+see (a)), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
 `PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`,
-`PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS` or `PATCH24_TARGETS`
-translates from the unmodified source, which would mean the patch list disagrees with the call
-graph). These switches are refused unless the output goes to a scratch directory outside the
-repository. Then:
+`PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS`, `PATCH24_TARGETS` or
+`PATCH25_TARGETS` translates from the unmodified source, which would mean the patch list disagrees
+with the call graph). These switches are refused unless the output goes to a scratch directory
+outside the repository. Then:
 
 - **(a) source pinning**: the `crates/rmcp/src` tree id, a digest of every other tracked file under
   `crates/` plus the root `Cargo.toml`, and a digest of `crates/rmcp/Cargo.toml` without its Charon
   table equal those of upstream `7caec76`, and `crates/`, `Cargo.toml` and `formal/translation/` are
   clean. A patch to the body of an `opaque` SDK item would be invisible, so the SDK-side opaque list
   must be exactly the types `AuthorizationManager` (**H4**), `rmcp::model::mrtr::InputRequest`
-  (decision QD1) and `rmcp::model::extension::Extensions` (decision MHD2), in this order
-  (`SDK_OPAQUE`); the unmodified-source types template may declare exactly their two abstract-type
-  blocks, in Aeneas's order, `InputRequest` first, then `Extensions` (`SDK_EXTERNAL`; the order
-  Aeneas emits since the HS start points, decision HSD4), and no other block citing
-  `crates/rmcp/src` in a template; and the SDK-side `exclude` list (without the
-  `rmcp::model::request_state` entries) exactly `["serde"]`.
+  (decision QD1), `rmcp::model::extension::Extensions` (decision MHD2) and
+  `rmcp::handler::server::router::tool::ToolRoute` (decision TRRD2; no unmodified-source start point
+  reaches it), in this order (`SDK_OPAQUE`); the unmodified-source types template may declare
+  exactly the two abstract-type blocks of `InputRequest` and `Extensions`, in Aeneas's order,
+  `InputRequest` first, then `Extensions` (`SDK_EXTERNAL`; the order Aeneas emits since the HS start
+  points, decision HSD4), and no other block citing `crates/rmcp/src` in a template; and the
+  SDK-side `exclude` list (without the `rmcp::model::request_state` entries) exactly `["serde"]`.
 - **Step 4, text pre-check** (fail-closed, not the guarantee): every block of the unpatched
   translation equals the committed one up to the `Source:` field, and no committed-only declaration,
   nor a name Lean generates for a committed-only structure, inductive or class (`mk`, `rec`,
@@ -308,7 +316,7 @@ repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (97 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (98 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
@@ -322,7 +330,11 @@ repository. Then:
   TT2-a-6), each refused, and the
   `Debug` of `http::Error`, its `fmt` and the type `http::Error` copied from the committed side to
   the unmodified side (they are committed-only), accepted as such, refused with a field only the
-  committed side sets, and refused so with its `Source:` moved to the derive line of `HeaderName`).
+  committed side sets, and refused so with its `Source:` moved to the derive line of `HeaderName`;
+  and one in group D for decision TRRD2: a block of the opaque SDK type `ToolRoute` in the
+  unmodified-source template, refused). Since patch 25 the case "the two blocks in the other order
+  refused" swaps the blocks with two edits, as the committed template holds the blocks of
+  `prim::Notifier` and `ToolRoute` between them.
   Since decision MHD2 the
   cases "InputRequest block accepted" and "a second SDK block refused" are named "the Extensions and
   InputRequest blocks accepted" and "a third SDK block refused". Since decision ZD4 the case "b
@@ -407,10 +419,10 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   - `warningAsError`, `sorry`, `sorryAx`, `admit`, `native_decide`, `bv_decide`, `skipKernelTC`,
     `proofAsSorry`, `implemented_by`, `extern`, `unsafe`, `ofReduceBool`, `ofReduceNat`,
     `trustCompiler`; the `native` option of `decide`; any `debug.` option;
-    `set_option linter.<name> false` (allowed in `translation/`, and the two exact
-    `linter.dupNamespace` exceptions of `trusted/`, `zeroize` and `bytes.bytes.Bytes`; also caught
-    with `«…»`-quoted
-    name components); `axiom` outside `trusted/`;
+    `set_option linter.<name> false` (allowed in `translation/`, and the exact
+    `linter.dupNamespace` exceptions of `trusted/`, `zeroize`,
+    `alloc.borrow.Cow.Insts.CoreBorrowBorrow.borrow` (decision TRRD4) and `bytes.bytes.Bytes`; also
+    caught with `«…»`-quoted name components); `axiom` outside `trusted/`;
   - in `translation/`, the option names `autoImplicit` and `relaxedAutoImplicit` at all (decision
     XD3); elsewhere, `set_option` of either with any value but `false` (quoted or not, the `… in`
     form included); in every file, a comment between `set_option` and its value;

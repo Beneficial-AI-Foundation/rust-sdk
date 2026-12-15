@@ -30,7 +30,8 @@ Six groups, each case with its expected outcome (exit status and a message):
     (human decision MHD2, 2026-12-05; SDK_EXTERNAL of check-original-linkage.sh) accepts exactly
     those two blocks in Aeneas's order and refuses another SDK type, a third SDK block, either
     block alone, the two blocks in the other order, either block with another type or other source
-    lines, and either block in the functions template;
+    lines, and either block in the functions template; and a block of the opaque SDK type ToolRoute
+    (human decision TRRD2, 2026-12-14), which no unmodified-source start point reaches;
  E. the Charon settings check of scripts/aeneas-translate.sh (extracted from the script), on
     synthetic translation.json files: the impl start points `{impl Trait for Type}::method` (human
     decision QD2, 2026-11-29: implpath, the trait arguments dropped, nested ones included; exactly
@@ -567,9 +568,24 @@ tmpl_case("the Extensions block with other source lines refused", [(TX, EXB, EXB
           SDKX)
 tmpl_case("the Extensions block with another type refused",
           [(TX, EXB, EXB.replace(": Type\n", ": Type → Type\n"))], SDKX)
-tmpl_case("the two blocks in the other order refused", [(TX, IRB + "\n" + EXB, EXB + "\n" + IRB)], SDKX)
+# The two blocks are not adjacent in the committed template since patch 25 (the blocks of the
+# patch-added prim::Notifier and of ToolRoute, opaque by decision TRRD2, lie between them), so
+# the swap is written as two edits: the Extensions block removed, then put before InputRequest.
+tmpl_case("the two blocks in the other order refused",
+          [(TX, EXB + "\n", ""), (TX, IRB, EXB + "\n" + IRB)], SDKX)
 tmpl_case("the Extensions block in the functions template refused",
           [(TX, EXB + "\n", ""), (FX, "open rmcp\n", "open rmcp\n\n" + EXB)], FX + " of the unmodified source " + SDKX)
+# Human decision TRRD2 (2026-12-14, translation patch 25): ToolRoute is an opaque SDK type
+# (SDK_OPAQUE of check-original-linkage.sh), but no start point of the unmodified-source run reaches
+# it, so its block is not allowed there (SDK_EXTERNAL): the block Aeneas emits for it from the
+# unmodified source (handler/server/router/tool.rs lines 159:0-163:1), added before InputRequest
+# on both sides of the types template, is refused, and the refusal names tool.rs (review TUa,
+# round 2: after InputRequest the refusal named mrtr.rs, as for any third block).
+TRB = ("/-- [rmcp::handler::server::router::tool::ToolRoute]\n    Source: "
+       "'crates/rmcp/src/handler/server/router/tool.rs', lines 159:0-163:1\n    Visibility: public -/\n"
+       "axiom handler.server.router.tool.ToolRoute (S : Type _) : Type\n")
+tmpl_case("a ToolRoute block refused", [(TX, IRB, TRB + "\n" + IRB)],
+          SDKX + " ('crates/rmcp/src/handler/server/router/tool.rs')")
 
 # ---------------------------------------------------------------------------------------------
 # E. The impl start points of the Charon settings check (QD2), on synthetic translations.

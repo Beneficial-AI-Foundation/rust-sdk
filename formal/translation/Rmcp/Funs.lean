@@ -318,6 +318,58 @@ def alloc.alloc.Global.Insts.CoreAllocAllocatorNightly :
   core.alloc.AllocatorNightly alloc.alloc.Global := {
 }
 
+/-- Trait implementation: [alloc::borrow::{impl core::borrow::Borrow<B> for alloc::borrow::Cow<'a, B, Clause0_Owned>}]
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 186:0-186:54
+    Name pattern: [core::borrow::Borrow<alloc::borrow::Cow<'a, @B, @Clause0_Owned>, @B>] -/
+@[reducible, rust_trait_impl
+  "core::borrow::Borrow<alloc::borrow::Cow<'a, @B, @Clause0_Owned>, @B>"]
+def alloc.borrow.Cow.Insts.CoreBorrowBorrow {B : Type _} {Clause0_Owned :
+  Type _} (ToOwnedInst : alloc.borrow.ToOwned B Clause0_Owned) :
+  core.borrow.Borrow (alloc.borrow.Cow B Clause0_Owned) B := {
+  borrow := alloc.borrow.Cow.Insts.CoreBorrowBorrow.borrow ToOwnedInst
+}
+
+/-- Trait implementation: [alloc::borrow::{impl core::cmp::PartialEq<alloc::borrow::Cow<'b, C, Clause2_Owned>> for alloc::borrow::Cow<'a, B, Clause1_Owned>}]
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 386:0-389:15
+    Name pattern: [core::cmp::PartialEq<alloc::borrow::Cow<'a, @B, @Clause1_Owned>, alloc::borrow::Cow<'b, @C, @Clause2_Owned>>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::PartialEq<alloc::borrow::Cow<'a, @B, @Clause1_Owned>, alloc::borrow::Cow<'b, @C, @Clause2_Owned>>"]
+def alloc.borrow.Cow.Insts.CoreCmpPartialEqCow {B : Type _} {C : Type _}
+  {Clause1_Owned : Type _} {Clause2_Owned : Type _} (corecmpPartialEqInst :
+  core.cmp.PartialEq B C) (ToOwnedInst : alloc.borrow.ToOwned B Clause1_Owned)
+  (ToOwnedInst1 : alloc.borrow.ToOwned C Clause2_Owned) : core.cmp.PartialEq
+  (alloc.borrow.Cow B Clause1_Owned) (alloc.borrow.Cow C Clause2_Owned) := {
+  eq := alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq corecmpPartialEqInst
+    ToOwnedInst ToOwnedInst1
+}
+
+/-- Trait implementation: [alloc::borrow::{impl core::cmp::Eq for alloc::borrow::Cow<'_0, B, Clause1_Owned>}]
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 372:0-372:55
+    Name pattern: [core::cmp::Eq<alloc::borrow::Cow<'0, @B, @Clause1_Owned>>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::Eq<alloc::borrow::Cow<'0, @B, @Clause1_Owned>>"]
+impl_def alloc.borrow.Cow.Insts.CoreCmpEq {B : Type _} {Clause1_Owned : Type _}
+  (corecmpEqInst : core.cmp.Eq B) (ToOwnedInst : alloc.borrow.ToOwned B
+  Clause1_Owned) : core.cmp.Eq (alloc.borrow.Cow B Clause1_Owned) := {
+  partialEqInst := alloc.borrow.Cow.Insts.CoreCmpPartialEqCow
+    corecmpEqInst.partialEqInst ToOwnedInst ToOwnedInst
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    (alloc.borrow.Cow.Insts.CoreCmpEq corecmpEqInst ToOwnedInst)
+}
+
+/-- Trait implementation: [alloc::borrow::{impl core::hash::Hash for alloc::borrow::Cow<'_0, B, Clause1_Owned>}]
+    Source: '/rustc/library/alloc/src/borrow.rs', lines 446:0-448:22
+    Name pattern: [core::hash::Hash<alloc::borrow::Cow<'0, @B, @Clause1_Owned>>] -/
+@[reducible, rust_trait_impl
+  "core::hash::Hash<alloc::borrow::Cow<'0, @B, @Clause1_Owned>>"]
+def alloc.borrow.Cow.Insts.CoreHashHash {B : Type _} {Clause1_Owned : Type _}
+  (corehashHashInst : core.hash.Hash B) (ToOwnedInst : alloc.borrow.ToOwned B
+  Clause1_Owned) : core.hash.Hash (alloc.borrow.Cow B Clause1_Owned) := {
+  hash := fun {H : Type} (corehashHasherInst : core.hash.Hasher H) =>
+    alloc.borrow.Cow.Insts.CoreHashHash.hash corehashHashInst ToOwnedInst
+    corehashHasherInst
+}
+
 /-- Trait implementation: [alloc::rcs::arc::{impl core::cmp::PartialEq<alloc::rcs::arc::Arc<T>> for alloc::rcs::arc::Arc<T>}]
     Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 3725:0-3725:65
     Name pattern: [core::cmp::PartialEq<alloc::rcs::arc::Arc<@T>, alloc::rcs::arc::Arc<@T>>] -/
@@ -887,6 +939,698 @@ def handler.server.router.tool.into_tool_argument_error
     else ok (core.result.Result.Err error)
   else ok (core.result.Result.Err error)
 
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRoute<S>}::name]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 261:4-263:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRoute.name
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRoute S) :
+  Result Str
+  := do
+  let t ← handler.server.router.tool.prim.tool_attr self
+  alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
+    Str.Insts.AllocBorrowToOwnedString t.name
+
+/-- [rmcp::handler::server::router::tool::{impl core::default::Default for rmcp::handler::server::router::tool::ToolRouter<S>}::default]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 401:4-408:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.Insts.CoreDefaultDefault.default
+  (S : Type _) : Result (handler.server.router.tool.ToolRouter S) := do
+  let hm ←
+    std.collections.hash.map.HashMapKVRandomStateGlobal.new (alloc.borrow.Cow
+      Str String) (handler.server.router.tool.ToolRoute S)
+  let hs ←
+    std.collections.hash.set.HashSetTRandomStateGlobal.new (alloc.borrow.Cow
+      Str String)
+  ok
+    {
+      map := hm,
+      transparent_when_not_found := false,
+      disabled := hs,
+      notifier := none
+    }
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::new]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 439:4-441:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.new
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  handler.server.router.tool.ToolRouter.Insts.CoreDefaultDefault.default S
+
+/-- [rmcp::handler::server::tool_name_validation::{rmcp::handler::server::tool_name_validation::ToolNameValidationResult}::new]:
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 20:4-22:5 -/
+def handler.server.tool_name_validation.ToolNameValidationResult.new
+  (is_valid : Bool) (warnings : alloc.vec.Vec String) :
+  Result handler.server.tool_name_validation.ToolNameValidationResult
+  := do
+  ok { is_valid, warnings }
+
+/-- [rmcp::handler::server::tool_name_validation::validate_tool_name]:
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 26:0-83:1 -/
+def handler.server.tool_name_validation.validate_tool_name
+  («name» : Str) :
+  Result handler.server.tool_name_validation.ToolNameValidationResult
+  := do
+  let b ← core.str.Str.is_empty «name»
+  if b
+  then
+    let s ←
+      Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+        "Tool name cannot be empty")
+    let y ←
+      lift (Std.Array.to_slice (Array.make 1#usize [ s ] : Array String
+        1#usize))
+    let ret := alloc.slice.Slice.into_vec y
+    handler.server.tool_name_validation.ToolNameValidationResult.new false ret
+  else
+    let i ← core.str.Str.len «name»
+    if i > 128#usize
+    then
+      let s ← handler.server.tool_name_validation.prim.too_long_message i
+      let y ←
+        lift (Std.Array.to_slice (Array.make 1#usize [ s ] : Array String
+          1#usize))
+      let ret := alloc.slice.Slice.into_vec y
+      handler.server.tool_name_validation.ToolNameValidationResult.new false
+        ret
+    else
+      let b1 ← handler.server.tool_name_validation.prim.contains «name» ' '
+      let warnings ←
+        if b1
+        then
+          do
+          let s ←
+            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+              "Tool name contains spaces, which may cause parsing issues")
+          alloc.vec.Vec.push (alloc.vec.Vec.new String) s
+        else ok (alloc.vec.Vec.new String)
+      let b2 ← handler.server.tool_name_validation.prim.contains «name» ','
+      let warnings1 ←
+        if b2
+        then
+          do
+          let s ←
+            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+              "Tool name contains commas, which may cause parsing issues")
+          alloc.vec.Vec.push warnings s
+        else ok warnings
+      let b3 ←
+        handler.server.tool_name_validation.prim.starts_with «name» '-'
+      let warnings2 ←
+        if b3
+        then
+          do
+          let s ←
+            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+              "Tool name starts or ends with a dash, which may cause parsing issues in some contexts")
+          alloc.vec.Vec.push warnings1 s
+        else
+          do
+          let b4 ←
+            handler.server.tool_name_validation.prim.ends_with «name» '-'
+          if b4
+          then
+            let s ←
+              Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+                "Tool name starts or ends with a dash, which may cause parsing issues in some contexts")
+            alloc.vec.Vec.push warnings1 s
+          else ok warnings1
+      let b4 ←
+        handler.server.tool_name_validation.prim.starts_with «name» '.'
+      let warnings3 ←
+        if b4
+        then
+          do
+          let s ←
+            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+              "Tool name starts or ends with a dot, which may cause parsing issues in some contexts")
+          alloc.vec.Vec.push warnings2 s
+        else
+          do
+          let b5 ←
+            handler.server.tool_name_validation.prim.ends_with «name» '.'
+          if b5
+          then
+            let s ←
+              Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+                "Tool name starts or ends with a dot, which may cause parsing issues in some contexts")
+            alloc.vec.Vec.push warnings2 s
+          else ok warnings2
+      let o ←
+        handler.server.tool_name_validation.prim.invalid_chars_message «name»
+      match o with
+      | none =>
+        if b
+        then
+          let s ←
+            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+              "Tool name length must be between 1 and 128 characters")
+          let y ←
+            lift (Std.Array.to_slice (Array.make 1#usize [ s ] : Array String
+              1#usize))
+          let ret := alloc.slice.Slice.into_vec y
+          handler.server.tool_name_validation.ToolNameValidationResult.new
+            false ret
+        else
+          if i > 128#usize
+          then
+            let s ←
+              Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+                "Tool name length must be between 1 and 128 characters")
+            let y ←
+              lift (Std.Array.to_slice (Array.make 1#usize [ s ] : Array String
+                1#usize))
+            let ret := alloc.slice.Slice.into_vec y
+            handler.server.tool_name_validation.ToolNameValidationResult.new
+              false ret
+          else
+            handler.server.tool_name_validation.ToolNameValidationResult.new
+              true warnings3
+      | some message =>
+        let warnings4 ← alloc.vec.Vec.push warnings3 message
+        let s ←
+          Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+            "Allowed characters are: A-Z, a-z, 0-9, underscore (_), dash (-), and dot (.)")
+        let warnings5 ← alloc.vec.Vec.push warnings4 s
+        handler.server.tool_name_validation.ToolNameValidationResult.new false
+          warnings5
+
+/-- [rmcp::handler::server::tool_name_validation::validate_and_warn_tool_name]:
+    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 86:0-94:1
+    Visibility: public -/
+def handler.server.tool_name_validation.validate_and_warn_tool_name
+  («name» : Str) : Result Bool := do
+  let result ←
+    handler.server.tool_name_validation.validate_tool_name «name»
+  let b ← alloc.vec.Vec.is_empty result.warnings
+  if b
+  then ok result.is_valid
+  else
+    let s := alloc.vec.Vec.deref result.warnings
+    handler.server.tool_name_validation.prim.issue_tool_name_warning «name» s
+    ok result.is_valid
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::add_route]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 486:4-490:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.add_route
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S)
+  (item : handler.server.router.tool.ToolRoute S) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  let t ← handler.server.router.tool.prim.tool_attr item
+  let s ←
+    alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
+      Str.Insts.AllocBorrowToOwnedString t.name
+  let _ ← handler.server.tool_name_validation.validate_and_warn_tool_name s
+  let c ←
+    alloc.borrow.Cow.Insts.CoreCloneClone.clone
+      Str.Insts.AllocBorrowToOwnedString t.name
+  let (_, hm) ←
+    std.collections.hash.map.HashMap.insert (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      self.map c item
+  ok { self with map := hm }
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::merge]: loop body 0:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 494:8-496:9
+    Visibility: public -/
+@[rust_loop_body]
+def handler.server.router.tool.ToolRouter.merge_loop.body
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (iter : std.collections.hash.map.IntoValues (alloc.borrow.Cow Str String)
+  (handler.server.router.tool.ToolRoute S) alloc.alloc.Global)
+  (hm : std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+  (handler.server.router.tool.ToolRoute S) std.hash.random.RandomState
+  alloc.alloc.Global) (b : Bool)
+  (hs : std.collections.hash.set.HashSet (alloc.borrow.Cow Str String)
+  std.hash.random.RandomState alloc.alloc.Global)
+  (o : Option handler.server.router.tool.prim.Notifier) :
+  Result (ControlFlow ((std.collections.hash.map.IntoValues (alloc.borrow.Cow
+    Str String) (handler.server.router.tool.ToolRoute S) alloc.alloc.Global) ×
+    (std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+    (handler.server.router.tool.ToolRoute S) std.hash.random.RandomState
+    alloc.alloc.Global) × Bool × (std.collections.hash.set.HashSet
+    (alloc.borrow.Cow Str String) std.hash.random.RandomState
+    alloc.alloc.Global) × (Option handler.server.router.tool.prim.Notifier))
+    ((std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+    (handler.server.router.tool.ToolRoute S) std.hash.random.RandomState
+    alloc.alloc.Global) × Bool × (std.collections.hash.set.HashSet
+    (alloc.borrow.Cow Str String) std.hash.random.RandomState
+    alloc.alloc.Global) × (Option handler.server.router.tool.prim.Notifier)))
+  := do
+  let (o1, iter1) ←
+    std.collections.hash.map.IntoValues.Insts.CoreIterTraitsIteratorIterator.next
+      iter
+  match o1 with
+  | none => ok (done (hm, b, hs, o))
+  | some item =>
+    let self ←
+      handler.server.router.tool.ToolRouter.add_route serviceMaybeSendInst
+        {
+          map := hm,
+          transparent_when_not_found := b,
+          disabled := hs,
+          notifier := o
+        } item
+    ok (cont (iter1, self.map, self.transparent_when_not_found, self.disabled,
+      self.notifier))
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::merge]: loop 0:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 494:8-496:9
+    Visibility: public -/
+@[rust_loop]
+def handler.server.router.tool.ToolRouter.merge_loop
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (iter : std.collections.hash.map.IntoValues (alloc.borrow.Cow Str String)
+  (handler.server.router.tool.ToolRoute S) alloc.alloc.Global)
+  (hm : std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+  (handler.server.router.tool.ToolRoute S) std.hash.random.RandomState
+  alloc.alloc.Global) (b : Bool)
+  (hs : std.collections.hash.set.HashSet (alloc.borrow.Cow Str String)
+  std.hash.random.RandomState alloc.alloc.Global)
+  (o : Option handler.server.router.tool.prim.Notifier) :
+  Result ((std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+    (handler.server.router.tool.ToolRoute S) std.hash.random.RandomState
+    alloc.alloc.Global) × Bool × (std.collections.hash.set.HashSet
+    (alloc.borrow.Cow Str String) std.hash.random.RandomState
+    alloc.alloc.Global) × (Option handler.server.router.tool.prim.Notifier))
+  := do
+  loop
+    (fun (iter1, hm1, b1, hs1, o1) =>
+      handler.server.router.tool.ToolRouter.merge_loop.body
+      serviceMaybeSendInst iter1 hm1 b1 hs1 o1)
+    (iter, hm, b, hs, o)
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::merge]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 492:4-497:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.merge
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S)
+  (other : handler.server.router.tool.ToolRouter S) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  let hs ←
+    handler.server.router.tool.prim.extend_names self.disabled other.disabled
+  let iter ← std.collections.hash.map.HashMap.into_values other.map
+  let (hm, b, hs1, o) ←
+    handler.server.router.tool.ToolRouter.merge_loop serviceMaybeSendInst iter
+      self.map self.transparent_when_not_found hs self.notifier
+  ok
+    {
+      map := hm,
+      transparent_when_not_found := b,
+      disabled := hs1,
+      notifier := o
+    }
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::remove_route]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 506:4-508:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.remove_route
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S) («name» : Str) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  let (_, hm) ←
+    std.collections.hash.map.HashMap.remove (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+      Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq self.map «name»
+  ok { self with map := hm }
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::has_route]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 512:4-514:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.has_route
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S) («name» : Str) :
+  Result Bool
+  := do
+  let b ←
+    std.collections.hash.map.HashMap.contains_key
+      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq
+      Str.Insts.AllocBorrowToOwnedString) (alloc.borrow.Cow.Insts.CoreHashHash
+      Str.Insts.CoreHashHash Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+      Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq self.map «name»
+  if b
+  then
+    let b1 ←
+      std.collections.hash.set.HashSet.contains
+        (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq
+        Str.Insts.AllocBorrowToOwnedString)
+        (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+        Str.Insts.AllocBorrowToOwnedString)
+        std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+        (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+        Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+        Str.Insts.CoreCmpEq self.disabled «name»
+    ok (¬ b1)
+  else ok false
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::notify_if_visible]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 602:4-608:5 -/
+def handler.server.router.tool.ToolRouter.notify_if_visible
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S) («name» : Str) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  let b ←
+    std.collections.hash.map.HashMap.contains_key
+      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq
+      Str.Insts.AllocBorrowToOwnedString) (alloc.borrow.Cow.Insts.CoreHashHash
+      Str.Insts.CoreHashHash Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+      Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq self.map «name»
+  if b
+  then
+    match self.notifier with
+    | none => ok self
+    | some notifier =>
+      let notifier1 ← handler.server.router.tool.prim.notify notifier
+      ok { self with notifier := (some notifier1) }
+  else ok self
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::disable_route]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 522:4-529:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.disable_route
+  {S : Type _} {T1 : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (coreconvertIntoT1CowStaticStrStringInst : core.convert.Into T1
+  (alloc.borrow.Cow Str String))
+  (self : handler.server.router.tool.ToolRouter S) («name» : T1) :
+  Result (Bool × (handler.server.router.tool.ToolRouter S))
+  := do
+  let name1 ← coreconvertIntoT1CowStaticStrStringInst.into «name»
+  let b ←
+    std.collections.hash.map.HashMap.contains_key
+      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq
+      Str.Insts.AllocBorrowToOwnedString) (alloc.borrow.Cow.Insts.CoreHashHash
+      Str.Insts.CoreHashHash Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (core.borrow.Borrow.Blanket (alloc.borrow.Cow Str String))
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString) (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString) self.map name1
+  let was_visible ←
+    if b
+    then
+      do
+      let b1 ←
+        std.collections.hash.set.HashSet.contains
+          (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq
+          Str.Insts.AllocBorrowToOwnedString)
+          (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+          Str.Insts.AllocBorrowToOwnedString)
+          std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+          (core.borrow.Borrow.Blanket (alloc.borrow.Cow Str String))
+          (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+          Str.Insts.AllocBorrowToOwnedString) (alloc.borrow.Cow.Insts.CoreCmpEq
+          Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString) self.disabled
+          name1
+      ok (¬ b1)
+    else ok false
+  let (hm, b1, hs, o) ←
+    if was_visible
+    then
+      do
+      let s ←
+        alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref
+          Str.Insts.AllocBorrowToOwnedString name1
+      let self1 ←
+        handler.server.router.tool.ToolRouter.notify_if_visible
+          serviceMaybeSendInst self s
+      ok (self1.map, self1.transparent_when_not_found, self1.disabled,
+        self1.notifier)
+    else
+      ok (self.map, self.transparent_when_not_found, self.disabled,
+        self.notifier)
+  let (b2, hs1) ←
+    std.collections.hash.set.HashSet.insert (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher hs
+      name1
+  ok (b2,
+    {
+      map := hm,
+      transparent_when_not_found := b1,
+      disabled := hs1,
+      notifier := o
+    })
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::enable_route]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 533:4-539:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.enable_route
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S) («name» : Str) :
+  Result (Bool × (handler.server.router.tool.ToolRouter S))
+  := do
+  let (removed, hs) ←
+    std.collections.hash.set.HashSet.remove (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+      Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq self.disabled «name»
+  if removed
+  then
+    let self1 ←
+      handler.server.router.tool.ToolRouter.notify_if_visible
+        serviceMaybeSendInst { self with disabled := hs } «name»
+    ok (removed, self1)
+  else ok (removed, { self with disabled := hs })
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::is_disabled]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 544:4-546:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.is_disabled
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S) («name» : Str) :
+  Result Bool
+  := do
+  let b ←
+    std.collections.hash.map.HashMap.contains_key
+      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq
+      Str.Insts.AllocBorrowToOwnedString) (alloc.borrow.Cow.Insts.CoreHashHash
+      Str.Insts.CoreHashHash Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+      Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq self.map «name»
+  if b
+  then
+    std.collections.hash.set.HashSet.contains (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+      Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq self.disabled «name»
+  else ok false
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::with_disabled]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 553:4-556:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.with_disabled
+  {S : Type _} {T1 : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (coreconvertIntoT1CowStaticStrStringInst : core.convert.Into T1
+  (alloc.borrow.Cow Str String))
+  (self : handler.server.router.tool.ToolRouter S) («name» : T1) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  let c ← coreconvertIntoT1CowStaticStrStringInst.into «name»
+  let (_, hs) ←
+    std.collections.hash.set.HashSet.insert (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      self.disabled c
+  ok { self with disabled := hs }
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::set_notifier]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 559:4-561:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.set_notifier
+  {S : Type _} {T1 : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (coreopsfunctionFnT1TupleTupleInst : core.ops.function.Fn T1 Unit Unit)
+  (self : handler.server.router.tool.ToolRouter S) (f : T1) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  let n ←
+    handler.server.router.tool.prim.notifier coreopsfunctionFnT1TupleTupleInst
+      f
+  ok { self with notifier := (some n) }
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::clear_notifier]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 563:4-565:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.clear_notifier
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  ok { self with notifier := none }
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{impl core::ops::function::FnMut<(&'_1 rmcp::model::tool::Tool, &'_2 rmcp::model::tool::Tool), core::cmp::Ordering> for rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{closure}<'_0, S>}::call_mut]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 633:22-633:48 -/
+def
+  handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering.call_mut
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (c : handler.server.router.tool.ToolRouter.list_all.closure S)
+  (tupled_args : (model.tool.Tool × model.tool.Tool)) :
+  Result (Ordering × (handler.server.router.tool.ToolRouter.list_all.closure
+    S))
+  := do
+  let (t, t1) := tupled_args
+  let o ←
+    alloc.borrow.Cow.Insts.CoreCmpOrd.cmp Str.Insts.CoreCmpOrd
+      Str.Insts.AllocBorrowToOwnedString t.name t1.name
+  ok (o, ())
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::tool::Tool, &'_2 rmcp::model::tool::Tool), core::cmp::Ordering> for rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{closure}<'_0, S>}::call_once]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 633:22-633:48 -/
+def
+  handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1ToolShared2ToolOrdering.call_once
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (c : handler.server.router.tool.ToolRouter.list_all.closure S)
+  (p : (model.tool.Tool × model.tool.Tool)) :
+  Result Ordering
+  := do
+  let (o, _) ←
+    handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering.call_mut
+      serviceMaybeSendInst () p
+  ok o
+
+/-- Trait implementation: [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::tool::Tool, &'_2 rmcp::model::tool::Tool), core::cmp::Ordering> for rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{closure}<'_0, S>}]
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 633:22-633:48 -/
+@[reducible]
+def
+  handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1ToolShared2ToolOrdering
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S) :
+  core.ops.function.FnOnce
+  (handler.server.router.tool.ToolRouter.list_all.closure S) (model.tool.Tool
+  × model.tool.Tool) Ordering := {
+  call_once :=
+    handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1ToolShared2ToolOrdering.call_once
+    serviceMaybeSendInst
+}
+
+/-- Trait implementation: [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{impl core::ops::function::FnMut<(&'_1 rmcp::model::tool::Tool, &'_2 rmcp::model::tool::Tool), core::cmp::Ordering> for rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{closure}<'_0, S>}]
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 633:22-633:48 -/
+@[reducible]
+def
+  handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S) :
+  core.ops.function.FnMut
+  (handler.server.router.tool.ToolRouter.list_all.closure S) (model.tool.Tool
+  × model.tool.Tool) Ordering := {
+  FnOnceInst :=
+    handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1ToolShared2ToolOrdering
+    serviceMaybeSendInst
+  call_mut :=
+    handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering.call_mut
+    serviceMaybeSendInst
+}
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 631:4-635:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.list_all
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S) :
+  Result (alloc.vec.Vec model.tool.Tool)
+  := do
+  let tools ←
+    handler.server.router.tool.prim.visible_tools self.map self.disabled
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut tools)
+  let s1 ←
+    alloc.slice.Slice.sort_by
+      (handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering
+      serviceMaybeSendInst) s ()
+  ok (deref_mut_back s1)
+
+/-- [rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::get]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 641:4-649:5
+    Visibility: public -/
+def handler.server.router.tool.ToolRouter.get
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S) («name» : Str) :
+  Result (Option model.tool.Tool)
+  := do
+  let b ←
+    std.collections.hash.set.HashSet.contains (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+      Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq self.disabled «name»
+  if b
+  then ok none
+  else
+    let o ←
+      std.collections.hash.map.HashMap.get (alloc.borrow.Cow.Insts.CoreCmpEq
+        Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+        (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+        Str.Insts.AllocBorrowToOwnedString)
+        std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+        (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+        Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+        Str.Insts.CoreCmpEq self.map «name»
+    match o with
+    | none => ok none
+    | some r =>
+      let t ← handler.server.router.tool.prim.tool_attr r
+      ok (some t)
+
+/-- [rmcp::handler::server::router::tool::{impl core::ops::arith::Add<rmcp::handler::server::router::tool::ToolRouter<S>, rmcp::handler::server::router::tool::ToolRouter<S>> for rmcp::handler::server::router::tool::ToolRouter<S>}::add]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 658:4-661:5
+    Visibility: public -/
+def
+  handler.server.router.tool.ToolRouter.Insts.CoreOpsArithAddToolRouterToolRouter.add
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S)
+  (other : handler.server.router.tool.ToolRouter S) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  handler.server.router.tool.ToolRouter.merge serviceMaybeSendInst self other
+
+/-- [rmcp::handler::server::router::tool::{impl core::ops::arith::AddAssign<rmcp::handler::server::router::tool::ToolRouter<S>> for rmcp::handler::server::router::tool::ToolRouter<S>}::add_assign]:
+    Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 668:4-670:5
+    Visibility: public -/
+def
+  handler.server.router.tool.ToolRouter.Insts.CoreOpsArithAddAssignToolRouter.add_assign
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.tool.ToolRouter S)
+  (other : handler.server.router.tool.ToolRouter S) :
+  Result (handler.server.router.tool.ToolRouter S)
+  := do
+  handler.server.router.tool.ToolRouter.merge serviceMaybeSendInst self other
+
 /-- [rmcp::model::{rmcp::model::ListToolsResult}::with_all_items]:
     Source: 'crates/rmcp/src/model.rs', lines 1964:12-1973:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model.rs', lines 4546:0-4550:1
     Visibility: public -/
@@ -1125,159 +1869,6 @@ def
             none
         ok (core.result.Result.Err ed)
     | core.result.Result.Err _ => ok r
-
-/-- [rmcp::handler::server::tool_name_validation::{rmcp::handler::server::tool_name_validation::ToolNameValidationResult}::new]:
-    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 20:4-22:5 -/
-def handler.server.tool_name_validation.ToolNameValidationResult.new
-  (is_valid : Bool) (warnings : alloc.vec.Vec String) :
-  Result handler.server.tool_name_validation.ToolNameValidationResult
-  := do
-  ok { is_valid, warnings }
-
-/-- [rmcp::handler::server::tool_name_validation::validate_tool_name]:
-    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 26:0-83:1 -/
-def handler.server.tool_name_validation.validate_tool_name
-  («name» : Str) :
-  Result handler.server.tool_name_validation.ToolNameValidationResult
-  := do
-  let b ← core.str.Str.is_empty «name»
-  if b
-  then
-    let s ←
-      Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-        "Tool name cannot be empty")
-    let y ←
-      lift (Std.Array.to_slice (Array.make 1#usize [ s ] : Array String
-        1#usize))
-    let ret := alloc.slice.Slice.into_vec y
-    handler.server.tool_name_validation.ToolNameValidationResult.new false ret
-  else
-    let i ← core.str.Str.len «name»
-    if i > 128#usize
-    then
-      let s ← handler.server.tool_name_validation.prim.too_long_message i
-      let y ←
-        lift (Std.Array.to_slice (Array.make 1#usize [ s ] : Array String
-          1#usize))
-      let ret := alloc.slice.Slice.into_vec y
-      handler.server.tool_name_validation.ToolNameValidationResult.new false
-        ret
-    else
-      let b1 ← handler.server.tool_name_validation.prim.contains «name» ' '
-      let warnings ←
-        if b1
-        then
-          do
-          let s ←
-            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-              "Tool name contains spaces, which may cause parsing issues")
-          alloc.vec.Vec.push (alloc.vec.Vec.new String) s
-        else ok (alloc.vec.Vec.new String)
-      let b2 ← handler.server.tool_name_validation.prim.contains «name» ','
-      let warnings1 ←
-        if b2
-        then
-          do
-          let s ←
-            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-              "Tool name contains commas, which may cause parsing issues")
-          alloc.vec.Vec.push warnings s
-        else ok warnings
-      let b3 ←
-        handler.server.tool_name_validation.prim.starts_with «name» '-'
-      let warnings2 ←
-        if b3
-        then
-          do
-          let s ←
-            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-              "Tool name starts or ends with a dash, which may cause parsing issues in some contexts")
-          alloc.vec.Vec.push warnings1 s
-        else
-          do
-          let b4 ←
-            handler.server.tool_name_validation.prim.ends_with «name» '-'
-          if b4
-          then
-            let s ←
-              Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-                "Tool name starts or ends with a dash, which may cause parsing issues in some contexts")
-            alloc.vec.Vec.push warnings1 s
-          else ok warnings1
-      let b4 ←
-        handler.server.tool_name_validation.prim.starts_with «name» '.'
-      let warnings3 ←
-        if b4
-        then
-          do
-          let s ←
-            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-              "Tool name starts or ends with a dot, which may cause parsing issues in some contexts")
-          alloc.vec.Vec.push warnings2 s
-        else
-          do
-          let b5 ←
-            handler.server.tool_name_validation.prim.ends_with «name» '.'
-          if b5
-          then
-            let s ←
-              Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-                "Tool name starts or ends with a dot, which may cause parsing issues in some contexts")
-            alloc.vec.Vec.push warnings2 s
-          else ok warnings2
-      let o ←
-        handler.server.tool_name_validation.prim.invalid_chars_message «name»
-      match o with
-      | none =>
-        if b
-        then
-          let s ←
-            Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-              "Tool name length must be between 1 and 128 characters")
-          let y ←
-            lift (Std.Array.to_slice (Array.make 1#usize [ s ] : Array String
-              1#usize))
-          let ret := alloc.slice.Slice.into_vec y
-          handler.server.tool_name_validation.ToolNameValidationResult.new
-            false ret
-        else
-          if i > 128#usize
-          then
-            let s ←
-              Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-                "Tool name length must be between 1 and 128 characters")
-            let y ←
-              lift (Std.Array.to_slice (Array.make 1#usize [ s ] : Array String
-                1#usize))
-            let ret := alloc.slice.Slice.into_vec y
-            handler.server.tool_name_validation.ToolNameValidationResult.new
-              false ret
-          else
-            handler.server.tool_name_validation.ToolNameValidationResult.new
-              true warnings3
-      | some message =>
-        let warnings4 ← alloc.vec.Vec.push warnings3 message
-        let s ←
-          Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
-            "Allowed characters are: A-Z, a-z, 0-9, underscore (_), dash (-), and dot (.)")
-        let warnings5 ← alloc.vec.Vec.push warnings4 s
-        handler.server.tool_name_validation.ToolNameValidationResult.new false
-          warnings5
-
-/-- [rmcp::handler::server::tool_name_validation::validate_and_warn_tool_name]:
-    Source: 'crates/rmcp/src/handler/server/tool_name_validation.rs', lines 86:0-94:1
-    Visibility: public -/
-def handler.server.tool_name_validation.validate_and_warn_tool_name
-  («name» : Str) : Result Bool := do
-  let result ←
-    handler.server.tool_name_validation.validate_tool_name «name»
-  let b ← alloc.vec.Vec.is_empty result.warnings
-  if b
-  then ok result.is_valid
-  else
-    let s := alloc.vec.Vec.deref result.warnings
-    handler.server.tool_name_validation.prim.issue_tool_name_warning «name» s
-    ok result.is_valid
 
 /-- [rmcp::model::annotated::{impl core::default::Default for rmcp::model::annotated::Annotations}::default]:
     Source: 'crates/rmcp/src/model/annotated.rs', lines 13:58-13:65

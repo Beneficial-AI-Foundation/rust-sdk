@@ -132,6 +132,7 @@ public import Proofs.Defs.ElicitationSchema
 public import Proofs.Defs.Meta
 public import Proofs.Defs.Task
 public import Proofs.Defs.Handler
+public import Proofs.Defs.ToolRouter
 public import Proofs.Internal.External
 public import Proofs.Internal.Model
 public import Proofs.Internal.Model.RequestState
@@ -296,12 +297,15 @@ synchronous `handler/server` code, `negotiate_protocol_version` (bug H50) and
 translation patch 22, HS03 and HS06–HS14 `ORIGINAL`), with the failure companions, the `Ok`-branch
 equations of HS10 and HS14 and the three corollaries of HS04 (statements signed off 2026-12-08,
 decision HSS1); the definitions used only by internal statements are in `Proofs.Defs.Handler`. The
-13 top-level statements are restated in `Specs.Handler.Server.{ToolNameValidation, Tool, Prompt}`,
-the 19 others in `Proofs.Internal.Handler.Server.ToolNameValidation`, `Proofs.Internal.Model`
-(HS05), `Proofs.Internal.Service.Server` and `Proofs.Internal.Handler.Server.Router.Tool`. HS04
-calls I03 and HS15 calls D03, so their statements (with the compositions that mention them) moved
-unchanged to `Proofs.Internal.Model`, and those of V01, V02, V05, V06 (called by HS06, HS07,
-HS10–HS13, HS15) to `Proofs.Internal.Model.Mrtr` (decision HSS2).
+12 top-level statements are restated in `Specs.Handler.Server.{Tool, Prompt}`, the 20 others in
+`Proofs.Internal.Handler.Server.ToolNameValidation`, `Proofs.Internal.Model` (HS05),
+`Proofs.Internal.Service.Server` and `Proofs.Internal.Handler.Server.Router.Tool`. HS04 calls I03
+and HS15 calls D03, so their statements (with the compositions that mention them) moved unchanged to
+`Proofs.Internal.Model`, and those of V01, V02, V05, V06 (called by HS06, HS07, HS10–HS13, HS15) to
+`Proofs.Internal.Model.Mrtr` (decision HSS2). HS01 was restated in
+`Specs.Handler.Server.ToolNameValidation` until the `ToolRouter` cycle: TRR03 `add_route` calls it,
+so its statement moved unchanged to `Proofs.Internal.Handler.Server.ToolNameValidation` (decision
+TRRD11); its definitions stay in `Defs.Handler` (an exception, as `TranscriptV1Fits`).
 
 `Router` helpers (2026-12-13): `Proofs.Handler.Server.Router` proves RT01–RT03, the three private
 helpers `list_tools_result`, `list_prompts_result` and `mark_tools_list_changed` that translation
@@ -310,6 +314,17 @@ decision RTD8). The 3 statements are internal, restated in
 `Proofs.Internal.Handler.Server.Router`. RT01 calls MH10 and RT02 calls RP32, so their statements,
 with the composition MH37 ∘ MH10 that names MH10, moved unchanged from `Specs.Model` to
 `Proofs.Internal.Model` (decision RTD7).
+
+`ToolRouter` registration and visibility (2026-12-14): `Proofs.Handler.Server.Router.Tool` also
+proves TRR01–TRR17 and TRR07a, `ToolRoute::name` and the registration and visibility API of
+`ToolRouter` in `handler/server/router/tool.rs`, all eighteen through translation patch 25, whose
+ghost counter models the notifier calls, with the order-free companions of `merge`, `Add` and
+`AddAssign`: 21 statements, signed off 2026-12-14 (decision TRRD16). The association-list and list
+laws they use are in `Proofs.External.Std` (`Proofs.External.HashMap`, `Proofs.External.List`), the
+`bytesLt` order laws of the `sort_by` comparator in `Proofs.External.Skill`; the definition used
+only by TRR03 (`insertRoute`) is in `Proofs.Defs.ToolRouter`. The 16 top-level statements are
+restated in `Specs.Handler.Server.Router.Tool`, the 5 others in
+`Proofs.Internal.Handler.Server.Router.Tool`.
 
 `transport/` (2026-12-10): `Proofs.Transport.TransportServer` and `Proofs.Transport.TransportClient`
 prove the 33 targets TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44 of the targeted `transport/` code

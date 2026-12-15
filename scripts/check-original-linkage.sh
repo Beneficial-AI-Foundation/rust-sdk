@@ -26,11 +26,12 @@
 # (stated in plan Section 19): a patch that changes the BODY of an `opaque` SDK item reached by a
 # Phase 2 target is invisible to any comparison of translations (only its signature is
 # translated); the script therefore requires the SDK-side opaque list to be exactly
-# rmcp::transport::auth::AuthorizationManager, rmcp::model::mrtr::InputRequest and
-# rmcp::model::extension::Extensions (types with no body; SDK_OPAQUE below; InputRequest since
-# human decision QD1, 2026-11-29; Extensions since human decision MHD2, 2026-12-05), no SDK item
-# excluded, and no unmodified-source External template citing crates/rmcp/src except the two
-# abstract-type blocks of Extensions and InputRequest, exactly (SDK_EXTERNAL; the SDK_OPAQUE
+# rmcp::transport::auth::AuthorizationManager, rmcp::model::mrtr::InputRequest,
+# rmcp::model::extension::Extensions and rmcp::handler::server::router::tool::ToolRoute (types
+# with no body; SDK_OPAQUE below; InputRequest since human decision QD1, 2026-11-29; Extensions
+# since human decision MHD2, 2026-12-05; ToolRoute since human decision TRRD2, 2026-12-14), no
+# SDK item excluded, and no unmodified-source External template citing crates/rmcp/src except the
+# two abstract-type blocks of Extensions and InputRequest, exactly (SDK_EXTERNAL; the SDK_OPAQUE
 # test only sees entries starting with `rmcp::`; an impl-first pattern such as `{impl … for
 # rmcp::…}` is caught by the template check instead, S23 review 2026-11-24); a committed-only
 # (patched) declaration, or a name Lean generates for a committed-only structure or inductive
@@ -154,6 +155,10 @@
 # drop the three patch-24 start points of handler/server/router.rs (RT01 list_tools_result, RT02
 # list_prompts_result, RT03 mark_tools_list_changed: functions patch 24 creates, absent from the
 # unmodified source; patch 24 adds no opaque entry);
+# drop the seventeen patch-25 start points of handler/server/router/tool.rs (TRR01-TRR17, human
+# decision TRRD1: hunk N1 changes the type ToolRouter, so none is ORIGINAL); keep the opaque entry
+# ...::handler::server::router::tool::ToolRoute (TRRD2, SDK_OPAQUE below), which no remaining
+# start point reaches, so the unmodified-source templates hold no ToolRoute block;
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -448,13 +453,35 @@ patch24 = {"rmcp::handler::server::router::list_tools_result",
            "rmcp::handler::server::router::mark_tools_list_changed"}
 if not patch24 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-24 start points {sorted(patch24 - set(meta['start_from']))}")
+# The ToolRouter start points of translation patch 25 (TRR01-TRR17, human decision TRRD1); hunk
+# N1 changes the type ToolRouter, so none is ORIGINAL.
+patch25 = {"rmcp::handler::server::router::tool::ToolRouter::new",
+           "{impl core::default::Default for rmcp::handler::server::router::tool::ToolRouter<S>}::default",
+           "rmcp::handler::server::router::tool::ToolRouter::add_route",
+           "rmcp::handler::server::router::tool::ToolRouter::merge",
+           "rmcp::handler::server::router::tool::ToolRouter::remove_route",
+           "rmcp::handler::server::router::tool::ToolRouter::has_route",
+           "rmcp::handler::server::router::tool::ToolRouter::disable_route",
+           "rmcp::handler::server::router::tool::ToolRouter::enable_route",
+           "rmcp::handler::server::router::tool::ToolRouter::is_disabled",
+           "rmcp::handler::server::router::tool::ToolRouter::with_disabled",
+           "rmcp::handler::server::router::tool::ToolRouter::set_notifier",
+           "rmcp::handler::server::router::tool::ToolRouter::clear_notifier",
+           "rmcp::handler::server::router::tool::ToolRouter::list_all",
+           "rmcp::handler::server::router::tool::ToolRouter::get",
+           "{impl core::ops::arith::Add for rmcp::handler::server::router::tool::ToolRouter<S>}::add",
+           "{impl core::ops::arith::AddAssign for rmcp::handler::server::router::tool::ToolRouter<S>}::add_assign",
+           "rmcp::handler::server::router::tool::ToolRoute::name"}
+if not patch25 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-25 start points {sorted(patch25 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
          and s not in patch11 and s not in patch12 and s not in patch13 and s not in patch14
          and s not in patch15 and s not in patch16 and s not in patch17
          and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21
-         and s not in patch22 and s not in patch23 and s not in patch24]
+         and s not in patch22 and s not in patch23 and s not in patch24
+         and s not in patch25]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -483,8 +510,8 @@ if not m:
     sys.exit("no [package.metadata.charon] table followed by another table")
 new = text[:m.start()] + block + "\n" + text[m.end():]
 # The SDK-side settings the Phase 2 translation was reviewed with (plan Section 19): the only
-# opaque SDK items are the types AuthorizationManager, (decision QD1) InputRequest and (decision
-# MHD2) Extensions (no body),
+# opaque SDK items are the types AuthorizationManager, (decision QD1) InputRequest, (decision
+# MHD2) Extensions and (decision TRRD2) ToolRoute (no body),
 # nothing of the SDK is excluded,
 # marker traits hidden. Any change needs the affected records reassessed (a new opaque or
 # excluded SDK item hides its body from this check) and an edit of this list in a reviewed PR.
@@ -498,8 +525,13 @@ new = text[:m.start()] + block + "\n" + text[m.end():]
 # envelopes that MH32 ClientRequest::method borrows and MH38 and MH39 move; no target reads it)
 # is opaque since human decision MHD2 (2026-12-05): a type with no body; its template block is the
 # other one allowed in SDK_EXTERNAL below (the first in Aeneas's order).
+# The type ToolRoute (handler/server/router/tool.rs; its field `call` reaches the async service
+# layer) is opaque since human decision TRRD2 (2026-12-14): a type with no body. Only the
+# patch-25 targets TRR01-TRR17 reach it, none of which is a start point here, so it has no
+# template block in the unmodified-source translation (SDK_EXTERNAL is unchanged).
 SDK_OPAQUE = ["rmcp::transport::auth::AuthorizationManager", "rmcp::model::mrtr::InputRequest",
-              "rmcp::model::extension::Extensions"]
+              "rmcp::model::extension::Extensions",
+              "rmcp::handler::server::router::tool::ToolRoute"]
 # The external crates that are opaque (signatures only), exactly and in this order. serde_core is
 # opaque instead of excluded since translation patch 03 (lead decision 2026-11-24 on the human
 # decision of targets R09-R15): it must stay in this list, and no other crate may be added to or

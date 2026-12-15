@@ -844,6 +844,26 @@ TARGETS=(
   handler.server.router.list_tools_result  # RT01 (patch 24)
   handler.server.router.list_prompts_result  # RT02 (patch 24)
   handler.server.router.mark_tools_list_changed  # RT03 (patch 24)
+  # ToolRouter registration and visibility (TRR01-TRR17, TRR07a the private notify_if_visible;
+  # human decisions TRRD1-TRRD4 of 2026-12-14); all need translation patch 25
+  handler.server.router.tool.ToolRouter.new  # TRR01 (patch 25)
+  handler.server.router.tool.ToolRouter.Insts.CoreDefaultDefault.default  # TRR02 (patch 25)
+  handler.server.router.tool.ToolRouter.add_route  # TRR03 (patch 25)
+  handler.server.router.tool.ToolRouter.merge  # TRR04 (patch 25)
+  handler.server.router.tool.ToolRouter.remove_route  # TRR05 (patch 25)
+  handler.server.router.tool.ToolRouter.has_route  # TRR06 (patch 25)
+  handler.server.router.tool.ToolRouter.disable_route  # TRR07 (patch 25)
+  handler.server.router.tool.ToolRouter.notify_if_visible  # TRR07a (patch 25)
+  handler.server.router.tool.ToolRouter.enable_route  # TRR08 (patch 25)
+  handler.server.router.tool.ToolRouter.is_disabled  # TRR09 (patch 25)
+  handler.server.router.tool.ToolRouter.with_disabled  # TRR10 (patch 25)
+  handler.server.router.tool.ToolRouter.set_notifier  # TRR11 (patch 25)
+  handler.server.router.tool.ToolRouter.clear_notifier  # TRR12 (patch 25)
+  handler.server.router.tool.ToolRouter.list_all  # TRR13 (patch 25)
+  handler.server.router.tool.ToolRouter.get  # TRR14 (patch 25)
+  handler.server.router.tool.ToolRouter.Insts.CoreOpsArithAddToolRouterToolRouter.add  # TRR15 (patch 25)
+  handler.server.router.tool.ToolRouter.Insts.CoreOpsArithAddAssignToolRouter.add_assign  # TRR16 (patch 25)
+  handler.server.router.tool.ToolRoute.name  # TRR17 (patch 25)
 )
 
 
@@ -987,12 +1007,31 @@ PATCH23_TARGETS=" transport.common.http_header.validate_custom_header
 # Likewise the Router targets of translation patch 24 (RT01-RT03, helpers the patch creates).
 PATCH24_TARGETS=" handler.server.router.list_tools_result handler.server.router.list_prompts_result
   handler.server.router.mark_tools_list_changed "
+# The ToolRouter targets of translation patch 25 (TRR01-TRR17, TRR07a; human decision TRRD1).
+PATCH25_TARGETS=" handler.server.router.tool.ToolRouter.new
+  handler.server.router.tool.ToolRouter.Insts.CoreDefaultDefault.default
+  handler.server.router.tool.ToolRouter.add_route
+  handler.server.router.tool.ToolRouter.merge
+  handler.server.router.tool.ToolRouter.remove_route
+  handler.server.router.tool.ToolRouter.has_route
+  handler.server.router.tool.ToolRouter.disable_route
+  handler.server.router.tool.ToolRouter.notify_if_visible
+  handler.server.router.tool.ToolRouter.enable_route
+  handler.server.router.tool.ToolRouter.is_disabled
+  handler.server.router.tool.ToolRouter.with_disabled
+  handler.server.router.tool.ToolRouter.set_notifier
+  handler.server.router.tool.ToolRouter.clear_notifier
+  handler.server.router.tool.ToolRouter.list_all
+  handler.server.router.tool.ToolRouter.get
+  handler.server.router.tool.ToolRouter.Insts.CoreOpsArithAddToolRouterToolRouter.add
+  handler.server.router.tool.ToolRouter.Insts.CoreOpsArithAddAssignToolRouter.add_assign
+  handler.server.router.tool.ToolRoute.name "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -1024,9 +1063,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan

@@ -4536,7 +4536,8 @@ HSD7), whose `src/macros.rs` the patch header cites; the pin is `tracing 0.1.45`
 (TP1; section "`tracing 0.1.45`").
 
 Blob ids (`git hash-object`, abbreviated; upstream; after patches 01–21; after patch 22):
-`handler/server/router/tool.rs` `f8fab02`, `b2f6350`, `e17279f`;
+`handler/server/router/tool.rs` `f8fab02`, `b2f6350`, `e17279f` (before the TRR tests of patch
+02; `cbd3c1b`, `72632c8` since translation review round 3 of patch 25);
 `handler/server/tool_name_validation.rs` `8ae04b6`, `84011c8`, `c3deb83`; `model.rs` `5a493d4`,
 `e5a4d79`, `9aca9be` (`2fa4ca0` and `4108d71` before the patch-02 regeneration of AU9);
 `service/server.rs` `4e62de6`, `4e62de6`, `c44c255`.
@@ -5187,6 +5188,209 @@ behaviours, not bugs; the cache-hint half of RTSR-1 stays part of bug H58. See
 `formal/docs/FINDINGS.md`. The item texts above are unchanged; H83 limits item 1's
 `RESOURCE_NOT_FOUND` mapping to `prompts/get`: for `tools/call` the handler returns an error of
 `call_tool` before the mapping (`handler/server.rs` line 238).
+
+## `ToolRouter` externals (translation patch 25, targets TRR01–TRR17)
+
+Measured and drafted at the translation stage (2026-12-14) under the human decisions TRRD1–TRRD4
+(2026-12-14: TRRD1 scope Medium; TRRD2 `ToolRoute` opaque and the `HashMap`/`HashSet`/`Cow`/`prim`
+models; TRRD3 the notifier as a ghost call counter, backed by patch-02 tests that count its calls;
+TRRD4 a stable-sort model of `slice::sort_by` with its stated exception and the second
+`dupNamespace` exemption of `scripts/lean_guard.py`; reviewed and signed off on 2026-12-14, TRRD9),
+with Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`. Targets, the
+registration and visibility API of `ToolRouter<S>` in
+`crates/rmcp/src/handler/server/router/tool.rs` (upstream lines at `7caec76`): TRR01 `new`
+(389–391), TRR02 `Default::default` (350–359), TRR03 `add_route` (436–440), TRR04 `merge` (442–447),
+TRR05 `remove_route` (456–458), TRR06 `has_route` (462–464), TRR07 `disable_route` (472–479), TRR07a
+the private `notify_if_visible` (552–558), TRR08 `enable_route` (483–489), TRR09 `is_disabled`
+(494–496), TRR10 `with_disabled` (503–506), TRR11 `set_notifier` (509–511), TRR12 `clear_notifier`
+(513–515), TRR13 `list_all` (581–590), TRR14 `get` (596–601), TRR15 `Add::add` (604–614), TRR16
+`AddAssign::add_assign` (616–623) and TRR17 `ToolRoute::name` (211–213); all eighteen translate
+through `25-tool-router.patch` (hunks N1, N2, A, L, M; linkage `patch-25`: N1 changes the type
+`ToolRouter`, so none is `ORIGINAL`). Not covered (TRRD1): `IntoIterator::into_iter` (its
+`IntoValues` instance hits `subscriptions-2`), the `WithToolAttr` builders (Charon errors through
+their bounds), `with_route`, `with_sync_tool`, `with_async_tool`, `bind_peer_notifier`,
+`deferred_peer_notifier`, `call`, `Clone` and `Debug` of `ToolRouter`.
+
+Models, in `formal/trusted/Rmcp/TypesExternal.lean` (section "Types of the `ToolRouter`
+registration and visibility API") and `FunsExternal.lean` (section "`ToolRouter` registration and
+visibility"), with their sources (`rust-src` of `nightly-2026-11-25`, hashbrown 0.17.1 as pinned by
+the toolchain's `library/Cargo.lock`; the `prim` functions are the original expressions, moved by
+patch 25) and the tests that back them (patch 02, mod `tool_router_boundary_tests`):
+
+| Model | Source | Backed by |
+|---|---|---|
+| `ToolRoute S`: abstract over the `opaque` carrier `ExtModel.ToolRouteCarrier : Type → NonemptyType` (TRRD2) | `tool.rs` lines 158–163: `call: Arc<DynCallToolHandler<S>>` (Charon: coroutines, GATs; `aeneas-tool-router.md` Issue 7), `attr: Tool` | no target builds, calls or clones a route; `attr` only through `toolAttr` |
+| `ExtModel.toolAttr` (opaque) and `prim::tool_attr` = `ok (toolAttr route)` (hunk A) | `&route.attr` (upstream `&self.attr.name` line 212, `&item.attr.name` line 437, `\|r\| &r.attr` line 600) | `trr_tool_route_name`, `trr_add_route_keys_by_name_and_replaces`, `trr_get_has_route_is_disabled` |
+| `prim::Notifier`: the ghost counter `calls` (TRRD3); `prim::notifier` = `calls := 0`; `prim::notify` = `calls + 1` (hunks N1, N2) | `Notifier(Arc::new(f))` (upstream `Arc::new(f)`, line 510); `(notifier.0)()` (upstream `notifier()`, line 556) | the `AtomicUsize` counts of `trr_disable_route_notifies_when_visible`, `trr_enable_route_notifies_when_registered`, `trr_notifier_set_clear_and_clone`, `trr_with_disabled_hides_without_notifying`, `trr_merge_unions_and_replaces`, `trr_add_and_add_assign_merge`, `trr_key_and_attr_name_differ` (before/after each operation) |
+| `prim::visible_tools`: the `toolAttr` of each entry whose `attr.name` (bytes) is in no element of `disabled`, in entry order (hunk L) | `map.values().filter(\|item\| !disabled.contains(&item.attr.name)).map(\|item\| item.attr.clone()).collect()` (upstream lines 582–587); `PartialEq for Cow` (`alloc/src/borrow.rs` lines 386–395) | `trr_list_all_sorted_and_visible`, `trr_key_and_attr_name_differ` (the filter is by the attr's name, not the key) |
+| `prim::extend_names`: the `HashSet::insert` model folded over `other` (hunk M) | `disabled.extend(other)` (upstream line 443); `HashSet::extend` (`set.rs` lines 1232–1241), hashbrown `src/set.rs` 1291–1293 and `src/map.rs` 4867–4882 | `trr_merge_unions_and_replaces`, `trr_add_and_add_assign_merge` |
+| `slice::sort_by`: stable insertion sort `ExtModel.sortBy` (TRRD4; exact for a total-preorder comparator, stated exception) | `alloc/src/slice.rs` lines 192–197 (`stable_sort(self, \|a, b\| compare(a, b) == Less)`), 871–876 | `trr_list_all_sorted_and_visible` (byte order of names, upper case before lower case, `""` first) |
+| `Cow`: `Borrow::borrow`, `Ord::cmp`, `Hash::hash` (through the `Deref` model; exact) | `alloc/src/borrow.rs` lines 186–193, 375–383, 446–454 | the queries with `&str` (`has_route`, `get`, `enable_route`, `remove_route`) and the sort in the tests above |
+| `HashMap::into_values`, `IntoValues::next` (exact up to the order) | `std/src/collections/hash/map.rs` lines 642–644, 2379–2385 | `trr_merge_unions_and_replaces` (the other's routes added, one replacing self's) |
+| `HashMap::remove` (the first equal key; exact for distinct keys) | `map.rs` lines 1390–1396; hashbrown `src/map.rs` 1956–1965 | `trr_get_has_route_is_disabled` (remove keeps the disabled state; removing an absent name changes nothing), `trr_remove_route_does_not_notify` (the remaining names; no notifier call) |
+| `HashSet::new` (`randomState`), `contains`, `remove` | `set.rs` lines 149–151, 806–812, 1081–1087; hashbrown `src/set.rs` 850–855, 1161–1166 | `trr_new_and_default_are_empty`, `trr_disable_route_notifies_when_visible`, `trr_enable_route_notifies_when_registered` (the `bool` results) |
+
+The `Cow` models `Deref::deref` and `PartialEq<Cow>::eq` (earlier cycles) take their type arguments
+in any universe since this cycle (`Type _`), because the translation of `ToolRouter<S>` (with
+`S : Type _`) passes them instances at a universe variable; their bodies are unchanged (no semantic
+change; approved with patch 25, human decision TRRD6). `Borrow::borrow` of `Cow` carries the
+second `set_option linter.dupNamespace false in` of `FunsExternal.lean` (TRRD4;
+`scripts/lean_guard.py`, `DUPNS`, with seven new selftest cases). Two new `opaque` constants
+(`ToolRouteCarrier`, `toolAttr`; 55 in all), no axiom.
+
+Translation runs (2026-12-14, Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust
+`nightly-2026-11-25`, scratch clone of `643d961` with these and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0 (1951 translated items, 593 `start_from` patterns matched, 449
+of 449 `Type::method` patterns, 47 `_` globs; "all 655 targets defined in Funs.lean; no sorry", 637
+before); `Funs.lean` sha256 `8e9bf6063aec2eec590b2830ce6f05daa83990d513ac96c032e20970a858f3e9`, the
+new pin, with the two `initialize` exception lines of unchanged text, now at 10415 and 15422 (9824
+and 14831 before). A second run leaves `Funs.lean`, `Types.lean`, the two templates and
+`translation.json` byte-identical; so does a run without the TRR tests of patch 02. A run of
+`643d961` itself (exit 0) reproduces its committed translation byte for byte and gives the templates
+before this cycle. Against it, the External templates gain only what this section models: three
+types (`IntoValues`, `prim::Notifier`, `ToolRoute`) and fifteen functions (`HashMap::remove`,
+`into_values`, `IntoValues::next`, `HashSet::new`, `contains`, `remove`, `Borrow::borrow`,
+`Ord::cmp` and `Hash::hash` of `Cow`, `slice::sort_by`, and the five `prim` functions); one existing
+entry (`tool_name_validation::prim::issue_tool_name_warning`) moves, unchanged. Compared as
+multisets of blocks (text between blank lines), `Funs.lean` gains exactly 28 blocks and loses none
+(1214 before, 1242 after): the eighteen targets, `merge_loop` and `merge_loop.body`, the closure of
+`list_all` (`call_mut`, `call_once` and their `FnMut`/`FnOnce` instances) and four `Cow` trait
+instances (`Borrow`, `Eq`, `PartialEq`, `Hash`); `Types.lean` gains three (331 before, 334 after):
+the structure `ToolRouter` (fields `map`, `transparent_when_not_found`, `disabled`,
+`notifier : Option prim.Notifier`), the closure type of `list_all` (`Unit`) and the trait
+declaration `MaybeSend` (the bound of `S`). Every other block is unchanged, but both files are
+reordered: in `Types.lean` `ToolAnnotations`, `Tool` and `ToolNameValidationResult` move earlier,
+before `ToolRouter`; in `Funs.lean` `ToolNameValidationResult::new`, `validate_tool_name` and
+`validate_and_warn_tool_name` move earlier, before `add_route`, which calls the last.
+`Add`/`AddAssign` call `merge`; every target has a real body (no `sorry`, no `axiom` in
+`Funs.lean`/`Types.lean`). `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` exit 0; the
+guards `sources`, `build-log`, `axioms` and `aeneas-archive` exit 0; `--check-deps` exit 0. Re-run
+in translation review rounds 1, 2 and 3 (2026-12-14, with the TRR tests of each round): exit 0,
+`formal/translation/` and the two templates byte-identical, `Funs.lean` matching its pin.
+
+Tests (patch 02, mod `tool_router_boundary_tests` of `router/tool.rs`, 21 `trr_*` tests; they use
+only the public API and the pub fields `map`, `transparent_when_not_found` and `ToolRoute::attr`
+(read and written), so they compile and run with and without patch 25; the patch 02 header lists
+each). 1082 library tests pass on the copy with patches 01–24 and the TRR tests and on the copy with
+patches 01–25 (2026-12-14, translation review round 3; 1061 before the TRR tests). Mutation check
+(patch 02 header): 18 mutants of the lines patch 25 adds or of the functions it changes (N1 two, N2
+three, A three, L seven, M three); in review round 1 two that make `remove_route` call the notifier
+(H85; they survived the twelve tests of the first draft); in review round 2 reviewer a's five (T1,
+T2: `visible_tools` drops `_meta` or every optional field of the clone; T3: the filter compares
+names ignoring ASCII case; T4: `disable_route` notifies after the insert; T5: `get` hides a route
+with `_meta`), which survived the thirteen tests of round 1; in review round 3 the reviewers' five
+(M1: `visible_tools` keeps one tool per name; M5: `merge` skips the names disabled in self; M10:
+`ToolRoute::name` trims the name; MB1: `merge` inserts the other's routes under their keys; MB2:
+`list_all` drops tools of equal names), which survived the seventeen tests of round 2, each killed
+by one of the four tests of round 3 alone (TRRD7); all 30 killed, none equivalent. clippy: 29 and 51
+warnings (dev and test profile) on the copies before the TRR tests, with them, and with patch 25,
+none in `router/tool.rs`; patch 25 adds no `#[allow]`.
+
+Linkage: TRR01–TRR17 (with TRR17 `ToolRoute::name`) are dropped from the unmodified-source run
+(`patch25` of `scripts/check-original-linkage.sh`, `PATCH25_TARGETS` of
+`scripts/aeneas-translate.sh`): hunk N1 changes the type `ToolRouter`, so none is `ORIGINAL`;
+`ToolRoute` joins `SDK_OPAQUE` (TRRD2). `scripts/check-original-linkage.sh` exit 0 (2026-12-14, on
+the committed scratch clone; unmodified-source run with 455 Phase 2 start points, 366 of 366
+`Type::method` patterns, "all 469 targets defined"; 3301 constants and 137 externals of the
+unmodified-source translation compared with the committed one; 59 generated instances of
+committed-only types; rerun with the same counts in translation review rounds 2 and 3). Negative
+check (2026-12-14): with TRR17 `ToolRoute::name` left in the ORIGINAL set (dropped from `patch25`),
+the script exits 1: Aeneas "Unexpected error" at `handler/server/router/tool.rs` 212:8-212:23 (the
+error hunk A avoids), "translation of the unmodified source failed". Controls
+(`scripts/linkage/controls.py`): 98 of 98 (translation review rounds 1 to 3), with two changes to
+group D. The case "the two blocks in the other order refused" found the `InputRequest` and
+`Extensions` blocks adjacent in the committed template; the blocks of `prim::Notifier` and
+`ToolRoute` now lie between them, so the swap is written as two edits (96 of 97 before the edit, 97
+of 97 after it, first draft). The new case "a ToolRoute block refused" (finding TTb-3) adds the
+block Aeneas emits for `ToolRoute` from the unmodified source (`handler/server/router/tool.rs` lines
+159:0-163:1) on both sides of the types template; since translation review round 2 (finding TUa) it
+is added before `InputRequest`, so the refusal names `tool.rs` (after `InputRequest` it named
+`mrtr.rs`, as for any third block), and the case expects that message. Negative runs (translation
+review round 3, 2026-12-14, scratch copies of the script with the linkage directory of the passing
+run): with the block put first in the single allowed list of `SDK_EXTERNAL` (v1), 87 of 98: the
+ToolRoute case fails, and so do 10 positive cases, whose templates hold only the `InputRequest` and
+`Extensions` blocks; with the block allowed as an alternative (the list with it first, or the list
+without it; v2), 97 of 98, only the ToolRoute case failing.
+
+### Observations for the owner (patch 25)
+
+Recorded at translation, before the statements were drafted, for the owner's classification (the
+classification follows the items). Citations are upstream lines of `handler/server/router/tool.rs`
+at `7caec76`. Each item is marked "from reading" or "from a test" (a patch-02 test that pins it).
+
+- **O1.** `list_all` filters by the route's `attr.name` (`!self.disabled.contains(&item.attr.name)`,
+  line 585), while `has_route` (462–464), `is_disabled` (494–496), `get` (596–601),
+  `disable_route`'s visibility check and the notification (`notify_if_visible`, 552–558) use the map
+  key. `add_route` keys each route by its `attr.name` (436–440), so the two agree for routes added
+  through the API; through the public field `map` (line 327) a route can be stored under a key other
+  than its name, and then disabling the name hides it from `list_all` but not from `get`,
+  `has_route` or `call` (which also checks the key, lines 564–571), with no notification, while
+  disabling the key hides it from `get` and `has_route` but `list_all` still lists it. From a test
+  (`trr_key_and_attr_name_differ`), except `call` (from reading). Two more consequences, from a test
+  (translation review round 3, TRRD7): `merge` (442–447), and through it `Add` (610–613) and
+  `AddAssign` (620–622), re-keys the other router's routes by their `attr.name` (it calls
+  `add_route`, 436–440, on each value of `other.map`), so a route stored there under another key
+  ends up under its name and silently replaces a route of self with the same name
+  (`trr_merge_rekeys_by_attr_name`); and `list_all` lists each route of a repeated `attr.name`, so a
+  `tools/list` answer can carry the same name more than once
+  (`trr_list_all_lists_routes_of_equal_names`: names `["n", "n"]`; `disable_route("n")` hides both;
+  the `tools/list` step from reading, `router.rs` 119–124).
+  Also from a test: `merge` registers the other router's routes whose name is disabled (in self or
+  in the other router); they stay hidden until `enable_route`, as the doc comment of `remove_route`
+  (lines 449–455) documents (`trr_merge_keeps_routes_of_disabled_names`). Also from a reviewer's
+  scratch probe (not a repository test): `list_all` advertises each route's `attr` (581–590) while
+  `call` looks up the requested name as a map key (564–571), so a `tools/call` of an advertised
+  name can run the handler of another route, listed under another name.
+- **O2.** `merge` (442–447), and through it `Add` (610–613) and `AddAssign` (620–622), takes the
+  other router's disabled names and routes but drops its `notifier` and
+  `transparent_when_not_found`: the result keeps self's callback (or none) and self's flag. From a
+  test (`trr_merge_unions_and_replaces`).
+- **O3.** `disable_route` calls the notifier before it inserts the name into the disabled set
+  (lines 474–478), `enable_route` after it removes the name (484–487): a callback that inspected
+  the router synchronously would see the old state on disable and the new state on enable. The SDK's
+  callbacks (`bind_peer_notifier`, lines 519–529; `deferred_peer_notifier`, 532–550) only spawn a
+  task that sends `notifications/tools/list_changed`, and the router is mutably borrowed during the
+  call. From reading.
+- **O4.** `with_disabled` (503–506) inserts the name like `disable_route` but never calls the
+  notifier, also when it hides a visible tool of a router that has one. From a test
+  (`trr_with_disabled_hides_without_notifying`).
+- **O5.** The SDK's own callbacks can panic: both call `tokio::spawn` (lines 523 and 542, the second
+  once the peer slot is filled), which panics when called from a thread outside a Tokio runtime
+  (tokio 1.54.2, as resolved on 2026-12-14 (not pinned; cited only for a stated exception, no model
+  relies on it), `src/task/spawn.rs` lines 101–103 and 211–214). In `disable_route` the call
+  precedes `self.disabled.insert(name)` (lines 476–478), so a `disable_route` called from a thread
+  outside a Tokio runtime on a router with an SDK notifier bound (`bind_peer_notifier`, or the
+  deferred notifier of `Router::new` once a peer is bound) panics before the insert and leaves the
+  tool enabled; in `enable_route` the call follows the removal (484–486), so the tool is enabled
+  when the panic occurs. The model's `notify` is always `ok` (stated exception, `TRUSTED_BASE.md`,
+  bullet "`ToolRouter` registration and visibility", item (1)). From a test for the state a
+  panicking callback leaves (`trr_panicking_notifier_on_disable_leaves_tool_enabled`,
+  `trr_panicking_notifier_on_enable_leaves_tool_enabled`, with a callback that panics; added in
+  translation review round 2, findings TUa-1, TUb-7); from reading for the panic of the SDK's
+  callbacks outside a runtime (translation review round 1, finding TTa-2).
+
+The TRR tests also pin the classified bugs H70 (a later route of the same name replaces the earlier
+one, invalid names registered and listed: `trr_add_route_keys_by_name_and_replaces`,
+`trr_merge_unions_and_replaces`) and H85 (`add_route`, `remove_route`, `merge`, `Add` and
+`AddAssign` make no notifier call: the counts of `trr_add_route_keys_by_name_and_replaces`,
+`trr_remove_route_does_not_notify` (added in translation review round 1, findings TTa-1 and TTb-1:
+no call when `remove_route` removes a visible tool, an absent name or a disabled tool),
+`trr_merge_unions_and_replaces`, `trr_add_and_add_assign_merge`); `formal/docs/FINDINGS.md` cites
+these tests under H85.
+
+Classification by the spec owner (human decision TRRD10): O1 is bug H87 (low severity), with the
+re-keying and shadowing by `merge`, the repeated names of a `tools/list` answer, the removal by key
+of `remove_route` (TRR05, TRRD14 (2)) and an advertised name running the handler of another route;
+O5 is bug H88 (low severity); O2, O3 and O4 are recorded behaviours, not bugs. See
+`formal/docs/FINDINGS.md`. Found at the spec stage (module docstring of
+`specs/Specs/Handler/Server/Router/Tool.lean`) and classified by the spec owner (human decision
+TRRD17, 2026-12-15): TRRSR-1, related to O2 (cross-reference H85), `a + b` keeps the left operand's
+notifier, is a recorded behaviour, with O2–O4; TRRSR-2, related to O1, the relative order of listed
+tools with equal names follows the hash table, is part of bug H87. O1's case of a tool hidden by
+disabling its name makes no notifier call, so the router sends no
+`notifications/tools/list_changed`; an application can still send it itself with
+`Peer::notify_tool_list_changed` (`service/server.rs` line 957, in `impl Peer<RoleServer>`). The
+item texts above are unchanged.
 
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
