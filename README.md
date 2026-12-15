@@ -23,20 +23,19 @@ panic and, under the stated premises, returns exactly what its specification say
   `ErrorData::unsupported_protocol_version` and `into_tool_argument_error` are proved about the copy
   with translation patch 22), the values of the `Router` list answers and tools capability, as three
   private helpers that translation patch 24 extracts from `handler/server/router.rs` (RT01–RT03;
-  proved about the patched copy; not the `Router` methods that call them; linkage CI pending), the
-  registration and visibility API of `ToolRouter` with `ToolRoute::name` in
-  `handler/server/router/tool.rs` (TRR01–TRR17, TRR07a: adding, merging and removing routes,
-  disabling and enabling tools, the tool list and lookup, and which operations call the list-changed
-  notifier; proved about the copy with translation patch 25, with the notifier modelled as a call
-  counter; linkage CI pending) and the targeted `transport/` helpers (TR01–TR44, 33 targets:
-  custom-header and `scope=` header helpers, session and event ids, the session configuration and
-  state, SSE messages and retry policies, the HTTP status of a JSON-RPC message, the `Accept`
-  parsing, the protocol-version check, and the `Host` and `Origin` allowlist matching of the HTTP
-  server (not the request validators that call them), client error values and version headers, the
-  response-limit defaults; the 15 targets TR01–TR03, TR08, TR11–TR14 and TR20–TR26 and 5 helpers
-  that patch 23 creates are proved about the copy with translation patch 23). Each guarantee is a
-  Lean theorem, indexed in [`formal/specs/README.md`](formal/specs/README.md) next to the Rust
-  function it is about.
+  proved about the patched copy; not the `Router` methods that call them), the registration and
+  visibility API of `ToolRouter` with `ToolRoute::name` in `handler/server/router/tool.rs`
+  (TRR01–TRR17, TRR07a: adding, merging and removing routes, disabling and enabling tools, the tool
+  list and lookup, and which operations call the list-changed notifier; proved about the copy with
+  translation patch 25, with the notifier modelled as a call counter) and the targeted `transport/`
+  helpers (TR01–TR44, 33 targets: custom-header and `scope=` header helpers, session and event ids,
+  the session configuration and state, SSE messages and retry policies, the HTTP status of a
+  JSON-RPC message, the `Accept` parsing, the protocol-version check, and the `Host` and `Origin`
+  allowlist matching of the HTTP server (not the request validators that call them), client error
+  values and version headers, the response-limit defaults; the 15 targets TR01–TR03, TR08, TR11–TR14
+  and TR20–TR26 and 5 helpers that patch 23 creates are proved about the copy with translation patch
+  23). Each guarantee is a Lean theorem, indexed in
+  [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
 - **What you have to trust**: Lean's kernel, Charon and Aeneas, the translated configuration, a few

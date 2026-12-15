@@ -867,12 +867,12 @@ The list of trust items as the guarantee index summarises it (moved here from
 summary).
 
 > - **Tools:** Charon `0.1.338`, Aeneas `nightly-2026.12.08-0a8562f` and the Lean `v4.36.0` kernel
->   (since the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; run locally only, until CI
->   passes on BAIF `main`; until 2026-12-11 Charon `0.1.329` and Aeneas
->   `nightly-2026.11.28-b434e6e`, since the Aeneas upgrade of 2026-11-29, human decisions AU1–AU3;
->   the upgrade of 2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by the spec
->   owner 2026-11-24); the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans
->   (not digest-checked).
+>   (since the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; on GitHub CI on BAIF `main`
+>   since the merge of BAIF PR #50 (`6135bab`, 2026-12-12); until 2026-12-11 Charon `0.1.329` and
+>   Aeneas `nightly-2026.11.28-b434e6e`, since the Aeneas upgrade of 2026-11-29, human decisions
+>   AU1–AU3; the upgrade of 2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by
+>   the spec owner 2026-11-24); the prebuilt Aeneas Lean library (archive digest checked) and
+>   Mathlib oleans (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`,
 >   `--no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth`,
 >   `overflow-checks=true` and `debug-assertions=true` (overflow panics), Rust
@@ -907,7 +907,12 @@ summary).
 >   `e9415e5`, 2026-12-08); the 18 `ORIGINAL` and 15 `patch-23` linkages of `transport/` (TR01–TR44,
 >   translated, patch 23 signed off on 2026-12-10; 48 statements signed off and proved on
 >   2026-12-10, TRD16) on GitHub CI on BAIF `main` at the merge of BAIF PR #48 (`ea6468a`,
->   2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`.
+>   2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. With Aeneas `nightly-2026.12.08-0a8562f`
+>   (AU5), the `Router` helpers RT01–RT03 (translation patch 24, the Lean build and guards of their
+>   3 statements, the 4 `rt_*` tests, the `patch-24` linkages) and the `ToolRouter` targets
+>   TRR01–TRR17, TRR07a (translation patch 25, the Lean build and guards of their 21 statements, the
+>   21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF `main` at the merges of BAIF
+>   PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
