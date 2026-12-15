@@ -490,8 +490,12 @@ BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`, 2026-12-06) and BAI
 its 48 statements, the 51 `tr_*`, 18 `ORIGINAL` and 15 `patch-23`) ran on GitHub CI on BAIF `main`
 at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. The
 CI runs named above used Aeneas `nightly-2026.11.28-b434e6e`; every result has been checked with the
-toolchain of 2026-12-11 (Aeneas `nightly-2026.12.08-0a8562f`, human decision AU5) locally only,
-until CI passes on BAIF `main`.
+toolchain of 2026-12-11 (Aeneas `nightly-2026.12.08-0a8562f`, human decision AU5) locally and on
+GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12). With that
+toolchain, the `Router` helpers RT01–RT03 (translation patch 24, the Lean build and guards of their
+3 statements, the 4 `rt_*`) and the `ToolRouter` targets TRR01–TRR17, TRR07a (translation patch 25,
+the Lean build and guards of their 21 statements, the 21 `trr_*`) ran on GitHub CI on BAIF `main` at
+the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -523,8 +527,8 @@ backed by the 21 `trr_*` patch-02 tests, 12 of which count the notifier's calls 
 toolchain (`nightly-2026-11-25`).
 
 **Toolchain.** Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`,
-Lean `v4.36.0` (since 2026-12-11, human decisions AU5–AU8; run
-locally only, until CI passes on BAIF `main`; until 2026-12-11 Aeneas `nightly-2026.11.28-b434e6e`
+Lean `v4.36.0` (since 2026-12-11, human decisions AU5–AU8; on GitHub CI on BAIF `main` since the
+merge of BAIF PR #50 (`6135bab`, 2026-12-12); until 2026-12-11 Aeneas `nightly-2026.11.28-b434e6e`
 and Charon `0.1.329`, human decisions AU1–AU3); the history of the toolchain and what the upgrades
 of 2026-11-29 and 2026-12-11 changed are in [`docs/TOOLCHAIN.md`,
 "Toolchain"](docs/TOOLCHAIN.md#toolchain).
@@ -797,7 +801,8 @@ of `lakefile.toml` by the lead; nothing blocks it.
   part of H87 ([`docs/FINDINGS.md`](docs/FINDINGS.md)); H70 and H85 now have statements (TRR03,
   TRR04; TRR03–TRR05, TRR15, TRR16). The root `README.md` names the area in "What is verified"
   (TRRD17). Still open: the Aeneas issues drafted in `trusted/issues/aeneas-tool-router.md` are not
-  filed; the cycle has run locally only (toolchain of 2026-12-11, AU5), not yet on GitHub CI.
+  filed. The workflows "Lean build", "Aeneas translation" (with the linkage check) and "Patched
+  tests" passed on BAIF `main` at the merge of BAIF PR #55 (`2acda29`, 2026-12-15).
 - **`Router` helpers of `handler/server/router.rs` (RT01–RT03)**: translated (patch 24, hunks L1, L2
   and G1, three private patch-only helpers; no new model, `opaque` or `exclude`; decisions RTD1,
   RTD2; patch 24 and the four patch-02 `rt_*` tests signed off 2026-12-13, RTD4), specified (3
@@ -814,7 +819,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   and the handler's `_meta` rejections, so its name is narrower than its checks; proposing a rename
   is the lead's call, but the regeneration of the signed-off patch 02 (RTD4) that a rename needs is
   the owner's decision (as for AU9, [`docs/DECISIONS.md`](docs/DECISIONS.md)) and goes through the
-  patch review ([`trusted/patches/README.md`](trusted/patches/README.md)).
+  patch review ([`trusted/patches/README.md`](trusted/patches/README.md)). The workflows "Lean
+  build", "Aeneas translation" (with the linkage check) and "Patched tests" passed on BAIF `main` at
+  the merge of BAIF PR #52 (`3b2bddd`, 2026-12-13).
 - **Targeted `transport/` (TR01–TR44)**: translated (18 `ORIGINAL`, 15 through translation patch 23
   with the patch-created helpers TR12a, TR12b, TR13a–TR13c; 12 new `opaque` declarations, 53 in all;
   dependency pins http 1.6.0, bytes 1.12.2, http-body 1.1.0, http-body-util 0.1.5, uuid 1.26.1;
@@ -995,9 +1002,13 @@ of `lakefile.toml` by the lead; nothing blocks it.
   library tests, the 18 ORIGINAL and 15 `patch-23` linkages) at the merge of BAIF PR #48 (`ea6468a`,
   2026-12-11); the `test_custom_headers` integration test on the patched copy is a local check only
   (CI runs the integration tests on the unpatched source). All these CI runs used Aeneas
-  `nightly-2026.11.28-b434e6e` or an earlier pin; nothing has run in CI with
-  `nightly-2026.12.08-0a8562f` yet (AU5). Still to do: show each CI check failing once on
-  a throwaway branch, and reproduce the results from a fresh clone.
+  `nightly-2026.11.28-b434e6e` or an earlier pin. With `nightly-2026.12.08-0a8562f` (AU5) the three
+  workflows passed on BAIF `main` at the merges of BAIF PR #50 (`6135bab`, 2026-12-12; every result
+  then on `main`), BAIF PR #52 (`3b2bddd`, 2026-12-13; the `Router` helpers RT01–RT03: translation
+  patch 24, the Lean build and guards of their 3 statements, the 4 `rt_*` tests) and BAIF PR #55
+  (`2acda29`, 2026-12-15; `ToolRouter` TRR01–TRR17, TRR07a: translation patch 25, the Lean build and
+  guards of their 21 statements, the 21 `trr_*` tests). Still to do: show each CI check failing once
+  on a throwaway branch, and reproduce the results from a fresh clone.
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires
   without a new model or dropping proved targets), and confirmed the reason for 07 M1's `.copied()`

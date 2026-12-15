@@ -60,14 +60,14 @@ other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`, `base64 0.22`) are log
 `Cargo.lock` is git-ignored and `scripts/apply-patches.sh` never copies it into `.llbc/work/`, so
 every run resolves the dependencies afresh (this needs the crates.io index).
 
-**Toolchain of these results.** Since the Aeneas upgrade of 2026-12-11 (human decisions AU5–AU8; run
-locally only, until CI passes on BAIF `main`) every result is checked with Aeneas
-`nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25` and Lean `v4.36.0`
-(above). That upgrade kept the Rust nightly, Lean, Mathlib and every package Mathlib brings in; the
-regenerated `Funs.lean` and `Types.lean` are byte-identical, as multisets of blocks, to the
-translation before that upgrade (`nightly-2026.11.28-b434e6e`), only the block order changed; the
-functions template no longer declares `core::error::Error::source` (Charon no longer emits it; no
-generated definition called it), so its model `core.error.Error.source.default` and the lemma
+**Toolchain of these results.** Since the Aeneas upgrade of 2026-12-11 (human decisions AU5–AU8; on
+GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)) every result is
+checked with Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25` and
+Lean `v4.36.0` (above). That upgrade kept the Rust nightly, Lean, Mathlib and every package Mathlib
+brings in; the regenerated `Funs.lean` and `Types.lean` are byte-identical, as multisets of blocks,
+to the translation before that upgrade (`nightly-2026.11.28-b434e6e`), only the block order changed;
+the functions template no longer declares `core::error::Error::source` (Charon no longer emits it;
+no generated definition called it), so its model `core.error.Error.source.default` and the lemma
 `core.error.Error.source.default_spec` were dropped (human decision AU6, 2026-12-11; nothing else
 referenced them); no other proof, statement or `#print axioms` list changed, and the `rust-src`
 citations are those of the same toolchain (record in `trusted/evidence/README.md`, "Citation

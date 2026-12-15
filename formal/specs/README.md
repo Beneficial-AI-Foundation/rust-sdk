@@ -142,9 +142,9 @@
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
 `0.1.338`, Aeneas `nightly-2026.12.08-0a8562f`, Lean `v4.36.0`, since 2026-12-11 (human decision
-AU5; run locally only, until CI passes on BAIF `main`); until 2026-12-11 Charon `0.1.329`, Aeneas
-`nightly-2026.11.28-b434e6e`; until 2026-11-29 Charon `0.1.324`, Aeneas
-`nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
+AU5; on GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)); until
+2026-12-11 Charon `0.1.329`, Aeneas `nightly-2026.11.28-b434e6e`; until 2026-11-29 Charon `0.1.324`,
+Aeneas `nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
 `nightly-2026.08.20-5d08da4`, Lean `v4.31.0`). Phase 2 (IDs M, T, A, C) and the skills functions
 K01–K04, K08–K12, K17–K20 are about upstream rmcp commit `7caec76`, **unmodified**. This rests on
 `scripts/check-original-linkage.sh`, which checks that the committed translation, generated from the
@@ -152,10 +152,10 @@ patched copy, equals block for block the translation of unmodified `7caec76` for
 that K05–K07, K13–K16, which need translation patch 04, do not translate from the unmodified
 source); it passes locally and in CI (the translation workflow, step S22; passed on `main` at the
 merge of BAIF PR #41, 2026-12-05, with Aeneas `nightly-2026.11.28-b434e6e`; with the toolchain of
-2026-12-11, human decision AU5, locally only, until CI passes on BAIF `main`). Phase 1 (IDs W, E,
-S15) and the public `request_state.rs` statements (IDs R; R01–R15 except `seal_at` and
-`open_json_with` have the same text upstream, ten lines lower) are about a **patched copy**:
-`7caec76` plus translation patch 01
+2026-12-11, human decision AU5, on GitHub CI on BAIF `main` since the merge of BAIF PR #50
+(`6135bab`, 2026-12-12)). Phase 1 (IDs W, E, S15) and the public `request_state.rs` statements (IDs
+R; R01–R15 except `seal_at` and `open_json_with` have the same text upstream, ten lines lower) are
+about a **patched copy**: `7caec76` plus translation patch 01
 ([`../trusted/patches/01-request-state-wire.patch`](../trusted/patches/01-request-state-wire.patch)),
 which refactors `RequestStateCodec` onto a new module `request_state_wire`, and for R09–R15
 translation patch 03
@@ -2684,9 +2684,9 @@ Rust documentation. Used by: the proofs of all statements above.
 > and the trusted base itself in [`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md).
 >
 > - **Tools:** Charon `0.1.338`, Aeneas `nightly-2026.12.08-0a8562f` and the Lean `v4.36.0`
->   kernel (since 2026-12-11, human decision AU5; run locally only, until CI passes on BAIF
->   `main`); the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not
->   digest-checked).
+>   kernel (since 2026-12-11, human decision AU5; on GitHub CI on BAIF `main` since the merge of
+>   BAIF PR #50 (`6135bab`, 2026-12-12)); the prebuilt Aeneas Lean library (archive digest checked)
+>   and Mathlib oleans (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
@@ -2714,6 +2714,12 @@ Rust documentation. Used by: the proofs of all statements above.
 >   TR01–TR44 (their translation with patch 23, the Lean build and guards of their 48 statements,
 >   the 51 `tr_*` tests, 18 `ORIGINAL` and 15 `patch-23` linkages) ran on GitHub CI on BAIF `main`
 >   at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`.
+>   With Aeneas `nightly-2026.12.08-0a8562f` (AU5), the `Router` helpers RT01–RT03 (translation
+>   patch 24, the Lean build and guards of their 3 statements, the 4 `rt_*` tests, the `patch-24`
+>   linkages) and the `ToolRouter` targets TRR01–TRR17, TRR07a (translation patch 25, the Lean build
+>   and guards of their 21 statements, the 21 `trr_*` tests, the `patch-25` linkages) ran on GitHub
+>   CI on BAIF `main` at the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55
+>   (`2acda29`, 2026-12-15).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 55 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9), no trusted axiom (`axioms.lock` is
 >   empty); they do not appear in `#print axioms`, and their fidelity rests on review, their cited
