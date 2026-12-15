@@ -47,11 +47,11 @@ Dependency versions the external models rely on are pinned in `scripts/aeneas-tr
 1.0.23` (the float formatter of `serde_json`, cited by the 24-byte bound of `ExtModel.f64JsonText`;
 decision DD2a), `percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unicode-general-category
 1.1.0` (the skills models), `url 2.5.9` (`url::host::Host` and `url::parser::ParseError` are
-translated from its source; the `Url` models cite it) and `tracing 0.1.44` (the event macros whose
+translated from its source; the `Url` models cite it) and `tracing 0.1.45` (the event macros whose
 callsite statics hunks S1 and V1 of patch 22 move out of the translation and whose `target:` they
-keep; decision HSD7), and `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0` (the `Body` and `Frame`
-citations of the opaque body models), `http-body-util 0.1.5` and `uuid 1.26.1` (the transport
-models of translation patch 23). The script fails on a source other than crates.io or
+keep; decisions HSD7, TP1), and `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0` (the `Body` and
+`Frame` citations of the opaque body models), `http-body-util 0.1.5` and `uuid 1.26.1` (the
+transport models of translation patch 23). The script fails on a source other than crates.io or
 another version of a pinned crate. The version that counts is the one `rmcp` itself uses: a version
 reached, in the normal-edge tree of `rmcp` for the translated configuration (`cargo tree`), through
 edges whose intermediate packages are all pinned crates (`rmcp` -> `hmac` -> `digest` counts; `rmcp`

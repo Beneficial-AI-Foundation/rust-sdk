@@ -869,9 +869,9 @@ order:
     behind it, against the new toolchain's `rust-src` (method and result as in the evidence record
     of AU2); also the citations under `formal/proofs/` and `formal/specs/`, and, for a crate whose
     `PINNED_DEPS` entry changes, every citation of that crate (source comparison as in the records
-    of SJ1, SP1 and CP1). In every upgrade, diff `backends/lean` of the Aeneas package between the
-    old and the new commit and record the changed files; a changed or removed definition that the
-    translation, a model or a proof reaches is reviewed as a trust change, and a cited file is
+    of SJ1, SP1, CP1 and TP1). In every upgrade, diff `backends/lean` of the Aeneas package between
+    the old and the new commit and record the changed files; a changed or removed definition that
+    the translation, a model or a proof reaches is reviewed as a trust change, and a cited file is
     re-checked. If the Rust channel and its `rust-src` digest and the dependency pins
     (`PINNED_DEPS`) are unchanged and every generated `Source:` field is identical, record that; the
     library diff is then the only re-check.
