@@ -16,40 +16,42 @@
 > `handler/server` code with the version negotiation of `service/server.rs` (HS01–HS15,
 > HS04a–HS04d), the three private `Router` helpers that patch 24 extracts from
 > `handler/server/router.rs` (RT01–RT03), the registration and visibility API of `ToolRouter` in
-> `handler/server/router/tool.rs` (TRR01–TRR17, TRR07a) and the targeted `transport/` helpers
-> (TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44, TR12a, TR12b, TR13a–TR13c), that under the premises
-> a statement states the translated call does not panic and returns what the statement says; for
-> many functions a companion statement (`f x = fail …`) also states inputs on which the code fails
-> or panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are excluded by premises
-> or are stated exceptions ("Not covered"; `../docs/TRUSTED_BASE.md`). Phase 2, 13 of the `skill.rs`
-> functions, N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17
-> tool-model targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model targets,
-> the 14 MRTR-model targets, 45 capability-builder targets, 17 completion targets, 10 subscription
-> targets, 29 initialization targets, 39 sampling targets, 8 tool-call targets, 37
-> request/notification parameter targets, 37 targets of the second half of `model.rs`, the 5
-> `Annotations` targets, the 10 `handler/server` targets HS03, HS06–HS14 and the 18 `transport/`
-> targets TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44 are upstream `7caec76` unmodified; the
-> others are about a copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04
-> for K05–K07 and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32,
-> X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for
-> B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09, F12, 16 for Z03, Z04, Z09 and the
-> patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a and the patch-only I04a, I04b, and RP26,
-> RP27, 18 for O05, O34, O42–O45, O34a and the patch-only O34b–O34f, and MH33, 19 for D04, D05, D07,
-> 20 for RP23–RP25, RP29, 21 for MH36, 22 for HS01, HS02, HS04, HS04a–HS04d, HS05, HS15, 23 for
-> TR01–TR03, TR08, TR11–TR14, TR20–TR26 and the patch-only TR12a, TR12b, TR13a–TR13c, 24 for the
-> patch-only RT01–RT03, 25 for TRR01–TRR17, TRR07a). 761 guarantees are about the top-level public
-> API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation builders, 27 for the
-> `_meta` helpers, 15 for the task model, 34 for the tool model, 36 for the resource model, 30 for
-> the content model, 27 for the prompt model, 13 for the MRTR model, 45 for the capability builders,
-> 43 for the completion API, 26 for the subscription filter API, 47 for the initialization and
-> discovery API, 71 for the sampling API, 24 for the tool-call API, 59 for the request/notification
-> parameter builders, 70 for the second half of `model.rs`, 9 for the `Annotations` builders, 12 for
-> the `handler/server` code, 19 for the targeted `transport/` helpers, 16 for the `ToolRouter`
-> registration API; public functions that no other verified function calls), 192 about the
-> intermediate public functions that another verified function calls (with their corollaries and
-> compositions) and the skills and elicitation models, 317 about private, crate-internal or
-> patch-only functions and 117 are laws of the trusted models (these three in
-> `../proofs/Proofs/Internal/`): 1387 restated theorems (the lemmas about the external models in
+> `handler/server/router/tool.rs` (TRR01–TRR17, TRR07a), the registration API of `PromptRouter` in
+> `handler/server/router/prompt.rs` (PRR01–PRR12) and the targeted `transport/` helpers (TR01–TR14,
+> TR19–TR26, TR30–TR38, TR43, TR44, TR12a, TR12b, TR13a–TR13c), that under the premises a statement
+> states the translated call does not panic and returns what the statement says; for many functions
+> a companion statement (`f x = fail …`) also states inputs on which the code fails or panics (e.g.
+> `build_unchecked`, bug H20), and the other failing inputs are excluded by premises or are stated
+> exceptions ("Not covered"; `../docs/TRUSTED_BASE.md`). Phase 2, 13 of the `skill.rs` functions,
+> N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model
+> targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14
+> MRTR-model targets, 45 capability-builder targets, 17 completion targets, 10 subscription targets,
+> 29 initialization targets, 39 sampling targets, 8 tool-call targets, 37 request/notification
+> parameter targets, 37 targets of the second half of `model.rs`, the 5 `Annotations` targets, the
+> 10 `handler/server` targets HS03, HS06–HS14, the 5 `PromptRouter` targets PRR01, PRR02, PRR05,
+> PRR06, PRR12 and the 18 `transport/` targets TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44
+> are upstream `7caec76` unmodified; the others are about a copy with translation patches (01 for
+> Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05 for the resolver, 06 for
+> A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09 for the other 24 `_meta`
+> helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30, J44, 15 for F07–F09,
+> F12, 16 for Z03, Z04, Z09 and the patch-only Z03a, 17 for I04, I16–I19, I22, I16a, I17a and the
+> patch-only I04a, I04b, and RP26, RP27, 18 for O05, O34, O42–O45, O34a and the patch-only
+> O34b–O34f, and MH33, 19 for D04, D05, D07, 20 for RP23–RP25, RP29, 21 for MH36, 22 for HS01, HS02,
+> HS04, HS04a–HS04d, HS05, HS15, 23 for TR01–TR03, TR08, TR11–TR14, TR20–TR26 and the patch-only
+> TR12a, TR12b, TR13a–TR13c, 24 for the patch-only RT01–RT03, 25 for TRR01–TRR17, TRR07a, 26 for
+> PRR03, PRR04, PRR07–PRR11). 773 guarantees are about the top-level public API (`Specs/`: 31 before
+> the skills API, 21 for it, 86 for the elicitation builders, 27 for the `_meta` helpers, 15 for the
+> task model, 34 for the tool model, 36 for the resource model, 30 for the content model, 27 for the
+> prompt model, 13 for the MRTR model, 45 for the capability builders, 43 for the completion API, 26
+> for the subscription filter API, 47 for the initialization and discovery API, 71 for the sampling
+> API, 24 for the tool-call API, 59 for the request/notification parameter builders, 70 for the
+> second half of `model.rs`, 9 for the `Annotations` builders, 12 for the `handler/server` code, 19
+> for the targeted `transport/` helpers, 16 for the `ToolRouter` registration API, 12 for the
+> `PromptRouter` registration API; public functions that no other verified function calls), 195
+> about the intermediate public functions that another verified function calls (with their
+> corollaries and compositions) and the skills and elicitation models, 317 about private,
+> crate-internal or patch-only functions and 117 are laws of the trusted models (these three in
+> `../proofs/Proofs/Internal/`): 1402 restated theorems (the lemmas about the external models in
 > `../proofs/Proofs/External/` are proved but not all restated). The public `request_state.rs` API
 > is covered except 2 of its 17 public functions (R16–R17 `seal_json*`, excluded, blocked upstream);
 > R09–R15 were signed off by the spec owner on 2026-11-25; the `skill.rs` API is covered completely,
@@ -101,25 +103,31 @@
 > `handler/server/router.rs` (RT01–RT03; proved about the patched copy; not the `Router` methods
 > that call them: that they return these values is the patch's argument and the patch-02 RT tests,
 > not a Lean theorem), signed off and proved on 2026-12-13 (not covered: the async
-> `Router::handle_request` and the synchronous `Router::get_info` that call them, `PromptRouter`,
-> `ToolRouter` (its registration API since 2026-12-14, below) and the `Router` builders); the
-> registration and visibility API of `ToolRouter` with `ToolRoute::name` (TRR01–TRR17, TRR07a; all
-> eighteen functions about the copy with translation patch 25, with the notifier modelled as a ghost
-> call counter; HS01 moved to the internal statements, decision TRRD11), signed off and proved on
-> 2026-12-14 (not covered: `call`, `bind_peer_notifier`, `deferred_peer_notifier`, the
-> `WithToolAttr` builders, `with_route`, `with_sync_tool`, `with_async_tool`, `IntoIterator`,
-> `Clone` and `Debug`, `ToolRoute::new`, `ToolRoute::new_dyn`, `IntoToolRoute`,
-> `CallToolHandlerExt`, a notifier callback that panics or does not return, and the order of a
-> `HashMap`, so results are stated up to order); the targeted `transport/` helpers TR01–TR44 with
+> `Router::handle_request` and the synchronous `Router::get_info` that call them, `PromptRouter`
+> (its registration API since 2026-12-16, below), `ToolRouter` (its registration API since
+> 2026-12-14, below) and the `Router` builders); the registration and visibility API of `ToolRouter`
+> with `ToolRoute::name` (TRR01–TRR17, TRR07a; all eighteen functions about the copy with
+> translation patch 25, with the notifier modelled as a ghost call counter; HS01 moved to the
+> internal statements, decision TRRD11), signed off and proved on 2026-12-14 (not covered: `call`,
+> `bind_peer_notifier`, `deferred_peer_notifier`, the `WithToolAttr` builders, `with_route`,
+> `with_sync_tool`, `with_async_tool`, `IntoIterator`, `Clone` and `Debug`, `ToolRoute::new`,
+> `ToolRoute::new_dyn`, `IntoToolRoute`, `CallToolHandlerExt`, a notifier callback that panics or
+> does not return, and the order of a `HashMap`, so results are stated up to order); the
+> registration API of `PromptRouter` with `PromptRoute::name` and the identity `IntoPromptRoute` of
+> `PromptRoute` (PRR01–PRR12; PRR03, PRR04, PRR07–PRR11 about the copy with translation patch 26,
+> the other five about the unmodified source), signed off and proved on 2026-12-16 (not covered:
+> `PromptRoute::new`, `PromptRoute::new_dyn`, the `IntoPromptRoute` impls of `(P, H)` and of the
+> `#[prompt]` adapter, `IntoIterator`, `Clone` and `Debug`, the async `get_prompt`, and the order of
+> a `HashMap`, so results are stated up to order); the targeted `transport/` helpers TR01–TR44 with
 > TR12a, TR12b, TR13a–TR13c, signed off and proved on 2026-12-10 (not covered: the other
 > `transport/` functions, among them the client worker and the `tower` service, request `_meta`
 > through `Extensions`, the bytes of response bodies, the URI parser, and the freshness and
 > unpredictability of session ids). Main trust items: Charon/Aeneas/Lean, the translated
-> configuration, patches 01 and 03–25, the hand-written models (including the one clock reading of
+> configuration, patches 01 and 03–26, the hand-written models (including the one clock reading of
 > `open`, `open_json`, `seal` and `with_timestamp_now`, and the opaque SHA-256, NFKC and
 > General_Category functions); no native-code assumption remains (35 were locked until the Aeneas
-> upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Eighty-one
-> bugs found (H7–H20, H22–H88; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22,
+> upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Eighty-three
+> bugs found (H7–H20, H22–H90; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22,
 > H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the tool model,
 > five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38, H39) in the
 > prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two
@@ -136,8 +144,9 @@
 > server session, none of them a target, and H85 in `ToolRouter`, stated since the `ToolRouter`
 > cycle by TRR03–TRR05, TRR15, TRR16); one (H86), a reviewer finding of the records of RTD11 (in
 > `ServerHandler`'s `handle_request`, not a target); two (H87, H88) in the `ToolRouter` registration
-> code; none in the request-state codec, `skill.rs`, `meta.rs` or the subscription filter API. H21
-> is a recorded behaviour, not a bug (decision XS7).
+> code; two (H89, H90) in the `PromptRouter` registration code; none in the request-state codec,
+> `skill.rs`, `meta.rs` or the subscription filter API. H21 is a recorded behaviour, not a bug
+> (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -218,6 +227,7 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Synchronous `handler/server` code and version negotiation | HS01–HS15, HS04a–HS04d (32 statements) | `tool_name_validation::{validate_and_warn_tool_name, validate_tool_name, ToolNameValidationResult::new}`; `service::server::{negotiate_protocol_version, fallback_version, newest_version_with_initialize, newest_index_with_initialize, is_newer_with_initialize}`; `ErrorData::unsupported_protocol_version`; `IntoCallToolResult for {CallToolResult, InputRequiredResult, CallToolResponse, ErrorData, Result<T, E>}`; `IntoGetPromptResult for {GetPromptResult, InputRequiredResult, Vec<PromptMessage>, Result<T, ErrorData>}`; `router::tool::into_tool_argument_error` | `patch-22` (HS01, HS02, HS04, HS04a–HS04d, HS05, HS15), `ORIGINAL` (HS03, HS06–HS14) |
 | `Router` helpers | RT01–RT03 (3 statements) | the private patch-only helpers `handler::server::router::{list_tools_result, list_prompts_result, mark_tools_list_changed}` (the `tools/list` and `prompts/list` answers of `Router::handle_request` and the tools capability of `Router::get_info`, extracted by patch 24 (unchanged; G1 with a closure for `Default::default`); proved about the patched copy, not the `Router` methods that call them) | `patch-24` (patch-only) |
 | `ToolRouter` registration and visibility | TRR01–TRR17, TRR07a (21 statements) | `ToolRoute::name` and `ToolRouter::{new, add_route, merge, remove_route, has_route, disable_route, enable_route, is_disabled, with_disabled, set_notifier, clear_notifier, list_all, get}`, `Default`, `Add` and `AddAssign` for `ToolRouter` of `handler/server/router/tool.rs`, with the private `notify_if_visible` (TRR07a) and the order-free companions of `merge`, `Add::add` and `AddAssign::add_assign` (`IsMergeOf`) (proved about the copy with translation patch 25, with the notifier modelled as a ghost call counter) | `patch-25` (all eighteen) |
+| `PromptRouter` registration | PRR01–PRR12 (15 statements) | `PromptRoute::name` and `PromptRouter::{new, with_route, add_route, merge, remove_route, has_route, list_all}`, `Default`, `Add` and `AddAssign` for `PromptRouter` and the identity `IntoPromptRoute` for `PromptRoute` of `handler/server/router/prompt.rs`, with the order-free companions of `merge`, `Add::add` and `AddAssign::add_assign` (`IsMergeOf`) (the `patch-26` ones proved about the copy with translation patch 26) | `patch-26` (PRR03, PRR04, PRR07–PRR11), `ORIGINAL` (PRR01, PRR02, PRR05, PRR06, PRR12) |
 | Targeted `transport/` helpers | TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44, TR12a, TR12b, TR13a–TR13c (48 statements) | `common::http_header::{validate_custom_header, extract_scope_from_header}`; `common::server_side_http::{session_id, ServerSseMessage::{new, from_message, priming, retry}}`; `session::local::{EventId::from_str, Default for SessionConfig}`; `session::store::SessionState::new`; `streamable_http_server::tower::{quality_is_acceptable, split_unquoted, accepted_media_types, validate_protocol_version_header, jsonrpc_http_status, normalize_host, normalize_authority, parse_allowed_authority, host_is_allowed, parse_origin_value, parse_allowed_origin, origin_is_allowed}` with the patch-only `split_unquoted_ranges`, `unquoted_step`, `push_accepted_essences`, `accepted_essence_range`, `parameter_is_acceptable`; `common::client_side_sse::{SseRetryPolicy::retry for FixedInterval, ExponentialBackoff, NeverRetry; Default for ExponentialBackoff, FixedInterval}`; `streamable_http_client::{HttpStatusError::new, InsufficientScopeError::{can_upgrade, get_required_scope}, json_rpc_body_preview, negotiate_version_headers, Default for StreamableHttpResponseLimits}`; with the `Into` equations of `ServerSseMessage::{new, priming}` and the `_fail` companions | `patch-23` (TR01–TR03, TR08, TR11–TR14, TR12a, TR12b, TR13a–TR13c, TR20–TR26), `ORIGINAL` (TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44) |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
@@ -232,7 +242,8 @@ of `model.rs`, O05, O11–O14, O23, O35 of the sampling API of `model.rs`, D03 o
 `model.rs`, MH10, MH11, MH15, MH20, MH24 of the second half of `model.rs`, AN03 of `annotated.rs`,
 HS05 `ErrorData::unsupported_protocol_version`, HS01 `validate_and_warn_tool_name` (since decision
 TRRD11) and TRR02 `Default for ToolRouter`, TRR03 `ToolRouter::add_route`, TRR04 `ToolRouter::merge`
-of `router/tool.rs`, called by another verified function, with the compositions that mention them),
+of `router/tool.rs`, and PRR03 `PromptRouter::add_route`, PRR04 `PromptRouter::merge` of
+`router/prompt.rs`, called by another verified function, with the compositions that mention them),
 private, crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04, the
 N group, Z03a, I04a, I04b, I16a, I17a, O34a–O34f, MH06, HS02–HS04, HS04a–HS04d, HS15, RT01–RT03,
 TRR07a and the `transport/` targets TR01, TR02, TR11–TR14, TR12a, TR12b, TR13a–TR13c, TR19–TR26,
@@ -308,7 +319,8 @@ key of at least `2^61` bytes; **(J)** `open_json*`: the `serde_json::from_slice`
 `IntoIterator`) with side effects outside its argument or state (global or thread-local state,
 input/output), which the premises do not describe; **(P)** a caller `Drop` impl that panics (R11,
 R12, R15); **(N)** `HashMap::new` panics if the operating system's random source fails (R15;
-likewise the `HashSet`s of `validate_tool_name`, `invalid_chars_message`, HS01, HS02).
+likewise the `HashSet`s of `validate_tool_name`, `invalid_chars_message`, HS01, HS02). Which of (I),
+(P) and (N) the `ToolRouter` and `PromptRouter` statements inherit is said in their sections.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
@@ -1602,19 +1614,21 @@ and `handler/server/router/tool.rs` (HS15), `Theorems.prompt.…` for `handler/s
 `Theorems.server.…` for `service/server.rs`, `Theorems.model.…` for `model.rs` (HS05); an impl on a
 foreign type (`Result`, `Vec`) keeps the full generated path (precedent B29). `Theorems.tool.…` is
 shared with `model/tool.rs` and `Theorems.prompt.…` with `model/prompt.rs`, without name clashes.
-Not covered (decision HSD1): `Router` and `PromptRouter` (registration and routing; of `Router` only
-the three expressions patch 24 moves into the helpers RT01–RT03 are stated, about the patched copy,
-RTD1), of `ToolRouter` the routing (`call`) and the builders (its registration and visibility API is
-stated since 2026-12-14, TRR01–TRR17 and TRR07a, about the copy with translation patch 25, decision
-TRRD1, below), the request contexts, the schema caches, the generic `IntoCallToolResult` for `T:
-IntoContents`, the callers of `negotiate_protocol_version` and `into_tool_argument_error`, the
-logging side effects and the texts of the opaque invalid-characters warning and
-unsupported-protocol-version data. HSR1–HSR4 and HSR6–HSR11 are bugs H67–H70 and H71–H76 of low
-severity, HSR5 is bug H50 (decision HSS5; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)); H74 and H75
-have no statement, H71 is stated only through the opaque data and rests on Rust evidence, and H70 is
-stated by HS01 for validity only and, since decision TRRD16, about the copy with translation patch
-25, by TRR03 `add_route` and TRR04 `merge` for the registration (any name is stored; a later route
-replaces the route of an equal key).
+Not covered (decision HSD1): `Router` (registration and routing; only the three expressions patch 24
+moves into the helpers RT01–RT03 are stated, about the patched copy, RTD1), of `PromptRouter` the
+prompt lookup and call (`get_prompt`) and the route constructors (its registration API is stated
+since 2026-12-16, PRR01–PRR12, seven of them about the copy with translation patch 26, decision
+PRRD1, below), of `ToolRouter` the routing (`call`) and the builders (its registration and
+visibility API is stated since 2026-12-14, TRR01–TRR17 and TRR07a, about the copy with translation
+patch 25, decision TRRD1, below), the request contexts, the schema caches, the generic
+`IntoCallToolResult` for `T: IntoContents`, the callers of `negotiate_protocol_version` and
+`into_tool_argument_error`, the logging side effects and the texts of the opaque invalid-characters
+warning and unsupported-protocol-version data. HSR1–HSR4 and HSR6–HSR11 are bugs H67–H70 and H71–H76
+of low severity, HSR5 is bug H50 (decision HSS5; [`../docs/FINDINGS.md`](../docs/FINDINGS.md)); H74
+and H75 have no statement, H71 is stated only through the opaque data and rests on Rust evidence,
+and H70 is stated by HS01 for validity only and, since decision TRRD16, about the copy with
+translation patch 25, by TRR03 `add_route` and TRR04 `merge` for the registration (any name is
+stored; a later route replaces the route of an equal key).
 
 Consequence for earlier areas (decision HSS2, 2026-12-08, "move all"; precedents MHD8, MHD9, MHD9a):
 HS04, HS04a and HS04d call I03 `ProtocolVersion::has_initialize`; HS06, HS10 and HS15 call V01; HS07
@@ -1698,8 +1712,11 @@ cloning a deeply nested `_meta` of a listed tool in `list_all` (TRR13, `item.att
 (TRRD1) `IntoIterator`, the `WithToolAttr` builders, `with_route`, `with_sync_tool`,
 `with_async_tool`, `bind_peer_notifier`, `deferred_peer_notifier`, `call`, `Clone` and `Debug` of
 `ToolRouter`, `ToolRoute::new`, `ToolRoute::new_dyn`, `Debug` and `Clone` of `ToolRoute`, the trait
-`IntoToolRoute` and its impls, and `CallToolHandlerExt`. No concrete vector: a route exists only as
-a value of an opaque carrier, whose name is unknown. Theorem namespace `Theorems.tool.…`, shared
+`IntoToolRoute` and its impls, and `CallToolHandlerExt`. **Known gap** (PRRD13): that a replaced
+route's stored key is kept (TRR03, TRR04, TRR15, TRR16) and that adding an equal disabled name keeps
+the stored one (TRR04, TRR07, TRR10, TRR15, TRR16) is pinned by no patch-02 test
+(`../trusted/evidence/README.md`, "`ToolRouter` externals"). No concrete vector: a route exists only
+as a value of an opaque carrier, whose name is unknown. Theorem namespace `Theorems.tool.…`, shared
 with `model/tool.rs` and `handler/server/tool.rs`, without name clashes. Bugs and recorded
 behaviours ([`../docs/FINDINGS.md`](../docs/FINDINGS.md); decisions TRRD10, TRRD17) are marked in
 the rows: H70 (any name registered; a later route replaces the route of an equal key), H85 (no
@@ -1733,6 +1750,81 @@ table, so it is unspecified in Rust and may differ between runs.
 | TRR15 | `Add::add` (order-free) | `IsMergeOf self other result`: the key set, distinct keys, where each entry comes from; disabled names, flag and notifier as TRR15. `patch-25`. | as TRR15 without (O); inherited exceptions (N), (P) | [`…CoreOpsArithAddToolRouterToolRouter.add_unordered`](Specs/Handler/Server/Router/Tool.lean) |
 | TRR16 | `AddAssign::add_assign` | As TRR15. `patch-25`. | as TRR15; inherited exceptions (N), (P) | [`Theorems.tool.ToolRouter.Insts.CoreOpsArithAddAssignToolRouter.add_assign`](Specs/Handler/Server/Router/Tool.lean) |
 | TRR16 | `AddAssign::add_assign` (order-free) | As the TRR15 companion. `patch-25`. | as TRR15 without (O); inherited exceptions (N), (P) | [`…CoreOpsArithAddAssignToolRouter.add_assign_unordered`](Specs/Handler/Server/Router/Tool.lean) |
+
+**`PromptRouter` registration, top-level public API** —
+[`Specs/Handler/Server/Router/Prompt.lean`](Specs/Handler/Server/Router/Prompt.lean)
+(`crates/rmcp/src/handler/server/router/prompt.rs`; upstream lines: PRR10 64–66, PRR12 impl 85–92,
+PRR02 impl 115–121, PRR01 144–148, PRR11 150–156, PRR05 168–170, PRR06 172–174, PRR07 191–195, PRR08
+impl 198–208, PRR09 impl 210–217; the patched lines are in the file's paragraph "Line citations");
+of the 12 targets PRR01–PRR12, the 10 top-level ones with the order-free companions of PRR08 and
+PRR09: 12 theorems; the intermediate PRR03 `add_route` (called by `merge` and `with_route`) and
+PRR04 `merge` (called by `Add::add` and `AddAssign::add_assign`) with its order-free companion are
+under "Internal guarantees". PRR03, PRR04 and PRR07–PRR11 are about the copy with translation patch
+26 ([`../trusted/patches/26-prompt-router.patch`](../trusted/patches/26-prompt-router.patch), hunks
+A, L; decisions PRRD1–PRRD3; signed off on 2026-12-16, PRRD4); PRR01, PRR02, PRR05, PRR06 and PRR12
+are `ORIGINAL`, translated from the unmodified source with `PromptRoute` opaque (a Charon setting).
+Signed off by the spec owner on 2026-12-16 together with the 3 internal statements (decision PRRD8;
+the draft `specs/Drafts/PromptRouter.lean` at `2cb8d8d`, removed at incorporation) and proved on
+2026-12-16. Definitions: [`Defs/PromptRouter.lean`](Defs/PromptRouter.lean) (12 definitions, among
+them the fit and distinctness predicates, `routeName`, `keyFor`, `insertRoute`, `mergeEntries`,
+`allPrompts` and `IsMergeOf`), signed off with the statements. Models
+([`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md), bullet "`PromptRouter` registration";
+decisions PRRD2, PRRD5): the abstract `PromptRoute`, whose `attr` is the opaque
+`ExtModel.promptAttr` (used only unopened; facts about the `attr` of a route enter only as premises,
+PRRD11), `prim::prompt_attr`, `prim::all_prompts` and `From<String> for Cow<str>`, and, from earlier
+cycles, the `HashMap`, `Cow` and `slice::sort_by` models. **`HashSet` order** (extended to `HashMap`
+entries): every changed entry list is stated up to `List.Perm`, and `list_all` as a permutation of
+all prompts sorted by name bytes; the order of `into_values` matters for `merge`, `Add` and
+`AddAssign` only when two routes of `other` carry equal `attr` names, which the premise **(O)**
+excludes, and the order-free companions state, through `IsMergeOf`, only what does not depend on it.
+Unlike the `ToolRouter` companions (TRRD12 (2)), they fix the stored key of a route of `other` whole
+(`keyFor`), not only its text (PRRD8). **Premises**: **fits** — the keys, the names or the route
+names of `other` have at most `usize::MAX` bytes (`KeysFit`, `UsizeFits`, `RouteNamesFit`), and for
+PRR07 the entries number at most `usize::MAX`; **distinct** — the keys are pairwise distinct
+(`KeysDistinct`, the `HashMap` invariant, which the association list does not carry); both are met
+by every Rust value; **(O)** (PRR08, PRR09, not their companions) the route names of `other` are
+pairwise distinct (`RouteNamesDistinct other`), not a Rust invariant (a map filled only through
+`add_route` meets it, as long as no `attr.name` is changed afterwards through the public field
+`map`); **caller code** (PRR11, `h_into`) the caller's `into_prompt_route` returns `item`. Inherited
+exceptions, **not premises** (keys of "Request-state codec, top-level public API" above; accepted on
+2026-12-16, PRRD9): **(N)** PRR01, PRR02 (`HashMap::new`), and no other: unlike `ToolRouter`'s,
+`add_route` validates no name, so neither (N) nor the `tracing` boundary of HS01 reaches PRR08,
+PRR09 or PRR11; **(I)** PRR11: a caller conversion `into_prompt_route` with side effects outside its
+argument, or whose result depends on anything else; **(P)** PRR05, PRR08, PRR09, PRR11 and the
+companions: a caller `Drop` impl that panics, run when a replaced or removed route (its handler
+closure) is dropped. Not covered: for the same statements, a stack overflow while dropping the
+replaced or removed route's `Prompt`, recursive through the `serde_json` values of its `_meta`
+(PRRD9); a stack overflow while cloning a deeply nested `_meta` in `list_all` (PRR07, line 192); and
+(PRRD1) `PromptRoute::new`, `PromptRoute::new_dyn`, the `IntoPromptRoute` impls of `(P, H)` and of
+the `#[prompt]` adapter, `IntoIterator`, `Clone` and `Debug` of `PromptRouter`, `Clone` and `Debug`
+of `PromptRoute`, and the async `get_prompt`. **Known gap** (PRRD10): that a replaced route's stored
+key is kept (`keyFor`, `insertRoute`, `mergeEntries`, `IsMergeOf`) rests on the std documentation of
+`HashMap::insert` and on reviewers' runs; no patch-02 test pins it
+([`../trusted/evidence/README.md`](../trusted/evidence/README.md), "`PromptRouter` externals"). No
+concrete vector, as for `ToolRouter`. Theorem namespace `Theorems.prompt.…`, shared with
+`model/prompt.rs` and `handler/server/prompt.rs`, without name clashes. The marks O1–O6 and O11 in
+the rows are the `PromptRouter` observations (evidence file, "Observations for the owner (patch
+26)"; classified by the spec owner, PRRD12: O2 and O3 are bug H89, O1 and O11 bug H90, O4–O10
+recorded behaviours, [`../docs/FINDINGS.md`](../docs/FINDINGS.md)), a list separate from the O1–O5
+of `ToolRouter` above: what `ToolRouter` calls O1 (map key against `attr.name`, bug H87) is O2 here,
+and O1 here is the silent replacement without name validation (H90; for tools H70). O6 (no change
+notification is sent) has no statement: there is no notifier field; O7–O10 concern code that is not
+a target.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem |
+|---|---|---|---|---|
+| PRR10 | `PromptRoute::name` | The bytes of the route's `attr.name` (read through `prim::prompt_attr`, hunk A), not necessarily the key it is stored under (O2). `patch-26`. | fits | [`Theorems.prompt.PromptRoute.name`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR12 | `IntoPromptRoute for PromptRoute` (identity) | The route itself. `ORIGINAL`. | none | [`Theorems.prompt.PromptRoute.Insts.RmcpHandlerServerRouterPromptIntoPromptRouteSTuple.into_prompt_route`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR02 | `Default for PromptRouter` | No route; nothing about the `hash_builder`. `ORIGINAL`. | none; inherited exception (N) | [`Theorems.prompt.PromptRouter.Insts.CoreDefaultDefault.default`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR01 | `PromptRouter::new` | As PRR02: no route. `ORIGINAL`. | none; inherited exception (N) | [`Theorems.prompt.PromptRouter.new`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR11 | `PromptRouter::with_route` | As PRR03 `add_route` for the route the caller's conversion returns: up to order `insertRoute` (silent replacement, no name validation: O1). `patch-26`. | caller code, fits (keys, name), distinct (keys); inherited exceptions (I), (P) | [`…PromptRouter.with_route`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR05 | `PromptRouter::remove_route` | The entries without the key `name`, up to order (by key, not by `attr.name`: O2; a name that is no key is not reported: O5). `ORIGINAL`. | fits, distinct (keys); inherited exception (P) | [`…PromptRouter.remove_route`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR06 | `PromptRouter::has_route` | `true` iff `name` is a key (by key: O2; exact bytes: O5). `ORIGINAL`. | fits (keys) | [`…PromptRouter.has_route`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR07 | `PromptRouter::list_all` | A permutation of `allPrompts` (the `attr` of every entry, nothing filtered) sorted by name bytes (O4); names as stored, not validated (O1); the order of equal names not stated (O3). `patch-26`. | fits (entries) | [`…PromptRouter.list_all`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR08 | `Add::add` | As PRR04 `merge`: up to order `mergeEntries` (the routes of `other` re-keyed by `attr.name`, O2, each replacing the route under self's key of that text, O1, O11, whose key is kept). `patch-26`. | fits (self's keys, `other`'s route names), distinct (self's keys), (O); inherited exception (P) | [`Theorems.prompt.PromptRouter.Insts.CoreOpsArithAddPromptRouterPromptRouter.add`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR08 | `Add::add` (order-free) | `IsMergeOf self other result`: the key set, distinct keys, where each entry comes from and its stored key; which of several routes of `other` with one name is kept is not stated (O3). `patch-26`. | as PRR08 without (O); inherited exception (P) | [`…CoreOpsArithAddPromptRouterPromptRouter.add_unordered`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR09 | `AddAssign::add_assign` | As PRR08. `patch-26`. | as PRR08; inherited exception (P) | [`Theorems.prompt.PromptRouter.Insts.CoreOpsArithAddAssignPromptRouter.add_assign`](Specs/Handler/Server/Router/Prompt.lean) |
+| PRR09 | `AddAssign::add_assign` (order-free) | As the PRR08 companion. `patch-26`. | as PRR08 without (O); inherited exception (P) | [`…CoreOpsArithAddAssignPromptRouter.add_assign_unordered`](Specs/Handler/Server/Router/Prompt.lean) |
 
 **Targeted `transport/` helpers, top-level public API** —
 [`Specs/Transport/Common/ServerSideHttp.lean`](Specs/Transport/Common/ServerSideHttp.lean)
@@ -2212,12 +2304,13 @@ the two compositions that name it (decision MHD9): 3 theorems. AN03 is `ORIGINAL
 copy with translation patch 22 (`patch-22`). Signed off with the `handler/server` code on 2026-12-08
 (decision HSS1). No-content rule (HSD3, HSD8): the data is the opaque
 `unsupportedProtocolVersionData`, unopened, so the echo of the requested version (HSR6, bug H71)
-rests on Rust evidence (patch-02 test `hs_unsupported_protocol_version`). Four further intermediate
+rests on Rust evidence (patch-02 test `hs_unsupported_protocol_version`). Six further intermediate
 functions are indexed with the other statements of their files: HS01 `validate_and_warn_tool_name`
 (called by TRR03 `ToolRouter::add_route`; intermediate since decision TRRD11) under
-"`handler/server` and version negotiation, …" below, and TRR02 `Default for ToolRouter`, TRR03
+"`handler/server` and version negotiation, …" below, TRR02 `Default for ToolRouter`, TRR03
 `add_route` and TRR04 `merge` under "`ToolRouter` registration and visibility, intermediate and
-private (patch 25)" below.
+private (patch 25)" below, and PRR03 `PromptRouter::add_route` and PRR04 `PromptRouter::merge` under
+"`PromptRouter` registration, intermediate (patch 26)" below.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
@@ -2416,12 +2509,13 @@ TRR03 calls HS01 (intermediate since decision TRRD11, above). Signed off by the 
 Definitions: `Defs.ToolRouter` ([`Defs/ToolRouter.lean`](Defs/ToolRouter.lean)) and, used only by
 TRR03, `insertRoute`
 ([`../proofs/Proofs/Defs/ToolRouter.lean`](../proofs/Proofs/Defs/ToolRouter.lean)). The models, the
-rules "Notifier counter" and "`HashSet` order", the premise and exception keys and what is not
-covered are those of "`ToolRouter` registration and visibility, top-level public API" above; here
-(O) is a premise of TRR04, not of its companion; (N) holds for TRR02 directly and for TRR03, TRR04
-and its companion through HS01 (TRRD11 (4), TRRD12 (1)); (P), the `tracing` boundary of HS01 (TRRD13
-(2)) and the drop of a replaced route's `Tool` (TRRD15 (1)) concern TRR03, TRR04 and its companion.
-Bugs H70, H85, H87, H88 and the recorded behaviour O2 are marked in the rows.
+rules "Notifier counter" and "`HashSet` order", the premise and exception keys, the known gap
+(PRRD13) and what is not covered are those of "`ToolRouter` registration and visibility, top-level
+public API" above; here (O) is a premise of TRR04, not of its companion; (N) holds for TRR02
+directly and for TRR03, TRR04 and its companion through HS01 (TRRD11 (4), TRRD12 (1)); (P), the
+`tracing` boundary of HS01 (TRRD13 (2)) and the drop of a replaced route's `Tool` (TRRD15 (1))
+concern TRR03, TRR04 and its companion. Bugs H70, H85, H87, H88 and the recorded behaviour O2 are
+marked in the rows.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
 | --- | --- | --- | --- | --- | --- |
@@ -2430,6 +2524,27 @@ Bugs H70, H85, H87, H88 and the recorded behaviour O2 are marked in the rows.
 | TRR04 | `ToolRouter::merge` (intermediate) | Up to order `mergeEntries` (the routes of `other` re-keyed by `attr.name`, H87, each replacing the route under self's key of that text, whose `attr.name` may differ: H70) and `unionNames` of the disabled sets; self's flag and notifier (O2); no notifier call (H85). `patch-25`. | fits (self's keys, `other`'s route names), distinct (self's keys, `other`'s disabled names), (O); inherited exceptions (P), (N) | [`…ToolRouter.merge`](../proofs/Proofs/Internal/Handler/Server/Router/Tool.lean) | TRR15 `Add::add`, TRR16 `AddAssign::add_assign` |
 | TRR04 | `merge` (order-free) | `IsMergeOf self other result`: the key set, distinct keys, where each entry comes from; disabled names, flag and notifier as TRR04. `patch-25`. | as TRR04 without (O); inherited exceptions (P), (N) | [`…ToolRouter.merge_unordered`](../proofs/Proofs/Internal/Handler/Server/Router/Tool.lean) | — |
 | TRR07a | `ToolRouter::notify_if_visible` (private) | One call of the notifier, if one is installed, iff `name` is a key (by key, not `attr.name`: H87; the disabled set is not checked, its callers do); nothing else changes; the model's `notify` always returns (H88). `patch-25`. | fits (keys) | [`…ToolRouter.notify_if_visible`](../proofs/Proofs/Internal/Handler/Server/Router/Tool.lean) | TRR07 `disable_route`, TRR08 `enable_route` |
+
+**`PromptRouter` registration, intermediate (patch 26)** —
+[`Internal/Handler/Server/Router/Prompt.lean`](../proofs/Proofs/Internal/Handler/Server/Router/Prompt.lean)
+(`handler/server/router/prompt.rs`, the copy with translation patches 01–26; upstream lines: PRR03
+158–160, PRR04 162–166; patched lines in the paragraph "Line citations" of
+`Specs/Handler/Server/Router/Prompt.lean`). Called by: PRR03 `add_route` by PRR04 `merge` (line 164)
+and PRR11 `with_route` (line 154); PRR04 `merge` by PRR08 `Add::add` and PRR09
+`AddAssign::add_assign` (lines 205, 215). With the order-free companion of PRR04: 3 theorems, all
+`patch-26`. Signed off by the spec owner on 2026-12-16 together with the 12 top-level statements
+(decision PRRD8) and proved on 2026-12-16. Definitions: `Defs.PromptRouter`
+([`Defs/PromptRouter.lean`](Defs/PromptRouter.lean)). The models, the rule "`HashSet` order", the
+premise and exception keys, what is not covered, the known gap of the kept key (PRRD10) and the
+marks O1–O6 and O11 are those of "`PromptRouter` registration, top-level public API" above; here (O)
+is a premise of PRR04, not of its companion; (P) and the drop of a replaced route's `Prompt` (PRRD9)
+concern all three; (N) does not reach them, as `add_route` validates no name.
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
+| --- | --- | --- | --- | --- | --- |
+| PRR03 | `PromptRouter::add_route` (intermediate) | The route under its `attr.name`: up to order `insertRoute` (the route of an equal key silently replaced, the stored key kept; no name validated or warned about: O1); every other entry unchanged; no change notification (O6, not stated). `patch-26`. | fits (keys, name), distinct (keys); inherited exception (P) | [`Theorems.prompt.PromptRouter.add_route`](../proofs/Proofs/Internal/Handler/Server/Router/Prompt.lean) | PRR04 `merge`, PRR11 `with_route` |
+| PRR04 | `PromptRouter::merge` (intermediate) | Up to order `mergeEntries` (the routes of `other` re-keyed by `attr.name`, O2, each replacing the route under self's key of that text, O1, O11, whose key is kept and whose `attr.name` may differ). `patch-26`. | fits (self's keys, `other`'s route names), distinct (self's keys), (O); inherited exception (P) | [`…PromptRouter.merge`](../proofs/Proofs/Internal/Handler/Server/Router/Prompt.lean) | PRR08 `Add::add`, PRR09 `AddAssign::add_assign` |
+| PRR04 | `merge` (order-free) | `IsMergeOf self other result`: the key set, distinct keys, where each entry comes from and its stored key; which of several routes of `other` with one name is kept is not stated (O3). `patch-26`. | as PRR04 without (O); inherited exception (P) | [`…PromptRouter.merge_unordered`](../proofs/Proofs/Internal/Handler/Server/Router/Prompt.lean) | — |
 
 **SSE event-size limiter** — [`Internal/Transport/Common/ClientSideSse.lean`](../proofs/Proofs/Internal/Transport/Common/ClientSideSse.lean)
 (private struct `SseEventSizeLimiter`). `sat(a + b)` is addition saturating at `usize::MAX`;
@@ -2690,38 +2805,43 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–25 (24 signed off on 2026-12-13, decision RTD4; 25 signed off
->   on 2026-12-14, decision TRRD9) (registry:
->   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
->   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
->   condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the recursion of hunk S3 of patch
->   22 needs a stack frame per element, where upstream uses constant stack: a stated exception
->   ((W)), with no length premise in the HS04 statements and those of HS04a–HS04c (decision HSD5a);
->   patch 23 adds two patch-induced premises from one bound, (F) of TR12 and clause (1) of
->   `AcceptFits` of TR13, unreachable in practice (decision TRD12); patch 25 adds no patch-induced
->   premise, but its notifier is a ghost call counter, so the `ToolRouter` statements hold for that
->   model only (rule "Notifier counter", decisions TRRD3, TRRD14). Phase 2 and every other
->   `ORIGINAL` target use none (checked by `scripts/check-original-linkage.sh`: passes locally and
->   in CI, in the translation workflow, on `main` at the merge of BAIF PR #41, 2026-12-05). The
->   second half of `model.rs` (its translation, patch 21 and the `Extensions` opaque entry, the Lean
->   build and guards of its 82 statements, the 14 `mh21_*`, its linkage of 37 `ORIGINAL`, MH33
->   `patch-18`, MH36 `patch-21`), `model/annotated.rs` (AN01–AN05: translation, build and guards,
->   the 6 `an_*`, 5 `ORIGINAL`) and the `handler/server` targets HS01–HS15 (translation patch 22,
->   the Lean build and guards of its 32 statements, the 15 `hs_*`, 10 `ORIGINAL`, 5 `patch-22`) ran
->   on GitHub CI on BAIF `main`, the workflows "Lean build", "Aeneas translation" (with the linkage
->   check) and "Patched tests" passing at the merges of BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR
->   #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46 (`e9415e5`, 2026-12-08). The `transport/` targets
->   TR01–TR44 (their translation with patch 23, the Lean build and guards of their 48 statements,
->   the 51 `tr_*` tests, 18 `ORIGINAL` and 15 `patch-23` linkages) ran on GitHub CI on BAIF `main`
->   at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`.
->   With Aeneas `nightly-2026.12.08-0a8562f` (AU5), the `Router` helpers RT01–RT03 (translation
->   patch 24, the Lean build and guards of their 3 statements, the 4 `rt_*` tests, the `patch-24`
->   linkages) and the `ToolRouter` targets TRR01–TRR17, TRR07a (translation patch 25, the Lean build
->   and guards of their 21 statements, the 21 `trr_*` tests, the `patch-25` linkages) ran on GitHub
->   CI on BAIF `main` at the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55
->   (`2acda29`, 2026-12-15).
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 55 `opaque`
->   constants (two from patch 25, signed off with it, TRRD9), no trusted axiom (`axioms.lock` is
+> - **Translation patches** 01 and 03–26 (24 signed off on 2026-12-13, decision RTD4; 25 signed off
+>   on 2026-12-14, decision TRRD9; 26, `PromptRouter` PRR01–PRR12, signed off on 2026-12-16,
+>   decision PRRD4) (registry: [`../trusted/patches/README.md`](../trusted/patches/README.md)); each
+>   is tested, not proved, to preserve behaviour; hunk S3 of patch 16 agrees with upstream only
+>   under the Rust-level iterator condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the
+>   recursion of hunk S3 of patch 22 needs a stack frame per element, where upstream uses constant
+>   stack: a stated exception ((W)), with no length premise in the HS04 statements and those of
+>   HS04a–HS04c (decision HSD5a); patch 23 adds two patch-induced premises from one bound, (F) of
+>   TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice (decision TRD12); patch 25
+>   adds no patch-induced premise, but its notifier is a ghost call counter, so the `ToolRouter`
+>   statements hold for that model only (rule "Notifier counter", decisions TRRD3, TRRD14); patch 26
+>   adds no patch-induced premise; its models are exact up to the order of the `HashMap` entries and
+>   the clone of each `Prompt`. Phase 2 and every other `ORIGINAL` target use none (checked by
+>   `scripts/check-original-linkage.sh`: passes locally and in CI, in the translation workflow, on
+>   `main` at the merge of BAIF PR #41, 2026-12-05). The second half of `model.rs` (its translation,
+>   patch 21 and the `Extensions` opaque entry, the Lean build and guards of its 82 statements, the
+>   14 `mh21_*`, its linkage of 37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`),
+>   `model/annotated.rs` (AN01–AN05: translation, build and guards, the 6 `an_*`, 5 `ORIGINAL`) and
+>   the `handler/server` targets HS01–HS15 (translation patch 22, the Lean build and guards of its
+>   32 statements, the 15 `hs_*`, 10 `ORIGINAL`, 5 `patch-22`) ran on GitHub CI on BAIF `main`, the
+>   workflows "Lean build", "Aeneas translation" (with the linkage check) and "Patched tests"
+>   passing at the merges of BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`,
+>   2026-12-06) and BAIF PR #46 (`e9415e5`, 2026-12-08). The `transport/` targets TR01–TR44 (their
+>   translation with patch 23, the Lean build and guards of their 48 statements, the 51 `tr_*`
+>   tests, 18 `ORIGINAL` and 15 `patch-23` linkages) ran on GitHub CI on BAIF `main` at the merge of
+>   BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. With Aeneas
+>   `nightly-2026.12.08-0a8562f` (AU5), the `Router` helpers RT01–RT03 (translation patch 24, the
+>   Lean build and guards of their 3 statements, the 4 `rt_*` tests, the `patch-24` linkages) and
+>   the `ToolRouter` targets TRR01–TRR17, TRR07a (translation patch 25, the Lean build and guards of
+>   their 21 statements, the 21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF
+>   `main` at the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`,
+>   2026-12-15). The `PromptRouter` targets PRR01–PRR12 (translation patch 26, their 15 statements,
+>   the 19 `prr_*` tests, 5 `ORIGINAL` and 7 `patch-26` linkages) have been checked locally only,
+>   not yet on GitHub CI.
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 57 `opaque`
+>   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
+>   and `promptAttr`, signed off with it, PRRD4, PRRD5), no trusted axiom (`axioms.lock` is
 >   empty); they do not appear in `#print axioms`, and their fidelity rests on review, their cited
 >   sources and the stated exceptions.
 > - **The clock:** one opaque reading `ExtModel.nowMs` (with its sub-millisecond part
@@ -2767,26 +2887,32 @@ Rust documentation. Used by: the proofs of all statements above.
   `TitledMultiSelectEnumSchema` setters (not targets), `from_json_schema`, `from_type`, the `serde`
   impls and the wire conversion; the "not covered" cases of the elicitation table (caller side
   effects, allocation, unsorted map, capacity, panic message).
-- For the `handler/server` code (decision HSD1): `Router` and `PromptRouter` (registration, routing
-  and their call paths; of `Router` only the three expressions patch 24 moves into the helpers
-  RT01–RT03 are stated, about the patched copy, RTD1; so the bug H83 has no statement), the routing
-  of `ToolRouter` and the rest of `router/tool.rs` outside TRR01–TRR17, TRR07a and HS15 (decision
-  TRRD1: `call`, `bind_peer_notifier`, `deferred_peer_notifier`, the `WithToolAttr` builders,
-  `with_route`, `with_sync_tool`, `with_async_tool`, `IntoIterator`, `Clone` and `Debug` of
-  `ToolRouter`, `ToolRoute::new`, `ToolRoute::new_dyn`, `Debug` and `Clone` of `ToolRoute`,
-  `IntoToolRoute` and its impls, `CallToolHandlerExt`; so the `call` part of H87 rests on reading
-  and a reviewer's probe), what a notifier callback does and a callback that panics or does not
-  return (so H88 has no statement; TRRD14), the async blanket `handle_request` of `impl<H:
-  ServerHandler> Service<RoleServer> for H` (`handler/server.rs` lines 81–334; some of its steps are
-  stated, among them MH36, MH37, Y22 and HS05, but not the function, so H86 has no statement, nor
-  H84, which also needs the default `initialize` handler, `set_peer_info` and the service loop, none
-  of them a target), the request contexts, the schema caches, the generic `IntoCallToolResult` for
-  `T: IntoContents`, the callers of `negotiate_protocol_version` and `into_tool_argument_error`, the
+- For the `handler/server` code (decision HSD1): `Router` (registration, routing and its call paths;
+  only the three expressions patch 24 moves into the helpers RT01–RT03 are stated, about the patched
+  copy, RTD1; so the bug H83 has no statement), everything in `router/prompt.rs` outside PRR01–PRR12
+  (decision PRRD1: the async `get_prompt`, `IntoIterator`, `Clone` and `Debug` of `PromptRouter`,
+  `PromptRoute::new`, `PromptRoute::new_dyn`, `Debug` and `Clone` of `PromptRoute`, the
+  `IntoPromptRoute` impls of `(P, H)` and of the `#[prompt]` adapter; so the `get_prompt` and
+  `prompts/get` part of H89 rests on reading), the routing of `ToolRouter` and the rest of
+  `router/tool.rs` outside TRR01–TRR17, TRR07a and HS15 (decision TRRD1: `call`,
+  `bind_peer_notifier`, `deferred_peer_notifier`, the `WithToolAttr` builders, `with_route`,
+  `with_sync_tool`, `with_async_tool`, `IntoIterator`, `Clone` and `Debug` of `ToolRouter`,
+  `ToolRoute::new`, `ToolRoute::new_dyn`, `Debug` and `Clone` of `ToolRoute`, `IntoToolRoute` and
+  its impls, `CallToolHandlerExt`; so the `call` part of H87 rests on reading and a reviewer's
+  probe), what a notifier callback does and a callback that panics or does not return (so H88 has no
+  statement; TRRD14), the async blanket `handle_request` of `impl<H: ServerHandler>
+  Service<RoleServer> for H` (`handler/server.rs` lines 81–334; some of its steps are stated, among
+  them MH36, MH37, Y22 and HS05, but not the function, so H86 has no statement, nor H84, which also
+  needs the default `initialize` handler, `set_peer_info` and the service loop, none of them a
+  target), the request contexts, the schema caches, the generic `IntoCallToolResult` for `T:
+  IntoContents`, the callers of `negotiate_protocol_version` and `into_tool_argument_error`, the
   logging side effects (the `tracing` events are `ok ()`, H74) and the texts of the opaque
   invalid-characters warning and unsupported-protocol-version data (H71, H75). H70 and H85 are
   stated since 2026-12-14 (TRRD16), about the copy with translation patch 25: H70 by HS01 (validity)
   and TRR03, TRR04 (registration and replacement), H85 by TRR03–TRR05, TRR15 and TRR16 (no notifier
-  call).
+  call). H89 and H90 are stated since 2026-12-16 (PRRD8): H89 by PRR05 and PRR06 (`ORIGINAL`) and by
+  PRR04 and PRR07–PRR09, H90 by PRR03, PRR04, PRR08, PRR09 and PRR11, those other than PRR05 and
+  PRR06 about the copy with translation patch 26.
 - For the targeted `transport/` helpers (decision TRD1, scope M): the other `transport/` functions,
   among them the client worker (so the routes of the cross-reference of TRSR-A5 and TRSR-B7 and the
   session recovery rest on reading the source), the `tower` service and its validators other than
@@ -2813,7 +2939,7 @@ the statements describe the code as it is):
 - **H8:** `is_disallowed_metadata_ipv4` (`auth.rs`) does not block the reserved range
   `240.0.0.0/4` (except `255.255.255.255`), so such an address passes the metadata-URL SSRF
   check and the resolved-address filter.
-- **H9–H20, H22–H88:** recorded in [`../docs/FINDINGS.md`, "Bugs
+- **H9–H20, H22–H90:** recorded in [`../docs/FINDINGS.md`, "Bugs
   found"](../docs/FINDINGS.md#bugs-found): H9–H16 in the OAuth metadata checks (`auth.rs`,
   `auth/metadata_resolver.rs`), H17–H18 in the SEP-2243 header-value encoding (`mcp_headers.rs`),
   H19, H20, H22, H23 in the elicitation schema builders (`elicitation_schema.rs`: `build` accepts an
@@ -2912,5 +3038,8 @@ the statements describe the code as it is):
   `RESOURCE_NOT_FOUND` mapping for 2026-07-28 peers), H87, H88 in the `ToolRouter` registration code
   (`router/tool.rs`: a route's map key and its `attr.name` can differ, and the router lists by the
   name but looks up, removes and notifies by the key; `disable_route` leaves a tool enabled when the
-  SDK's notifier panics outside a Tokio runtime). H21 (unchecked single bounds and defaults) is a
+  SDK's notifier panics outside a Tokio runtime), H89, H90 in the `PromptRouter` registration code
+  (`router/prompt.rs`: a prompt route's map key and its `attr.name` can differ, and the router lists
+  by the name but looks up and removes by the key; a later prompt silently replaces an earlier one
+  of the same name, and no name is validated). H21 (unchecked single bounds and defaults) is a
   recorded behaviour, not a bug (decision XS7).

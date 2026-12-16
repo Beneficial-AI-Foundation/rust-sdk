@@ -63,9 +63,10 @@ line 58); the adapter types (lines 80–90); the future wrapper `IntoGetPromptRe
 `Future` impl (from line 122); the extractors `PromptName` and `Parameters<P>` with their
 `FromContextPart` impls (from line 160); the `impl_prompt_handler_for!` handler impls (lines
 193–337); `cached_arguments_from_schema` (from line 342); and the re-exports of line 14
-(`Extension`, `RequestId`). The router that calls these conversions (`PromptRouter`,
-`handler/server/router/prompt.rs`) is not a target. Not covered either: allocation failure and the
-side effects of the caller's conversion.
+(`Extension`, `RequestId`). The router that calls these conversions (`PromptRouter::get_prompt`,
+`handler/server/router/prompt.rs`) is not a target (its registration API is: PRR01–PRR12,
+`Specs.Handler.Server.Router.Prompt`). Not covered either: allocation failure and the side effects
+of the caller's conversion.
 
 ## Provenance
 

@@ -26,12 +26,15 @@ Six groups, each case with its expected outcome (exit status and a message):
     but is projected by nothing (passes), and ones projected by a definition of env0, by a `match`
     of env0, and by a hand-written external model only (each fails).
  D. the text step again, on copies with an edited External template: the allowance of the
-    SDK blocks of the opaque types InputRequest (human decision QD1, 2026-11-29) and Extensions
-    (human decision MHD2, 2026-12-05; SDK_EXTERNAL of check-original-linkage.sh) accepts exactly
-    those two blocks in Aeneas's order and refuses another SDK type, a third SDK block, either
-    block alone, the two blocks in the other order, either block with another type or other source
-    lines, and either block in the functions template; and a block of the opaque SDK type ToolRoute
-    (human decision TRRD2, 2026-12-14), which no unmodified-source start point reaches;
+    SDK blocks of SDK_EXTERNAL of check-original-linkage.sh accepts exactly those three blocks, of
+    the opaque types InputRequest (human decision QD1, 2026-11-29), PromptRoute (human decision
+    PRRD2, 2026-12-15) and Extensions (human decision MHD2, 2026-12-05), in Aeneas's order; it
+    refuses another SDK type, a fourth SDK block, the blocks without InputRequest or without
+    Extensions, Extensions before InputRequest, the InputRequest or the Extensions block with
+    another type or other source lines or in the functions template, and a block of the opaque SDK
+    type ToolRoute (human decision TRRD2, 2026-12-14), which no unmodified-source start point
+    reaches; and the PromptRoute block missing, with other source lines, with another type, after
+    Extensions, or in the functions template;
  E. the Charon settings check of scripts/aeneas-translate.sh (extracted from the script), on
     synthetic translation.json files: the impl start points `{impl Trait for Type}::method` (human
     decision QD2, 2026-11-29: implpath, the trait arguments dropped, nested ones included; exactly
@@ -524,16 +527,20 @@ synthetic("positive", {1, 2}, None,
            "2 std trait instance(s) equal up to committed-only fields"])
 
 # ---------------------------------------------------------------------------------------------
-# D. The InputRequest (QD1) and Extensions (MHD2) template allowance, on the text step of group A.
+# D. The InputRequest (QD1), PromptRoute (PRRD2) and Extensions (MHD2) template allowance, on the
+# text step of group A.
 def tmpl_case(name, edits, expect):
     """EDITS: (file, old, new) applied to both sides (the blocks stay equal, so only the SDK
-    template check can fail)."""
+    template check can fail), or (file, old, new, side) applied to that side only ("unmod" or
+    "comm"; for a block whose `Source:` lines differ between the sides, decision PRRD2)."""
     d = fresh("tmpl-" + name)
     for side, src in (("unmod", UNMOD), ("comm", COMM)):
         os.makedirs(os.path.join(d, side))
         for f in FILES:
             shutil.copy(os.path.join(src, f), os.path.join(d, side, f))
-        for f, o, w in edits:
+        for f, o, w, *only in edits:
+            if only and only[0] != side:
+                continue
             p = os.path.join(d, side, f)
             t = open(p, encoding="utf-8").read()
             if t.count(o) != 1:
@@ -548,30 +555,31 @@ TX, FX = "TypesExternal_Template.lean", "FunsExternal_Template.lean"
 IRB = ("/-- [rmcp::model::mrtr::InputRequest]\n    Source: 'crates/rmcp/src/model/mrtr.rs', lines "
        "66:0-73:1\n    Visibility: public -/\naxiom model.mrtr.InputRequest : Type\n")
 SDKX = "declares an SDK item as external"
-tmpl_case("the Extensions and InputRequest blocks accepted", [], None)
+tmpl_case("the Extensions, PromptRoute and InputRequest blocks accepted", [], None)
 tmpl_case("another SDK type refused", [(TX, IRB, IRB.replace("InputRequest", "InputResponse"))], SDKX)
-tmpl_case("a third SDK block refused", [(TX, IRB, IRB + "\n" + IRB.replace("mrtr::InputRequest",
+tmpl_case("a fourth SDK block refused", [(TX, IRB, IRB + "\n" + IRB.replace("mrtr::InputRequest",
           "task::Task").replace("mrtr.InputRequest", "task.Task").replace("mrtr.rs", "task.rs"))], SDKX)
 tmpl_case("the block with another type refused", [(TX, IRB, IRB.replace(": Type\n", ": Type → Type\n"))],
           SDKX)
 tmpl_case("the block with other source lines refused", [(TX, IRB, IRB.replace("73:1", "74:1"))], SDKX)
 tmpl_case("the block in the functions template refused",
           [(TX, IRB + "\n", ""), (FX, "open rmcp\n", "open rmcp\n\n" + IRB)], FX + " of the unmodified source " + SDKX)
-# Human decision MHD2 (2026-12-05): the other allowed block, of the opaque type Extensions, second
+# Human decision MHD2 (2026-12-05): an allowed block, of the opaque type Extensions, last
 # in the template (Aeneas's order since the HS start points, human decision HSD4 of 2026-12-07;
 # first before).
 EXB = ("/-- [rmcp::model::extension::Extensions]\n    Source: 'crates/rmcp/src/model/extension.rs', "
        "lines 43:0-47:1\n    Visibility: public -/\naxiom model.extension.Extensions : Type\n")
-tmpl_case("the Extensions block alone refused", [(TX, IRB + "\n", "")], SDKX)
-tmpl_case("the InputRequest block alone refused", [(TX, EXB + "\n", "")], SDKX)
+tmpl_case("the blocks without InputRequest refused", [(TX, IRB + "\n", "")], SDKX)
+tmpl_case("the blocks without Extensions refused", [(TX, EXB + "\n", "")], SDKX)
 tmpl_case("the Extensions block with other source lines refused", [(TX, EXB, EXB.replace("47:1", "48:1"))],
           SDKX)
 tmpl_case("the Extensions block with another type refused",
           [(TX, EXB, EXB.replace(": Type\n", ": Type → Type\n"))], SDKX)
-# The two blocks are not adjacent in the committed template since patch 25 (the blocks of the
-# patch-added prim::Notifier and of ToolRoute, opaque by decision TRRD2, lie between them), so
-# the swap is written as two edits: the Extensions block removed, then put before InputRequest.
-tmpl_case("the two blocks in the other order refused",
+# The InputRequest and Extensions blocks are not adjacent in the committed template since patch 25
+# (the blocks of the patch-added prim::Notifier, of ToolRoute, opaque by decision TRRD2, and,
+# since patch 26, of PromptRoute lie between them), so the move is written as two edits:
+# the Extensions block removed, then put before InputRequest (the three blocks out of order).
+tmpl_case("the Extensions block before InputRequest refused",
           [(TX, EXB + "\n", ""), (TX, IRB, EXB + "\n" + IRB)], SDKX)
 tmpl_case("the Extensions block in the functions template refused",
           [(TX, EXB + "\n", ""), (FX, "open rmcp\n", "open rmcp\n\n" + EXB)], FX + " of the unmodified source " + SDKX)
@@ -586,6 +594,36 @@ TRB = ("/-- [rmcp::handler::server::router::tool::ToolRoute]\n    Source: "
        "axiom handler.server.router.tool.ToolRoute (S : Type _) : Type\n")
 tmpl_case("a ToolRoute block refused", [(TX, IRB, TRB + "\n" + IRB)],
           SDKX + " ('crates/rmcp/src/handler/server/router/tool.rs')")
+# Human decision PRRD2 (2026-12-15, translation patch 26): PromptRoute is an opaque SDK type
+# (SDK_OPAQUE) that the ORIGINAL targets PRR01, PRR02, PRR05, PRR06 and PRR12 reach, so its
+# abstract-type block (handler/server/router/prompt.rs lines 10:0-14:1 of the unmodified source) is
+# the third block of SDK_EXTERNAL, between InputRequest and Extensions; in the committed types
+# template it is not next to Extensions. The cases "the blocks without InputRequest" and "the
+# blocks without Extensions" above leave the PromptRoute block with the remaining one (refused).
+# Each case below changes the PromptRoute block alone, on each side its own block (the committed
+# block cites the lines of the patched copy, 28:0-32:1), and is refused.
+def prb(lines):
+    return ("/-- [rmcp::handler::server::router::prompt::PromptRoute]\n    Source: "
+            f"'crates/rmcp/src/handler/server/router/prompt.rs', lines {lines}\n    Visibility: public -/\n"
+            "axiom handler.server.router.prompt.PromptRoute (S : Type _) : Type\n")
+PRB, PRBC = prb("10:0-14:1"), prb("28:0-32:1")
+def both(f, edit):
+    """The edit EDIT(block) of each side's own PromptRoute block in file F."""
+    return [(f, PRB, edit(PRB), "unmod"), (f, PRBC, edit(PRBC), "comm")]
+tmpl_case("the PromptRoute block missing refused",
+          [(TX, PRB + "\n", "", "unmod"), (TX, PRBC + "\n", "", "comm")], SDKX)
+tmpl_case("the PromptRoute block with other source lines refused",
+          [(TX, PRB, PRB.replace("14:1", "15:1"), "unmod"), (TX, PRBC, PRBC.replace("32:1", "33:1"), "comm")],
+          SDKX)
+tmpl_case("the PromptRoute block with another type refused",
+          both(TX, lambda b: b.replace(" (S : Type _) : Type\n", " : Type\n")), SDKX)
+tmpl_case("the PromptRoute block after Extensions refused",
+          [(TX, PRB + "\n", "", "unmod"), (TX, EXB, EXB + "\n" + PRB, "unmod"),
+           (TX, PRBC + "\n", "", "comm"), (TX, EXB, EXB + "\n" + PRBC, "comm")], SDKX)
+tmpl_case("the PromptRoute block in the functions template refused",
+          [(TX, PRB + "\n", "", "unmod"), (FX, "open rmcp\n", "open rmcp\n\n" + PRB, "unmod"),
+           (TX, PRBC + "\n", "", "comm"), (FX, "open rmcp\n", "open rmcp\n\n" + PRBC, "comm")],
+          FX + " of the unmodified source " + SDKX)
 
 # ---------------------------------------------------------------------------------------------
 # E. The impl start points of the Charon settings check (QD2), on synthetic translations.

@@ -536,6 +536,16 @@ def alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr :
   «from» := alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr.from
 }
 
+/-- Trait implementation: [alloc::string::{impl core::convert::From<alloc::string::String> for alloc::borrow::Cow<'a, str, alloc::string::String>}]
+    Source: '/rustc/library/alloc/src/string.rs', lines 3470:0-3470:38
+    Name pattern: [core::convert::From<alloc::borrow::Cow<'a, str, alloc::string::String>, alloc::string::String>] -/
+@[reducible, rust_trait_impl
+  "core::convert::From<alloc::borrow::Cow<'a, str, alloc::string::String>, alloc::string::String>"]
+def alloc.borrow.CowAStrString.Insts.CoreConvertFromString : core.convert.From
+  (alloc.borrow.Cow Str String) String := {
+  «from» := alloc.borrow.CowAStrString.Insts.CoreConvertFromString.from
+}
+
 /-- Trait implementation: [alloc::vec::{impl core::default::Default for alloc::vec::Vec<T>}]
     Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4612:0-4612:32
     Name pattern: [core::default::Default<alloc::vec::Vec<@T>>] -/
@@ -830,6 +840,291 @@ def
   core.result.Result.and_then
     (handler.server.prompt.IntoGetPromptResultResultTErrorData.into_get_prompt_result.closure.Insts.CoreOpsFunctionFnOnceTupleTResultGetPromptResponseErrorData
     IntoGetPromptResultInst) self ()
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRoute<S>}::name]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 82:4-84:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRoute.name
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRoute S) :
+  Result Str
+  := do
+  let p ← handler.server.router.prompt.prim.prompt_attr self
+  alloc.string.String.Insts.CoreOpsDerefDerefStr.deref p.name
+
+/-- [rmcp::handler::server::router::prompt::{impl rmcp::handler::server::router::prompt::IntoPromptRoute<S, ()> for rmcp::handler::server::router::prompt::PromptRoute<S>}::into_prompt_route]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 107:4-109:5
+    Visibility: public -/
+def
+  handler.server.router.prompt.PromptRoute.Insts.RmcpHandlerServerRouterPromptIntoPromptRouteSTuple.into_prompt_route
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRoute S) :
+  Result (handler.server.router.prompt.PromptRoute S)
+  := do
+  ok self
+
+/-- [rmcp::handler::server::router::prompt::{impl core::default::Default for rmcp::handler::server::router::prompt::PromptRouter<S>}::default]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 134:4-138:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRouter.Insts.CoreDefaultDefault.default
+  (S : Type _) : Result (handler.server.router.prompt.PromptRouter S) := do
+  let hm ←
+    std.collections.hash.map.HashMapKVRandomStateGlobal.new (alloc.borrow.Cow
+      Str String) (handler.server.router.prompt.PromptRoute S)
+  ok { map := hm }
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::new]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 162:4-166:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRouter.new
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S) :
+  Result (handler.server.router.prompt.PromptRouter S)
+  := do
+  let hm ←
+    std.collections.hash.map.HashMapKVRandomStateGlobal.new (alloc.borrow.Cow
+      Str String) (handler.server.router.prompt.PromptRoute S)
+  ok { map := hm }
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::add_route]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 176:4-179:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRouter.add_route
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRouter S)
+  (item : handler.server.router.prompt.PromptRoute S) :
+  Result (handler.server.router.prompt.PromptRouter S)
+  := do
+  let p ← handler.server.router.prompt.prim.prompt_attr item
+  let s ← alloc.string.String.Insts.CoreCloneClone.clone p.name
+  let c ←
+    core.convert.IntoFrom.into
+      alloc.borrow.CowAStrString.Insts.CoreConvertFromString s
+  let (_, hm) ←
+    std.collections.hash.map.HashMap.insert (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      self.map c item
+  ok { map := hm }
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::with_route]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 168:4-174:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRouter.with_route
+  {S : Type _} {R : Type _} {A : Type _} (serviceMaybeSendInst :
+  service.MaybeSend S) (IntoPromptRouteInst :
+  handler.server.router.prompt.IntoPromptRoute R S A)
+  (self : handler.server.router.prompt.PromptRouter S) (route : R) :
+  Result (handler.server.router.prompt.PromptRouter S)
+  := do
+  let pr ← IntoPromptRouteInst.into_prompt_route route
+  handler.server.router.prompt.PromptRouter.add_route serviceMaybeSendInst self
+    pr
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::merge]: loop body 0:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 182:8-184:9
+    Visibility: public -/
+@[rust_loop_body]
+def handler.server.router.prompt.PromptRouter.merge_loop.body
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (iter : std.collections.hash.map.IntoValues (alloc.borrow.Cow Str String)
+  (handler.server.router.prompt.PromptRoute S) alloc.alloc.Global)
+  (hm : std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+  (handler.server.router.prompt.PromptRoute S) std.hash.random.RandomState
+  alloc.alloc.Global) :
+  Result (ControlFlow ((std.collections.hash.map.IntoValues (alloc.borrow.Cow
+    Str String) (handler.server.router.prompt.PromptRoute S)
+    alloc.alloc.Global) × (std.collections.hash.map.HashMap (alloc.borrow.Cow
+    Str String) (handler.server.router.prompt.PromptRoute S)
+    std.hash.random.RandomState alloc.alloc.Global))
+    (std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+    (handler.server.router.prompt.PromptRoute S) std.hash.random.RandomState
+    alloc.alloc.Global))
+  := do
+  let (o, iter1) ←
+    std.collections.hash.map.IntoValues.Insts.CoreIterTraitsIteratorIterator.next
+      iter
+  match o with
+  | none => ok (done hm)
+  | some item =>
+    let self ←
+      handler.server.router.prompt.PromptRouter.add_route serviceMaybeSendInst
+        { map := hm } item
+    ok (cont (iter1, self.map))
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::merge]: loop 0:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 182:8-184:9
+    Visibility: public -/
+@[rust_loop]
+def handler.server.router.prompt.PromptRouter.merge_loop
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (iter : std.collections.hash.map.IntoValues (alloc.borrow.Cow Str String)
+  (handler.server.router.prompt.PromptRoute S) alloc.alloc.Global)
+  (hm : std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+  (handler.server.router.prompt.PromptRoute S) std.hash.random.RandomState
+  alloc.alloc.Global) :
+  Result (std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+    (handler.server.router.prompt.PromptRoute S) std.hash.random.RandomState
+    alloc.alloc.Global)
+  := do
+  loop
+    (fun (iter1, hm1) =>
+      handler.server.router.prompt.PromptRouter.merge_loop.body
+      serviceMaybeSendInst iter1 hm1)
+    (iter, hm)
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::merge]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 181:4-185:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRouter.merge
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRouter S)
+  (other : handler.server.router.prompt.PromptRouter S) :
+  Result (handler.server.router.prompt.PromptRouter S)
+  := do
+  let iter ← std.collections.hash.map.HashMap.into_values other.map
+  let hm ←
+    handler.server.router.prompt.PromptRouter.merge_loop serviceMaybeSendInst
+      iter self.map
+  ok { map := hm }
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::remove_route]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 187:4-189:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRouter.remove_route
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRouter S) («name» : Str) :
+  Result (handler.server.router.prompt.PromptRouter S)
+  := do
+  let (_, hm) ←
+    std.collections.hash.map.HashMap.remove (alloc.borrow.Cow.Insts.CoreCmpEq
+      Str.Insts.CoreCmpEq Str.Insts.AllocBorrowToOwnedString)
+      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash
+      Str.Insts.AllocBorrowToOwnedString)
+      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+      (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+      Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+      Str.Insts.CoreCmpEq self.map «name»
+  ok { map := hm }
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::has_route]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 191:4-193:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRouter.has_route
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRouter S) («name» : Str) :
+  Result Bool
+  := do
+  std.collections.hash.map.HashMap.contains_key
+    (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq
+    Str.Insts.AllocBorrowToOwnedString) (alloc.borrow.Cow.Insts.CoreHashHash
+    Str.Insts.CoreHashHash Str.Insts.AllocBorrowToOwnedString)
+    std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+    (alloc.borrow.Cow.Insts.CoreBorrowBorrow
+    Str.Insts.AllocBorrowToOwnedString) Str.Insts.CoreHashHash
+    Str.Insts.CoreCmpEq self.map «name»
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{impl core::ops::function::FnMut<(&'_1 rmcp::model::prompt::Prompt, &'_2 rmcp::model::prompt::Prompt), core::cmp::Ordering> for rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{closure}<'_0, S>}::call_mut]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 212:24-212:50 -/
+def
+  handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1PromptShared2PromptOrdering.call_mut
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (c : handler.server.router.prompt.PromptRouter.list_all.closure S)
+  (tupled_args : (model.prompt.Prompt × model.prompt.Prompt)) :
+  Result (Ordering ×
+    (handler.server.router.prompt.PromptRouter.list_all.closure S))
+  := do
+  let (a, b) := tupled_args
+  let o ← alloc.string.String.Insts.CoreCmpOrd.cmp a.name b.name
+  ok (o, ())
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::prompt::Prompt, &'_2 rmcp::model::prompt::Prompt), core::cmp::Ordering> for rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{closure}<'_0, S>}::call_once]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 212:24-212:50 -/
+def
+  handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1PromptShared2PromptOrdering.call_once
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (c : handler.server.router.prompt.PromptRouter.list_all.closure S)
+  (p : (model.prompt.Prompt × model.prompt.Prompt)) :
+  Result Ordering
+  := do
+  let (o, _) ←
+    handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1PromptShared2PromptOrdering.call_mut
+      serviceMaybeSendInst () p
+  ok o
+
+/-- Trait implementation: [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::prompt::Prompt, &'_2 rmcp::model::prompt::Prompt), core::cmp::Ordering> for rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{closure}<'_0, S>}]
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 212:24-212:50 -/
+@[reducible]
+def
+  handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1PromptShared2PromptOrdering
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S) :
+  core.ops.function.FnOnce
+  (handler.server.router.prompt.PromptRouter.list_all.closure S)
+  (model.prompt.Prompt × model.prompt.Prompt) Ordering := {
+  call_once :=
+    handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1PromptShared2PromptOrdering.call_once
+    serviceMaybeSendInst
+}
+
+/-- Trait implementation: [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{impl core::ops::function::FnMut<(&'_1 rmcp::model::prompt::Prompt, &'_2 rmcp::model::prompt::Prompt), core::cmp::Ordering> for rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{closure}<'_0, S>}]
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 212:24-212:50 -/
+@[reducible]
+def
+  handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1PromptShared2PromptOrdering
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S) :
+  core.ops.function.FnMut
+  (handler.server.router.prompt.PromptRouter.list_all.closure S)
+  (model.prompt.Prompt × model.prompt.Prompt) Ordering := {
+  FnOnceInst :=
+    handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1PromptShared2PromptOrdering
+    serviceMaybeSendInst
+  call_mut :=
+    handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1PromptShared2PromptOrdering.call_mut
+    serviceMaybeSendInst
+}
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 210:4-214:5
+    Visibility: public -/
+def handler.server.router.prompt.PromptRouter.list_all
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRouter S) :
+  Result (alloc.vec.Vec model.prompt.Prompt)
+  := do
+  let prompts ← handler.server.router.prompt.prim.all_prompts self.map
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut prompts)
+  let s1 ←
+    alloc.slice.Slice.sort_by
+      (handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1PromptShared2PromptOrdering
+      serviceMaybeSendInst) s ()
+  ok (deref_mut_back s1)
+
+/-- [rmcp::handler::server::router::prompt::{impl core::ops::arith::Add<rmcp::handler::server::router::prompt::PromptRouter<S>, rmcp::handler::server::router::prompt::PromptRouter<S>> for rmcp::handler::server::router::prompt::PromptRouter<S>}::add]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 223:4-226:5
+    Visibility: public -/
+def
+  handler.server.router.prompt.PromptRouter.Insts.CoreOpsArithAddPromptRouterPromptRouter.add
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRouter S)
+  (other : handler.server.router.prompt.PromptRouter S) :
+  Result (handler.server.router.prompt.PromptRouter S)
+  := do
+  handler.server.router.prompt.PromptRouter.merge serviceMaybeSendInst self
+    other
+
+/-- [rmcp::handler::server::router::prompt::{impl core::ops::arith::AddAssign<rmcp::handler::server::router::prompt::PromptRouter<S>> for rmcp::handler::server::router::prompt::PromptRouter<S>}::add_assign]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 233:4-235:5
+    Visibility: public -/
+def
+  handler.server.router.prompt.PromptRouter.Insts.CoreOpsArithAddAssignPromptRouter.add_assign
+  {S : Type _} (serviceMaybeSendInst : service.MaybeSend S)
+  (self : handler.server.router.prompt.PromptRouter S)
+  (other : handler.server.router.prompt.PromptRouter S) :
+  Result (handler.server.router.prompt.PromptRouter S)
+  := do
+  handler.server.router.prompt.PromptRouter.merge serviceMaybeSendInst self
+    other
 
 /-- [rmcp::handler::server::router::tool::TOOL_ARGUMENT_DESERIALIZATION_ERROR_PREFIX]
     Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 144:0-144:93 -/

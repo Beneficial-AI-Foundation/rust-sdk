@@ -102,6 +102,7 @@ public import Proofs.Handler.Server.ToolNameValidation
 public import Proofs.Handler.Server.Tool
 public import Proofs.Handler.Server.Prompt
 public import Proofs.Handler.Server.Router.Tool
+public import Proofs.Handler.Server.Router.Prompt
 public import Proofs.Handler.Server.Router
 public import Proofs.Service.Server
 public import Proofs.Transport.ClientSideSse
@@ -149,6 +150,7 @@ public import Proofs.Internal.Model.Annotated
 public import Proofs.Internal.Handler.Server.ToolNameValidation
 public import Proofs.Internal.Service.Server
 public import Proofs.Internal.Handler.Server.Router.Tool
+public import Proofs.Internal.Handler.Server.Router.Prompt
 public import Proofs.Internal.Handler.Server.Router
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
@@ -325,6 +327,17 @@ laws they use are in `Proofs.External.Std` (`Proofs.External.HashMap`, `Proofs.E
 only by TRR03 (`insertRoute`) is in `Proofs.Defs.ToolRouter`. The 16 top-level statements are
 restated in `Specs.Handler.Server.Router.Tool`, the 5 others in
 `Proofs.Internal.Handler.Server.Router.Tool`.
+
+`PromptRouter` registration (2026-12-16): `Proofs.Handler.Server.Router.Prompt` proves PRR01–PRR12,
+`PromptRoute::name`, the identity `IntoPromptRoute` of `PromptRoute` and the registration API of
+`PromptRouter` in `handler/server/router/prompt.rs` (PRR01, PRR02, PRR05, PRR06 and PRR12
+`ORIGINAL`, the others through translation patch 26), with the order-free companions of `merge`,
+`Add` and `AddAssign`: 15 statements, signed off 2026-12-16 (decision PRRD8). It reuses the `Cow`
+lemmas of `Proofs.Handler.Server.Router.Tool`, the laws of `Proofs.External.{Std,
+ElicitationSchema, Skill}` and the order on names of `Proofs.Model.Initialization`; the definitions
+are in `Defs.PromptRouter`. The 12 top-level statements are restated in
+`Specs.Handler.Server.Router.Prompt`, the 3 others in
+`Proofs.Internal.Handler.Server.Router.Prompt`.
 
 `transport/` (2026-12-10): `Proofs.Transport.TransportServer` and `Proofs.Transport.TransportClient`
 prove the 33 targets TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44 of the targeted `transport/` code

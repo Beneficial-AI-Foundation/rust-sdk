@@ -52,7 +52,10 @@ over the `opaque` carriers `ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCa
 human decisions TRRD1–TRRD8, signed off on 2026-12-14, TRRD9) added the `rmcp` type `ToolRoute` as
 an abstract type over the `opaque` carrier `ExtModel.ToolRouteCarrier`, the structure
 `prim::Notifier` (a ghost call counter) and the structure `IntoValues` of `HashMap::into_values`
-(last section). This module declares no axiom.
+(last section). Translation patch 26 (targets PRR01–PRR12 of `handler/server/router/prompt.rs`,
+human decisions PRRD1–PRRD3 of 2026-12-15, signed off on 2026-12-16, PRRD4, PRRD5) added the `rmcp`
+type `PromptRoute` as an abstract type over the `opaque` carrier `ExtModel.PromptRouteCarrier`
+(section "Types of the `PromptRouter` registration API"). This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
@@ -103,8 +106,11 @@ inserts the `mcp-protocol-version` header into the map it is given), `HashMap::n
 translation patch 25, `remove` and `into_values` with `IntoValues::next`; none of these reveals the
 table order except `IntoValues::next`, which yields the values in the table order (in the model,
 the order of `entries`; `TRUSTED_BASE.md`, bullet "`ToolRouter` registration and visibility",
-item (4)), and the opaque `prim::visible_tools` of patch 25, whose model lists the visible tools in
-the order of `entries` where Rust's `values()` follows the table (`list_all` sorts them).
+item (4)), the opaque `prim::visible_tools` of patch 25, whose model lists the visible tools in
+the order of `entries` where Rust's `values()` follows the table (`list_all` sorts them), and
+`prim::all_prompts` of patch 26, whose model lists the `attr` of every route in the order of
+`entries` where Rust's `values()` follows the table (`PromptRouter`'s `list_all` sorts them; the
+relative order of prompts of equal names, `PromptRouter` observation O3, stays the table's).
 
 The Rust invariant "no two keys are equal" is not part of the type: a generic `clone` could not
 preserve a proof of it (`K::clone` is an arbitrary function). Since translation patch 03 one
@@ -1233,3 +1239,41 @@ structure std.collections.hash.map.IntoValues (K : Type) (V : Type) (A : Type) :
   alloc : A
   /-- The values still to be yielded. -/
   values : List V
+
+/-! ## Types of the `PromptRouter` registration API (PRR01–PRR12, translation patch 26)
+
+`PromptRoute` is an abstract type over an `opaque` carrier (human decision PRRD2 of 2026-12-15,
+accepted finally on 2026-12-16, PRRD5; as `ToolRoute`, TRRD2): its field `get` is a trait object
+whose type reaches the async service layer; the only field the targets read, `attr`, is read
+through the opaque projection `ExtModel.promptAttr` of `Rmcp.FunsExternal`. -/
+
+/-- The carrier of `handler.server.router.prompt.PromptRoute S`: for each type an opaque type
+together with the fact that it has an element (`NonemptyType`). Opaque, adds no axiom. -/
+opaque ExtModel.PromptRouteCarrier : Type → NonemptyType
+
+/-- [rmcp::handler::server::router::prompt::PromptRoute]
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 28:0-32:1
+    Visibility: public
+    (lines of the patched copy; upstream `7caec76` lines 9–14)
+
+**Model: an abstract type** (human decision PRRD2; as `ToolRoute`, human decision TRRD2). The Rust
+struct is `#[non_exhaustive] pub struct PromptRoute<S> { pub get: Arc<DynGetPromptHandler<S>>, pub
+attr: crate::model::Prompt }` (`handler/server/router/prompt.rs` lines 9–14 at `7caec76`).
+`DynGetPromptHandler<S>` is a `dyn Fn(PromptContext<'_, S>) -> MaybeBoxFuture<..>` whose types
+reach `RequestContext` and `Peer`, which Charon rejects (generic associated types, coroutines), so
+the type is `opaque` in the Charon settings (`formal/trusted/issues/aeneas-prompt-router.md`, Issue
+3). No target builds a route, calls `get` or clones a route; they read only `attr`
+(`PromptRoute::name`, `add_route`, `list_all`), each through `prim::prompt_attr` or
+`prim::all_prompts` (patch 26), whose models use the opaque projection `ExtModel.promptAttr`; the
+ORIGINAL targets `new`, `Default::default`, `remove_route`, `has_route` and the identity
+`IntoPromptRoute` only move routes or the map. The carrier depends on `S` as the Rust type does.
+Exact as a type: every Rust value is some element of the carrier; nothing else of the struct is
+modelled. -/
+@[rust_type "rmcp::handler::server::router::prompt::PromptRoute"]
+def handler.server.router.prompt.PromptRoute (S : Type) : Type :=
+  (ExtModel.PromptRouteCarrier S).type
+
+/-- A `PromptRoute` exists (the carrier's property). -/
+instance handler.server.router.prompt.instNonemptyPromptRoute (S : Type) :
+    Nonempty (handler.server.router.prompt.PromptRoute S) :=
+  (ExtModel.PromptRouteCarrier S).property

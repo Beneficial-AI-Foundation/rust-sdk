@@ -19,6 +19,7 @@ public import Specs.Model.Mrtr
 public import Specs.Model.Capabilities
 public import Specs.Model.Annotated
 public import Specs.Handler.Server.Router.Tool
+public import Specs.Handler.Server.Router.Prompt
 public import Specs.Handler.Server.Tool
 public import Specs.Handler.Server.Prompt
 public import Specs.Transport.Common.ServerSideHttp
@@ -103,20 +104,25 @@ proved 2026-12-13, decision RTD8) are in `Proofs.Internal.Handler.Server.Router`
 order-free companions of `Add` and `AddAssign`: 16 statements; signed off and proved 2026-12-14,
 decision TRRD16; the 5 statements about the intermediate TRR02–TRR04 (with the order-free companion
 of `merge`) and the private TRR07a are in `Proofs.Internal.Handler.Server.Router.Tool`), and
-`Specs.Transport.Common.ServerSideHttp`,
-`Specs.Transport.StreamableHttpServer.Session.Local`,
+`Specs.Handler.Server.Router.Prompt` (the registration API of `PromptRouter` with
+`PromptRoute::name` and the identity `IntoPromptRoute` in `handler/server/router/prompt.rs`, PRR01,
+PRR02 and PRR05–PRR12 (PRR01, PRR02, PRR05, PRR06, PRR12 `ORIGINAL`, the others patch 26), with the
+order-free companions of `Add` and `AddAssign`: 12 statements; signed off and proved 2026-12-16,
+decision PRRD8; the 3 statements about the intermediate PRR03 and PRR04 (with the order-free
+companion of `merge`) are in `Proofs.Internal.Handler.Server.Router.Prompt`), and
+`Specs.Transport.Common.ServerSideHttp`, `Specs.Transport.StreamableHttpServer.Session.Local`,
 `Specs.Transport.StreamableHttpServer.Session.Store`, `Specs.Transport.Common.ClientSideSse` and
 `Specs.Transport.StreamableHttpClient` (the top-level functions of the targeted `transport/` code:
 TR03–TR10, TR30–TR37, TR44, with the `Into` equations of `ServerSseMessage::{new, priming}`: 19
 statements; signed off and proved 2026-12-10, decision TRD16; the 29 statements about the
 crate-internal, private and patch-only TR01, TR02, TR11–TR14, TR12a, TR12b, TR13a–TR13c, TR19–TR26,
 TR38, TR43 are in `Proofs.Internal.Transport.{Common.HttpHeader, StreamableHttpServer.Tower,
-StreamableHttpClient}`). Statements about intermediate public functions
-(called by another verified function: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16,
-X22, X25, X30, X46, X47, X48, X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, Q14, Q15, B01, B04,
-B07, B10, B14, B15, B17, B23, V01, V02, V05, V06, V11, J10, J32, F07, F14, I01, I02, I03, I16, I17,
-I31, O05, O11–O14, O23, O35, D03, RP06, RP10, RP23, RP28, RP32, RP33, MH10, MH11, MH15, MH20,
-MH24, AN03, HS05) and the compositions that mention them, the trait impls of the private
+StreamableHttpClient}`). Statements about intermediate public functions (called by another verified
+function: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16, X22, X25, X30, X46, X47, X48,
+X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, Q14, Q15, B01, B04, B07, B10, B14, B15, B17, B23,
+V01, V02, V05, V06, V11, J10, J32, F07, F14, I01, I02, I03, I16, I17, I31, O05, O11–O14, O23, O35,
+D03, RP06, RP10, RP23, RP28, RP32, RP33, MH10, MH11, MH15, MH20, MH24, AN03, HS01, HS05,
+TRR02–TRR04, PRR03, PRR04) and the compositions that mention them, the trait impls of the private
 `DetailedTaskWire` (Q08, Q09) and `ElicitRequestParamsWire` (MH06), the consequences of the
 `Defs.Skill` and `Defs.ElicitationSchema` models, private, crate-internal and patch-only functions
 and the laws of the external models are in `formal/proofs/Proofs/Internal/`, imported from `Proofs`.

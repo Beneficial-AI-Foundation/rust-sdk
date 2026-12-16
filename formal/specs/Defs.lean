@@ -21,6 +21,7 @@ public import Defs.ModelRest
 public import Defs.Annotated
 public import Defs.Handler
 public import Defs.ToolRouter
+public import Defs.PromptRouter
 public import Defs.TransportServer
 public import Defs.TransportClient
 
@@ -50,8 +51,10 @@ model, for AN04 of `model/annotated.rs`, signed off 2026-12-06, decision ANS1) a
 statements and stay here as an exception, as `TranscriptV1Fits`), `Defs.ToolRouter` (the routes,
 visible tools, merge and notifier-count definitions of TRR01–TRR17 of
 `handler/server/router/tool.rs`, signed off 2026-12-14, decision TRRD16; `insertRoute`, used only by
-TRR03, is in `Proofs.Defs.ToolRouter`), `Defs.TransportServer` (`isSessionIdText`, `parseUnsigned`,
-`eventIdOf`, `seconds`, for TR03, TR08 and TR09 of the targeted `transport/` code) and
+TRR03, is in `Proofs.Defs.ToolRouter`), `Defs.PromptRouter` (the routes, listed prompts and merge
+definitions of PRR01–PRR12 of `handler/server/router/prompt.rs`, signed off 2026-12-16, decision
+PRRD8), `Defs.TransportServer` (`isSessionIdText`, `parseUnsigned`, `eventIdOf`, `seconds`, for
+TR03, TR08 and TR09 of the targeted `transport/` code) and
 `Defs.TransportClient` (`retryLimitReached`, `durationNanos`, `maxDurationNanos`,
 `backoffMultiplier`, `backoffDelayNanos`, for TR30 and TR31), signed off 2026-12-10, decision TRD16;
 the internal-only `transport/` definitions are in `Proofs.Defs.{Text, HttpHeader, TowerHttp,

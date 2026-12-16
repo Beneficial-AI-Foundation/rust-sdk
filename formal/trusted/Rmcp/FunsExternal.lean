@@ -1391,7 +1391,8 @@ and with `Q = Cow<'static, str>` (the blanket `Borrow`): `Hash for Cow` hashes `
 (`alloc/src/borrow.rs` lines 446–454) and that `Borrow` returns `&**self` (lines 186–193), so both
 hash the bytes of the `str`, and `Cow`'s equality is that of the `str`s it derefs to (lines
 386–395): they agree and do not fail (the `Cow` models of the section "`ToolRouter` registration and
-visibility"). -/
+visibility"). Since translation patch 26 also `PromptRouter::has_route` (PRR06; `K = Cow<'static,
+str>` with `Q = str`, the same instances). -/
 @[rust_fun
   "std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::contains_key"]
 def std.collections.hash.map.HashMap.contains_key
@@ -7680,12 +7681,17 @@ preorder, Rust's order is unspecified and Rust may panic ("user-provided compari
 not correctly implement a total order"), while the model returns its insertion order; (2) the
 model calls the comparator in its own order and number of times (the closure state it threads is
 dropped, as Rust drops `compare`), so the effects of a stateful comparator are not Rust's; (3) the
-scratch buffer that Rust may allocate is not modelled (memory convention). The one call in the
-translation is `list_all`'s `tools.sort_by(|a, b| a.name.cmp(&b.name))`: a stateless comparator
-that does not fail, the total order of `Cow<str>` (`alloc.borrow.Cow.Insts.CoreCmpOrd.cmp`, byte
-order), so none of the exceptions applies; tools with equal names (possible only with keys other
-than the names, observation O1, bug H87) keep the order of `visible_tools`, which carries no
-meaning. -/
+scratch buffer that Rust may allocate is not modelled (memory convention). The translation has
+two calls, both with a stateless comparator that does not fail and is a total order, so none of
+the exceptions applies: `ToolRouter`'s `list_all`, `tools.sort_by(|a, b| a.name.cmp(&b.name))`
+over `Cow<str>` names (`alloc.borrow.Cow.Insts.CoreCmpOrd.cmp`, byte order), where tools with
+equal names (possible only with keys other than the names, `ToolRouter` observation O1, bug H87)
+keep the order of `visible_tools`, which carries no meaning; and `PromptRouter`'s `list_all`
+(patch 26), `prompts.sort_by(|a, b| a.name.cmp(&b.name))` over `String` names
+(`alloc.string.String.Insts.CoreCmpOrd.cmp`, `String`'s `Ord`, byte order), where prompts with
+equal names (possible only with keys other than the names, `PromptRouter` observation O3) keep
+the order of `prim::all_prompts`, which carries no meaning (stability tested by
+`prr_list_all_is_stable_for_equal_names`). -/
 @[rust_fun "alloc::slice::{[@T]}::sort_by"]
 def alloc.slice.Slice.sort_by {T : Type} {F : Type}
     (inst : core.ops.function.FnMut F (T × T) Ordering) (s : Slice T) (compare : F) :
@@ -7787,10 +7793,13 @@ noncomputable def handler.server.router.tool.prim.visible_tools {S : Type}
 function is `IntoValues { inner: self.into_iter() }` (lines 642–644), which yields every value once
 and drops the keys. Exact up to the order: Rust's order is the table order (unspecified); no
 statement may depend on it (the review rule of `std.collections.hash.map.HashMap`). In the
-translation `merge` adds the other router's routes in this order, so the result of `merge` depends
-on the order only when two routes of the other router carry equal `attr` names (possible only
-through the public `map` with keys other than the names, observation O1, bug H87); a statement
-about `merge` excludes that case or speaks only of what does not depend on the order. -/
+translation two `merge`s add the other router's routes in this order: `ToolRouter`'s, whose result
+depends on the order only when two routes of the other router carry equal `attr` names (possible
+only through the public `map` with keys other than the names, `ToolRouter` observation O1, bug
+H87), and `PromptRouter`'s (PRR04, and through it `Add` PRR08 and `AddAssign` PRR09; patch 26),
+likewise only when two routes of the other router carry equal `attr.name`s under different keys of
+its public `map` (`PromptRouter` observation O3: the one yielded last wins). A statement about
+either `merge` excludes that case or speaks only of what does not depend on the order. -/
 @[rust_fun
   "std::collections::hash::map::{std::collections::hash::map::HashMap<@K, @V, @S, @A>}::into_values"]
 def std.collections.hash.map.HashMap.into_values {K : Type} {V : Type} {S : Type} {A : Type}
@@ -7931,3 +7940,99 @@ def handler.server.router.tool.prim.extend_names
     if l.any (fun d => decide (ExtModel.cowStrUtf8 d = ExtModel.cowStrUtf8 x)) then l
     else l ++ [x]
   ok { disabled with elements := other.elements.foldl add disabled.elements }
+
+/-! ## `PromptRouter` registration API (PRR01–PRR12, translation patch 26)
+
+The models of the PromptRouter cycle (human decisions PRRD1–PRRD3 of 2026-12-15; accepted
+finally on 2026-12-16, PRRD5):
+
+* `From<String> for Cow<str>` (`Cow::Owned`), exact;
+* the `prim` functions of patch 26: `prompt_attr` (the opaque projection `ExtModel.promptAttr` of
+  the abstract `PromptRoute`, PRRD2), exact for the abstract type, and `all_prompts` (the original
+  iterator chain of `list_all`), exact up to the order of the `HashMap` model and the clone of each
+  `Prompt`.
+
+The other externals the targets reach (the callees of the PRR blocks of `Funs.lean`:
+`HashMap::new`, `insert`, `remove`, `contains_key`, `into_values`, `IntoValues::next`,
+`slice::sort_by`, the `Cow` instances `Borrow`, `Hash` and `Eq`, the `Clone`, `Deref` and `Ord`
+(`cmp`) of `String`, the `Eq`, `Hash` and `ToOwned` of `str`, the `BuildHasher` of `RandomState`)
+are the models of earlier cycles (sections "`ToolRouter` registration and visibility" and before),
+unchanged; `Vec::deref_mut` and `Into` through `From` (`core.convert.IntoFrom`) come from the
+Aeneas library. `HashMap::get` is reached only by the async `get_prompt`, which is not covered.
+
+Evidence: `formal/trusted/evidence/README.md`, "`PromptRouter` externals (translation patch 26,
+targets PRR01–PRR12)"; the tests `prr_*` of `02-phase2-tests.patch`. -/
+
+/-- [alloc::string::{impl core::convert::From<alloc::string::String> for alloc::borrow::Cow<'a, str, alloc::string::String>}::from]:
+    Source: '/rustc/library/alloc/src/string.rs', lines 3486:4-3486:38
+    Name pattern: [alloc::string::{core::convert::From<alloc::borrow::Cow<'a, str, alloc::string::String>, alloc::string::String>}::from]
+    Visibility: public
+
+**Model:** `Cow::Owned(s)`, the Rust body (`alloc/src/string.rs` lines 3486–3488 of `rust-src` of
+`nightly-2026-11-25`: `fn from(s: String) -> Cow<'a, str> { Cow::Owned(s) }`; no allocation, no
+copy). Exact; never fails. In the translation it turns the cloned `attr.name` of a route into the
+map key of `PromptRouter::add_route` (upstream `prompt.rs` line 159, `.clone().into()`). Backed by
+`prr_long_names_and_owned_keys` (the key is `Cow::Owned`) and
+`prr_add_route_keys_by_name_and_replaces` (the key equals the name, byte for byte, also for `""`,
+`" x "` and a non-ASCII name). -/
+@[rust_fun
+  "alloc::string::{core::convert::From<alloc::borrow::Cow<'a, str, alloc::string::String>, alloc::string::String>}::from"]
+def alloc.borrow.CowAStrString.Insts.CoreConvertFromString.from (s : String) :
+    Result (alloc.borrow.Cow Str String) :=
+  ok (alloc.borrow.Cow.Owned s)
+
+namespace ExtModel
+
+/-- **The `attr` of a prompt route** (opaque; human decision PRRD2, as `ExtModel.toolAttr`,
+TRRD2): the field `attr` of the abstract `handler.server.router.prompt.PromptRoute`. An `opaque`
+constant (adds no axiom); its default value only witnesses that the type is inhabited and cannot be
+unfolded. No statement may assume anything of it beyond what a route was built with; no target
+builds a route (`PromptRoute::new`, `new_dyn` are not covered, PRRD1). -/
+opaque promptAttr {S : Type} : handler.server.router.prompt.PromptRoute S → model.prompt.Prompt :=
+  fun _ => ⟨"", none, none, none, none, none⟩
+
+end ExtModel
+
+/-- [rmcp::handler::server::router::prompt::prim::prompt_attr]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 14:4-16:5
+    (the module `prim` added by patch 26, hunk A; lines of the patched copy)
+
+**Model:** `ok (ExtModel.promptAttr route)`. The Rust body is the field read `&route.attr`
+(upstream `&self.attr.name` of `PromptRoute::name`, line 65, and `item.attr.name` of `add_route`,
+line 159, at `7caec76`); it does not fail, allocate or copy. Exact for the abstract `PromptRoute`:
+the result is the route's `attr`, which `ExtModel.promptAttr` denotes. Backed by
+`prr_prompt_route_name` (`name` follows a written `attr.name`, also `""` and `" a b "`) and
+`prr_add_route_keys_by_name_and_replaces`. -/
+noncomputable def handler.server.router.prompt.prim.prompt_attr {S : Type}
+    (route : handler.server.router.prompt.PromptRoute S) : Result model.prompt.Prompt :=
+  ok (ExtModel.promptAttr route)
+
+/-- [rmcp::handler::server::router::prompt::prim::all_prompts]:
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 20:4-24:5
+    (the module `prim` added by patch 26, hunk L; lines of the patched copy)
+
+**Model:** the `attr` (`ExtModel.promptAttr`) of every entry of `map`, in the order of the
+entries. The Rust body is the original chain of `list_all` (upstream line 192 at `7caec76`):
+`map.values().map(|item| item.attr.clone()).collect()`; `HashMap::values` yields each value once
+(`std/src/collections/hash/map.rs` lines 576–578 of `rust-src` of `nightly-2026-11-25`), `map`
+applies the closure to each and `collect` gathers them in that order. `Prompt::clone` is derived
+(`model/prompt.rs` line 10), so the clone is equal to the `attr`, field by field; it is recursive
+through the `serde_json` values of `_meta`, and a stack overflow on a deeply nested `_meta` is not
+modelled (as for `prim::visible_tools` of patch 25; `TRUSTED_BASE.md`, bullet "`PromptRouter`
+registration"). Exact up to the order and that clone: Rust's order is the table order of
+`values()` (unspecified), the model's that of `entries`; `list_all` sorts the vector by name
+afterwards, so only the relative order of entries with equal names is left unspecified. The length
+of the result is that of `entries`; the `fail .panic` branch for more than `Usize.max` elements is
+the size convention (no Rust vector is that long). Backed by `prr_list_all_sorted_by_name_bytes`,
+`prr_list_all_returns_the_whole_prompt` (every field, a nested `_meta`),
+`prr_list_all_keeps_empty_values_and_element_order`, `prr_list_all_byte_order_and_many_routes`
+(100 routes, all listed),
+`prr_list_all_lists_routes_of_equal_names` and `prr_key_and_attr_name_differ` (the listed name is
+the attr's, not the key). -/
+noncomputable def handler.server.router.prompt.prim.all_prompts {S : Type}
+    (map : std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+      (handler.server.router.prompt.PromptRoute S) std.hash.random.RandomState
+      alloc.alloc.Global) :
+    Result (alloc.vec.Vec model.prompt.Prompt) :=
+  let l := map.entries.map (fun e => ExtModel.promptAttr e.2)
+  if h : l.length ≤ Usize.max then ok (alloc.vec.Vec.from l h) else fail .panic

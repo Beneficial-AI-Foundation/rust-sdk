@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Eighty-one bugs (H7–H20, H22–H88), all in upstream `7caec76`, none **reported upstream yet**
+Eighty-three bugs (H7–H20, H22–H90), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -121,6 +121,13 @@ statements TRR01–TRR17 and TRR07a
 proved, about the copy with translation patch 25 (linkage `patch-25`; none is `ORIGINAL`), whose
 ghost notifier counter models the notifier calls (decision TRRD3; rule TRRD5, TRRD8). The same
 statements now state H70's replacement and H85's missing notifier calls (entries below).
+H89 and H90 (low severity) were found in the translation stage of the `PromptRouter` registration
+cycle and classified after the proofs (decision PRRD12, 2026-12-16: the observations O2 and O3 of
+translation patch 26 for H89, O1 and O11 for H90; `trusted/evidence/README.md`, "Observations for
+the owner (patch 26)"); the statements PRR01–PRR12 (`specs/Specs/Handler/Server/Router/Prompt.lean`,
+`proofs/Proofs/Internal/Handler/Server/Router/Prompt.lean`) were signed off (PRRD8) and proved on
+2026-12-16, PRR05 and PRR06 about the unmodified source (`ORIGINAL`), the others that show these
+bugs about the copy with translation patch 26.
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -665,17 +672,17 @@ statements now state H70's replacement and H85's missing notifier calls (entries
   name"`, a 200-byte name, the Cyrillic look-alike `"t\u{43e}\u{43e}l"`) are registered and listed
   (a scratch probe of spec round 1). `add_route` stores the route with `HashMap::insert` (line 439),
   so a later route with the same name silently replaces an earlier one, and `merge` lets a later
-  tool shadow an earlier one: a later route whose valid name equals an existing one replaces it
-  with no log line about the replacement (a valid name is logged at all only if it starts or ends
-  with a dash or a dot, lines 56–68), so a server that merges routers or registers tools from
-  another source can have a trusted tool shadowed silently. Agent safety: a host or LLM agent cannot
-  rely on listed tool names conforming to the SEP; look-alike names reach the client, and for
-  invalid names only a `WARN` log line records them (HSR4; HS01
+  tool shadow an earlier one: a later route whose valid name equals an existing one replaces it with
+  no log line about the replacement (a valid name is logged at all only if it starts or ends with a
+  dash or a dot, lines 56–68), so a server that merges routers or registers tools from another
+  source can have a trusted tool shadowed silently. Agent safety: a host or LLM agent cannot rely on
+  listed tool names conforming to the SEP; look-alike names reach the client, and for invalid names
+  only a `WARN` log line records them (HSR4; HS01
   `Theorems.tool_name_validation.validate_and_warn_tool_name` states validity only; since decision
   TRRD16, TRR03 `Theorems.tool.ToolRouter.add_route` and TRR04 `Theorems.tool.ToolRouter.merge`
   state the route stored under its `attr.name`, replacing a route of an equal key, about the copy
   with translation patch 25; patch-02 tests `trr_add_route_keys_by_name_and_replaces`,
-  `trr_merge_unions_and_replaces`).
+  `trr_merge_unions_and_replaces`). For prompts: H90.
 - **H71: the unsupported-protocol-version error echoes the requested version verbatim.**
   `ErrorData::unsupported_protocol_version` (`model.rs` lines 691–704) puts `{"requested":
   requested, "supported": [..]}` into the error data, the requested version string unchanged
@@ -960,7 +967,8 @@ statements now state H70's replacement and H85's missing notifier calls (entries
   `Theorems.tool.ToolRouter.merge`, TRR05 `Theorems.tool.ToolRouter.remove_route`, TRR15 and TRR16
   (`Add`, `AddAssign`) leave the count unchanged. Impact: low. Agent safety: a host or agent may
   offer a removed or hidden tool, miss an added one, or call a replaced one by its old description
-  and schema (RTD3 item 3; decision RTD11).
+  and schema (RTD3 item 3; decision RTD11). For prompts: a recorded behaviour (decision PRRD12, O6;
+  "Recorded behaviours, not bugs").
 - **H86: an error returned early inside `ServerHandler`'s `handle_request` skips the
   `RESOURCE_NOT_FOUND` mapping.** In the blanket `impl<H: ServerHandler> Service<RoleServer> for H`
   (`handler/server.rs` lines 81–82), `handle_request` computes `let result = match request {` (line
@@ -1020,7 +1028,7 @@ statements now state H70's replacement and H85's missing notifier calls (entries
   but still callable, and a name can be listed twice in an order that may change between runs
   (decision TRRD10, observation O1 of patch 25, with TRRD14 item 2; TRRSR-2 of the spec stage,
   decision TRRD17, 2026-12-15; stated about the copy with translation patch 25 by TRR04–TRR09,
-  TRR07a and TRR13–TRR16, `Theorems.tool.ToolRouter.…`).
+  TRR07a and TRR13–TRR16, `Theorems.tool.ToolRouter.…`). For prompts: H89.
 - **H88: `disable_route` fails open when the SDK's notifier panics.** The SDK's own notifier
   callbacks (`bind_peer_notifier`, `handler/server/router/tool.rs` lines 519–529, and the deferred
   notifier of `Router::new`, 532–550, once a peer is bound) call `tokio::spawn` (lines 523 and 542),
@@ -1037,6 +1045,51 @@ statements now state H70's replacement and H85's missing notifier calls (entries
   keeps offering and serving it (decision TRRD10, observation O5 of patch 25; no statement: the
   model's `notify` always returns, a stated exception, `docs/TRUSTED_BASE.md`, bullet "`ToolRouter`
   registration and visibility", item (1); TRR07 and TRR08 hold for a notifier that returns).
+- **H89: a prompt route's map key and its `attr.name` can differ, and the router lists by one and
+  looks up and removes by the other.** The `PromptRouter` counterpart of H87. In
+  `handler/server/router/prompt.rs`, `list_all` lists and sorts by each route's `attr.name` (lines
+  191–195), while `has_route` (172–174), `remove_route` (168–170) and the lookup of `get_prompt`
+  (line 180) use the map key. `add_route` keys each route by its `attr.name` (158–160), so the two
+  agree for routes added through the API, but the field `map` is public (line 112). A route named
+  `"n"` stored under `"k"` is listed as `"n"`, while `has_route("n")` is false and a `prompts/get`
+  of `"n"` does not reach it; `"k"`, which is not listed, does (`router.rs` lines 127 and 137–139,
+  from reading). `remove_route("n")` leaves it in place; if another route is stored under the key
+  `"n"`, `has_route("n")` is true because of that route, and `remove_route("n")` removes it instead.
+  `merge` (162–166), and through it `Add` (204–207) and `AddAssign` (214–216), re-keys the other
+  router's routes by their `attr.name`, so such a route silently replaces a route of self with that
+  name. Routes of equal `attr.name` under different keys are all listed, so a `prompts/list` answer
+  can carry a name twice (`router.rs` lines 142–147, from reading), in an order that follows the
+  hash table; and which of two such routes of the other router survives a merge follows the hash
+  table too, and can differ between runs (from reading). From the patch-02 tests
+  `prr_key_and_attr_name_differ`,
+  `prr_keyed_route_removed_by_key_kept_by_add_route_rekeyed_by_merge`,
+  `prr_list_all_orders_by_attr_name_not_by_key`, `prr_list_all_lists_routes_of_equal_names` and
+  `prr_list_all_is_stable_for_equal_names`; from reading: the lookup of `get_prompt` (line 180), the
+  re-keying through `+=` (line 215; proved about the patched copy by PRR09) and the removal of
+  another route stored under the listed name. Impact: low (only code that writes `map` directly or
+  merges such a router is affected). Agent safety: a host that removes a prompt by its listed name
+  can leave it listed and served under its key, or remove a different prompt; the prompt a client
+  gets for a listed name is not necessarily the listed one (decision PRRD12, observations O2 and O3
+  of patch 26; stated by PRR05, PRR06 (by key, `ORIGINAL`) and, about the copy with translation
+  patch 26, by PRR07 (listing) and PRR04, PRR08, PRR09 (re-keying),
+  `Theorems.prompt.PromptRouter.…`).
+- **H90: a later prompt route silently replaces an earlier one of the same name, and no prompt name
+  is validated.** The `PromptRouter` counterpart of H70. `PromptRouter::add_route`
+  (`handler/server/router/prompt.rs` lines 158–160) stores the route with `HashMap::insert` (line
+  159): a later route of an equal name replaces the earlier one with no error, no log line and no
+  return value, on every path (`with_route`, line 154; `merge`, 162–166; `Add`, 204–207;
+  `AddAssign`, 214–216; `Router::with_prompt` and `with_prompts`, `router.rs` lines 58–71, from
+  reading). On `merge`, `+` and `+=` the right operand's route wins. Unlike `ToolRouter::add_route`
+  (`router/tool.rs` lines 436–440), it does not even warn about a name: `""`, `"bad name"`, a
+  200-byte name and the Cyrillic look-alike `"t\u{43e}\u{43e}l"` are registered and listed. From the
+  patch-02 tests `prr_add_route_keys_by_name_and_replaces`, `prr_with_route`,
+  `prr_merge_unions_and_replaces` and `prr_title_and_long_names_are_not_keys`; the missing log line
+  and the comparison with `ToolRouter` from reading. Impact: low (the host must register two prompts
+  of one name, its own or from a merged router, or a prompt whose name it has not checked). Agent
+  safety: a router merged in later can take over a prompt name that a user or agent relies on, with
+  no sign of it, and look-alike names reach the client unflagged (decision PRRD12, observations O1
+  and O11 of patch 26; stated about the copy with translation patch 26 by PRR03, PRR04, PRR08, PRR09
+  and PRR11, `Theorems.prompt.PromptRouter.…`).
 
 ## Recorded behaviours, not bugs
 
@@ -1587,3 +1640,25 @@ carries, if any (cited in the docstrings of TRR04 `Theorems.tool.ToolRouter.merg
 `Theorems.tool.ToolRouter.set_notifier`, TRR12 `Theorems.tool.ToolRouter.clear_notifier`, TRR15
 `Theorems.tool.ToolRouter.Insts.CoreOpsArithAddToolRouterToolRouter.add` and TRR16
 `Theorems.tool.ToolRouter.Insts.CoreOpsArithAddAssignToolRouter.add_assign`).
+
+In the `PromptRouter` registration code of `handler/server/router/prompt.rs` (decision PRRD12,
+2026-12-16; the spec owner classified the observations O1 and O11 of translation patch 26 as bug
+H90, O2 and O3 as bug H89, and the following as recorded behaviours): `list_all` sorts by
+`String::cmp`, byte order and case-sensitive (line 193; O4; patch-02 test
+`prr_list_all_sorted_by_name_bytes`; PRR07), and `Router`'s `prompts/list` returns the whole list
+(`router.rs` 142–147, from reading); `has_route` and `remove_route` match the key byte for byte, and
+removing a name that is no key reports nothing (168–174; O5; `prr_remove_route_and_has_route`;
+PRR05, PRR06); adding, removing or merging prompts sends no `notifications/prompts/list_changed`:
+`PromptRouter` has no notifier field (108–113), and nothing promises it by default: clients see the
+handler's own `get_info`, whose default (`handler/server.rs` 664–666) and macro-generated form
+(`rmcp-macros/src/tool_handler.rs` 140–142) leave `prompts.list_changed` unset, and
+`Router::get_info` sets only `tools.list_changed` (`router.rs` 153–160); a handler that declares it
+(`enable_prompts_list_changed`) must send the notification itself, with
+`Peer::notify_prompt_list_changed` (`service/server.rs` line 958) or, on a `subscriptions/listen`
+stream, `SubscriptionSink::notify_prompt_list_changed` (lines 275–283), or its clients keep a stale
+prompt list (O6, from reading; cross-reference H85); the not-found error of `get_prompt` echoes the
+requested name at any length and lists every registered prompt name (lines 180–187; O7, from
+reading); the `Debug` of `PromptRoute` prints only `name`, `description` and `arguments` (16–24; O8,
+from reading); clones of a router share the handlers (lines 29, 126; O9, from reading); and
+`IntoIterator` yields the routes in the unspecified order of the hash table (131–138; O10, from
+reading). O7–O10 concern functions that are not targets.
