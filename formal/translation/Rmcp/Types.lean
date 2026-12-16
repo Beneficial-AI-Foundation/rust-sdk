@@ -554,6 +554,53 @@ def handler.server.prompt.IntoGetPromptResultResultTErrorData.into_get_prompt_re
   (T : Type _) :=
 Unit
 
+/-- [rmcp::model::prompt::PromptArgument]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 83:0-91:1
+    Visibility: public -/
+structure model.prompt.PromptArgument where
+  «name» : String
+  title : Option String
+  description : Option String
+  required : Option Bool
+
+/-- [rmcp::model::prompt::Prompt]
+    Source: 'crates/rmcp/src/model/prompt.rs', lines 14:0-26:1
+    Visibility: public -/
+structure model.prompt.Prompt where
+  «name» : String
+  title : Option String
+  description : Option String
+  arguments : Option (alloc.vec.Vec model.prompt.PromptArgument)
+  icons : Option (alloc.vec.Vec model.Icon)
+  «meta» : Option model.meta.MetaObject
+
+/-- Trait declaration: [rmcp::service::MaybeSend]
+    Source: 'crates/rmcp/src/service.rs', lines 20:0-20:35
+    Visibility: public -/
+structure service.MaybeSend (Self : Type _) where
+
+/-- Trait declaration: [rmcp::handler::server::router::prompt::IntoPromptRoute]
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 87:0-89:1
+    Visibility: public -/
+structure handler.server.router.prompt.IntoPromptRoute (Self : Type _) (S :
+  Type _) (A : Type _) where
+  into_prompt_route : Self → Result (handler.server.router.prompt.PromptRoute
+    S)
+
+/-- [rmcp::handler::server::router::prompt::PromptRouter]
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 128:0-131:1
+    Visibility: public -/
+structure handler.server.router.prompt.PromptRouter (S : Type _) where
+  map : std.collections.hash.map.HashMap (alloc.borrow.Cow Str String)
+    (handler.server.router.prompt.PromptRoute S) std.hash.random.RandomState
+    alloc.alloc.Global
+
+/-- [rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{closure}]
+    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 212:24-212:50 -/
+@[reducible]
+def handler.server.router.prompt.PromptRouter.list_all.closure (S : Type _) :=
+Unit
+
 /-- [rmcp::model::CallToolResult]
     Source: 'crates/rmcp/src/model.rs', lines 4287:0-4314:1
     Visibility: public -/
@@ -630,11 +677,6 @@ structure model.tool.Tool where
   annotations : Option model.tool.ToolAnnotations
   icons : Option (alloc.vec.Vec model.Icon)
   «meta» : Option model.meta.MetaObject
-
-/-- Trait declaration: [rmcp::service::MaybeSend]
-    Source: 'crates/rmcp/src/service.rs', lines 20:0-20:35
-    Visibility: public -/
-structure service.MaybeSend (Self : Type _) where
 
 /-- [rmcp::handler::server::router::tool::ToolRouter]
     Source: 'crates/rmcp/src/handler/server/router/tool.rs', lines 375:0-384:1
@@ -755,26 +797,6 @@ structure model.CompletionInfo where
 structure model.CompleteResult where
   result_type : Option model.ResultType
   completion : model.CompletionInfo
-  «meta» : Option model.meta.MetaObject
-
-/-- [rmcp::model::prompt::PromptArgument]
-    Source: 'crates/rmcp/src/model/prompt.rs', lines 83:0-91:1
-    Visibility: public -/
-structure model.prompt.PromptArgument where
-  «name» : String
-  title : Option String
-  description : Option String
-  required : Option Bool
-
-/-- [rmcp::model::prompt::Prompt]
-    Source: 'crates/rmcp/src/model/prompt.rs', lines 14:0-26:1
-    Visibility: public -/
-structure model.prompt.Prompt where
-  «name» : String
-  title : Option String
-  description : Option String
-  arguments : Option (alloc.vec.Vec model.prompt.PromptArgument)
-  icons : Option (alloc.vec.Vec model.Icon)
   «meta» : Option model.meta.MetaObject
 
 /-- [rmcp::model::ListPromptsResult]

@@ -95,11 +95,12 @@ To write a patch, follow [Adding a patch](#adding-a-patch) below.
   request/notification parameter builders of `model.rs`, 21 the second half of `model.rs`, 22 the
   synchronous `handler/server` code and `negotiate_protocol_version`, 23 the `transport/` helpers,
   24 the `Router` results of `handler/server/router.rs`, 25 the `ToolRouter` registration and
-  visibility API of `handler/server/router/tool.rs`).
+  visibility API of `handler/server/router/tool.rs`, 26 the `PromptRouter` registration API of
+  `handler/server/router/prompt.rs`).
   Boundary tests never go into
   the patch that rewrites the code: they go into the test-only `02-phase2-tests.patch` (human
   decision H3; AD5, GD3, XD8, YD2, QD2, LD1, UD1, BD2; PD1; JD1; FD1; ZD1; ID1; OD1; DD1; RPD1;
-  MHD1; HSD2; the transport decisions of 2026-12-08; RTD2; TRRD3).
+  MHD1; HSD2; the transport decisions of 2026-12-08; RTD2; TRRD3; PRRD3).
 - **Header fields.** The first line `Translation patch: <what>` with the targets and the human
   decisions that adopted it; `Applies to:` (the upstream commit, the patches before it, the
   files with their blob ids before and after, and how it was generated, formatted with rustfmt of
@@ -195,7 +196,7 @@ I/O that stays opaque).
 | Patch | Rust files | Targets (linkage) | Kind | Works around | Tests in 02 | Retire when |
 |---|---|---|---|---|---|---|
 | [`01-request-state-wire.patch`](01-request-state-wire.patch) | `model.rs`, `model/request_state.rs`, `model/request_state_wire.rs` (new) | W01–W15, E01–E04, E07–E11, E09a, R01–R08 (`patch-01`; base of R09–R15) | refactor (rule D2) | nothing: the reviewed `request_state_wire` refactor did not land in the SDK source | none (its own byte-identity regression tests are in the patch) | the refactor lands upstream (D2): delete the patch, the targets become `ORIGINAL` |
-| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 281 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
+| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 300 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
 | [`03-request-state-public.patch`](03-request-state-public.patch) | `model/request_state.rs` | R09–R15 (`patch-03`) | Aeneas workaround | hunk 1: "Unreachable" on a `match` of a field read through a shared reference; hunk 2: "Arrow types are not supported yet" for a variant constructor used as a function. No issue file (reproducers kept outside the repository) | 12 (R09–R12, R15) | Aeneas translates both forms: delete the hunk, re-translate, check the targets |
 | [`04-skill-public.patch`](04-skill-public.patch) | `model/skill.rs` | K05–K07, K13–K16 (`patch-04`) | `prim` wrappers + Aeneas workarounds | per hunk (header, "Why each hunk is needed"): H1 Charon "GATs cannot work with the `--lift-associated-types` option" on hybrid-array (`Sha256::digest`, iterating the hash); H2 early return inside a loop (`Skill::validate`); H3, H5–H7 "Unimplemented" on the `Pattern` trait (generic associated type: `strip_suffix`, `rsplit`, `next_back` of `Split`, `split_once`, `split`, `strip_prefix`); H8 a loan and its borrow in one region abstraction (`validate_skills`); H4, H9 not needed to translate, kept by human decision (2026-11-25) to keep the models small (no streaming NFKC iterator `Recompositions`; no `ne` externals). No issue file | none (upstream tests; differential review) | H1: Charon handles those GATs; H2: early returns in loops translate; H3, H5–H7: the `Pattern` trait translates; H8: that loan pattern translates. H4, H9 never retire by an upstream fix (kept by decision; only a new human decision removes them). The `prim` wrappers of SHA-256, NFKC and percent-encoding stay while those crates are modelled, not translated |
 | [`05-metadata-resolver.patch`](05-metadata-resolver.patch) | `transport/auth/metadata_resolver.rs`, `transport/auth.rs` | N03–N07, N09–N11 and the helpers `with_base_url`, `proxy_host`, `allowed_addresses` (`patch-05`) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): H1–H3, H6 dynamic trait types (`Arc<dyn Resolve>`, reqwest's `Resolving`); H2 also an internal error on a match guard and the unsized cast `Arc<[String; 0]> -> Arc<[String]>`; H3 also the environment read `std::env::var` (I/O); H6 also the async block and the unmodelled `Iterator::filter`; H4 the `Iterator::chain` internal error, `str::contains` (`Pattern`), `FnOnce` of the fn item `normalize_host`, and `format!` (replaced to keep the models small); H5 `chain`; H7 a local `url` shadowing the namespace in the Lean output (a build error); H8, H9 `Pattern` (`trim_end_matches`, `ends_with`); the closure of AU4 (a fn item breaks Aeneas). No issue file | none (differential tests) | H7: Aeneas qualifies names shadowed by locals (`_root_.url…`); H1, H2, H6: `dyn` trait types translate (and the H2 guard and cast, the H6 `filter`); H4, H5: `chain`, `Pattern` and fn items as closures translate; H8, H9: `Pattern` translates. H3 never retires: the environment read and the DNS lookup are I/O and stay in the opaque `prim::proxy_env_values`/`system_lookup` |
@@ -219,6 +220,7 @@ I/O that stays opaque).
 | [`23-transport.patch`](23-transport.patch) | `transport/common/http_header.rs`, `transport/common/server_side_http.rs`, `transport/streamable_http_server/session/local.rs`, `transport/streamable_http_server/tower.rs` | TR01 (H1), TR02 (H2), TR03 (U1), TR08 (E1), TR11 (Q1), TR12 with its helpers TR12a, TR12b (S1; new), TR13 with its helpers TR13a–TR13c (S2; new), TR14 (V1–V3), TR20 (A1), TR21 (through TR20), TR22 (A2), TR23 (A3), TR24 (O1), TR25 (O2), TR26 (O3) (`patch-23`; TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44 `ORIGINAL`) | `prim` wrappers (`Pattern`, `format!`, `Display`, the random UUID, `HeaderMap::get`, the boxed bodies) + rewrites (byte-range loops for a `split` and an iterator chain; `filter_map(..).any(..)` as one `any`) | [`aeneas-transport.md`](../issues/aeneas-transport.md): V2 Issue 1 (the instance of a trait with a generic method is emitted ill-typed, `transport-1`, `check=manual`); H1 Issue 2 (a constant of type `&[&str]`, `transport-2`, as patch 06 H1); H2, E1, Q1, S1, S2, A1, O2 the `Pattern` trait (B2, as patches 04, 06, 07, 22); S1 also the closure state of `split`, S2 the iterator chain (`flat_map`, `filter_map`, `all`: no models over the abstract `Iterator`); S1, S2 the slicing prims `slices` and `essence_slices` (a loop pushing borrowed slices into a `Vec`: Aeneas internal error "already registered mapping", measured 2026-12-10; Issue 3, `transport-3`, `patch=none`), `char_at`, `accept_count`, `accept_value` a design choice, `trim_start` (new, kept as `trim`); A3, O3 `filter_map` (`FilterMap` and its `next`, `Iterator::filter_map`: no models); A2, O1, O2 `str::trim` (translates inline with an unmodelled external, not an Aeneas issue; kept in prim for one model with the `trim` of patch 06); H1 the blanket `ToString` and `Display for HeaderName` (library gap, as patch 12 C1); Q1 `!=` regenerates `ne` of four `PartialEq` instances (as AD3); U1 the random source and `Display for Uuid`; V1 `format!` (`core::fmt::Arguments` is `Unit`); V1, V3 the `Body` instance of `Full`, whose `poll_frame` names the library axiom type `Pin` (the axiom audit rejects it) | 51 | V2: `transport-1` FIXED: back to `headers.get(..)` (with a model of `HeaderMap::get` and the `Sealed` instance). H1: `transport-2` FIXED: back to the constant. H2, E1, Q1 (`split_once`), S1, A1, O2 (`strip_suffix`): the `Pattern` trait translates (B2). A2, O1, O2 (`trim`), Q1 (`!=`): a model of `str::trim` and of the `ne` externals instead (no Aeneas fix needed; kept as prim wrappers for one model per expression, lead's call). S2, A3, O3: models of the iterator adapters over the abstract `Iterator` (and S2 also `Pattern`). H1 (`Display`), U1, V1, V3 never retire by an Aeneas fix alone: they stay while `core::fmt::Arguments` is `Unit`, the random source is I/O and `Pin` is a library axiom type. The hunks lie before patch 02's hunk of `tower.rs` (human decisions of 2026-12-08/09: scope M, the targets TR01–TR44, 18 of them `ORIGINAL`; HTTP response bodies opaque, the response head exact (TRD2 as worded on 2026-12-09); URI and Authority parsing opaque; an exact `from_utf8_lossy`; reviewed in translation review rounds 1–4 and a follow-up review (on the original tree), rebuilt from transcripts and reviewed in round 6, round 7, a follow-up review of the round-7 fixes and a final delta check (2026-12-09/10); signed off by the spec owner on 2026-12-10 (TRD10); TRD12 (2026-12-10): two patch-induced premises, header text only, hunks byte-identical; TRD26 (2026-12-11): the model-limit sentence aligned with `TRUSTED_BASE.md`, header text only, hunks byte-identical) |
 | [`24-router.patch`](24-router.patch) | `handler/server/router.rs` | RT01 `list_tools_result` (L1), RT02 `list_prompts_result` (L2), RT03 `mark_tools_list_changed` (G1): three private functions the patch creates (`patch-24`; none `ORIGINAL`) | extraction into synchronous helpers + Aeneas workaround (no `prim`) | L1, L2 and the helper of G1: no Aeneas issue; `Router::handle_request` is async and `get_info` belongs to the same `Service` impl and calls the generic `ServerHandler`, so Charon stops on them ("Coroutine types are not supported yet", "Coroutines are not supported", "GATs cannot work with the `--lift-associated-types` option"; header, "Why each hunk is needed"); G1's closure: [`aeneas-router.md`](../issues/aeneas-router.md) Issue 1 ("Arrow types are not supported yet" for the trait-method item `Default::default` passed to `Option::get_or_insert_with`, `router-1`, as `capabilities-1`) | 4 | G1's closure: `router-1` FIXED: back to `Default::default` (the helper stays). L1, L2 and the helper of G1 never retire by an Aeneas fix alone: they stay while the async `handle_request` and the `Service` impl of `Router<S>` are not targets (Charon does not translate async functions). The hunks lie before patch 02's hunk of `router.rs` and apply with or without it (human decisions RTD1, RTD2, 2026-12-12: RTD1: scope A (a patch with hunks L1, L2, G1), no new model, no `opaque`, no `exclude`; signed off on 2026-12-13, RTD4; RTD2 the boundary test of the unstripped answer) |
 | [`25-tool-router.patch`](25-tool-router.patch) | `handler/server/router/tool.rs` | TRR01 `new`, TRR02 `Default::default`, TRR03 `add_route` (A), TRR04 `merge` (M), TRR05 `remove_route`, TRR06 `has_route`, TRR07 `disable_route` (N2), TRR07a `notify_if_visible` (N2), TRR08 `enable_route` (N2), TRR09 `is_disabled`, TRR10 `with_disabled`, TRR11 `set_notifier` (N1), TRR12 `clear_notifier`, TRR13 `list_all` (L), TRR14 `get` (A), TRR15 `Add::add`, TRR16 `AddAssign::add_assign`, TRR17 `ToolRoute::name` (A) (`patch-25`, all eighteen: N1 changes the type `ToolRouter`; none `ORIGINAL`) | `prim` wrappers (the notifier trait object, the field read of the opaque `ToolRoute`, an iterator chain, `HashSet::extend`) | [`aeneas-tool-router.md`](../issues/aeneas-tool-router.md): N1 Issue 1 ("Dynamic trait types are not supported yet", `tool-router-1`); N2 Issue 2 ("Found a case of unsupported nested borrows", `tool-router-2`); A Issue 3 ("Unexpected error" on a field of the opaque `ToolRoute`, `tool-router-3`); L Issue 4 ("Unreachable"/"Internal error" on `list_all`'s chain, `tool-router-4`, and the `subscriptions-2` instances, `tool-router-5`); M Issue 5 (`subscriptions-2` through `HashSet::extend`, `tool-router-7`); N1 and A also Issue 6 (a loop fixed point after those errors, `tool-router-8`); the `opaque` entry of `ToolRoute` (Charon setting, not a hunk) Issue 7 (coroutines, GATs, `tool-router-9`, `patch=none`) | 21 | N1: `tool-router-1` and `tool-router-8` FIXED, and a model of `Arc<dyn Fn()>` calls in place of the ghost counter (a new trust decision). N2: when `tool-router-2` is FIXED, together with N1 (the counter model needs `&mut`; TRRD14 (3)). A: never by an Aeneas fix alone: an opaque type has no fields; it goes when `ToolRoute` is no longer opaque (Charon translates the type of `call`, Issue 7) and `tool-router-8` is FIXED. L: `tool-router-4` and `tool-router-5` (and `subscriptions-2`) FIXED. M: `tool-router-7` and `subscriptions-2` FIXED. The hunks lie before patch 02's hunk of `router/tool.rs` and apply with or without it (human decisions TRRD1–TRRD8, 2026-12-14: TRRD1 scope Medium (TRR01–TRR17, TRR07a; `IntoIterator` and the `WithToolAttr` builders not covered); TRRD2 `ToolRoute` opaque and the `HashMap`/`HashSet`/`Cow`/`prim` models; TRRD3 the notifier as a ghost call counter, backed by tests counting calls; TRRD4 the stable-sort model of `slice::sort_by` and the second `dupNamespace` exemption; TRRD5 and TRRD8 the review rule of the notifier counter, narrowed and clarified; TRRD6 the `Cow` models `Deref::deref` and `PartialEq<Cow>::eq` widened from `Type` to `Type _`; TRRD7 the boundary tests of translation review round 3; reviewed and signed off on 2026-12-14, TRRD9; the statements TRR01–TRR17, TRR07a signed off on 2026-12-14, TRRD16, and proved; header text changed after TRRD9, hunks byte-identical: its status lines with the records on 2026-12-14, and the mutant classes corrected after the public-branch review on 2026-12-15) |
+| [`26-prompt-router.patch`](26-prompt-router.patch) | `handler/server/router/prompt.rs` | PRR03 `add_route` (A), PRR04 `merge` (through `add_route`), PRR07 `list_all` (L), PRR08 `Add::add`, PRR09 `AddAssign::add_assign` (through `merge`), PRR10 `PromptRoute::name` (A), PRR11 `with_route` (through `add_route`) (`patch-26`; PRR01 `new`, PRR02 `Default::default`, PRR05 `remove_route`, PRR06 `has_route`, PRR12 the identity `IntoPromptRoute` of `PromptRoute` `ORIGINAL`) | `prim` wrappers (the field read of the opaque `PromptRoute`, an iterator chain) | [`aeneas-prompt-router.md`](../issues/aeneas-prompt-router.md): A Issue 1 ("Unexpected error" on a field of the opaque `PromptRoute`, `prompt-router-1`, as `tool-router-3`); L Issue 2 (the `Iterator` instances of `hash_map::Values` and `iter::Map` with fields the library lacks, `prompt-router-2`, the symptom of `subscriptions-2`); the `opaque` entry of `PromptRoute` (Charon setting, not a hunk) Issue 3 (coroutines, GATs, `prompt-router-3`, `patch=none`). Not adopted: hunk C (`Clone` through a `prim` function), which builds but makes the linkage check fail (the shadowing of `alloc.borrow.Cow.Insts.CoreCloneClone`; a limit of the check, no reproducer) | 19 | A: never by an Aeneas fix alone: an opaque type has no fields; it goes when `PromptRoute` is no longer opaque (Charon translates the type of `get`, Issue 3). L: `prompt-router-2` and `subscriptions-2` FIXED, with models of `hash_map::Values` and `HashMap::values` (none today; A still needed for the closure's read of `attr`). The hunks lie before patch 02's hunk of `router/prompt.rs` and apply with or without it (human decisions PRRD1–PRRD3, 2026-12-15: PRRD1 scope PRR01–PRR12 (`PromptRoute::new`, `new_dyn`, the `(P, H)` and `#[prompt]` adapter impls, `IntoIterator`, `Clone`, `get_prompt` and `Debug` not covered); PRRD2 `PromptRoute` opaque and the models `From<String> for Cow<str>`, `prim::prompt_attr`, `prim::all_prompts`; PRRD3 the patch, the `prr_*` tests and the linkage-script entries to translation review; the patch and its tests signed off on 2026-12-16, PRRD4, the trust base accepted, PRRD5; the statements PRR01–PRR12 signed off on 2026-12-16, PRRD8, and proved, those of the `patch-26` targets on the patched copy, which is not proved equal to the unmodified code; header text changed after PRRD4, hunks byte-identical: its status lines with the sign-off record and with the records of the proofs on 2026-12-16) |
 
 **Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.12.08-0a8562f`
 (Charon `0.1.338`, Rust `nightly-2026-11-25`), 2026-12-11, for the Aeneas upgrade of 2026-12-11
@@ -303,14 +305,18 @@ translate the async methods of the `Service` impl; measured in the patch header)
 (2026-12-14, same toolchain): `scripts/aeneas-issues.sh tool-router-1 … tool-router-9` (exit 0) all
 nine STILL PRESENT (`tool-router-6` the loop form of L, not adopted, and `tool-router-9` the
 coroutines behind the `opaque` entry of `ToolRoute`, both `patch=none`); keep 25 N1, N2, A, L, M.
+Patch 26 (2026-12-15, same toolchain): `scripts/aeneas-issues.sh
+prompt-router-1 prompt-router-2 prompt-router-3` (exit 0) all three STILL PRESENT (`prompt-router-3`
+the coroutines behind the `opaque` entry of `PromptRoute`, `patch=none`); keep 26 A, L.
 
 ### What each patch changes
 
 Moved here from [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches" and
 "Trust items by area"), which keep a summary. Each patch header explains every hunk: the error
 it avoids and why the computed values are unchanged. None is proved equivalent to the unpatched
-code. Patches 03–25 add and change no test; patch 02 holds the boundary tests of patches 03, 06, 07,
-08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 and 25 (those of patch 03: the 12
+code. Patches 03–26 add and change no test; patch 02 holds the boundary tests of patches 03, 06, 07,
+08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25 and 26 (those of patch 03:
+the 12
 tests of R09–R12 and R15), and of the `resource.rs` builders and their model (decision UD1) and the
 `model/annotated.rs` builders and their chrono models (decisions AND3–AND5).
 
@@ -318,7 +324,7 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   byte-identity regression tests (non-test lines equal those of the original refactor commit
   `f8fb6a7`), reviewed and signed off; its equivalence with the unpatched code is tested
   (regression tests, about 2.9M differential `open` calls).
-- **02** (test only, H3): 281 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
+- **02** (test only, H3): 300 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
   upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5 for patch 07, 7 for
   patch 08, 10 for patch 09, 7 for patch 10, 3 for patch 11, 4 for the `resource.rs` builders
   U01–U19 and their model, decision UD1, 7 for patch 12 and the `content.rs` targets B01–B30
@@ -337,8 +343,10 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   targets HS01–HS15 and their models, decisions HSD1, HSD2, HS tests, and 51 for patch 23 and the
   `transport/` targets TR01–TR44 and their models, decisions TRD1–TRD4, TR tests, and 4 for patch
   24 and the `Router` results RT01–RT03, decisions RTD1, RTD2, RT tests, and 21 for patch 25 and
-  the `ToolRouter` registration and visibility API TRR01–TRR17, decisions TRRD1–TRRD7, TRR tests).
-  It changes no translated item (the re-translation is byte-identical); 1082 library tests pass on
+  the `ToolRouter` registration and visibility API TRR01–TRR17, decisions TRRD1–TRRD7, TRR tests,
+  and 19 for patch 26 and the `PromptRouter` registration API PRR01–PRR12, decisions PRRD1–PRRD4,
+  PRR tests).
+  It changes no translated item (the re-translation is byte-identical); 1101 library tests pass on
   the patched copy.
 - **03** (+6/−2 lines of `request_state.rs`; reviewed and signed off 2026-11-24): `let ttl =
   options.ttl;` before the `match` in `seal_at` (matching on a field read through a shared
@@ -761,6 +769,41 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   `with_async_tool`, `bind_peer_notifier`, `deferred_peer_notifier`, `call`, `Clone` and `Debug` of
   `ToolRouter`. Draft issues in
   [`../issues/aeneas-tool-router.md`](../issues/aeneas-tool-router.md).
+- **26** (hunks A, L on `handler/server/router/prompt.rs`; human decisions PRRD1–PRRD3 of
+  2026-12-15; signed off on 2026-12-16, PRRD4; the statements PRR01–PRR12 signed off, PRRD8, and
+  proved on 2026-12-16): A reads the field `attr` of a `PromptRoute` through `prim::prompt_attr`
+  (`&route.attr`) in `PromptRoute::name` and `add_route`; L moves `list_all`'s chain
+  `values().map(..).collect()` unchanged into `prim::all_prompts` (the sort stays in `list_all`).
+  Two new Charon `opaque` entries: the module `prim` (new) and the type `PromptRoute` (PRRD2; its
+  field `get` reaches the async service layer). Models (PRRD2, PRRD5): `PromptRoute` abstract over
+  `ExtModel.PromptRouteCarrier` with the opaque projection `ExtModel.promptAttr`; `From<String> for
+  Cow<str>` (`Cow::Owned`); `prompt_attr` exact for the abstract type; `all_prompts` exact up to the
+  order of the association list and the clone of each `Prompt`; the other externals are earlier
+  models. Two new `opaque` constants (57 in all). No patch-induced premise. Backed by the 19 `prr_`
+  tests of patch 02 (they pin `list_all`'s byte order, stability and whole `Prompt`, empty values
+  included, the name and not the title as key, name and sort key, the replacement of a route of the
+  same name, the right operand of `merge`, `+` and `+=` winning, the unvalidated and untrimmed
+  names, `Cow::Owned` keys, exact lookups and removal, and, through the pub field `map`, the key
+  against the attr name, removal by key and `merge`'s re-keying; observations O1–O11,
+  `../evidence/README.md`, patch 26; the eleventh test and several checks are AI-drafted reviewer
+  proposals adopted in the fix round of translation review round 1, the last eight tests those of
+  round 2), which use only the public API, the pub field `map` and `PromptRoute::attr` and pass with
+  and without the patch. Mutation check: 75 mutants run, 66 distinct (the 26 of the translation
+  stage and the reviewers' sets of rounds 1 and 2), all killed, none equivalent (13 further mutants
+  tried in round 3 survive: `../evidence/README.md`); `list_all` with `sort_unstable_by` (round-1
+  M9) is killed by a test that compares `list_all` with the stable sort of a second iteration of the
+  pub `map`, which relies on two iterations of an unchanged std `HashMap` yielding the same order
+  (true for the pinned std, not a documented guarantee); under the order rule no Lean statement uses
+  the order of prompts of equal names (`../evidence/README.md`, "`PromptRouter` externals"). PRR03,
+  PRR04, PRR07–PRR11 have linkage `patch-26`; PRR01, PRR02, PRR05, PRR06 and PRR12 are `ORIGINAL`
+  (no hunk touches them; with `PromptRoute` in `SDK_OPAQUE` and its block the third of
+  `SDK_EXTERNAL`). Not adopted: hunk C (`Clone` of `PromptRoute` through a `prim` function),
+  measured: it builds, but `HashMap::clone` emits `alloc.borrow.Cow.Insts.CoreCloneClone`, which the
+  linkage check refuses as shadowing (XD2 not widened). Not covered (PRRD1): `PromptRoute::new`,
+  `new_dyn`, the `IntoPromptRoute` impls of `(P, H)` and of the `#[prompt]` adapter,
+  `IntoIterator::into_iter` (`subscriptions-2`), `Clone` of `PromptRouter` and of `PromptRoute`, the
+  async `get_prompt`, `Debug`. Draft issues in
+  [`../issues/aeneas-prompt-router.md`](../issues/aeneas-prompt-router.md).
 
 ## Adding a patch
 

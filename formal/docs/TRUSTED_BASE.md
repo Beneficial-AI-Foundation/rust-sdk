@@ -9,9 +9,10 @@ spec statement means (see [`TOOLCHAIN.md`, "What CI checks"](TOOLCHAIN.md#what-c
 
 Summary: Charon, Aeneas and Lean (see "Tools"); the translated configuration; the translation
 patches; the external models; the codec-state premises; the statements in `specs/` and
-`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 55 `opaque`
+`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 57 `opaque`
 constants** (two of them, `ToolRouteCarrier` and `toolAttr`, from patch 25, signed off on
-2026-12-14, TRRD9).
+2026-12-14, TRRD9; two, `PromptRouteCarrier` and `promptAttr`, from patch 26, signed off on
+2026-12-16, PRRD4, PRRD5).
 
 **Patches** (`trusted/patches/`, applied by `scripts/apply-patches.sh` with `patch -p1 -F 0` in
 file-name order to the copy in `.llbc/work/` only; the repository's SDK `*.rs` files stay
@@ -21,7 +22,7 @@ around, its boundary tests, when it can be retired and what it changes, is the
 changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
-- `02-phase2-tests.patch` (test only, **H3**): 281 `#[cfg(test)]` boundary tests; no linkage
+- `02-phase2-tests.patch` (test only, **H3**): 300 `#[cfg(test)]` boundary tests; no linkage
   effect, the re-translation is byte-identical.
 - `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
   patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
@@ -73,14 +74,20 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   notifier trait object behind the newtype `prim::Notifier` (N1, N2), the reads of the field `attr`
   of the opaque `ToolRoute` through `prim::tool_attr` (A), `list_all`'s iterator chain and
   `merge`'s `extend` moved unchanged into `prim` (L, M); human decisions TRRD1–TRRD8 of 2026-12-14;
-  reviewed and signed off on 2026-12-14, TRRD9): Aeneas workarounds, mostly a private
-  opaque module `prim` holding the original expressions, and one extraction (patch 24).
+  reviewed and signed off on 2026-12-14, TRRD9), `26-prompt-router.patch` (PRR03, PRR04,
+  PRR07–PRR11 of `handler/server/router/prompt.rs`, the registration API of `PromptRouter<S>`: the
+  reads of the field `attr` of the opaque `PromptRoute` through `prim::prompt_attr` (A) and
+  `list_all`'s iterator chain moved unchanged into `prim::all_prompts` (L); PRR01, PRR02, PRR05,
+  PRR06, PRR12 `ORIGINAL`; human decisions PRRD1–PRRD3 of 2026-12-15; reviewed and signed
+  off on 2026-12-16, PRRD4): Aeneas workarounds, mostly a private opaque module `prim` holding the
+  original expressions, and one extraction (patch 24).
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–25 add and change no test; patch 02 holds the boundary tests of patches 03
+unchanged. Patches 03–26 add and change no test; patch 02 holds the boundary tests of patches 03
 (R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 (with the
-tests of decision RTD2) and 25 (the `trr_` tests, 12 of which count the notifier's calls, decision
-TRRD3), and of the `resource.rs` builders and their model (decision UD1) and the
+tests of decision RTD2), 25 (the `trr_` tests, 12 of which count the notifier's calls, decision
+TRRD3) and 26 (the 19 `prr_` tests, decision PRRD3), and of the `resource.rs` builders and their
+model (decision UD1) and the
 `model/annotated.rs` builders and their chrono models (decisions AND3–AND5), which need no
 translation patch. Each patch is tested, not proved, to preserve behaviour. Hunk S3 of patch 16
 agrees with upstream only under a Rust-level condition on the caller's iterator (human decisions
@@ -107,7 +114,11 @@ trait objects, which Aeneas cannot translate; the type only), the type
 `rmcp::handler::server::router::tool::ToolRoute` (decision TRRD2; its field `call` is a trait
 object whose type reaches the async service layer, which Charon cannot translate; the type only, its
 field `attr` read through `prim::tool_attr` of patch 25), the module
-`rmcp::handler::server::router::tool::prim` (patches 22 and 25), and the external crates `zeroize`,
+`rmcp::handler::server::router::tool::prim` (patches 22 and 25), the type
+`rmcp::handler::server::router::prompt::PromptRoute` (decisions PRRD2, PRRD5; its
+field `get` is a trait object whose type reaches the async service layer; the type only, its field
+`attr` read through `prim::prompt_attr` and `prim::all_prompts` of patch 26), the module
+`rmcp::handler::server::router::prompt::prim` (patch 26), and the external crates `zeroize`,
 `base64`, `hmac`, `sha2`, `thiserror`, `chrono`, `serde_json`, `serde_core` (signatures and trait
 declarations), `http`, `tokio`, `tokio_util`, `tracing`, `tracing_core`, `futures`, `futures_util`,
 `futures_core`, `bytes`, `sse_stream`, `hyper`, `tower_service`, `uuid`, `schemars`,
@@ -132,7 +143,7 @@ per model in [`trusted/evidence/README.md`](../trusted/evidence/README.md)). Eac
 `structure` (or an abstract type over an `opaque` carrier), each external function a definition
 with the generated name and signature (keeping the template's `@[rust_type]`/`@[rust_fun]`
 attribute where it has one). They declare **no axiom** (human decision 2026-11-23). What a model
-cannot compute is one of 55 `opaque` constants, which add no axiom:
+cannot compute is one of 57 `opaque` constants, which add no axiom:
 
 | Area | Models | `opaque` constants |
 |---|---|---|
@@ -162,6 +173,7 @@ cannot compute is one of 55 `opaque` constants, which add no axiom:
 | Patch 22 (`handler/server` HS01–HS15, HSD2, HSD3, HSD8) | Exact: `core.result.Result.and_then` (HS14), `Clone` and `PartialEq` of `Cow` (the derived impls of `ProtocolVersion`, HS04), `From<Cow<str>> for String` (HS15), `From<&str> for Cow<str>` (HS05, HS10), `router::tool::prim::starts_with` (byte prefix, HS15), `tool_name_validation::prim::{contains, starts_with, ends_with}` with a `char` (byte infix, prefix, suffix of its UTF-8 encoding, HS02) and `too_long_message` (the literal with the length in decimal, HS02). `tool_name_validation::prim::invalid_chars_message`: `none` iff every byte is in the allowed set `ExtModel.toolNameAllowedByte` (exact on UTF-8), else `some` of the opaque warning; it never fails, while its two `HashSet`s take `RandomState::new`, whose panics are a stated exception ("Random source of `RandomState::new`"). `model::prim::unsupported_protocol_version_data`: `ok` of the opaque data (HS05; `json!` of version strings does not fail). The three event functions `issue_tool_name_warning`, `warn_no_initialize_version`, `debug_fallback`: `ok ()`, the `tracing` side effect not modelled. Backed by the 15 `hs_*` tests of patch 02. Adds two `opaque` constants (41 in all), no axiom | `toolNameInvalidCharsMessage : List U8 → String` (the invalid-characters warning; one text per name, while Rust's text can vary between calls, HSD8), `unsupportedProtocolVersionData : ProtocolVersion → List ProtocolVersion → Value` (the `json!` object of HS05); both under the no-content rule (HSD3) |
 | Patch 23 (`transport/` TR01–TR44, TRD1–TRD9) | Exact: the `prim` functions of `http_header.rs`, `session/local.rs` and `tower.rs` (byte-level `str` searches, splits and trims, the char at an index, the slices of byte ranges, the `Accept` values (six new functions of hunks S1 and S2, not upstream expressions: `char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`, `trim_start`), `HeaderMap::get` as the first value of the lowercased name, the `format!` of TR14), `String::from_utf8_lossy` (TRD4: one U+FFFD per maximal invalid subpart), `String::len`, `Arc::new`, `From<String> for Arc<str>`, `HashMap::insert` (exact up to the order of entries, a stated exception), `u32::saturating_pow`, `usize`/`u64` `from_str`, the `str` range indexing, the `Duration` constructors, order and `saturating_mul`; `http`: `HeaderName` (equality, the derived `Hash`, `from_static`, `as_str`), `HeaderValue::{from_str, to_str}`, `HeaderMap` (the pairs in `iter` order), `StatusCode::{OK, BAD_REQUEST, NOT_FOUND}`, `Response::builder`, `Builder::{status, body}` (the response head exact, its body opaque: TRD2 as worded on 2026-12-09); `server_side_http::prim::new_v4_string`: the exact hyphenated version-4 text of an opaque random value; `Debug for http::Error` total, not exact. Backed by the 51 `tr_*` tests of patch 02. Adds 12 `opaque` declarations (53 in all), no axiom | `uriTryFrom`, `uriSchemeStr`, `uriAuthority`, `authorityTryFrom`, `authorityHost`, `authorityPortU16` (the URI parser, TRD3; `uriSchemeStr` and `authorityHost` return `ExtModel.SliceString`, a Lean `String` within the slice bound: their text is UTF-8 by construction, human decision TRD8 of 2026-12-10), `textBody : List U8 → BoxBody` (the response bodies of TR14, TRD2), `uuidRandomBits` (one value; Rust draws fresh bits per call), and the carriers `UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier`, `HttpAnyMapCarrier`; all under the no-content rule |
 | Patch 25 (`ToolRouter` registration and visibility TRR01–TRR17, TRRD1–TRRD8; signed off, TRRD9) | Type `ToolRoute`: an abstract type over the `opaque` carrier `ExtModel.ToolRouteCarrier : Type → NonemptyType` (TRRD2; no target builds, calls or clones a route), its field `attr` the opaque projection `ExtModel.toolAttr` (`prim::tool_attr`, `&route.attr`, is `ok (toolAttr route)`). `prim::Notifier`: a ghost call counter (TRRD3): `prim::notifier` (`Notifier(Arc::new(f))`) is `calls := 0`, `prim::notify` (`(notifier.0)()`) adds one; the callback's effect is not modelled (rule "Notifier counter"). Exact: `prim::visible_tools` (up to the recursive clone of each `Tool`, item (6); the `attr` of each entry whose `attr.name` is not in the disabled set, in entry order), `prim::extend_names` (the `HashSet::insert` model folded over the other set), `Borrow::borrow`, `Ord::cmp` and `Hash::hash` of `Cow` (through the `Deref` model; the `Cow` models `Deref::deref` and `PartialEq<Cow>::eq` take `Type _` arguments since this cycle, a universe widening with no semantic change, TRRD6), `HashMap::into_values` with `IntoValues::next`, `HashMap::remove`, `HashSet::{new, contains, remove}` (association lists, exact up to the order of entries and elements); `slice::sort_by`: a stable insertion sort by the comparator, exact for a comparator that is a total preorder (TRRD4; stated exception). Backed by the 21 `trr_*` tests of patch 02. Adds two `opaque` constants (55 in all), no axiom | `ToolRouteCarrier : Type → NonemptyType`, `toolAttr : ToolRoute S → Tool` (the field `attr` of a route; TRRD2) |
+| Patch 26 (`PromptRouter` registration PRR01–PRR12, PRRD1–PRRD11; signed off on 2026-12-16, PRRD4, PRRD5, the statements PRRD8) | Type `PromptRoute`: an abstract type over the `opaque` carrier `ExtModel.PromptRouteCarrier : Type → NonemptyType` (PRRD2, as `ToolRoute`; no target builds, calls or clones a route), its field `attr` the opaque projection `ExtModel.promptAttr` (`prim::prompt_attr`, `&route.attr`, is `ok (promptAttr route)`). Exact: `From<String> for Cow<str>` (`Cow::Owned`); `prim::all_prompts` (the `attr` of every entry, in entry order; exact up to the order of entries and the derived clone). The other externals (the callees of the PRR blocks: `HashMap::new`, `insert`, `remove`, `contains_key`, `into_values`, `IntoValues::next`, `slice::sort_by`, the `Cow` instances `Borrow`, `Hash`, `Eq`, the `Clone`, `Deref` and `Ord::cmp` of `String`, the `Eq`, `Hash` and `ToOwned` of `str`, the `BuildHasher` of `RandomState`) are the models of earlier patches; `Vec::deref_mut` and `Into` through `From` are in the Aeneas library; `HashMap::get` is reached only by the uncovered async `get_prompt`. Backed by the 19 `prr_*` tests of patch 02. Adds two `opaque` constants (57 in all), no axiom | `PromptRouteCarrier : Type → NonemptyType`, `promptAttr : PromptRoute S → Prompt` (the field `attr` of a route; PRRD2) |
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
@@ -212,8 +224,12 @@ may promise a result where Rust panics or behaves otherwise.
   `str`/`String` queries; since patch 23 also `HeaderName` keys in TR43, whose derived `Eq` and
   `Hash` agree; since patch 25 `Cow<'static, str>` keys and elements with `str`/`Cow<str>` queries,
   byte equality); the `insert` model appends a new key, so the entry order is not Rust's (rule
-  "`HashSet` order"); `remove` removes the first entry with an equal key, exact while the keys are
-  pairwise distinct.
+  "`HashSet` order"), and keeps the stored key of an equal one, replacing only the value, as std
+  documents (`std/src/collections/hash/map.rs` lines 1308–1311; for the `Cow` keys of `PromptRouter`
+  and `ToolRouter` no patch-02 test pins it: a known gap, PRRD10 and PRRD13, as for the stored
+  element that `HashSet::insert` keeps, `std/src/collections/hash/set.rs` lines 1016–1018;
+  `../trusted/evidence/README.md`, "`PromptRouter` externals" and "`ToolRouter` externals");
+  `remove` removes the first entry with an equal key, exact while the keys are pairwise distinct.
 - **`BTreeMap::insert`** (patch 08) assumes the entries are sorted by key with distinct keys and
   that `Ord` is total and does not fail (only `String` keys occur, for which
   `btreeInsert_stringOrd_eq_ok` shows it equals the reviewed `mapInsert`). The `BTreeMap` type
@@ -442,9 +458,10 @@ may promise a result where Rust panics or behaves otherwise.
   `RandomState::new`" below). Allocation and the drops of the moved values (earlier in patch 22 than
   upstream for J1, S2, V1; patch header) are not modelled. Not covered (HSD1): `Router`,
   `ToolRouter` except its registration and visibility API (covered since 2026-12-14, patch 25,
-  below), `PromptRouter`, the request contexts, the schema caches and the generic
-  `IntoCallToolResult` for `T: IntoContents`. New `opaque` constants: `toolNameInvalidCharsMessage`
-  and `unsupportedProtocolVersionData` (41 in all).
+  below), `PromptRouter` except its registration API (covered since 2026-12-16, patch 26, below),
+  the request contexts, the schema caches and the generic `IntoCallToolResult` for `T:
+  IntoContents`. New `opaque` constants: `toolNameInvalidCharsMessage` and
+  `unsupportedProtocolVersionData` (41 in all).
 - **`transport/` helpers** (patch 23, human decisions of 2026-12-08/09): hunks S1 and S2 compute the
   pieces of `split_unquoted` and the essences of `accepted_media_types` eagerly into `Vec`s, where
   upstream's `split` and iterator chain compute them as the caller pulls (a difference in time and
@@ -506,6 +523,31 @@ may promise a result where Rust panics or behaves otherwise.
   `IntoIterator::into_iter`, the `WithToolAttr` builders, `with_route`, `with_sync_tool`,
   `with_async_tool`, `bind_peer_notifier`, `deferred_peer_notifier`, `call`, `Clone` and `Debug` of
   `ToolRouter`. New `opaque` constants: `ToolRouteCarrier` and `toolAttr` (55 in all).
+- **`PromptRouter` registration** (patch 26, human decisions PRRD1–PRRD3 of 2026-12-15; the patch
+  and the models signed off on 2026-12-16, PRRD4, PRRD5; the statements PRR01–PRR12 signed off on
+  2026-12-16, PRRD8, with the limits of PRRD9, and proved): (1) `PromptRoute` is abstract (PRRD2, as
+  `ToolRoute`): a statement speaks of a route only through `ExtModel.promptAttr`; no target builds,
+  calls or clones a route; (2) `prim::all_prompts` yields the `attr` of the entries in the model's
+  entry order, where Rust's is the unspecified table order of `values()`; `list_all` sorts by name
+  afterwards (the stable `slice::sort_by` model of patch 25, exact for the total order of `String`),
+  so only the relative order of prompts with equal names (possible only through the public field
+  `map` with keys other than the names) follows the entry order (rule "`HashSet` order");
+  `HashMap::into_values` in `merge` (and `Add`, `AddAssign`) likewise, as in item (4) of the bullet
+  above; (3) clones and drops of caller data are not modelled: `list_all` clones each `Prompt`
+  (`item.attr.clone()`, upstream line 192; the derived `Clone`, recursive through the `serde_json`
+  values of `_meta`), so a stack overflow on a deeply nested `_meta` is not modelled; `add_route`
+  drops the route it replaces (line 159), `remove_route` the route it removes (line 169), `merge`,
+  `Add` and `AddAssign` the routes they replace, `with_route` (through `add_route`) likewise; a
+  dropped route runs the destructors of its handler closure (caller code; key (P) of
+  `specs/README.md`, bullet "Caller `Drop`") and drops its `Prompt`, recursive through the
+  `serde_json` values of its `_meta` (`model/prompt.rs` lines 24–25), so a stack overflow while
+  dropping a replaced or removed route's `Prompt` with a deeply nested `_meta` is not modelled
+  either, for `add_route`, `remove_route`, `merge`, `Add`, `AddAssign` and `with_route` (as item (6)
+  of the bullet above, TRRD15 (1)); (4) `HashMap::new` (PRR01, PRR02) is modelled as never failing
+  (the bullet "Random source of `RandomState::new`"). Not covered (PRRD1): `PromptRoute::new`,
+  `new_dyn`, the `IntoPromptRoute` impls of `(P, H)` and of the `#[prompt]` adapter,
+  `IntoIterator::into_iter`, `Clone` of `PromptRouter` and of `PromptRoute`, `get_prompt`, `Debug`.
+  New `opaque` constants: `PromptRouteCarrier` and `promptAttr` (57 in all).
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -537,8 +579,9 @@ may promise a result where Rust panics or behaves otherwise.
   are `ok ()`: the logging side effect is not modelled (a subscriber that panics or blocks
   included; through HS01 also TRR03, TRR04, TRR15, TRR16, named on 2026-12-14, TRRD13).
 - **Caller code**: caller conversions or closures with side effects outside their state are not
-  covered (K04, K05, K08–K10; key (I) of `specs/README.md` for R04–R06, R11, R12, R15; since
-  patch 25 also TRR07, TRR10, the caller's `name.into()`, accepted on 2026-12-14, TRRD13).
+  covered (K04, K05, K08–K10; key (I) of `specs/README.md` for R04–R06, R11, R12, R15; since patch
+  25 also TRR07, TRR10, the caller's `name.into()`, accepted on 2026-12-14, TRRD13; since patch 26
+  also PRR11 `with_route`, the caller's `into_prompt_route`, accepted on 2026-12-16, PRRD9).
 - **Random source of `RandomState::new`**: every model whose Rust code creates a `RandomState` never
   fails (one that returns the `RandomState` returns `ExtModel.randomState`), while on a thread's
   first `RandomState` Rust's `RandomState::new` (`std/src/hash/random.rs` lines 55–76) runs
@@ -550,10 +593,12 @@ may promise a result where Rust panics or behaves otherwise.
   `tool_name_validation::prim::invalid_chars_message` (patch 22, HS01, HS02; accepted as exception
   (N) by the human on 2026-12-08; through HS01 also TRR03, TRR04, TRR15, TRR16, accepted on
   2026-12-14, TRRD12) and `HashSet::new` (patch 25, TRR01, TRR02; accepted as
-  exception (N) by the human on 2026-12-14, TRRD11).
+  exception (N) by the human on 2026-12-14, TRRD11); `HashMap::new` reached by PRR01, PRR02
+  (accepted as exception (N) by the human on 2026-12-16, PRRD9).
 - **Caller `Drop`**: drops are not translated; a caller `Drop` impl that panics is not covered
   (key (P) of `specs/README.md`, R11, R12, R15; since patch 25 also TRR03–TRR05, TRR11, TRR12,
-  TRR15, TRR16).
+  TRR15, TRR16; since patch 26 also PRR03, PRR04, PRR05, PRR08, PRR09, PRR11, accepted on
+  2026-12-16, PRRD9).
 - **Patch-induced premises** of K13/K16 (`NfkcFits`, `hlen`) and of TR12/TR13 (premise (F),
   `AcceptFits` clause (1); TRD12): patches 04 and 23 under ["What each patch
   changes"](../trusted/patches/README.md#what-each-patch-changes) and in the patch headers.
@@ -692,7 +737,9 @@ review; other files cite them by name.
   permitted statement of `set_notifier` and still may not be stated. (Human decisions TRRD5, TRRD8.)
   `ExtModel.toolAttr` appears in conclusions only unopened (e.g. `list_all` returns the `toolAttr`
   of the visible routes, sorted by name); a fact about the `attr` of a specific route enters only as
-  a premise on that route.
+  a premise on that route. The same holds for `ExtModel.promptAttr` of patch 26 (the constant:
+  PRRD2, PRRD5; the rule: human decision PRRD11, 2026-12-16; `list_all` of `PromptRouter` returns
+  the `promptAttr` of every route, sorted by name).
 - **Rule T4: the clock rule extended to the environment** (`proxyEnvValues`, human decision
   2026-11-25). No statement has a premise or conclusion about the value of
   `ExtModel.proxyEnvValues` or relates two environment readings. A statement may name
@@ -879,13 +926,14 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–25** (02 is test only and changes no translation; patch 24,
+> - **Translation patches 01 and 03–26** (02 is test only and changes no translation; patch 24,
 >   `Router`, reviewed and signed off on 2026-12-13, RTD4; patch 25, `ToolRouter`, reviewed and
->   signed off on 2026-12-14, TRRD9): small rewrites on `7caec76`, all reviewed and signed off;
->   their equivalence with the unpatched code is tested, not proved (patch 01: regression tests and
->   about 2.9M differential `open` calls; the others: the existing tests, the patch-02 boundary
->   tests (decisions AD5, GD3, XD8, QD2, LD2, UD1, BD2, PD1, JD1, FD1, ZD1, ID1, OD1, DD1, RPD1,
->   MHD1, HSD2, TRD1–TRD4, RTD2, TRRD3), differential tests and, for patch 09, the
+>   signed off on 2026-12-14, TRRD9; patch 26, `PromptRouter`, reviewed and signed off on
+>   2026-12-16, PRRD4): small rewrites on `7caec76`, all reviewed and signed off; their equivalence
+>   with the unpatched code is tested, not proved (patch 01: regression tests and about 2.9M
+>   differential `open` calls; the others: the existing tests, the patch-02 boundary tests
+>   (decisions AD5, GD3, XD8, QD2, LD2, UD1, BD2, PD1, JD1, FD1, ZD1, ID1, OD1, DD1, RPD1, MHD1,
+>   HSD2, TRD1–TRD4, RTD2, TRRD3, PRRD3), differential tests and, for patch 09, the
 >   translated-configuration probe (YD6)). Patch 04 adds one behavioural difference that the
 >   statements take as a premise (NFKC fits, above); patch 23 adds two, from one bound (premise (F)
 >   of TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice; TRD12, above); the
@@ -912,7 +960,9 @@ summary).
 >   3 statements, the 4 `rt_*` tests, the `patch-24` linkages) and the `ToolRouter` targets
 >   TRR01–TRR17, TRR07a (translation patch 25, the Lean build and guards of their 21 statements, the
 >   21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF `main` at the merges of BAIF
->   PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15).
+>   PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15). The `PromptRouter`
+>   targets PRR01–PRR12 (translation patch 26, their 15 statements, the 19 `prr_*` tests, 5
+>   `ORIGINAL` and 7 `patch-26` linkages) have been checked locally only, not yet on GitHub CI.
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
@@ -950,8 +1000,10 @@ summary).
 >   `HashMap::insert`, `Duration`, the `http` types (`HeaderName`, `HeaderValue`, `HeaderMap::get`,
 >   `StatusCode`, the response head), `bytes::Bytes`, and the opaque URI parser, response bodies and
 >   UUID random bits; for the `ToolRouter` code of patch 25 the abstract `ToolRoute`, the
->   ghost notifier counter, the `HashMap`/`HashSet`/`Cow` functions and the stable `sort_by`):
->   definitions, structures and 55 `opaque` constants (patch 04 adds SHA-256,
+>   ghost notifier counter, the `HashMap`/`HashSet`/`Cow` functions and the stable `sort_by`; for
+>   the `PromptRouter` code of patch 26 the abstract `PromptRoute`,
+>   `From<String> for Cow<str>` and the two `prim` functions):
+>   definitions, structures and 57 `opaque` constants (patch 04 adds SHA-256,
 >   NFKC and the Unicode General_Category, whose laws enter statements only as premises; patches 05
 >   and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings and the
 >   issuer-URL rewrite; patch 10 the carrier `InputRequestCarrier`; patch 17 the owned-value decoder
@@ -960,7 +1012,8 @@ summary).
 >   carrier `ExtensionsCarrier`; `annotated.rs` `nowSubmilliNanos` and `rfc3339`; patch 22
 >   `toolNameInvalidCharsMessage` and `unsupportedProtocolVersionData`; patch 23 the URI parser, the
 >   response bodies, the UUID random bits and four carriers; patch 25 the carrier
->   `ToolRouteCarrier` and the projection `toolAttr`; list in "External models" above), no
+>   `ToolRouteCarrier` and the projection `toolAttr`; patch 26 the carrier `PromptRouteCarrier` and
+>   the projection `promptAttr`; list in "External models" above), no
 >   trusted axiom (`axioms.lock` is empty). They do not appear in `#print axioms`; their fidelity
 >   rests on review and their cited sources. Stated exceptions
 >   (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size convention"): the

@@ -153,8 +153,9 @@ its type arguments, as Charon accepts and the settings check compares: O04 and O
 `SamplingContent<T>`, O24 from `SamplingContent<rmcp::model::SamplingMessageContentBlock>`; two
 typed `IMPL_MULTI` entries reach O09/O10 and O20–O22. `rmcp::model::extension::Extensions` is
 opaque, the type only (MHD2; dynamic trait types). It is the third SDK item in `SDK_OPAQUE` of
-`scripts/check-original-linkage.sh`, and its template block is the second entry of `SDK_EXTERNAL`
-(the first until the HS start points changed Aeneas's order, decision HSD4).
+`scripts/check-original-linkage.sh`, and its template block is the last entry of `SDK_EXTERNAL`
+(the first until the HS start points changed Aeneas's order, decision HSD4; the second until the
+PRR start points put the block of `PromptRoute`, decision PRRD2, before it).
 
 ## Commands
 
@@ -213,7 +214,12 @@ is_disabled, with_disabled, set_notifier, clear_notifier, list_all, get}`, `Defa
 `AddAssign` for `ToolRouter`, and `ToolRoute::name`; the `patch25` set; `PATCH25_TARGETS` also lists
 the private TRR07a `notify_if_visible`, which is reached from TRR07 and TRR08 only; hunks N1 (the
 type `ToolRouter`) and A (the read of `attr` in `ToolRoute::name`) change them, so none is
-`ORIGINAL`; decision TRRD1); the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the four
+`ORIGINAL`; decision TRRD1); PRR03 `add_route`, PRR04 `merge`, PRR07 `list_all`, PRR08 `Add`,
+PRR09 `AddAssign`, PRR10 `PromptRoute::name` and PRR11 `with_route`, the seven patch-26 targets of
+`handler/server/router/prompt.rs` (the `patch26` set, the same as `PATCH26_TARGETS`; decisions
+PRRD1, PRRD3; PRR01 `new`, PRR02 `Default`, PRR05 `remove_route`, PRR06 `has_route` and PRR12 the
+identity `IntoPromptRoute` of `PromptRoute` are `ORIGINAL` and kept); the `IMPL_MULTI` start point
+of B28–B30 (decision BD2) and the four
 typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and
 the opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
 `…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
@@ -224,19 +230,22 @@ the opaque entries that exist only in the patched copy (`…::request_state_wire
 patch 20 the wrappers `request_id_to_value` and `request_id_from_value`, since patch 22 the wrapper
 `unsupported_protocol_version_data`), `rmcp::service::server::prim`,
 `rmcp::handler::server::tool_name_validation::prim`, `rmcp::handler::server::router::tool::prim`
-(patch 22), `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
+(patch 22), `rmcp::handler::server::router::prompt::prim` (patch 26),
+`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
 `rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`, and the four of patch
 23, `rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
 `rmcp::transport::streamable_http_server::tower::prim` and
 `rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21, 24
-and 25 add none; the Charon `opaque` entry `ToolRoute` of the patch-25 cycle is an SDK type, kept,
-see (a)), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+and 25 add none; the Charon `opaque` entries `ToolRoute` of the patch-25 cycle and `PromptRoute` of
+the patch-26 cycle are SDK types, kept, see (a)), and translates it with `aeneas-translate.sh` under
+`RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
 `PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`,
-`PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS`, `PATCH24_TARGETS` or
-`PATCH25_TARGETS` translates from the unmodified source, which would mean the patch list disagrees
+`PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS`, `PATCH24_TARGETS`,
+`PATCH25_TARGETS` or `PATCH26_TARGETS` translates from the unmodified source, which would mean the
+patch list disagrees
 with the call graph). These switches are refused unless the output goes to a scratch directory
 outside the repository. Then:
 
@@ -245,12 +254,15 @@ outside the repository. Then:
   table equal those of upstream `7caec76`, and `crates/`, `Cargo.toml` and `formal/translation/` are
   clean. A patch to the body of an `opaque` SDK item would be invisible, so the SDK-side opaque list
   must be exactly the types `AuthorizationManager` (**H4**), `rmcp::model::mrtr::InputRequest`
-  (decision QD1), `rmcp::model::extension::Extensions` (decision MHD2) and
+  (decision QD1), `rmcp::model::extension::Extensions` (decision MHD2),
   `rmcp::handler::server::router::tool::ToolRoute` (decision TRRD2; no unmodified-source start point
-  reaches it), in this order (`SDK_OPAQUE`); the unmodified-source types template may declare
-  exactly the two abstract-type blocks of `InputRequest` and `Extensions`, in Aeneas's order,
-  `InputRequest` first, then `Extensions` (`SDK_EXTERNAL`; the order Aeneas emits since the HS start
-  points, decision HSD4), and no other block citing `crates/rmcp/src` in a template; and the
+  reaches it) and `rmcp::handler::server::router::prompt::PromptRoute` (decisions PRRD2,
+  PRRD5; the `ORIGINAL` targets PRR01, PRR02, PRR05, PRR06 and PRR12 reach it), in this
+  order (`SDK_OPAQUE`); the unmodified-source types template may declare exactly the three
+  abstract-type blocks of `InputRequest`, `PromptRoute` and `Extensions`, in Aeneas's order,
+  `InputRequest` first, then `PromptRoute`, then `Extensions` (`SDK_EXTERNAL`; the order Aeneas
+  emits since the HS start points, decision HSD4, and the PRR start points), and no other block
+  citing `crates/rmcp/src` in a template; and the
   SDK-side `exclude` list (without the `rmcp::model::request_state` entries) exactly `["serde"]`.
 - **Step 4, text pre-check** (fail-closed, not the guarantee): every block of the unpatched
   translation equals the committed one up to the `Source:` field, and no committed-only declaration,
@@ -316,7 +328,7 @@ outside the repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (98 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (103 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
@@ -332,12 +344,23 @@ outside the repository. Then:
   the unmodified side (they are committed-only), accepted as such, refused with a field only the
   committed side sets, and refused so with its `Source:` moved to the derive line of `HeaderName`;
   and one in group D for decision TRRD2: a block of the opaque SDK type `ToolRoute` in the
-  unmodified-source template, refused). Since patch 25 the case "the two blocks in the other order
-  refused" swaps the blocks with two edits, as the committed template holds the blocks of
-  `prim::Notifier` and `ToolRoute` between them.
+  unmodified-source template, refused; and five in group D for decision PRRD2, the third allowed
+  block, of the opaque SDK type `PromptRoute`: missing, with other source lines, with another type,
+  after `Extensions`, and in the functions template, each refused). Since patch 25 the case "the
+  Extensions block before InputRequest refused" (formerly "the two blocks in the other order
+  refused") moves the block with two edits, as the committed template holds the blocks of
+  `prim::Notifier`, `ToolRoute` and, since patch 26, `PromptRoute` between them.
   Since decision MHD2 the
   cases "InputRequest block accepted" and "a second SDK block refused" are named "the Extensions and
-  InputRequest blocks accepted" and "a third SDK block refused". Since decision ZD4 the case "b
+  InputRequest blocks accepted" and "a third SDK block refused"; since decision PRRD2 the first is
+  named "the Extensions, PromptRoute and InputRequest blocks accepted", and (fix round of its
+  translation review round 1) "a third SDK block refused", "the Extensions block alone refused" and
+  "the InputRequest block alone refused" are named "a fourth SDK block refused", "the blocks without
+  InputRequest refused" and "the blocks without Extensions refused", and (round 2) "the two blocks
+  in the other order refused" is named "the Extensions block before InputRequest refused" (no
+  change of the cases). Since
+  decision ZD4 the case
+  "b
   committed-only instance field naming another function" is rebuilt, as the ORIGINAL Z05 makes the
   `Clone` instance of `String` translated on both sides: the unmodified side drops that instance
   block, both sides drop the instance from the Z05 block, and a positive twin ("… naming the same

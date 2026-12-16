@@ -5392,6 +5392,313 @@ disabling its name makes no notifier call, so the router sends no
 `Peer::notify_tool_list_changed` (`service/server.rs` line 957, in `impl Peer<RoleServer>`). The
 item texts above are unchanged.
 
+**Known gap: the stored key and the stored name** (human decision PRRD13, 2026-12-16; patch 02 stays
+as signed off). That replacing a route keeps the stored key of `map` (`HashMap::insert`; TRR03,
+TRR04, TRR15, TRR16, through `keyFor`, `insertRoute` and `mergeEntries`) and that adding an equal
+name to `disabled` keeps the stored one (`HashSet::insert`, also through `extend`; TRR04, TRR07,
+TRR10, TRR15, TRR16) is pinned by no patch-02 test. Found by the two records reviewers of the
+`PromptRouter` cycle: a mutant of `add_route` that replaces the stored key passes the 21 `trr_*`
+tests (both reviewers) and the whole library suite (one reviewer), and so do mutants of
+`disable_route` and `with_disabled`, and of `extend_names`, that replace the stored name (the same
+one reviewer, whole suite). The two texts are equal; only `Cow::Borrowed` against `Cow::Owned`
+differs. The evidence is the std documentation (`std/src/collections/hash/map.rs` lines 1308–1311;
+`set.rs` lines 1016–1018: "the set is not modified: original value is not replaced, and the value
+passed as argument is dropped") and, for the key, one reviewer's test outside the repository (a
+`Cow::Owned` name added onto a `Cow::Borrowed` key), which passes on the real code and fails on the
+mutant; in the follow-up review, tests outside the repository on the unmodified crate showed the
+stored name kept by `disable_route`, `with_disabled` and `merge`, and failed on the mutants. The
+same gap of `PromptRouter`: PRRD10, next section.
+
+## `PromptRouter` externals (translation patch 26, targets PRR01–PRR12)
+
+Measured and drafted at the translation stage (2026-12-15, with Aeneas `nightly-2026.12.08-0a8562f`,
+Charon `0.1.338`, Rust `nightly-2026-11-25`) under the human decisions PRRD1–PRRD3 (2026-12-15:
+PRRD1 scope PRR01–PRR12; PRRD2 `PromptRoute` opaque with the opaque projection `ExtModel.promptAttr`
+and the models of `From<String> for Cow<str>`, `prim::prompt_attr` and `prim::all_prompts`; PRRD3
+patch 26, the `prr_*` tests and the linkage-script entries to translation review), reviewed in
+rounds 1–3 and a follow-up review, and **signed off on 2026-12-16** (PRRD4 the patch and its tests;
+PRRD5 the trust base of PRRD2). The 15 statements of PRR01–PRR12 were signed off on 2026-12-16
+(PRRD8, with the limits of PRRD9) and are proved. Targets, the registration API of `PromptRouter<S>`
+in `crates/rmcp/src/handler/server/router/prompt.rs` (upstream lines at `7caec76`): PRR01 `new`
+(144–148), PRR02 `Default::default` (115–121), PRR03 `add_route` (158–160), PRR04 `merge` (162–166),
+PRR05 `remove_route` (168–170), PRR06 `has_route` (172–174), PRR07 `list_all` (191–195), PRR08
+`Add::add` (198–208), PRR09 `AddAssign::add_assign` (210–217), PRR10 `PromptRoute::name` (64–66),
+PRR11 `with_route` (150–156) and PRR12 the identity `IntoPromptRoute` of `PromptRoute` (85–92).
+PRR03, PRR04, PRR07–PRR11 translate through `26-prompt-router.patch` (hunks A, L; linkage
+`patch-26`: PRR03 and PRR10 contain hunk A, PRR07 hunk L, PRR04 and PRR11 call `add_route`, PRR08
+and PRR09 call `merge`); PRR01, PRR02, PRR05, PRR06 and PRR12 translate from the unmodified source
+with `PromptRoute` opaque (linkage `ORIGINAL`). Not covered (PRRD1): `PromptRoute::new` and
+`new_dyn` and the `IntoPromptRoute` impls of `(P, H)` and of the `#[prompt]` adapter (Charon: GATs,
+coroutines, through the type of the field `get`), `IntoIterator::into_iter` (`subscriptions-2`),
+`Clone` of `PromptRouter` and of `PromptRoute` (hunk C, measured and not adopted: the linkage check
+fails), the async `get_prompt`, and `Debug`.
+
+Models, in `formal/trusted/Rmcp/TypesExternal.lean` (section "Types of the `PromptRouter`
+registration API") and `FunsExternal.lean` (section "`PromptRouter` registration API"), with their
+sources (`rust-src` of `nightly-2026-11-25`; the `prim` functions are the original expressions,
+moved by patch 26) and the tests that back them (patch 02, mod `prompt_router_boundary_tests`):
+
+| Model | Source | Backed by |
+|---|---|---|
+| `PromptRoute S`: abstract over the `opaque` carrier `ExtModel.PromptRouteCarrier : Type → NonemptyType` (PRRD2) | `prompt.rs` lines 9–14: `get: Arc<DynGetPromptHandler<S>>` (Charon: coroutines, GATs; `aeneas-prompt-router.md` Issue 3), `attr: Prompt` | no target builds, calls or clones a route; `attr` only through `promptAttr` |
+| `ExtModel.promptAttr` (opaque) and `prim::prompt_attr` = `ok (promptAttr route)` (hunk A) | `&route.attr` (upstream `&self.attr.name` line 65, `item.attr.name` line 159) | `prr_prompt_route_name`, `prr_add_route_keys_by_name_and_replaces` |
+| `prim::all_prompts`: the `promptAttr` of every entry, in entry order (hunk L) | `map.values().map(\|item\| item.attr.clone()).collect()` (upstream line 192); `HashMap::values` (`std/src/collections/hash/map.rs` lines 576–578); the derived `Clone` of `Prompt` (`model/prompt.rs` line 10) | `prr_list_all_sorted_by_name_bytes`, `prr_list_all_returns_the_whole_prompt`, `prr_list_all_keeps_empty_values_and_element_order`, `prr_list_all_byte_order_and_many_routes`, `prr_list_all_lists_routes_of_equal_names`, `prr_key_and_attr_name_differ` |
+| `From<String> for Cow<str>` = `Cow::Owned s` (exact) | `alloc/src/string.rs` lines 3486–3488 | `prr_long_names_and_owned_keys` (the key is `Cow::Owned`), `prr_add_route_keys_by_name_and_replaces` (the key is the name, byte for byte) |
+
+The other externals the targets reach are earlier models, unchanged (the callees of the PRR blocks
+of `Funs.lean`): `HashMap::new` (R15), `insert`, `contains_key` and `remove` (with `Cow<str>` keys
+and `str` queries since patch 25), `into_values` and `IntoValues::next` (patch 25), `slice::sort_by`
+(the stable sort of patch 25, TRRD4; `list_all` compares `String` names by `Ord::cmp`, a total
+order), the `Cow` instances (`Borrow`, `Hash`, `Eq`), the `Clone`, `Deref` and `Ord` (`cmp`) of
+`String`, the `Eq`, `Hash` and `ToOwned` of `str`, and the `BuildHasher` of `RandomState`; and,
+from the Aeneas library, `Vec::deref_mut` and `Into` through `From` (`core.convert.IntoFrom`).
+`HashMap::get` is reached only by the async `get_prompt`, which is not covered. Two new `opaque`
+constants (`PromptRouteCarrier`, `promptAttr`; 57 in all), no axiom.
+
+Translation runs (2026-12-15, Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust
+`nightly-2026-11-25`, the scratch clone of `1c09971` with these and the lead-owned changes):
+`scripts/aeneas-translate.sh` exit 0 (1977 translated items, 605 `start_from` patterns matched, 457
+of 457 `Type::method` patterns, 47 `_` globs; "all 667 targets defined in Funs.lean; no sorry", 655
+before); `Funs.lean` sha256 `79779d1dc9ec3c30a31771a5477fb85754afb06ce15c4e26a1694bcbd36a8fea`, the
+new pin, with the two `initialize` exception lines of unchanged text, now at 10710 and 15717 (10415
+and 15422 before). A second run leaves `Funs.lean`, `Types.lean`, the two templates and
+`translation.json` byte-identical; so do the run with the nine `prr_` tests of the scout draft and
+the runs with the eleven of the fix round of translation review round 1 and with the 19 of the fix
+round of round 2 (2026-12-15). A
+run of `1c09971` itself (exit 0) reproduces its committed translation byte for byte and gives the
+templates before this cycle. Against it, the External templates gain only what this section models:
+one type (`PromptRoute`, 52 blocks before, 53 after) and three functions (`From<String> for
+Cow<str>`, `prim::prompt_attr`, `prim::all_prompts`; 340 before, 343 after); none is lost or moved.
+Compared as multisets of blocks (text between blank lines), `Funs.lean` gains exactly 19 blocks and
+loses none (1242 before, 1261 after): the twelve targets, `merge`'s loop and loop body, the closure
+of `list_all`'s `sort_by` (`call_mut`, `call_once` and their `FnMut`/`FnOnce` instances) and the
+std instance block of `From<String>` for `Cow<'a, str>`
+(`alloc.borrow.CowAStrString.Insts.CoreConvertFromString`, which `add_route` uses); the twelve
+targets include PRR12, the identity `into_prompt_route`, as a method block (Aeneas emits no
+instance block of `IntoPromptRoute` for `PromptRoute`); `Types.lean` gains three (334 before, 337
+after): the structure `PromptRouter` (field `map`), the closure type of `list_all` and the trait
+`IntoPromptRoute`. `Add`/`AddAssign` call `merge`, `with_route` calls `add_route`; every target has
+a real body (no `sorry`, no `axiom` in `Funs.lean`/`Types.lean`). `lake build --wfail Defs Proofs
+Specs Rmcp RmcpExternal` exit 0; the guards `sources`, `build-log`, `axioms` and `aeneas-archive`
+exit 0; `--check-deps` exit 0.
+
+Tests (patch 02, mod `prompt_router_boundary_tests` of `router/prompt.rs`, 19 `prr_*` tests; they
+use only the public API and the pub fields `map` (read, iterated and written) and
+`PromptRoute::attr` (read and written), so they compile and run with and without patch 26; the patch
+02 header lists each). Nine were drafted at the scout stage; the tenth
+(`prr_list_all_returns_the_whole_prompt`) and the `" a b "` and `" x "` checks were added at the
+translation stage; in the fix round of translation review round 1 (lead decision, finding PT-1) the
+eleventh (`prr_title_and_long_names_are_not_keys`, reviewer b) and reviewer a's checks (a second
+argument and icon, `name()` and the lookups against a title that differs from the name, `+=` with an
+equal name, `remove_route("A")`, a merged route `""`) were adopted as AI-drafted reviewer proposals,
+marked so in their comments, and two checks were added for reviewer a's surviving mutants K8 (a
+title and an icon on the route of the identity `into_prompt_route`) and K10 (the whole attr of a
+merged route). In the fix round of translation review round 2 (lead decision, findings PT2-1, PT2-2)
+eight tests were adopted from both reviewers' AI-drafted proposals, adapted to the module's helpers
+with overlapping checks merged and marked so in their comments:
+`prr_list_all_keeps_empty_values_and_element_order`, `prr_list_all_orders_by_attr_name_not_by_key`,
+`prr_keyed_route_removed_by_key_kept_by_add_route_rekeyed_by_merge`,
+`prr_list_all_lists_equal_prompts_under_two_keys`, `prr_with_route_keeps_the_whole_attr`,
+`prr_long_names_and_owned_keys`, `prr_list_all_byte_order_and_many_routes` and
+`prr_list_all_is_stable_for_equal_names`. 1101 library tests pass on the copy with patches 01–25 and
+the PRR tests and on the copy with patches 01–26 (2026-12-15; 1082 before the PRR tests, 1092 with
+ten, 1093 with eleven).
+
+Mutation check (patch 02 header, "PRR tests"; each mutant alone, non-test code only, the 19 tests,
+fix round of translation review round 2): 75 mutants run, 66 distinct by their descriptions (M1 =
+K3, M2 = K2, M10, C1 and C2 = three of the translation stage, `merge` keeping self's route,
+`list_all` without the sort and `add_route` keying by the trimmed name; N1 = J17, N3 = J9, N6 = J12,
+N15 = J6; N8 differs from the translation stage's `merge` inserting the other's routes under their
+keys only in whether a key equal to the name is `Cow::Borrowed` or `Cow::Owned`), all killed, none
+equivalent. In round 1 the 11 tests killed 45 of the then 46 distinct mutants and M9 was recorded as
+equivalent; that claim was wrong (finding PT2-1) and is withdrawn. Until round 3 this record said 72
+distinct (and 46 of 47 for round 1), which missed six repeats (finding PT3-1). The runner's logs of
+the fix round were lost; in round 3 the two reviewers ran the sets again between them, all killed
+(the translation stage's 26, K0–K10 and the J set reconstructed from these descriptions).
+
+Outside these sets the same reviewers tried further mutants, and 13 that change behaviour pass the
+19 tests (confirmed in the follow-up review of round 3, 2026-12-16): `add_route` replacing the
+stored key of an equal name or dropping NUL from the key; `name()` trimming control characters;
+`all_prompts` cutting the description to 1024 characters, keeping at most 128 entries or dropping
+the icons' `sizes`; `list_all` comparing only the first 64 bytes of the names; `remove_route`
+trimming the end of the name; `has_route` ignoring a trailing NUL; `+=` keeping the other's keys,
+always or only into an empty router; `with_route` or `merge` re-keying self's routes by their names.
+"All killed" speaks of the 75 only; none of the 13 shows a hunk or a model to be wrong.
+
+| Set | Mutants | Result | Passed the ten tests of the translation stage |
+|---|---|---|---|
+| Translation stage | 26: A seven (`PromptRoute::name` returns `""` or the trimmed name; `add_route` keys by `""`, the trimmed name, the lower-cased name or the description, or keeps the earlier route of a name), L fourteen (`all_prompts` returns an empty vector, drops the description, `_meta`, `arguments`, `title` or `icons` of the clone, keeps one prompt per name, takes the names from the map keys, skips empty names or keeps only the first entry; `list_all` without the sort, sorted in reverse, ignoring case, or by length first), 5 in code patch 26 does not change (`merge` inserting the other's routes under their keys or keeping self's route; `remove_route` doing nothing; `has_route` ignoring ASCII case; the identity `into_prompt_route` clearing the description) | 26 killed | none (six had passed the nine tests of the scout draft) |
+| Reviewer b (M1–M12) | `add_route` keys by the title; `name()` returns the title, is truncated to 16 bytes, lower-cased or ASCII-only; `list_all` sorts by title first; `add_route` keys by the name truncated to 64 bytes; `all_prompts` clears the title of prompts without a description; `list_all` with `sort_unstable_by` (M9); `merge` keeps self's route; `remove_route` trims the name; `has_route` also matches attr names | 12 killed (M9 by `prr_list_all_is_stable_for_equal_names`) | M1–M6, M8, M9, M11 |
+| Reviewer a (K0–K10) | K0 (control) `Add` with the operands swapped; K1 `+=` with the left operand winning; K2 `name()` returns the title; K3 `add_route` keys by the title; K4 `remove_route` ignoring ASCII case; K5, K6 `all_prompts` keeping only the first argument or icon; K7 `merge` skipping empty names; K8 the identity `into_prompt_route` clearing title and icons; K9 `add_route` dropping the icons; K10 `merge` dropping the other's arguments | 11 killed | K1–K8, K10 |
+| Round-2 reviewer a (J1–J9, J12–J14, J16, J17; J10, J11, J15 not in the set) | J1–J3 `all_prompts` turning `Some(vec![])` arguments, a description `Some("")` or `Some(vec![])` icons into `None`, J4 sorting each prompt's arguments, J5, J6 turning an empty `_meta` or a title `Some("")` into `None`; J7 onwards: `list_all` ordered by key; `add_route` also evicting other keys' routes of the same name; `name()` truncated to 64 bytes; `remove_route` only when the attr name equals the key; J13 (control) `has_route` only then; `with_route` dropping title and icons; `merge` into an empty router taking the other map unchanged; `add_route` keying by a leaked `Cow::Borrowed` | 14 killed | all but J13 (passed the eleven tests of round 1, reviewer a's measurement) |
+| Round-2 reviewer b (C1, C2, N1–N8, N11, N15; N9, N10, N12–N14 not in the set) | C1, C2 (controls) `list_all` without the sort, `add_route` keying by the trimmed name; `add_route` keying by a leaked `Cow::Borrowed`; `list_all` by UTF-16 code units; `name()` truncated to 64 bytes; `all_prompts` keeping at most 8 entries; the identity `into_prompt_route` dropping `_meta` and arguments; `remove_route` only when the key equals the attr name; `list_all` deduplicating; `merge` keeping the other's key when it differs from the name; `with_route` skipping the empty name; `all_prompts` turning an empty title into `None` | 12 killed | N1–N7, N11, N15 (passed the eleven tests of round 1, reviewer b's measurement) |
+
+M9 (`list_all` with `sort_unstable_by`) is killed by `prr_list_all_is_stable_for_equal_names`: the
+field `map` is pub (upstream line 112), so a test reads the order in which line 192's chain sees the
+values and compares `list_all` with the stable sort by name of that order (ten fresh maps of 60
+routes under distinct keys with three names). The test relies on two iterations of an unchanged std
+`HashMap` yielding the same order, which holds for the pinned std and hashbrown but is not a
+documented guarantee. What stays true: under the order rule (rule "`HashSet` order" of
+`TRUSTED_BASE.md`) no Lean statement uses the order of prompts of equal names, and the model of
+`all_prompts` is exact only up to the order of the association list and the clone of each `Prompt`.
+
+**Known gap: the stored key** (human decision PRRD10, 2026-12-16; patch 02 stays as signed off).
+That replacing a route keeps the stored key of the map is pinned by no patch-02 test: the first of
+the 13 surviving mutants above, `add_route` replacing the stored key of an equal name, passes the 19
+tests. The model of `HashMap::insert` keeps it, and the statements of PRR03, PRR04, PRR08, PRR09 and
+PRR11 (`keyFor`, `insertRoute`, `mergeEntries`, `IsMergeOf`) conclude it. The evidence is: (1) the
+std documentation of `HashMap::insert` (`std/src/collections/hash/map.rs` lines 1308–1311: "If the
+map did have this key present, the value is updated, and the old value is returned. The key is not
+updated, though"), and the code it calls (`hashbrown` 0.17.1, `src/map.rs` lines 1806–1822: an
+occupied bucket has only its value replaced); (2) runs by the reviewers of the specification stage
+(2026-12-16), outside the repository: in round 2 one reviewer compared the definitions, written in
+Rust, with the code on 200,000 random cases, once on the unmodified crate and once on the patched
+copy (38,305 of them `add_route` onto a `Cow::Borrowed` key), the other on runs of 100,000 random
+cases on the unmodified crate (rerun by the lead with the seeds 1, 3 and 5: exit 0 each, 300,000
+merges per run), and in the follow-up review small tests on the unmodified crate. The runs that put
+a route onto a `Cow::Borrowed` key tell it from the new `Cow::Owned` key, and there the stored key
+never changed. In the records review both reviewers repeated such runs with programs of their own,
+with the same result, and a mutant of `add_route` that replaces the key failed them. They ran on
+macOS (aarch64), not on the translated target, with the features `server` or `server` and `client`
+only; their programs are not in the repository.
+
+clippy: 29 and 51 lines starting with "warning" (28 and 50 warnings; dev and test profile) on the
+copies with patches 01–25 and the PRR tests and with patches 01–26 (the counts of the TRR stage,
+unchanged by the fix rounds), none in `router/prompt.rs`; patch 26 adds no `#[allow]`.
+
+Linkage: PRR03, PRR04, PRR07–PRR11 are dropped from the unmodified-source run (`patch26` of
+`scripts/check-original-linkage.sh`, `PATCH26_TARGETS` of `scripts/aeneas-translate.sh`), with the
+new opaque entry `…::router::prompt::prim`; PRR01, PRR02, PRR05, PRR06 and PRR12 stay start points
+(`ORIGINAL`). `PromptRoute` joins `SDK_OPAQUE` (PRRD2), and, as those five reach it, its
+abstract-type block (`handler/server/router/prompt.rs` lines 10:0-14:1) is the third allowed block
+of `SDK_EXTERNAL`, between `InputRequest` and `Extensions` (Aeneas's order).
+`scripts/check-original-linkage.sh` exit 0 (2026-12-15, on a committed clean scratch clone of this
+tree; unmodified-source run with 460 Phase 2 start points, 369 of 369 `Type::method` patterns, "all
+474 targets defined" (455, 366 and 469 recorded at patch 25: the five `ORIGINAL` PRR start points);
+"TypesExternal_Template.lean: 3 allowed SDK block(s) of SDK_EXTERNAL"; 3328 constants and 144
+externals of the unmodified-source translation compared with the committed one; 59 generated
+instances of committed-only types; 6 std trait instances equal up to committed-only fields). The
+text step lists 8 std trait instances; the one new since patch 25 is the `Eq` of `Cow`
+(`alloc.borrow.Cow.Insts.CoreCmpEq`), which PRR05 and PRR06 bring to the unmodified side. The
+committed block alone sets `assert_fields_are_eq`; as the instance has parameters, the script does
+not decide that field (its log: "differs from the default of the unmodified side (the env0 value is
+not closed)") and accepts it because no definition of env0 or of the external models projects it.
+That branch was accepted for `Ord::min` of `String` (YD5) and, as an extension, of `str` (JD4); its
+use for the `Eq` of `Cow` is new and was accepted on 2026-12-16 as a further extension (PRRD6). Two
+reviewers compared the two dumps and found the elaborated instances identical.
+Negative check (2026-12-15): with PRR10 `PromptRoute::name` left in the ORIGINAL set (dropped from
+`patch26`, committed in the scratch clone), the script exits 1: Aeneas "Unexpected error" at
+`handler/server/router/prompt.rs` 65:8-65:23 (the error hunk A avoids), "aeneas exited with 1",
+"translation of the unmodified source failed". Controls (`scripts/linkage/controls.py`): 103 of 103,
+with five new cases in group D (the `PromptRoute` block missing, with other source lines, with
+another type, after `Extensions`, and in the functions template, each refused). The committed
+`PromptRoute` block cites the lines of the patched copy (28:0-32:1), so `tmpl_case` now also takes
+an edit for one side only and each case edits each side's own block; the first draft, with the same
+edit on both sides, gave 98 of 103 (the five new cases did not find the block on the committed
+side). Negative run (2026-12-15, the scratch clone's linkage script with the `PromptRoute` block
+removed from `SDK_EXTERNAL`, the linkage directory of the passing run): 92 of 103: the ten positive
+cases (nine of group A and the accepted case of group D, whose templates hold the three blocks)
+fail, and so does "the PromptRoute block missing refused" (then accepted). In the fix round of
+translation review round 1 (finding PT-7) three cases were renamed to say what they test ("a fourth
+SDK block refused", "the blocks without InputRequest refused", "the blocks without Extensions
+refused"), with the group-D docstring and the comment of `SDK_EXTERNAL`, no change of logic; the
+controls and the negative run give the same counts (103 of 103; 92 of 103).
+
+### Observations for the owner (patch 26)
+
+Recorded at translation, before the statements were drafted, for the owner's classification (public
+as usual, human decision PRRD7; classified after the proofs, human decision PRRD12, below). Numbered
+as in the scout's list (O1–O10), with one added at the translation stage (O11). Citations are
+upstream lines of `handler/server/router/prompt.rs` at `7caec76` (blob `509fb42`) unless stated;
+`router.rs` is `handler/server/router.rs` at `7caec76`. Each item is marked "from reading" or "from
+a test" (a patch-02 test that pins it).
+
+- **O1.** Silent replacement and no name validation. `add_route` inserts with `HashMap::insert`
+  (line 159), so a later route of the same name replaces the earlier one with no error, no log and
+  no return value, on every registration path: `with_route` (154), `merge` (163–165), `Add` (205),
+  `AddAssign` (215), and `Router::with_prompt` and `with_prompts` (`router.rs` 58–71). No name is
+  validated and none is warned about, unlike `ToolRouter::add_route` (`router/tool.rs` 436–440,
+  which calls `validate_and_warn_tool_name`, a warning only): `""`, `"bad name"`, `" x "` (kept
+  with its spaces, so `has_route("x")` is false), a 200-byte name and the homoglyph
+  `"t\u{43e}\u{43e}l"` (Cyrillic о) are registered and listed. From a test
+  (`prr_add_route_keys_by_name_and_replaces` for `add_route`, `prr_with_route` for `with_route`,
+  `prr_merge_unions_and_replaces` for `merge`, `+` and `+=`, `prr_title_and_long_names_are_not_keys`
+  for a 30-byte non-ASCII name and a title that is not the key); the `Router` paths and the
+  comparison with `ToolRouter` from reading.
+- **O2.** Map key versus `attr.name`. Through the public field `map` (line 112) a route can be
+  stored under a key other than its `attr.name`. `list_all` lists the `attr` (line 192, so the name
+  `"n"`), while `has_route` (172–174), `remove_route` (168–170) and the lookup of `get_prompt` (line
+  180) use the key (`"k"`): `has_route("n")` is false, `remove_route("n")` removes nothing and
+  `remove_route("k")` removes the route; if another route is stored under the key `"n"` (clause
+  added at the specification stage, after PRRD7), `has_route("n")` is true because of that route
+  (from the test `prr_keyed_route_removed_by_key_kept_by_add_route_rekeyed_by_merge`) and
+  `remove_route("n")` removes it, while the listed `"n"` stays (from reading); `list_all` sorts by
+  the attr names, not by the keys; an `add_route` of a route named `"n"` adds a second entry and
+  leaves the one keyed `"k"` (158–160). `merge` (162–166), and through it `Add` and `AddAssign`,
+  re-keys the other router's routes by their `attr.name` (it calls `add_route` on each value of
+  `other.map`), so such a route ends up under its name, also when merged into an empty router, and
+  silently replaces a route of self with that name. Through `Router`, a `prompts/get` checks
+  `has_route` (`router.rs` line 127) and otherwise falls to the service's own handler (`router.rs`
+  137–139): the advertised `"n"` does not reach this route, while `"k"`, which is not advertised,
+  runs it. The same shape as bug H87 of `ToolRouter`. From a test (`prr_key_and_attr_name_differ`:
+  listing, `has_route`, `remove_route("n")`, `merge` into a router with `"n"`;
+  `prr_keyed_route_removed_by_key_kept_by_add_route_rekeyed_by_merge`: removal by `"k"`,
+  `add_route`, `merge` into an empty router and `+`; the re-keying through `+=` is from reading,
+  line 215; `prr_list_all_orders_by_attr_name_not_by_key`: the order), except `get_prompt` and the
+  `Router` path (from reading).
+- **O3.** A name listed twice: two keys whose routes carry the same `attr.name` give a `list_all`
+  (and so a `prompts/list` answer) with that name twice; their relative order follows the hash
+  table. From a test (`prr_list_all_lists_routes_of_equal_names`; equal prompts under two keys,
+  both listed: `prr_list_all_lists_equal_prompts_under_two_keys`; the order of equal names is the
+  order a second iteration of the map yields, for the pinned std:
+  `prr_list_all_is_stable_for_equal_names`). Also, from reading: if the
+  other router's map holds two routes with equal `attr.name` under different keys (possible only
+  through the pub `map`), `merge`, `+` and `+=` keep the one `into_values` yields last (each
+  `add_route` replaces the previous, line 159, in the loop of 162–166), so the winner follows the
+  hash-table order of `RandomState` and can differ between runs.
+- **O4.** Ordering: `list_all` sorts by `String::cmp` (line 193), byte order and case-sensitive:
+  `""` first, upper case before lower case (`"B" < "a"`), non-ASCII after ASCII (`"c" < "é"`).
+  `Router`'s `prompts/list` returns the whole list with no cursor (`router.rs` 142–147). From a
+  test (`prr_list_all_sorted_by_name_bytes`); the `Router` answer from reading.
+- **O5.** Lookups: `remove_route` of an absent name does nothing and reports nothing (168–170, no
+  return value); `has_route` (172–174) is an exact byte match of the key, with no normalisation
+  (`"A"` and `"a "` are not `"a"`), and so is `remove_route` (`remove_route("A")` and
+  `remove_route(" a ")` leave `"a"`). From a test (`prr_remove_route_and_has_route`,
+  `prr_title_and_long_names_are_not_keys`).
+- **O6.** No change notification: `PromptRouter` has no notifier field (108–113), so `add_route`,
+  `remove_route`, `merge`, `Add` and `AddAssign` change the advertised list without any
+  `notifications/prompts/list_changed`; `Router::new` installs a notifier only on its `tool_router`
+  (`router.rs` 31–34), and `Router::get_info` sets only `tools.list_changed` (`router.rs`
+  153–160). An application can send it with `Peer<RoleServer>::notify_prompt_list_changed`
+  (`service/server.rs` line 958, a `method!` in `impl Peer<RoleServer>`, lines 874–959; the method
+  of that name at line 275 is `SubscriptionSink`'s, lines 139 ff.). From reading.
+- **O7.** The `get_prompt` not-found error (180–187; the async `get_prompt` is not covered):
+  `invalid_params` whose message echoes the requested name as given, with no length limit
+  (`format!("prompt '{}' not found", context.name)`, line 182), and whose `data` lists every
+  registered prompt name, sorted (`available_prompts`, `list_all`, line 184). Never reached from
+  `Router`'s own `prompt_router` (`has_route` is checked first, `router.rs` line 127, O2); reached
+  through any `get_prompt` that `#[prompt_handler]` generates
+  (`crates/rmcp-macros/src/prompt_handler.rs` lines 33–46 at `7caec76`, which calls the router's
+  `get_prompt` for any name), including that of the service `Router` falls back to (`router.rs`
+  137–139). From reading.
+- **O8.** `Debug`: the derived `Debug` of `PromptRouter` (line 108) needs `S: Debug`; the `Debug` of
+  `PromptRoute` (16–24) prints only `name`, `description` and `arguments` (not `title`, `icons`,
+  `_meta` or the handler). Not targets (PRRD1). From reading (the empty router's text `PromptRouter
+  { map: {} }` from a test, `prr_new_and_default_are_empty`).
+- **O9.** Clones share handlers: the `Clone` of `PromptRoute` clones the `Arc` of the handler (line
+  29) and the `Clone` of `PromptRouter` clones the map (line 126), so a cloned router calls the same
+  handler closures. Not targets (PRRD1). From reading.
+- **O10.** `IntoIterator` (131–138) yields the routes with `into_values`, in hash-table order,
+  unspecified. Not a target (PRRD1, `subscriptions-2`). From reading.
+- **O11.** (Added at the translation stage.) On `merge`, `+` and `+=` the right operand's route wins
+  for an equal `attr.name`: for a name in both routers the result holds the other's route. From a
+  test (`prr_merge_unions_and_replaces`: `merge` for `"b"`, `+` for `"x"`, `+=` for `"y"`).
+
+Classification by the spec owner (human decision PRRD12, 2026-12-16): O2 with O3 is bug H89 (low
+severity; cross-reference H87), O1 with O11 is bug H90 (low severity; cross-reference H70); O4 to
+O10 are recorded behaviours, not bugs (O6: cross-reference H85). See `formal/docs/FINDINGS.md`. The
+item texts above are unchanged, except for the clause marked in O2.
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

@@ -840,6 +840,26 @@ start_from = [
   "{impl core::ops::arith::Add for rmcp::handler::server::router::tool::ToolRouter<S>}::add",  # TRR15 (patch 25)
   "{impl core::ops::arith::AddAssign for rmcp::handler::server::router::tool::ToolRouter<S>}::add_assign",  # TRR16 (patch 25)
   "rmcp::handler::server::router::tool::ToolRoute::name",  # TRR17 (patch 25)
+  # The registration API of PromptRouter (PRR01-PRR12, human decisions PRRD1-PRRD3 of
+  # 2026-12-15). PRR01 new, PRR02 Default, PRR05 remove_route, PRR06 has_route and PRR12 the
+  # identity IntoPromptRoute translate unmodified (ORIGINAL, with PromptRoute opaque below); the
+  # others need translation patch 26 (formal/trusted/patches/26-prompt-router.patch). The Add,
+  # AddAssign and IntoPromptRoute impls are named without their trait generics, which
+  # --start-from refuses. Not covered (PRRD1): IntoIterator (issue subscriptions-2), Clone (the
+  # linkage check), PromptRoute::new and new_dyn and the (P, H) and #[prompt] adapter impls
+  # (Charon on the service layer), Debug, the async get_prompt.
+  "rmcp::handler::server::router::prompt::PromptRouter::new",  # PRR01
+  "{impl core::default::Default for rmcp::handler::server::router::prompt::PromptRouter<S>}::default",  # PRR02
+  "rmcp::handler::server::router::prompt::PromptRouter::add_route",  # PRR03 (patch 26)
+  "rmcp::handler::server::router::prompt::PromptRouter::merge",  # PRR04 (patch 26)
+  "rmcp::handler::server::router::prompt::PromptRouter::remove_route",  # PRR05
+  "rmcp::handler::server::router::prompt::PromptRouter::has_route",  # PRR06
+  "rmcp::handler::server::router::prompt::PromptRouter::list_all",  # PRR07 (patch 26)
+  "{impl core::ops::arith::Add for rmcp::handler::server::router::prompt::PromptRouter<S>}::add",  # PRR08 (patch 26)
+  "{impl core::ops::arith::AddAssign for rmcp::handler::server::router::prompt::PromptRouter<S>}::add_assign",  # PRR09 (patch 26)
+  "rmcp::handler::server::router::prompt::PromptRoute::name",  # PRR10 (patch 26)
+  "rmcp::handler::server::router::prompt::PromptRouter::with_route",  # PRR11 (patch 26)
+  "{impl rmcp::handler::server::router::prompt::IntoPromptRoute for rmcp::handler::server::router::prompt::PromptRoute<S>}::into_prompt_route",  # PRR12
 ]
 hide_marker_traits = true
 exclude = [
@@ -993,6 +1013,16 @@ opaque = [
   # model: formal/trusted/Rmcp/TypesExternal.lean (an abstract type), FunsExternal.lean
   # (ExtModel.toolAttr).
   "rmcp::handler::server::router::tool::ToolRoute",
+  # Created by translation patch 26 (human decision PRRD3): the field read of the opaque
+  # PromptRoute (hunk A) and the iterator chain of list_all (hunk L, issue subscriptions-2); Lean
+  # models: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::handler::server::router::prompt::prim",
+  # Human decision PRRD2 (2026-12-15; as ToolRoute, TRRD2): PromptRoute holds `get: Arc<DynGetPromptHandler<S>>`, whose
+  # type reaches the async service layer (Charon: coroutines, GATs); no target calls it. The type
+  # only: its field attr is read through prim::prompt_attr and prim::all_prompts (patch 26). Lean
+  # model: formal/trusted/Rmcp/TypesExternal.lean (an abstract type), FunsExternal.lean
+  # (ExtModel.promptAttr).
+  "rmcp::handler::server::router::prompt::PromptRoute",
 ]
 
 [dependencies]

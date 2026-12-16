@@ -43,12 +43,16 @@ decisions of 2026-12-08, scope M), and boundary cases of the Router results RT01
 paths that 24-router.patch rewrites (human decisions RTD1 and RTD2 of 2026-12-12, scope A), and
 boundary cases of the ToolRouter registration and visibility API TRR01-TRR17 and TRR07a and of the
 paths that 25-tool-router.patch rewrites (human decisions TRRD1-TRRD4 of 2026-12-14, scope Medium;
-TRRD3: tests that count the notifier's calls; TRRD7: the tests of translation review round 3)
+TRRD3: tests that count the notifier's calls; TRRD7: the tests of translation review round 3), and
+boundary cases of the PromptRouter registration API PRR01-PRR12 and of the paths that
+26-prompt-router.patch rewrites (human decisions PRRD1-PRRD3 of 2026-12-15; signed off on
+2026-12-16, PRRD4)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
 file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real source is never
 patched). Files: crates/rmcp/src/handler/server/router.rs,
+crates/rmcp/src/handler/server/router/prompt.rs,
 crates/rmcp/src/handler/server/router/tool.rs,
 crates/rmcp/src/handler/server/tool_name_validation.rs,
 crates/rmcp/src/model.rs, crates/rmcp/src/model/annotated.rs,
@@ -164,6 +168,12 @@ patch 25; the hunk R1 of patch 22 (lines 145-160) and the hunks of patch 25 (lin
 patch-01..24 copy) lie before this hunk, so both apply at their recorded lines with or without the
 new module (the `index` lines name cbd3c1b and 72632c8 for patch 22 and 72632c8 and 6caf5f5 for
 patch 25, regenerated with the tests of translation review round 3; `patch` ignores them).
+With the PRR tests (a new #[cfg(test)] mod prompt_router_boundary_tests at the end of
+handler/server/router/prompt.rs, after line 217, the last line of the upstream file),
+router/prompt.rs (upstream blob 509fb42, touched by no other patch but 26-prompt-router.patch) is
+blob a3eb085 after this patch and db34ba0 after patch 26 (4da934a with patch 26 alone); the four
+hunks of patch 26 (lines 6-195 of the upstream file) lie before this hunk, so patch 26 applies at
+its recorded lines with or without the new module (its `index` line names a3eb085 and db34ba0).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -189,7 +199,8 @@ each after the upstream mod tests, and a new #[cfg(test)] mod tr_boundary_tests 
 tower.rs, after mod phase2_boundary_tests, and a new #[cfg(test)] mod router_boundary_tests at
 the end of handler/server/router.rs, after its upstream mod tests, and a new #[cfg(test)] mod
 tool_router_boundary_tests at the end of handler/server/router/tool.rs, after mod
-tool_argument_error_boundary_tests (the
+tool_argument_error_boundary_tests, and a new #[cfg(test)] mod prompt_router_boundary_tests at the
+end of handler/server/router/prompt.rs, which has no upstream test module (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -1922,6 +1933,173 @@ Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (
 skip_children) reports no change in router/tool.rs with this patch, and with this patch and
 patches 22 and 25.
 
+PRR tests (19, human decisions PRRD1-PRRD3 of 2026-12-15: PRRD1 scope PRR01-PRR12, translation
+patch 26 (hunks A, L); PRRD3 the tests to translation review with the patch; signed off on
+2026-12-16, PRRD4; nine drafted at the scout stage, the tenth
+(prr_list_all_returns_the_whole_prompt) and the " a b ", " x " checks added at the translation stage
+after a mutation check; the eleventh (prr_title_and_long_names_are_not_keys, reviewer b) and the
+added checks of reviewer a are AI-drafted reviewer proposals of translation review round 1, adopted
+in its fix round (lead
+decision, finding PT-1) and marked so in their comments, with two checks added in the same round
+for reviewer a's surviving mutants K8 and K10; the last eight are AI-drafted reviewer proposals of
+translation review round 2 (reviewers a and b), adopted in its fix round (lead decision, findings
+PT2-1, PT2-2), adapted to the module's helpers with overlapping checks merged, and marked so in
+their comments; handler/server/router/prompt.rs, in the new mod
+prompt_router_boundary_tests at the end of the file; the module is gated by the `server` feature
+of handler/server, as the upstream tests are): named prr_<subject>; they back
+26-prompt-router.patch (each hunk) and the external models of the PromptRouter cycle (the opaque
+projection promptAttr through prim::prompt_attr, prim::all_prompts, From<String> for Cow<str>; the
+earlier models of HashMap::new, insert, remove, contains_key, into_values and of the stable
+sort_by), and they pin the behaviours recorded for the owner (observations O1-O11 of
+formal/trusted/evidence/README.md, patch 26: a later route of the same name replaces the earlier
+one, through add_route, with_route, merge, + and +=, and names are neither validated nor trimmed
+(O1), a route stored through the pub map under another key is listed and sorted by its attr name,
+found and removed by its key, not by its name, left in place by add_route of a route of that
+name, and re-keyed by merge and + (O2), routes of equal names, also equal prompts, are listed
+twice, in the order the map's values are read (O3), list_all sorts by name bytes (O4), lookups and
+removal are exact and removing an absent name does nothing (O5), the right operand of merge, + and
++= wins (O11)); the attr's title takes no part in the key, the name or the order, and every field
+of the attr (also Some(""), empty vectors and an empty _meta) is kept.
+They use only the public API (PromptRouter::new, Default, add_route, merge, remove_route, has_route,
+list_all, with_route, Add, AddAssign, Debug, PromptRoute::new_dyn, PromptRoute::name, Clone and the
+identity IntoPromptRoute::into_prompt_route of PromptRoute, the IntoPromptRoute of a function
+returning a route; Prompt::new, with_title, with_icons, with_meta, PromptArgument and Icon builders)
+and the pub fields map (read, iterated and written) and PromptRoute::attr (read and written), so
+they compile and run with and without patch 26, and their passing on both copies checks on these
+inputs that each rewritten path computes what the original did. Expected values from the upstream
+source at 7caec76 (handler/server/router/prompt.rs lines 9-14, 64-66, 85-106, 108-121, 140-217;
+model/prompt.rs line 10 for the derived Clone and PartialEq of Prompt, lines 14-46 and 63-66 for
+title and with_title), not from a Lean model. Helpers: PrrService (a unit service type with Debug),
+prr_prompt (Prompt::new with a description), prr_route_of (PromptRoute::new_dyn of a Prompt with a
+handler that is never called), prr_route (prr_route_of of prr_prompt), prr_router (add_route of each
+name), prr_names (the names of list_all), prr_description (the description of the route under a key
+of the pub map). Tests:
+- prr_new_and_default_are_empty (PRR01, PRR02; O8: no route, list_all empty, has_route false for
+  "a" and "", Debug prints "PromptRouter { map: {} }").
+- prr_prompt_route_name (PRR10, hunk A: the name of the route's attr, read when called; also "" and
+  " a b ", byte for byte).
+- prr_add_route_keys_by_name_and_replaces (PRR03, hunk A; O1: the key is the attr's name, a
+  later route of the same name replaces the earlier one; "", " x ", "bad name", a 200-byte name and
+  "t\u{43e}\u{43e}l" are registered under themselves, has_route("x") is false, and all are listed
+  in byte order).
+- prr_list_all_sorted_by_name_bytes (PRR07, hunk L; O4: "" < "B" < "a" < "ab" < "b" < "c" <
+  "\u{e9}"; the listed Prompt equals the attr; list_all returns copies).
+- prr_list_all_returns_the_whole_prompt (PRR07, PRR10, PRR03, PRR06, hunks A, L: a route whose attr
+  has the name "full", the title "Full", a description, two arguments (one with every field, one
+  with only a name and required false), two icons and a nested _meta; name() is "full";
+  has_route("full") is true and has_route("Full") false; list_all returns exactly that Prompt).
+- prr_with_route (PRR11, PRR12; O1: with_route of a PromptRoute (the identity impl) and of a
+  function returning one (the #[prompt] adapter impl, used, not a target), a later route of the
+  same name replacing the earlier one; into_prompt_route of a route with a title and an icon keeps
+  its whole attr).
+- prr_remove_route_and_has_route (PRR05, PRR06; O5: has_route is exact and case-sensitive ("A",
+  "a " false); removing an absent name or "A" changes nothing; removing "a" twice).
+- prr_merge_unions_and_replaces (PRR04, PRR08, PRR09; O1, O11: merge, + and += add the other's
+  routes, which replace self's of the same name (with += too: "y" becomes "assigned"); the other's
+  route "" and the whole attr (title, argument) of its route "c" are kept; += of an empty router
+  keeps an empty one).
+- prr_key_and_attr_name_differ (O2, through the pub map: a route under the key "k" with the attr
+  name "n" is listed as "n", has_route("k") is true and has_route("n") false, remove_route("n")
+  removes nothing; merging it into a router with a route "n" re-keys it under "n", replacing that
+  route, and leaves no "k").
+- prr_list_all_lists_routes_of_equal_names (O3: two keys whose routes carry the attr name "same"
+  are both listed, names ["same", "same"], compared by description after sorting).
+- prr_title_and_long_names_are_not_keys (PRR03, PRR05, PRR06, PRR07, PRR10, hunks A, L; O1, O4,
+  O5: routes "b", "a" and the 30-byte "Gr\u{fc}\u{df}e Prompt-Name 0123456789" with titles "A
+  title", "Z title", "M title" and no description; has_route by name, not by title; list_all in
+  name byte order (the long name first), the title and the absent description kept; name() of each
+  route is its key; remove_route(" a ") and remove_route("A") leave "a").
+- prr_list_all_keeps_empty_values_and_element_order (PRR07, hunk L, line 192 and the derived Clone
+  of model/prompt.rs line 10: description Some(""), title Some(""), icons Some(vec![]), an empty
+  _meta object, arguments Some(vec![]), and the order of arguments ("z", "a") and icons kept).
+- prr_list_all_orders_by_attr_name_not_by_key (PRR07, lines 192-193; O2, O4: routes under the keys
+  "k1", "k2" with the attr names "z", "a" are listed "a", "z").
+- prr_keyed_route_removed_by_key_kept_by_add_route_rekeyed_by_merge (PRR03, PRR04, PRR05, PRR08;
+  O2: remove_route("k") removes the route keyed "k" whose name is "n" (168-170); add_route of a
+  route "n" leaves it, two entries (158-160); merge into an empty router and + re-key it under "n"
+  and leave no "k" (162-166, 198-208)).
+- prr_list_all_lists_equal_prompts_under_two_keys (PRR07, PRR05, PRR06; O3: two keys holding equal
+  prompts both listed, no deduplication; remove_route("k1") removes that key only).
+- prr_with_route_keeps_the_whole_attr (PRR11, PRR12, lines 85-92, 150-156: a route with title and
+  icon, and one with the empty name, an argument and a _meta, registered and listed whole; the
+  identity into_prompt_route keeps arguments and _meta; has_route("") is true).
+- prr_long_names_and_owned_keys (PRR10, PRR03, lines 64-66, 158-160: name() of a 200-byte name is
+  whole; every key add_route makes is Cow::Owned).
+- prr_list_all_byte_order_and_many_routes (PRR07, lines 191-195; O4: U+FF5E before U+1F600, byte
+  order and not UTF-16 order; 100 routes all listed in order).
+- prr_list_all_is_stable_for_equal_names (PRR07, lines 191-195; O3: ten fresh maps of 60 routes
+  under distinct keys with three names; list_all equals the stable sort by name of the values in
+  the order a second iteration of the same map yields; this relies on two iterations of an
+  unchanged std HashMap yielding the same order, true for the pinned std and hashbrown but not a
+  documented guarantee).
+They pass on the copy with patches 01-25 (router/prompt.rs blob a3eb085) and with patches 01-26
+(blob db34ba0); recorded run (2026-12-15, fix round of translation review round 2), the cargo test
+command of the GD3 paragraph with RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1101 passed, 0 failed on
+both copies (1082 before plus the 19 PRR tests; 1092 with the ten of the translation stage, 1093
+with the eleven of round 1).
+Mutation check (2026-12-15, fix round of translation review round 2, copy with patches 01-26,
+filtered to handler::server::router::prompt::prompt_router_boundary_tests, 19 tests; each mutant
+alone, non-test code only): 75 mutants run, 66 distinct by their descriptions (M1 = K3, M2 = K2,
+M10, C1 and C2 = three of the translation stage, merge keeping self's route, list_all without the
+sort and add_route keying by the trimmed name; N1 = J17, N3 = J9, N6 = J12, N15 = J6; N8 differs
+from a translation-stage mutant only in whether a key equal to the name is Cow::Borrowed or
+Cow::Owned), all 75 killed, none equivalent (further mutants tried in round 3 do survive:
+formal/trusted/evidence/README.md, "`PromptRouter` externals"). Per set:
+- The 26 of the translation stage, all killed: 21 of the lines patch 26 adds or of the functions it
+  changes, A (seven: PromptRoute::name returns ""; trims the name; add_route keys every route by
+  ""; by the trimmed name; by the lower-cased name; keeps the earlier route of a name
+  (entry().or_insert); keys by the description) and L (fourteen: all_prompts returns an empty
+  vector; drops the description; the _meta; the arguments; the title; the icons of each clone;
+  keeps one prompt per name; takes the names from the map keys; skips empty names; keeps only the
+  first entry; list_all without the sort; sorted in reverse; sorted ignoring case; sorted by length
+  in chars first); and 5 in code patch 26 does not change (merge inserting the other's routes under
+  their keys; merge keeping self's route of a name; remove_route doing nothing; has_route ignoring
+  ASCII case; the identity into_prompt_route clearing the description). Six of them (name
+  trimming, add_route keying by the trimmed name, all_prompts dropping _meta, arguments, title or
+  icons) survived the nine tests of the scout draft and are killed by the " a b " check, the " x "
+  check and prr_list_all_returns_the_whole_prompt.
+- Reviewer b's twelve (M1-M12: add_route keys by the title; name() returns the title, is truncated
+  to 16 bytes, lower-cased or ASCII-only; list_all sorts by title first; add_route keys by the name
+  truncated to 64 bytes; all_prompts clears the title of prompts without a description; list_all
+  with sort_unstable_by; merge keeps self's route; remove_route trims the name; has_route also
+  matches attr names): all twelve killed. M9 (sort_unstable_by), recorded as equivalent in round 1,
+  is killed by prr_list_all_is_stable_for_equal_names: the map is pub (line 112), so a test reads
+  the order line 192's chain sees and compares list_all with its stable sort; the test relies on
+  two iterations of an unchanged std HashMap yielding the same order (true for the pinned std and
+  hashbrown, not a documented guarantee). Under the order rule no Lean statement uses the order of
+  prompts of equal names (the model of all_prompts is exact only up to the order of the entries).
+  Nine of the twelve (M1-M6, M8, M9, M11) passed the ten tests of the translation stage.
+- Reviewer a's eleven (K0, a control: Add with the operands swapped; K1 += with the left operand
+  winning; K2 name() returns the title; K3 add_route keys by the title; K4 remove_route ignoring
+  ASCII case; K5 and K6 all_prompts keeping only the first argument or icon; K7 merge skipping
+  empty names; K8 the identity into_prompt_route clearing title and icons; K9 add_route dropping
+  the icons; K10 merge dropping the other's arguments): all killed; K1-K8 and K10 passed the ten
+  tests of the translation stage (K8 and K10 are killed by the two checks added in the round-1 fix
+  round, the others by the adopted reviewer proposals).
+- Reviewer a's round-2 fourteen (J1-J9, J12-J14, J16, J17; J10, J11 and J15 are not in the
+  reviewer's set: J1-J3 all_prompts turning Some(empty arguments), a description Some("") or
+  Some(empty icons) into None; J4 sorting each prompt's arguments; J5, J6 turning an empty _meta or
+  a title Some("") into None; J7 onwards: list_all ordered by key; add_route also evicting other
+  keys' routes of the same name; name() truncated to 64 bytes; remove_route only when the attr name
+  equals the key; J13, a control, has_route only then; with_route dropping title and icons; merge
+  into an empty router taking the other map unchanged; add_route keying by a leaked Cow::Borrowed):
+  all killed, by the round-2 tests; all but the control J13 passed the eleven tests of round 1 (as
+  measured by reviewer a).
+- Reviewer b's round-2 twelve (C1, C2 controls: list_all without the sort, add_route keying by the
+  trimmed name; N1-N8, N11, N15; N9, N10 and N12-N14 are not in the reviewer's set: add_route
+  keying by a leaked Cow::Borrowed; list_all by UTF-16 code units; name() truncated to 64 bytes;
+  all_prompts keeping at most 8 entries; the identity into_prompt_route dropping _meta and
+  arguments; remove_route only when the key equals the attr name; list_all deduplicating; merge
+  keeping the other's key when it differs from the name; with_route skipping the empty name;
+  all_prompts turning an empty title into None): all killed; N1-N7, N11 and N15 passed the eleven
+  tests of round 1 and are killed by the round-2 tests.
+clippy (same toolchain and features, --lib, dev and test profile) exits 0 on the copy with patches
+01-25 and the PRR tests and with patches 01-26, with 29 and 51 lines starting with "warning" on
+each (the counts of the TRR stage, unchanged by the tests of rounds 1 and 2), none in
+router/prompt.rs.
+Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
+change in router/prompt.rs with this patch, and with this patch and patch 26.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -2141,6 +2319,12 @@ first. With the thirteen of translation review round 1 (2026-12-14), scripts/aen
 translation of the twelve and Funs.lean matches its pin; so it does with the seventeen of
 translation review round 2 (2026-12-14), and with the 21 of translation review round 3
 (2026-12-14).
+The PRR tests are a new module at the end of handler/server/router/prompt.rs; with all ten of them
+the check was run on 2026-12-15 (scripts/aeneas-translate.sh in a scratch clone with patches 01-26,
+exit 0): formal/translation/ and the two External templates are byte-identical to the translation
+of the scout stage, run with the nine tests of the scout draft, and Funs.lean matches its pin; so
+they are with all eleven (fix round of translation review round 1, 2026-12-15) and with all 19
+(fix round of round 2, 2026-12-15).
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
@@ -14192,6 +14376,512 @@ index 35f0ecf..ddebe72 100644
 +                Ok(()),
 +                "{name}"
 +            );
++        }
++    }
++}
+diff --git a/crates/rmcp/src/handler/server/router/prompt.rs b/crates/rmcp/src/handler/server/router/prompt.rs
+index 509fb42..a3eb085 100644
+--- a/crates/rmcp/src/handler/server/router/prompt.rs
++++ b/crates/rmcp/src/handler/server/router/prompt.rs
+@@ -215,3 +215,501 @@ where
+         self.merge(other);
+     }
+ }
++
++#[cfg(test)]
++mod prompt_router_boundary_tests {
++    // ---- Patch 02 (PRR tests, human decisions PRRD1-PRRD3 of 2026-12-15): the registration API
++    // of PromptRouter (targets PRR01-PRR12) and the paths that translation patch 26 rewrites
++    // (hunks A, L). They use only the public API and the pub fields map and PromptRoute::attr
++    // (read and written), so they compile and pass with and without patch 26. Expected values
++    // from the upstream source at 7caec76 (handler/server/router/prompt.rs), not from the Lean
++    // models.
++    use super::*;
++
++    // Debug: the derived Debug of PromptRouter<S> requires S: Debug.
++    #[derive(Debug)]
++    struct PrrService;
++
++    fn prr_prompt(name: &str, description: &str) -> Prompt {
++        Prompt::new(name, Some(description), None)
++    }
++
++    fn prr_route_of(prompt: Prompt) -> PromptRoute<PrrService> {
++        PromptRoute::new_dyn(prompt, |_ctx| {
++            Box::pin(async { Err(crate::ErrorData::internal_error("unused", None)) })
++        })
++    }
++
++    fn prr_route(name: &str, description: &str) -> PromptRoute<PrrService> {
++        prr_route_of(prr_prompt(name, description))
++    }
++
++    fn prr_router(names: &[&str]) -> PromptRouter<PrrService> {
++        let mut router = PromptRouter::new();
++        for name in names {
++            router.add_route(prr_route(name, "first"));
++        }
++        router
++    }
++
++    fn prr_names(router: &PromptRouter<PrrService>) -> Vec<String> {
++        router.list_all().into_iter().map(|p| p.name).collect()
++    }
++
++    fn prr_description(router: &PromptRouter<PrrService>, key: &str) -> Option<String> {
++        router
++            .map
++            .get(key)
++            .and_then(|route| route.attr.description.clone())
++    }
++
++    #[test]
++    fn prr_new_and_default_are_empty() {
++        // PRR01, PRR02: no route; Debug prints the empty map.
++        for router in [
++            PromptRouter::<PrrService>::new(),
++            PromptRouter::<PrrService>::default(),
++        ] {
++            assert!(router.map.is_empty());
++            assert_eq!(router.list_all(), Vec::<Prompt>::new());
++            assert!(!router.has_route("a"));
++            assert!(!router.has_route(""));
++            assert_eq!(format!("{router:?}"), "PromptRouter { map: {} }");
++        }
++    }
++
++    #[test]
++    fn prr_prompt_route_name() {
++        // PRR10, hunk A: PromptRoute::name is the name of the route's attr, read when called.
++        let mut route = prr_route("alpha", "A");
++        assert_eq!(route.name(), "alpha");
++        route.attr.name = "beta".to_string();
++        assert_eq!(route.name(), "beta");
++        route.attr.name = String::new();
++        assert_eq!(route.name(), "");
++        route.attr.name = " a b ".to_string();
++        assert_eq!(route.name(), " a b ");
++    }
++
++    #[test]
++    fn prr_add_route_keys_by_name_and_replaces() {
++        // PRR03, hunk A: the key is the attr's name, as given; a later route of the same name
++        // replaces the earlier one (no error, no log); no name is validated or trimmed: "",
++        // " x ", "bad name", a 200-byte name and the Cyrillic look-alike "t\u{43e}\u{43e}l" are
++        // registered under themselves and listed.
++        let mut router = prr_router(&["a"]);
++        assert_eq!(prr_description(&router, "a").as_deref(), Some("first"));
++        router.add_route(prr_route("a", "second"));
++        assert_eq!(router.map.len(), 1);
++        assert_eq!(prr_description(&router, "a").as_deref(), Some("second"));
++        let long = "x".repeat(200);
++        for name in ["", " x ", "bad name", "t\u{43e}\u{43e}l", long.as_str()] {
++            router.add_route(prr_route(name, "odd"));
++            assert!(router.has_route(name));
++            assert!(router.map.contains_key(name));
++        }
++        assert!(!router.has_route("x"));
++        assert_eq!(router.map.len(), 6);
++        assert_eq!(
++            prr_names(&router),
++            vec![
++                String::new(),
++                " x ".to_string(),
++                "a".to_string(),
++                "bad name".to_string(),
++                "t\u{43e}\u{43e}l".to_string(),
++                long.clone(),
++            ]
++        );
++    }
++
++    #[test]
++    fn prr_list_all_sorted_by_name_bytes() {
++        // PRR07, hunk L: every route's attr, sorted by name in byte order ("" < "B" < "a" < "ab"
++        // < "b" < "c" < "\u{e9}"); list_all returns copies (a change to the result does not
++        // reach the router).
++        let router = prr_router(&["c", "ab", "\u{e9}", "a", "B", "", "b"]);
++        assert_eq!(
++            prr_names(&router),
++            vec!["", "B", "a", "ab", "b", "c", "\u{e9}"]
++        );
++        let mut listed = router.list_all();
++        assert_eq!(listed[1], prr_prompt("B", "first"));
++        listed[1].name = "changed".to_string();
++        assert_eq!(router.list_all()[1].name, "B");
++    }
++
++    #[test]
++    fn prr_list_all_returns_the_whole_prompt() {
++        // PRR07, hunk L: list_all returns each route's attr with every field, including title,
++        // arguments, icons and a nested _meta (lines 191-195). The second argument, the second
++        // icon and the name/title checks are an AI-drafted reviewer proposal (reviewer a, PRR
++        // translation review round 1) adopted in the fix round: PRR10 name is the attr's name,
++        // not its title (64-66); PRR03, PRR06 key and lookup by that name, exact (158-160,
++        // 172-174).
++        let prompt = Prompt::new(
++            "full",
++            Some("described"),
++            Some(vec![
++                crate::model::PromptArgument::new("arg")
++                    .with_title("Arg")
++                    .with_description("an argument")
++                    .with_required(true),
++                crate::model::PromptArgument::new("second").with_required(false),
++            ]),
++        )
++        .with_title("Full")
++        .with_icons(vec![
++            crate::model::Icon::new("https://example.com/a.png").with_mime_type("image/png"),
++            crate::model::Icon::new("https://example.com/b.png"),
++        ])
++        .with_meta(crate::model::MetaObject(crate::model::object(
++            serde_json::json!({"outer": {"inner": [1, {"deep": true}]}}),
++        )));
++        let route = prr_route_of(prompt.clone());
++        assert_eq!(route.name(), "full");
++        let mut router = PromptRouter::<PrrService>::new();
++        router.add_route(route);
++        assert!(router.has_route("full"));
++        assert!(!router.has_route("Full"));
++        assert_eq!(router.list_all(), vec![prompt]);
++    }
++
++    #[test]
++    fn prr_with_route() {
++        // PRR11, PRR12: with_route adds the route of any IntoPromptRoute through add_route: a
++        // PromptRoute itself (the identity impl) and a function returning one (the #[prompt]
++        // adapter, called once); a later route of the same name replaces the earlier one.
++        let router = PromptRouter::<PrrService>::new()
++            .with_route(prr_route("b", "first"))
++            .with_route(|| prr_route("a", "first"))
++            .with_route(prr_route("b", "second"));
++        assert_eq!(prr_names(&router), vec!["a", "b"]);
++        assert_eq!(prr_description(&router, "b").as_deref(), Some("second"));
++        // The title and icon of this route were added in the fix round (PRR translation review
++        // round 1, reviewer a's mutant K8): the identity impl keeps the whole attr (85-92).
++        let route = prr_route_of(
++            prr_prompt("c", "x")
++                .with_title("C")
++                .with_icons(vec![crate::model::Icon::new("https://example.com/c.png")]),
++        );
++        assert_eq!(route.clone().into_prompt_route().attr, route.attr);
++    }
++
++    #[test]
++    fn prr_remove_route_and_has_route() {
++        // PRR05, PRR06: has_route and remove_route by map key; removing an absent name is a no-op.
++        let mut router = prr_router(&["a", "b"]);
++        assert!(router.has_route("a"));
++        assert!(!router.has_route("A"));
++        assert!(!router.has_route("a "));
++        router.remove_route("missing");
++        assert_eq!(prr_names(&router), vec!["a", "b"]);
++        // AI-drafted reviewer proposal (reviewer a, PRR translation review round 1) adopted in
++        // the fix round: remove_route is an exact match of the key, so "A" leaves "a" (168-170).
++        router.remove_route("A");
++        assert_eq!(prr_names(&router), vec!["a", "b"]);
++        router.remove_route("a");
++        assert!(!router.has_route("a"));
++        assert_eq!(prr_names(&router), vec!["b"]);
++        router.remove_route("a");
++        assert_eq!(prr_names(&router), vec!["b"]);
++    }
++
++    #[test]
++    fn prr_merge_unions_and_replaces() {
++        // PRR04, PRR08, PRR09: merge, + and += add the other router's routes through add_route;
++        // a route of the other router replaces self's route of the same name (lines 162-166,
++        // 198-217). The route "" of the other router (an AI-drafted reviewer proposal, reviewer
++        // a, PRR translation review round 1) and the whole attr of "c" (fix round, reviewer a's
++        // mutant K10) are kept as they are.
++        let mut left = prr_router(&["a", "b"]);
++        let mut right = PromptRouter::new();
++        let c_prompt = Prompt::new(
++            "c",
++            Some("right"),
++            Some(vec![crate::model::PromptArgument::new("arg")]),
++        )
++        .with_title("C");
++        right.add_route(prr_route("b", "right"));
++        right.add_route(prr_route_of(c_prompt.clone()));
++        right.add_route(prr_route("", "right"));
++        left.merge(right);
++        assert_eq!(prr_names(&left), vec!["", "a", "b", "c"]);
++        assert_eq!(prr_description(&left, "a").as_deref(), Some("first"));
++        assert_eq!(prr_description(&left, "b").as_deref(), Some("right"));
++        assert_eq!(prr_description(&left, "").as_deref(), Some("right"));
++        assert_eq!(left.map["c"].attr, c_prompt);
++        let sum = prr_router(&["x"]) + {
++            let mut r = PromptRouter::new();
++            r.add_route(prr_route("x", "plus"));
++            r
++        };
++        assert_eq!(prr_names(&sum), vec!["x"]);
++        assert_eq!(prr_description(&sum, "x").as_deref(), Some("plus"));
++        let mut acc = prr_router(&["y"]);
++        acc += prr_router(&["z"]);
++        assert_eq!(prr_names(&acc), vec!["y", "z"]);
++        // AI-drafted reviewer proposal (reviewer a, PRR translation review round 1) adopted in
++        // the fix round: with +=, too, the right operand's route wins (210-216, 162-166).
++        acc += {
++            let mut r = PromptRouter::new();
++            r.add_route(prr_route("y", "assigned"));
++            r
++        };
++        assert_eq!(prr_names(&acc), vec!["y", "z"]);
++        assert_eq!(prr_description(&acc, "y").as_deref(), Some("assigned"));
++        let mut empty = PromptRouter::<PrrService>::new();
++        empty += PromptRouter::new();
++        assert!(empty.map.is_empty());
++    }
++
++    #[test]
++    fn prr_key_and_attr_name_differ() {
++        // Observation (as H87 of ToolRouter), through the pub map: a route stored under the key
++        // "k" with the attr name "n". list_all lists "n"; has_route finds it by "k", not by "n";
++        // remove_route("n") removes nothing (its removal by "k" is pinned in
++        // prr_keyed_route_removed_by_key_kept_by_add_route_rekeyed_by_merge); merge re-keys the
++        // route by its attr name, so it replaces a route "n" of self.
++        let mut router = PromptRouter::<PrrService>::new();
++        router
++            .map
++            .insert(Cow::Borrowed("k"), prr_route("n", "keyed"));
++        assert_eq!(prr_names(&router), vec!["n"]);
++        assert!(router.has_route("k"));
++        assert!(!router.has_route("n"));
++        router.remove_route("n");
++        assert_eq!(prr_names(&router), vec!["n"]);
++        let mut target = prr_router(&["n"]);
++        target.merge(router);
++        assert_eq!(target.map.len(), 1);
++        assert!(target.has_route("n"));
++        assert!(!target.has_route("k"));
++        assert_eq!(prr_description(&target, "n").as_deref(), Some("keyed"));
++    }
++
++    #[test]
++    fn prr_list_all_lists_routes_of_equal_names() {
++        // Observation (as H87): two keys whose routes carry the same attr name are both listed,
++        // so the list holds the name twice (their relative order follows the hash table).
++        let mut router = PromptRouter::<PrrService>::new();
++        router
++            .map
++            .insert(Cow::Borrowed("k1"), prr_route("same", "one"));
++        router
++            .map
++            .insert(Cow::Borrowed("k2"), prr_route("same", "two"));
++        assert_eq!(prr_names(&router), vec!["same", "same"]);
++        let mut descriptions: Vec<_> = router
++            .list_all()
++            .into_iter()
++            .map(|p| p.description.unwrap_or_default())
++            .collect();
++        descriptions.sort();
++        assert_eq!(descriptions, vec!["one", "two"]);
++    }
++
++    #[test]
++    fn prr_title_and_long_names_are_not_keys() {
++        // AI-drafted reviewer proposal (reviewer b, PRR translation review round 1) adopted in
++        // the fix round. PRR03 add_route (upstream lines 158-160: the key is attr.name), PRR10
++        // name (64-66: &self.attr.name), PRR07 list_all (191-195: sorted by name only), PRR05
++        // remove_route (168-170: by exact key); title and with_title of model/prompt.rs (17,
++        // 63-66) do not take part.
++        let titled = |name: &str, title: &str| {
++            PromptRoute::<PrrService>::new_dyn(
++                Prompt::new(name, None::<String>, None).with_title(title),
++                |_ctx| Box::pin(async { Err(crate::ErrorData::internal_error("unused", None)) }),
++            )
++        };
++        let long = "Gr\u{fc}\u{df}e Prompt-Name 0123456789";
++        let mut router = PromptRouter::<PrrService>::new();
++        router.add_route(titled("b", "A title"));
++        router.add_route(titled("a", "Z title"));
++        router.add_route(titled(long, "M title"));
++        assert!(router.has_route("a") && router.has_route("b") && router.has_route(long));
++        assert!(!router.has_route("A title") && !router.has_route("Z title"));
++        assert_eq!(prr_names(&router), vec![long, "a", "b"]);
++        assert_eq!(router.list_all()[1].title.as_deref(), Some("Z title"));
++        assert_eq!(router.list_all()[1].description, None);
++        assert_eq!(router.map["a"].name(), "a");
++        assert_eq!(router.map[long].name(), long);
++        router.remove_route(" a ");
++        router.remove_route("A");
++        assert!(router.has_route("a"));
++    }
++
++    // ---- Adopted AI-drafted reviewer proposals of PRR translation review round 2 (reviewers a
++    // and b), adapted to this module's helpers in the fix round, overlapping checks merged.
++    // Expected values from upstream handler/server/router/prompt.rs at 7caec76 (lines cited per
++    // test) and model/prompt.rs line 10 (the derived Clone and PartialEq of Prompt).
++
++    #[test]
++    fn prr_list_all_keeps_empty_values_and_element_order() {
++        // Adopted AI-drafted reviewer proposal (round 2, reviewer a; the empty title also
++        // reviewer b's). PRR07, hunk L (line 192, the derived Clone of model/prompt.rs line 10):
++        // the attr as it is: Some(""), Some of an empty vector, an empty _meta object and the
++        // order of arguments and icons are kept.
++        let mut prompt = Prompt::new(
++            "e",
++            Some(""),
++            Some(vec![
++                crate::model::PromptArgument::new("z"),
++                crate::model::PromptArgument::new("a"),
++            ]),
++        )
++        .with_title("")
++        .with_icons(vec![])
++        .with_meta(crate::model::MetaObject(serde_json::Map::new()));
++        let mut router = PromptRouter::<PrrService>::new();
++        router.add_route(prr_route_of(prompt.clone()));
++        assert_eq!(router.list_all(), vec![prompt.clone()]);
++        assert_eq!(router.list_all()[0].title.as_deref(), Some(""));
++        prompt.name = "f".to_string();
++        prompt.arguments = Some(vec![]);
++        prompt.icons = Some(vec![
++            crate::model::Icon::new("https://example.com/z.png"),
++            crate::model::Icon::new("https://example.com/a.png"),
++        ]);
++        router.add_route(prr_route_of(prompt.clone()));
++        assert_eq!(router.list_all()[1], prompt);
++    }
++
++    #[test]
++    fn prr_list_all_orders_by_attr_name_not_by_key() {
++        // Adopted AI-drafted reviewer proposal (round 2, reviewer a). PRR07 (lines 192-193),
++        // through the pub map (O2, O4): sorted by the attr names, not by the keys.
++        let mut router = PromptRouter::<PrrService>::new();
++        router
++            .map
++            .insert(Cow::Borrowed("k1"), prr_route("z", "one"));
++        router
++            .map
++            .insert(Cow::Borrowed("k2"), prr_route("a", "two"));
++        assert_eq!(prr_names(&router), vec!["a", "z"]);
++    }
++
++    #[test]
++    fn prr_keyed_route_removed_by_key_kept_by_add_route_rekeyed_by_merge() {
++        // Adopted AI-drafted reviewer proposal (round 2, reviewer a). O2 through the pub map:
++        // remove_route uses the key (168-170); add_route keys by the attr name and leaves another
++        // key's route of that name (158-160); merge, and so +, re-key every route by its attr
++        // name, also into an empty router (162-166, 198-208).
++        let keyed = || {
++            let mut r = PromptRouter::<PrrService>::new();
++            r.map.insert(Cow::Borrowed("k"), prr_route("n", "keyed"));
++            r
++        };
++        let mut router = keyed();
++        router.remove_route("k");
++        assert!(router.map.is_empty());
++        let mut router = keyed();
++        router.add_route(prr_route("n", "named"));
++        assert_eq!(router.map.len(), 2);
++        assert!(router.has_route("k") && router.has_route("n"));
++        let mut empty = PromptRouter::<PrrService>::new();
++        empty.merge(keyed());
++        assert!(empty.has_route("n") && !empty.has_route("k"));
++        let sum = PromptRouter::<PrrService>::new() + keyed();
++        assert!(sum.has_route("n") && !sum.has_route("k"));
++    }
++
++    #[test]
++    fn prr_list_all_lists_equal_prompts_under_two_keys() {
++        // Adopted AI-drafted reviewer proposal (round 2, reviewer b). PRR07 (192): two keys
++        // holding equal prompts are both listed (no deduplication); PRR05 (168-170): removal is by
++        // key, also of a route whose attr name differs from it.
++        let mut twins = PromptRouter::<PrrService>::new();
++        twins
++            .map
++            .insert(Cow::Borrowed("k1"), prr_route("same", "one"));
++        twins
++            .map
++            .insert(Cow::Borrowed("k2"), prr_route("same", "one"));
++        assert_eq!(
++            twins.list_all(),
++            vec![prr_prompt("same", "one"), prr_prompt("same", "one")]
++        );
++        twins.remove_route("k1");
++        assert_eq!(twins.map.len(), 1);
++        assert!(!twins.has_route("k1"));
++        assert!(twins.has_route("k2"));
++    }
++
++    #[test]
++    fn prr_with_route_keeps_the_whole_attr() {
++        // Adopted AI-drafted reviewer proposals (round 2, reviewers a and b, merged). PRR12
++        // (85-92): the identity impl keeps the whole attr (title, icons, arguments, _meta);
++        // PRR11 (150-156, through add_route 158-160) registers it as it is, also under the empty
++        // name.
++        let prompt = Prompt::new("w", Some("d"), None)
++            .with_title("W")
++            .with_icons(vec![crate::model::Icon::new("https://example.com/w.png")]);
++        let router = PromptRouter::<PrrService>::new().with_route(prr_route_of(prompt.clone()));
++        assert_eq!(router.list_all(), vec![prompt]);
++        let full = Prompt::new(
++            "",
++            Some("e"),
++            Some(vec![crate::model::PromptArgument::new("x")]),
++        )
++        .with_meta(crate::model::MetaObject(crate::model::object(
++            serde_json::json!({"k": [1]}),
++        )));
++        let route = prr_route_of(full.clone());
++        assert_eq!(route.clone().into_prompt_route().attr, full);
++        let router = PromptRouter::<PrrService>::new().with_route(route);
++        assert!(router.has_route(""));
++        assert_eq!(router.list_all(), vec![full]);
++    }
++
++    #[test]
++    fn prr_long_names_and_owned_keys() {
++        // Adopted AI-drafted reviewer proposals (round 2, reviewers a and b, merged). PRR10
++        // (64-66): name() is the whole attr name, also for a 200-byte name; PRR03 (158-160): the
++        // key is the cloned name turned into Cow::Owned (`.into()` of a String).
++        let long = "y".repeat(200);
++        let route = prr_route(&long, "d");
++        assert_eq!(route.name(), long);
++        let mut router = PromptRouter::<PrrService>::new();
++        router.add_route(route);
++        router.add_route(prr_route("short", "d"));
++        assert!(router.has_route(&long));
++        assert!(router.map.keys().all(|k| matches!(k, Cow::Owned(_))));
++    }
++
++    #[test]
++    fn prr_list_all_byte_order_and_many_routes() {
++        // Adopted AI-drafted reviewer proposal (round 2, reviewer b). PRR07 (191-195): String::cmp
++        // is byte order, not UTF-16 order: U+FF5E (EF BD 9E) before U+1F600 (F0 9F 98 80),
++        // although its UTF-16 unit FF5E is after the surrogate D83D; every route is listed, also
++        // with 100 routes.
++        let router = prr_router(&["\u{1f600}", "\u{ff5e}"]);
++        assert_eq!(prr_names(&router), vec!["\u{ff5e}", "\u{1f600}"]);
++        let names: Vec<String> = (0..100).map(|i| format!("p{i:03}")).collect();
++        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
++        assert_eq!(prr_names(&prr_router(&refs)), names);
++    }
++
++    #[test]
++    fn prr_list_all_is_stable_for_equal_names() {
++        // Adopted AI-drafted reviewer proposal (round 2, reviewer b). PRR07 (191-195): sort_by is
++        // stable, so prompts of equal names keep the order in which line 192's chain reads
++        // map.values(); sort_unstable_by would not (round-1 mutant M9). The expected order is a
++        // second iteration of the same, unchanged map: this relies on two iterations of an
++        // unchanged std HashMap yielding the same order, which holds for the pinned std and
++        // hashbrown but is not a documented guarantee. Ten fresh maps (a fresh RandomState each),
++        // 60 routes under distinct keys, three names.
++        for _ in 0..10 {
++            let mut router = PromptRouter::<PrrService>::new();
++            for i in 0..60 {
++                router.map.insert(
++                    Cow::Owned(format!("k{i:03}")),
++                    prr_route(["a", "b", "c"][i % 3], &format!("d{i:03}")),
++                );
++            }
++            let mut expected: Vec<Prompt> = router.map.values().map(|r| r.attr.clone()).collect();
++            expected.sort_by(|a, b| a.name.cmp(&b.name));
++            assert_eq!(router.list_all(), expected);
 +        }
 +    }
 +}

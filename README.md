@@ -27,7 +27,10 @@ panic and, under the stated premises, returns exactly what its specification say
   visibility API of `ToolRouter` with `ToolRoute::name` in `handler/server/router/tool.rs`
   (TRR01–TRR17, TRR07a: adding, merging and removing routes, disabling and enabling tools, the tool
   list and lookup, and which operations call the list-changed notifier; proved about the copy with
-  translation patch 25, with the notifier modelled as a call counter) and the targeted `transport/`
+  translation patch 25, with the notifier modelled as a call counter), the registration API of
+  `PromptRouter` with `PromptRoute::name` in `handler/server/router/prompt.rs` (PRR01–PRR12: adding,
+  merging and removing routes, the prompt list and lookup by key; PRR03, PRR04 and PRR07–PRR11
+  proved about the copy with translation patch 26; linkage CI pending) and the targeted `transport/`
   helpers (TR01–TR44, 33 targets: custom-header and `scope=` header helpers, session and event ids,
   the session configuration and state, SSE messages and retry policies, the HTTP status of a
   JSON-RPC message, the `Accept` parsing, the protocol-version check, and the `Host` and `Origin`

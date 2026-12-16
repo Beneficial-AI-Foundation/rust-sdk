@@ -27,11 +27,13 @@
 # Phase 2 target is invisible to any comparison of translations (only its signature is
 # translated); the script therefore requires the SDK-side opaque list to be exactly
 # rmcp::transport::auth::AuthorizationManager, rmcp::model::mrtr::InputRequest,
-# rmcp::model::extension::Extensions and rmcp::handler::server::router::tool::ToolRoute (types
-# with no body; SDK_OPAQUE below; InputRequest since human decision QD1, 2026-11-29; Extensions
-# since human decision MHD2, 2026-12-05; ToolRoute since human decision TRRD2, 2026-12-14), no
-# SDK item excluded, and no unmodified-source External template citing crates/rmcp/src except the
-# two abstract-type blocks of Extensions and InputRequest, exactly (SDK_EXTERNAL; the SDK_OPAQUE
+# rmcp::model::extension::Extensions, rmcp::handler::server::router::tool::ToolRoute and
+# rmcp::handler::server::router::prompt::PromptRoute (types with no body; SDK_OPAQUE below;
+# InputRequest since human decision QD1, 2026-11-29; Extensions since human decision MHD2,
+# 2026-12-05; ToolRoute since human decision TRRD2, 2026-12-14; PromptRoute since human decision
+# PRRD2, 2026-12-15), no SDK item excluded, and no unmodified-source External template citing
+# crates/rmcp/src except the three abstract-type blocks of InputRequest, PromptRoute and
+# Extensions, exactly (SDK_EXTERNAL; the SDK_OPAQUE
 # test only sees entries starting with `rmcp::`; an impl-first pattern such as `{impl … for
 # rmcp::…}` is caught by the template check instead, S23 review 2026-11-24); a committed-only
 # (patched) declaration, or a name Lean generates for a committed-only structure or inductive
@@ -159,6 +161,11 @@
 # decision TRRD1: hunk N1 changes the type ToolRouter, so none is ORIGINAL); keep the opaque entry
 # ...::handler::server::router::tool::ToolRoute (TRRD2, SDK_OPAQUE below), which no remaining
 # start point reaches, so the unmodified-source templates hold no ToolRoute block;
+# drop the seven patch-26 start points of handler/server/router/prompt.rs (PRR03, PRR04, PRR07-PRR11,
+# human decisions PRRD1, PRRD3: hunks A and L) and the opaque entry
+# ...::handler::server::router::prompt::prim; keep PRR01, PRR02, PRR05, PRR06 and PRR12 (ORIGINAL)
+# and the opaque entry ...::handler::server::router::prompt::PromptRoute (PRRD2, SDK_OPAQUE below),
+# which they reach, so the unmodified-source types template holds its abstract-type block;
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -474,6 +481,18 @@ patch25 = {"rmcp::handler::server::router::tool::ToolRouter::new",
            "rmcp::handler::server::router::tool::ToolRoute::name"}
 if not patch25 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-25 start points {sorted(patch25 - set(meta['start_from']))}")
+# The PromptRouter start points of translation patch 26 (human decisions PRRD1, PRRD3): PRR03,
+# PRR04, PRR07-PRR11. PRR01 new, PRR02 Default, PRR05 remove_route, PRR06 has_route and PRR12 the
+# identity IntoPromptRoute of PromptRoute stay start points here (ORIGINAL).
+patch26 = {"rmcp::handler::server::router::prompt::PromptRouter::add_route",
+           "rmcp::handler::server::router::prompt::PromptRouter::merge",
+           "rmcp::handler::server::router::prompt::PromptRouter::list_all",
+           "{impl core::ops::arith::Add for rmcp::handler::server::router::prompt::PromptRouter<S>}::add",
+           "{impl core::ops::arith::AddAssign for rmcp::handler::server::router::prompt::PromptRouter<S>}::add_assign",
+           "rmcp::handler::server::router::prompt::PromptRoute::name",
+           "rmcp::handler::server::router::prompt::PromptRouter::with_route"}
+if not patch26 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-26 start points {sorted(patch26 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
@@ -481,7 +500,7 @@ start = [s for s in meta["start_from"]
          and s not in patch15 and s not in patch16 and s not in patch17
          and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21
          and s not in patch22 and s not in patch23 and s not in patch24
-         and s not in patch25]
+         and s not in patch25 and s not in patch26]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -493,6 +512,7 @@ opaque = [o for o in meta["opaque"] if o not in (
     "rmcp::model::prim", "rmcp::service::server::prim",
     "rmcp::handler::server::tool_name_validation::prim",
     "rmcp::handler::server::router::tool::prim",
+    "rmcp::handler::server::router::prompt::prim",
     "rmcp::transport::common::http_header::prim",
     "rmcp::transport::common::server_side_http::prim",
     "rmcp::transport::streamable_http_server::tower::prim",
@@ -511,7 +531,7 @@ if not m:
 new = text[:m.start()] + block + "\n" + text[m.end():]
 # The SDK-side settings the Phase 2 translation was reviewed with (plan Section 19): the only
 # opaque SDK items are the types AuthorizationManager, (decision QD1) InputRequest, (decision
-# MHD2) Extensions and (decision TRRD2) ToolRoute (no body),
+# MHD2) Extensions, (decision TRRD2) ToolRoute and (decision PRRD2) PromptRoute (no body),
 # nothing of the SDK is excluded,
 # marker traits hidden. Any change needs the affected records reassessed (a new opaque or
 # excluded SDK item hides its body from this check) and an edit of this list in a reviewed PR.
@@ -519,19 +539,24 @@ new = text[:m.start()] + block + "\n" + text[m.end():]
 # patch 03; lead decision 2026-11-24 on the human decision of targets R09-R15).
 # The type InputRequest (task.rs: Q06, Q08, Q09, Q12 move InputRequests maps, Q05, Q07 only read
 # the variant or status) is opaque since human decision QD1
-# (2026-11-29): a type with no body; its template block is one of the two allowed in SDK_EXTERNAL
-# below.
+# (2026-11-29): a type with no body; its template block is one of the three allowed in
+# SDK_EXTERNAL below.
 # The type Extensions (model/extension.rs; the field `extensions` of the request and notification
 # envelopes that MH32 ClientRequest::method borrows and MH38 and MH39 move; no target reads it)
-# is opaque since human decision MHD2 (2026-12-05): a type with no body; its template block is the
-# other one allowed in SDK_EXTERNAL below (the first in Aeneas's order).
+# is opaque since human decision MHD2 (2026-12-05): a type with no body; its template block is one
+# of the three allowed in SDK_EXTERNAL below.
 # The type ToolRoute (handler/server/router/tool.rs; its field `call` reaches the async service
 # layer) is opaque since human decision TRRD2 (2026-12-14): a type with no body. Only the
 # patch-25 targets TRR01-TRR17 reach it, none of which is a start point here, so it has no
 # template block in the unmodified-source translation (SDK_EXTERNAL is unchanged).
+# The type PromptRoute (handler/server/router/prompt.rs; its field `get` reaches the async service
+# layer) is opaque since human decision PRRD2 (2026-12-15), as ToolRoute: a type with no body. The
+# ORIGINAL targets PRR01, PRR02, PRR05, PRR06 and PRR12 reach it, so its abstract-type block is the
+# third one allowed in SDK_EXTERNAL below (the second in Aeneas's order).
 SDK_OPAQUE = ["rmcp::transport::auth::AuthorizationManager", "rmcp::model::mrtr::InputRequest",
               "rmcp::model::extension::Extensions",
-              "rmcp::handler::server::router::tool::ToolRoute"]
+              "rmcp::handler::server::router::tool::ToolRoute",
+              "rmcp::handler::server::router::prompt::PromptRoute"]
 # The external crates that are opaque (signatures only), exactly and in this order. serde_core is
 # opaque instead of excluded since translation patch 03 (lead decision 2026-11-24 on the human
 # decision of targets R09-R15): it must stay in this list, and no other crate may be added to or
@@ -1049,15 +1074,20 @@ for fname in FILES:
 # emitted into the types template as an abstract type, `axiom .. : Type`, with no body to hide (its
 # Lean model: the abstract type of formal/trusted/Rmcp/TypesExternal.lean). This exact block,
 # source lines included (the source tree is pinned above), is an SDK block a template may hold.
-# Human decision MHD2 (2026-12-05): likewise the opaque SDK type Extensions. The template's SDK
-# blocks must be exactly these two, in Aeneas's order (InputRequest first since the HS start points
-# of human decision HSD4, 2026-12-07; Extensions came first before); any other block citing
-# crates/rmcp/src/ in a template fails as before.
+# Human decision MHD2 (2026-12-05): likewise the opaque SDK type Extensions; human decision PRRD2
+# (2026-12-15): likewise the opaque SDK type PromptRoute (generic in S). The template's SDK blocks
+# must be exactly these three, in Aeneas's order (InputRequest first since the HS start points of
+# human decision HSD4, 2026-12-07; Extensions came first before; PromptRoute between them since
+# PRRD1); any other block citing crates/rmcp/src/ in a template fails as before.
 SDK_EXTERNAL = {"TypesExternal_Template.lean": [
     "/-- [rmcp::model::mrtr::InputRequest]\n"
     "    Source: 'crates/rmcp/src/model/mrtr.rs', lines 66:0-73:1\n"
     "    Visibility: public -/\n"
     "axiom model.mrtr.InputRequest : Type",
+    "/-- [rmcp::handler::server::router::prompt::PromptRoute]\n"
+    "    Source: 'crates/rmcp/src/handler/server/router/prompt.rs', lines 10:0-14:1\n"
+    "    Visibility: public -/\n"
+    "axiom handler.server.router.prompt.PromptRoute (S : Type _) : Type",
     "/-- [rmcp::model::extension::Extensions]\n"
     "    Source: 'crates/rmcp/src/model/extension.rs', lines 43:0-47:1\n"
     "    Visibility: public -/\n"
@@ -1076,7 +1106,7 @@ for fname in FILES:
     sdk_allowed = "Template" in fname and sdk_blocks == SDK_EXTERNAL.get(fname, [])
     if sdk_allowed and sdk_blocks:
         print(f"[linkage] {fname}: {len(sdk_blocks)} allowed SDK block(s) of SDK_EXTERNAL "
-              "(abstract opaque types, decisions QD1 and MHD2)")
+              "(abstract opaque types, decisions QD1, MHD2 and PRRD2)")
     for path in src.findall(raw) + macro_src.findall(raw):   # both cited paths (N13)
         if "Template" in fname and path.startswith("crates/rmcp/src/") and not sdk_allowed:
             sys.exit(f"[linkage] error: {fname} of the unmodified source declares an SDK item as "

@@ -1,0 +1,203 @@
+Translation patch: the field reads of `PromptRoute` and the iterator chain of
+`PromptRouter::list_all` in crates/rmcp/src/handler/server/router/prompt.rs, so that PRR03 add_route
+(hunk A), PRR04 merge (through add_route), PRR07 list_all (L), PRR08 Add::add and PRR09
+AddAssign::add_assign (through merge), PRR10 PromptRoute::name (A) and PRR11 with_route (through
+add_route) translate and build with external models (human decisions PRRD1-PRRD3 of 2026-12-15:
+PRRD1 scope PRR01-PRR12; PRRD2 PromptRoute opaque and the models From<String> for Cow<str>,
+prim::prompt_attr and prim::all_prompts; PRRD3 this patch, the PRR tests of patch 02 and the
+linkage-script entries to translation review; the patch and its tests signed off on 2026-12-16,
+PRRD4, the trust base accepted, PRRD5; the statements PRR01-PRR12 signed off on 2026-12-16, PRRD8,
+and proved, those of the seven targets named above on the patched copy, which is not proved equal to
+the unmodified code). Linkage patch-26 for these seven. PRR01 new, PRR02 Default::default, PRR05
+remove_route, PRR06 has_route and PRR12 the identity IntoPromptRoute of PromptRoute are untouched
+and translate from the unmodified source with PromptRoute opaque (linkage ORIGINAL, certified by
+scripts/check-original-linkage.sh; the opaque entry is a Charon setting, not a hunk). Not covered
+(PRRD1): PromptRoute::new and new_dyn and the IntoPromptRoute impls of `(P, H)` and of the
+`#[prompt]` adapter (Charon on the service layer: GATs, coroutines), IntoIterator::into_iter (issue
+subscriptions-2), Clone of PromptRouter and of PromptRoute (a measured hunk C translates and builds
+them, but the linkage check then fails; see "Not adopted" below), the async get_prompt, and Debug.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-25 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the
+real source is never patched). File: crates/rmcp/src/handler/server/router/prompt.rs only (blob
+509fb42 upstream, touched by no earlier patch but 02-phase2-tests.patch, which appends the test
+module prompt_router_boundary_tests at the end of the file: a3eb085 after patch 02 and so after
+patches 01-25; db34ba0 after this patch; 4da934a for this patch without patch 02; the `index` line
+names a3eb085 and db34ba0). The diff has four hunks, at lines 6-11, 62-68, 156-162 and 189-195 of
+the upstream file; every one lies before the test code of patch 02 (after line 217), so they apply
+at their recorded lines with or without patch 02's hunk of prompt.rs. Generated with git diff from
+the patch-01..25 copy; the patched file is formatted with rustfmt of nightly-2026-09-17 and the
+repository rustfmt.toml (`--check`: no change; the pinned nightly-2026-11-25 has no rustfmt
+component installed).
+Toolchain measured: Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338, Rust nightly-2026-11-25.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(twelve start_from entries PRR01-PRR12, the Add, AddAssign and identity IntoPromptRoute impls as
+`{impl core::ops::arith::Add for rmcp::handler::server::router::prompt::PromptRouter<S>}::add`,
+`{impl core::ops::arith::AddAssign for ...}::add_assign` and `{impl
+rmcp::handler::server::router::prompt::IntoPromptRoute for
+rmcp::handler::server::router::prompt::PromptRoute<S>}::into_prompt_route`, because Charon's
+--start-from refuses trait generics; the new opaque entries
+rmcp::handler::server::router::prompt::prim and rmcp::handler::server::router::prompt::PromptRoute),
+TARGETS and PATCH26_TARGETS of scripts/aeneas-translate.sh (no new PINNED_DEPS entry), the patch26
+set, the dropped prim entry, SDK_OPAQUE and the third SDK_EXTERNAL block (PromptRoute) of
+scripts/check-original-linkage.sh, the PromptRoute cases of scripts/linkage/controls.py, the
+translation pin, and the external models of formal/trusted/Rmcp/TypesExternal.lean (PromptRoute
+over the opaque ExtModel.PromptRouteCarrier) and FunsExternal.lean (From<String> for Cow<str>; the
+prim functions prompt_attr and all_prompts; the opaque projection ExtModel.promptAttr).
+
+Change (non-test lines only; no test is added or changed; the boundary tests are in
+02-phase2-tests.patch, mod prompt_router_boundary_tests):
+ prim  New private module `prim` after the imports, opaque in the translation and modelled in
+       Lean; each function holds an original expression and has a doc comment naming its hunk.
+ A   The two reads of the field attr of a PromptRoute outside list_all go through the new
+     `prim::prompt_attr(route)` (`&route.attr`): PromptRoute::name `&self.attr.name` becomes
+     `&prim::prompt_attr(self).name`; add_route `item.attr.name.clone().into()` becomes
+     `prim::prompt_attr(&item).name.clone().into()` (rustfmt breaks the call after `self.map`).
+ L   list_all: the chain `self.map.values().map(|item| item.attr.clone()).collect()` moves
+     unchanged into the new `prim::all_prompts(&self.map)` (with `map` for `self.map`); the sort
+     that follows stays.
+
+Why each hunk is needed (measured 2026-12-15 in a scratch clone with scripts/aeneas-translate.sh;
+the issues and their reproducers are recorded in formal/trusted/issues/aeneas-prompt-router.md):
+ (all) The unmodified source with all candidate start points and no opaque entry: Charon follows
+     the type of the field get of PromptRoute (`Arc<DynGetPromptHandler<S>>`, a `dyn
+     Fn(PromptContext<'_, S>) -> MaybeBoxFuture<..>`) into PromptContext, RequestContext and Peer
+     and reports "GATs cannot work with the `--lift-associated-types` option" (service.rs 116:1,
+     service/server.rs 34:1), "Coroutine types are not supported yet" and "Coroutines are not
+     supported" (service.rs 154:5, 158:9); the script stops with "charon reported errors" (exit 1,
+     before Aeneas). The same with PromptRoute opaque as long as PromptRoute::new, new_dyn, Clone
+     of PromptRoute or Clone of PromptRouter is a start point. Hence the opaque entry for
+     PromptRoute (Charon setting, not a hunk; PRRD2, as ToolRoute, TRRD2); no target calls `get`.
+     Issue 3 (prompt-router-3, patch=none).
+ A   With PromptRoute opaque and no hunk (start points PRR01-PRR12), Aeneas reports "Unexpected
+     error" on every read of the field attr of the opaque type: PromptRoute::name (65:8-65:23),
+     add_route (159:24-159:38) and list_all's closure (192:63-192:72); the three are generated
+     with `sorry` and the script stops (aeneas exited with 1). Issue 1 (prompt-router-1; as
+     tool-router-3: a field of an opaque struct is not accessible).
+ L   With A only (`.map(|item| prim::prompt_attr(item).clone())` kept in list_all), Aeneas
+     translates list_all (exit 0) but generates Iterator instances of hash_map::Values and
+     iter::Map with the fields map, collect, all and any (warnings "could not find the information
+     for item 'map'/'collect'/'all'/'any'"), which the Lean library's structure
+     core.iter.traits.iterator.Iterator lacks. Issue 2 (prompt-router-2), the symptom of
+     subscriptions-2 (formal/trusted/issues/aeneas-subscriptions.md; as tool-router-5); lake build
+     Rmcp fails on that variant ("`map` is not a field of structure
+     `core.iter.traits.iterator.Iterator`", also `collect`, `all`, `any`; measured by both reviewers
+     in translation review round 3; the type std.collections.hash.map.Values and the method
+     HashMap.values are also unknown there, having no model, so library fields alone would not make
+     it build). With the chain in the opaque prim module, list_all translates and builds.
+ Not adopted, hunk C (measured): with A and L, Clone of PromptRouter (`self.map.clone()`, which
+     needs the Clone instance of PromptRoute) or Clone of PromptRoute as a start point makes Charon
+     report the errors of (all) (exit 1): the body clones the Arc of the dynamic trait type. With
+     the body of Clone for PromptRoute moved unchanged into `prim::clone_route` both translate,
+     and lake build passes with the model `ok route`; but HashMap::clone makes Aeneas emit the
+     instance block `alloc.borrow.Cow.Insts.CoreCloneClone`, and scripts/check-original-linkage.sh
+     stops: "in Funs.lean, `alloc.borrow.Cow.Insts.CoreCloneClone.clone` in
+     model.ProtocolVersion.Insts.CoreCloneClone.clone may resolve to the committed-only declaration
+     `alloc.borrow.Cow.Insts.CoreCloneClone` (name shadowing by patched code; plan Section 19)" (its
+     field is `clone := alloc.borrow.Cow.Insts.CoreCloneClone.clone ToOwnedInst`, not the plain
+     `P.m` form the XD2 rule accepts). Widening XD2 for it was not proposed; Clone is not covered
+     (PRRD1). A limit of the linkage check, not an Aeneas issue; no reproducer.
+ Not covered (PRRD1): IntoIterator::into_iter (`self.map.into_values()`, `type IntoIter =
+     IntoValues<..>`) translates, but Aeneas generates the Iterator instance of IntoValues with the
+     fields collect, all and any, and lake build Rmcp fails with "`collect` is not a field of
+     structure `core.iter.traits.iterator.Iterator`" (also `all`, `any`; Funs.lean 279:2, 284:2,
+     289:2): subscriptions-2. merge's own loop over `other.map.into_values()` does not generate that
+     instance (it calls IntoValues::next directly) and builds, as for ToolRouter.
+No upstream Aeneas or Charon issue has been filed.
+
+Why the behaviour is unchanged:
+ A   `prim::prompt_attr` returns the reference `&route.attr`, so each caller reads the same field
+     of the same route; in add_route the borrow ends with the clone of the name, before `item`
+     moves into the map, as before (arguments are evaluated left to right).
+ L   The chain is moved verbatim (only `self.map` passed as an argument): the same iterator over
+     the same map, the same clone, collected into the same Vec, then sorted by the same comparator
+     in list_all.
+
+Patch-induced premises: none.
+Limits: none of the moved code panics, allocates or has side effects beyond what the original
+does at the same point; the rewritten functions are not proved equal to the unmodified code. They
+are tested by the PRR tests of patch 02 (mod prompt_router_boundary_tests, 19 tests that use only
+the public API and the pub fields map and PromptRoute::attr, which they read, iterate and write,
+and pass with and without this patch: 1101 passed on both copies, 2026-12-15, fix round of
+translation review round 2). Mutation check (each mutant alone, non-test code only): 75 mutants run,
+66 distinct by their descriptions (M1 = K3, M2 = K2, M10, C1 and C2 = three of the translation
+stage, merge keeping self's route, list_all without the sort and add_route keying by the trimmed
+name; N1 = J17, N3 = J9, N6 = J12, N15 = J6; N8 differs from a translation-stage mutant only in
+whether a key equal to the name is Cow::Borrowed or Cow::Owned), all 75 killed, none equivalent (13
+further mutants tried in round 3 survive: the evidence README below): the 26 of the translation
+stage (21 of the lines this patch adds or of the functions it changes, 5 in merge, remove_route,
+has_route and the identity into_prompt_route, which it does not change), the round-1 reviewers'
+M1-M12 and K0-K10 and the round-2 reviewers' J1-J9, J12-J14, J16, J17 and C1, C2, N1-N8, N11, N15
+(title against name, truncated or case-folded names, all_prompts dropping or normalising fields, +=
+and merge operand order, empty names, exact removal, keys against names, Cow::Owned keys, byte
+order, deduplication, stability). Reviewer b's M9, list_all with sort_unstable_by instead of
+sort_by, recorded as equivalent in round 1, is killed by prr_list_all_is_stable_for_equal_names: the
+map is pub, so the test reads the order line 192's chain sees and compares list_all with its stable
+sort; it relies on two iterations of an unchanged std HashMap yielding the same order, true for the
+pinned std and hashbrown but not a documented guarantee. Under the order rule no Lean statement uses
+the order of prompts of equal names (formal/trusted/evidence/README.md, "`PromptRouter` externals";
+patch 02 header, "PRR tests").
+
+Warnings: none. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
+--features <the translated features>,macros --lib`, also with `--profile test`) exits 0 and reports
+the same warnings with and without this patch (29 and 51 lines starting with
+"warning"), none in router/prompt.rs. No `#[allow]` is added.
+
+diff --git a/crates/rmcp/src/handler/server/router/prompt.rs b/crates/rmcp/src/handler/server/router/prompt.rs
+index a3eb085..db34ba0 100644
+--- a/crates/rmcp/src/handler/server/router/prompt.rs
++++ b/crates/rmcp/src/handler/server/router/prompt.rs
+@@ -6,6 +6,24 @@ use crate::{
+     service::{MaybeBoxFuture, MaybeSend},
+ };
+ 
++/// Translation patch 26: the field read of `PromptRoute` (opaque in the translation: its field
++/// `get` is a dynamic trait type whose type reaches the async service layer) and the iterator
++/// chain of `list_all`.
++mod prim {
++    /// Hunk A: the field read `route.attr`.
++    pub(super) fn prompt_attr<S>(route: &super::PromptRoute<S>) -> &crate::model::Prompt {
++        &route.attr
++    }
++
++    /// Hunk L: the iterator chain of `list_all`, unchanged (Aeneas generates `Iterator`
++    /// instances for `hash_map::Values` and `iter::Map` that the Lean library rejects).
++    pub(super) fn all_prompts<S>(
++        map: &std::collections::HashMap<std::borrow::Cow<'static, str>, super::PromptRoute<S>>,
++    ) -> Vec<crate::model::Prompt> {
++        map.values().map(|item| item.attr.clone()).collect()
++    }
++}
++
+ #[non_exhaustive]
+ pub struct PromptRoute<S> {
+     #[allow(clippy::type_complexity)]
+@@ -62,7 +80,7 @@ impl<S: MaybeSend + 'static> PromptRoute<S> {
+     }
+ 
+     pub fn name(&self) -> &str {
+-        &self.attr.name
++        &prim::prompt_attr(self).name
+     }
+ }
+ 
+@@ -156,7 +174,8 @@ where
+     }
+ 
+     pub fn add_route(&mut self, item: PromptRoute<S>) {
+-        self.map.insert(item.attr.name.clone().into(), item);
++        self.map
++            .insert(prim::prompt_attr(&item).name.clone().into(), item);
+     }
+ 
+     pub fn merge(&mut self, other: PromptRouter<S>) {
+@@ -189,7 +208,7 @@ where
+     }
+ 
+     pub fn list_all(&self) -> Vec<crate::model::Prompt> {
+-        let mut prompts: Vec<_> = self.map.values().map(|item| item.attr.clone()).collect();
++        let mut prompts: Vec<_> = prim::all_prompts(&self.map);
+         prompts.sort_by(|a, b| a.name.cmp(&b.name));
+         prompts
+     }
