@@ -1009,30 +1009,31 @@ bugs about the copy with translation patch 26.
   each route's `attr.name` (lines 581–590, the filter at 585), while `has_route` (462–464),
   `is_disabled` (494–496), `get` (596–601), `call` (564–571), `remove_route` (456–458) and the
   visibility check of the notification (`notify_if_visible`, 552–558) use the map key. `add_route`
-  keys each route by its `attr.name` (436–440), so the two agree for routes added through the API,
-  but the field `map` is public (line 327): a route stored under another key is hidden from
-  `list_all` by disabling its name but stays reachable through `get`, `has_route` and `call`, with
-  no notification, while disabling its key hides it from `get` and `has_route` but `list_all` still
-  lists it; `remove_route` of the listed name leaves it in place, and removes another route if one
-  is stored under that name. `merge` (442–447), and through it `Add` (610–613) and `AddAssign`
-  (620–622), re-keys the other router's routes by their `attr.name`, so such a route silently
-  replaces a route of self with that name; `list_all` lists every route of a repeated `attr.name`,
-  so a `tools/list` answer can carry the same name more than once (`router.rs` lines 119–124, from
-  reading), in an order that follows the hash table, so it is unspecified and may differ between
-  runs (TRRSR-2, decision TRRD17). A `tools/call` of an advertised name looks the name up as a key,
-  so it can run the handler of another route, listed under another name. From the patch-02 tests
-  `trr_key_and_attr_name_differ`, `trr_merge_rekeys_by_attr_name` and
-  `trr_list_all_lists_routes_of_equal_names`; from reading: `remove_route` on such routes (lines
-  456–458; proved about the patched copy by TRR05), the order of a repeated name, the re-keying
-  through `+` and `+=` (lines 611 and 621; proved about the patched copy by TRR15 and TRR16) and,
-  with a reviewer's scratch probe (not a repository test), `call`. Impact: low (only code that
-  writes `map` directly or merges such a router is affected). Agent safety: the name a host or agent
-  sees in `tools/list` is not necessarily the tool it calls; a listed tool can be disabled in
-  appearance but still callable, a host that removes a tool by its listed name can leave it listed
-  and callable under its key or remove a different tool, and a name can be listed twice in an order
-  that may change between runs (decision TRRD10, observation O1 of patch 25, with TRRD14 item 2;
-  TRRSR-2 of the spec stage, decision TRRD17, 2026-12-15; stated about the copy with translation
-  patch 25 by TRR04–TRR09, TRR07a and TRR13–TRR16, `Theorems.tool.ToolRouter.…`). For prompts: H89.
+  keys each route by its `attr.name` (436–440), so the two agree for routes added through the API as
+  long as no `attr.name` is changed afterwards through `map`, but the field `map` is public (line
+  327): a route stored under another key is hidden from `list_all` by disabling its name but stays
+  reachable through `get`, `has_route` and `call`, with no notification, while disabling its key
+  hides it from `get` and `has_route` but `list_all` still lists it; `remove_route` of the listed
+  name leaves it in place, and removes another route if one is stored under that name. `merge`
+  (442–447), and through it `Add` (610–613) and `AddAssign` (620–622), re-keys the other router's
+  routes by their `attr.name`, so such a route silently replaces a route of self with that name;
+  `list_all` lists every route of a repeated `attr.name`, so a `tools/list` answer can carry the
+  same name more than once (`router.rs` lines 119–124, from reading), in an order that follows the
+  hash table, so it is unspecified and may differ between runs (TRRSR-2, decision TRRD17). A
+  `tools/call` of an advertised name looks the name up as a key, so it can run the handler of
+  another route, listed under another name. From the patch-02 tests `trr_key_and_attr_name_differ`,
+  `trr_merge_rekeys_by_attr_name` and `trr_list_all_lists_routes_of_equal_names`; from reading:
+  `remove_route` on such routes (lines 456–458; proved about the patched copy by TRR05), the order
+  of a repeated name, the re-keying through `+` and `+=` (lines 611 and 621; proved about the
+  patched copy by TRR15 and TRR16) and, with a reviewer's scratch probe (not a repository test),
+  `call`. Impact: low (only code that writes `map` directly or merges such a router is affected).
+  Agent safety: the name a host or agent sees in `tools/list` is not necessarily the tool it calls;
+  a listed tool can be disabled in appearance but still callable, a host that removes a tool by its
+  listed name can leave it listed and callable under its key or remove a different tool, and a name
+  can be listed twice in an order that may change between runs (decision TRRD10, observation O1 of
+  patch 25, with TRRD14 item 2; TRRSR-2 of the spec stage, decision TRRD17, 2026-12-15; stated about
+  the copy with translation patch 25 by TRR04–TRR09, TRR07a and TRR13–TRR16,
+  `Theorems.tool.ToolRouter.…`). For prompts: H89.
 - **H88: `disable_route` fails open when the SDK's notifier panics.** The SDK's own notifier
   callbacks (`bind_peer_notifier`, `handler/server/router/tool.rs` lines 519–529, and the deferred
   notifier of `Router::new`, 532–550, once a peer is bound) call `tokio::spawn` (lines 523 and 542),
@@ -1054,18 +1055,18 @@ bugs about the copy with translation patch 26.
   `handler/server/router/prompt.rs`, `list_all` lists and sorts by each route's `attr.name` (lines
   191–195), while `has_route` (172–174), `remove_route` (168–170) and the lookup of `get_prompt`
   (line 180) use the map key. `add_route` keys each route by its `attr.name` (158–160), so the two
-  agree for routes added through the API, but the field `map` is public (line 112). A route named
-  `"n"` stored under `"k"` is listed as `"n"`, while `has_route("n")` is false and a `prompts/get`
-  of `"n"` does not reach it; `"k"`, which is not listed, does (`router.rs` lines 127 and 137–139,
-  from reading). `remove_route("n")` leaves it in place; if another route is stored under the key
-  `"n"`, `has_route("n")` is true because of that route, and `remove_route("n")` removes it instead.
-  `merge` (162–166), and through it `Add` (204–207) and `AddAssign` (214–216), re-keys the other
-  router's routes by their `attr.name`, so such a route silently replaces a route of self with that
-  name. Routes of equal `attr.name` under different keys are all listed, so a `prompts/list` answer
-  can carry a name twice (`router.rs` lines 142–147, from reading), in an order that follows the
-  hash table; and which of two such routes of the other router survives a merge follows the hash
-  table too, and can differ between runs (from reading). From the patch-02 tests
-  `prr_key_and_attr_name_differ`,
+  agree for routes added through the API as long as no `attr.name` is changed afterwards through
+  `map`, but the field `map` is public (line 112). A route named `"n"` stored under `"k"` is listed
+  as `"n"`, while `has_route("n")` is false and a `prompts/get` of `"n"` does not reach it; `"k"`,
+  which is not listed, does (`router.rs` lines 127 and 137–139, from reading). `remove_route("n")`
+  leaves it in place; if another route is stored under the key `"n"`, `has_route("n")` is true
+  because of that route, and `remove_route("n")` removes it instead. `merge` (162–166), and through
+  it `Add` (204–207) and `AddAssign` (214–216), re-keys the other router's routes by their
+  `attr.name`, so such a route silently replaces a route of self with that name. Routes of equal
+  `attr.name` under different keys are all listed, so a `prompts/list` answer can carry a name twice
+  (`router.rs` lines 142–147, from reading), in an order that follows the hash table; and which of
+  two such routes of the other router survives a merge follows the hash table too, and can differ
+  between runs (from reading). From the patch-02 tests `prr_key_and_attr_name_differ`,
   `prr_keyed_route_removed_by_key_kept_by_add_route_rekeyed_by_merge`,
   `prr_list_all_orders_by_attr_name_not_by_key`, `prr_list_all_lists_routes_of_equal_names` and
   `prr_list_all_is_stable_for_equal_names`; from reading: the lookup of `get_prompt` (line 180), the

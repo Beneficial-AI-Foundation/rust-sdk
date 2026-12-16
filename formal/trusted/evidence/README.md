@@ -5322,26 +5322,27 @@ at `7caec76`. Each item is marked "from reading" or "from a test" (a patch-02 te
   line 585), while `has_route` (462–464), `is_disabled` (494–496), `get` (596–601),
   `disable_route`'s visibility check and the notification (`notify_if_visible`, 552–558) use the map
   key. `add_route` keys each route by its `attr.name` (436–440), so the two agree for routes added
-  through the API; through the public field `map` (line 327) a route can be stored under a key other
-  than its name, and then disabling the name hides it from `list_all` but not from `get`,
-  `has_route` or `call` (which also checks the key, lines 564–571), with no notification, while
-  disabling the key hides it from `get` and `has_route` but `list_all` still lists it. From a test
-  (`trr_key_and_attr_name_differ`), except `call` (from reading). Two more consequences, from a test
-  (translation review round 3, TRRD7): `merge` (442–447), and through it `Add` (610–613) and
-  `AddAssign` (620–622), re-keys the other router's routes by their `attr.name` (it calls
-  `add_route`, 436–440, on each value of `other.map`), so a route stored there under another key
-  ends up under its name and silently replaces a route of self with the same name
-  (`trr_merge_rekeys_by_attr_name`, for `merge` only; corrected on 2026-12-16: through `Add` and
-  `AddAssign` from reading, lines 611 and 621, proved about the patched copy by TRR15 and TRR16);
-  and `list_all` lists each route of a repeated `attr.name`, so a `tools/list` answer can carry the
-  same name more than once (`trr_list_all_lists_routes_of_equal_names`: names `["n", "n"]`;
-  `disable_route("n")` hides both; the `tools/list` step from reading, `router.rs` 119–124). Also
-  from a test: `merge` registers the other router's routes whose name is disabled (in self or in the
-  other router); they stay hidden until `enable_route`, as the doc comment of `remove_route` (lines
-  449–455) documents (`trr_merge_keeps_routes_of_disabled_names`). Also from a reviewer's scratch
-  probe (not a repository test): `list_all` advertises each route's `attr` (581–590) while `call`
-  looks up the requested name as a map key (564–571), so a `tools/call` of an advertised name can
-  run the handler of another route, listed under another name.
+  through the API as long as no `attr.name` is changed afterwards through `map`; through the public
+  field `map` (line 327) a route can be stored under a key other than its name, and then disabling
+  the name hides it from `list_all` but not from `get`, `has_route` or `call` (which also checks the
+  key, lines 564–571), with no notification, while disabling the key hides it from `get` and
+  `has_route` but `list_all` still lists it. From a test (`trr_key_and_attr_name_differ`), except
+  `call` (from reading). Two more consequences, from a test (translation review round 3, TRRD7):
+  `merge` (442–447), and through it `Add` (610–613) and `AddAssign` (620–622), re-keys the other
+  router's routes by their `attr.name` (it calls `add_route`, 436–440, on each value of
+  `other.map`), so a route stored there under another key ends up under its name and silently
+  replaces a route of self with the same name (`trr_merge_rekeys_by_attr_name`, for `merge` only;
+  corrected on 2026-12-16: through `Add` and `AddAssign` from reading, lines 611 and 621, proved
+  about the patched copy by TRR15 and TRR16); and `list_all` lists each route of a repeated
+  `attr.name`, so a `tools/list` answer can carry the same name more than once
+  (`trr_list_all_lists_routes_of_equal_names`: names `["n", "n"]`; `disable_route("n")` hides both;
+  the `tools/list` step from reading, `router.rs` 119–124). Also from a test: `merge` registers the
+  other router's routes whose name is disabled (in self or in the other router); they stay hidden
+  until `enable_route`, as the doc comment of `remove_route` (lines 449–455) documents
+  (`trr_merge_keeps_routes_of_disabled_names`). Also from a reviewer's scratch probe (not a
+  repository test): `list_all` advertises each route's `attr` (581–590) while `call` looks up the
+  requested name as a map key (564–571), so a `tools/call` of an advertised name can run the handler
+  of another route, listed under another name.
 - **O2.** `merge` (442–447), and through it `Add` (610–613) and `AddAssign` (620–622), takes the
   other router's disabled names and routes but drops its `notifier` and
   `transparent_when_not_found`: the result keeps self's callback (or none) and self's flag. From
