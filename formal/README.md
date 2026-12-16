@@ -326,9 +326,10 @@ that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
   `list_all` filters and lists by `attr.name`, while `has_route`, `is_disabled`, `get`, `call`,
   `remove_route` and the notification check use the key, and `merge`, `Add` and `AddAssign` re-key
   the other router's routes by `attr.name`; for such a route, a tool disabled by its listed name
-  stays callable by its key, a `tools/list` answer can carry a name twice, in an order that follows
-  the hash table and may differ between runs (TRRSR-2, TRRD17), and a `tools/call` of an advertised
-  name can run another route's handler; stated about the copy with translation patch 25 by TRR13 (by
+  stays callable by its key, removing a listed name leaves its tool and removes whatever is stored
+  under that name, a `tools/list` answer can carry a name twice, in an order that follows the hash
+  table and may differ between runs (TRRSR-2, TRRD17), and a `tools/call` of an advertised name can
+  run another route's handler; stated about the copy with translation patch 25 by TRR13 (by
   `attr.name`), TRR05–TRR09, TRR14 and TRR07a (by key) and TRR04, TRR15, TRR16 (re-keying); `call`
   from reading and a reviewer's probe; low severity (TRRD10, observation O1; TRRD17).
 - **H88:** `disable_route` calls the notifier before it inserts the name into the disabled set, and
@@ -519,7 +520,8 @@ toolchain, the `Router` helpers RT01–RT03 (translation patch 24, the Lean buil
 the Lean build and guards of their 21 statements, the 21 `trr_*`) ran on GitHub CI on BAIF `main` at
 the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15). The
 `PromptRouter` targets PRR01–PRR12 (translation patch 26, their 15 statements, the 19 `prr_*`, 5
-`ORIGINAL` and 7 `patch-26` linkages) have been checked locally only, not yet on GitHub CI.
+`ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #57
+(`56aa015`, 2026-12-16).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -842,8 +844,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   H89, O1 and O11 bug H90, O4–O10 recorded behaviours ([`docs/FINDINGS.md`](docs/FINDINGS.md)).
   Still open: no patch-02 test pins that a replaced route's stored key is kept (a known gap, PRRD10;
   the same for `ToolRouter`, PRRD13); the Aeneas issues drafted in
-  `trusted/issues/aeneas-prompt-router.md` are not filed; the translation, the Lean build, the
-  linkage check and the patched tests have not yet run on GitHub CI.
+  `trusted/issues/aeneas-prompt-router.md` are not filed. The workflows "Lean build", "Aeneas
+  translation" (with the linkage check) and "Patched tests" passed on BAIF `main` at the merge of
+  BAIF PR #57 (`56aa015`, 2026-12-16).
 - **`ToolRouter` registration and visibility of `handler/server/router/tool.rs` (TRR01–TRR17,
   TRR07a)**: translated (patch 25, hunks N1, N2, A, L, M; the Charon `opaque` entry `ToolRoute`; the
   models of TRRD2–TRRD6, among them the ghost notifier counter and `slice::sort_by` as a stable
@@ -1064,10 +1067,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `nightly-2026.11.28-b434e6e` or an earlier pin. With `nightly-2026.12.08-0a8562f` (AU5) the three
   workflows passed on BAIF `main` at the merges of BAIF PR #50 (`6135bab`, 2026-12-12; every result
   then on `main`), BAIF PR #52 (`3b2bddd`, 2026-12-13; the `Router` helpers RT01–RT03: translation
-  patch 24, the Lean build and guards of their 3 statements, the 4 `rt_*` tests) and BAIF PR #55
+  patch 24, the Lean build and guards of their 3 statements, the 4 `rt_*` tests), BAIF PR #55
   (`2acda29`, 2026-12-15; `ToolRouter` TRR01–TRR17, TRR07a: translation patch 25, the Lean build and
-  guards of their 21 statements, the 21 `trr_*` tests). Still to do: show each CI check failing once
-  on a throwaway branch, and reproduce the results from a fresh clone.
+  guards of their 21 statements, the 21 `trr_*` tests), and BAIF PR #57 (`56aa015`, 2026-12-16;
+  `PromptRouter` PRR01–PRR12: translation patch 26, the Lean build and guards of their 15
+  statements, the 19 `prr_*` tests). Still to do: show each CI check failing once on a throwaway
+  branch, and reproduce the results from a fresh clone.
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires
   without a new model or dropping proved targets), and confirmed the reason for 07 M1's `.copied()`

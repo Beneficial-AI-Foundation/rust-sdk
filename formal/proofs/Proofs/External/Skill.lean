@@ -30,13 +30,12 @@ rules".
 Section "UTF-8 facts" (with the character-level facts of `Proofs.External.String`, such as
 `utf8_ofList` and `le_val_of_mem_utf8_ofList_singleton`) proves the facts that every Rust `&str`
 gives for free: the parts of the UTF-8 bytes of a string split at an ASCII byte are UTF-8
-(`exists_eq_utf8_of_mem_splitBytes_utf8`),
-and so are its bytes with ASCII lowercase letters mapped to uppercase
-(`exists_map_asciiUppercase_utf8_eq_utf8`); the `_of_eq_utf8` variants of the split and
+(`exists_eq_utf8_of_mem_splitBytes_utf8`), and so are its bytes with ASCII lowercase letters mapped
+to uppercase (`exists_map_asciiUppercase_utf8_eq_utf8`); the `_of_eq_utf8` variants of the split and
 uppercase specs use them. Section "`serde_json::Map`" proves that the `BTreeMap` model keeps its
 entries sorted by key and returns the old value of the key. It also gives the order laws
-`bytesLt_asymm` and `bytesLt_eq_false_trans` that the `sort_by` comparator of `ToolRouter::list_all`
-needs (added 2026-12-14).
+`bytesLt_asymm` and `bytesLt_eq_false_trans` that `Proofs.External.Sort` needs for the `sort_by`
+comparators of the two routers' `list_all` (added 2026-12-14).
 
 Section "Char boundaries" proves that the sub-slices the targets take of a `&str` are `&str`s:
 the parts at a char boundary (`split_at`, `split_at_checked`:

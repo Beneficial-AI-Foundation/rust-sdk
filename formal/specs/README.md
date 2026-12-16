@@ -1695,9 +1695,10 @@ pairwise distinct (`KeysDistinct`, `DisabledDistinct`, the `HashMap`/`HashSet` i
 association lists do not carry); both are met by every Rust value; TRR14 takes `KeysDistinct`, which
 its model does not need, so that it does not depend on the entry order (TRRD11 (3)); **(O)** (TRR15,
 TRR16, not their companions) the route names of `other` are pairwise distinct (`RouteNamesDistinct
-other`), not a Rust invariant (a map filled only through `add_route` meets it); **caller code**
-(TRR07, TRR10) the caller's `name.into()` returns `n`. Inherited exceptions, **not premises** (keys
-of "Request-state codec, top-level public API" above): **(N)** TRR01 (`HashMap::new` and
+other`), not a Rust invariant (a map filled only through `add_route` meets it, as long as no
+`attr.name` is changed afterwards through the public field `map`); **caller code** (TRR07, TRR10)
+the caller's `name.into()` returns `n`. Inherited exceptions, **not premises** (keys of
+"Request-state codec, top-level public API" above): **(N)** TRR01 (`HashMap::new` and
 `HashSet::new`; TRRD11 (4)) and, through `add_route` and HS01, TRR15, TRR16 and their companions
 (the `HashSet`s of `validate_tool_name`; TRRD12 (1)); **(P)** TRR05, TRR11, TRR12, TRR15, TRR16 and
 their companions: a caller `Drop` impl that panics, run when a route (its handler closure) or a
@@ -2837,8 +2838,8 @@ Rust documentation. Used by: the proofs of all statements above.
 >   their 21 statements, the 21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF
 >   `main` at the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`,
 >   2026-12-15). The `PromptRouter` targets PRR01–PRR12 (translation patch 26, their 15 statements,
->   the 19 `prr_*` tests, 5 `ORIGINAL` and 7 `patch-26` linkages) have been checked locally only,
->   not yet on GitHub CI.
+>   the 19 `prr_*` tests, 5 `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at
+>   the merge of BAIF PR #57 (`56aa015`, 2026-12-16).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 57 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
 >   and `promptAttr`, signed off with it, PRRD4, PRRD5), no trusted axiom (`axioms.lock` is

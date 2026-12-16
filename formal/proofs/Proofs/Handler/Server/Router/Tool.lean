@@ -7,6 +7,9 @@ module
 public import Defs
 public import Rmcp.Funs
 public import Proofs.Defs.Handler
+public import Proofs.External.Cow
+public import Proofs.External.Sort
+public import Proofs.External.Std
 public import Proofs.External.WP
 public import Proofs.External.String
 public import Proofs.External.Meta
@@ -15,7 +18,6 @@ public import Proofs.Model.Mrtr
 public import Proofs.Model.ToolCall
 public import Proofs.Model.Content
 public import Proofs.Defs.ToolRouter
-public import Proofs.External.Skill
 public import Proofs.External.ElicitationSchema
 public import Proofs.Handler.Server.ToolNameValidation
 public import Proofs.Model.Initialization
@@ -198,24 +200,24 @@ TRR03, TRR04 and its order-free companion, TRR07a) in
 Line citations of this part: upstream `7caec76` unless marked "patched" (the copy with translation
 patches 01–25, whose lines are the `Source:` lines of `Rmcp/Funs.lean`).
 
-Proved by unfolding the translated bodies over the patch-25 models. The helper lemmas below turn the
-association-list models into list functions: the `Deref` of `Cow<str>` (`deref_eq`, through
-`Proofs.External.Skill.deref_str_spec`) and the `Cow` equality (`cow_eq_eq`) give the lookups of
-`HashMap::{get, contains_key, remove, insert}` and `HashSet::{contains, insert, remove}` as
-`List.find?`, `List.eraseP` (equal to a `List.filter` under distinct keys,
-`Proofs.External.List.eraseP_eq_filter`) and `insertName`, through the generic laws of the
-association-list models in `formal/proofs/Proofs/External/Std.lean`
-(`Proofs.External.HashMap.find_eq`, `find_eq_of_exists`, `removeFirst_eq`, `listContainsEq_eq`,
-`insertEntries_none`, `insertEntries_some`); `add_route_eq` gives `add_route` as a permutation of
-`insertRoute`; the loop of `merge` is handled by induction on the other router's routes
-(`merge_loop_eq` with the order premise, `merge_loop_unordered` without it; the loop steps by
+Proved by unfolding the translated bodies over the patch-25 models. The laws of the models that are
+not about routers are in `Proofs.External`: `Proofs.External.Cow` gives `Deref`, `PartialEq` and
+`Clone` of `Cow<'static, str>` as equations (`exists_deref_eq_ok`, `cow_eq_eq`, `clone_eq`) and
+turns the association-list models of `HashMap::{contains_key, remove, insert}`, of the lookup of
+`HashMap::get` (`find_str_eq`) and of `HashSet::{contains, insert, remove}` into list functions
+(`List.find?`, `List.filter`, `insertName`); `Proofs.External.Sort.exists_sortBy_eq_ok` sorts by a
+byte key. The helper lemmas below: `map_contains_key_str_eq`, `disabled_contains_str_eq`,
+`map_contains_key_cow_eq` and `disabled_contains_cow_eq` state the membership tests of
+`Proofs.External.Cow` on the keys and the disabled names of a router; `add_route_eq` gives
+`add_route` as a permutation of `insertRoute` (by `exists_insert_eq_ok`); the loop of `merge` is
+handled by induction on the other router's routes (`merge_loop_eq` with the order premise,
+`merge_loop_unordered` without it; the loop steps by
 `Proofs.External.ElicitationSchema.loop_eq_of_cont` and `loop_eq_of_done`), using that `keyFor` does
-not depend on the order of entries with distinct keys (`keyFor_perm`, `mergeEntries_perm`) and that
-`insertRoute` keeps the keys fitting and distinct (`insertRoute_fit`, `insertRoute_nodup`: the
-invariants a caller needs to chain `add_route` calls); `list_all` by the insertion sort model with
-the byte order of the names (`sortBy_eq`, with the `ExtModel.bytesLt` laws
-`Proofs.External.Skill.bytesLt_asymm` and `bytesLt_eq_false_trans`); `keyFor_insertRoute_of_ne` uses
-`Proofs.External.List.find?_filter_of_imp`.
+not depend on the order of entries with distinct keys (`keyFor_eq_of_perm`, `mergeEntries_perm`) and
+that `insertRoute` keeps the keys fitting and distinct (`nameFits_of_mem_insertRoute`,
+`nodup_map_insertRoute`: the invariants a caller needs to chain `add_route` calls); `list_all` by
+the insertion sort model with the byte order of the names (`call_mut_eq`);
+`keyFor_insertRoute_of_ne` uses `Proofs.External.List.find?_filter_of_imp`.
 -/
 
 open Defs.ToolRouter
@@ -223,102 +225,31 @@ open Defs.ToolRouter
 namespace Proofs.Handler.Server.Router.Tool
 
 open rmcp.handler.server.router.tool (ToolRouter)
-
+open Proofs.External.Cow
 open Proofs.External.WP (exists_ok_of_spec)
 
-/-- The key type of the tool map and the disabled set. -/
-abbrev CowStr := alloc.borrow.Cow Str String
-/-- `ToOwned<String> for str`, the instance of every `Cow` model call. -/
-abbrev strToOwned := Str.Insts.AllocBorrowToOwnedString
-
-theorem cowStrBytes_eq (c : CowStr) : Proofs.External.Skill.cowStrBytes c = nameBytes c := by
-  cases c <;> rfl
-
-theorem deref_eq (c : CowStr) (h : NameFits c) :
-    ∃ s : Str, alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref strToOwned c = ok s ∧
-      s.val = nameBytes c := by
-  obtain ⟨s, hs, hv⟩ := exists_ok_of_spec
-    (alloc.borrow.Cow.Insts.CoreOpsDerefDeref.deref_str_spec c (fun o ho => h o ho))
-  exact ⟨s, hs, hv.trans (cowStrBytes_eq c)⟩
-
-theorem cow_eq_eq (a b : CowStr) (ha : NameFits a) (hb : NameFits b) :
-    (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned).partialEqInst.eq a b =
-      ok (decide (nameBytes a = nameBytes b)) := by
-  obtain ⟨sa, hsa, hva⟩ := deref_eq a ha
-  obtain ⟨sb, hsb, hvb⟩ := deref_eq b hb
-  simp only [alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq, hsa, hsb, bind_ok,
-    Str.Insts.CoreCmpPartialEqStr.eq, hva, hvb]
-
-/-- `find` with a `str` key through `Borrow for Cow`. -/
-theorem find_str {V : Type} (entries : List (CowStr × V)) (k : Str)
-    (h : ∀ e ∈ entries, NameFits e.1) :
-    ExtModel.HashMap.find (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned) Str.Insts.CoreCmpEq k
-      entries = ok ((entries.find? fun e => decide (nameBytes e.1 = k.val)).map Prod.snd) := by
-  refine Proofs.External.HashMap.find_eq_of_exists _ _ _ (fun c => decide (nameBytes c = k.val))
-    entries ?_
-  intro e he
-  obtain ⟨s, hs, hv⟩ := deref_eq e.1 (h e he)
-  refine ⟨s, hs, ?_⟩
-  simp only [Str.Insts.CoreCmpPartialEqStr.eq, hv, eq_comm]
-
-/-- `find` with a `Cow` key through the blanket `Borrow`. -/
-theorem find_cow {V : Type} (entries : List (CowStr × V)) (k : CowStr) (hk : NameFits k)
-    (h : ∀ e ∈ entries, NameFits e.1) :
-    ExtModel.HashMap.find (core.borrow.Borrow.Blanket CowStr)
-      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned) k
-      entries = ok ((entries.find? fun e => decide (nameBytes e.1 = nameBytes k)).map
-        Prod.snd) := by
-  refine Proofs.External.HashMap.find_eq _ _ _ id (fun c => decide (nameBytes c = nameBytes k))
-    entries (fun e _ => (WP.spec_ok e.1).2 rfl) ?_
-  intro e he
-  rw [id, cow_eq_eq k e.1 hk (h e he), WP.spec_ok]
-  simp only [eq_comm]
-
-theorem isSome_find?_map {V : Type} (entries : List (CowStr × V)) (b : List U8) :
-    ((entries.find? fun e => decide (nameBytes e.1 = b)).map Prod.snd).isSome =
-      decide (b ∈ entries.map fun e => nameBytes e.1) := by
-  rw [Option.isSome_map]
-  by_cases hb : b ∈ entries.map fun e => nameBytes e.1
-  · simp only [hb, decide_true, List.find?_isSome]
-    obtain ⟨e, he, hbe⟩ := List.mem_map.1 hb
-    exact ⟨e, he, by simp [hbe]⟩
-  · simp only [hb, decide_false]
-    rw [Bool.eq_false_iff]
-    intro hs
-    rw [List.find?_isSome] at hs
-    obtain ⟨e, he, hbe⟩ := hs
-    exact hb (List.mem_map.2 ⟨e, he, by simpa using hbe⟩)
-
-theorem contains_key_str {S : Type} (self : handler.server.router.tool.ToolRouter S) (k : Str)
-    (h : KeysFit self) :
+theorem map_contains_key_str_eq {S : Type} (self : handler.server.router.tool.ToolRouter S)
+    (k : Str) (h : KeysFit self) :
     std.collections.hash.map.HashMap.contains_key
       (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
       (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
       std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
       (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned) Str.Insts.CoreHashHash
-      Str.Insts.CoreCmpEq self.map k = ok (decide (k.val ∈ keyBytes self)) := by
-  simp only [std.collections.hash.map.HashMap.contains_key, find_str _ k h, bind_ok,
-    isSome_find?_map, keyBytes]
-  exact congrArg ok (decide_eq_decide.2 Iff.rfl)
+      Str.Insts.CoreCmpEq self.map k = ok (decide (k.val ∈ keyBytes self)) :=
+  contains_key_str_eq self.map k h
 
-theorem contains_str {S : Type} (self : handler.server.router.tool.ToolRouter S) (k : Str)
-    (h : DisabledFit self) :
+theorem disabled_contains_str_eq {S : Type} (self : handler.server.router.tool.ToolRouter S)
+    (k : Str) (h : DisabledFit self) :
     std.collections.hash.set.HashSet.contains
       (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
       (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
       std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
       (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned) Str.Insts.CoreHashHash
-      Str.Insts.CoreCmpEq self.disabled k = ok (decide (k.val ∈ disabledBytes self)) := by
-  have hf : ∀ e ∈ self.disabled.elements.map (fun x => (x, ())), NameFits e.1 := by
-    intro e he
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 he
-    exact h x hx
-  simp only [std.collections.hash.set.HashSet.contains, find_str _ k hf, bind_ok,
-    isSome_find?_map, disabledBytes, List.map_map]
-  rfl
+      Str.Insts.CoreCmpEq self.disabled k = ok (decide (k.val ∈ disabledBytes self)) :=
+  set_contains_str_eq self.disabled k h
 
-theorem contains_key_cow {S : Type} (self : handler.server.router.tool.ToolRouter S) (k : CowStr)
-    (hk : NameFits k) (h : KeysFit self) :
+theorem map_contains_key_cow_eq {S : Type} (self : handler.server.router.tool.ToolRouter S)
+    (k : CowStr) (hk : NameFits k) (h : KeysFit self) :
     std.collections.hash.map.HashMap.contains_key
       (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
       (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
@@ -326,13 +257,11 @@ theorem contains_key_cow {S : Type} (self : handler.server.router.tool.ToolRoute
       (core.borrow.Borrow.Blanket CowStr)
       (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
       (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned) self.map k =
-      ok (decide (nameBytes k ∈ keyBytes self)) := by
-  simp only [std.collections.hash.map.HashMap.contains_key, find_cow _ k hk h, bind_ok,
-    isSome_find?_map, keyBytes]
-  exact congrArg ok (decide_eq_decide.2 Iff.rfl)
+      ok (decide (nameBytes k ∈ keyBytes self)) :=
+  contains_key_cow_eq self.map k hk h
 
-theorem contains_cow {S : Type} (self : handler.server.router.tool.ToolRouter S) (k : CowStr)
-    (hk : NameFits k) (h : DisabledFit self) :
+theorem disabled_contains_cow_eq {S : Type} (self : handler.server.router.tool.ToolRouter S)
+    (k : CowStr) (hk : NameFits k) (h : DisabledFit self) :
     std.collections.hash.set.HashSet.contains
       (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
       (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
@@ -340,106 +269,21 @@ theorem contains_cow {S : Type} (self : handler.server.router.tool.ToolRouter S)
       (core.borrow.Borrow.Blanket CowStr)
       (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
       (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned) self.disabled k =
-      ok (decide (nameBytes k ∈ disabledBytes self)) := by
-  have hf : ∀ e ∈ self.disabled.elements.map (fun x => (x, ())), NameFits e.1 := by
-    intro e he
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 he
-    exact h x hx
-  simp only [std.collections.hash.set.HashSet.contains, find_cow _ k hk hf, bind_ok,
-    isSome_find?_map, disabledBytes, List.map_map]
-  rfl
-
-theorem any_nameBytes (l : List CowStr) (b : List U8) :
-    (l.any fun d => decide (nameBytes d = b)) = decide (b ∈ l.map nameBytes) := by
-  by_cases hb : b ∈ l.map nameBytes
-  · simp only [hb, decide_true, List.any_eq_true, decide_eq_true_eq]
-    obtain ⟨d, hd, rfl⟩ := List.mem_map.1 hb
-    exact ⟨d, hd, rfl⟩
-  · simp only [hb, decide_false, List.any_eq_false, decide_eq_true_eq]
-    intro d hd h'
-    exact hb (List.mem_map.2 ⟨d, hd, h'⟩)
-
-theorem set_insert_cow (hs : std.collections.hash.set.HashSet CowStr std.hash.random.RandomState
-      alloc.alloc.Global) (n : CowStr) (hn : NameFits n) (h : ∀ d ∈ hs.elements, NameFits d) :
-    std.collections.hash.set.HashSet.insert
-      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
-      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
-      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher hs n =
-      ok (decide (nameBytes n ∉ hs.elements.map nameBytes),
-        { hs with elements := insertName hs.elements n }) := by
-  have hl := Proofs.External.HashMap.listContainsEq_eq
-    (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned) n
-    (fun d => decide (nameBytes d = nameBytes n)) hs.elements
-    (fun x hx => by rw [cow_eq_eq n x hn (h x hx)]; simp only [eq_comm])
-  rw [any_nameBytes] at hl
-  simp only [std.collections.hash.set.HashSet.insert, hl, bind_ok, insertName]
-  by_cases hm : nameBytes n ∈ hs.elements.map nameBytes
-  · simp [hm]
-  · simp [hm]
-
-theorem set_remove_str (hs : std.collections.hash.set.HashSet CowStr std.hash.random.RandomState
-      alloc.alloc.Global) (k : Str) (h : ∀ d ∈ hs.elements, NameFits d)
-    (hd : (hs.elements.map nameBytes).Nodup) :
-    std.collections.hash.set.HashSet.remove
-      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
-      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
-      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
-      (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned) Str.Insts.CoreHashHash
-      Str.Insts.CoreCmpEq hs k =
-      ok (decide (k.val ∈ hs.elements.map nameBytes),
-        { hs with elements := hs.elements.filter fun d => nameBytes d ≠ k.val }) := by
-  have hr := Proofs.External.HashMap.removeFirst_eq
-    (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned)
-    Str.Insts.CoreCmpEq k
-    (fun c => decide (nameBytes c = k.val)) (hs.elements.map fun x => (x, ()))
-    (fun e he => by
-      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 he
-      obtain ⟨s, hs', hv⟩ := deref_eq x (h x hx)
-      refine ⟨s, hs', ?_⟩
-      simp only [Str.Insts.CoreCmpPartialEqStr.eq, hv, eq_comm])
-  have h1 : ((List.find? (fun e => decide (nameBytes e.1 = k.val))
-      (hs.elements.map fun x => (x, ()))).map Prod.snd).isSome =
-      decide (k.val ∈ hs.elements.map nameBytes) := by
-    rw [isSome_find?_map, List.map_map]; rfl
-  have h2 : (hs.elements.map fun x => (x, ())).eraseP (fun e => decide (nameBytes e.1 = k.val)) =
-      (hs.elements.map fun x => (x, ())).filter (fun e => decide (nameBytes e.1 ≠ k.val)) :=
-    Proofs.External.List.eraseP_eq_filter (fun e : CowStr × Unit => nameBytes e.1) k.val _
-      (by rw [List.map_map]; exact hd)
-  have h3 : ((hs.elements.map fun x => (x, ())).filter
-      (fun e => decide (nameBytes e.1 ≠ k.val))).map Prod.fst =
-      hs.elements.filter fun d => nameBytes d ≠ k.val := by
-    rw [List.filter_map, List.map_map]
-    exact List.map_id _
-  simp only [std.collections.hash.set.HashSet.remove, hr, bind_ok, uncurry_apply_pair, h2, h1, h3]
+      ok (decide (nameBytes k ∈ disabledBytes self)) :=
+  set_contains_cow_eq self.disabled k hk h
 
 theorem notify_if_visible_eq {S : Type} (inst : service.MaybeSend S)
     (self : handler.server.router.tool.ToolRouter S) (k : Str) (h : KeysFit self) :
     handler.server.router.tool.ToolRouter.notify_if_visible inst self k =
       ok (if k.val ∈ keyBytes self then { self with notifier := notifyOnce self.notifier }
         else self) := by
-  simp only [handler.server.router.tool.ToolRouter.notify_if_visible, contains_key_str self _ h,
-    bind_ok]
+  simp only [handler.server.router.tool.ToolRouter.notify_if_visible,
+    map_contains_key_str_eq self _ h, bind_ok]
   by_cases hk : k.val ∈ keyBytes self
   · cases hn : self.notifier with
     | none => cases self; simp_all [notifyOnce]
     | some n => simp [hk, notifyOnce, handler.server.router.tool.prim.notify]
   · simp [hk]
-
-theorem clone_eq (c : CowStr) (h : NameFits c) :
-    alloc.borrow.Cow.Insts.CoreCloneClone.clone strToOwned c = ok c := by
-  cases c with
-  | Borrowed b => rfl
-  | Owned o =>
-    obtain ⟨s, hs, hv⟩ := deref_eq (.Owned o) h
-    have hs' : strToOwned.coreborrowBorrowInst.borrow o = ok s := hs
-    have hv' : s.val = ExtModel.utf8 o := hv
-    have ht : strToOwned.to_owned s = ok o := by
-      show Str.Insts.AllocBorrowToOwnedString.to_owned s = ok o
-      simp only [Str.Insts.AllocBorrowToOwnedString.to_owned, hv',
-        Proofs.External.Utf8.strOfBytes?_utf8]
-    have hs'' : alloc.string.String.Insts.CoreBorrowBorrowStr.borrow o = ok s := hs
-    have ht' : Str.Insts.AllocBorrowToOwnedString.to_owned s = ok o := ht
-    simp only [alloc.borrow.Cow.Insts.CoreCloneClone.clone, hs'', ht', bind_ok]
 
 variable {S : Type}
 
@@ -453,7 +297,7 @@ theorem nameBytes_keyFor (l : List (CowStr × Route S)) (n : CowStr) :
   | none => rfl
   | some e => simpa using (List.find?_some hf)
 
-theorem keyFor_mem_or (l : List (CowStr × Route S)) (n : CowStr) :
+theorem exists_mem_keyFor_eq_or_eq (l : List (CowStr × Route S)) (n : CowStr) :
     (∃ e ∈ l, keyFor l n = e.1) ∨ keyFor l n = n := by
   unfold keyFor
   cases hf : l.find? (fun e => decide (nameBytes e.1 = nameBytes n)) with
@@ -466,131 +310,28 @@ theorem add_route_eq (inst : service.MaybeSend S) (self : handler.server.router.
     ∃ E, handler.server.router.tool.ToolRouter.add_route inst self item =
       ok { self with map := { self.map with entries := E } } ∧
       E.Perm (insertRoute self.map.entries item) := by
-  obtain ⟨s, hs, hv⟩ := deref_eq _ hn
+  obtain ⟨s, hs, -⟩ := exists_deref_eq_ok _ hn
   obtain ⟨b, hb, -⟩ := exists_ok_of_spec
     (rmcp.handler.server.tool_name_validation.validate_and_warn_tool_name_spec s)
+  obtain ⟨o, E, hE, hp⟩ := exists_insert_eq_ok self.map (routeName item) item hn hfit hd
+  refine ⟨E, ?_, hp⟩
   have hname : (ExtModel.toolAttr item).name = routeName item := rfl
   simp only [handler.server.router.tool.ToolRouter.add_route,
-    handler.server.router.tool.prim.tool_attr, bind_ok, hname, hs, hb, clone_eq _ hn,
-    std.collections.hash.map.HashMap.insert]
-  have heq : ∀ e ∈ self.map.entries,
-      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned).partialEqInst.eq
-        (routeName item)
-        e.1 = ok (decide (nameBytes e.1 = nameBytes (routeName item))) := by
-    intro e he
-    rw [cow_eq_eq _ _ hn (hfit e he)]
-    simp only [eq_comm]
-  cases hf : self.map.entries.find? (fun e => decide (nameBytes e.1 = nameBytes (routeName item)))
-    with
-  | none =>
-    have hall := List.find?_eq_none.1 hf
-    rw [Proofs.External.HashMap.insertEntries_none _ _ _
-      (fun c => decide (nameBytes c = nameBytes (routeName item))) _
-      heq (fun e he => by simpa using hall e he)]
-    refine ⟨self.map.entries ++ [(routeName item, item)],
-      by simp only [bind_ok, uncurry_apply_pair], ?_⟩
-    have h1 : self.map.entries.filter (fun e => decide (nameBytes e.1 ≠ nameBytes (routeName item)))
-        = self.map.entries := List.filter_eq_self.2 (fun e he => by simpa using hall e he)
-    have h2 : keyFor self.map.entries (routeName item) = routeName item := by
-      unfold keyFor; rw [hf]; rfl
-    unfold insertRoute
-    rw [h1, h2]
-  | some e =>
-    obtain ⟨hp, pre, bs, hsplit, has⟩ := List.find?_eq_some_iff_append.1 hf
-    obtain ⟨key, old⟩ := e
-    have hk : keyFor self.map.entries (routeName item) = key := by
-      unfold keyFor; rw [hf]; rfl
-    have hnd : (keyBytes self).Nodup := hd
-    unfold keyBytes at hnd
-    rw [hsplit] at heq hnd
-    rw [hsplit] at hk
-    rw [hsplit, Proofs.External.HashMap.insertEntries_some _ _ _
-      (fun c => decide (nameBytes c = nameBytes (routeName item))) key old bs pre heq
-      (fun e he => by simpa using has e he)
-      hp]
-    refine ⟨pre ++ (key, item) :: bs, by simp only [bind_ok, uncurry_apply_pair], ?_⟩
-    unfold insertRoute
-    rw [hk]
-    have hkn : nameBytes key = nameBytes (routeName item) := by simpa using hp
-    rw [List.map_append, List.map_cons, List.nodup_append, List.nodup_cons] at hnd
-    have hbs : ∀ x ∈ bs, nameBytes x.1 ≠ nameBytes (routeName item) := by
-      intro x hx h'
-      exact hnd.2.1.1 (hkn ▸ h' ▸ List.mem_map_of_mem hx)
-    have hfl : (pre ++ (key, old) :: bs).filter
-        (fun e => decide (nameBytes e.1 ≠ nameBytes (routeName item))) = pre ++ bs := by
-      rw [List.filter_append, List.filter_cons, List.filter_eq_self.2, List.filter_eq_self.2]
-      · simp [hkn]
-      · intro x hx; simpa using hbs x hx
-      · intro x hx; simpa using has x hx
-    rw [hfl]
-    exact List.perm_middle.trans (List.perm_append_singleton _ _).symm
+    handler.server.router.tool.prim.tool_attr, bind_ok, hname, hs, hb, clone_eq _ hn, hE,
+    uncurry_apply_pair]
 
-section sort
-open Proofs.External.Skill (bytesLt_asymm bytesLt_eq_false_trans)
-open rmcp.handler.server.router.tool.ToolRouter.list_all.closure.Insts
-
-/-- The `FnMut` instance of `list_all`'s comparator closure. -/
-abbrev listAllCmp (S : Type) (inst : service.MaybeSend S) :=
-  CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering inst
-
+open rmcp.handler.server.router.tool.ToolRouter.list_all.closure.Insts in
+/-- The comparator of `list_all` compares the names by their bytes. -/
 theorem call_mut_eq (inst : service.MaybeSend S) (a b : model.tool.Tool) (ha : NameFits a.name)
     (hb : NameFits b.name) :
     CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering.call_mut inst () (a, b) =
       ok (ExtModel.bytesCmp (nameBytes a.name) (nameBytes b.name), ()) := by
-  obtain ⟨sa, hsa, hva⟩ := deref_eq a.name ha
-  obtain ⟨sb, hsb, hvb⟩ := deref_eq b.name hb
+  obtain ⟨sa, hsa, hva⟩ := exists_deref_eq_ok a.name ha
+  obtain ⟨sb, hsb, hvb⟩ := exists_deref_eq_ok b.name hb
   unfold CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering.call_mut
   simp only [uncurry_apply_pair]
   simp only [alloc.borrow.Cow.Insts.CoreCmpOrd.cmp, hsa, hsb, bind_ok, Str.Insts.CoreCmpOrd.cmp,
     hva, hvb]
-
-/-- `a` may precede `b`: `b` is not less than `a`. -/
-def NameLe (a b : model.tool.Tool) : Prop :=
-  ExtModel.bytesLt (nameBytes b.name) (nameBytes a.name) = false
-
-theorem sortByInsert_eq (inst : service.MaybeSend S) (x : model.tool.Tool) (hx : NameFits x.name) :
-    ∀ (l : List model.tool.Tool), (∀ t ∈ l, NameFits t.name) → l.Pairwise NameLe →
-    ∃ r, ExtModel.sortByInsert (listAllCmp S inst) () x l = ok (r, ()) ∧ r.Perm (x :: l) ∧
-      r.Pairwise NameLe
-  | [], _, _ => ⟨[x], rfl, List.Perm.refl _, List.pairwise_singleton _ _⟩
-  | y :: rest, hl, hs => by
-    rw [List.pairwise_cons] at hs
-    have hy := hl y (by simp)
-    simp only [ExtModel.sortByInsert, call_mut_eq inst y x hy hx, bind_ok, uncurry_apply_pair]
-    cases hc : ExtModel.bytesCmp (nameBytes y.name) (nameBytes x.name) with
-    | lt =>
-      have hlt := (Proofs.External.ElicitationSchema.bytesCmp_eq_lt_iff _ _).1 hc
-      obtain ⟨r, hr, hp, hpw⟩ := sortByInsert_eq inst x hx rest
-        (fun t ht => hl t (by simp [ht])) hs.2
-      refine ⟨y :: r, by simp only [hr, bind_ok, uncurry_apply_pair], ?_, ?_⟩
-      · exact (hp.cons y).trans (List.Perm.swap x y rest)
-      · refine List.pairwise_cons.2 ⟨fun z hz => ?_, hpw⟩
-        rcases List.mem_cons.1 (hp.subset hz) with rfl | hz'
-        · exact bytesLt_asymm hlt
-        · exact hs.1 z hz'
-    | eq | gt =>
-      have hnl : ExtModel.bytesLt (nameBytes y.name) (nameBytes x.name) = false := by
-        cases h : ExtModel.bytesLt (nameBytes y.name) (nameBytes x.name)
-        · rfl
-        · rw [(Proofs.External.ElicitationSchema.bytesCmp_eq_lt_iff _ _).2 h] at hc; cases hc
-      refine ⟨x :: y :: rest, rfl, List.Perm.refl _, ?_⟩
-      refine List.pairwise_cons.2 ⟨fun z hz => ?_, List.pairwise_cons.2 hs⟩
-      rcases List.mem_cons.1 hz with rfl | hz'
-      · exact hnl
-      · exact bytesLt_eq_false_trans (hs.1 z hz') hnl
-
-theorem sortBy_eq (inst : service.MaybeSend S) :
-    ∀ (l : List model.tool.Tool), (∀ t ∈ l, NameFits t.name) →
-    ∃ r, ExtModel.sortBy (listAllCmp S inst) () l = ok (r, ()) ∧ r.Perm l ∧ r.Pairwise NameLe
-  | [], _ => ⟨[], rfl, List.Perm.refl _, List.Pairwise.nil⟩
-  | x :: rest, hl => by
-    obtain ⟨s, hs, hp, hpw⟩ := sortBy_eq inst rest (fun t ht => hl t (by simp [ht]))
-    obtain ⟨r, hr, hp', hpw'⟩ := sortByInsert_eq inst x (hl x (by simp)) s
-      (fun t ht => hl t (by simp [hp.subset ht])) hpw
-    refine ⟨r, ?_, hp'.trans (hp.cons x), hpw'⟩
-    simp only [ExtModel.sortBy, hs, bind_ok, uncurry_apply_pair, hr]
-
-end sort
 
 theorem visible_filter_eq (self : handler.server.router.tool.ToolRouter S) :
     (self.map.entries.map (fun e => ExtModel.toolAttr e.2)).filter
@@ -600,8 +341,7 @@ theorem visible_filter_eq (self : handler.server.router.tool.ToolRouter S) :
   unfold visibleTools
   apply List.filter_congr
   intro t _
-  have hc : ∀ c : CowStr, ExtModel.cowStrUtf8 c = nameBytes c := fun c => by cases c <;> rfl
-  simp only [hc, any_nameBytes, disabledBytes, ← decide_not]
+  simp only [cowStrUtf8_eq, any_nameBytes, disabledBytes, ← decide_not]
   exact decide_eq_decide.2 Iff.rfl
 
 /-! ### `merge` -/
@@ -633,12 +373,11 @@ theorem extend_names_eq (d o : std.collections.hash.set.HashSet CowStr std.hash.
       alloc.alloc.Global) (h : (o.elements.map nameBytes).Nodup) :
     handler.server.router.tool.prim.extend_names d o =
       ok { d with elements := unionNames d.elements o.elements } := by
-  have hc : ∀ c : CowStr, ExtModel.cowStrUtf8 c = nameBytes c := fun c => by cases c <;> rfl
   have hadd : (fun (l : List CowStr) (x : CowStr) =>
       if l.any (fun d => decide (ExtModel.cowStrUtf8 d = ExtModel.cowStrUtf8 x)) then l
       else l ++ [x]) = insertName := by
     funext l x
-    simp only [hc, any_nameBytes, insertName, decide_eq_true_eq]
+    simp only [cowStrUtf8_eq, any_nameBytes, insertName, decide_eq_true_eq]
   unfold handler.server.router.tool.prim.extend_names
   simp only [hadd, foldl_insertName_eq d.elements o.elements h]
 
@@ -662,7 +401,7 @@ theorem keyFor_insertRoute_of_ne (E : List (CowStr × Route S)) (r : Route S) (m
   unfold keyFor
   rw [h3]
 
-theorem keyFor_perm {E1 E2 : List (CowStr × Route S)} (hp : E1.Perm E2)
+theorem keyFor_eq_of_perm {E1 E2 : List (CowStr × Route S)} (hp : E1.Perm E2)
     (hd : (E1.map fun e => nameBytes e.1).Nodup) (m : CowStr) : keyFor E1 m = keyFor E2 m := by
   unfold keyFor
   cases h1 : E1.find? (fun e => decide (nameBytes e.1 = nameBytes m)) <;>
@@ -683,19 +422,20 @@ theorem keyFor_perm {E1 E2 : List (CowStr × Route S)} (hp : E1.Perm E2)
     subst this
     rfl
 
-theorem insertRoute_fit (E : List (CowStr × Route S)) (r : Route S) (hf : ∀ e ∈ E, NameFits e.1)
-    (hn : NameFits (routeName r)) : ∀ e ∈ insertRoute E r, NameFits e.1 := by
+theorem nameFits_of_mem_insertRoute (E : List (CowStr × Route S)) (r : Route S)
+    (hf : ∀ e ∈ E, NameFits e.1) (hn : NameFits (routeName r)) :
+    ∀ e ∈ insertRoute E r, NameFits e.1 := by
   intro e he
   unfold insertRoute at he
   rcases List.mem_append.1 he with he | he
   · exact hf e (List.mem_of_mem_filter he)
   · rw [List.mem_singleton] at he
     subst he
-    rcases keyFor_mem_or E (routeName r) with ⟨e', he', hk⟩ | hk
+    rcases exists_mem_keyFor_eq_or_eq E (routeName r) with ⟨e', he', hk⟩ | hk
     · rw [hk]; exact hf e' he'
     · rw [hk]; exact hn
 
-theorem insertRoute_nodup (E : List (CowStr × Route S)) (r : Route S)
+theorem nodup_map_insertRoute (E : List (CowStr × Route S)) (r : Route S)
     (hd : (E.map fun e => nameBytes e.1).Nodup) :
     ((insertRoute E r).map fun e => nameBytes e.1).Nodup := by
   unfold insertRoute
@@ -740,7 +480,7 @@ theorem mergeEntries_perm {E1 E2 : List (CowStr × Route S)} (hp : E1.Perm E2)
       os.map (fun o => (keyFor E2 (routeName o.2), o.2)) := by
     apply List.map_congr_left
     intro o _
-    rw [keyFor_perm hp hd (routeName o.2)]
+    rw [keyFor_eq_of_perm hp hd (routeName o.2)]
   unfold mergeEntries
   rw [hk]
   exact (hp.filter _).append_right _
@@ -772,9 +512,9 @@ theorem merge_loop_eq (inst : service.MaybeSend S) (b : Bool)
       { map := hm, transparent_when_not_found := b, disabled := hs, notifier := o } x.2
       hfit hd (hn x (by simp))
     have hfit1 : ∀ e ∈ E1, NameFits e.1 := fun e he =>
-      insertRoute_fit hm.entries x.2 hfit (hn x (by simp)) e (hp1.subset he)
+      nameFits_of_mem_insertRoute hm.entries x.2 hfit (hn x (by simp)) e (hp1.subset he)
     have hd1 : (E1.map fun e => nameBytes e.1).Nodup :=
-      ((hp1.map _).nodup_iff).2 (insertRoute_nodup hm.entries x.2 hd)
+      ((hp1.map _).nodup_iff).2 (nodup_map_insertRoute hm.entries x.2 hd)
     obtain ⟨E, hE, hp⟩ := merge_loop_eq inst b hs o os { iter with values := os.map Prod.snd }
       { hm with entries := E1 } rfl hfit1 hd1 (fun y hy => hn y (by simp [hy])) hnd.2
     refine ⟨E, ?_, ?_⟩
@@ -809,7 +549,7 @@ theorem merge_eq (inst : service.MaybeSend S) (self other : handler.server.route
 
 /-! ### `merge`, order-free -/
 
-theorem mem_keys_insertRoute (E : List (CowStr × Route S)) (r : Route S) (bb : List U8) :
+theorem mem_map_insertRoute (E : List (CowStr × Route S)) (r : Route S) (bb : List U8) :
     bb ∈ (insertRoute E r).map (fun e => nameBytes e.1) ↔
       bb ∈ E.map (fun e => nameBytes e.1) ∨ bb = nameBytes (routeName r) := by
   unfold insertRoute
@@ -855,9 +595,9 @@ theorem merge_loop_unordered (inst : service.MaybeSend S) (b : Bool)
       { map := hm, transparent_when_not_found := b, disabled := hs, notifier := o } x.2
       hfit hd (hn x (by simp))
     have hfit1 : ∀ e ∈ E1, NameFits e.1 := fun e he =>
-      insertRoute_fit hm.entries x.2 hfit (hn x (by simp)) e (hp1.subset he)
+      nameFits_of_mem_insertRoute hm.entries x.2 hfit (hn x (by simp)) e (hp1.subset he)
     have hd1 : (E1.map fun e => nameBytes e.1).Nodup :=
-      ((hp1.map _).nodup_iff).2 (insertRoute_nodup hm.entries x.2 hd)
+      ((hp1.map _).nodup_iff).2 (nodup_map_insertRoute hm.entries x.2 hd)
     obtain ⟨E, hE, hnd, hmem, hent⟩ := merge_loop_unordered inst b hs o os
       { iter with values := os.map Prod.snd } { hm with entries := E1 } rfl hfit1 hd1
       (fun y hy => hn y (by simp [hy]))
@@ -875,7 +615,7 @@ theorem merge_loop_unordered (inst : service.MaybeSend S) (b : Bool)
       have h1 : bb ∈ E1.map (fun e => nameBytes e.1) ↔
           bb ∈ (insertRoute hm.entries x.2).map (fun e => nameBytes e.1) :=
         (hp1.map _).mem_iff
-      rw [h1, mem_keys_insertRoute, List.map_cons, List.mem_cons]
+      rw [h1, mem_map_insertRoute, List.map_cons, List.mem_cons]
       tauto
     · intro e he
       rcases hent e he with ⟨he1, hno⟩ | ⟨hk, y, hy, hye⟩
@@ -899,7 +639,7 @@ theorem merge_loop_unordered (inst : service.MaybeSend S) (b : Bool)
 
 end Proofs.Handler.Server.Router.Tool
 
-open Proofs.Handler.Server.Router.Tool
+open Proofs.External.Cow Proofs.Handler.Server.Router.Tool
 
 namespace rmcp.handler.server.router.tool
 
@@ -918,7 +658,7 @@ theorem ToolRoute.name_spec {S : Type} (serviceMaybeSendInst : service.MaybeSend
     (self : handler.server.router.tool.ToolRoute S) (h_fits : NameFits (routeName self)) :
     ToolRoute.name serviceMaybeSendInst self ⦃ (result : Str) =>
       result.val = nameBytes (routeName self) ⦄ := by
-  obtain ⟨s, hs, hv⟩ := deref_eq _ h_fits
+  obtain ⟨s, hs, hv⟩ := exists_deref_eq_ok _ h_fits
   have hn : (ExtModel.toolAttr self).name = routeName self := rfl
   simp only [ToolRoute.name, handler.server.router.tool.prim.tool_attr, bind_ok, hn, hs,
     WP.spec_ok]
@@ -1121,17 +861,8 @@ theorem ToolRouter.remove_route_spec {S : Type} (serviceMaybeSendInst : service.
     ToolRouter.remove_route serviceMaybeSendInst self «name» ⦃ (result : ToolRouter S) =>
       ∃ entries, entries.Perm (self.map.entries.filter fun e => nameBytes e.1 ≠ «name».val) ∧
         result = { self with map := { self.map with entries } } ⦄ := by
-  have hr := Proofs.External.HashMap.removeFirst_eq
-    (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned)
-    Str.Insts.CoreCmpEq «name»
-    (fun c => decide (nameBytes c = «name».val)) self.map.entries (fun e he => by
-      obtain ⟨s, hs, hv⟩ := deref_eq e.1 (h_keys_fit e he)
-      exact ⟨s, hs, by simp only [Str.Insts.CoreCmpPartialEqStr.eq, hv, eq_comm]⟩)
-  have h2 := Proofs.External.List.eraseP_eq_filter
-    (fun e : CowStr × Route S => nameBytes e.1) «name».val
-    self.map.entries h_keys
-  simp only [ToolRouter.remove_route, std.collections.hash.map.HashMap.remove, hr, h2, bind_ok,
-    uncurry_apply_pair, WP.spec_ok]
+  obtain ⟨o, ho⟩ := exists_remove_eq_ok self.map «name» h_keys_fit h_keys
+  simp only [ToolRouter.remove_route, ho, bind_ok, uncurry_apply_pair, WP.spec_ok]
   exact ⟨_, List.Perm.refl _, rfl⟩
 
 /-! ## TRR06: `ToolRouter::has_route` (upstream lines 462–464; patched 512–514) -/
@@ -1154,9 +885,9 @@ theorem ToolRouter.has_route_spec {S : Type} (serviceMaybeSendInst : service.May
     (h_disabled_fit : DisabledFit self) :
     ToolRouter.has_route serviceMaybeSendInst self «name» ⦃ (result : Bool) =>
       result = decide («name».val ∈ keyBytes self ∧ «name».val ∉ disabledBytes self) ⦄ := by
-  simp only [ToolRouter.has_route, contains_key_str self _ h_keys_fit, bind_ok]
+  simp only [ToolRouter.has_route, map_contains_key_str_eq self _ h_keys_fit, bind_ok]
   by_cases hk : «name».val ∈ keyBytes self
-  · simp [hk, contains_str self _ h_disabled_fit]
+  · simp [hk, disabled_contains_str_eq self _ h_disabled_fit]
   · simp [hk]
 
 /-! ## TRR07: `ToolRouter::disable_route` (upstream lines 472–479; patched 522–529) -/
@@ -1203,9 +934,10 @@ theorem ToolRouter.disable_route_spec {S T1 : Type} (serviceMaybeSendInst : serv
             if nameBytes n ∈ keyBytes self ∧ nameBytes n ∉ disabledBytes self then
               notifyOnce self.notifier
             else self.notifier } ⦄ := by
-  have hins := set_insert_cow self.disabled n h_name h_disabled_fit
+  have hins := set_insert_eq self.disabled n h_name h_disabled_fit
   simp only [ToolRouter.disable_route, h_into, bind_ok,
-    contains_key_cow self n h_name h_keys_fit, contains_cow self n h_name h_disabled_fit]
+    map_contains_key_cow_eq self n h_name h_keys_fit,
+    disabled_contains_cow_eq self n h_name h_disabled_fit]
   by_cases hk : nameBytes n ∈ keyBytes self
   · by_cases hd : nameBytes n ∈ disabledBytes self
     · have hd' : nameBytes n ∈ self.disabled.elements.map nameBytes := hd
@@ -1214,7 +946,7 @@ theorem ToolRouter.disable_route_spec {S T1 : Type} (serviceMaybeSendInst : serv
       refine ⟨by simp [hd'], _, List.Perm.refl _, ?_⟩
       simp
     · have hd' : nameBytes n ∉ self.disabled.elements.map nameBytes := hd
-      obtain ⟨s, hs, hv⟩ := deref_eq n h_name
+      obtain ⟨s, hs, hv⟩ := exists_deref_eq_ok n h_name
       simp only [hk, hd, decide_true, decide_false, decide_not, Bool.not_false, ↓reduceIte, bind_ok,
         hs, notify_if_visible_eq _ _ _ h_keys_fit]
       simp only [hv, hk, ↓reduceIte, Bool.false_eq_true, decide_false, Bool.not_false, hins,
@@ -1269,7 +1001,7 @@ theorem ToolRouter.enable_route_spec {S : Type} (serviceMaybeSendInst : service.
             if «name».val ∈ disabledBytes self ∧ «name».val ∈ keyBytes self then
               notifyOnce self.notifier
             else self.notifier } ⦄ := by
-  simp only [ToolRouter.enable_route, set_remove_str self.disabled «name» h_disabled_fit h_disabled,
+  simp only [ToolRouter.enable_route, set_remove_eq self.disabled «name» h_disabled_fit h_disabled,
     bind_ok, uncurry_apply_pair]
   by_cases hd : «name».val ∈ disabledBytes self
   · have hd' : «name».val ∈ self.disabled.elements.map nameBytes := hd
@@ -1308,9 +1040,9 @@ theorem ToolRouter.is_disabled_spec {S : Type} (serviceMaybeSendInst : service.M
     (h_disabled_fit : DisabledFit self) :
     ToolRouter.is_disabled serviceMaybeSendInst self «name» ⦃ (result : Bool) =>
       result = decide («name».val ∈ keyBytes self ∧ «name».val ∈ disabledBytes self) ⦄ := by
-  simp only [ToolRouter.is_disabled, contains_key_str self _ h_keys_fit, bind_ok]
+  simp only [ToolRouter.is_disabled, map_contains_key_str_eq self _ h_keys_fit, bind_ok]
   by_cases hk : «name».val ∈ keyBytes self
-  · simp [hk, contains_str self _ h_disabled_fit]
+  · simp [hk, disabled_contains_str_eq self _ h_disabled_fit]
   · simp [hk]
 
 /-! ## TRR10: `ToolRouter::with_disabled` (upstream lines 503–506; patched 553–556) -/
@@ -1341,7 +1073,7 @@ theorem ToolRouter.with_disabled_spec {S T1 : Type} (serviceMaybeSendInst : serv
       ∃ elements, elements.Perm (insertName self.disabled.elements n) ∧
         result = { self with disabled := { self.disabled with elements } } ⦄ := by
   simp only [ToolRouter.with_disabled, h_into, bind_ok,
-    set_insert_cow self.disabled n h_name h_disabled_fit, uncurry_apply_pair, WP.spec_ok]
+    set_insert_eq self.disabled n h_name h_disabled_fit, uncurry_apply_pair, WP.spec_ok]
   exact ⟨_, List.Perm.refl _, rfl⟩
 
 /-! ## TRR11: `ToolRouter::set_notifier` (upstream lines 509–511; patched 559–561) -/
@@ -1417,7 +1149,7 @@ theorem ToolRouter.notify_if_visible_spec {S : Type} (serviceMaybeSendInst : ser
       result =
         if «name».val ∈ keyBytes self then { self with notifier := notifyOnce self.notifier }
         else self ⦄ := by
-  simp only [ToolRouter.notify_if_visible, contains_key_str self _ h_keys_fit, bind_ok]
+  simp only [ToolRouter.notify_if_visible, map_contains_key_str_eq self _ h_keys_fit, bind_ok]
   by_cases hk : «name».val ∈ keyBytes self
   · cases hn : self.notifier with
     | none => cases self; simp_all [notifyOnce]
@@ -1465,7 +1197,10 @@ theorem ToolRouter.list_all_spec {S : Type} (serviceMaybeSendInst : service.Mayb
       ok (alloc.vec.Vec.from (visibleTools self) h_len) := by
     unfold handler.server.router.tool.prim.visible_tools
     simp only [visible_filter_eq, h_len, ↓reduceDIte]
-  obtain ⟨r, hr, hp, hpw⟩ := sortBy_eq serviceMaybeSendInst (visibleTools self) h_names_fit
+  obtain ⟨r, hr, hp, hpw⟩ := Proofs.External.Sort.exists_sortBy_eq_ok
+    (ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering
+      serviceMaybeSendInst) () (fun t => nameBytes t.name) (fun t => NameFits t.name)
+    (fun a b ha hb => call_mut_eq serviceMaybeSendInst a b ha hb) (visibleTools self) h_names_fit
   have hlen : r.length ≤ Usize.max := hp.length_eq ▸ h_len
   simp only [ToolRouter.list_all, hv, bind_ok, lift, uncurry_apply_pair,
     alloc.vec.Vec.deref_mut, alloc.slice.Slice.sort_by]
@@ -1510,11 +1245,11 @@ theorem ToolRouter.get_spec {S : Type} (serviceMaybeSendInst : service.MaybeSend
           fun e => ExtModel.toolAttr e.2 ⦄ := by
   -- `h_keys` is a premise of the signed-off statement (TRRD11 (3)); the proof does not use it.
   have _ := h_keys
-  simp only [ToolRouter.get, contains_str self _ h_disabled_fit, bind_ok]
+  simp only [ToolRouter.get, disabled_contains_str_eq self _ h_disabled_fit, bind_ok]
   by_cases hd : «name».val ∈ disabledBytes self
   · simp [hd]
   · simp only [hd, decide_false, Bool.false_eq_true, ↓reduceIte,
-      std.collections.hash.map.HashMap.get, find_str _ _ h_keys_fit, bind_ok]
+      std.collections.hash.map.HashMap.get, find_str_eq _ _ h_keys_fit, bind_ok]
     cases hf : self.map.entries.find? (fun e => decide (nameBytes e.1 = «name».val)) with
     | none => simp
     | some e => simp [handler.server.router.tool.prim.tool_attr]
