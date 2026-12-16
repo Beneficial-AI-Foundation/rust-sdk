@@ -77,14 +77,14 @@ PRRD2, PRRD5; evidence `formal/trusted/evidence/README.md`, "`PromptRouter` exte
 abstract `PromptRoute` with the opaque projection `ExtModel.promptAttr`, used here only unopened (in
 `routeName` and `allPrompts`); a fact about the `attr` of a specific route enters only as a premise
 on that route (review rule, decision PRRD11); `prim::prompt_attr`, `prim::all_prompts` (exact up to
-the order of the entries) and `From<String> for Cow<str>`; and, from earlier cycles, `HashMap::{new,
-insert, remove, contains_key, into_values}` with `IntoValues::next` over association lists (hashing
-not modelled; exact up to the order of the entries), `Deref`, `Borrow`, `Eq` and `Hash` of `Cow`,
-`Eq`, `Hash` and `ToOwned` of `str`, `Clone`, `Deref`, `Borrow` and `Ord` of `String`, the
-`BuildHasher` of `RandomState` (the `Hash` and `BuildHasher` instances and `str::to_owned` are only
-passed along, never called), and `slice::sort_by` as a stable insertion sort (TRRD4). The statements
-of the five `ORIGINAL` targets name none of `ExtModel.promptAttr`, `prim::prompt_attr`,
-`prim::all_prompts`.
+the order of the entries and the clone of each `Prompt`) and `From<String> for Cow<str>`; and, from
+earlier cycles, `HashMap::{new, insert, remove, contains_key, into_values}` with `IntoValues::next`
+over association lists (hashing not modelled; exact up to the order of the entries), `Deref`,
+`Borrow`, `Eq` and `Hash` of `Cow`, `Eq`, `Hash` and `ToOwned` of `str`, `Clone`, `Deref`, `Borrow`
+and `Ord` of `String`, the `BuildHasher` of `RandomState` (the `Hash` and `BuildHasher` instances
+and `str::to_owned` are only passed along, never called), and `slice::sort_by` as a stable insertion
+sort (TRRD4). The statements of the five `ORIGINAL` targets name none of `ExtModel.promptAttr`,
+`prim::prompt_attr`, `prim::all_prompts`.
 
 **Rule "`HashSet` order"** (`docs/TRUSTED_BASE.md`, extended to `HashMap` entries, decision of
 2026-12-09). Every changed entry list is stated up to `List.Perm`, never as a list. `list_all` is
@@ -197,7 +197,8 @@ assumptions its proof depends on, checked by `#print axioms` under `#guard_msgs`
 stay in the namespace of the function (`theorem _root_.Theorems.…`), so that the statement text is
 unchanged; statement identity with the signed-off draft (decision PRRD8) was checked mechanically
 (whitespace normalised; the docstrings byte for byte). The definitions are in
-`formal/specs/Defs/PromptRouter.lean`.
+`formal/specs/Defs/PromptRouter.lean`. This introduction is not part of the signed-off text; on
+2026-12-16, after the sign-off, its paragraph "Models relied on" gained the clone of each `Prompt`.
 -/
 
 open Aeneas Aeneas.Std Result

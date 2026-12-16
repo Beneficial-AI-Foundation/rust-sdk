@@ -962,7 +962,8 @@ summary).
 >   21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF `main` at the merges of BAIF
 >   PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15). The `PromptRouter`
 >   targets PRR01–PRR12 (translation patch 26, their 15 statements, the 19 `prr_*` tests, 5
->   `ORIGINAL` and 7 `patch-26` linkages) have been checked locally only, not yet on GitHub CI.
+>   `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR
+>   #57 (`56aa015`, 2026-12-16).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

@@ -15,15 +15,18 @@ public import Defs.Skill
 /-!
 # Definitions for the `ToolRouter` registration and visibility statements (TRR01–TRR17, TRR07a)
 
-Signed off by the spec owner (Hoang Le Truong) together with the 21 statements (decision TRRD16;
-the signed-off draft `formal/specs/Drafts/ToolRouter.lean` at `8e629ba`, sha256
+Signed off by the spec owner (Hoang Le Truong) together with the 21 statements (decision TRRD16; the
+signed-off draft `formal/specs/Drafts/ToolRouter.lean` at `8e629ba`, sha256
 `6fc269ebf81e32da4225ddfceaa96fe44f28d8b18f97118c23d6f5ad1fc438b9`, removed at incorporation);
 drafted by AI (Claude Code `mcp-spec`, `claude-opus-5-5`) for the specification stage of the
 `ToolRouter` cycle. The definitions and their docstrings are copied from the section
 `Defs.ToolRouter` of that draft byte for byte (checked mechanically), except `insertRoute`, used
 only by the internal statement TRR03, which is in `Proofs.Defs.ToolRouter`
-(`formal/proofs/Proofs/Defs/ToolRouter.lean`). Imported by the root `Defs.lean`. The statements are
-in `formal/specs/Specs/Handler/Server/Router/Tool.lean` (top-level) and
+(`formal/proofs/Proofs/Defs/ToolRouter.lean`), and except the docstrings of `nameBytes` (the place
+of the bridge lemmas; a line number dropped), `routeNames` and `RouteNamesDistinct` (an `attr.name`
+changed through `map`), reworded on 2026-12-16 with the definitions unchanged (signed off again on
+that day, decision TRRD18). Imported by the root `Defs.lean`. The statements are in
+`formal/specs/Specs/Handler/Server/Router/Tool.lean` (top-level) and
 `formal/proofs/Proofs/Internal/Handler/Server/Router/Tool.lean` (internal); the proofs in
 `formal/proofs/Proofs/Handler/Server/Router/Tool.lean`. Line citations: upstream `7caec76` unless
 marked "patched" (the copy with translation patches 01–25).
@@ -46,10 +49,10 @@ of `Cow<'static, str>` as `Defs.Handler.cowBytes` (`proofs/Proofs/Defs/Handler.l
 `Defs.Meta.versionBytes` (on `ProtocolVersion`) and `Defs.Task.resultTypeBytes` (on `ResultType`),
 and as the model's `ExtModel.cowStrUtf8` (which `prim::visible_tools` and `prim::extend_names` use,
 with `ExtModel.utf8` for the owned case), and as `Proofs.External.Skill.cowStrBytes`
-(`proofs/Proofs/External/Skill.lean` line 62, the postcondition of `deref_str_spec`;
-`cowStrBytes c = nameBytes c` by `cases c <;> rfl`); the bridge lemmas to these belong in the
-proof file. It is restated
-here for the router's names, so that the statements read in terms of tool names. -/
+(`proofs/Proofs/External/Skill.lean`, the postcondition of `deref_str_spec`;
+`cowStrBytes c = nameBytes c` by `cases c <;> rfl`); the bridge lemmas to the last two are in
+`proofs/Proofs/External/Cow.lean`. It is restated here for the router's names, so that the
+statements read in terms of tool names. -/
 def nameBytes : alloc.borrow.Cow Str String → List U8
   | .Borrowed b => b.val
   | .Owned s => utf8Bytes s
@@ -80,7 +83,7 @@ def disabledBytes (r : handler.server.router.tool.ToolRouter S) : List (List U8)
 
 /-- **The names of the routes** (`attr.name` of each value of `map`, upstream lines 327, 162), as
 texts. They differ from the keys only for routes stored through the public field `map` under another
-key (O1). -/
+key, or whose `attr.name` was changed there (O1). -/
 noncomputable def routeNames (r : handler.server.router.tool.ToolRouter S) : List (List U8) :=
   r.map.entries.map fun e => nameBytes (routeName e.2)
 
@@ -109,7 +112,8 @@ def DisabledDistinct (r : handler.server.router.tool.ToolRouter S) : Prop :=
 
 /-- **The route names are pairwise distinct** as texts. Not a Rust invariant: two routes of the
 public field `map` can carry equal `attr` names under different keys (O1). The routes of a map
-filled only through `add_route` meet it (each is keyed by its name). -/
+filled only through `add_route` meet it (each is keyed by its name), as long as no `attr.name` is
+changed afterwards through `map`. -/
 def RouteNamesDistinct (r : handler.server.router.tool.ToolRouter S) : Prop :=
   (routeNames r).Nodup
 

@@ -1013,22 +1013,26 @@ bugs about the copy with translation patch 26.
   but the field `map` is public (line 327): a route stored under another key is hidden from
   `list_all` by disabling its name but stays reachable through `get`, `has_route` and `call`, with
   no notification, while disabling its key hides it from `get` and `has_route` but `list_all` still
-  lists it; `remove_route` of the listed name leaves it in place. `merge` (442–447), and through it
-  `Add` (610–613) and `AddAssign` (620–622), re-keys the other router's routes by their `attr.name`,
-  so such a route silently replaces a route of self with that name; `list_all` lists every route of
-  a repeated `attr.name`, so a `tools/list` answer can carry the same name more than once
-  (`router.rs` lines 119–124, from reading), in an order that follows the hash table, so it is
-  unspecified and may differ between runs (TRRSR-2, decision TRRD17). A `tools/call` of an
-  advertised name looks the name up as a key, so it can run the handler of another route, listed
-  under another name. From the patch-02 tests `trr_key_and_attr_name_differ`,
-  `trr_merge_rekeys_by_attr_name` and `trr_list_all_lists_routes_of_equal_names`; `call` from
-  reading and a reviewer's scratch probe (not a repository test). Impact: low (only code that writes
-  `map` directly or merges such a router is affected). Agent safety: the name a host or agent sees
-  in `tools/list` is not necessarily the tool it calls; a listed tool can be disabled in appearance
-  but still callable, and a name can be listed twice in an order that may change between runs
-  (decision TRRD10, observation O1 of patch 25, with TRRD14 item 2; TRRSR-2 of the spec stage,
-  decision TRRD17, 2026-12-15; stated about the copy with translation patch 25 by TRR04–TRR09,
-  TRR07a and TRR13–TRR16, `Theorems.tool.ToolRouter.…`). For prompts: H89.
+  lists it; `remove_route` of the listed name leaves it in place, and removes another route if one
+  is stored under that name. `merge` (442–447), and through it `Add` (610–613) and `AddAssign`
+  (620–622), re-keys the other router's routes by their `attr.name`, so such a route silently
+  replaces a route of self with that name; `list_all` lists every route of a repeated `attr.name`,
+  so a `tools/list` answer can carry the same name more than once (`router.rs` lines 119–124, from
+  reading), in an order that follows the hash table, so it is unspecified and may differ between
+  runs (TRRSR-2, decision TRRD17). A `tools/call` of an advertised name looks the name up as a key,
+  so it can run the handler of another route, listed under another name. From the patch-02 tests
+  `trr_key_and_attr_name_differ`, `trr_merge_rekeys_by_attr_name` and
+  `trr_list_all_lists_routes_of_equal_names`; from reading: `remove_route` on such routes (lines
+  456–458; proved about the patched copy by TRR05), the order of a repeated name, the re-keying
+  through `+` and `+=` (lines 611 and 621; proved about the patched copy by TRR15 and TRR16) and,
+  with a reviewer's scratch probe (not a repository test), `call`. Impact: low (only code that
+  writes `map` directly or merges such a router is affected). Agent safety: the name a host or agent
+  sees in `tools/list` is not necessarily the tool it calls; a listed tool can be disabled in
+  appearance but still callable, a host that removes a tool by its listed name can leave it listed
+  and callable under its key or remove a different tool, and a name can be listed twice in an order
+  that may change between runs (decision TRRD10, observation O1 of patch 25, with TRRD14 item 2;
+  TRRSR-2 of the spec stage, decision TRRD17, 2026-12-15; stated about the copy with translation
+  patch 25 by TRR04–TRR09, TRR07a and TRR13–TRR16, `Theorems.tool.ToolRouter.…`). For prompts: H89.
 - **H88: `disable_route` fails open when the SDK's notifier panics.** The SDK's own notifier
   callbacks (`bind_peer_notifier`, `handler/server/router/tool.rs` lines 519–529, and the deferred
   notifier of `Router::new`, 532–550, once a peer is bound) call `tokio::spawn` (lines 523 and 542),
@@ -1623,13 +1627,14 @@ In the `ToolRouter` registration code of `handler/server/router/tool.rs` (decisi
 translation patch 25 as bugs H87 and H88, the spec-stage finding TRRSR-2 as part of H87, and the
 following as recorded behaviours): `merge` (lines 442–447), and through it `Add` (610–613) and
 `AddAssign` (620–622), takes the other router's routes and disabled names but keeps self's
-`notifier` and `transparent_when_not_found` (O2; patch-02 test `trr_merge_unions_and_replaces`;
-TRR04, TRR15, TRR16); `disable_route` calls the notifier before it inserts the name into the
-disabled set (lines 474–478) and `enable_route` after it removes the name (484–487), so a callback
-that inspected the router synchronously would see the old state on disable and the new one on
-enable; the SDK's callbacks only spawn a task, and the router is mutably borrowed during the call
-(O3, from reading); and `with_disabled` (503–506) hides a tool like `disable_route` but never calls
-the notifier (O4; patch-02 test `trr_with_disabled_hides_without_notifying`; TRR10
+`notifier` and `transparent_when_not_found` (O2; patch-02 tests `trr_merge_unions_and_replaces` for
+`merge` and, in part, `trr_add_and_add_assign_merge` for `Add` and `AddAssign`; TRR04, TRR15,
+TRR16); `disable_route` calls the notifier before it inserts the name into the disabled set (lines
+474–478) and `enable_route` after it removes the name (484–487), so a callback that inspected the
+router synchronously would see the old state on disable and the new one on enable; the SDK's
+callbacks only spawn a task, and the router is mutably borrowed during the call (O3, from reading);
+and `with_disabled` (503–506) hides a tool like `disable_route` but never calls the notifier (O4;
+patch-02 test `trr_with_disabled_hides_without_notifying`; TRR10
 `Theorems.tool.ToolRouter.with_disabled`); and, found at the spec stage (TRRSR-1, decision TRRD17,
 from reading; cross-reference H85), `a + b` keeps the left operand's notifier (a consequence of O2),
 so `other + router.tool_router`, or assigning to the public field `router.tool_router` a router that

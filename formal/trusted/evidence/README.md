@@ -5331,20 +5331,25 @@ at `7caec76`. Each item is marked "from reading" or "from a test" (a patch-02 te
   `AddAssign` (620–622), re-keys the other router's routes by their `attr.name` (it calls
   `add_route`, 436–440, on each value of `other.map`), so a route stored there under another key
   ends up under its name and silently replaces a route of self with the same name
-  (`trr_merge_rekeys_by_attr_name`); and `list_all` lists each route of a repeated `attr.name`, so a
-  `tools/list` answer can carry the same name more than once
-  (`trr_list_all_lists_routes_of_equal_names`: names `["n", "n"]`; `disable_route("n")` hides both;
-  the `tools/list` step from reading, `router.rs` 119–124).
-  Also from a test: `merge` registers the other router's routes whose name is disabled (in self or
-  in the other router); they stay hidden until `enable_route`, as the doc comment of `remove_route`
-  (lines 449–455) documents (`trr_merge_keeps_routes_of_disabled_names`). Also from a reviewer's
-  scratch probe (not a repository test): `list_all` advertises each route's `attr` (581–590) while
-  `call` looks up the requested name as a map key (564–571), so a `tools/call` of an advertised
-  name can run the handler of another route, listed under another name.
+  (`trr_merge_rekeys_by_attr_name`, for `merge` only; corrected on 2026-12-16: through `Add` and
+  `AddAssign` from reading, lines 611 and 621, proved about the patched copy by TRR15 and TRR16);
+  and `list_all` lists each route of a repeated `attr.name`, so a `tools/list` answer can carry the
+  same name more than once (`trr_list_all_lists_routes_of_equal_names`: names `["n", "n"]`;
+  `disable_route("n")` hides both; the `tools/list` step from reading, `router.rs` 119–124). Also
+  from a test: `merge` registers the other router's routes whose name is disabled (in self or in the
+  other router); they stay hidden until `enable_route`, as the doc comment of `remove_route` (lines
+  449–455) documents (`trr_merge_keeps_routes_of_disabled_names`). Also from a reviewer's scratch
+  probe (not a repository test): `list_all` advertises each route's `attr` (581–590) while `call`
+  looks up the requested name as a map key (564–571), so a `tools/call` of an advertised name can
+  run the handler of another route, listed under another name.
 - **O2.** `merge` (442–447), and through it `Add` (610–613) and `AddAssign` (620–622), takes the
   other router's disabled names and routes but drops its `notifier` and
-  `transparent_when_not_found`: the result keeps self's callback (or none) and self's flag. From a
-  test (`trr_merge_unions_and_replaces`).
+  `transparent_when_not_found`: the result keeps self's callback (or none) and self's flag. From
+  tests: `trr_merge_unions_and_replaces` for `merge`; `trr_add_and_add_assign_merge` for `+` (the
+  other router's routes and disabled name taken, self's notifier kept) and `+=` (its routes taken,
+  self's notifier kept). From reading, lines 611 and 621, and proved about the patched copy by TRR15
+  and TRR16 (corrected on 2026-12-16): that both keep self's flag and drop the other router's
+  notifier and flag, and that `+=` takes its disabled names.
 - **O3.** `disable_route` calls the notifier before it inserts the name into the disabled set
   (lines 474–478), `enable_route` after it removes the name (484–487): a callback that inspected
   the router synchronously would see the old state on disable and the new state on enable. The SDK's
@@ -5390,7 +5395,7 @@ tools with equal names follows the hash table, is part of bug H87. O1's case of 
 disabling its name makes no notifier call, so the router sends no
 `notifications/tools/list_changed`; an application can still send it itself with
 `Peer::notify_tool_list_changed` (`service/server.rs` line 957, in `impl Peer<RoleServer>`). The
-item texts above are unchanged.
+item texts above are unchanged, except for the clauses marked in O1 and O2.
 
 **Known gap: the stored key and the stored name** (human decision PRRD13, 2026-12-16; patch 02 stays
 as signed off). That replacing a route keeps the stored key of `map` (`HashMap::insert`; TRR03,

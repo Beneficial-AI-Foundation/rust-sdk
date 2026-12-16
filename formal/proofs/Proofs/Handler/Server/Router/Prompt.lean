@@ -6,12 +6,11 @@ Authors: Hoang Le Truong
 module
 public import Defs
 public import Rmcp.Funs
+public import Proofs.External.Cow
+public import Proofs.External.Sort
 public import Proofs.External.String
-public import Proofs.External.Std
-public import Proofs.External.Skill
 public import Proofs.External.ElicitationSchema
 public import Proofs.Model.Initialization
-public import Proofs.Handler.Server.Router.Tool
 
 @[expose] public section
 
@@ -32,19 +31,17 @@ one their docstrings refer to, the 3 internal ones (PRR03, PRR04 and its compani
 of the copy with translation patches 01–26, the `Source:` lines of `Rmcp/Funs.lean`.
 
 Proved by unfolding the translated bodies over the external models. The laws of `HashMap::{insert,
-contains_key, remove}` on maps with `Cow<'static, str>` keys (`insert_cow_eq`,
-`contains_key_cow_eq`, `remove_cow_eq`) are generic in the value type; they rest on the
-association-list laws of `Proofs.External.Std` and on the `Cow` lemmas `deref_eq`, `cow_eq_eq`,
-`find_str` and `isSome_find?_map` of `Proofs.Handler.Server.Router.Tool`. `add_route_eq` gives
-`add_route` as a permutation of `insertRoute`, which keeps the keys fitting and distinct
-(`insertRoute_fit`, `insertRoute_nodup`: the invariants a caller needs to chain `add_route` calls)
-and does not change `keyFor` (`keyFor_of_perm_insertRoute`). The loop of `merge` is handled once, by
-induction on the other router's routes (`merge_loop_eq`): its result satisfies `IsMergeOf`; with
-distinct route names in the other router this fixes the entries up to order
-(`perm_mergeEntries_of_isMergeOf`), which gives the exact statement. `list_all` by the insertion
-sort model with a comparator that compares a byte key (`sortBy_eq_of_key`). The loop steps and the
-`bytesLt` order laws are those of `Proofs.External.ElicitationSchema` and `Proofs.External.Skill`,
-the order on names is that of `Proofs.Model.Initialization`.
+contains_key, remove}` on maps with `Cow<'static, str>` keys (`exists_insert_eq_ok`,
+`contains_key_str_eq`, `exists_remove_eq_ok`) are those of `Proofs.External.Cow`. `add_route_eq`
+gives `add_route` as a permutation of `insertRoute`, which keeps the keys fitting and distinct
+(`nameFits_of_mem_insertRoute`, `nodup_map_insertRoute`: the invariants a caller needs to chain
+`add_route` calls) and does not change `keyFor` (`keyFor_eq_of_perm_insertRoute`). The loop of
+`merge` is handled once, by induction on the other router's routes (`merge_loop_eq`): its result
+satisfies `IsMergeOf`; with distinct route names in the other router this fixes the entries up to
+order (`perm_mergeEntries_of_isMergeOf`), which gives the exact statement. `list_all` by the
+insertion sort model with a comparator that compares a byte key
+(`Proofs.External.Sort.exists_sortBy_eq_ok`). The loop steps are those of
+`Proofs.External.ElicitationSchema`, the order on names is that of `Proofs.Model.Initialization`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -54,157 +51,11 @@ open Defs.Skill (UsizeFits)
 open Defs.ToolRouter (nameBytes)
 open Defs.PromptRouter
 
-/-! ## Laws of the external models used below
-
-Generic in the value type of the map and in the sorted type: `insert_cow_eq`, `contains_key_cow_eq`
-and `remove_cow_eq` (`HashMap<Cow<'static, str>, V>`), `sortBy_eq_of_key` (`slice::sort_by` with a
-comparator that compares a byte key). -/
-
 namespace Proofs.Handler.Server.Router.Prompt
 
 open Defs.ToolRouter (NameFits)
-open Proofs.Handler.Server.Router.Tool
-  (CowStr strToOwned deref_eq cow_eq_eq find_str isSome_find?_map)
+open Proofs.External.Cow (CowStr exists_insert_eq_ok)
 open rmcp.handler.server.router.prompt.PromptRouter.list_all.closure.Insts
-
-/-- `HashMap::insert` on a map with `Cow<'static, str>` keys of distinct texts: up to order, the
-entry of an equal key dropped and the value stored under the stored key of that text, if any, else
-under the new key. -/
-theorem insert_cow_eq {V : Type} (m : std.collections.hash.map.HashMap CowStr V
-      std.hash.random.RandomState alloc.alloc.Global) (k : CowStr) (v : V) (hk : NameFits k)
-    (hfit : ∀ e ∈ m.entries, NameFits e.1) (hd : (m.entries.map fun e => nameBytes e.1).Nodup) :
-    ∃ o E, std.collections.hash.map.HashMap.insert
-      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
-      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
-      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher m k v =
-        ok (o, { m with entries := E }) ∧
-      E.Perm (m.entries.filter (fun e => nameBytes e.1 ≠ nameBytes k) ++
-        [(((m.entries.find? fun e => nameBytes e.1 = nameBytes k).map Prod.fst).getD k, v)]) := by
-  have heq : ∀ e ∈ m.entries,
-      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned).partialEqInst.eq k e.1 =
-        ok (decide (nameBytes e.1 = nameBytes k)) := fun e he => by
-    rw [cow_eq_eq _ _ hk (hfit e he)]
-    simp only [eq_comm]
-  simp only [std.collections.hash.map.HashMap.insert]
-  cases hf : m.entries.find? (fun e => decide (nameBytes e.1 = nameBytes k)) with
-  | none =>
-    have hall := List.find?_eq_none.1 hf
-    rw [Proofs.External.HashMap.insertEntries_none _ _ _
-      (fun c => decide (nameBytes c = nameBytes k)) _ heq (fun e he => by
-        simpa only [decide_eq_false_iff_not, decide_eq_true_eq] using hall e he)]
-    refine ⟨_, m.entries ++ [(k, v)], by simp only [bind_ok]; rfl, ?_⟩
-    rw [List.filter_eq_self.2 (fun e he => by
-      simpa only [ne_eq, decide_not, Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not,
-        decide_eq_true_eq] using hall e he)]
-    rfl
-  | some e =>
-    obtain ⟨hp, pre, post, hsplit, hpre⟩ := List.find?_eq_some_iff_append.1 hf
-    obtain ⟨key, old⟩ := e
-    have hkey : nameBytes key = nameBytes k := by simpa only [decide_eq_true_eq] using hp
-    rw [hsplit] at heq hd ⊢
-    rw [Proofs.External.HashMap.insertEntries_some _ _ _
-      (fun c => decide (nameBytes c = nameBytes k)) key old post pre heq
-      (fun e he => by
-        simpa only [decide_eq_false_iff_not, Bool.not_eq_eq_eq_not, Bool.not_true] using hpre e he)
-      hp]
-    refine ⟨_, pre ++ (key, v) :: post, by simp only [bind_ok]; rfl, ?_⟩
-    rw [← Proofs.External.List.eraseP_eq_filter (fun e : CowStr × V => nameBytes e.1) _ _ hd,
-      List.eraseP_append_right _ (fun e he => by
-        simpa only [decide_eq_true_eq, Bool.not_eq_eq_eq_not, Bool.not_true,
-          decide_eq_false_iff_not] using hpre e he),
-      List.eraseP_cons_of_pos (by exact hp)]
-    exact List.perm_middle.trans (List.perm_append_singleton _ _).symm
-
-/-- `HashMap::contains_key` with a `str` query on a map with `Cow<'static, str>` keys: whether the
-query is the text of a key. -/
-theorem contains_key_cow_eq {V : Type} (m : std.collections.hash.map.HashMap CowStr V
-      std.hash.random.RandomState alloc.alloc.Global) (k : Str)
-    (hfit : ∀ e ∈ m.entries, NameFits e.1) :
-    std.collections.hash.map.HashMap.contains_key
-      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
-      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
-      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
-      (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned) Str.Insts.CoreHashHash
-      Str.Insts.CoreCmpEq m k = ok (decide (k.val ∈ m.entries.map fun e => nameBytes e.1)) := by
-  simp only [std.collections.hash.map.HashMap.contains_key, find_str _ k hfit, bind_ok,
-    isSome_find?_map]
-
-/-- `HashMap::remove` with a `str` query on a map with `Cow<'static, str>` keys of distinct texts:
-the entries without the key of that text. -/
-theorem remove_cow_eq {V : Type} (m : std.collections.hash.map.HashMap CowStr V
-      std.hash.random.RandomState alloc.alloc.Global) (k : Str)
-    (hfit : ∀ e ∈ m.entries, NameFits e.1) (hd : (m.entries.map fun e => nameBytes e.1).Nodup) :
-    ∃ o, std.collections.hash.map.HashMap.remove
-      (alloc.borrow.Cow.Insts.CoreCmpEq Str.Insts.CoreCmpEq strToOwned)
-      (alloc.borrow.Cow.Insts.CoreHashHash Str.Insts.CoreHashHash strToOwned)
-      std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
-      (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned) Str.Insts.CoreHashHash
-      Str.Insts.CoreCmpEq m k =
-        ok (o, { m with entries := m.entries.filter fun e => nameBytes e.1 ≠ k.val }) := by
-  have hr := Proofs.External.HashMap.removeFirst_eq
-    (alloc.borrow.Cow.Insts.CoreBorrowBorrow strToOwned) Str.Insts.CoreCmpEq k
-    (fun c => decide (nameBytes c = k.val)) m.entries (fun e he => by
-      obtain ⟨s, hs, hv⟩ := deref_eq e.1 (hfit e he)
-      exact ⟨s, hs, by simp only [Str.Insts.CoreCmpPartialEqStr.eq, hv, eq_comm]⟩)
-  rw [Proofs.External.List.eraseP_eq_filter (fun e : CowStr × V => nameBytes e.1) _ _ hd] at hr
-  simp only [std.collections.hash.map.HashMap.remove, hr, bind_ok, uncurry_apply_pair]
-  exact ⟨_, rfl⟩
-
-section sort
-
-open Proofs.External.ElicitationSchema (bytesCmp_eq_lt_iff)
-open Proofs.External.Skill (bytesLt_asymm bytesLt_eq_false_trans)
-
-variable {T F : Type} (inst : core.ops.function.FnMut F (T × T) Ordering) (c : F)
-  (key : T → List U8) (p : T → Prop)
-  (hcmp : ∀ a b, p a → p b → inst.call_mut c (a, b) = ok (ExtModel.bytesCmp (key a) (key b), c))
-
-include hcmp
-
-/-- `ExtModel.sortByInsert` with a comparator that compares the byte key `key` (on elements
-satisfying `p`: some comparators need a premise, as `NameFits` for that of `ToolRouter`) inserts
-into a sorted list. -/
-theorem sortByInsert_eq_of_key (x : T) (hx : p x) : ∀ l : List T, (∀ t ∈ l, p t) →
-    l.Pairwise (fun a b => ExtModel.bytesLt (key b) (key a) = false) →
-    ∃ r, ExtModel.sortByInsert inst c x l = ok (r, c) ∧ r.Perm (x :: l) ∧
-      r.Pairwise fun a b => ExtModel.bytesLt (key b) (key a) = false
-  | [], _, _ => ⟨[x], rfl, List.Perm.refl _, List.pairwise_singleton _ _⟩
-  | y :: l, hl, hs => by
-    have hs' := List.pairwise_cons.1 hs
-    simp only [ExtModel.sortByInsert, hcmp y x (hl y List.mem_cons_self) hx, bind_ok,
-      uncurry_apply_pair]
-    by_cases hlt : ExtModel.bytesLt (key y) (key x) = true
-    · obtain ⟨r, hr, hp, hpw⟩ := sortByInsert_eq_of_key x hx l
-        (fun t ht => hl t (List.mem_cons_of_mem _ ht)) hs'.2
-      rw [(bytesCmp_eq_lt_iff _ _).2 hlt]
-      refine ⟨y :: r, by simp only [hr, bind_ok, uncurry_apply_pair],
-        (hp.cons y).trans (List.Perm.swap x y l), List.pairwise_cons.2 ⟨fun z hz => ?_, hpw⟩⟩
-      rcases List.mem_cons.1 (hp.subset hz) with rfl | hz
-      · exact bytesLt_asymm hlt
-      · exact hs'.1 z hz
-    · have hge := Bool.eq_false_iff.2 hlt
-      refine ⟨x :: y :: l, ?_, List.Perm.refl _, List.pairwise_cons.2 ⟨fun z hz => ?_, hs⟩⟩
-      · cases hc : ExtModel.bytesCmp (key y) (key x) with
-        | lt => exact absurd ((bytesCmp_eq_lt_iff _ _).1 hc) hlt
-        | eq | gt => rfl
-      · rcases List.mem_cons.1 hz with rfl | hz
-        · exact hge
-        · exact bytesLt_eq_false_trans (hs'.1 z hz) hge
-
-/-- `ExtModel.sortBy` with a comparator that compares the byte key `key` (on elements satisfying
-`p`): a permutation sorted by that key. -/
-theorem sortBy_eq_of_key : ∀ l : List T, (∀ t ∈ l, p t) →
-    ∃ r, ExtModel.sortBy inst c l = ok (r, c) ∧ r.Perm l ∧
-      r.Pairwise fun a b => ExtModel.bytesLt (key b) (key a) = false
-  | [], _ => ⟨[], rfl, List.Perm.refl _, List.Pairwise.nil⟩
-  | x :: l, hl => by
-    obtain ⟨s, hs, hp, hpw⟩ := sortBy_eq_of_key l fun t ht => hl t (List.mem_cons_of_mem _ ht)
-    obtain ⟨r, hr, hp', hpw'⟩ := sortByInsert_eq_of_key inst c key p hcmp x
-      (hl x List.mem_cons_self) s (fun t ht => hl t (List.mem_cons_of_mem _ (hp.subset ht))) hpw
-    exact ⟨r, by simp only [ExtModel.sortBy, hs, bind_ok, uncurry_apply_pair, hr],
-      hp'.trans (hp.cons x), hpw'⟩
-
-end sort
 
 /-- The comparator of `list_all` compares the names by their bytes. -/
 theorem call_mut_eq {S : Type} (inst : service.MaybeSend S) (a b : model.prompt.Prompt) :
@@ -268,7 +119,7 @@ theorem mem_map_insertRoute {E : List (CowStr × Route S)} {r : Route S} {b : Li
       · exact ⟨e, .inl ⟨he, h⟩, rfl⟩
     · exact ⟨_, .inr rfl, nameBytes_keyFor _ _⟩
 
-theorem insertRoute_nodup {E : List (CowStr × Route S)} (r : Route S)
+theorem nodup_map_insertRoute {E : List (CowStr × Route S)} (r : Route S)
     (hd : (E.map fun e => nameBytes e.1).Nodup) :
     ((insertRoute E r).map fun e => nameBytes e.1).Nodup := by
   rw [insertRoute, List.map_append, List.nodup_append]
@@ -278,7 +129,7 @@ theorem insertRoute_nodup {E : List (CowStr × Route S)} (r : Route S)
   rw [List.mem_singleton.1 hb]
   exact ne_of_ne_of_eq (of_decide_eq_true (List.mem_filter.1 he).2) (nameBytes_keyFor _ _).symm
 
-theorem insertRoute_fit {E : List (CowStr × Route S)} {r : Route S}
+theorem nameFits_of_mem_insertRoute {E : List (CowStr × Route S)} {r : Route S}
     (hf : ∀ e ∈ E, NameFits e.1) (hn : UsizeFits (routeName r)) :
     ∀ e ∈ insertRoute E r, NameFits e.1 := by
   intro e he
@@ -290,10 +141,10 @@ theorem insertRoute_fit {E : List (CowStr × Route S)} {r : Route S}
     | some e' => exact hf e' (List.mem_of_find?_eq_some h)
 
 /-- Adding a route does not change the key under which a name is stored. -/
-theorem keyFor_of_perm_insertRoute {E E' : List (CowStr × Route S)} {r : Route S}
+theorem keyFor_eq_of_perm_insertRoute {E E' : List (CowStr × Route S)} {r : Route S}
     (hp : E'.Perm (insertRoute E r)) (hd : (E.map fun e => nameBytes e.1).Nodup) (n : String) :
     keyFor E' n = keyFor E n := by
-  have hd' := (hp.map fun e => nameBytes e.1).nodup_iff.2 (insertRoute_nodup r hd)
+  have hd' := (hp.map fun e => nameBytes e.1).nodup_iff.2 (nodup_map_insertRoute r hd)
   by_cases hr : utf8Bytes n = utf8Bytes (routeName r)
   · obtain rfl := Proofs.External.Utf8.utf8_injective hr
     exact keyFor_eq_of_mem hd' (hp.symm.subset (mem_insertRoute.2 (.inr rfl)))
@@ -314,7 +165,7 @@ theorem add_route_eq (inst : service.MaybeSend S)
     ∃ E, handler.server.router.prompt.PromptRouter.add_route inst self item =
         ok { map := { self.map with entries := E } } ∧
       E.Perm (insertRoute self.map.entries item) := by
-  obtain ⟨o, E, hE, hp⟩ := insert_cow_eq self.map (.Owned (routeName item)) item
+  obtain ⟨o, E, hE, hp⟩ := exists_insert_eq_ok self.map (.Owned (routeName item)) item
     (by rintro s ⟨⟩; exact h_name) h_keys_fit h_keys
   refine ⟨E, ?_, hp⟩
   have hname : (ExtModel.promptAttr item).name = routeName item := rfl
@@ -348,8 +199,8 @@ theorem merge_loop_eq (inst : service.MaybeSend S) : ∀ (os : List (CowStr × R
     obtain ⟨E₁, hE₁, hp⟩ := add_route_eq inst { map := m } x.2 hfit hd hx
     obtain ⟨E, hE, hnd, hkeys, hent, -⟩ := merge_loop_eq inst os
       { iter with values := os.map Prod.snd } { m with entries := E₁ } rfl
-      (fun e he => insertRoute_fit hfit hx e (hp.subset he))
-      ((hp.map _).nodup_iff.2 (insertRoute_nodup x.2 hd))
+      (fun e he => nameFits_of_mem_insertRoute hfit hx e (hp.subset he))
+      ((hp.map _).nodup_iff.2 (nodup_map_insertRoute x.2 hd))
       (fun o ho => hn o (List.mem_cons_of_mem _ ho))
     refine ⟨E, ?_, hnd, fun b => ?_, fun e he => ?_, rfl⟩
     · rw [handler.server.router.prompt.PromptRouter.merge_loop] at hE ⊢
@@ -366,7 +217,7 @@ theorem merge_loop_eq (inst : service.MaybeSend S) : ∀ (os : List (CowStr × R
       · rcases mem_insertRoute.1 (hp.subset he₁) with ⟨hem, hne⟩ | rfl
         · exact .inl ⟨hem, List.not_mem_cons_of_ne_of_not_mem hne hno⟩
         · exact .inr ⟨rfl, x, List.mem_cons_self, rfl⟩
-      · exact .inr ⟨hk.trans (keyFor_of_perm_insertRoute hp hd _), o, List.mem_cons_of_mem _ ho,
+      · exact .inr ⟨hk.trans (keyFor_eq_of_perm_insertRoute hp hd _), o, List.mem_cons_of_mem _ ho,
           hoe⟩
 
 theorem merge_eq (inst : service.MaybeSend S)
@@ -437,6 +288,7 @@ theorem perm_mergeEntries_of_isMergeOf
 
 end Proofs.Handler.Server.Router.Prompt
 
+open Proofs.External.Cow (contains_key_str_eq exists_remove_eq_ok)
 open Proofs.Handler.Server.Router.Prompt
 
 namespace rmcp.handler.server.router.prompt
@@ -685,7 +537,7 @@ theorem PromptRouter.remove_route_spec {S : Type} (serviceMaybeSendInst : servic
     PromptRouter.remove_route serviceMaybeSendInst self «name» ⦃ (result : PromptRouter S) =>
       ∃ entries, entries.Perm (self.map.entries.filter fun e => nameBytes e.1 ≠ «name».val) ∧
         result = { map := { self.map with entries } } ⦄ := by
-  obtain ⟨o, ho⟩ := remove_cow_eq self.map «name» h_keys_fit h_keys
+  obtain ⟨o, ho⟩ := exists_remove_eq_ok self.map «name» h_keys_fit h_keys
   simp only [PromptRouter.remove_route, ho, bind_ok, uncurry_apply_pair, WP.spec_ok]
   exact ⟨_, List.Perm.refl _, rfl⟩
 
@@ -709,7 +561,7 @@ theorem PromptRouter.has_route_spec {S : Type} (serviceMaybeSendInst : service.M
     (self : PromptRouter S) («name» : Str) (h_keys_fit : KeysFit self) :
     PromptRouter.has_route serviceMaybeSendInst self «name» ⦃ (result : Bool) =>
       result = decide («name».val ∈ keyBytes self) ⦄ := by
-  rw [PromptRouter.has_route, contains_key_cow_eq self.map «name» h_keys_fit, WP.spec_ok]
+  rw [PromptRouter.has_route, contains_key_str_eq self.map «name» h_keys_fit, WP.spec_ok]
   rfl
 
 /-! ## PRR07: `PromptRouter::list_all` (lines 191–195; patched 210–214) -/
@@ -750,7 +602,7 @@ theorem PromptRouter.list_all_spec {S : Type} (serviceMaybeSendInst : service.Ma
   have hlen : (allPrompts self).length ≤ Usize.max := by rwa [allPrompts, List.length_map]
   have hall : handler.server.router.prompt.prim.all_prompts self.map =
       ok (alloc.vec.Vec.from (allPrompts self) hlen) := dite_eq_left hlen
-  obtain ⟨r, hr, hp, hpw⟩ := sortBy_eq_of_key
+  obtain ⟨r, hr, hp, hpw⟩ := Proofs.External.Sort.exists_sortBy_eq_ok
     (PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1PromptShared2PromptOrdering
       serviceMaybeSendInst) () (fun p => utf8Bytes p.name) (fun _ => True)
     (fun a b _ _ => call_mut_eq serviceMaybeSendInst a b) (allPrompts self) fun _ _ => trivial

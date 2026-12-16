@@ -88,16 +88,17 @@ Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`; the copy with translation p
 "`ToolRouter` registration and visibility"; human decisions TRRD2–TRRD8; evidence
 `formal/trusted/evidence/README.md`, "`ToolRouter` externals"): the abstract `ToolRoute` with the
 opaque projection `ExtModel.toolAttr` (TRRD2; used here only unopened, in `routeName`,
-`visibleTools` and the result of `get`; the facts about the `attr` of the routes of a router
-enter only as premises on those routes); the ghost notifier counter `prim::Notifier` (`notifier`
-gives `calls := 0`, `notify` adds one; TRRD3); `HashMap::{new, insert, remove, contains_key, get,
+`visibleTools` and the result of `get`; the facts about the `attr` of the routes of a router enter
+only as premises on those routes); the ghost notifier counter `prim::Notifier` (`notifier` gives
+`calls := 0`, `notify` adds one; TRRD3); `HashMap::{new, insert, remove, contains_key, get,
 into_values}` with `IntoValues::next`, `HashSet::{new, insert, contains, remove}` over association
 lists (hashing not modelled; exact up to the order of entries and elements), `prim::visible_tools`
-and `prim::extend_names` (exact up to that order); the `Cow` models (`Deref`, `Borrow`, `Clone`,
-`PartialEq`, `Ord`, and the `hash` method of `Hash`; byte equality and byte order of the `str` a
-`Cow` derefs to), with the translated instances `Eq` and `Hash` of `Cow` built over them;
-`slice::sort_by` as the stable insertion sort `ExtModel.sortBy` (TRRD4); HS01
-`validate_and_warn_tool_name` (patch 22; its `tracing` events are `ok ()`).
+(exact up to that order and the clone of each `Tool`) and `prim::extend_names` (exact up to that
+order); the `Cow` models (`Deref`, `Borrow`, `Clone`, `PartialEq`, `Ord`, and the `hash` method of
+`Hash`; byte equality and byte order of the `str` a `Cow` derefs to), with the translated instances
+`Eq` and `Hash` of `Cow` built over them; `slice::sort_by` as the stable insertion sort
+`ExtModel.sortBy` (TRRD4); HS01 `validate_and_warn_tool_name` (patch 22; its `tracing` events are
+`ok ()`).
 
 **Rule "Notifier counter"** (TRRD3, TRRD5, TRRD8; `docs/TRUSTED_BASE.md`). The statements below only
 say that an operation leaves the field `notifier` unchanged (`result = { self with … }` with no
@@ -140,25 +141,34 @@ do not carry; the models of `insert` and `remove` touch only the first equal key
 of TRR13 (the size convention of `visible_tools` and `sort_by`), or a description of caller code
 (**caller code**, TRR07, TRR10: the caller's `name.into()` returns `n`, `h_into`). One premise is
 not a Rust invariant: `RouteNamesDistinct other` of TRR04, TRR15, TRR16 (the order exclusion above;
-the routes of a map filled only through `add_route` meet it). TRR14 also takes `KeysDistinct`, which
-its model does not need (TRRD11). Inherited exceptions, **not premises** (keys of
-`formal/specs/README.md`): **(N)** TRR01, TRR02; through HS01 TRR03, TRR04, TRR15, TRR16 and their
-companions (TRRD11, TRRD12): `HashMap::new` and `HashSet::new` (and the `HashSet`s that
-`validate_tool_name` builds, `tool_name_validation.rs` lines 71–75) take `RandomState::new`, which
-panics if the operating system's random source fails; the models never fail; **(P)** TRR03, TRR04
-and its companion, TRR05, TRR11, TRR12, TRR15, TRR16 and their companions: a caller `Drop` impl that
-panics, run when a route (its handler closure) or a notifier callback is dropped (TRUSTED_BASE,
-"`ToolRouter` registration and visibility", item (6)); next to (P), not covered (drop glue is not
-modelled; TRUSTED_BASE, "`ToolRouter` registration and visibility", item (6); human decision
-TRRD15), for TRR03, TRR04, TRR05, TRR15, TRR16 and the companions: the drop of a replaced or removed
-route's `Tool` (upstream lines 439, 444–446, 457), recursive through the `serde_json` values of its
-`_meta` and, when the last reference goes, of its schema maps, may overflow the stack on a deeply
-nested value; **(I)** TRR07, TRR10: a caller conversion (`Into<Cow<'static, str>>`, `name.into()`,
-upstream lines 473, 504) with side effects outside its argument, which the premise `h_into` does not
-describe (human decision TRRD13). Not covered, inherited through HS01 by TRR03, TRR04, TRR15, TRR16
-and their companions, as for HS01 (TRUSTED_BASE, "Tracing events"): a caller-installed `tracing`
-subscriber that panics or blocks on these events (`tool_name_validation.rs` lines 110–121, 127–129);
-TRRD13.
+the routes of a map filled only through `add_route` meet it, as long as no `attr.name` is changed
+afterwards through the public field `map`). TRR14 also takes `KeysDistinct`, which its model does
+not need (TRRD11). Inherited exceptions, **not premises** (keys of `formal/specs/README.md`):
+**(N)** TRR01, TRR02; through HS01 TRR03, TRR04, TRR15, TRR16 and their companions (TRRD11, TRRD12):
+`HashMap::new` and `HashSet::new` (and the `HashSet`s that `validate_tool_name` builds,
+`tool_name_validation.rs` lines 71–75) take `RandomState::new`, which panics if the operating
+system's random source fails; the models never fail; **(P)** TRR03, TRR04 and its companion, TRR05,
+TRR11, TRR12, TRR15, TRR16 and their companions: a caller `Drop` impl that panics, run when a route
+(its handler closure) or a notifier callback is dropped (TRUSTED_BASE, "`ToolRouter` registration
+and visibility", item (6)); next to (P), not covered (drop glue is not modelled; TRUSTED_BASE,
+"`ToolRouter` registration and visibility", item (6); human decision TRRD15), for TRR03, TRR04,
+TRR05, TRR15, TRR16 and the companions: the drop of a replaced or removed route's `Tool` (upstream
+lines 439, 444–446, 457), recursive through the `serde_json` values of its `_meta` and, when the
+last reference goes, of its schema maps, may overflow the stack on a deeply nested value; **(I)**
+TRR07, TRR10: a caller conversion (`Into<Cow<'static, str>>`, `name.into()`, upstream lines 473,
+504) with side effects outside its argument, which the premise `h_into` does not describe (human
+decision TRRD13). Not covered, inherited through HS01 by TRR03, TRR04, TRR15, TRR16 and their
+companions, as for HS01 (TRUSTED_BASE, "Tracing events"): a caller-installed `tracing` subscriber
+that panics or blocks on these events (`tool_name_validation.rs` lines 110–121, 127–129); TRRD13.
+
+**Known gap: the stored key and the stored name** (decision PRRD13). `keyFor`, `insertRoute` and
+`mergeEntries` (TRR03, TRR04, TRR15, TRR16) rest on `HashMap::insert` keeping the stored key of an
+equal one, and `insertName` and `unionNames` (TRR04, TRR07, TRR10, TRR15, TRR16) on
+`HashSet::insert` keeping the stored element (`unionNames` through `HashSet::extend`, in hashbrown
+0.17.1 a loop of `insert`, `src/map.rs` lines 4867–4882). No patch-02 test pins either: mutants that
+replace them pass the `trr_*` tests. The evidence is the std documentation
+(`std/src/collections/hash/map.rs` lines 1308–1311, `set.rs` lines 1016–1018) and reviewers' runs of
+the Rust code (`formal/trusted/evidence/README.md`, "`ToolRouter` externals").
 
 **Placement.** Top-level public (this file; restated as `Theorems.tool.<Type>.<function>`): TRR17
 `Theorems.tool.ToolRoute.name`, TRR01 `Theorems.tool.ToolRouter.new`, TRR05 `…remove_route`, TRR06
@@ -231,10 +241,13 @@ checked mechanically (comments stripped, whitespace normalised). The definitions
 -/
 
 /-!
-Note (records of the cycle, 2026-12-14 and 2026-12-15; the paragraph "Behaviours recorded" above is
+Note (records of the cycle, 2026-12-14 to 2026-12-16; the paragraph "Behaviours recorded" above is
 the signed-off draft's text, unchanged): the owner's classification TRRD10 made O1 and O5 bugs,
 numbered H87 (O1) and H88 (O5) with the records (`formal/docs/FINDINGS.md`); on 2026-12-15 the owner
-classified TRRSR-1 as a recorded behaviour and TRRSR-2 as part of H87 (decision TRRD17).
+classified TRRSR-1 as a recorded behaviour and TRRSR-2 as part of H87 (decision TRRD17). On
+2026-12-16 the paragraph "Premises" gained the condition on `attr.name` and the paragraph "Models
+relied on" the clone of each `Tool`, and the paragraph "Known gap" was added (signed off on that
+day, decision TRRD18).
 -/
 
 open Aeneas Aeneas.Std Result

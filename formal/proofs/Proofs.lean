@@ -36,6 +36,8 @@ public import Proofs.External.Std
 public import Proofs.External.Iter
 public import Proofs.External.Byte
 public import Proofs.External.WP
+public import Proofs.External.Cow
+public import Proofs.External.Sort
 public import Proofs.External.Meta
 public import Proofs.External.Task
 public import Proofs.External.Resource
@@ -321,22 +323,24 @@ with the composition MH37 ∘ MH10 that names MH10, moved unchanged from `Specs.
 proves TRR01–TRR17 and TRR07a, `ToolRoute::name` and the registration and visibility API of
 `ToolRouter` in `handler/server/router/tool.rs`, all eighteen through translation patch 25, whose
 ghost counter models the notifier calls, with the order-free companions of `merge`, `Add` and
-`AddAssign`: 21 statements, signed off 2026-12-14 (decision TRRD16). The association-list and list
-laws they use are in `Proofs.External.Std` (`Proofs.External.HashMap`, `Proofs.External.List`), the
-`bytesLt` order laws of the `sort_by` comparator in `Proofs.External.Skill`; the definition used
-only by TRR03 (`insertRoute`) is in `Proofs.Defs.ToolRouter`. The 16 top-level statements are
-restated in `Specs.Handler.Server.Router.Tool`, the 5 others in
-`Proofs.Internal.Handler.Server.Router.Tool`.
+`AddAssign`: 21 statements, signed off 2026-12-14 (decision TRRD16). The laws of `Cow<'static, str>`
+and of the maps and sets keyed by it are in `Proofs.External.Cow`, those of the `slice::sort_by`
+model in `Proofs.External.Sort` (both since 2026-12-16, shared with `PromptRouter`, not restated);
+they rest on the association-list and list laws of `Proofs.External.Std` (`Proofs.External.HashMap`,
+`Proofs.External.List`), the UTF-8 facts of `Proofs.External.String`, the `Deref` law
+`deref_str_spec` and the byte order laws of `Proofs.External.Skill`, and the byte order laws of
+`Proofs.External.ElicitationSchema`. The definition used only by TRR03 (`insertRoute`) is in
+`Proofs.Defs.ToolRouter`. The 16 top-level statements are restated in
+`Specs.Handler.Server.Router.Tool`, the 5 others in `Proofs.Internal.Handler.Server.Router.Tool`.
 
 `PromptRouter` registration (2026-12-16): `Proofs.Handler.Server.Router.Prompt` proves PRR01–PRR12,
 `PromptRoute::name`, the identity `IntoPromptRoute` of `PromptRoute` and the registration API of
 `PromptRouter` in `handler/server/router/prompt.rs` (PRR01, PRR02, PRR05, PRR06 and PRR12
 `ORIGINAL`, the others through translation patch 26), with the order-free companions of `merge`,
-`Add` and `AddAssign`: 15 statements, signed off 2026-12-16 (decision PRRD8). It reuses the `Cow`
-lemmas of `Proofs.Handler.Server.Router.Tool`, the laws of `Proofs.External.{Std,
-ElicitationSchema, Skill}` and the order on names of `Proofs.Model.Initialization`; the definitions
-are in `Defs.PromptRouter`. The 12 top-level statements are restated in
-`Specs.Handler.Server.Router.Prompt`, the 3 others in
+`Add` and `AddAssign`: 15 statements, signed off 2026-12-16 (decision PRRD8). It uses the laws of
+`Proofs.External.{Cow, Sort, String, ElicitationSchema}` and the order on names of
+`Proofs.Model.Initialization`; the definitions are in `Defs.PromptRouter`. The 12 top-level
+statements are restated in `Specs.Handler.Server.Router.Prompt`, the 3 others in
 `Proofs.Internal.Handler.Server.Router.Prompt`.
 
 `transport/` (2026-12-10): `Proofs.Transport.TransportServer` and `Proofs.Transport.TransportClient`
