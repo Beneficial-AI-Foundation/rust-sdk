@@ -52,14 +52,15 @@ callsite statics hunks S1 and V1 of patch 22 move out of the translation and who
 keep; decisions HSD7, TP1), and `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0` (the `Body` and
 `Frame` citations of the opaque body models), `http-body-util 0.1.5` and `uuid 1.26.1` (the
 transport models of translation patch 23), and `tokio-util 0.7.20` (the opaque type
-`CancellationToken` and its `new`, translation patch 27; HVD2, in review). The script fails on a source other than crates.io or
-another version of a pinned crate. The version that counts is the one `rmcp` itself uses: a version
-reached, in the normal-edge tree of `rmcp` for the translated configuration (`cargo tree`), through
-edges whose intermediate packages are all pinned crates (`rmcp` -> `hmac` -> `digest` counts; `rmcp`
--> `oauth2` -> `sha2` does not). It must be unique and equal the pin; other versions used only by
-other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`, `base64 0.22`) are logged and allowed.
-`Cargo.lock` is git-ignored and `scripts/apply-patches.sh` never copies it into `.llbc/work/`, so
-every run resolves the dependencies afresh (this needs the crates.io index).
+`CancellationToken` and its `new`, translation patch 27; HVD2, in review). The script fails on a
+source other than crates.io or another version of a pinned crate. The version that counts is the one
+`rmcp` itself uses: a version reached, in the normal-edge tree of `rmcp` for the translated
+configuration (`cargo tree`), through edges whose intermediate packages are all pinned crates
+(`rmcp` -> `hmac` -> `digest` counts; `rmcp` -> `oauth2` -> `sha2` does not). It must be unique and
+equal the pin; other versions used only by other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`,
+`base64 0.22`) are logged and allowed. `Cargo.lock` is git-ignored and `scripts/apply-patches.sh`
+never copies it into `.llbc/work/`, so every run resolves the dependencies afresh (this needs the
+crates.io index).
 
 **Toolchain of these results.** Since the Aeneas upgrade of 2026-12-11 (human decisions AU5–AU8; on
 GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)) every result is

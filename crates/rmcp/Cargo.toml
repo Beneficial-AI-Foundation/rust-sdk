@@ -1019,8 +1019,8 @@ opaque = [
   # inline not measured)
   # and char_at, accept_count and accept_value (a design choice, not measured); Lean models:
   # formal/trusted/Rmcp/FunsExternal.lean. Translation patch 27 adds the newtype SharedSessionStore
-  # (a trait object), host_header, origin_header and the seven warn_* events of the Host and Origin
-  # checks; Lean models: TypesExternal.lean, FunsExternal.lean.
+  # (a trait object) and the seven warn_* events of the Host and Origin checks; Lean models:
+  # TypesExternal.lean, FunsExternal.lean.
   "rmcp::transport::streamable_http_server::tower::prim",
   # Created by translation patch 23: the str Pattern API (B2: split_once with a &str pattern) of
   # <EventId as FromStr>::from_str; Lean model: formal/trusted/Rmcp/FunsExternal.lean.

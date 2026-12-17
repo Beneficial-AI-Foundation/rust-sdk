@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Differential check of the exact `Authority` model against the `http` crate (README.md). Not part of
-# any build or CI job.
+# Differential check of the exact `Authority` model against the `http` crate (README.md). Not part
+# of any build or CI job.
 #
 # Usage: run.sh <formal-dir> <scratch-dir>
 #   <formal-dir>   the formal/ directory, after `lake build RmcpExternal`
 #   <scratch-dir>  a new or empty directory for the inputs, the outputs and the cargo target
-# Writes only inside <scratch-dir> and deletes nothing. Exits 1 on a mismatch.
+# Writes only inside <scratch-dir> and deletes nothing. Exits 1 on a mismatch. The Rust program is
+# built with the nightly pinned in scripts/aeneas-translate.sh unless RUSTUP_TOOLCHAIN is set.
 set -euo pipefail
+export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-nightly-2026-11-25}"
 [ $# -eq 2 ] || { echo "usage: run.sh <formal-dir> <scratch-dir>" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
 formal=$(cd "$1" && pwd)

@@ -177,8 +177,8 @@ blob a3eb085 after this patch and db34ba0 after patch 26 (4da934a with patch 26 
 hunks of patch 26 (lines 6-195 of the upstream file) lie before this hunk, so patch 26 applies at
 its recorded lines with or without the new module (its `index` line names a3eb085 and db34ba0).
 With the HV tests (a new #[cfg(test)] mod http_checks_boundary_tests at the end of tower.rs, after
-mod tr_boundary_tests, in the same diff hunk), tower.rs is blob eda1f21 after this patch (ddebe72
-before them), 7f8841e after patches 01-26 and 142fad6 after patch 27; the hunks of patches 23 and 27
+mod tr_boundary_tests, in the same diff hunk), tower.rs is blob ce1be1d after this patch (ddebe72
+before them), 2bf5e48 after patches 01-26 and 20fd37b after patch 27; the hunks of patches 23 and 27
 lie before this hunk, so both apply at their recorded lines with or without the new module.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
@@ -2109,22 +2109,24 @@ change in router/prompt.rs with this patch, and with this patch and patch 26.
 
 HV tests (12, human decisions HVD1 and HVD2 of 2026-12-17: HVD1 scope HV01-HV11; HVD2 translation
 patch 27 (hunks D, B1, B2, H1, V1, V2, S1, S2) and these tests to translation review; not signed
-off; AI-drafted at the translation stage; streamable_http_server/tower.rs, in the new mod
+off; AI-drafted at the translation stage and extended after review round 1 from the AI-drafted
+proposals of its two reviewers; streamable_http_server/tower.rs, in the new mod
 http_checks_boundary_tests at the end of the file): named hv_<subject>; they back each hunk of
 27-http-checks.patch and the external models of the cycle (Result::inspect_err, Vec::clear,
-Builder::header, the constants CONTENT_TYPE and FORBIDDEN, CancellationToken::new,
-prim::host_header, prim::origin_header and the seven prim::warn_* events, whose events the models do
-not describe), and the earlier models of the http URI parser that the checks reach. The targets are
+Builder::header, the constants CONTENT_TYPE and FORBIDDEN, CancellationToken::new and the seven
+prim::warn_* events, whose events the models do not describe), and the earlier models that the
+checks reach (prim::get_header, the http URI parser). The targets are
 private functions and public setters of the same file, called directly. The module uses nothing that
 patch 27 adds, except that hv_session_store_field writes `.into()` where the field session_store is
 assigned, the identity without the patch; so it compiles and runs with and without patch 27, and its
 passing on both copies checks on these inputs that each rewritten path computes what the original
 did. Expected values from the upstream source at 7caec76 (tower.rs lines 330-384, 1061-1104 and
 1303-1388) and the documentation and source of http 1.6.0, not from a Lean model. Helpers: rejection
-(status, every header and the body of a response, and that its version is HTTP/1.1 and its extensions
-are empty), bad_request and forbidden (the expected rejections), header_map (append of each value),
+(status, every header and the body of a response, and that its version is HTTP/1.1, its extensions
+are empty, no header is marked sensitive and the body has no trailers), bad_request and forbidden (the expected rejections), header_map (append of each value),
 check, host_of and origin_check (HV05, HV03 and HV04 with a rejection as the error), Events (a
-tracing subscriber that records level, target and fields). Tests:
+tracing subscriber that records level, target and fields, a text recorded by record_str told apart
+from one recorded by its Debug). Tests:
 - hv_response_builders (HV01, HV02, hunks B1, B2, lines 1061-1066, 1303-1311: status, every header
   and the body, byte for byte, for an empty, an ASCII, a multi-line, a non-ASCII and a 70,000-byte
   message, from a &str and, for HV02, a String).
@@ -2134,7 +2136,8 @@ tracing subscriber that records level, target and fields). Tests:
   without Host the authority of an absolute URI or of the authority form; "/", "/mcp" and "*" have
   none).
 - hv_decision_table (HV05 with HV03 and HV04, lines 1340-1355: each of the seven refusals with
-  status, headers and body, and the accepted requests).
+  status, headers and body, and the accepted requests; an Origin that names the request's own Host
+  is refused unless it is on the list).
 - hv_host_is_checked_before_origin (HV05, lines 1345-1353: with a bad Origin, the Host decides the
   response; an allowed Origin does not excuse a refused Host).
 - hv_first_of_repeated_values (HV03, HV04, hunks H1, V2, lines 1314, 1364: the first value of a
@@ -2149,24 +2152,28 @@ tracing subscriber that records level, target and fields). Tests:
   an explicit one; white space around the value ignored).
 - hv_default_configuration (HV06, lines 336-352: every field; the hosts it admits and eight it
   refuses; two defaults have independent tokens).
-- hv_setters_change_their_own_fields (HV07-HV11, hunks S1, S2, lines 355-384: order, repetitions and
-  blanks of the lists kept; the old list replaced; every other field unchanged, by the Debug text; the
+- hv_setters_change_their_own_fields (HV07-HV11, hunks S1, S2, lines 355-384: order, repetitions,
+  also adjacent ones, blanks, letter case and entries that denote no host (a URL, a text with a NUL,
+  an IPv6 address without brackets) of the lists kept; the old list replaced; every other field unchanged, by the Debug text; the
   flag kept by with_allowed_origins and cleared by disable_allowed_origins; 1000 entries).
 - hv_session_store_field (hunk D, lines 295, 330-334: the Debug text, plain and alternate; the store
   kept by the five setters and shared by a clone; load, store and delete reach it).
 - hv_tracing_events (hunks H1, V1, V2: exactly one event for each refusal, with level WARN, the
   target rmcp::transport::streamable_http_server::tower, the message and the field, and none for an
-  accepted request). The test keeps a second, unused subscriber alive: with a single one,
+  accepted request or for a missing Host with an authority in the URI; a malformed value as it came,
+  with its white space; a value marked sensitive stays marked; after a refused Host no event for the
+  Origin). The test keeps a second, unused subscriber alive: with a single one,
   tracing-core 0.1.37 (src/callsite.rs, Rebuilder::JustOne) asks only the subscriber of the thread
   that first reaches an event, and caches "never" for all when that is another test's thread
   (without it the test failed in some of 300 repeated runs; with it in none of 600).
-They pass on the copy with patches 01-26 (tower.rs blob 7f8841e) and with patches 01-27 (blob
-142fad6); recorded run (2026-12-17), the cargo test command of the GD3 paragraph with
+They pass on the copy with patches 01-26 (tower.rs blob 2bf5e48) and with patches 01-27 (blob
+20fd37b); recorded run (2026-12-17), the cargo test command of the GD3 paragraph with
 RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1113 passed, 0 failed on both copies (1101 before plus the 12
 HV tests).
 Mutation check (2026-12-17, copy with patches 01-27, filtered to hv_, 12 tests; each mutant alone,
-non-test code only): 67 mutants, all killed; the list is in formal/trusted/evidence/README.md, "HTTP
-`Host` and `Origin` check externals".
+non-test code only): 90 mutants, all killed, among them 23 rebuilt from the 22 changes that the
+reviewers of round 1 reported as surviving the tests of that round; the list is in
+formal/trusted/evidence/README.md, "HTTP `Host` and `Origin` check externals".
 clippy (same toolchain and features, --lib, dev and test profile) exits 0 on both copies, with 29 and
 51 lines starting with "warning" on each, none in tower.rs.
 Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml reports no change in
@@ -13109,10 +13116,10 @@ index 9882884..4ee60aa 100644
 +    }
  }
 diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-index 35f0ecf..eda1f21 100644
+index 35f0ecf..ce1be1d 100644
 --- a/crates/rmcp/src/transport/streamable_http_server/tower.rs
 +++ b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-@@ -2611,3 +2611,2073 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
+@@ -2611,3 +2611,2168 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
          polled
      }
  }
@@ -14488,14 +14495,14 @@ index 35f0ecf..eda1f21 100644
 +            .headers
 +            .iter()
 +            .map(|(name, value)| {
++                assert!(!value.is_sensitive());
 +                let value = value.to_str().expect("a text value");
 +                (name.as_str().to_owned(), value.to_owned())
 +            })
 +            .collect();
-+        let body = futures::executor::block_on(body.collect())
-+            .expect("an infallible body")
-+            .to_bytes();
-+        let body = String::from_utf8(body.to_vec()).expect("a text body");
++        let body = futures::executor::block_on(body.collect()).expect("an infallible body");
++        assert!(body.trailers().is_none());
++        let body = String::from_utf8(body.to_bytes().to_vec()).expect("a text body");
 +        (parts.status.as_u16(), headers, body)
 +    }
 +
@@ -14680,6 +14687,12 @@ index 35f0ecf..eda1f21 100644
 +        for origin in [&b"\xff"[..], b"app.example", b"https://evil.example"] {
 +            let headers = [host.clone(), (header::ORIGIN, origin)];
 +            assert_eq!(check("/", &headers, &defaults()), Ok(()));
++        }
++        // An Origin that names the request's own Host is compared with the allowlist like any
++        // other (lines 1380-1386).
++        let own = [host.clone(), (header::ORIGIN, &b"http://localhost"[..])];
++        for config in [&config, &defaults().enforce_origin_validation()] {
++            assert_eq!(check("/", &own, config), Err(forbidden(ORIGIN_REFUSED)));
 +        }
 +        // The authority of the URI passes and fails the allowlist as a Host value does.
 +        assert_eq!(check("http://localhost/", &[], &config), Ok(()));
@@ -14942,7 +14955,20 @@ index 35f0ecf..eda1f21 100644
 +            config.cancellation_token.cancel();
 +            config
 +        };
-+        let list = ["b.example", "a.example:1", "", " x ", "b.example", "\u{e9}"];
++        let list = [
++            "B.example",
++            "b.example",
++            "b.example",
++            "A.Example:1",
++            "",
++            "",
++            " x ",
++            "b.example",
++            "\u{e9}",
++            "::1",
++            "http://x/",
++            "a\0b",
++        ];
 +        let same = |changed: StreamableHttpServerConfig,
 +                    hosts: &[&str],
 +                    origins: &[&str],
@@ -15074,6 +15100,10 @@ index 35f0ecf..eda1f21 100644
 +        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
 +            self.0.insert(field.name().to_owned(), format!("{value:?}"));
 +        }
++        fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
++            self.0
++                .insert(field.name().to_owned(), format!("str {value}"));
++        }
 +    }
 +
 +    impl tracing::Subscriber for Events {
@@ -15108,13 +15138,15 @@ index 35f0ecf..eda1f21 100644
 +        // "never" for an event that another test first reaches on a thread without one; a second
 +        // subscriber, unused, keeps the parallel tests from hiding an event here.
 +        let _second = tracing::Dispatch::new(Events::default());
-+        let events_of = |headers: &[(HeaderName, &[u8])]| {
++        let events_in = |uri: &Uri, headers: &HeaderMap| {
 +            let events = Events::default();
 +            tracing::subscriber::with_default(events.clone(), || {
-+                let _ = check("/", headers, &config);
++                let _ = validate_dns_rebinding_headers(uri, headers, &config);
 +            });
 +            events.0.lock().unwrap().clone()
 +        };
++        let events_of =
++            |headers: &[(HeaderName, &[u8])]| events_in(&uri("/"), &header_map(headers));
 +        let one = |message: &str, field: Option<(&str, &str)>| {
 +            let mut fields = BTreeMap::from([("message".to_owned(), message.to_owned())]);
 +            if let Some((name, value)) = field {
@@ -15135,7 +15167,7 @@ index 35f0ecf..eda1f21 100644
 +            events_of(&[(header::HOST, b"A b")]),
 +            one(
 +                "rejected request with malformed Host header",
-+                Some(("host", r#""A b""#))
++                Some(("host", "str A b"))
 +            )
 +        );
 +        assert_eq!(
@@ -15166,7 +15198,7 @@ index 35f0ecf..eda1f21 100644
 +            events_of(&[host.clone(), (header::ORIGIN, b"App.example")]),
 +            one(
 +                "rejected request with malformed Origin header",
-+                Some(("origin", r#""App.example""#))
++                Some(("origin", "str App.example"))
 +            )
 +        );
 +        assert_eq!(
@@ -15179,6 +15211,76 @@ index 35f0ecf..eda1f21 100644
 +                ))
 +            )
 +        );
++        assert_eq!(
++            events_of(&[host.clone(), (header::ORIGIN, b"https://evil.example")]),
++            one(
++                "rejected request with disallowed Origin header (possible cross-origin attack)",
++                Some((
++                    "origin",
++                    r#"Tuple { scheme: "https", host: "evil.example", port: None }"#
++                ))
++            )
++        );
++        assert_eq!(
++            events_of(&[host.clone(), (header::ORIGIN, b"null")]),
++            one(
++                "rejected request with disallowed Origin header (possible cross-origin attack)",
++                Some(("origin", "Null"))
++            )
++        );
++        // The events of malformed values carry them as they came, with their white space.
++        assert_eq!(
++            events_of(&[(header::HOST, b" a b ")]),
++            one(
++                "rejected request with malformed Host header",
++                Some(("host", "str  a b "))
++            )
++        );
++        assert_eq!(
++            events_of(&[host.clone(), (header::ORIGIN, b" app.example ")]),
++            one(
++                "rejected request with malformed Origin header",
++                Some(("origin", "str  app.example "))
++            )
++        );
++        // A value marked sensitive (`HeaderValue::set_sensitive`) keeps its mark in the event.
++        for (name, field, message) in [
++            (
++                header::HOST,
++                "host",
++                "rejected request with non-UTF-8 Host header",
++            ),
++            (
++                header::ORIGIN,
++                "origin",
++                "rejected request with non-UTF-8 Origin header",
++            ),
++        ] {
++            let mut headers = header_map(std::slice::from_ref(&host));
++            let mut value = HeaderValue::from_bytes(b"\xff").expect("a header value");
++            value.set_sensitive(true);
++            headers.insert(name, value);
++            assert_eq!(
++                events_in(&uri("/"), &headers),
++                one(message, Some((field, "Sensitive")))
++            );
++        }
++        // The authority of the URI replaces a missing Host without an event.
++        assert_eq!(
++            events_in(&uri("http://localhost/"), &HeaderMap::new()),
++            vec![]
++        );
++        // A refused Host ends the check: the Origin is not read, so it gives no event.
++        for origin in [&b"\xff"[..], b"app.example", b"https://evil.example"] {
++            for bad in [&b"\xff"[..], b"a b", b"evil.example"] {
++                let events = events_of(&[(header::HOST, bad), (header::ORIGIN, origin)]);
++                assert_eq!(events.len(), 1);
++                assert!(events[0].2["message"].contains("Host"));
++            }
++            let events = events_of(&[(header::ORIGIN, origin)]);
++            assert_eq!(events.len(), 1);
++            assert!(events[0].2["message"].contains("missing Host"));
++        }
 +        assert_eq!(events_of(std::slice::from_ref(&host)), vec![]);
 +        assert_eq!(
 +            events_of(&[host, (header::ORIGIN, b"https://app.example")]),

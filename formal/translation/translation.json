@@ -106,7 +106,7 @@
       "reducible": false
     },
     {
-      "def_id": 1248,
+      "def_id": 1246,
       "lean_name": "Char.Insts.CoreCmpPartialEqChar.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::cmp::impls::{impl core::cmp::PartialEq<char> for char}::eq",
@@ -123,7 +123,7 @@
       "reducible": false
     },
     {
-      "def_id": 1353,
+      "def_id": 1351,
       "lean_name": "core.convert.TryFromTUNever.Blanket.try_from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::convert::{impl core::convert::TryFrom<U, !> for T}::try_from",
@@ -140,7 +140,7 @@
       "reducible": false
     },
     {
-      "def_id": 1411,
+      "def_id": 1409,
       "lean_name": "Str.Insts.CoreFmtDebug.fmt",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::fmt::{impl core::fmt::Debug for str}::fmt",
@@ -157,7 +157,7 @@
       "reducible": false
     },
     {
-      "def_id": 1505,
+      "def_id": 1503,
       "lean_name": "Str.Insts.CoreHashHash.hash",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::hash::impls::{impl core::hash::Hash for str}::hash",
@@ -174,7 +174,7 @@
       "reducible": false
     },
     {
-      "def_id": 1152,
+      "def_id": 1150,
       "lean_name": "core.iter.traits.iterator.Iterator.all.default",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::iter::traits::iterator::Iterator::all",
@@ -191,7 +191,7 @@
       "reducible": false
     },
     {
-      "def_id": 1153,
+      "def_id": 1151,
       "lean_name": "core.iter.traits.iterator.Iterator.any.default",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::iter::traits::iterator::Iterator::any",
@@ -208,7 +208,7 @@
       "reducible": false
     },
     {
-      "def_id": 1495,
+      "def_id": 1493,
       "lean_name": "core.marker.PhantomData.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::marker::{impl core::default::Default for core::marker::PhantomData<T>}::default",
@@ -225,7 +225,7 @@
       "reducible": false
     },
     {
-      "def_id": 1289,
+      "def_id": 1287,
       "lean_name": "core.net.ip_addr.IpAddr.Insts.CoreCmpPartialEqIpAddr.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::net::ip_addr::{impl core::cmp::PartialEq<core::net::ip_addr::IpAddr> for core::net::ip_addr::IpAddr}::eq",
@@ -259,7 +259,7 @@
       "reducible": false
     },
     {
-      "def_id": 1269,
+      "def_id": 1267,
       "lean_name": "P.Insts.CoreOpsFunctionFnOnceTupleIpv4AddrIpAddr.call_once",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::net::ip_addr::IpAddr::{impl core::ops::function::FnOnce<(core::net::ip_addr::Ipv4Addr,), core::net::ip_addr::IpAddr> for core::net::ip_addr::IpAddr::V4}::call_once",
@@ -497,7 +497,7 @@
       "reducible": false
     },
     {
-      "def_id": 1883,
+      "def_id": 1881,
       "lean_name": "core.num.error.ParseIntError.Insts.CoreFmtDebug.fmt",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::num::error::{impl core::fmt::Debug for core::num::error::ParseIntError}::fmt",
@@ -514,7 +514,7 @@
       "reducible": false
     },
     {
-      "def_id": 1884,
+      "def_id": 1882,
       "lean_name": "core.num.U8.is_ascii_alphanumeric",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::num::{u8}::is_ascii_alphanumeric",
@@ -531,7 +531,7 @@
       "reducible": false
     },
     {
-      "def_id": 1747,
+      "def_id": 1745,
       "lean_name": "core.num.U8.is_ascii_digit",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::num::{u8}::is_ascii_digit",
@@ -548,7 +548,7 @@
       "reducible": false
     },
     {
-      "def_id": 1882,
+      "def_id": 1880,
       "lean_name": "core.num.U8.is_ascii_hexdigit",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::num::{u8}::is_ascii_hexdigit",
@@ -582,7 +582,7 @@
       "reducible": false
     },
     {
-      "def_id": 1088,
+      "def_id": 1086,
       "lean_name": "I64.Insts.CoreStrTraitsFromStrParseIntError.from_str",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::num::{impl core::str::traits::FromStr<core::num::error::ParseIntError> for i64}::from_str",
@@ -599,7 +599,7 @@
       "reducible": false
     },
     {
-      "def_id": 1729,
+      "def_id": 1727,
       "lean_name": "core.num.U8.from_str_radix",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::num::{u8}::from_str_radix",
@@ -871,7 +871,7 @@
       "reducible": false
     },
     {
-      "def_id": 1292,
+      "def_id": 1290,
       "lean_name": "core.option.Option.zip",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::option::{core::option::Option<T>}::zip",
@@ -905,7 +905,7 @@
       "reducible": false
     },
     {
-      "def_id": 1699,
+      "def_id": 1697,
       "lean_name": "core.option.Option.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::option::{impl core::clone::Clone for core::option::Option<T>}::clone",
@@ -1007,7 +1007,7 @@
       "reducible": false
     },
     {
-      "def_id": 1669,
+      "def_id": 1667,
       "lean_name": "core.result.Result.is_err",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::result::{core::result::Result<T, E>}::is_err",
@@ -1041,7 +1041,7 @@
       "reducible": false
     },
     {
-      "def_id": 997,
+      "def_id": 996,
       "lean_name": "core.result.Result.inspect_err",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::result::{core::result::Result<T, E>}::inspect_err",
@@ -1160,7 +1160,7 @@
       "reducible": false
     },
     {
-      "def_id": 1647,
+      "def_id": 1645,
       "lean_name": "Shared0Slice.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::slice::{impl core::default::Default for &'_0 [T]}::default",
@@ -1177,7 +1177,7 @@
       "reducible": false
     },
     {
-      "def_id": 1191,
+      "def_id": 1189,
       "lean_name": "Array.Insts.CoreSliceSlicePattern.as_slice",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::slice::{impl core::slice::SlicePattern<T> for [T; N]}::as_slice",
@@ -1296,7 +1296,7 @@
       "reducible": false
     },
     {
-      "def_id": 1251,
+      "def_id": 1249,
       "lean_name": "core.str.Str.split_at",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::{str}::split_at",
@@ -1313,7 +1313,7 @@
       "reducible": false
     },
     {
-      "def_id": 1727,
+      "def_id": 1725,
       "lean_name": "core.str.Str.split_at_checked",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::{str}::split_at_checked",
@@ -1381,7 +1381,7 @@
       "reducible": false
     },
     {
-      "def_id": 1438,
+      "def_id": 1436,
       "lean_name": "Str.Insts.CoreCmpPartialOrdStr.partial_cmp",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::cmp::PartialOrd<str> for str}::partial_cmp",
@@ -1415,7 +1415,7 @@
       "reducible": false
     },
     {
-      "def_id": 1565,
+      "def_id": 1563,
       "lean_name": "Str.Insts.CoreCmpOrd.cmp",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::cmp::Ord for str}::cmp",
@@ -1449,7 +1449,7 @@
       "reducible": false
     },
     {
-      "def_id": 1890,
+      "def_id": 1888,
       "lean_name": "core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::index_mut",
@@ -1466,7 +1466,7 @@
       "reducible": false
     },
     {
-      "def_id": 1889,
+      "def_id": 1887,
       "lean_name": "core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.index",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::index",
@@ -1483,7 +1483,7 @@
       "reducible": false
     },
     {
-      "def_id": 1888,
+      "def_id": 1886,
       "lean_name": "core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::get_unchecked_mut",
@@ -1500,7 +1500,7 @@
       "reducible": false
     },
     {
-      "def_id": 1887,
+      "def_id": 1885,
       "lean_name": "core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::get_unchecked",
@@ -1517,7 +1517,7 @@
       "reducible": false
     },
     {
-      "def_id": 1886,
+      "def_id": 1884,
       "lean_name": "core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::get_mut",
@@ -1534,7 +1534,7 @@
       "reducible": false
     },
     {
-      "def_id": 1885,
+      "def_id": 1883,
       "lean_name": "core.ops.range.RangeUsize.Insts.CoreSliceIndexSliceIndexStrStr.get",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::Range<usize>}::get",
@@ -1551,7 +1551,7 @@
       "reducible": false
     },
     {
-      "def_id": 1325,
+      "def_id": 1323,
       "lean_name": "core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::index_mut",
@@ -1568,7 +1568,7 @@
       "reducible": false
     },
     {
-      "def_id": 1324,
+      "def_id": 1322,
       "lean_name": "core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.index",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::index",
@@ -1585,7 +1585,7 @@
       "reducible": false
     },
     {
-      "def_id": 1323,
+      "def_id": 1321,
       "lean_name": "core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::get_unchecked_mut",
@@ -1602,7 +1602,7 @@
       "reducible": false
     },
     {
-      "def_id": 1322,
+      "def_id": 1320,
       "lean_name": "core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::get_unchecked",
@@ -1619,7 +1619,7 @@
       "reducible": false
     },
     {
-      "def_id": 1321,
+      "def_id": 1319,
       "lean_name": "core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::get_mut",
@@ -1636,7 +1636,7 @@
       "reducible": false
     },
     {
-      "def_id": 1320,
+      "def_id": 1318,
       "lean_name": "core.ops.range.RangeToUsize.Insts.CoreSliceIndexSliceIndexStrStr.get",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeTo<usize>}::get",
@@ -1653,7 +1653,7 @@
       "reducible": false
     },
     {
-      "def_id": 1319,
+      "def_id": 1317,
       "lean_name": "core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.index_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::index_mut",
@@ -1670,7 +1670,7 @@
       "reducible": false
     },
     {
-      "def_id": 1318,
+      "def_id": 1316,
       "lean_name": "core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.index",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::index",
@@ -1687,7 +1687,7 @@
       "reducible": false
     },
     {
-      "def_id": 1317,
+      "def_id": 1315,
       "lean_name": "core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::get_unchecked_mut",
@@ -1704,7 +1704,7 @@
       "reducible": false
     },
     {
-      "def_id": 1316,
+      "def_id": 1314,
       "lean_name": "core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_unchecked",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::get_unchecked",
@@ -1721,7 +1721,7 @@
       "reducible": false
     },
     {
-      "def_id": 1315,
+      "def_id": 1313,
       "lean_name": "core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get_mut",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::get_mut",
@@ -1738,7 +1738,7 @@
       "reducible": false
     },
     {
-      "def_id": 1314,
+      "def_id": 1312,
       "lean_name": "core.ops.range.RangeFromUsize.Insts.CoreSliceIndexSliceIndexStrStr.get",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::str::traits::{impl core::slice::index::SliceIndex<str, str> for core::ops::range::RangeFrom<usize>}::get",
@@ -1755,7 +1755,7 @@
       "reducible": false
     },
     {
-      "def_id": 1896,
+      "def_id": 1894,
       "lean_name": "core.time.Duration.Insts.CoreCmpPartialEqDuration.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::time::{impl core::cmp::PartialEq<core::time::Duration> for core::time::Duration}::eq",
@@ -1772,7 +1772,7 @@
       "reducible": false
     },
     {
-      "def_id": 1759,
+      "def_id": 1757,
       "lean_name": "core.time.Duration.Insts.CoreCmpEq.assert_fields_are_eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::time::{impl core::cmp::Eq for core::time::Duration}::assert_fields_are_eq",
@@ -1789,7 +1789,7 @@
       "reducible": false
     },
     {
-      "def_id": 1760,
+      "def_id": 1758,
       "lean_name": "core.time.Duration.Insts.CoreCmpPartialOrdDuration.partial_cmp",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::time::{impl core::cmp::PartialOrd<core::time::Duration> for core::time::Duration}::partial_cmp",
@@ -1806,7 +1806,7 @@
       "reducible": false
     },
     {
-      "def_id": 1376,
+      "def_id": 1374,
       "lean_name": "core.time.Duration.Insts.CoreCmpOrd.cmp",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::time::{impl core::cmp::Ord for core::time::Duration}::cmp",
@@ -1823,7 +1823,7 @@
       "reducible": false
     },
     {
-      "def_id": 1001,
+      "def_id": 999,
       "lean_name": "core.time.Duration.from_secs",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::time::{core::time::Duration}::from_secs",
@@ -1840,7 +1840,7 @@
       "reducible": false
     },
     {
-      "def_id": 1762,
+      "def_id": 1760,
       "lean_name": "core.time.Duration.from_millis",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::time::{core::time::Duration}::from_millis",
@@ -1857,7 +1857,7 @@
       "reducible": false
     },
     {
-      "def_id": 1660,
+      "def_id": 1658,
       "lean_name": "core.time.Duration.as_millis",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "core::time::{core::time::Duration}::as_millis",
@@ -1925,7 +1925,7 @@
       "reducible": false
     },
     {
-      "def_id": 1656,
+      "def_id": 1654,
       "lean_name": "std.collections.hash.map.HashMap.is_empty",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "std::collections::hash::map::{std::collections::hash::map::HashMap<K, V, S, A>}::is_empty",
@@ -1942,7 +1942,7 @@
       "reducible": false
     },
     {
-      "def_id": 1657,
+      "def_id": 1655,
       "lean_name": "std.collections.hash.map.HashMap.entry",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "std::collections::hash::map::{std::collections::hash::map::HashMap<K, V, S, A>}::entry",
@@ -2027,7 +2027,7 @@
       "reducible": false
     },
     {
-      "def_id": 1650,
+      "def_id": 1648,
       "lean_name": "std.collections.hash.map.HashMap.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "std::collections::hash::map::{impl core::clone::Clone for std::collections::hash::map::HashMap<K, V, S, A>}::clone",
@@ -2061,7 +2061,7 @@
       "reducible": false
     },
     {
-      "def_id": 1658,
+      "def_id": 1656,
       "lean_name": "std.collections.hash.map.VacantEntry.insert",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "std::collections::hash::map::{std::collections::hash::map::VacantEntry<'a, K, V, A>}::insert",
@@ -2163,7 +2163,7 @@
       "reducible": false
     },
     {
-      "def_id": 1860,
+      "def_id": 1858,
       "lean_name": "std.hash.random.RandomState.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "std::hash::random::{impl core::clone::Clone for std::hash::random::RandomState}::clone",
@@ -2180,7 +2180,7 @@
       "reducible": false
     },
     {
-      "def_id": 1724,
+      "def_id": 1722,
       "lean_name": "std.hash.random.DefaultHasher.Insts.CoreHashHasher.finish",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "std::hash::random::{impl core::hash::Hasher for std::hash::random::DefaultHasher}::finish",
@@ -2197,7 +2197,7 @@
       "reducible": false
     },
     {
-      "def_id": 1725,
+      "def_id": 1723,
       "lean_name": "std.hash.random.DefaultHasher.Insts.CoreHashHasher.write",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "std::hash::random::{impl core::hash::Hasher for std::hash::random::DefaultHasher}::write",
@@ -2214,7 +2214,7 @@
       "reducible": false
     },
     {
-      "def_id": 1259,
+      "def_id": 1257,
       "lean_name": "std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher.build_hasher",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "std::hash::random::{impl core::hash::BuildHasher<std::hash::random::DefaultHasher> for std::hash::random::RandomState}::build_hasher",
@@ -2231,7 +2231,7 @@
       "reducible": false
     },
     {
-      "def_id": 1623,
+      "def_id": 1621,
       "lean_name": "alloc.borrow.Cow.Insts.CoreBorrowBorrow.borrow",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::borrow::{impl core::borrow::Borrow<B> for alloc::borrow::Cow<'a, B, Clause0_Owned>}::borrow",
@@ -2299,7 +2299,7 @@
       "reducible": false
     },
     {
-      "def_id": 1844,
+      "def_id": 1842,
       "lean_name": "alloc.borrow.Cow.Insts.CoreCmpPartialEqCow.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::borrow::{impl core::cmp::PartialEq<alloc::borrow::Cow<'b, C, Clause2_Owned>> for alloc::borrow::Cow<'a, B, Clause1_Owned>}::eq",
@@ -2316,7 +2316,7 @@
       "reducible": false
     },
     {
-      "def_id": 1847,
+      "def_id": 1845,
       "lean_name": "alloc.borrow.Cow.Insts.CoreCmpOrd.cmp",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::borrow::{impl core::cmp::Ord for alloc::borrow::Cow<'_0, B, Clause1_Owned>}::cmp",
@@ -2333,7 +2333,7 @@
       "reducible": false
     },
     {
-      "def_id": 1617,
+      "def_id": 1615,
       "lean_name": "alloc.borrow.Cow.Insts.CoreHashHash.hash",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::borrow::{impl core::hash::Hash for alloc::borrow::Cow<'_0, B, Clause1_Owned>}::hash",
@@ -2350,7 +2350,7 @@
       "reducible": false
     },
     {
-      "def_id": 1786,
+      "def_id": 1784,
       "lean_name": "alloc.collections.btree.map.BTreeMapKVGlobal.new",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<K, V, alloc::alloc::Global>}::new",
@@ -2367,7 +2367,7 @@
       "reducible": false
     },
     {
-      "def_id": 1785,
+      "def_id": 1783,
       "lean_name": "alloc.collections.btree.map.BTreeMap.contains_key",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::collections::btree::map::{alloc::collections::btree::map::BTreeMap<K, V, A>}::contains_key",
@@ -2452,7 +2452,7 @@
       "reducible": false
     },
     {
-      "def_id": 1878,
+      "def_id": 1876,
       "lean_name": "alloc.rcs.arc.Arc.Insts.CoreCmpPartialEqArc.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::rcs::arc::{impl core::cmp::PartialEq<alloc::rcs::arc::Arc<T>> for alloc::rcs::arc::Arc<T>}::eq",
@@ -2469,7 +2469,7 @@
       "reducible": false
     },
     {
-      "def_id": 1326,
+      "def_id": 1324,
       "lean_name": "alloc.rcs.arc.ArcStr.Insts.CoreConvertFromString.from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::rcs::arc::{impl core::convert::From<alloc::string::String> for alloc::rcs::arc::Arc<str>}::from",
@@ -2486,7 +2486,7 @@
       "reducible": false
     },
     {
-      "def_id": 1273,
+      "def_id": 1271,
       "lean_name": "alloc.rcs.arc.ArcSlice.Insts.CoreConvertFromVec.from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::rcs::arc::{impl core::convert::From<alloc::vec::Vec<T>> for alloc::rcs::arc::Arc<[T]>}::from",
@@ -2537,7 +2537,7 @@
       "reducible": false
     },
     {
-      "def_id": 1504,
+      "def_id": 1502,
       "lean_name": "alloc.string.String.Insts.CoreBorrowBorrowStr.borrow",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::str::{impl core::borrow::Borrow<str> for alloc::string::String}::borrow",
@@ -2571,7 +2571,7 @@
       "reducible": false
     },
     {
-      "def_id": 1731,
+      "def_id": 1729,
       "lean_name": "alloc.str.Str.to_ascii_uppercase",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::str::{str}::to_ascii_uppercase",
@@ -2622,7 +2622,7 @@
       "reducible": false
     },
     {
-      "def_id": 1771,
+      "def_id": 1769,
       "lean_name": "alloc.string.String.Insts.CoreCmpPartialOrdString.partial_cmp",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::cmp::PartialOrd<alloc::string::String> for alloc::string::String}::partial_cmp",
@@ -2639,7 +2639,7 @@
       "reducible": false
     },
     {
-      "def_id": 1257,
+      "def_id": 1255,
       "lean_name": "alloc.string.String.Insts.CoreCmpEq.assert_fields_are_eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::cmp::Eq for alloc::string::String}::assert_fields_are_eq",
@@ -2656,7 +2656,7 @@
       "reducible": false
     },
     {
-      "def_id": 1404,
+      "def_id": 1402,
       "lean_name": "alloc.string.String.Insts.CoreCmpOrd.cmp",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::cmp::Ord for alloc::string::String}::cmp",
@@ -2792,7 +2792,7 @@
       "reducible": false
     },
     {
-      "def_id": 1670,
+      "def_id": 1668,
       "lean_name": "alloc.string.String.as_bytes",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{alloc::string::String}::as_bytes",
@@ -2809,7 +2809,7 @@
       "reducible": false
     },
     {
-      "def_id": 1763,
+      "def_id": 1761,
       "lean_name": "alloc.string.String.len",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{alloc::string::String}::len",
@@ -2843,7 +2843,7 @@
       "reducible": false
     },
     {
-      "def_id": 1988,
+      "def_id": 1986,
       "lean_name": "alloc.string.String.Insts.CoreCmpPartialEqStr.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::cmp::PartialEq<str> for alloc::string::String}::eq",
@@ -2860,7 +2860,7 @@
       "reducible": false
     },
     {
-      "def_id": 1274,
+      "def_id": 1272,
       "lean_name": "alloc.string.String.Insts.CoreCmpPartialEqShared0Str.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::cmp::PartialEq<&'_0 str> for alloc::string::String}::eq",
@@ -2894,7 +2894,7 @@
       "reducible": false
     },
     {
-      "def_id": 1258,
+      "def_id": 1256,
       "lean_name": "alloc.string.String.Insts.CoreHashHash.hash",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::hash::Hash for alloc::string::String}::hash",
@@ -2928,7 +2928,7 @@
       "reducible": false
     },
     {
-      "def_id": 1461,
+      "def_id": 1459,
       "lean_name": "alloc.string.String.Insts.CoreConvertFromShared0Str.from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::convert::From<&'_0 str> for alloc::string::String}::from",
@@ -2945,7 +2945,7 @@
       "reducible": false
     },
     {
-      "def_id": 1611,
+      "def_id": 1609,
       "lean_name": "alloc.string.String.Insts.CoreConvertFromCowAStrString.from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::convert::From<alloc::borrow::Cow<'a, str, alloc::string::String>> for alloc::string::String}::from",
@@ -2962,7 +2962,7 @@
       "reducible": false
     },
     {
-      "def_id": 1608,
+      "def_id": 1606,
       "lean_name": "alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr.from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::convert::From<&'a str> for alloc::borrow::Cow<'a, str, alloc::string::String>}::from",
@@ -2979,7 +2979,7 @@
       "reducible": false
     },
     {
-      "def_id": 1629,
+      "def_id": 1627,
       "lean_name": "alloc.borrow.CowAStrString.Insts.CoreConvertFromString.from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::string::{impl core::convert::From<alloc::string::String> for alloc::borrow::Cow<'a, str, alloc::string::String>}::from",
@@ -2996,7 +2996,7 @@
       "reducible": false
     },
     {
-      "def_id": 1917,
+      "def_id": 1915,
       "lean_name": "alloc.vec.Vec.retain",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::vec::{alloc::vec::Vec<T>}::retain",
@@ -3030,7 +3030,7 @@
       "reducible": false
     },
     {
-      "def_id": 1003,
+      "def_id": 1001,
       "lean_name": "alloc.vec.Vec.clear",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "alloc::vec::{alloc::vec::Vec<T>}::clear",
@@ -3081,7 +3081,7 @@
       "reducible": false
     },
     {
-      "def_id": 1842,
+      "def_id": 1840,
       "lean_name": "chrono.offset.utc.Utc.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "chrono::offset::utc::{impl core::clone::Clone for chrono::offset::utc::Utc}::clone",
@@ -3115,7 +3115,7 @@
       "reducible": false
     },
     {
-      "def_id": 1957,
+      "def_id": 1955,
       "lean_name": "chrono.offset.utc.Utc.Insts.CoreFmtDebug.fmt",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "chrono::offset::utc::{impl core::fmt::Debug for chrono::offset::utc::Utc}::fmt",
@@ -3132,7 +3132,7 @@
       "reducible": false
     },
     {
-      "def_id": 1843,
+      "def_id": 1841,
       "lean_name": "chrono.offset.utc.Utc.Insts.ChronoOffsetOffset.fix",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "chrono::offset::utc::{impl chrono::offset::Offset for chrono::offset::utc::Utc}::fix",
@@ -3149,7 +3149,7 @@
       "reducible": false
     },
     {
-      "def_id": 1604,
+      "def_id": 1602,
       "lean_name": "chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_datetime",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_utc_datetime",
@@ -3166,7 +3166,7 @@
       "reducible": false
     },
     {
-      "def_id": 1603,
+      "def_id": 1601,
       "lean_name": "chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_utc_date",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_utc_date",
@@ -3183,7 +3183,7 @@
       "reducible": false
     },
     {
-      "def_id": 1602,
+      "def_id": 1600,
       "lean_name": "chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_local_datetime",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_local_datetime",
@@ -3200,7 +3200,7 @@
       "reducible": false
     },
     {
-      "def_id": 1601,
+      "def_id": 1599,
       "lean_name": "chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.offset_from_local_date",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::offset_from_local_date",
@@ -3217,7 +3217,7 @@
       "reducible": false
     },
     {
-      "def_id": 1600,
+      "def_id": 1598,
       "lean_name": "chrono.offset.utc.Utc.Insts.ChronoOffsetTimeZoneUtc.from_offset",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "chrono::offset::utc::{impl chrono::offset::TimeZone<chrono::offset::utc::Utc> for chrono::offset::utc::Utc}::from_offset",
@@ -3234,7 +3234,7 @@
       "reducible": false
     },
     {
-      "def_id": 1358,
+      "def_id": 1356,
       "lean_name": "http.error.Error.Insts.CoreFmtDebug.fmt",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "http::error::{impl core::fmt::Debug for http::error::Error}::fmt",
@@ -3251,7 +3251,7 @@
       "reducible": false
     },
     {
-      "def_id": 1634,
+      "def_id": 1632,
       "lean_name": "http.error.Error.Insts.CoreConvertFromInvalidHeaderValue.from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "http::error::{impl core::convert::From<http::header::value::InvalidHeaderValue> for http::error::Error}::from",
@@ -3268,7 +3268,7 @@
       "reducible": false
     },
     {
-      "def_id": 1354,
+      "def_id": 1352,
       "lean_name": "http.error.Error.Insts.CoreConvertFromNever.from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "http::error::{impl core::convert::From<!> for http::error::Error}::from",
@@ -3285,7 +3285,7 @@
       "reducible": false
     },
     {
-      "def_id": 1764,
+      "def_id": 1762,
       "lean_name": "http.header.name.HeaderName.Insts.CoreCmpPartialEqHeaderName.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "http::header::name::{impl core::cmp::PartialEq<http::header::name::HeaderName> for http::header::name::HeaderName}::eq",
@@ -3302,7 +3302,7 @@
       "reducible": false
     },
     {
-      "def_id": 1385,
+      "def_id": 1383,
       "lean_name": "http.header.name.HeaderName.Insts.CoreCmpEq.assert_fields_are_eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "http::header::name::{impl core::cmp::Eq for http::header::name::HeaderName}::assert_fields_are_eq",
@@ -3319,7 +3319,7 @@
       "reducible": false
     },
     {
-      "def_id": 1386,
+      "def_id": 1384,
       "lean_name": "http.header.name.HeaderName.Insts.CoreHashHash.hash",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "http::header::name::{impl core::hash::Hash for http::header::name::HeaderName}::hash",
@@ -3404,7 +3404,7 @@
       "reducible": false
     },
     {
-      "def_id": 1633,
+      "def_id": 1631,
       "lean_name": "http.header.value.HeaderValue.Insts.CoreConvertTryFromShared0StrInvalidHeaderValue.try_from",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "http::header::value::{impl core::convert::TryFrom<&'_0 str, http::header::value::InvalidHeaderValue> for http::header::value::HeaderValue}::try_from",
@@ -3591,7 +3591,7 @@
       "reducible": false
     },
     {
-      "def_id": 1659,
+      "def_id": 1657,
       "lean_name": "serde_json.de.from_slice",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "serde_json::de::from_slice",
@@ -3710,7 +3710,7 @@
       "reducible": false
     },
     {
-      "def_id": 1413,
+      "def_id": 1411,
       "lean_name": "serde_json.value.Value.as_str",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "serde_json::value::{serde_json::value::Value}::as_str",
@@ -3744,7 +3744,7 @@
       "reducible": false
     },
     {
-      "def_id": 1002,
+      "def_id": 1000,
       "lean_name": "tokio_util.sync.cancellation_token.CancellationToken.new",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "tokio_util::sync::cancellation_token::{tokio_util::sync::cancellation_token::CancellationToken}::new",
@@ -3761,7 +3761,7 @@
       "reducible": false
     },
     {
-      "def_id": 1243,
+      "def_id": 1241,
       "lean_name": "unicode_general_category.category.get_general_category",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "unicode_general_category::category::get_general_category",
@@ -3880,7 +3880,7 @@
       "reducible": false
     },
     {
-      "def_id": 1293,
+      "def_id": 1291,
       "lean_name": "url.Url.port_or_known_default",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "url::{url::Url}::port_or_known_default",
@@ -3897,7 +3897,7 @@
       "reducible": false
     },
     {
-      "def_id": 1297,
+      "def_id": 1295,
       "lean_name": "url.Url.path",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "url::{url::Url}::path",
@@ -3931,7 +3931,7 @@
       "reducible": false
     },
     {
-      "def_id": 1742,
+      "def_id": 1740,
       "lean_name": "url.Url.Insts.CoreCmpPartialEqUrl.eq",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "url::{impl core::cmp::PartialEq<url::Url> for url::Url}::eq",
@@ -3948,7 +3948,7 @@
       "reducible": false
     },
     {
-      "def_id": 1649,
+      "def_id": 1647,
       "lean_name": "zeroize.Zeroize.Blanket.zeroize",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "zeroize::{impl zeroize::Zeroize for Z}::zeroize",
@@ -3965,7 +3965,7 @@
       "reducible": false
     },
     {
-      "def_id": 1648,
+      "def_id": 1646,
       "lean_name": "alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "zeroize::{impl zeroize::Zeroize for alloc::vec::Vec<Z>}::zeroize",
@@ -3982,7 +3982,7 @@
       "reducible": false
     },
     {
-      "def_id": 1654,
+      "def_id": 1652,
       "lean_name": "zeroize.Zeroizing.new",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "zeroize::{zeroize::Zeroizing<Z>}::new",
@@ -3999,7 +3999,7 @@
       "reducible": false
     },
     {
-      "def_id": 1651,
+      "def_id": 1649,
       "lean_name": "zeroize.Zeroizing.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "zeroize::{impl core::clone::Clone for zeroize::Zeroizing<Z>}::clone",
@@ -4016,7 +4016,7 @@
       "reducible": false
     },
     {
-      "def_id": 1655,
+      "def_id": 1653,
       "lean_name": "zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "zeroize::{impl core::ops::deref::Deref<Z> for zeroize::Zeroizing<Z>}::deref",
@@ -4101,7 +4101,7 @@
       "reducible": false
     },
     {
-      "def_id": 1625,
+      "def_id": 1623,
       "lean_name": "handler.server.router.tool.prim.notify",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::handler::server::router::tool::prim::notify",
@@ -4390,7 +4390,7 @@
       "reducible": false
     },
     {
-      "def_id": 1773,
+      "def_id": 1771,
       "lean_name": "model.meta.prim.decode_progress_token",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::meta::prim::decode_progress_token",
@@ -4407,7 +4407,7 @@
       "reducible": false
     },
     {
-      "def_id": 1774,
+      "def_id": 1772,
       "lean_name": "model.meta.prim.decode_protocol_version",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::meta::prim::decode_protocol_version",
@@ -4424,7 +4424,7 @@
       "reducible": false
     },
     {
-      "def_id": 1775,
+      "def_id": 1773,
       "lean_name": "model.meta.prim.decode_implementation",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::meta::prim::decode_implementation",
@@ -4441,7 +4441,7 @@
       "reducible": false
     },
     {
-      "def_id": 1776,
+      "def_id": 1774,
       "lean_name": "model.meta.prim.decode_client_capabilities",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::meta::prim::decode_client_capabilities",
@@ -4458,7 +4458,7 @@
       "reducible": false
     },
     {
-      "def_id": 1777,
+      "def_id": 1775,
       "lean_name": "model.meta.prim.decode_logging_level",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::meta::prim::decode_logging_level",
@@ -4492,7 +4492,7 @@
       "reducible": false
     },
     {
-      "def_id": 1779,
+      "def_id": 1777,
       "lean_name": "model.meta.prim.decode_request_id",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::meta::prim::decode_request_id",
@@ -4526,7 +4526,7 @@
       "reducible": false
     },
     {
-      "def_id": 1048,
+      "def_id": 1046,
       "lean_name": "model.request_state.RequestStateCodec.now_ms",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::now_ms",
@@ -4543,7 +4543,7 @@
       "reducible": false
     },
     {
-      "def_id": 1665,
+      "def_id": 1663,
       "lean_name": "model.request_state_wire.prim.b64_encode_into",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::request_state_wire::prim::b64_encode_into",
@@ -4560,7 +4560,7 @@
       "reducible": false
     },
     {
-      "def_id": 1664,
+      "def_id": 1662,
       "lean_name": "model.request_state_wire.prim.hmac_sha256",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::request_state_wire::prim::hmac_sha256",
@@ -4577,7 +4577,7 @@
       "reducible": false
     },
     {
-      "def_id": 1666,
+      "def_id": 1664,
       "lean_name": "model.request_state_wire.prim.b64_decode",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::request_state_wire::prim::b64_decode",
@@ -4594,7 +4594,7 @@
       "reducible": false
     },
     {
-      "def_id": 1668,
+      "def_id": 1666,
       "lean_name": "model.request_state_wire.prim.hmac_sha256_verify",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::request_state_wire::prim::hmac_sha256_verify",
@@ -4679,7 +4679,7 @@
       "reducible": false
     },
     {
-      "def_id": 1254,
+      "def_id": 1252,
       "lean_name": "model.skill.prim.join_slash",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::skill::prim::join_slash",
@@ -4696,7 +4696,7 @@
       "reducible": false
     },
     {
-      "def_id": 1252,
+      "def_id": 1250,
       "lean_name": "model.skill.prim.split_slash",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::skill::prim::split_slash",
@@ -4747,7 +4747,7 @@
       "reducible": false
     },
     {
-      "def_id": 1264,
+      "def_id": 1262,
       "lean_name": "model.skill.prim.percent_encode_controls",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::skill::prim::percent_encode_controls",
@@ -4764,7 +4764,7 @@
       "reducible": false
     },
     {
-      "def_id": 1266,
+      "def_id": 1264,
       "lean_name": "model.skill.prim.split_percent",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::skill::prim::split_percent",
@@ -4781,7 +4781,7 @@
       "reducible": false
     },
     {
-      "def_id": 1265,
+      "def_id": 1263,
       "lean_name": "model.skill.prim.split_once_percent",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::skill::prim::split_once_percent",
@@ -4815,7 +4815,7 @@
       "reducible": false
     },
     {
-      "def_id": 1783,
+      "def_id": 1781,
       "lean_name": "model.task.prim.missing_error",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::task::prim::missing_error",
@@ -4832,7 +4832,7 @@
       "reducible": false
     },
     {
-      "def_id": 1782,
+      "def_id": 1780,
       "lean_name": "model.task.prim.missing_result",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::task::prim::missing_result",
@@ -4849,7 +4849,7 @@
       "reducible": false
     },
     {
-      "def_id": 1781,
+      "def_id": 1779,
       "lean_name": "model.task.prim.missing_input_requests",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::task::prim::missing_input_requests",
@@ -4900,7 +4900,7 @@
       "reducible": false
     },
     {
-      "def_id": 1910,
+      "def_id": 1908,
       "lean_name": "model.prim.implementation_from_value",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::prim::implementation_from_value",
@@ -4917,7 +4917,7 @@
       "reducible": false
     },
     {
-      "def_id": 1543,
+      "def_id": 1541,
       "lean_name": "model.prim.implementation_to_value",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::prim::implementation_to_value",
@@ -4951,7 +4951,7 @@
       "reducible": false
     },
     {
-      "def_id": 1799,
+      "def_id": 1797,
       "lean_name": "model.prim.request_id_from_value",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::prim::request_id_from_value",
@@ -4968,7 +4968,7 @@
       "reducible": false
     },
     {
-      "def_id": 1553,
+      "def_id": 1551,
       "lean_name": "model.prim.unbalanced_tool_use_message",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::prim::unbalanced_tool_use_message",
@@ -4985,7 +4985,7 @@
       "reducible": false
     },
     {
-      "def_id": 1918,
+      "def_id": 1916,
       "lean_name": "model.prim.unmatched_tool_result_message",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::model::prim::unmatched_tool_result_message",
@@ -5155,7 +5155,7 @@
       "reducible": false
     },
     {
-      "def_id": 1275,
+      "def_id": 1273,
       "lean_name": "transport.auth.metadata_resolver.prim.ends_with",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::auth::metadata_resolver::prim::ends_with",
@@ -5257,7 +5257,7 @@
       "reducible": false
     },
     {
-      "def_id": 1298,
+      "def_id": 1296,
       "lean_name": "transport.auth.prim.issuer_url",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::auth::prim::issuer_url",
@@ -5274,7 +5274,7 @@
       "reducible": false
     },
     {
-      "def_id": 1301,
+      "def_id": 1299,
       "lean_name": "transport.auth.prim.trim_start_slashes",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::auth::prim::trim_start_slashes",
@@ -5291,7 +5291,7 @@
       "reducible": false
     },
     {
-      "def_id": 1299,
+      "def_id": 1297,
       "lean_name": "transport.auth.prim.strip_dir_prefix",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::auth::prim::strip_dir_prefix",
@@ -5308,7 +5308,7 @@
       "reducible": false
     },
     {
-      "def_id": 1300,
+      "def_id": 1298,
       "lean_name": "transport.auth.prim.strip_suffix",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::auth::prim::strip_suffix",
@@ -5325,7 +5325,7 @@
       "reducible": false
     },
     {
-      "def_id": 1304,
+      "def_id": 1302,
       "lean_name": "transport.auth.prim.starts_with",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::auth::prim::starts_with",
@@ -5614,7 +5614,7 @@
       "reducible": false
     },
     {
-      "def_id": 1346,
+      "def_id": 1344,
       "lean_name": "transport.streamable_http_server.tower.prim.char_at",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::prim::char_at",
@@ -5682,7 +5682,7 @@
       "reducible": false
     },
     {
-      "def_id": 1750,
+      "def_id": 1748,
       "lean_name": "transport.streamable_http_server.tower.prim.trim_start",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::prim::trim_start",
@@ -5801,7 +5801,7 @@
       "reducible": false
     },
     {
-      "def_id": 1752,
+      "def_id": 1750,
       "lean_name": "transport.streamable_http_server.tower.prim.static_text_body",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::prim::static_text_body",
@@ -5835,15 +5835,15 @@
       "reducible": false
     },
     {
-      "def_id": 996,
-      "lean_name": "transport.streamable_http_server.tower.prim.host_header",
+      "def_id": 1848,
+      "lean_name": "transport.streamable_http_server.tower.prim.warn_non_utf8_host",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::host_header",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_non_utf8_host",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 298,
-        "end_line": 300
+        "begin_line": 300,
+        "end_line": 302
       },
       "is_opaque": true,
       "can_fail": true,
@@ -5852,15 +5852,15 @@
       "reducible": false
     },
     {
-      "def_id": 998,
-      "lean_name": "transport.streamable_http_server.tower.prim.origin_header",
+      "def_id": 1849,
+      "lean_name": "transport.streamable_http_server.tower.prim.warn_malformed_host",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::origin_header",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_malformed_host",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 303,
-        "end_line": 305
+        "begin_line": 305,
+        "end_line": 311
       },
       "is_opaque": true,
       "can_fail": true,
@@ -5870,14 +5870,31 @@
     },
     {
       "def_id": 1850,
-      "lean_name": "transport.streamable_http_server.tower.prim.warn_non_utf8_host",
+      "lean_name": "transport.streamable_http_server.tower.prim.warn_missing_host",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_non_utf8_host",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_missing_host",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 311,
-        "end_line": 313
+        "begin_line": 314,
+        "end_line": 319
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 998,
+      "lean_name": "transport.streamable_http_server.tower.prim.warn_disallowed_host",
+      "lean_file": "Rmcp/FunsExternal_Template.lean",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_disallowed_host",
+      "is_local": true,
+      "source": {
+        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
+        "begin_line": 322,
+        "end_line": 328
       },
       "is_opaque": true,
       "can_fail": true,
@@ -5887,14 +5904,14 @@
     },
     {
       "def_id": 1851,
-      "lean_name": "transport.streamable_http_server.tower.prim.warn_malformed_host",
+      "lean_name": "transport.streamable_http_server.tower.prim.warn_non_utf8_origin",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_malformed_host",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_non_utf8_origin",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 316,
-        "end_line": 322
+        "begin_line": 331,
+        "end_line": 337
       },
       "is_opaque": true,
       "can_fail": true,
@@ -5904,65 +5921,14 @@
     },
     {
       "def_id": 1852,
-      "lean_name": "transport.streamable_http_server.tower.prim.warn_missing_host",
-      "lean_file": "Rmcp/FunsExternal_Template.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_missing_host",
-      "is_local": true,
-      "source": {
-        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 325,
-        "end_line": 330
-      },
-      "is_opaque": true,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 1000,
-      "lean_name": "transport.streamable_http_server.tower.prim.warn_disallowed_host",
-      "lean_file": "Rmcp/FunsExternal_Template.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_disallowed_host",
-      "is_local": true,
-      "source": {
-        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 333,
-        "end_line": 339
-      },
-      "is_opaque": true,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 1853,
-      "lean_name": "transport.streamable_http_server.tower.prim.warn_non_utf8_origin",
-      "lean_file": "Rmcp/FunsExternal_Template.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_non_utf8_origin",
-      "is_local": true,
-      "source": {
-        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 342,
-        "end_line": 348
-      },
-      "is_opaque": true,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 1854,
       "lean_name": "transport.streamable_http_server.tower.prim.warn_malformed_origin",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_malformed_origin",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 351,
-        "end_line": 357
+        "begin_line": 340,
+        "end_line": 346
       },
       "is_opaque": true,
       "can_fail": true,
@@ -5971,15 +5937,15 @@
       "reducible": false
     },
     {
-      "def_id": 999,
+      "def_id": 997,
       "lean_name": "transport.streamable_http_server.tower.prim.warn_disallowed_origin",
       "lean_file": "Rmcp/FunsExternal_Template.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::prim::warn_disallowed_origin",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 360,
-        "end_line": 366
+        "begin_line": 349,
+        "end_line": 355
       },
       "is_opaque": true,
       "can_fail": true,
@@ -6090,7 +6056,7 @@
       "reducible": false
     },
     {
-      "def_id": 1610,
+      "def_id": 1608,
       "lean_name": "rmcp.handler.server.prompt.IntoGetPromptResultResultTErrorData.into_get_prompt_result.closure.Insts.CoreOpsFunctionFnOnceTupleTResultGetPromptResponseErrorData.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::handler::server::prompt::{impl rmcp::handler::server::prompt::IntoGetPromptResult for core::result::Result<T, rmcp::model::ErrorData>}::into_get_prompt_result::{impl core::ops::function::FnOnce<(T,), core::result::Result<rmcp::model::mrtr::GetPromptResponse, rmcp::model::ErrorData>> for rmcp::handler::server::prompt::{impl rmcp::handler::server::prompt::IntoGetPromptResult for core::result::Result<T, rmcp::model::ErrorData>}::into_get_prompt_result::{closure}<T>}::call_once",
@@ -6315,7 +6281,7 @@
       "reducible": false
     },
     {
-      "def_id": 1631,
+      "def_id": 1629,
       "lean_name": "rmcp.handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1PromptShared2PromptOrdering.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{impl core::ops::function::FnMut<(&'_1 rmcp::model::prompt::Prompt, &'_2 rmcp::model::prompt::Prompt), core::cmp::Ordering> for rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{closure}<'_0, S>}::call_mut",
@@ -6332,7 +6298,7 @@
       "reducible": false
     },
     {
-      "def_id": 1849,
+      "def_id": 1847,
       "lean_name": "rmcp.handler.server.router.prompt.PromptRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1PromptShared2PromptOrdering.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::prompt::Prompt, &'_2 rmcp::model::prompt::Prompt), core::cmp::Ordering> for rmcp::handler::server::router::prompt::{rmcp::handler::server::router::prompt::PromptRouter<S>}::list_all::{closure}<'_0, S>}::call_once",
@@ -6829,7 +6795,7 @@
       "reducible": false
     },
     {
-      "def_id": 1627,
+      "def_id": 1625,
       "lean_name": "rmcp.handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnMutPairShared1ToolShared2ToolOrdering.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{impl core::ops::function::FnMut<(&'_1 rmcp::model::tool::Tool, &'_2 rmcp::model::tool::Tool), core::cmp::Ordering> for rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{closure}<'_0, S>}::call_mut",
@@ -6846,7 +6812,7 @@
       "reducible": false
     },
     {
-      "def_id": 1848,
+      "def_id": 1846,
       "lean_name": "rmcp.handler.server.router.tool.ToolRouter.list_all.closure.Insts.CoreOpsFunctionFnOncePairShared1ToolShared2ToolOrdering.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::tool::Tool, &'_2 rmcp::model::tool::Tool), core::cmp::Ordering> for rmcp::handler::server::router::tool::{rmcp::handler::server::router::tool::ToolRouter<S>}::list_all::{closure}<'_0, S>}::call_once",
@@ -7050,7 +7016,7 @@
       "reducible": false
     },
     {
-      "def_id": 1614,
+      "def_id": 1612,
       "lean_name": "rmcp.handler.server.router.mark_tools_list_changed.closure.Insts.CoreOpsFunctionFnOnceTupleToolsCapability.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::handler::server::router::mark_tools_list_changed::{impl core::ops::function::FnOnce<(), rmcp::model::capabilities::ToolsCapability> for rmcp::handler::server::router::mark_tools_list_changed::{closure}}::call_once",
@@ -7543,7 +7509,7 @@
       "reducible": false
     },
     {
-      "def_id": 1493,
+      "def_id": 1491,
       "lean_name": "rmcp.model.capabilities.ClientCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::supports_tasks::{impl core::ops::function::FnOnce<(&'_1 alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>,), bool> for rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilities}::supports_tasks::{closure}<'_0, '_1>}::call_once",
@@ -7594,7 +7560,7 @@
       "reducible": false
     },
     {
-      "def_id": 1494,
+      "def_id": 1492,
       "lean_name": "rmcp.model.capabilities.ServerCapabilities.supports_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleShared1BTreeMapStringMapStringValueGlobalBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{impl core::ops::function::FnOnce<(&'_1 alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>,), bool> for rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilities}::supports_tasks::{closure}<'_0, '_1>}::call_once",
@@ -7883,7 +7849,7 @@
       "reducible": false
     },
     {
-      "def_id": 1496,
+      "def_id": 1494,
       "lean_name": "rmcp.model.capabilities.ServerCapabilitiesBuilderState.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ServerCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, LOGGING, COMPLETIONS, PROMPTS, RESOURCES, TOOLS>}::default",
@@ -8019,7 +7985,7 @@
       "reducible": false
     },
     {
-      "def_id": 1498,
+      "def_id": 1496,
       "lean_name": "rmcp.model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks::{impl core::ops::function::FnOnce<(), alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>> for rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks::{closure}<S>}::call_once",
@@ -8240,7 +8206,7 @@
       "reducible": false
     },
     {
-      "def_id": 1500,
+      "def_id": 1498,
       "lean_name": "rmcp.model.capabilities.ClientCapabilitiesBuilderState.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::capabilities::{impl core::default::Default for rmcp::model::capabilities::ClientCapabilitiesBuilderState<EXPERIMENTAL, EXTENSIONS, ROOTS, SAMPLING, ELICITATION>}::default",
@@ -8308,7 +8274,7 @@
       "reducible": false
     },
     {
-      "def_id": 1503,
+      "def_id": 1501,
       "lean_name": "rmcp.model.capabilities.ClientCapabilitiesBuilder.enable_tasks.closure.Insts.CoreOpsFunctionFnOnceTupleBTreeMapStringMapStringValueGlobal.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks::{impl core::ops::function::FnOnce<(), alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::map::Map<alloc::string::String, serde_json::value::Value>, alloc::alloc::Global>> for rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks::{closure}<S>}::call_once",
@@ -9570,7 +9536,7 @@
       "reducible": false
     },
     {
-      "def_id": 1393,
+      "def_id": 1391,
       "lean_name": "rmcp.model.elicitation_schema.EnumSchemaBuilderMultiSelect.with_default.closure.Insts.CoreOpsFunctionFnMutTupleShared0StringBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::elicitation_schema::{rmcp::model::elicitation_schema::EnumSchemaBuilder<rmcp::model::elicitation_schema::MultiSelect>}::with_default::{impl core::ops::function::FnMut<(&'_0 alloc::string::String,), bool> for rmcp::model::elicitation_schema::{rmcp::model::elicitation_schema::EnumSchemaBuilder<rmcp::model::elicitation_schema::MultiSelect>}::with_default::{closure}<'_0, '_1>}::call_mut",
@@ -9587,7 +9553,7 @@
       "reducible": false
     },
     {
-      "def_id": 1768,
+      "def_id": 1766,
       "lean_name": "rmcp.model.elicitation_schema.EnumSchemaBuilderMultiSelect.with_default.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::elicitation_schema::{rmcp::model::elicitation_schema::EnumSchemaBuilder<rmcp::model::elicitation_schema::MultiSelect>}::with_default::{impl core::ops::function::FnOnce<(&'_0 alloc::string::String,), bool> for rmcp::model::elicitation_schema::{rmcp::model::elicitation_schema::EnumSchemaBuilder<rmcp::model::elicitation_schema::MultiSelect>}::with_default::{closure}<'_0, '_1>}::call_once",
@@ -10284,7 +10250,7 @@
       "reducible": false
     },
     {
-      "def_id": 1409,
+      "def_id": 1407,
       "lean_name": "rmcp.model.elicitation_schema.ElicitationSchemaBuilder.build.closure.Insts.CoreOpsFunctionFnMutTupleShared0StringBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::elicitation_schema::{rmcp::model::elicitation_schema::ElicitationSchemaBuilder}::build::{impl core::ops::function::FnMut<(&'_0 alloc::string::String,), bool> for rmcp::model::elicitation_schema::{rmcp::model::elicitation_schema::ElicitationSchemaBuilder}::build::{closure}<'_0, '_1>}::call_mut",
@@ -10301,7 +10267,7 @@
       "reducible": false
     },
     {
-      "def_id": 1772,
+      "def_id": 1770,
       "lean_name": "rmcp.model.elicitation_schema.ElicitationSchemaBuilder.build.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::elicitation_schema::{rmcp::model::elicitation_schema::ElicitationSchemaBuilder}::build::{impl core::ops::function::FnOnce<(&'_0 alloc::string::String,), bool> for rmcp::model::elicitation_schema::{rmcp::model::elicitation_schema::ElicitationSchemaBuilder}::build::{closure}<'_0, '_1>}::call_once",
@@ -10352,7 +10318,7 @@
       "reducible": false
     },
     {
-      "def_id": 1416,
+      "def_id": 1414,
       "lean_name": "rmcp.model.meta.MetaObject.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::meta::{impl core::default::Default for rmcp::model::meta::MetaObject}::default",
@@ -10760,7 +10726,7 @@
       "reducible": false
     },
     {
-      "def_id": 1421,
+      "def_id": 1419,
       "lean_name": "rmcp.model.meta.RequestMetaObject.get_progress_token.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProgressToken.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::ProgressToken>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::get_progress_token::{closure}<'_0>}::call_once",
@@ -10794,7 +10760,7 @@
       "reducible": false
     },
     {
-      "def_id": 1423,
+      "def_id": 1421,
       "lean_name": "rmcp.model.meta.RequestMetaObject.protocol_version.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionProtocolVersion.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::protocol_version::{closure}<'_0>}::call_once",
@@ -10828,7 +10794,7 @@
       "reducible": false
     },
     {
-      "def_id": 1425,
+      "def_id": 1423,
       "lean_name": "rmcp.model.meta.RequestMetaObject.client_info.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_info::{closure}<'_0>}::call_once",
@@ -10862,7 +10828,7 @@
       "reducible": false
     },
     {
-      "def_id": 1427,
+      "def_id": 1425,
       "lean_name": "rmcp.model.meta.RequestMetaObject.client_capabilities.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionClientCapabilities.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::capabilities::ClientCapabilities>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::client_capabilities::{closure}<'_0>}::call_once",
@@ -10896,7 +10862,7 @@
       "reducible": false
     },
     {
-      "def_id": 1429,
+      "def_id": 1427,
       "lean_name": "rmcp.model.meta.RequestMetaObject.log_level.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionLoggingLevel.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::LoggingLevel>> for rmcp::model::meta::{rmcp::model::meta::RequestMetaObject}::log_level::{closure}<'_0>}::call_once",
@@ -11015,7 +10981,7 @@
       "reducible": false
     },
     {
-      "def_id": 1439,
+      "def_id": 1437,
       "lean_name": "rmcp.model.meta.NotificationMetaObject.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionNumberOrString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::NumberOrString>> for rmcp::model::meta::{rmcp::model::meta::NotificationMetaObject}::subscription_id::{closure}<'_0>}::call_once",
@@ -11253,7 +11219,7 @@
       "reducible": false
     },
     {
-      "def_id": 1468,
+      "def_id": 1466,
       "lean_name": "rmcp.model.prompt.Prompt.new.closure.Insts.CoreOpsFunctionFnOnceTupleDString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new::{impl core::ops::function::FnOnce<(D,), alloc::string::String> for rmcp::model::prompt::{rmcp::model::prompt::Prompt}::new::{closure}<N, D>}::call_once",
@@ -11287,7 +11253,7 @@
       "reducible": false
     },
     {
-      "def_id": 1469,
+      "def_id": 1467,
       "lean_name": "rmcp.model.prompt.Prompt.from_raw.closure.Insts.CoreOpsFunctionFnOnceTupleT1String.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::prompt::{rmcp::model::prompt::Prompt}::from_raw::{impl core::ops::function::FnOnce<(T1,), alloc::string::String> for rmcp::model::prompt::{rmcp::model::prompt::Prompt}::from_raw::{closure}<T0, T1>}::call_once",
@@ -11525,7 +11491,7 @@
       "reducible": false
     },
     {
-      "def_id": 1015,
+      "def_id": 1013,
       "lean_name": "rmcp.model.request_state.SealOptions.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{impl core::clone::Clone for rmcp::model::request_state::SealOptions<'a>}::clone",
@@ -11542,7 +11508,7 @@
       "reducible": false
     },
     {
-      "def_id": 1016,
+      "def_id": 1014,
       "lean_name": "rmcp.model.request_state.SealOptions.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{impl core::default::Default for rmcp::model::request_state::SealOptions<'a>}::default",
@@ -11559,7 +11525,7 @@
       "reducible": false
     },
     {
-      "def_id": 1017,
+      "def_id": 1015,
       "lean_name": "rmcp.model.request_state.SealOptions.new",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::SealOptions<'a>}::new",
@@ -11576,7 +11542,7 @@
       "reducible": false
     },
     {
-      "def_id": 1018,
+      "def_id": 1016,
       "lean_name": "rmcp.model.request_state.SealOptions.impl.associated_data",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::SealOptions<'a>}::associated_data",
@@ -11593,7 +11559,7 @@
       "reducible": false
     },
     {
-      "def_id": 1019,
+      "def_id": 1017,
       "lean_name": "rmcp.model.request_state.SealOptions.impl.ttl",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::SealOptions<'a>}::ttl",
@@ -11610,7 +11576,7 @@
       "reducible": false
     },
     {
-      "def_id": 1022,
+      "def_id": 1020,
       "lean_name": "rmcp.model.request_state.SealMode.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{impl core::clone::Clone for rmcp::model::request_state::SealMode}::clone",
@@ -11627,7 +11593,7 @@
       "reducible": false
     },
     {
-      "def_id": 1021,
+      "def_id": 1019,
       "lean_name": "rmcp.model.request_state.Keys.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{impl core::clone::Clone for rmcp::model::request_state::Keys}::clone",
@@ -11644,7 +11610,7 @@
       "reducible": false
     },
     {
-      "def_id": 1020,
+      "def_id": 1018,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{impl core::clone::Clone for rmcp::model::request_state::RequestStateCodec}::clone",
@@ -11661,7 +11627,7 @@
       "reducible": false
     },
     {
-      "def_id": 1024,
+      "def_id": 1022,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.new_unchecked",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::new_unchecked",
@@ -11678,7 +11644,7 @@
       "reducible": false
     },
     {
-      "def_id": 1023,
+      "def_id": 1021,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.new",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::new",
@@ -11712,7 +11678,7 @@
       "reducible": false
     },
     {
-      "def_id": 1045,
+      "def_id": 1043,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.validate_key_length",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::validate_key_length",
@@ -11729,7 +11695,7 @@
       "reducible": false
     },
     {
-      "def_id": 1025,
+      "def_id": 1023,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.try_new",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::try_new",
@@ -11763,7 +11729,7 @@
       "reducible": false
     },
     {
-      "def_id": 1046,
+      "def_id": 1044,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.validate_config_kid",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::validate_config_kid",
@@ -11780,7 +11746,7 @@
       "reducible": false
     },
     {
-      "def_id": 1026,
+      "def_id": 1024,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.new_with_keyring_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::new_with_keyring",
@@ -11799,7 +11765,7 @@
       "parent_lean_name": "rmcp.model.request_state.RequestStateCodec.new_with_keyring"
     },
     {
-      "def_id": 1026,
+      "def_id": 1024,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.new_with_keyring_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::new_with_keyring",
@@ -11818,7 +11784,7 @@
       "parent_lean_name": "rmcp.model.request_state.RequestStateCodec.new_with_keyring"
     },
     {
-      "def_id": 1026,
+      "def_id": 1024,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.new_with_keyring",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::new_with_keyring",
@@ -11835,7 +11801,7 @@
       "reducible": false
     },
     {
-      "def_id": 1867,
+      "def_id": 1865,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.with_rs1_signing.closure.Insts.CoreOpsFunctionFnMutTupleShared0StringBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_signing::{impl core::ops::function::FnMut<(&'_0 alloc::string::String,), bool> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_signing::{closure}<'_0, '_1, T0>}::call_mut",
@@ -11852,7 +11818,7 @@
       "reducible": false
     },
     {
-      "def_id": 1961,
+      "def_id": 1959,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.with_rs1_signing.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_signing::{impl core::ops::function::FnOnce<(&'_0 alloc::string::String,), bool> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_signing::{closure}<'_0, '_1, T0>}::call_once",
@@ -11869,7 +11835,7 @@
       "reducible": false
     },
     {
-      "def_id": 1027,
+      "def_id": 1025,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.with_rs1_signing",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_signing",
@@ -11886,7 +11852,7 @@
       "reducible": false
     },
     {
-      "def_id": 1868,
+      "def_id": 1866,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.with_rs1_fallback.closure.Insts.CoreOpsFunctionFnMutTupleShared0StringBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_fallback::{impl core::ops::function::FnMut<(&'_0 alloc::string::String,), bool> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_fallback::{closure}<'_0, '_1, '_2, T0>}::call_mut",
@@ -11903,7 +11869,7 @@
       "reducible": false
     },
     {
-      "def_id": 1962,
+      "def_id": 1960,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.with_rs1_fallback.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_fallback::{impl core::ops::function::FnOnce<(&'_0 alloc::string::String,), bool> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_fallback::{closure}<'_0, '_1, '_2, T0>}::call_once",
@@ -11920,7 +11886,7 @@
       "reducible": false
     },
     {
-      "def_id": 1028,
+      "def_id": 1026,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.with_rs1_fallback",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::with_rs1_fallback",
@@ -11988,7 +11954,7 @@
       "reducible": false
     },
     {
-      "def_id": 1047,
+      "def_id": 1045,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.b64_len",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::b64_len",
@@ -12005,7 +11971,7 @@
       "reducible": false
     },
     {
-      "def_id": 1040,
+      "def_id": 1038,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.seal_rs2",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::seal_rs2",
@@ -12039,7 +12005,7 @@
       "reducible": false
     },
     {
-      "def_id": 1039,
+      "def_id": 1037,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.seal_rs1",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::seal_rs1",
@@ -12056,7 +12022,7 @@
       "reducible": false
     },
     {
-      "def_id": 1037,
+      "def_id": 1035,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.seal_at",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::seal_at",
@@ -12073,7 +12039,7 @@
       "reducible": false
     },
     {
-      "def_id": 1030,
+      "def_id": 1028,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.seal_with",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::seal_with",
@@ -12090,7 +12056,7 @@
       "reducible": false
     },
     {
-      "def_id": 1029,
+      "def_id": 1027,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.seal",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::seal",
@@ -12357,7 +12323,7 @@
       "reducible": false
     },
     {
-      "def_id": 1044,
+      "def_id": 1042,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open_authenticated_body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_authenticated_body",
@@ -12374,7 +12340,7 @@
       "reducible": false
     },
     {
-      "def_id": 1876,
+      "def_id": 1874,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open_rs2_at.closure.Insts.CoreOpsFunctionFnOnceTupleFromUtf8ErrorRequestStateError.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{impl core::ops::function::FnOnce<(alloc::string::FromUtf8Error,), rmcp::model::request_state::RequestStateError> for rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at::{closure}<'_0, '_1, '_2>}::call_once",
@@ -12391,7 +12357,7 @@
       "reducible": false
     },
     {
-      "def_id": 1043,
+      "def_id": 1041,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open_rs2_at",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs2_at",
@@ -12425,7 +12391,7 @@
       "reducible": false
     },
     {
-      "def_id": 1042,
+      "def_id": 1040,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.rs1_fallbacks_verify_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::rs1_fallbacks_verify",
@@ -12444,7 +12410,7 @@
       "parent_lean_name": "rmcp.model.request_state.RequestStateCodec.rs1_fallbacks_verify"
     },
     {
-      "def_id": 1042,
+      "def_id": 1040,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.rs1_fallbacks_verify_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::rs1_fallbacks_verify",
@@ -12463,7 +12429,7 @@
       "parent_lean_name": "rmcp.model.request_state.RequestStateCodec.rs1_fallbacks_verify"
     },
     {
-      "def_id": 1042,
+      "def_id": 1040,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.rs1_fallbacks_verify",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::rs1_fallbacks_verify",
@@ -12480,7 +12446,7 @@
       "reducible": false
     },
     {
-      "def_id": 1041,
+      "def_id": 1039,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open_rs1_at",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_rs1_at",
@@ -12497,7 +12463,7 @@
       "reducible": false
     },
     {
-      "def_id": 1038,
+      "def_id": 1036,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open_at",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_at",
@@ -12514,7 +12480,7 @@
       "reducible": false
     },
     {
-      "def_id": 1034,
+      "def_id": 1032,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open_with",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_with",
@@ -12531,7 +12497,7 @@
       "reducible": false
     },
     {
-      "def_id": 1033,
+      "def_id": 1031,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open",
@@ -12548,7 +12514,7 @@
       "reducible": false
     },
     {
-      "def_id": 1036,
+      "def_id": 1034,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open_json_with",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_json_with",
@@ -12565,7 +12531,7 @@
       "reducible": false
     },
     {
-      "def_id": 1035,
+      "def_id": 1033,
       "lean_name": "rmcp.model.request_state.RequestStateCodec.open_json",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state::{rmcp::model::request_state::RequestStateCodec}::open_json",
@@ -12582,7 +12548,7 @@
       "reducible": false
     },
     {
-      "def_id": 1060,
+      "def_id": 1058,
       "lean_name": "rmcp.model.request_state_wire.KidError.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::clone::Clone for rmcp::model::request_state_wire::KidError}::clone",
@@ -12599,7 +12565,7 @@
       "reducible": false
     },
     {
-      "def_id": 1061,
+      "def_id": 1059,
       "lean_name": "rmcp.model.request_state_wire.KidError.Insts.CoreCmpPartialEqKidError.eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::cmp::PartialEq<rmcp::model::request_state_wire::KidError> for rmcp::model::request_state_wire::KidError}::eq",
@@ -12616,7 +12582,7 @@
       "reducible": false
     },
     {
-      "def_id": 1065,
+      "def_id": 1063,
       "lean_name": "rmcp.model.request_state_wire.Version.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::clone::Clone for rmcp::model::request_state_wire::Version}::clone",
@@ -12633,7 +12599,7 @@
       "reducible": false
     },
     {
-      "def_id": 1066,
+      "def_id": 1064,
       "lean_name": "rmcp.model.request_state_wire.Version.Insts.CoreCmpPartialEqVersion.eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::cmp::PartialEq<rmcp::model::request_state_wire::Version> for rmcp::model::request_state_wire::Version}::eq",
@@ -12650,7 +12616,7 @@
       "reducible": false
     },
     {
-      "def_id": 1067,
+      "def_id": 1065,
       "lean_name": "rmcp.model.request_state_wire.Rs1Parts.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::clone::Clone for rmcp::model::request_state_wire::Rs1Parts<'a>}::clone",
@@ -12667,7 +12633,7 @@
       "reducible": false
     },
     {
-      "def_id": 1068,
+      "def_id": 1066,
       "lean_name": "rmcp.model.request_state_wire.Rs1Parts.Insts.CoreCmpPartialEqRs1Parts.eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::cmp::PartialEq<rmcp::model::request_state_wire::Rs1Parts<'a>> for rmcp::model::request_state_wire::Rs1Parts<'a>}::eq",
@@ -12684,7 +12650,7 @@
       "reducible": false
     },
     {
-      "def_id": 1069,
+      "def_id": 1067,
       "lean_name": "rmcp.model.request_state_wire.Rs1Parts.Insts.CoreCmpEq.assert_fields_are_eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::cmp::Eq for rmcp::model::request_state_wire::Rs1Parts<'a>}::assert_fields_are_eq",
@@ -12701,7 +12667,7 @@
       "reducible": false
     },
     {
-      "def_id": 1070,
+      "def_id": 1068,
       "lean_name": "rmcp.model.request_state_wire.Rs2Parts.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::clone::Clone for rmcp::model::request_state_wire::Rs2Parts<'a>}::clone",
@@ -12718,7 +12684,7 @@
       "reducible": false
     },
     {
-      "def_id": 1071,
+      "def_id": 1069,
       "lean_name": "rmcp.model.request_state_wire.Rs2Parts.Insts.CoreCmpPartialEqRs2Parts.eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::cmp::PartialEq<rmcp::model::request_state_wire::Rs2Parts<'a>> for rmcp::model::request_state_wire::Rs2Parts<'a>}::eq",
@@ -12735,7 +12701,7 @@
       "reducible": false
     },
     {
-      "def_id": 1072,
+      "def_id": 1070,
       "lean_name": "rmcp.model.request_state_wire.Rs2Parts.Insts.CoreCmpEq.assert_fields_are_eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::cmp::Eq for rmcp::model::request_state_wire::Rs2Parts<'a>}::assert_fields_are_eq",
@@ -12752,7 +12718,7 @@
       "reducible": false
     },
     {
-      "def_id": 1076,
+      "def_id": 1074,
       "lean_name": "rmcp.model.request_state_wire.FrameError.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::clone::Clone for rmcp::model::request_state_wire::FrameError}::clone",
@@ -12769,7 +12735,7 @@
       "reducible": false
     },
     {
-      "def_id": 1077,
+      "def_id": 1075,
       "lean_name": "rmcp.model.request_state_wire.FrameError.Insts.CoreCmpPartialEqFrameError.eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::request_state_wire::{impl core::cmp::PartialEq<rmcp::model::request_state_wire::FrameError> for rmcp::model::request_state_wire::FrameError}::eq",
@@ -13385,7 +13351,7 @@
       "reducible": false
     },
     {
-      "def_id": 1881,
+      "def_id": 1879,
       "lean_name": "rmcp.model.skill.is_sha256_digest.closure.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0, '_1>}::call_mut",
@@ -13402,7 +13368,7 @@
       "reducible": false
     },
     {
-      "def_id": 1971,
+      "def_id": 1969,
       "lean_name": "rmcp.model.skill.is_sha256_digest.closure.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::is_sha256_digest::{closure}::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::model::skill::is_sha256_digest::{closure}::{closure}<'_0, '_1>}::call_once",
@@ -13419,7 +13385,7 @@
       "reducible": false
     },
     {
-      "def_id": 1262,
+      "def_id": 1260,
       "lean_name": "rmcp.model.skill.is_sha256_digest.closure.Insts.CoreOpsFunctionFnOnceTupleShared1StrBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::is_sha256_digest::{impl core::ops::function::FnOnce<(&'_1 str,), bool> for rmcp::model::skill::is_sha256_digest::{closure}<'_0, '_1>}::call_once",
@@ -13453,7 +13419,7 @@
       "reducible": false
     },
     {
-      "def_id": 1730,
+      "def_id": 1728,
       "lean_name": "rmcp.model.skill.is_unreserved",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::is_unreserved",
@@ -13470,7 +13436,7 @@
       "reducible": false
     },
     {
-      "def_id": 1728,
+      "def_id": 1726,
       "lean_name": "rmcp.model.skill.is_ascii_hex_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::is_ascii_hex",
@@ -13489,7 +13455,7 @@
       "parent_lean_name": "rmcp.model.skill.is_ascii_hex"
     },
     {
-      "def_id": 1728,
+      "def_id": 1726,
       "lean_name": "rmcp.model.skill.is_ascii_hex_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::is_ascii_hex",
@@ -13508,7 +13474,7 @@
       "parent_lean_name": "rmcp.model.skill.is_ascii_hex"
     },
     {
-      "def_id": 1728,
+      "def_id": 1726,
       "lean_name": "rmcp.model.skill.is_ascii_hex",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::is_ascii_hex",
@@ -13525,7 +13491,7 @@
       "reducible": false
     },
     {
-      "def_id": 1267,
+      "def_id": 1265,
       "lean_name": "rmcp.model.skill.push_normalized_part",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::push_normalized_part",
@@ -13597,7 +13563,7 @@
       "reducible": false
     },
     {
-      "def_id": 1709,
+      "def_id": 1707,
       "lean_name": "rmcp.model.skill.resolve_segment",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::resolve_segment",
@@ -13614,7 +13580,7 @@
       "reducible": false
     },
     {
-      "def_id": 1253,
+      "def_id": 1251,
       "lean_name": "rmcp.model.skill.resolve_segments_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::resolve_segments",
@@ -13633,7 +13599,7 @@
       "parent_lean_name": "rmcp.model.skill.resolve_segments"
     },
     {
-      "def_id": 1253,
+      "def_id": 1251,
       "lean_name": "rmcp.model.skill.resolve_segments_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::resolve_segments",
@@ -13652,7 +13618,7 @@
       "parent_lean_name": "rmcp.model.skill.resolve_segments"
     },
     {
-      "def_id": 1253,
+      "def_id": 1251,
       "lean_name": "rmcp.model.skill.resolve_segments",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::skill::resolve_segments",
@@ -14127,7 +14093,7 @@
       "reducible": false
     },
     {
-      "def_id": 1448,
+      "def_id": 1446,
       "lean_name": "rmcp.model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_2.Insts.CoreOpsFunctionFnOnceTupleString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure#2}}::call_once",
@@ -14144,7 +14110,7 @@
       "reducible": false
     },
     {
-      "def_id": 1447,
+      "def_id": 1445,
       "lean_name": "rmcp.model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure_1.Insts.CoreOpsFunctionFnOnceTupleString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure#1}}::call_once",
@@ -14161,7 +14127,7 @@
       "reducible": false
     },
     {
-      "def_id": 1446,
+      "def_id": 1444,
       "lean_name": "rmcp.model.task.TryFromDetailedTaskDetailedTaskWireString.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{impl core::ops::function::FnOnce<(), alloc::string::String> for rmcp::model::task::{impl core::convert::TryFrom<rmcp::model::task::DetailedTaskWire, alloc::string::String> for rmcp::model::task::DetailedTask}::try_from::{closure}}::call_once",
@@ -14637,7 +14603,7 @@
       "reducible": false
     },
     {
-      "def_id": 1606,
+      "def_id": 1604,
       "lean_name": "rmcp.model.ProtocolVersion.Insts.CoreCmpPartialEqProtocolVersion.eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::cmp::PartialEq<rmcp::model::ProtocolVersion> for rmcp::model::ProtocolVersion}::eq",
@@ -14688,7 +14654,7 @@
       "reducible": false
     },
     {
-      "def_id": 1540,
+      "def_id": 1538,
       "lean_name": "rmcp.model.ProtocolVersion.known_at_most",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::ProtocolVersion}::known_at_most",
@@ -14777,7 +14743,7 @@
       "reducible": false
     },
     {
-      "def_id": 1090,
+      "def_id": 1088,
       "lean_name": "rmcp.model.NumberOrString.Insts.CoreCmpPartialEqNumberOrString.eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::cmp::PartialEq<rmcp::model::NumberOrString> for rmcp::model::NumberOrString}::eq",
@@ -14964,7 +14930,7 @@
       "reducible": false
     },
     {
-      "def_id": 1802,
+      "def_id": 1800,
       "lean_name": "rmcp.model.InitializeResultMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::InitializeResultMethod}::default",
@@ -15168,7 +15134,7 @@
       "reducible": false
     },
     {
-      "def_id": 1804,
+      "def_id": 1802,
       "lean_name": "rmcp.model.DiscoverRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::DiscoverRequestMethod}::default",
@@ -15185,7 +15151,7 @@
       "reducible": false
     },
     {
-      "def_id": 1788,
+      "def_id": 1786,
       "lean_name": "rmcp.model.server_info_from_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionImplementation.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::server_info_from_meta::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::Implementation>> for rmcp::model::server_info_from_meta::{closure}<'_0, '_1>}::call_once",
@@ -15593,7 +15559,7 @@
       "reducible": false
     },
     {
-      "def_id": 1800,
+      "def_id": 1798,
       "lean_name": "rmcp.model.PingRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::PingRequestMethod}::default",
@@ -15661,7 +15627,7 @@
       "reducible": false
     },
     {
-      "def_id": 1814,
+      "def_id": 1812,
       "lean_name": "rmcp.model.ListResourcesRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::ListResourcesRequestMethod}::default",
@@ -15746,7 +15712,7 @@
       "reducible": false
     },
     {
-      "def_id": 1816,
+      "def_id": 1814,
       "lean_name": "rmcp.model.ListResourceTemplatesRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::ListResourceTemplatesRequestMethod}::default",
@@ -15831,7 +15797,7 @@
       "reducible": false
     },
     {
-      "def_id": 1818,
+      "def_id": 1816,
       "lean_name": "rmcp.model.ReadResourceRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::ReadResourceRequestMethod}::default",
@@ -15967,7 +15933,7 @@
       "reducible": false
     },
     {
-      "def_id": 1822,
+      "def_id": 1820,
       "lean_name": "rmcp.model.SubscribeRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::SubscribeRequestMethod}::default",
@@ -16001,7 +15967,7 @@
       "reducible": false
     },
     {
-      "def_id": 1824,
+      "def_id": 1822,
       "lean_name": "rmcp.model.UnsubscribeRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::UnsubscribeRequestMethod}::default",
@@ -16120,7 +16086,7 @@
       "reducible": false
     },
     {
-      "def_id": 1516,
+      "def_id": 1514,
       "lean_name": "rmcp.model.SubscriptionFilter.intersection.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure#1}<'_0, '_1>}::call_once",
@@ -16137,7 +16103,7 @@
       "reducible": false
     },
     {
-      "def_id": 1974,
+      "def_id": 1972,
       "lean_name": "rmcp.model.SubscriptionFilter.accepted_uris_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::accepted_uris",
@@ -16156,7 +16122,7 @@
       "parent_lean_name": "rmcp.model.SubscriptionFilter.accepted_uris"
     },
     {
-      "def_id": 1974,
+      "def_id": 1972,
       "lean_name": "rmcp.model.SubscriptionFilter.accepted_uris_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::accepted_uris",
@@ -16175,7 +16141,7 @@
       "parent_lean_name": "rmcp.model.SubscriptionFilter.accepted_uris"
     },
     {
-      "def_id": 1974,
+      "def_id": 1972,
       "lean_name": "rmcp.model.SubscriptionFilter.accepted_uris",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::accepted_uris",
@@ -16192,7 +16158,7 @@
       "reducible": false
     },
     {
-      "def_id": 1901,
+      "def_id": 1899,
       "lean_name": "rmcp.model.SubscriptionFilter.intersection.closure.closure.Insts.CoreOpsFunctionFnOnceTupleShared4VecStringVecString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}::{impl core::ops::function::FnOnce<(&'_4 alloc::vec::Vec<alloc::string::String>,), alloc::vec::Vec<alloc::string::String>> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_once",
@@ -16209,7 +16175,7 @@
       "reducible": false
     },
     {
-      "def_id": 1515,
+      "def_id": 1513,
       "lean_name": "rmcp.model.SubscriptionFilter.intersection.closure.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringOptionVecString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), core::option::Option<alloc::vec::Vec<alloc::string::String>>> for rmcp::model::{rmcp::model::SubscriptionFilter}::intersection::{closure}<'_0, '_1, '_2, '_3>}::call_once",
@@ -16243,7 +16209,7 @@
       "reducible": false
     },
     {
-      "def_id": 1996,
+      "def_id": 1994,
       "lean_name": "rmcp.model.SubscriptionFilter.is_subset_of.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleShared6VecStringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(&'_6 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7>}::call_once",
@@ -16260,7 +16226,7 @@
       "reducible": false
     },
     {
-      "def_id": 1904,
+      "def_id": 1902,
       "lean_name": "rmcp.model.SubscriptionFilter.is_subset_of.closure_1.closure.Insts.CoreOpsFunctionFnMutTupleShared4StringBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{impl core::ops::function::FnMut<(&'_4 alloc::string::String,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_mut",
@@ -16277,7 +16243,7 @@
       "reducible": false
     },
     {
-      "def_id": 1975,
+      "def_id": 1973,
       "lean_name": "rmcp.model.SubscriptionFilter.is_subset_of.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleShared4StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{impl core::ops::function::FnOnce<(&'_4 alloc::string::String,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_once",
@@ -16294,7 +16260,7 @@
       "reducible": false
     },
     {
-      "def_id": 1526,
+      "def_id": 1524,
       "lean_name": "rmcp.model.SubscriptionFilter.is_subset_of.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2VecStringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnOnce<(&'_2 alloc::vec::Vec<alloc::string::String>,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure#1}<'_0, '_1, '_2, '_3>}::call_once",
@@ -16311,7 +16277,7 @@
       "reducible": false
     },
     {
-      "def_id": 1525,
+      "def_id": 1523,
       "lean_name": "rmcp.model.SubscriptionFilter.is_subset_of.closure.Insts.CoreOpsFunctionFnMutTupleShared2PairOptionBoolOptionBoolBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnMut<(&'_2 (core::option::Option<bool>, core::option::Option<bool>),), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure}<'_0, '_1, '_2>}::call_mut",
@@ -16328,7 +16294,7 @@
       "reducible": false
     },
     {
-      "def_id": 1787,
+      "def_id": 1785,
       "lean_name": "rmcp.model.SubscriptionFilter.is_subset_of.closure.Insts.CoreOpsFunctionFnOnceTupleShared2PairOptionBoolOptionBoolBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{impl core::ops::function::FnOnce<(&'_2 (core::option::Option<bool>, core::option::Option<bool>),), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::is_subset_of::{closure}<'_0, '_1, '_2>}::call_once",
@@ -16362,7 +16328,7 @@
       "reducible": false
     },
     {
-      "def_id": 1531,
+      "def_id": 1529,
       "lean_name": "rmcp.model.SubscriptionFilter.supported_by.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionVecString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(), core::option::Option<alloc::vec::Vec<alloc::string::String>>> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#4}<'_0, '_1, '_2>}::call_once",
@@ -16379,7 +16345,7 @@
       "reducible": false
     },
     {
-      "def_id": 1530,
+      "def_id": 1528,
       "lean_name": "rmcp.model.SubscriptionFilter.supported_by.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ResourcesCapabilityBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ResourcesCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#3}<'_0, '_1, '_2>}::call_once",
@@ -16396,7 +16362,7 @@
       "reducible": false
     },
     {
-      "def_id": 1529,
+      "def_id": 1527,
       "lean_name": "rmcp.model.SubscriptionFilter.supported_by.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ResourcesCapabilityBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ResourcesCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#2}<'_0, '_1, '_2>}::call_once",
@@ -16413,7 +16379,7 @@
       "reducible": false
     },
     {
-      "def_id": 1528,
+      "def_id": 1526,
       "lean_name": "rmcp.model.SubscriptionFilter.supported_by.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2PromptsCapabilityBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::PromptsCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure#1}<'_0, '_1, '_2>}::call_once",
@@ -16430,7 +16396,7 @@
       "reducible": false
     },
     {
-      "def_id": 1527,
+      "def_id": 1525,
       "lean_name": "rmcp.model.SubscriptionFilter.supported_by.closure.Insts.CoreOpsFunctionFnOnceTupleShared2ToolsCapabilityBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::capabilities::ToolsCapability,), bool> for rmcp::model::{rmcp::model::SubscriptionFilter}::supported_by::{closure}<'_0, '_1, '_2>}::call_once",
@@ -16604,7 +16570,7 @@
       "reducible": false
     },
     {
-      "def_id": 1820,
+      "def_id": 1818,
       "lean_name": "rmcp.model.SubscriptionsListenRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::SubscriptionsListenRequestMethod}::default",
@@ -16672,7 +16638,7 @@
       "reducible": false
     },
     {
-      "def_id": 1564,
+      "def_id": 1562,
       "lean_name": "rmcp.model.SubscriptionsListenResultMeta.subscription_id.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ValueOptionNumberOrString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::SubscriptionsListenResultMeta}::subscription_id::{impl core::ops::function::FnOnce<(&'_1 serde_json::value::Value,), core::option::Option<rmcp::model::NumberOrString>> for rmcp::model::{rmcp::model::SubscriptionsListenResultMeta}::subscription_id::{closure}<'_0, '_1>}::call_once",
@@ -16825,7 +16791,7 @@
       "reducible": false
     },
     {
-      "def_id": 1812,
+      "def_id": 1810,
       "lean_name": "rmcp.model.ListPromptsRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::ListPromptsRequestMethod}::default",
@@ -16876,7 +16842,7 @@
       "reducible": false
     },
     {
-      "def_id": 1810,
+      "def_id": 1808,
       "lean_name": "rmcp.model.GetPromptRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::GetPromptRequestMethod}::default",
@@ -16978,7 +16944,7 @@
       "reducible": false
     },
     {
-      "def_id": 1808,
+      "def_id": 1806,
       "lean_name": "rmcp.model.SetLevelRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::SetLevelRequestMethod}::default",
@@ -17692,7 +17658,7 @@
       "reducible": false
     },
     {
-      "def_id": 1912,
+      "def_id": 1910,
       "lean_name": "rmcp.model.CreateMessageRequestParams.validate_message.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1SamplingMessageContentBlockBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{impl core::ops::function::FnMut<(&'_1 rmcp::model::SamplingMessageContentBlock,), bool> for rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{closure#1}<'_0, '_1>}::call_mut",
@@ -17709,7 +17675,7 @@
       "reducible": false
     },
     {
-      "def_id": 1977,
+      "def_id": 1975,
       "lean_name": "rmcp.model.CreateMessageRequestParams.validate_message.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1SamplingMessageContentBlockBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::SamplingMessageContentBlock,), bool> for rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{closure#1}<'_0, '_1>}::call_once",
@@ -17726,7 +17692,7 @@
       "reducible": false
     },
     {
-      "def_id": 1911,
+      "def_id": 1909,
       "lean_name": "rmcp.model.CreateMessageRequestParams.validate_message.closure.Insts.CoreOpsFunctionFnMutTupleShared1SamplingMessageContentBlockBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{impl core::ops::function::FnMut<(&'_1 rmcp::model::SamplingMessageContentBlock,), bool> for rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{closure}<'_0, '_1>}::call_mut",
@@ -17743,7 +17709,7 @@
       "reducible": false
     },
     {
-      "def_id": 1976,
+      "def_id": 1974,
       "lean_name": "rmcp.model.CreateMessageRequestParams.validate_message.closure.Insts.CoreOpsFunctionFnOnceTupleShared1SamplingMessageContentBlockBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::SamplingMessageContentBlock,), bool> for rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message::{closure}<'_0, '_1>}::call_once",
@@ -17760,7 +17726,7 @@
       "reducible": false
     },
     {
-      "def_id": 1551,
+      "def_id": 1549,
       "lean_name": "rmcp.model.CreateMessageRequestParams.validate_message_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message",
@@ -17779,7 +17745,7 @@
       "parent_lean_name": "rmcp.model.CreateMessageRequestParams.validate_message"
     },
     {
-      "def_id": 1551,
+      "def_id": 1549,
       "lean_name": "rmcp.model.CreateMessageRequestParams.validate_message_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message",
@@ -17798,7 +17764,7 @@
       "parent_lean_name": "rmcp.model.CreateMessageRequestParams.validate_message"
     },
     {
-      "def_id": 1551,
+      "def_id": 1549,
       "lean_name": "rmcp.model.CreateMessageRequestParams.validate_message",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::validate_message",
@@ -17870,7 +17836,7 @@
       "reducible": false
     },
     {
-      "def_id": 1978,
+      "def_id": 1976,
       "lean_name": "rmcp.model.CreateMessageRequestParams.take_tool_result_ids.closure.Insts.CoreOpsFunctionFnMutTupleShared3StringBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::take_tool_result_ids::{impl core::ops::function::FnMut<(&'_3 alloc::string::String,), bool> for rmcp::model::{rmcp::model::CreateMessageRequestParams}::take_tool_result_ids::{closure}<'_0, '_1, '_2>}::call_mut",
@@ -17887,7 +17853,7 @@
       "reducible": false
     },
     {
-      "def_id": 1997,
+      "def_id": 1995,
       "lean_name": "rmcp.model.CreateMessageRequestParams.take_tool_result_ids.closure.Insts.CoreOpsFunctionFnOnceTupleShared3StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::take_tool_result_ids::{impl core::ops::function::FnOnce<(&'_3 alloc::string::String,), bool> for rmcp::model::{rmcp::model::CreateMessageRequestParams}::take_tool_result_ids::{closure}<'_0, '_1, '_2>}::call_once",
@@ -17904,7 +17870,7 @@
       "reducible": false
     },
     {
-      "def_id": 1793,
+      "def_id": 1791,
       "lean_name": "rmcp.model.CreateMessageRequestParams.take_tool_result_ids_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::take_tool_result_ids",
@@ -17923,7 +17889,7 @@
       "parent_lean_name": "rmcp.model.CreateMessageRequestParams.take_tool_result_ids"
     },
     {
-      "def_id": 1793,
+      "def_id": 1791,
       "lean_name": "rmcp.model.CreateMessageRequestParams.take_tool_result_ids_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::take_tool_result_ids",
@@ -17942,7 +17908,7 @@
       "parent_lean_name": "rmcp.model.CreateMessageRequestParams.take_tool_result_ids"
     },
     {
-      "def_id": 1793,
+      "def_id": 1791,
       "lean_name": "rmcp.model.CreateMessageRequestParams.take_tool_result_ids",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::take_tool_result_ids",
@@ -17959,7 +17925,7 @@
       "reducible": false
     },
     {
-      "def_id": 1792,
+      "def_id": 1790,
       "lean_name": "rmcp.model.CreateMessageRequestParams.push_tool_use_ids_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::push_tool_use_ids",
@@ -17978,7 +17944,7 @@
       "parent_lean_name": "rmcp.model.CreateMessageRequestParams.push_tool_use_ids"
     },
     {
-      "def_id": 1792,
+      "def_id": 1790,
       "lean_name": "rmcp.model.CreateMessageRequestParams.push_tool_use_ids_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::push_tool_use_ids",
@@ -17997,7 +17963,7 @@
       "parent_lean_name": "rmcp.model.CreateMessageRequestParams.push_tool_use_ids"
     },
     {
-      "def_id": 1792,
+      "def_id": 1790,
       "lean_name": "rmcp.model.CreateMessageRequestParams.push_tool_use_ids",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::push_tool_use_ids",
@@ -18014,7 +17980,7 @@
       "reducible": false
     },
     {
-      "def_id": 1552,
+      "def_id": 1550,
       "lean_name": "rmcp.model.CreateMessageRequestParams.collect_pending_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::collect_pending",
@@ -18033,7 +17999,7 @@
       "parent_lean_name": "rmcp.model.CreateMessageRequestParams.collect_pending"
     },
     {
-      "def_id": 1552,
+      "def_id": 1550,
       "lean_name": "rmcp.model.CreateMessageRequestParams.collect_pending_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::collect_pending",
@@ -18052,7 +18018,7 @@
       "parent_lean_name": "rmcp.model.CreateMessageRequestParams.collect_pending"
     },
     {
-      "def_id": 1552,
+      "def_id": 1550,
       "lean_name": "rmcp.model.CreateMessageRequestParams.collect_pending",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CreateMessageRequestParams}::collect_pending",
@@ -18290,7 +18256,7 @@
       "reducible": false
     },
     {
-      "def_id": 1506,
+      "def_id": 1504,
       "lean_name": "rmcp.model.CompletionContext.has_arguments.closure.Insts.CoreOpsFunctionFnOnceTupleShared1HashMapStringStringRandomStateGlobalBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{impl core::ops::function::FnOnce<(&'_1 std::collections::hash::map::HashMap<alloc::string::String, alloc::string::String, std::hash::random::RandomState, alloc::alloc::Global>,), bool> for rmcp::model::{rmcp::model::CompletionContext}::has_arguments::{closure}<'_0, '_1>}::call_once",
@@ -18647,7 +18613,7 @@
       "reducible": false
     },
     {
-      "def_id": 1806,
+      "def_id": 1804,
       "lean_name": "rmcp.model.CompleteRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::CompleteRequestMethod}::default",
@@ -18936,7 +18902,7 @@
       "reducible": false
     },
     {
-      "def_id": 1828,
+      "def_id": 1826,
       "lean_name": "rmcp.model.ListToolsRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::ListToolsRequestMethod}::default",
@@ -18987,7 +18953,7 @@
       "reducible": false
     },
     {
-      "def_id": 1826,
+      "def_id": 1824,
       "lean_name": "rmcp.model.CallToolRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::CallToolRequestMethod}::default",
@@ -19174,7 +19140,7 @@
       "reducible": false
     },
     {
-      "def_id": 1830,
+      "def_id": 1828,
       "lean_name": "rmcp.model.GetTaskMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::GetTaskMethod}::default",
@@ -19208,7 +19174,7 @@
       "reducible": false
     },
     {
-      "def_id": 1832,
+      "def_id": 1830,
       "lean_name": "rmcp.model.UpdateTaskMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::UpdateTaskMethod}::default",
@@ -19242,7 +19208,7 @@
       "reducible": false
     },
     {
-      "def_id": 1834,
+      "def_id": 1832,
       "lean_name": "rmcp.model.CancelTaskMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::CancelTaskMethod}::default",
@@ -19327,7 +19293,7 @@
       "reducible": false
     },
     {
-      "def_id": 1836,
+      "def_id": 1834,
       "lean_name": "rmcp.model.ListSkillsRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::ListSkillsRequestMethod}::default",
@@ -19412,7 +19378,7 @@
       "reducible": false
     },
     {
-      "def_id": 1838,
+      "def_id": 1836,
       "lean_name": "rmcp.model.GetSkillRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::GetSkillRequestMethod}::default",
@@ -19463,7 +19429,7 @@
       "reducible": false
     },
     {
-      "def_id": 1840,
+      "def_id": 1838,
       "lean_name": "rmcp.model.ReadResourceDirectoryRequestMethod.Insts.CoreDefaultDefault.default",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{impl core::default::Default for rmcp::model::ReadResourceDirectoryRequestMethod}::default",
@@ -19939,7 +19905,7 @@
       "reducible": false
     },
     {
-      "def_id": 1577,
+      "def_id": 1575,
       "lean_name": "rmcp.model.ServerResult.strip_result_type_for_legacy_peer.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ResultType,), bool> for rmcp::model::{rmcp::model::ServerResult}::strip_result_type_for_legacy_peer::{closure}<'_0, '_1>}::call_once",
@@ -19973,7 +19939,7 @@
       "reducible": false
     },
     {
-      "def_id": 1578,
+      "def_id": 1576,
       "lean_name": "rmcp.model.ServerResult.fill_missing_cache_hints.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ResultTypeBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ResultType,), bool> for rmcp::model::{rmcp::model::ServerResult}::fill_missing_cache_hints::{closure}<'_0, '_1>}::call_once",
@@ -20041,7 +20007,7 @@
       "reducible": false
     },
     {
-      "def_id": 1958,
+      "def_id": 1956,
       "lean_name": "rmcp.service.server.is_newer_with_initialize",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::service::server::is_newer_with_initialize",
@@ -20058,7 +20024,7 @@
       "reducible": false
     },
     {
-      "def_id": 1845,
+      "def_id": 1843,
       "lean_name": "rmcp.service.server.newest_index_with_initialize",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::service::server::newest_index_with_initialize",
@@ -20075,7 +20041,7 @@
       "reducible": false
     },
     {
-      "def_id": 1607,
+      "def_id": 1605,
       "lean_name": "rmcp.service.server.newest_version_with_initialize",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::service::server::newest_version_with_initialize",
@@ -20177,7 +20143,7 @@
       "reducible": false
     },
     {
-      "def_id": 1288,
+      "def_id": 1286,
       "lean_name": "rmcp.transport.auth.metadata_resolver.AddressClass.Insts.CoreCloneClone.clone",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::auth::metadata_resolver::{impl core::clone::Clone for rmcp::transport::auth::metadata_resolver::AddressClass}::clone",
@@ -20194,7 +20160,7 @@
       "reducible": false
     },
     {
-      "def_id": 1287,
+      "def_id": 1285,
       "lean_name": "rmcp.transport.auth.metadata_resolver.AddressClass.Insts.CoreCmpPartialEqAddressClass.eq",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::auth::metadata_resolver::{impl core::cmp::PartialEq<rmcp::transport::auth::metadata_resolver::AddressClass> for rmcp::transport::auth::metadata_resolver::AddressClass}::eq",
@@ -20296,7 +20262,7 @@
       "reducible": false
     },
     {
-      "def_id": 1290,
+      "def_id": 1288,
       "lean_name": "rmcp.transport.auth.metadata_resolver.proxy_host.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StrString.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::auth::metadata_resolver::proxy_host::{impl core::ops::function::FnOnce<(&'_0 str,), alloc::string::String> for rmcp::transport::auth::metadata_resolver::proxy_host::{closure}<'_0>}::call_once",
@@ -20576,7 +20542,7 @@
       "reducible": false
     },
     {
-      "def_id": 1740,
+      "def_id": 1738,
       "lean_name": "rmcp.transport.auth.AuthorizationManager.is_same_origin.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared2StrShared3StrBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{impl core::ops::function::FnOnce<((&'_2 str, &'_3 str),), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_same_origin::{closure}<'_0, '_1, '_2, '_3>}::call_once",
@@ -20644,7 +20610,7 @@
       "reducible": false
     },
     {
-      "def_id": 1737,
+      "def_id": 1735,
       "lean_name": "rmcp.transport.auth.AuthorizationManager.is_allowed_disallowed_host.closure.Insts.CoreOpsFunctionFnOnceTupleHostShared2StrBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{impl core::ops::function::FnOnce<(url::host::Host<&'_2 str>,), bool> for rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_allowed_disallowed_host::{closure}<'_0, '_1, '_2>}::call_once",
@@ -20746,7 +20712,7 @@
       "reducible": false
     },
     {
-      "def_id": 1741,
+      "def_id": 1739,
       "lean_name": "rmcp.transport.auth.AuthorizationManager.is_root_url",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::is_root_url",
@@ -20763,7 +20729,7 @@
       "reducible": false
     },
     {
-      "def_id": 1302,
+      "def_id": 1300,
       "lean_name": "rmcp.transport.auth.AuthorizationManager.trim_root_slash",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::auth::{rmcp::transport::auth::AuthorizationManager}::trim_root_slash",
@@ -21022,7 +20988,7 @@
       "reducible": false
     },
     {
-      "def_id": 1310,
+      "def_id": 1308,
       "lean_name": "rmcp.transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnMutTupleShared1Shared2StrBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::common::http_header::validate_custom_header::{impl core::ops::function::FnMut<(&'_1 &'_2 str,), bool> for rmcp::transport::common::http_header::validate_custom_header::{closure}<'_0, '_1, '_2, '_3>}::call_mut",
@@ -21039,7 +21005,7 @@
       "reducible": false
     },
     {
-      "def_id": 1745,
+      "def_id": 1743,
       "lean_name": "rmcp.transport.common.http_header.validate_custom_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared1Shared2StrBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::common::http_header::validate_custom_header::{impl core::ops::function::FnOnce<(&'_1 &'_2 str,), bool> for rmcp::transport::common::http_header::validate_custom_header::{closure}<'_0, '_1, '_2, '_3>}::call_once",
@@ -21294,7 +21260,7 @@
       "reducible": false
     },
     {
-      "def_id": 1380,
+      "def_id": 1378,
       "lean_name": "rmcp.transport.streamable_http_client.HttpStatusError.new.closure.Insts.CoreOpsFunctionFnOnceTupleShared0StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::HttpStatusError}::new::{impl core::ops::function::FnOnce<(&'_0 alloc::string::String,), bool> for rmcp::transport::streamable_http_client::{rmcp::transport::streamable_http_client::HttpStatusError}::new::{closure}}::call_once",
@@ -21417,7 +21383,7 @@
       "reducible": false
     },
     {
-      "def_id": 1327,
+      "def_id": 1325,
       "lean_name": "rmcp.P.Insts.CoreOpsFunctionFnOnceTupleParseIntErrorEventIdParseError.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::session::local::EventIdParseError::{impl core::ops::function::FnOnce<(core::num::error::ParseIntError,), rmcp::transport::streamable_http_server::session::local::EventIdParseError> for rmcp::transport::streamable_http_server::session::local::EventIdParseError::InvalidIndex}::call_once",
@@ -21485,7 +21451,7 @@
       "reducible": false
     },
     {
-      "def_id": 1347,
+      "def_id": 1345,
       "lean_name": "rmcp.transport.streamable_http_server.tower.unquoted_step",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::unquoted_step",
@@ -21574,7 +21540,7 @@
       "reducible": false
     },
     {
-      "def_id": 1335,
+      "def_id": 1333,
       "lean_name": "rmcp.transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure#1}<'_0>}::call_mut",
@@ -21591,7 +21557,7 @@
       "reducible": false
     },
     {
-      "def_id": 1749,
+      "def_id": 1747,
       "lean_name": "rmcp.transport.streamable_http_server.tower.quality_is_acceptable.closure_1.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure#1}<'_0>}::call_once",
@@ -21608,7 +21574,7 @@
       "reducible": false
     },
     {
-      "def_id": 1334,
+      "def_id": 1332,
       "lean_name": "rmcp.transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure}<'_0>}::call_mut",
@@ -21625,7 +21591,7 @@
       "reducible": false
     },
     {
-      "def_id": 1748,
+      "def_id": 1746,
       "lean_name": "rmcp.transport.streamable_http_server.tower.quality_is_acceptable.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::transport::streamable_http_server::tower::quality_is_acceptable::{closure}<'_0>}::call_once",
@@ -21659,7 +21625,7 @@
       "reducible": false
     },
     {
-      "def_id": 1751,
+      "def_id": 1749,
       "lean_name": "rmcp.transport.streamable_http_server.tower.parameter_is_acceptable",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::parameter_is_acceptable",
@@ -21676,7 +21642,7 @@
       "reducible": false
     },
     {
-      "def_id": 1348,
+      "def_id": 1346,
       "lean_name": "rmcp.transport.streamable_http_server.tower.accepted_essence_range_loop.body",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::accepted_essence_range",
@@ -21695,7 +21661,7 @@
       "parent_lean_name": "rmcp.transport.streamable_http_server.tower.accepted_essence_range"
     },
     {
-      "def_id": 1348,
+      "def_id": 1346,
       "lean_name": "rmcp.transport.streamable_http_server.tower.accepted_essence_range_loop",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::accepted_essence_range",
@@ -21714,7 +21680,7 @@
       "parent_lean_name": "rmcp.transport.streamable_http_server.tower.accepted_essence_range"
     },
     {
-      "def_id": 1348,
+      "def_id": 1346,
       "lean_name": "rmcp.transport.streamable_http_server.tower.accepted_essence_range",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::accepted_essence_range",
@@ -21841,15 +21807,15 @@
       "reducible": false
     },
     {
-      "def_id": 1352,
+      "def_id": 1350,
       "lean_name": "rmcp.transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever.from",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::{impl core::convert::From<http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::ErrorResponse}::from",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 468,
-        "end_line": 470
+        "begin_line": 457,
+        "end_line": 459
       },
       "is_opaque": false,
       "can_fail": true,
@@ -21865,8 +21831,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 598,
-        "end_line": 612
+        "begin_line": 587,
+        "end_line": 601
       },
       "is_opaque": false,
       "can_fail": true,
@@ -21882,8 +21848,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 623,
-        "end_line": 625
+        "begin_line": 612,
+        "end_line": 614
       },
       "is_opaque": false,
       "can_fail": true,
@@ -21901,8 +21867,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 623,
-        "end_line": 625
+        "begin_line": 612,
+        "end_line": 614
       },
       "is_opaque": false,
       "can_fail": true,
@@ -21920,8 +21886,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 618,
-        "end_line": 628
+        "begin_line": 607,
+        "end_line": 617
       },
       "is_opaque": false,
       "can_fail": true,
@@ -21937,8 +21903,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 630,
-        "end_line": 633
+        "begin_line": 619,
+        "end_line": 622
       },
       "is_opaque": false,
       "can_fail": true,
@@ -21954,8 +21920,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 640,
-        "end_line": 642
+        "begin_line": 629,
+        "end_line": 631
       },
       "is_opaque": false,
       "can_fail": true,
@@ -21973,8 +21939,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 640,
-        "end_line": 642
+        "begin_line": 629,
+        "end_line": 631
       },
       "is_opaque": false,
       "can_fail": true,
@@ -21992,8 +21958,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 635,
-        "end_line": 645
+        "begin_line": 624,
+        "end_line": 634
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22009,8 +21975,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 647,
-        "end_line": 650
+        "begin_line": 636,
+        "end_line": 639
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22026,8 +21992,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 652,
-        "end_line": 656
+        "begin_line": 641,
+        "end_line": 645
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22036,15 +22002,15 @@
       "reducible": false
     },
     {
-      "def_id": 1350,
+      "def_id": 1348,
       "lean_name": "rmcp.transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnMut<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}::call_mut",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 723,
-        "end_line": 723
+        "begin_line": 712,
+        "end_line": 712
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22053,15 +22019,15 @@
       "reducible": false
     },
     {
-      "def_id": 1753,
+      "def_id": 1751,
       "lean_name": "rmcp.transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 723,
-        "end_line": 723
+        "begin_line": 712,
+        "end_line": 712
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22070,15 +22036,15 @@
       "reducible": false
     },
     {
-      "def_id": 1349,
+      "def_id": 1347,
       "lean_name": "rmcp.transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}<'_0>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 712,
-        "end_line": 720
+        "begin_line": 701,
+        "end_line": 709
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22094,8 +22060,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 706,
-        "end_line": 736
+        "begin_line": 695,
+        "end_line": 725
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22111,8 +22077,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1058,
-        "end_line": 1074
+        "begin_line": 1047,
+        "end_line": 1063
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22128,8 +22094,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1330,
-        "end_line": 1336
+        "begin_line": 1319,
+        "end_line": 1325
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22145,8 +22111,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1338,
-        "end_line": 1341
+        "begin_line": 1327,
+        "end_line": 1330
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22162,8 +22128,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1349,
-        "end_line": 1354
+        "begin_line": 1338,
+        "end_line": 1343
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22179,8 +22145,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1356,
-        "end_line": 1368
+        "begin_line": 1345,
+        "end_line": 1357
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22189,15 +22155,15 @@
       "reducible": false
     },
     {
-      "def_id": 1365,
+      "def_id": 1363,
       "lean_name": "rmcp.transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}::call_mut",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1378,
-        "end_line": 1387
+        "begin_line": 1367,
+        "end_line": 1376
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22206,15 +22172,15 @@
       "reducible": false
     },
     {
-      "def_id": 1755,
+      "def_id": 1753,
       "lean_name": "rmcp.transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1378,
-        "end_line": 1387
+        "begin_line": 1367,
+        "end_line": 1376
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22230,8 +22196,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1370,
-        "end_line": 1388
+        "begin_line": 1359,
+        "end_line": 1377
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22247,8 +22213,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1400,
-        "end_line": 1417
+        "begin_line": 1389,
+        "end_line": 1406
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22264,8 +22230,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1420,
-        "end_line": 1426
+        "begin_line": 1409,
+        "end_line": 1415
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22281,8 +22247,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1434,
-        "end_line": 1434
+        "begin_line": 1423,
+        "end_line": 1423
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22291,15 +22257,15 @@
       "reducible": false
     },
     {
-      "def_id": 1368,
+      "def_id": 1366,
       "lean_name": "rmcp.P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::AllowedPort::{impl core::ops::function::FnOnce<(u16,), rmcp::transport::streamable_http_server::tower::AllowedPort> for rmcp::transport::streamable_http_server::tower::AllowedPort::Exact}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1434,
-        "end_line": 1434
+        "begin_line": 1423,
+        "end_line": 1423
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22308,15 +22274,15 @@
       "reducible": false
     },
     {
-      "def_id": 1194,
+      "def_id": 1192,
       "lean_name": "rmcp.transport.streamable_http_server.tower.AllowedPort.matches.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU16.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1442,
-        "end_line": 1442
+        "begin_line": 1431,
+        "end_line": 1431
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22332,8 +22298,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1438,
-        "end_line": 1444
+        "begin_line": 1427,
+        "end_line": 1433
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22349,8 +22315,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1457,
-        "end_line": 1483
+        "begin_line": 1446,
+        "end_line": 1472
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22359,15 +22325,15 @@
       "reducible": false
     },
     {
-      "def_id": 1370,
+      "def_id": 1368,
       "lean_name": "rmcp.transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_mut",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1489,
-        "end_line": 1507
+        "begin_line": 1478,
+        "end_line": 1496
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22376,15 +22342,15 @@
       "reducible": false
     },
     {
-      "def_id": 1756,
+      "def_id": 1754,
       "lean_name": "rmcp.transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1489,
-        "end_line": 1507
+        "begin_line": 1478,
+        "end_line": 1496
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22400,8 +22366,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1485,
-        "end_line": 1508
+        "begin_line": 1474,
+        "end_line": 1497
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22417,42 +22383,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1581,
-        "end_line": 1590
-      },
-      "is_opaque": false,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 1640,
-      "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure_4.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever.call_once",
-      "lean_file": "Rmcp/Funs.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#4}<'_0, '_1>}::call_once",
-      "is_local": true,
-      "source": {
-        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1606,
-        "end_line": 1609
-      },
-      "is_opaque": false,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 1639,
-      "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure_3.Insts.CoreOpsFunctionFnOnceTupleInvalidUriResponseBoxBodyBytesNever.call_once",
-      "lean_file": "Rmcp/Funs.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::uri::InvalidUri,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#3}<'_0, '_1>}::call_once",
-      "is_local": true,
-      "source": {
-        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1601,
-        "end_line": 1601
+        "begin_line": 1570,
+        "end_line": 1579
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22462,14 +22394,14 @@
     },
     {
       "def_id": 1638,
-      "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared3InvalidUriTuple.call_once",
+      "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure_4.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever.call_once",
       "lean_file": "Rmcp/Funs.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::uri::InvalidUri,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#2}<'_0, '_1, '_2>}::call_once",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#4}<'_0, '_1>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1600,
-        "end_line": 1600
+        "begin_line": 1596,
+        "end_line": 1599
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22479,14 +22411,14 @@
     },
     {
       "def_id": 1637,
-      "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once",
+      "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure_3.Insts.CoreOpsFunctionFnOnceTupleInvalidUriResponseBoxBodyBytesNever.call_once",
       "lean_file": "Rmcp/Funs.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#1}<'_0, '_1>}::call_once",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::uri::InvalidUri,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#3}<'_0, '_1>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1598,
-        "end_line": 1598
+        "begin_line": 1591,
+        "end_line": 1591
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22496,14 +22428,48 @@
     },
     {
       "def_id": 1636,
+      "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared3InvalidUriTuple.call_once",
+      "lean_file": "Rmcp/Funs.lean",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::uri::InvalidUri,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#2}<'_0, '_1, '_2>}::call_once",
+      "is_local": true,
+      "source": {
+        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
+        "begin_line": 1590,
+        "end_line": 1590
+      },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 1635,
+      "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once",
+      "lean_file": "Rmcp/Funs.lean",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#1}<'_0, '_1>}::call_once",
+      "is_local": true,
+      "source": {
+        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
+        "begin_line": 1588,
+        "end_line": 1588
+      },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 1634,
       "lean_name": "rmcp.transport.streamable_http_server.tower.parse_host_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure}<'_0, '_1, '_2>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1597,
-        "end_line": 1597
+        "begin_line": 1587,
+        "end_line": 1587
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22519,42 +22485,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1592,
-        "end_line": 1611
-      },
-      "is_opaque": false,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 1643,
-      "lean_name": "rmcp.transport.streamable_http_server.tower.validate_origin_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever.call_once",
-      "lean_file": "Rmcp/Funs.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#2}<'_0, '_1, '_2>}::call_once",
-      "is_local": true,
-      "source": {
-        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1643,
-        "end_line": 1646
-      },
-      "is_opaque": false,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 1642,
-      "lean_name": "rmcp.transport.streamable_http_server.tower.validate_origin_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once",
-      "lean_file": "Rmcp/Funs.lean",
-      "rust_name": "rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#1}<'_0, '_1>}::call_once",
-      "is_local": true,
-      "source": {
-        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1642,
-        "end_line": 1642
+        "begin_line": 1581,
+        "end_line": 1601
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22564,14 +22496,48 @@
     },
     {
       "def_id": 1641,
+      "lean_name": "rmcp.transport.streamable_http_server.tower.validate_origin_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever.call_once",
+      "lean_file": "Rmcp/Funs.lean",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#2}<'_0, '_1, '_2>}::call_once",
+      "is_local": true,
+      "source": {
+        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
+        "begin_line": 1633,
+        "end_line": 1636
+      },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 1640,
+      "lean_name": "rmcp.transport.streamable_http_server.tower.validate_origin_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once",
+      "lean_file": "Rmcp/Funs.lean",
+      "rust_name": "rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#1}<'_0, '_1>}::call_once",
+      "is_local": true,
+      "source": {
+        "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
+        "begin_line": 1632,
+        "end_line": 1632
+      },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 1639,
       "lean_name": "rmcp.transport.streamable_http_server.tower.validate_origin_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple.call_once",
       "lean_file": "Rmcp/Funs.lean",
       "rust_name": "rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure}<'_0, '_1, '_2>}::call_once",
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1641,
-        "end_line": 1641
+        "begin_line": 1631,
+        "end_line": 1631
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22587,8 +22553,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1628,
-        "end_line": 1652
+        "begin_line": 1618,
+        "end_line": 1642
       },
       "is_opaque": false,
       "can_fail": true,
@@ -22604,8 +22570,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1613,
-        "end_line": 1626
+        "begin_line": 1603,
+        "end_line": 1616
       },
       "is_opaque": false,
       "can_fail": true,
@@ -23235,8 +23201,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 275,
-        "end_line": 275
+        "begin_line": 274,
+        "end_line": 274
       }
     },
     {
@@ -26871,8 +26837,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1344,
-        "end_line": 1347
+        "begin_line": 1333,
+        "end_line": 1336
       }
     },
     {
@@ -26883,8 +26849,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1391,
-        "end_line": 1398
+        "begin_line": 1380,
+        "end_line": 1387
       }
     },
     {
@@ -26895,8 +26861,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 459,
-        "end_line": 459
+        "begin_line": 448,
+        "end_line": 448
       }
     },
     {
@@ -26907,8 +26873,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 479,
-        "end_line": 589
+        "begin_line": 468,
+        "end_line": 578
       }
     },
     {
@@ -26919,8 +26885,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 723,
-        "end_line": 723
+        "begin_line": 712,
+        "end_line": 712
       }
     },
     {
@@ -26931,8 +26897,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 712,
-        "end_line": 720
+        "begin_line": 701,
+        "end_line": 709
       }
     },
     {
@@ -26943,8 +26909,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1378,
-        "end_line": 1387
+        "begin_line": 1367,
+        "end_line": 1376
       }
     },
     {
@@ -26955,8 +26921,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1429,
-        "end_line": 1435
+        "begin_line": 1418,
+        "end_line": 1424
       }
     },
     {
@@ -26967,8 +26933,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1442,
-        "end_line": 1442
+        "begin_line": 1431,
+        "end_line": 1431
       }
     },
     {
@@ -26979,8 +26945,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1448,
-        "end_line": 1455
+        "begin_line": 1437,
+        "end_line": 1444
       }
     },
     {
@@ -26991,8 +26957,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1489,
-        "end_line": 1507
+        "begin_line": 1478,
+        "end_line": 1496
       }
     },
     {
@@ -27003,8 +26969,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1606,
-        "end_line": 1609
+        "begin_line": 1596,
+        "end_line": 1599
       }
     },
     {
@@ -27015,8 +26981,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1601,
-        "end_line": 1601
+        "begin_line": 1591,
+        "end_line": 1591
       }
     },
     {
@@ -27027,8 +26993,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1600,
-        "end_line": 1600
+        "begin_line": 1590,
+        "end_line": 1590
       }
     },
     {
@@ -27039,8 +27005,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1598,
-        "end_line": 1598
+        "begin_line": 1588,
+        "end_line": 1588
       }
     },
     {
@@ -27051,8 +27017,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1597,
-        "end_line": 1597
+        "begin_line": 1587,
+        "end_line": 1587
       }
     },
     {
@@ -27063,8 +27029,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1643,
-        "end_line": 1646
+        "begin_line": 1633,
+        "end_line": 1636
       }
     },
     {
@@ -27075,8 +27041,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1642,
-        "end_line": 1642
+        "begin_line": 1632,
+        "end_line": 1632
       }
     },
     {
@@ -27087,8 +27053,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1641,
-        "end_line": 1641
+        "begin_line": 1631,
+        "end_line": 1631
       }
     }
   ],
@@ -31759,8 +31725,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 467,
-        "end_line": 471
+        "begin_line": 456,
+        "end_line": 460
       },
       "impl_trait_def_id": 6,
       "impl_trait_rust_name": "core::convert::From",
@@ -31774,8 +31740,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 723,
-        "end_line": 723
+        "begin_line": 712,
+        "end_line": 712
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31789,8 +31755,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 723,
-        "end_line": 723
+        "begin_line": 712,
+        "end_line": 712
       },
       "impl_trait_def_id": 39,
       "impl_trait_rust_name": "core::ops::function::FnMut",
@@ -31804,8 +31770,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 712,
-        "end_line": 720
+        "begin_line": 701,
+        "end_line": 709
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31819,8 +31785,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1378,
-        "end_line": 1387
+        "begin_line": 1367,
+        "end_line": 1376
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31834,8 +31800,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1378,
-        "end_line": 1387
+        "begin_line": 1367,
+        "end_line": 1376
       },
       "impl_trait_def_id": 39,
       "impl_trait_rust_name": "core::ops::function::FnMut",
@@ -31849,8 +31815,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1434,
-        "end_line": 1434
+        "begin_line": 1423,
+        "end_line": 1423
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31864,8 +31830,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1442,
-        "end_line": 1442
+        "begin_line": 1431,
+        "end_line": 1431
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31879,8 +31845,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1489,
-        "end_line": 1507
+        "begin_line": 1478,
+        "end_line": 1496
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31894,8 +31860,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1489,
-        "end_line": 1507
+        "begin_line": 1478,
+        "end_line": 1496
       },
       "impl_trait_def_id": 39,
       "impl_trait_rust_name": "core::ops::function::FnMut",
@@ -31909,8 +31875,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1606,
-        "end_line": 1609
+        "begin_line": 1596,
+        "end_line": 1599
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31924,8 +31890,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1601,
-        "end_line": 1601
+        "begin_line": 1591,
+        "end_line": 1591
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31939,8 +31905,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1600,
-        "end_line": 1600
+        "begin_line": 1590,
+        "end_line": 1590
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31954,8 +31920,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1598,
-        "end_line": 1598
+        "begin_line": 1588,
+        "end_line": 1588
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31969,8 +31935,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1597,
-        "end_line": 1597
+        "begin_line": 1587,
+        "end_line": 1587
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31984,8 +31950,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1643,
-        "end_line": 1646
+        "begin_line": 1633,
+        "end_line": 1636
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -31999,8 +31965,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1642,
-        "end_line": 1642
+        "begin_line": 1632,
+        "end_line": 1632
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",
@@ -32014,8 +31980,8 @@
       "is_local": true,
       "source": {
         "file": "crates/rmcp/src/transport/streamable_http_server/tower.rs",
-        "begin_line": 1641,
-        "end_line": 1641
+        "begin_line": 1631,
+        "end_line": 1631
       },
       "impl_trait_def_id": 32,
       "impl_trait_rust_name": "core::ops::function::FnOnce",

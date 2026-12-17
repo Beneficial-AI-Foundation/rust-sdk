@@ -16,6 +16,6 @@
 # "initialize", a Lean command keyword; MH32 `ClientRequest::method` reaches the `ConstString`
 # value of `InitializeResultMethod` (`const_string!(InitializeResultMethod = "initialize")`), the
 # same literal on the line after its `def` (MH01-MH39, decisions MHD1-MHD6; MHD6 for the marker).
-file translation/Rmcp/Funs.lean sha256 042251a19ea8973fde950adcff68bf3e101464361af26f9ac89dddefa29af9c4
+file translation/Rmcp/Funs.lean sha256 3814be21716461ef2094b153b3fedc4c10ee5370bfb08e6d3c999ab82ae5c480
 line 10733 initialize   toStr "initialize"
 line 15740 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")

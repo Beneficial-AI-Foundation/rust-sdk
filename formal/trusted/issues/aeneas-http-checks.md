@@ -24,10 +24,10 @@ Measurement (2026-12-17), per hunk of patch 27:
   `StreamableHttpServerConfig` and on the trait (exit 2): Issue 2. Every target but HV01, HV02 and
   HV03 takes or returns the configuration.
 - H1, V1, V2, the seven `tracing` events: with the events of one of the three functions inline,
-  Aeneas reports "Detected groups of mixed mutually recursive definitions" on the callsite statics of
-  `tracing-0.1.45` and "Mixed declaration groups (..) are not supported yet", leaves the function
-  untranslated and stops with an exception (exit 2): Issue 3, the symptom recorded for patch 22 (hunks
-  S1, V1; [`aeneas-handler.md`](aeneas-handler.md)), here with a reproducer.
+  Aeneas reports "Detected groups of mixed mutually recursive definitions" on the callsite statics
+  of `tracing-0.1.45` and "Mixed declaration groups (..) are not supported yet", leaves the function
+  untranslated and stops with an exception (exit 2): Issue 3, the symptom recorded for patch 22
+  (hunks S1, V1; [`aeneas-handler.md`](aeneas-handler.md)), here with a reproducer.
 - H1, V2, `HeaderMap::get`: with `headers.get(HOST)` or `headers.get(ORIGIN)` inline the translation
   passes, but its templates ask for five more external functions and two more types (the generic
   `HeaderMap::get`, the sealed trait methods `as_str`, `find` and `try_entry` of `HeaderName`, the
@@ -38,8 +38,8 @@ Measurement (2026-12-17), per hunk of patch 27:
   translation passes, but the templates ask for seven more external functions (nine for B1) and
   three more types, among them `Full::poll_frame`, `Context` and `Frame` of the asynchronous body
   trait. Not an Aeneas issue: `prim::text_body` of patch 23 (hunk V3) is already modelled (TRD2). B1
-  also writes `to_owned` for `to_string`, which would need the blanket `ToString` and the `Display` of
-  `str` (as patch 12, [`aeneas-content.md`](aeneas-content.md), Issue 1). No reproducer.
+  also writes `to_owned` for `to_string`, which would need the blanket `ToString` and the `Display`
+  of `str` (as patch 12, [`aeneas-content.md`](aeneas-content.md), Issue 1). No reproducer.
 - S1, S2, the chain `into_iter().map(Into::into).collect()` of the two list setters (lines 359 and
   371): without one of them Aeneas reports "Unimplemented" on the `FnMut` and `FnOnce` instances of
   the function item `Into::into`, generates the setter with `sorry`, and stops (exit 1): Issue 4, as
@@ -183,8 +183,8 @@ templates of a re-translation with the events inline before removing the hunks.
 > `tracing::warn!(host = host, "rejected")` (tracing 0.1.45) in a function body makes Aeneas report
 > "Detected groups of mixed mutually recursive definitions" for `__CALLSITE` and `__CALLSITE::META`,
 > each a static whose initialiser refers to the other, and "Mixed declaration groups .. are not
-> supported yet". Expected: a way to translate the surrounding function, for example by treating such
-> statics as opaque.
+> supported yet". Expected: a way to translate the surrounding function, for example by treating
+> such statics as opaque.
 
 ## Issue 4 (Aeneas): `Into::into` as a function value (hunks S1, S2)
 

@@ -840,9 +840,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   0.7.20 and the 12 `hv_*` tests of patch 02. In the same cycle the `Authority` model of `http`
   became exact (HVD3, in review): four `opaque` constants fewer, 56 in all. Not covered (HVD1): the
   protocol header checks (a later step), the async `handle*` methods and the 405 response built
-  inline in `handle`. Open: the translation review, the owner's reading of the observations O1–O10
-  (`trusted/evidence/README.md`, not classified), the specification stage, and the signed-off texts
-  of TR22–TR26 that still call the `Authority` parser opaque (owner decision).
+  inline in `handle`. Open: the translation review, the owner's reading of the observations O1–O13
+  (`trusted/evidence/README.md`, not classified), the specification stage, and for the
+  owner the signed-off texts of TR22–TR26 that still call the `Authority` parser opaque, whether
+  these statements are confirmed over the exact model, and the review rules of `TRUSTED_BASE.md` for
+  `transport/` values (reworded, HVD3) and for `newCancellationToken` (none yet).
 - **`PromptRouter` registration API of `handler/server/router/prompt.rs` (PRR01–PRR12)**: translated
   on 2026-12-15 (patch 26, hunks A, L: PRR03, PRR04, PRR07–PRR11 `patch-26`; PRR01, PRR02, PRR05,
   PRR06, PRR12 `ORIGINAL`; the Charon `opaque` entry `PromptRoute` (`SDK_OPAQUE`, the third

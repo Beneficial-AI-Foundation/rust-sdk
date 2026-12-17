@@ -858,7 +858,8 @@ bugs about the copy with translation patch 26.
   documentation says that an explicit port matches only that port (lines 260–266), and the startup
   warning `warn_on_portless_allowed_origins` (lines 1232–1246, called at line 1559) calls such an
   entry one without a port. The proofs cover what follows from the parse: TR22 and TR23, and
-  TR24–TR26 for origins, hold for every outcome of the opaque parsers (TRD3, TRD9), so an entry that
+  TR24–TR26 for origins, were stated for every outcome of the parsers, all opaque then (TRD3,
+  TRD9), so an entry that
   parses with no port admits its host, or its origin, on every port; that `http` gives this outcome
   for these entries is not proved and rests on the http source and the probe (the model of
   `Authority` is exact since 2026-12-17, HVD3, in review, but no statement about these entries is
@@ -1584,7 +1585,8 @@ not look at the path, query or user information of the value (TRSR-B11; TR24
 `Theorems.tower.parse_origin_value`); `parse_allowed_origin` trims the entry and strips one `:*`,
 then parses the rest with TR24, which trims again, and gives `None` for `null:*` and for a rest with
 a port (TRSR-B12; TR25 `Theorems.tower.parse_allowed_origin`); and `origin_is_allowed` admits
-nothing for an empty list, while its caller `validate_origin_header` (lines 1357–1363, not a target)
+nothing for an empty list, while its caller `validate_origin_header` (lines 1357–1363;
+HV04, translated since 2026-12-17 through patch 27, no statement yet)
 accepts every request for an empty list unless `config.validate_empty_origin_allowlist` is set
 (TRSR-B14; TR26 `Theorems.tower.origin_is_allowed`).
 

@@ -1,8 +1,8 @@
 /- Lean side of the differential check of the `Authority` model (run.sh, README.md). For each input
 line `category hex` it prints the outcome of `ExtModel.authorityTryFrom` on those bytes: `err KIND`,
 or `ok HOST_HEX PORT` with the results of `ExtModel.authorityHost` and `ExtModel.authorityPortU16`.
-Run from formal/ with `lake env lean --run <this file> <input file>`. The extension .lean.in keeps it
-out of the formal/ source checks (it needs a root-level `main`). -/
+Run from formal/ with `lake env lean --run <this file> <input file>`. The extension .lean.in keeps
+it out of the formal/ source checks (it needs a root-level `main`). -/
 import Rmcp.FunsExternal
 open Aeneas Aeneas.Std ExtModel
 

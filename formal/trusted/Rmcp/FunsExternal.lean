@@ -142,9 +142,10 @@ pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base
 translation patch 04, `percent-encoding 2.3.2`, `unicode-normalization 0.1.26` and
 `unicode-general-category 1.1.0`, since translation patch 05 `url 2.5.9`, and since translation
 patch 23 `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0`, `http-body-util 0.1.5` and
-`uuid 1.26.1`, and since translation patch 27 `tokio-util 0.7.20`. One crate is cited without a pin: tokio 1.54.2, as resolved on 2026-12-14 (not
-pinned; cited only for a stated exception, no model relies on it). The Rust tests that check the
-models are listed in `formal/trusted/evidence/README.md`.
+`uuid 1.26.1`, and since translation patch 27 `tokio-util 0.7.20`. One crate is cited without a pin:
+tokio 1.54.2, as resolved on 2026-12-14 (not pinned; cited only for a stated exception, no model
+relies on it). The Rust tests that check the models are listed in
+`formal/trusted/evidence/README.md`.
 -/
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -6326,13 +6327,13 @@ def authorityCheck (s : List Std.U8) : Except UriErrorKind Nat :=
       else .ok stop
 
 /-- **Authority parse** (human decision HVD3 of 2026-12-17; opaque before, TRD3):
-`Authority::try_from(s)` for the bytes `s` (`http-1.6.0/src/uri/authority.rs`, `TryFrom<&str>`, lines
-382–388, through `TryFrom<&[u8]>`, lines 370–380, and `create_authority`, lines 450–470): the error
-of `authorityCheck`, `InvalidUriChar` if the authority ends before the text does (lines 458–460),
-else the text itself. Exact. The two other `InvalidUriChar` branches, bytes that are not UTF-8 or too
-long for a slice, only make the function total: an accepted text has only ASCII bytes (the comment
-of lines 508–511), and the argument is the content of a `Str`. Compared with the crate by
-`trusted/evidence/http-authority-diff`. -/
+`Authority::try_from(s)` for the bytes `s` (`http-1.6.0/src/uri/authority.rs`, `TryFrom<&str>`,
+lines 382–388, through `TryFrom<&[u8]>`, lines 370–380, and `create_authority`, lines 450–470): the
+error of `authorityCheck`, `InvalidUriChar` if the authority ends before the text does (lines
+458–460), else the text itself. Exact. The two other `InvalidUriChar` branches, bytes that are not
+UTF-8 or too long for a slice, only make the function total: an accepted text has only ASCII bytes
+(the comment of lines 508–511), and the argument is the content of a `Str`. Compared with the crate
+by `trusted/evidence/http-authority-diff`. -/
 def authorityTryFrom (s : List Std.U8) :
     core.result.Result http.uri.authority.Authority http.uri.InvalidUri :=
   match authorityCheck s with
@@ -6349,9 +6350,9 @@ def authorityTryFrom (s : List Std.U8) :
 /-- The chars after the last `c`, all of them if there is none (`rsplit(c).next()`). -/
 def afterLast (c : Char) (l : List Char) : List Char := (l.reverse.takeWhile (· ≠ c)).reverse
 
-/-- The function `host` (`authority.rs` lines 428–446) on the chars of the text: of the part after the
-last `@` (lines 429–432), the part up to and including the first `]` if it starts with `[` (lines
-434–439), else the part before the first `:` (lines 441–444). -/
+/-- The function `host` (`authority.rs` lines 428–446) on the chars of the text: of the part after
+the last `@` (lines 429–432), the part up to and including the first `]` if it starts with `[`
+(lines 434–439), else the part before the first `:` (lines 441–444). -/
 def authorityHostChars (l : List Char) : List Char :=
   let hostPort := afterLast '@' l
   if hostPort.head? = some '[' then hostPort.take (hostPort.findIdx (· = ']') + 1)
@@ -7291,7 +7292,9 @@ def http.status.StatusCode.NOT_FOUND : Result http.status.StatusCode :=
 `String` (`ExtModel.SliceString.toStr`), computed from the text (human decision HVD3; opaque before,
 TRD3 and TRD8). Never fails. Rust (`host(self.as_str())`, lines 140–142) panics on a text whose part
 after the last `@` is empty or starts with `[` without a `]`; `Authority::try_from` accepts no such
-text, and every `Authority` of the crate is parsed. -/
+text, and every `Authority` that a caller can get is parsed (the empty one, `Authority::empty`,
+lines 31–35, stays inside a `Uri`, whose `authority()` then is `None`, `uri/mod.rs` lines 548–554).
+-/
 @[rust_fun "http::uri::authority::{http::uri::authority::Authority}::host"]
 def http.uri.authority.Authority.host (self : http.uri.authority.Authority) : Result Str :=
   ok (ExtModel.authorityHost self).toStr
@@ -7302,10 +7305,10 @@ def http.uri.authority.Authority.host (self : http.uri.authority.Authority) : Re
     Visibility: public
 
 **Model:** `ok` of the port `ExtModel.authorityPortU16`, computed from the text (human decision
-HVD3; opaque before, TRD3). Exact. Never fails (lines 196–198, `self.port().map(|p| p.as_u16())`; `port()`, lines 179–184, is
-`rfind(':')` and `Port::from_str(&bytes[i + 1..]).ok()`, which parses the text after the last `:`
-as a `u16`, so a port that is not a `u16` gives `None`, not a failure; the parser of the authority,
-`validate_authority_bytes`, lines 494 ff., does not check the port). -/
+HVD3; opaque before, TRD3). Exact. Never fails (lines 196–198, `self.port().map(|p| p.as_u16())`;
+`port()`, lines 179–184, is `rfind(':')` and `Port::from_str(&bytes[i + 1..]).ok()`, which parses
+the text after the last `:` as a `u16`, so a port that is not a `u16` gives `None`, not a failure;
+the parser of the authority, `validate_authority_bytes`, lines 494 ff., does not check the port). -/
 @[rust_fun "http::uri::authority::{http::uri::authority::Authority}::port_u16"]
 def http.uri.authority.Authority.port_u16 (self : http.uri.authority.Authority) :
     Result (Option Std.U16) :=
@@ -7317,8 +7320,8 @@ def http.uri.authority.Authority.port_u16 (self : http.uri.authority.Authority) 
     Visibility: public
 
 **Model:** `ok` of the outcome `ExtModel.authorityTryFrom` of the bytes, computed (human decision
-HVD3; opaque before, TRD3). Exact, with the error kind. Never fails: the parser returns `Err` for every input it rejects (lines
-382–388). -/
+HVD3; opaque before, TRD3). Exact, with the error kind. Never fails: the parser returns `Err` for
+every input it rejects (lines 382–388). -/
 @[rust_fun
   "http::uri::authority::{core::convert::TryFrom<http::uri::authority::Authority, &'0 str, http::uri::InvalidUri>}::try_from"]
 def http.uri.authority.Authority.Insts.CoreConvertTryFromShared0StrInvalidUri.try_from
@@ -8173,8 +8176,7 @@ The models of the HTTP checks cycle (targets HV01–HV11 of
 2026-12-17, in translation review):
 
 * exact: `Result::inspect_err`, `Vec::clear`, `From<InvalidHeaderValue> for http::Error`, the
-  constants `CONTENT_TYPE` and `StatusCode::FORBIDDEN`, `TryFrom<&str> for HeaderValue`, and the
-  `prim` functions `host_header` and `origin_header` of patch 27 (the original `HeaderMap::get`);
+  constants `CONTENT_TYPE` and `StatusCode::FORBIDDEN`, and `TryFrom<&str> for HeaderValue`;
 * exact up to a stated exception: `http::response::Builder::header` (the error `MaxSizeReached`),
   and the seven `prim::warn_*` functions of patch 27 (`ok ()`: the `tracing` event is not
   modelled, as for the other moved events);
@@ -8182,9 +8184,10 @@ The models of the HTTP checks cycle (targets HV01–HV11 of
 
 The other externals the targets reach (the callees of the HV blocks of `Funs.lean`) are the models
 of earlier cycles, unchanged: `HeaderValue::to_str`, `Response::builder`, `Builder::status`,
-`Builder::body`, `prim::text_body`, the `http` URI functions, `Vec` and `Option` functions. The
-types `CancellationToken` and `prim::SharedSessionStore` are abstract (`Rmcp.TypesExternal`). One
-`opaque` constant is added here; no axiom.
+`Builder::body`, `prim::text_body`, `prim::get_header` (which HV03 and HV04 call with the names
+`host` and `origin`: patch 27, hunks H1 and V2), the `http` URI functions, `Vec` and `Option`
+functions. The types `CancellationToken` and `prim::SharedSessionStore` are abstract
+(`Rmcp.TypesExternal`). One `opaque` constant is added here; no axiom.
 
 Evidence: `formal/trusted/evidence/README.md`, "HTTP `Host` and `Origin` check externals
 (translation patch 27, targets HV01–HV11)"; the tests `hv_*` of `02-phase2-tests.patch`. -/
@@ -8361,41 +8364,8 @@ noncomputable def tokio_util.sync.cancellation_token.CancellationToken.new :
     Result tokio_util.sync.cancellation_token.CancellationToken :=
   ok ExtModel.newCancellationToken
 
-/-- The first value of the header with the lowercase name `key`, `none` without one:
-`HeaderMap::get` (`http-1.6.0/src/header/map.rs` lines 865–883), which returns the value stored in
-the entry of the name, the first one appended. -/
-def ExtModel.firstValue? (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
-    (key : List Std.U8) : Option http.header.value.HeaderValue :=
-  (headers.entries.find? (fun e => decide (e.1.text.val = key))).map Prod.snd
-
-/-- [rmcp::transport::streamable_http_server::tower::prim::host_header]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 298:4-300:5
-    (added to the module `prim` by patch 27, hunk H1; lines of the patched copy)
-
-**Model:** the first value of the header `host`, `none` without one (`ExtModel.firstValue?`). The
-Rust body is the original `headers.get(http::header::HOST)` of `parse_host_header` (`HOST` is
-`host`, `header/name.rs` line 562). Exact. Backed by `hv_parse_host_header_cases`,
-`hv_first_of_repeated_values` and `hv_host_before_authority`. -/
-def transport.streamable_http_server.tower.prim.host_header
-    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
-    Result (Option http.header.value.HeaderValue) :=
-  ok (ExtModel.firstValue? headers (toStr "host").val)
-
-/-- [rmcp::transport::streamable_http_server::tower::prim::origin_header]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 303:4-305:5
-    (added to the module `prim` by patch 27, hunk V2; lines of the patched copy)
-
-**Model:** the first value of the header `origin`, `none` without one (`ExtModel.firstValue?`). The
-Rust body is the original `headers.get(http::header::ORIGIN)` of `validate_origin_header` (`ORIGIN`
-is `origin`, `header/name.rs` line 730). Exact. Backed by `hv_first_of_repeated_values` and
-`hv_origin_absent_null_and_not_text`. -/
-def transport.streamable_http_server.tower.prim.origin_header
-    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
-    Result (Option http.header.value.HeaderValue) :=
-  ok (ExtModel.firstValue? headers (toStr "origin").val)
-
 /-- [rmcp::transport::streamable_http_server::tower::prim::warn_non_utf8_host]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 311:4-313:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 300:4-302:5
     (added to the module `prim` by patch 27, hunk H1; lines of the patched copy)
 
 **Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
@@ -8407,7 +8377,7 @@ def transport.streamable_http_server.tower.prim.warn_non_utf8_host
   ok ()
 
 /-- [rmcp::transport::streamable_http_server::tower::prim::warn_malformed_host]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 316:4-322:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 305:4-311:5
     (added to the module `prim` by patch 27, hunk H1; lines of the patched copy)
 
 **Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
@@ -8419,7 +8389,7 @@ def transport.streamable_http_server.tower.prim.warn_malformed_host
   ok ()
 
 /-- [rmcp::transport::streamable_http_server::tower::prim::warn_missing_host]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 325:4-330:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 314:4-319:5
     (added to the module `prim` by patch 27, hunk H1; lines of the patched copy)
 
 **Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
@@ -8431,7 +8401,7 @@ def transport.streamable_http_server.tower.prim.warn_missing_host : Result Unit 
   ok ()
 
 /-- [rmcp::transport::streamable_http_server::tower::prim::warn_disallowed_host]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 333:4-339:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 322:4-328:5
     (added to the module `prim` by patch 27, hunk V1; lines of the patched copy)
 
 **Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
@@ -8444,7 +8414,7 @@ def transport.streamable_http_server.tower.prim.warn_disallowed_host
   ok ()
 
 /-- [rmcp::transport::streamable_http_server::tower::prim::warn_non_utf8_origin]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 342:4-348:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 331:4-337:5
     (added to the module `prim` by patch 27, hunk V2; lines of the patched copy)
 
 **Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
@@ -8457,7 +8427,7 @@ def transport.streamable_http_server.tower.prim.warn_non_utf8_origin
   ok ()
 
 /-- [rmcp::transport::streamable_http_server::tower::prim::warn_malformed_origin]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 351:4-357:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 340:4-346:5
     (added to the module `prim` by patch 27, hunk V2; lines of the patched copy)
 
 **Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
@@ -8470,7 +8440,7 @@ def transport.streamable_http_server.tower.prim.warn_malformed_origin
   ok ()
 
 /-- [rmcp::transport::streamable_http_server::tower::prim::warn_disallowed_origin]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 360:4-366:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 349:4-355:5
     (added to the module `prim` by patch 27, hunk V2; lines of the patched copy)
 
 **Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at

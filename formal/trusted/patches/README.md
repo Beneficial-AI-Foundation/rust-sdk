@@ -320,8 +320,8 @@ Moved here from [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Pat
 "Trust items by area"), which keep a summary. Each patch header explains every hunk: the error
 it avoids and why the computed values are unchanged. None is proved equivalent to the unpatched
 code. Patches 03–27 add and change no test; patch 02 holds the boundary tests of patches 03, 06, 07,
-08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26 and 27 (those of patch 03:
-the 12
+08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26 and 27 (those of patch
+03: the 12
 tests of R09–R12 and R15), and of the `resource.rs` builders and their model (decision UD1) and the
 `model/annotated.rs` builders and their chrono models (decisions AND3–AND5).
 
@@ -714,10 +714,10 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   `textBody`, `uuidRandomBits` and four carriers; 53 in all). It changes TR01–TR03, TR08, TR11–TR14
   and TR20–TR26 (TR21 through TR20); TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43 and TR44 are
   `ORIGINAL` (human decisions of 2026-12-08/09: scope M, the targets; HTTP bodies opaque; URI and
-  Authority parsing opaque, the latter exact since 2026-12-17, HVD3, in review; an exact `from_utf8_lossy`; not covered: the request `_meta` through
-  `Extensions`, the other tower validators, the `mcp_headers` additions, the client worker helpers,
-  SSE reconnection and replay). Draft issues in
-  [`../issues/aeneas-transport.md`](../issues/aeneas-transport.md).
+  Authority parsing opaque, the latter exact since 2026-12-17, HVD3, in review; an exact
+  `from_utf8_lossy`; not covered: the request `_meta` through `Extensions`, the other tower
+  validators, the `mcp_headers` additions, the client worker helpers, SSE reconnection and replay).
+  Draft issues in [`../issues/aeneas-transport.md`](../issues/aeneas-transport.md).
 - **24** (hunks L1, L2, G1 on `handler/server/router.rs`; RTD1, 2026-12-12: scope A (a patch with
   hunks L1, L2, G1); signed off on 2026-12-13, RTD4): L1 and L2 move the `ListToolsResult { tools,
   ..Default::default() }` and `ListPromptsResult { prompts, ..Default::default() }` results of the
@@ -811,24 +811,25 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   async `get_prompt`, `Debug`. Draft issues in
   [`../issues/aeneas-prompt-router.md`](../issues/aeneas-prompt-router.md).
 - **27** (hunks D, B1, B2, H1, V1, V2, S1, S2 on `transport/streamable_http_server/tower.rs`; human
-  decisions HVD1 and HVD2 of 2026-12-17; **in review**, nothing signed off): D gives the public field
-  `session_store` of `StreamableHttpServerConfig` the type `Option<prim::SharedSessionStore>`, a
-  newtype of the original `Arc<dyn SessionStore>` with `Clone`, `Deref`, `Debug` and `From`; B1 and
-  B2 build the bodies of `bad_request_response` and `forbidden_response` with `prim::text_body` of
-  patch 23; H1 and V2 read the `Host` and `Origin` values through `prim::host_header` and
-  `prim::origin_header` (`HeaderMap::get`, unchanged); H1, V1 and V2 move seven `tracing` events into
-  `prim::warn_*` functions with the original target; S1 and S2 write the chains
-  `into_iter().map(Into::into).collect()` of `with_allowed_hosts` and `with_allowed_origins` as
-  loops. The module `prim` is that of patch 23 (no new Charon `opaque` entry). **Hunk D changes a
+  decisions HVD1 and HVD2 of 2026-12-17; **in review**, nothing signed off): D gives the public
+  field `session_store` of `StreamableHttpServerConfig` the type `Option<prim::SharedSessionStore>`,
+  a newtype of the original `Arc<dyn SessionStore>` with `Clone`, `Deref`, `Debug` and `From`; B1
+  and B2 build the bodies of `bad_request_response` and `forbidden_response` with `prim::text_body`
+  of patch 23; H1 and V2 read the `Host` and `Origin` values through `prim::get_header` of
+  patch 23 (`HeaderMap::get` with the key `"host"` or `"origin"` in place of the constant `HOST` or
+  `ORIGIN`; the patch header argues that both read the same value); H1, V1 and V2 move seven
+  `tracing` events into `prim::warn_*` functions with the original target; S1 and S2 write the
+  chains `into_iter().map(Into::into).collect()` of `with_allowed_hosts` and `with_allowed_origins`
+  as loops. The module `prim` is that of patch 23 (no new Charon `opaque` entry). **Hunk D changes a
   public type, in the translated copy only:** code that assigns `Some(arc)` needs `Some(arc.into())`
   there, and the integration tests `test_streamable_http_event_store` and
   `test_streamable_http_session_store` do not compile on the copy as they are. Models (HVD2):
   `CancellationToken` and `prim::SharedSessionStore` abstract over carriers, the opaque constant
-  `ExtModel.newCancellationToken`, sixteen further functions and constants, exact except
+  `ExtModel.newCancellationToken`, fourteen further functions and constants, exact except
   `Builder::header` (the error `MaxSizeReached`, a stated exception) and the seven events (`ok ()`).
-  Three new `opaque` constants. No patch-induced premise known. Backed by the 12 `hv_` tests of patch
-  02, which pass with and without the patch; 67 mutants, all killed. All eleven targets have linkage
-  `patch-27`. Observations O1–O10, `../evidence/README.md`, patch 27. Draft issues in
+  Three new `opaque` constants. No patch-induced premise known. Backed by the 12 `hv_` tests of
+  patch 02, which pass with and without the patch; 90 mutants, all killed. All eleven targets have
+  linkage `patch-27`. Observations O1–O13, `../evidence/README.md`, patch 27. Draft issues in
   [`../issues/aeneas-http-checks.md`](../issues/aeneas-http-checks.md).
 
 ## Adding a patch

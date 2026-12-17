@@ -48,18 +48,19 @@ types without a carrier: the structures `Utc`, `FixedOffset`, `NaiveDate`, `Naiv
 `transport/`, human decisions of 2026-12-08) added the `bytes`, `http` and `http-body-util` types
 of the last section, `Uri`, `BoxBody` and the `AnyMap` of `http::Extensions` abstract over the
 `opaque` carriers `ExtModel.UriCarrier`, `BoxBodyCarrier` and `HttpAnyMapCarrier` (`Authority` was
-a fourth until human decision HVD3 of 2026-12-17 made it an exact structure). Translation patch 25 (targets TRR01–TRR17 of `handler/server/router/tool.rs`,
-human decisions TRRD1–TRRD8, signed off on 2026-12-14, TRRD9) added the `rmcp` type `ToolRoute` as
-an abstract type over the `opaque` carrier `ExtModel.ToolRouteCarrier`, the structure
-`prim::Notifier` (a ghost call counter) and the structure `IntoValues` of `HashMap::into_values`
-(last section). Translation patch 26 (targets PRR01–PRR12 of `handler/server/router/prompt.rs`,
-human decisions PRRD1–PRRD3 of 2026-12-15, signed off on 2026-12-16, PRRD4, PRRD5) added the `rmcp`
-type `PromptRoute` as an abstract type over the `opaque` carrier `ExtModel.PromptRouteCarrier`
-(section "Types of the `PromptRouter` registration API"). Translation patch 27 (targets HV01–HV11 of
-`transport/streamable_http_server/tower.rs`, human decision HVD2 of 2026-12-17, in translation
-review) added the `tokio-util` type `CancellationToken` and the newtype `prim::SharedSessionStore` as
-abstract types over the `opaque` carriers `ExtModel.CancellationTokenCarrier` and
-`ExtModel.SharedSessionStoreCarrier` (last section). This module declares no axiom.
+a fourth until human decision HVD3 of 2026-12-17 made it an exact structure). Translation patch 25
+(targets TRR01–TRR17 of `handler/server/router/tool.rs`, human decisions TRRD1–TRRD8, signed off on
+2026-12-14, TRRD9) added the `rmcp` type `ToolRoute` as an abstract type over the `opaque` carrier
+`ExtModel.ToolRouteCarrier`, the structure `prim::Notifier` (a ghost call counter) and the structure
+`IntoValues` of `HashMap::into_values` (last section). Translation patch 26 (targets PRR01–PRR12 of
+`handler/server/router/prompt.rs`, human decisions PRRD1–PRRD3 of 2026-12-15, signed off on
+2026-12-16, PRRD4, PRRD5) added the `rmcp` type `PromptRoute` as an abstract type over the `opaque`
+carrier `ExtModel.PromptRouteCarrier` (section "Types of the `PromptRouter` registration API").
+Translation patch 27 (targets HV01–HV11 of `transport/streamable_http_server/tower.rs`, human
+decision HVD2 of 2026-12-17, in translation review) added the `tokio-util` type `CancellationToken`
+and the newtype `prim::SharedSessionStore` as abstract types over the `opaque` carriers
+`ExtModel.CancellationTokenCarrier` and `ExtModel.SharedSessionStoreCarrier` (last section). This
+module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
@@ -839,12 +840,13 @@ structure chrono.datetime.DateTime (Tz : Type) (Clause0_Offset : Type) : Type wh
 The targets of the transport cycle (scope M) name types of `bytes`, `http` and `http-body-util`.
 Exact structures or inductives: `Bytes` (its bytes), `HeaderName` (its lowercase text),
 `HeaderValue`, `HeaderMap` (its pairs in `iter` order), `InvalidHeaderValue`, `ToStrError`,
-`StatusCode`, `Builder` and `Response` (with the head `ExtModel.ResponseParts`), `http::Error` and
-`InvalidUri`. Abstract types over `opaque` carriers: `Uri` and `Authority` (human decision TRD3: the
-URI parser is not modelled; the allowlist logic of the targets is translated and stays exact),
-`BoxBody` (TRD2: HTTP response bodies are opaque values under the no-content rule) and the `AnyMap`
-of `http::Extensions` (no target builds, reads or moves one). The structure `Bytes` carries this
-file's one linter exception: its Aeneas name repeats `bytes`. -/
+`StatusCode`, `Builder` and `Response` (with the head `ExtModel.ResponseParts`), `http::Error`,
+`InvalidUri` and, since human decision HVD3 of 2026-12-17, `Authority` (its text). Abstract types
+over `opaque` carriers: `Uri` (human decision TRD3: the URI parser is not modelled; the allowlist
+logic of the targets is translated and stays exact), `BoxBody` (TRD2: HTTP response bodies are
+opaque values under the no-content rule) and the `AnyMap` of `http::Extensions` (no target builds,
+reads or moves one). The structure `Bytes` carries this file's one linter exception: its Aeneas name
+repeats `bytes`. -/
 
 set_option linter.dupNamespace false in
 /-- [bytes::bytes::Bytes]
@@ -929,11 +931,11 @@ observes: the pairs in the order of `HeaderMap::iter`, that is the names in the 
 `entries`, each followed by all its values in their `get_all` order (`get_all` at line 940), so
 the first pair of a name holds the value `get` returns. The hash table, the capacity and the
 `Danger` state are not modelled; they change neither the values nor their order. The
-translated targets only read a map (`get`, `get_all` in the `prim` functions of patch 23); no
-target builds one. One model builds one: `ExtModel.defaultResponseParts` (`Rmcp.FunsExternal`,
-the head of `Response::builder()`) holds the empty map, `entries := []`, the
-`HeaderMap::default()` of `Parts::new` (`response.rs` lines 497–505; `map.rs` lines 512–519: no
-entry). -/
+translated targets read a map (`get`, `get_all` in the `prim` functions of patch 23), and HV01
+builds one: `Builder::header` (`ExtModel.appendHeader`, `Rmcp.FunsExternal`) adds one pair to the
+map of `Response::builder()`. That map, in `ExtModel.defaultResponseParts` (same file), is the empty
+one, `entries := []`, the `HeaderMap::default()` of `Parts::new` (`response.rs` lines 497–505;
+`map.rs` lines 512–519: no entry). -/
 @[rust_type "http::header::map::HeaderMap"]
 structure http.header.map.HeaderMap (T : Type) : Type where
   /-- The name-value pairs, one per value, in `iter` order. -/
@@ -1018,7 +1020,7 @@ instance http.uri.instNonemptyUri : Nonempty http.uri.Uri :=
 **Model: the one field of the Rust struct**, the authority's text (`pub struct Authority { data:
 ByteStr }`, `uri/authority.rs` lines 26–28), as a Lean `String` whose UTF-8 encoding fits in an
 Aeneas `Slice`. Exact (human decision HVD3 of 2026-12-17; before it an abstract type, TRD3): a
-`ByteStr` is UTF-8 by its invariant, and the two bounds hold of every Rust `str`. Which texts
+`ByteStr` is UTF-8 by its invariant, and the bound holds of every Rust `str`. Which texts
 `Authority::try_from` accepts is `ExtModel.authorityTryFrom` (`Rmcp.FunsExternal`); the type itself
 does not require an accepted text, so a statement about every `Authority` covers more than Rust
 has. -/
@@ -1041,8 +1043,9 @@ instance http.uri.authority.instNonemptyAuthority : Nonempty http.uri.authority.
 and the enum flattened into one inductive. The payloads `InvalidStatusCode`, `InvalidMethod`,
 `InvalidHeaderName`, `InvalidHeaderValue` and `MaxSizeReached` are structs with one private unit
 field (one value each) and are left out; `InvalidUriParts` is the newtype of an `InvalidUri`
-(`uri/mod.rs` line 126). Exact. No target and no model builds an `http::Error` (the one
-conversion the targets name, `From<!>`, has no argument). -/
+(`uri/mod.rs` line 126). Exact. The targets name two conversions: `From<!>`, which has no argument,
+and, through `Builder::header` in HV01 (patch 27), `From<InvalidHeaderValue>`, whose model gives the
+kind `HeaderValue`; no target reaches it with a value. -/
 @[rust_type "http::error::Error"]
 inductive http.error.Error : Type where
   /-- `ErrorKind::StatusCode(_)`. -/
@@ -1320,7 +1323,7 @@ element (`NonemptyType`). Opaque, adds no axiom. -/
 opaque ExtModel.SharedSessionStoreCarrier : NonemptyType
 
 /-- [rmcp::transport::streamable_http_server::tower::prim::SharedSessionStore]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 275:4-275:75
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 274:4-274:75
     Visibility: public
     (added to the module `prim` by patch 27, hunk D; lines of the patched copy)
 

@@ -18686,7 +18686,7 @@ def transport.streamable_http_server.tower.accepted_media_types
   alloc.vec.IntoIteratorVec.into_iter v
 
 /-- [rmcp::transport::streamable_http_server::tower::{impl core::convert::From<http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::ErrorResponse}::from]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 468:4-470:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 457:4-459:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever.from
@@ -18697,7 +18697,7 @@ def
   ok response
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::{impl core::convert::From<http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::ErrorResponse}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 467:0-471:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 456:0-460:1 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
@@ -18709,7 +18709,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::{impl core::default::Default for rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::default]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 598:4-612:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 587:4-601:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default
@@ -18750,7 +18750,7 @@ def
     }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_hosts]: loop body 0:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 623:8-625:9
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 612:8-614:9
     Visibility: public -/
 @[rust_loop_body]
 def
@@ -18773,7 +18773,7 @@ def
     ok (cont (iter1, list1))
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_hosts]: loop 0:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 623:8-625:9
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 612:8-614:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -18793,7 +18793,7 @@ def
     (iter, list)
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_hosts]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 618:4-628:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 607:4-617:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_hosts
@@ -18813,7 +18813,7 @@ def
   ok { self with allowed_hosts := list }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::disable_allowed_hosts]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 630:4-633:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 619:4-622:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_hosts
@@ -18824,7 +18824,7 @@ def
   ok { self with allowed_hosts := v }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_origins]: loop body 0:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 640:8-642:9
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 629:8-631:9
     Visibility: public -/
 @[rust_loop_body]
 def
@@ -18847,7 +18847,7 @@ def
     ok (cont (iter1, list1))
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_origins]: loop 0:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 640:8-642:9
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 629:8-631:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -18867,7 +18867,7 @@ def
     (iter, list)
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_origins]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 635:4-645:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 624:4-634:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_origins
@@ -18887,7 +18887,7 @@ def
   ok { self with allowed_origins := list }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::enforce_origin_validation]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 647:4-650:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 636:4-639:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.enforce_origin_validation
@@ -18897,7 +18897,7 @@ def
   ok { self with validate_empty_origin_allowlist := true }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::disable_allowed_origins]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 652:4-656:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 641:4-645:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_origins
@@ -18910,7 +18910,7 @@ def
     }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnMut<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}::call_mut]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 723:17-723:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool.call_mut
   (c :
@@ -18924,7 +18924,7 @@ def
   ok (b, c)
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 723:17-723:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool.call_once
   (c :
@@ -18938,7 +18938,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 723:17-723:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool
@@ -18950,7 +18950,7 @@ def
 }
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnMut<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 723:17-723:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool
@@ -18964,7 +18964,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}<'_0>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:49-720:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 701:49-709:9 -/
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
   (c :
@@ -18988,7 +18988,7 @@ def
     "valid response")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}<'_0>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:49-720:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 701:49-709:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
@@ -19001,7 +19001,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 706:0-736:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 695:0-725:1 -/
 def transport.streamable_http_server.tower.validate_protocol_version_header
   (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
   (allow_unknown : Bool) :
@@ -19061,7 +19061,7 @@ def transport.streamable_http_server.tower.validate_protocol_version_header
         residual
 
 /-- [rmcp::transport::streamable_http_server::tower::jsonrpc_http_status]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1058:0-1074:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1047:0-1063:1 -/
 def transport.streamable_http_server.tower.jsonrpc_http_status
   (message : model.JsonRpcMessage model.ServerRequest model.ServerResult
   model.ServerNotification) (request_meta_malformed : Bool) :
@@ -19085,7 +19085,7 @@ def transport.streamable_http_server.tower.jsonrpc_http_status
     | _ => http.status.StatusCode.OK
 
 /-- [rmcp::transport::streamable_http_server::tower::forbidden_response]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1330:0-1336:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1319:0-1325:1 -/
 def transport.streamable_http_server.tower.forbidden_response
   {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
   (message : T0) :
@@ -19106,7 +19106,7 @@ def transport.streamable_http_server.tower.forbidden_response
     "valid response")
 
 /-- [rmcp::transport::streamable_http_server::tower::normalize_host]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1338:0-1341:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1327:0-1330:1 -/
 def transport.streamable_http_server.tower.normalize_host
   (host : Str) : Result String := do
   let s ← transport.streamable_http_server.tower.prim.trim_matches host '['
@@ -19114,7 +19114,7 @@ def transport.streamable_http_server.tower.normalize_host
   alloc.str.Str.to_ascii_lowercase s1
 
 /-- [rmcp::transport::streamable_http_server::tower::normalize_authority]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1349:0-1354:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1338:0-1343:1 -/
 def transport.streamable_http_server.tower.normalize_authority
   (host : Str) (port : Option Std.U16) :
   Result transport.streamable_http_server.tower.NormalizedAuthority
@@ -19123,7 +19123,7 @@ def transport.streamable_http_server.tower.normalize_authority
   ok { host := s, port }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_allowed_authority]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1356:0-1368:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1345:0-1357:1 -/
 def transport.streamable_http_server.tower.parse_allowed_authority
   (allowed : Str) :
   Result (Option transport.streamable_http_server.tower.NormalizedAuthority)
@@ -19149,7 +19149,7 @@ def transport.streamable_http_server.tower.parse_allowed_authority
       ok (some na)
 
 /-- [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}::call_mut]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1378:13-1387:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
 def
   transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
   (c : transport.streamable_http_server.tower.host_is_allowed.closure)
@@ -19176,7 +19176,7 @@ def
     else ok (false, c)
 
 /-- [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1378:13-1387:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
 def
   transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once
   (c : transport.streamable_http_server.tower.host_is_allowed.closure)
@@ -19189,7 +19189,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1378:13-1387:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool
@@ -19201,7 +19201,7 @@ def
 }
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1378:13-1387:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool
@@ -19215,7 +19215,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::host_is_allowed]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1370:0-1388:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1359:0-1377:1 -/
 def transport.streamable_http_server.tower.host_is_allowed
   (host : transport.streamable_http_server.tower.NormalizedAuthority)
   (allowed_hosts : Slice String) :
@@ -19233,7 +19233,7 @@ def transport.streamable_http_server.tower.host_is_allowed
     ok b1
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_origin_value]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1400:0-1417:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1389:0-1406:1 -/
 def transport.streamable_http_server.tower.parse_origin_value
   (value : Str) :
   Result (Option transport.streamable_http_server.tower.NormalizedOrigin)
@@ -19280,7 +19280,7 @@ def transport.streamable_http_server.tower.parse_origin_value
           transport.streamable_http_server.tower.NormalizedOrigin residual
 
 /-- [rmcp::transport::streamable_http_server::tower::default_port]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1420:0-1426:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1409:0-1415:1 -/
 def transport.streamable_http_server.tower.default_port
   (scheme : Str) : Result (Option Std.U16) := do
   let b ← Str.Insts.CoreCmpPartialEqStr.eq scheme (toStr "http")
@@ -19293,7 +19293,7 @@ def transport.streamable_http_server.tower.default_port
     else ok none
 
 /-- [rmcp::transport::streamable_http_server::tower::AllowedPort::Exact]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1434:4-1434:14 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1423:4-1423:14 -/
 def transport.streamable_http_server.tower.AllowedPort.Exact.constructor
   (i : Std.U16) :
   Result transport.streamable_http_server.tower.AllowedPort
@@ -19301,7 +19301,7 @@ def transport.streamable_http_server.tower.AllowedPort.Exact.constructor
   ok (transport.streamable_http_server.tower.AllowedPort.Exact i)
 
 /-- [rmcp::transport::streamable_http_server::tower::AllowedPort::{impl core::ops::function::FnOnce<(u16,), rmcp::transport::streamable_http_server::tower::AllowedPort> for rmcp::transport::streamable_http_server::tower::AllowedPort::Exact}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1434:4-1434:14 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1423:4-1423:14 -/
 def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort.call_once
   (f : Std.U16 → Result transport.streamable_http_server.tower.AllowedPort)
   (i : Std.U16) :
@@ -19310,7 +19310,7 @@ def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort.call_once
   transport.streamable_http_server.tower.AllowedPort.Exact.constructor i
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::AllowedPort::{impl core::ops::function::FnOnce<(u16,), rmcp::transport::streamable_http_server::tower::AllowedPort> for rmcp::transport::streamable_http_server::tower::AllowedPort::Exact}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1434:4-1434:14 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1423:4-1423:14 -/
 @[reducible]
 def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort : core.ops.function.FnOnce
   (Std.U16 → Result transport.streamable_http_server.tower.AllowedPort)
@@ -19319,7 +19319,7 @@ def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort : core.ops.function.FnOnce
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1442:56-1442:79 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1431:56-1431:79 -/
 def
   transport.streamable_http_server.tower.AllowedPort.matches.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU16.call_once
   (c : transport.streamable_http_server.tower.AllowedPort.matches.closure)
@@ -19329,7 +19329,7 @@ def
   transport.streamable_http_server.tower.default_port c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1442:56-1442:79 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1431:56-1431:79 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.AllowedPort.matches.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU16
@@ -19341,7 +19341,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1438:4-1444:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1427:4-1433:5 -/
 def transport.streamable_http_server.tower.AllowedPort.matches
   (self : transport.streamable_http_server.tower.AllowedPort) (scheme : Str)
   (port : Option Std.U16) :
@@ -19359,7 +19359,7 @@ def transport.streamable_http_server.tower.AllowedPort.matches
       (some allowed)
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_allowed_origin]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1457:0-1483:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1446:0-1472:1 -/
 def transport.streamable_http_server.tower.parse_allowed_origin
   (value : Str) :
   Result (Option transport.streamable_http_server.tower.AllowedOrigin)
@@ -19409,7 +19409,7 @@ def transport.streamable_http_server.tower.parse_allowed_origin
         transport.streamable_http_server.tower.AllowedOrigin residual
 
 /-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_mut]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1489:13-1507:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
 def
   transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
   (c : transport.streamable_http_server.tower.origin_is_allowed.closure)
@@ -19454,7 +19454,7 @@ def
         else ok (false, c)
 
 /-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1489:13-1507:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
 def
   transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once
   (c : transport.streamable_http_server.tower.origin_is_allowed.closure)
@@ -19467,7 +19467,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1489:13-1507:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool
@@ -19479,7 +19479,7 @@ def
 }
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1489:13-1507:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool
@@ -19493,7 +19493,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1485:0-1508:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1474:0-1497:1 -/
 def transport.streamable_http_server.tower.origin_is_allowed
   (origin : transport.streamable_http_server.tower.NormalizedOrigin)
   (allowed_origins : Slice String) :
@@ -19507,7 +19507,7 @@ def transport.streamable_http_server.tower.origin_is_allowed
   ok b
 
 /-- [rmcp::transport::streamable_http_server::tower::bad_request_response]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1581:0-1590:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1570:0-1579:1 -/
 def transport.streamable_http_server.tower.bad_request_response
   (message : Str) :
   Result (http.response.Response (http_body_util.combinators.box_body.BoxBody
@@ -19538,7 +19538,7 @@ def transport.streamable_http_server.tower.bad_request_response
     "failed to build bad request response")
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#4}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1606:47-1609:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1596:47-1599:5 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure_4.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure_4)
@@ -19551,7 +19551,7 @@ def
     "Bad Request: missing Host header")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#4}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1606:47-1609:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1596:47-1599:5 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure_4.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever
@@ -19564,7 +19564,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::uri::InvalidUri,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#3}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1601:21-1601:81 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1591:21-1591:81 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure_3.Insts.CoreOpsFunctionFnOnceTupleInvalidUriResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure_3)
@@ -19576,7 +19576,7 @@ def
     "Bad Request: Invalid Host header")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::uri::InvalidUri,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#3}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1601:21-1601:81 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1591:21-1591:81 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure_3.Insts.CoreOpsFunctionFnOnceTupleInvalidUriResponseBoxBodyBytesNever
@@ -19589,7 +19589,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::uri::InvalidUri,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#2}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1600:25-1600:64 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1590:25-1590:64 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared3InvalidUriTuple.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure_2)
@@ -19599,7 +19599,7 @@ def
   transport.streamable_http_server.tower.prim.warn_malformed_host c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::uri::InvalidUri,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#2}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1600:25-1600:64 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1590:25-1590:64 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared3InvalidUriTuple
@@ -19611,7 +19611,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#1}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1598:21-1598:90 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1588:21-1588:90 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure_1)
@@ -19623,7 +19623,7 @@ def
     "Bad Request: Invalid Host header encoding")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#1}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1598:21-1598:90 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1588:21-1588:90 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
@@ -19636,7 +19636,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1597:25-1597:59 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1587:25-1587:59 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure)
@@ -19646,7 +19646,7 @@ def
   transport.streamable_http_server.tower.prim.warn_non_utf8_host c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1597:25-1597:59 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1587:25-1587:59 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple
@@ -19658,7 +19658,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1592:0-1611:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1581:0-1601:1 -/
 def transport.streamable_http_server.tower.parse_host_header
   (uri : http.uri.Uri)
   (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
@@ -19666,7 +19666,9 @@ def transport.streamable_http_server.tower.parse_host_header
     transport.streamable_http_server.tower.NormalizedAuthority
     transport.streamable_http_server.tower.ErrorResponse)
   := do
-  let o ← transport.streamable_http_server.tower.prim.host_header headers
+  let o ←
+    transport.streamable_http_server.tower.prim.get_header headers (toStr
+      "host")
   match o with
   | none =>
     let o1 ← http.uri.Uri.authority uri
@@ -19731,7 +19733,7 @@ def transport.streamable_http_server.tower.parse_host_header
         residual
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#2}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1643:59-1646:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1633:59-1636:5 -/
 def
   transport.streamable_http_server.tower.validate_origin_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.validate_origin_header.closure_2)
@@ -19745,7 +19747,7 @@ def
     (toStr "Forbidden: Invalid Origin header")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#2}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1643:59-1646:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1633:59-1636:5 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_origin_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever
@@ -19758,7 +19760,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#1}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1642:17-1642:84 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1632:17-1632:84 -/
 def
   transport.streamable_http_server.tower.validate_origin_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.validate_origin_header.closure_1)
@@ -19771,7 +19773,7 @@ def
     (toStr "Forbidden: Invalid Origin header encoding")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#1}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1642:17-1642:84 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1632:17-1632:84 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_origin_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
@@ -19784,7 +19786,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1641:21-1641:66 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1631:21-1631:66 -/
 def
   transport.streamable_http_server.tower.validate_origin_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple.call_once
   (c : transport.streamable_http_server.tower.validate_origin_header.closure)
@@ -19794,7 +19796,7 @@ def
   transport.streamable_http_server.tower.prim.warn_non_utf8_origin c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1641:21-1641:66 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1631:21-1631:66 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_origin_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple
@@ -19806,7 +19808,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1628:0-1652:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1618:0-1642:1 -/
 def transport.streamable_http_server.tower.validate_origin_header
   (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
   (config : transport.streamable_http_server.tower.StreamableHttpServerConfig)
@@ -19816,7 +19818,9 @@ def transport.streamable_http_server.tower.validate_origin_header
   := do
   if config.validate_empty_origin_allowlist
   then
-    let o ← transport.streamable_http_server.tower.prim.origin_header headers
+    let o ←
+      transport.streamable_http_server.tower.prim.get_header headers (toStr
+        "origin")
     match o with
     | none => ok (core.result.Result.Ok ())
     | some origin_header =>
@@ -19875,7 +19879,8 @@ def transport.streamable_http_server.tower.validate_origin_header
     then ok (core.result.Result.Ok ())
     else
       let o ←
-        transport.streamable_http_server.tower.prim.origin_header headers
+        transport.streamable_http_server.tower.prim.get_header headers (toStr
+          "origin")
       match o with
       | none => ok (core.result.Result.Ok ())
       | some origin_header =>
@@ -19930,7 +19935,7 @@ def transport.streamable_http_server.tower.validate_origin_header
             residual
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_dns_rebinding_headers]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1613:0-1626:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1603:0-1616:1 -/
 def transport.streamable_http_server.tower.validate_dns_rebinding_headers
   (uri : http.uri.Uri)
   (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
