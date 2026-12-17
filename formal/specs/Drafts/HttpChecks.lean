@@ -12,7 +12,7 @@ import Proofs.Defs.TowerHttp
 # Draft statements for the HTTP `Host` and `Origin` checks (HV01–HV11)
 
 Drafted by AI (Claude Code `mcp-spec`, model `claude-opus-5-5`) on 2026-12-17, specification stage
-of the HTTP checks cycle, fix round after review round 1. **spec: DRAFT.** Spec owner: Hoang Le
+of the HTTP checks cycle, fix round after review round 2. **spec: DRAFT.** Spec owner: Hoang Le
 Truong. None of these statements is signed off; each needs two independent `mcp-review` runs and the
 spec owner's sign-off. The prover of a statement must not be its drafter. Signed off under them:
 translation patch 27, its models and the exact `Authority` model (HVD6), and the review rules for
@@ -46,41 +46,15 @@ translation patch 27, its models and the exact `Authority` model (HVD6), and the
 
 C1–C6 are optional, for the owner's choice; AL1 and AL2 are laws of the `Authority` model.
 
-**The decision of HV05**, in the order of the checks (`requestRejection`; the responses are
-`Rejection.response`):
-
-| # | Check that fails first | Status | `content-type` | Body |
-|---|---|---|---|---|
-| 1 | the first `Host` value has a byte other than visible ASCII, space or tab | 400 | `text/plain; charset=utf-8` | `Bad Request: Invalid Host header encoding` |
-| 2 | the first `Host` value is not an authority | 400 | `text/plain; charset=utf-8` | `Bad Request: Invalid Host header` |
-| 3 | no `Host`, and the request URI has no authority | 400 | `text/plain; charset=utf-8` | `Bad Request: missing Host header` |
-| 4 | the host does not pass the `Host` allowlist | 403 | none | `Forbidden: Host header is not allowed` |
-| 5 | the `Origin` is checked and its first value has a byte other than visible ASCII, space or tab | 403 | none | `Forbidden: Invalid Origin header encoding` |
-| 6 | … it denotes no origin | 403 | none | `Forbidden: Invalid Origin header` |
-| 7 | … the origin does not pass the `Origin` allowlist | 403 | none | `Forbidden: Origin header is not allowed` |
-| – | none | – | – | `Ok(())` |
-
-The `Origin` is checked when the allowlist is not empty or the enforcement flag is set
-(`originIsChecked`), and passes when the header is absent.
-
 **Targets** (human decision HVD1; translation patch 27, signed off, HVD6) of
 `crates/rmcp/src/transport/streamable_http_server/tower.rs`. Linkage: `patch-27` for all eleven:
-the statements are about the copy with translation patch 27, not about the unmodified source. Not
-covered (HVD1): the async `handle`, the 405 response, the protocol header checks and the other
-setters.
+the statements are about the copy with translation patch 27, not about the unmodified source.
 
 **Line citations.** A bare line number is a line of `tower.rs` at upstream `7caec76`. "Patched"
 lines are those of the copy with patches 01–27, which are the `Source:` lines of `Rmcp/Funs.lean`.
-Per target (upstream, then patched): HV06 impl 336–352, `fn` 337–351, patched `fn` 587–601; HV07
-355–361, patched 607–617; HV08 363–366, patched 619–622; HV09 367–373, patched 624–634; HV10
-375–378, patched 636–639; HV11 380–384, patched 641–645; HV02 1061–1066, patched 1319–1325; HV01
-1303–1311, patched 1570–1579; HV03 1313–1338, patched 1581–1601; HV05 1340–1355, patched 1603–1616;
-HV04 1357–1388, patched 1618–1642.
-
-**Translated configuration** (the statements hold only for it): target `x86_64-unknown-linux-gnu`,
-`--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
-`transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan Section 15,
-human decision H1), with `overflow-checks=true` and `debug-assertions=true`.
+HV06–HV11: in the marked block before HV06, which also gives the translated configuration. HV02
+1061–1066, patched 1319–1325; HV01 1303–1311, patched 1570–1579; HV03 1313–1338, patched 1581–1601;
+HV05 1340–1355, patched 1603–1616; HV04 1357–1388, patched 1618–1642.
 
 **What the results are relative to** (each limit is stated in the docstring named): the exact
 `Authority` model (definitions section; HV03), the opaque authority of the request URI (HV03), the
@@ -94,6 +68,9 @@ HV03, HV06, HV08, HV10, HV11, C4, C5 and C6 have none.
 * **caller code** (HV02 `h_into`; HV07, HV09 `h_into_iter`, `h_yields`, `h_into`). It cannot be
   dropped: the result is named through it. Witness: a `Vec<String>` or an array of `&str`.
 * **list size** (HV07, HV09 `h_len`): at most `usize::MAX` entries. Witness: as before.
+* **the case** (C2 `h_flag`, `h_nil`, `h_origin`; C3 `h_origin`). Witness: the flag set, an empty
+  list and `Origin: null`; a request with only a `Host`.
+* **AL1, AL2** (`h`): see their docstrings.
 
 **Exceptions, not premises** (`docs/TRUSTED_BASE.md` and the keys of `formal/specs/README.md`), each
 stated in the docstrings named: the `tracing` events and `MaxSizeReached` (HV03–HV05; HV01);
@@ -111,12 +88,11 @@ the entry `null` only; O6 the rules for ports; O7, O8 names and addresses compar
 information in a `Host` value is dropped; O10 the two forms of refusal; O11 an `Origin` naming the
 request's own host is not excused; O12 the "encoding" refusals cover valid UTF-8 outside ASCII; O13
 the setters accept every text. The allowlist entries are read as TR22 and TR25 state (bug H82
-included).
+included, which is about these entries only).
 
 **Placement** (rule of `formal/CONTRIBUTING.md`, "Spec files"). Top-level, to
-`formal/specs/Specs/Transport/StreamableHttpServer/Tower.lean` (new), whose module docstring points
-to HV05 (and to C4, if kept) for what the settings decide: HV06–HV11, public, called by no other
-target. Internal, to
+`formal/specs/Specs/Transport/StreamableHttpServer/Tower.lean` (new; its module docstring is the
+marked block before HV06): HV06–HV11, public, called by no other target. Internal, to
 `formal/proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`: HV01–HV05, private, with
 C1–C6. Definitions: the section below, used only by internal statements, goes to
 `formal/proofs/Proofs/Defs/TowerChecks.lean` (new; human decision 2026-11-24). Laws of the external
@@ -124,8 +100,8 @@ models: AL1 and AL2, to `formal/proofs/Proofs/External/Http.lean` (new; `formal/
 "Proofs"), restated in `formal/proofs/Proofs/Internal/External.lean`. Restatements:
 `Theorems.tower.<function>` for HV01–HV05; `Theorems.tower.StreamableHttpServerConfig.<function>`
 for HV07–HV11; `Theorems.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default` for
-HV06; `Theorems.tower.<name>` with the full name for C1–C6; `Theorems.External.<name>` for AL1 and
-AL2.
+HV06; `Theorems.tower.<name>` with the full name for C1–C6; `Theorems.External.Http.<name>` for
+AL1 and AL2.
 
 This file is a draft: it lives in `formal/specs/Drafts/`, belongs to no library and is never built
 by `lake build`; each proof is a placeholder, allowed only here. A statement
@@ -298,6 +274,50 @@ open Defs.TransportServer (seconds)
 
 namespace rmcp.transport.streamable_http_server.tower
 
+/-! ### BEGIN: module docstring of the future public file
+
+(`formal/specs/Specs/Transport/StreamableHttpServer/Tower.lean`; its summary table is the HV06–HV11
+rows of the table above; the sign-off record is added at incorporation, and C4 is named only if it
+is kept.)
+
+# Public API of `crates/rmcp/src/transport/streamable_http_server/tower.rs` (HV06–HV11)
+
+The default configuration of the Streamable HTTP server and the five setters of its `Host` and
+`Origin` checks. Each statement gives the resulting configuration. What a configuration decides is
+stated by `Theorems.tower.validate_dns_rebinding_headers` (HV05, private function, in
+`formal/proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`; there also, for the
+default configuration, `Theorems.tower.validate_dns_rebinding_headers_spec_of_default`, C4). "Is
+checked", "passes" and "is refused" below mean the result of that function, not the answer of the
+service.
+
+**How the entries are read**: `allowed_hosts` as TR22 and TR23 state, `allowed_origins` as TR25 and
+TR26 (`formal/specs/README.md`), bug H82 included (`formal/docs/FINDINGS.md`): some entries let
+more pass than they say.
+
+**Not covered** (HVD1): the async `handle`, which calls that function first and returns its response
+(lines 1960–1964; read from the source, not proved), the 405 response, the protocol header checks,
+the other setters and every other item of `tower.rs` that `formal/specs/README.md` does not list.
+**Not claimed**: that every request is checked, or that DNS rebinding is prevented.
+
+**Linkage**: `patch-27` for all six: the statements are about the copy with translation patch 27.
+Its hunk D changes the type of the field `session_store` there; hunks S1 and S2 rewrite HV07 and
+HV09; the other bodies are upstream's.
+
+**Definitions used**: `Defs.CodecState.IterYields` (HV07, HV09), `Defs.TransportServer.seconds`
+(HV06).
+
+**Line citations.** A bare line number is a line of `tower.rs` at upstream `7caec76`; "patched"
+lines are those of the copy with patches 01–27. HV06 impl 336–352, `fn` 337–351, patched `fn`
+587–601; HV07 355–361, patched 607–617; HV08 363–366, patched 619–622; HV09 367–373, patched
+624–634; HV10 375–378, patched 636–639; HV11 380–384, patched 641–645.
+
+**Translated configuration** (the statements hold only for it): target `x86_64-unknown-linux-gnu`,
+`--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
+`transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan Section 15,
+human decision H1), with `overflow-checks=true` and `debug-assertions=true`.
+
+### END: module docstring of the future public file -/
+
 /-! ## HV06: `Default for StreamableHttpServerConfig` (lines 336–352; patched `fn` 587–601) -/
 
 /-- **Spec theorem for `<StreamableHttpServerConfig as Default>::default`** (HV06)
@@ -309,14 +329,14 @@ session store, a request body limit of 4 MiB (`DEFAULT_MAX_REQUEST_BODY_BYTES`, 
 required protocol metadata. No premise.
 
 Recorded: O4: with an empty `Origin` list and the flag cleared no `Origin` is checked (lines
-1361–1363). This departs from the MCP specification, which requires servers to validate the `Origin`
-header (`formal/trusted/evidence/README.md`, O4); `with_allowed_origins` with a non-empty list
-(HV09) or `enforce_origin_validation` (HV10) switches the check on. O6: the three hosts have no
+1361–1363, HV04). This departs from the MCP specification, which requires servers to validate the
+`Origin` header (`formal/trusted/evidence/README.md`, O4); `with_allowed_origins` with a non-empty
+list (HV09) or `enforce_origin_validation` (HV10) switches the check on. O6: the three hosts have no
 port, so they pass on every port.
 
 The token is the opaque `ExtModel.newCancellationToken`, named only as the value returned: nothing
 is said about it, nor about the tokens or the configurations of two calls (HVD5). Linkage `patch-27`
-(hunk D: the type of the field `session_store`). Placement: top-level. -/
+(hunk D). Placement: top-level. -/
 @[step]
 theorem StreamableHttpServerConfig.Insts.CoreDefaultDefault.default_spec :
     StreamableHttpServerConfig.Insts.CoreDefaultDefault.default ⦃
@@ -343,8 +363,8 @@ the caller's `into()`, in iteration order, repetitions and blank entries kept (l
 field is unchanged.
 
 Recorded: O13: every text is accepted, without an error. O3: an empty argument gives the empty list,
-with which every well-formed host passes (HV05), as with `disable_allowed_hosts` (HV08); a list
-whose entries are all blank lets none pass.
+with which every well-formed host passes (HV05), as with `disable_allowed_hosts` (HV08); a
+non-empty list of blank entries lets none pass. What an entry admits: TR22, TR23 (O6; bug H82).
 
 Premises: caller code (`h_into_iter`: `allowed_hosts.into_iter()` returns `it`; `h_yields`: `it`
 yields `items`, then `None`, `Defs.CodecState.IterYields`; `h_into`: each item converts to the
@@ -368,8 +388,7 @@ Exception: for a finite length, announced by `size_hint`, whose `Vec<String>` wo
 `isize::MAX` bytes both forms fail, at different points (not modelled). Reasons and library lines:
 `Theorems.model.SubscriptionFilterBuilder.resource_subscriptions` (Z09, the same expression).
 
-Linkage `patch-27` (hunk S1, and hunk D: the type of the unchanged field `session_store`).
-Placement: top-level. -/
+Linkage `patch-27` (hunks S1, D). Placement: top-level. -/
 @[step]
 theorem StreamableHttpServerConfig.with_allowed_hosts_spec {T0 T1 Clause1_IntoIter : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -408,7 +427,7 @@ theorem StreamableHttpServerConfig.with_allowed_hosts_fail_into_iter
 call fails with `e`: the entries are converted in order, each before the next is requested (patched
 612–614). The iterator premise covers the whole list, also the entries after `x`, which Rust never
 requests (as for Z09): if `next` fails or does not return there, this companion says nothing. The
-Rust-level condition of HV07 applies. Placement: top-level. -/
+exceptions and the Rust-level condition of HV07 apply. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_hosts_fail_into
     {T0 T1 Clause1_IntoIter : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -431,10 +450,10 @@ theorem StreamableHttpServerConfig.with_allowed_hosts_fail_into
 
 /-- **HV07, too many entries (Lean only)**: after exactly `Usize.max` converted entries, one more
 that converts makes the push fail with `maximumSizeExceeded` (the bound of the Lean `Vec::push`;
-patched 613). The iterator premise covers the whole list, also the entries after `x`. No Rust
-program gets there, with the loop or with `collect`: a `Vec<String>` has at most `isize::MAX` bytes,
-so a capacity overflow or an allocation failure, not modelled, comes first; the Rust-level condition
-therefore has no bearing here. Placement: top-level. -/
+patched 613). The iterator premise covers the whole list, also the entries after `x`. No Rust run
+reaches this push: a `Vec<String>` has at most `isize::MAX` bytes, so the loop fails earlier
+(capacity overflow or allocation failure, not modelled). Under the Rust-level condition of HV07
+upstream's `collect` fails too; outside it `collect` may return. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_hosts_fail_size
     {T0 T1 Clause1_IntoIter : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -462,11 +481,10 @@ theorem StreamableHttpServerConfig.with_allowed_hosts_fail_size
 The configuration with an empty `allowed_hosts` (line 364) and every other field unchanged. Never
 fails; no premise.
 
-Recorded: O3: with the empty list every well-formed host passes (HV05); a `Host` value or an
-authority of the URI is still required and parsed. The `Origin` settings are untouched: with the
-default ones neither check remains (O4, a departure from the MCP specification, see HV06). Linkage
-`patch-27` (hunk D only: the type of the unchanged field `session_store`; the body is upstream's).
-Placement: top-level. -/
+Recorded: O3: with the empty list every well-formed host passes (HV05); a well-formed `Host` value
+or, without one, an authority of the URI is still required (HV03). The `Origin` settings are
+untouched: with the default ones neither check remains (O4, a departure from the MCP specification,
+see HV06). Linkage `patch-27` (hunk D only). Placement: top-level. -/
 @[step]
 theorem StreamableHttpServerConfig.disable_allowed_hosts_spec (self : StreamableHttpServerConfig) :
     StreamableHttpServerConfig.disable_allowed_hosts self ⦃
@@ -483,12 +501,12 @@ converted entries, in iteration order, repetitions and blank entries kept; every
 unchanged, in particular the enforcement flag `validate_empty_origin_allowlist`.
 
 Recorded: O13: every text is accepted, without an error; an entry that denotes no origin still
-makes the list non-empty, so the `Origin` is checked (line 1361). O4: an empty argument switches the
-check off, unless the flag is set.
+makes the list non-empty, so the `Origin` is checked (line 1361, HV04). O4: an empty argument
+switches the check off, unless the flag is set; with any list a request without an `Origin` passes
+this check (lines 1364–1366, HV04). What an entry admits: TR25, TR26 (O6; bug H82).
 
 Premises, what is not stated, the exceptions (I) and (P) and the Rust-level condition (for the
-`collect` of line 371): as HV07. Linkage `patch-27` (hunk S2, and hunk D: the type of the unchanged
-field `session_store`). Placement: top-level. -/
+`collect` of line 371): as HV07. Linkage `patch-27` (hunks S2, D). Placement: top-level. -/
 @[step]
 theorem StreamableHttpServerConfig.with_allowed_origins_spec {T0 T1 Clause1_IntoIter : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -521,8 +539,8 @@ theorem StreamableHttpServerConfig.with_allowed_origins_fail_into_iter
       coreitertraitscollectIntoIteratorInst self allowed_origins = fail e := by
   sorry
 
-/-- **HV09, failing `into`**: as `with_allowed_hosts_fail_into`, with the same reading of the
-iterator premise and the Rust-level condition of HV07 (patched 629–631). Placement: top-level. -/
+/-- **HV09, failing `into`**: as `with_allowed_hosts_fail_into` (patched 629–631), the exceptions
+and the Rust-level condition of HV07 included. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_origins_fail_into
     {T0 T1 Clause1_IntoIter : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -543,8 +561,8 @@ theorem StreamableHttpServerConfig.with_allowed_origins_fail_into
       coreitertraitscollectIntoIteratorInst self allowed_origins = fail e := by
   sorry
 
-/-- **HV09, too many entries (Lean only)**: as `with_allowed_hosts_fail_size` (patched 630); no Rust
-program gets there. Placement: top-level. -/
+/-- **HV09, too many entries (Lean only)**: as `with_allowed_hosts_fail_size` (patched 630), the
+Rust-level condition of HV07 included. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_origins_fail_size
     {T0 T1 Clause1_IntoIter : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -573,9 +591,9 @@ theorem StreamableHttpServerConfig.with_allowed_origins_fail_size
 The configuration with the flag `validate_empty_origin_allowlist` set (line 376) and every other
 field unchanged, in particular the `Origin` allowlist. Never fails; no premise.
 
-The `Origin` is then checked whatever the list (line 1361): with an empty list every present
-`Origin` is refused, while a request without one still passes (O4). Linkage `patch-27` (hunk D only:
-the type of the unchanged field `session_store`; the body is upstream's). Placement: top-level. -/
+The `Origin` is then checked whatever the list (line 1361, HV04): with an empty list every present
+`Origin` is refused, while a request without one still passes this check (O4). Linkage `patch-27`
+(hunk D only). Placement: top-level. -/
 @[step]
 theorem StreamableHttpServerConfig.enforce_origin_validation_spec
     (self : StreamableHttpServerConfig) :
@@ -591,9 +609,8 @@ theorem StreamableHttpServerConfig.enforce_origin_validation_spec
 
 The configuration with an empty `allowed_origins` (line 381) and the flag
 `validate_empty_origin_allowlist` cleared (line 382), also after `enforce_origin_validation`; every
-other field is unchanged. Never fails; no premise. No `Origin` is checked afterwards (lines
-1361–1363; O4, see HV06). Linkage `patch-27` (hunk D only: the type of the unchanged field
-`session_store`; the body is upstream's). Placement: top-level. -/
+other field is unchanged. Never fails; no premise. With this configuration no `Origin` is checked
+(lines 1361–1363, HV04; O4, see HV06). Linkage `patch-27` (hunk D only). Placement: top-level. -/
 @[step]
 theorem StreamableHttpServerConfig.disable_allowed_origins_spec
     (self : StreamableHttpServerConfig) :
@@ -614,9 +631,10 @@ no `content-type` (O10), no extension, and the body of the message's bytes (opaq
 the value returned). The `expect("valid response")` (line 1065) never panics.
 
 Premise: caller code (`h_into`: `message.into()` returns `text`; `forbidden_response_fail` is the
-failing case); in HV04 and HV05 the argument is a `&str` literal, whose conversion returns it.
-Exception (I), not a premise: a conversion with side effects outside its argument, or whose result
-depends on anything else. Linkage `patch-27` (hunk B2). Placement: internal (private). -/
+failing case; a conversion that does not return is not stated); in HV04 and HV05 the argument is a
+`&str` literal, whose conversion returns it. Exception (I), not a premise: a conversion with side
+effects outside its argument, or whose result depends on anything else. Linkage `patch-27` (hunk B2;
+`prim::text_body` from patch 23). Placement: internal (private). -/
 @[step]
 theorem forbidden_response_spec {T0 : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String) (message : T0) (text : String)
@@ -644,7 +662,8 @@ only as the value returned). The `expect` (line 1310) never panics.
 
 Premise (U): the message is UTF-8 (every `&str` is); `bad_request_response_fail` shows it exact.
 Stated exception `MaxSizeReached` (HVD2): `Builder::header` is modelled without it; it cannot occur
-for one header on an empty map. Linkage `patch-27` (hunk B1). Placement: internal (private). -/
+for one header on an empty map. Linkage `patch-27` (hunk B1; `prim::text_body` from patch 23).
+Placement: internal (private). -/
 @[step]
 theorem bad_request_response_spec (message : Str) (h_utf8 : ExtModel.IsUtf8 message.val) :
     bad_request_response message ⦃ (result : ErrorResponse) =>
@@ -679,7 +698,8 @@ Recorded: O1: later `Host` values are not read. O2: with a `Host` value the URI 
 also when the value is refused. O9: user information is dropped, and a comma is part of the name.
 O12: the encoding refusal covers valid UTF-8 outside ASCII. Exceptions, not premises: the `tracing`
 event of each refusal (lines 1318, 1323–1326, 1334) is not modelled, nor a subscriber that panics or
-blocks; `MaxSizeReached` as HV01. Linkage `patch-27` (hunk H1). Placement: internal (private). -/
+blocks; `MaxSizeReached` as HV01. Linkage `patch-27` (hunk H1; through HV01 also B1) and, through
+`prim::get_header`, HV01 and TR21, patch 23. Placement: internal (private). -/
 @[step]
 theorem parse_host_header_spec (uri : http.uri.Uri)
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
@@ -711,25 +731,28 @@ first failing check, in this order (`Rejection.response` gives status, headers a
 7. the origin does not pass the allowlist (`originIsAllowed`, TR26): 403 "Forbidden: Origin header
    is not allowed".
 
-The equality characterises both answers.
+Relative to: for the host and the `Host` entries, the exact `Authority` model (HV03, TR22); for a
+host from the URI, the opaque `ExtModel.uriAuthority` (HV03); for the `Origin` value and entries, as
+HV04.
 
-Relative to: for the host, as HV03; for the `Origin` value and the `Origin` entries, as HV04.
-
-Premises: every allowlist entry fits a slice (`h_hosts`, `h_origins`, as TR23 and TR26; every Rust
-`String` does). They are stronger than needed, as an entry that is not read does not matter, but
-cannot be dropped: the model of `String::deref` (lines 1346, 1380) fails above `usize::MAX` bytes.
+Premises: every allowlist entry fits a slice (`h_hosts`, `h_origins`): as HV04, for both lists
+(lines 1346, 1380; TR23, TR26).
 
 Recorded: O1 and O2: the first `Host` value decides, also when a second one, or the URI, names
-another host. O3: check 4 never refuses with an empty `Host` list. O4: with the default
-configuration checks 5 to 7 do not apply, so every `Origin` passes (a departure from the MCP
-specification, see HV06). O11: an `Origin` that names the request's own host is not excused. O5 to
-O8, O12: as HV04; O9: as HV03; O10: 400 with a `content-type`, 403 without. Exceptions, not
-premises: the `tracing` events and `MaxSizeReached`, as HV03.
+another host. O3: check 4 never refuses with an empty `Host` list. O4: a request without an `Origin`
+passes checks 5 to 7; with the default configuration they do not apply, so every `Origin` passes (a
+departure from the MCP specification, see HV06). O6: a `Host` entry without a port admits every port
+(bug H82: so does an entry whose port is not a `u16`); one with a port admits only that port, and no
+`Host` without one, as no default port is supplied (TR23); `Origin` entries as HV04. O11: an
+`Origin` that names the request's own host is not excused. O5, O7, O8, O12: as HV04; O9: as HV03;
+O10: 400 with a `content-type`, 403 without. Exceptions, not premises: the `tracing` events and
+`MaxSizeReached`, as HV03.
 
 Not covered: the async `handle`, whose first statement is this call and which returns the response
 on `Err` (lines 1960–1964; read from the source, not proved). Not claimed: that every request is
 checked, or that DNS rebinding is prevented; the headers are what the client sends. Linkage
-`patch-27` (hunks V1, D). Placement: internal (private). -/
+`patch-27` (hunks V1, D; through HV01–HV04 also B1, B2, H1, V2) and, through these and TR23, patch
+23. Placement: internal (private). -/
 @[step]
 theorem validate_dns_rebinding_headers_spec (uri : http.uri.Uri)
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
@@ -764,11 +787,13 @@ dropped: the model of `String::deref` (line 1380) fails above `usize::MAX` bytes
 
 Recorded: O1: later `Origin` values are not read. O4: an absent `Origin` passes, also with the flag
 set. O5: `null`, in any ASCII case, is compared with the entry `null` only. O6: an entry without a
-port admits every port, one with the scheme's default port also an `Origin` without a port. O7, O8:
-names and addresses are compared as text. O10: every refusal is a 403 without a `content-type`. O12:
-the encoding refusal covers valid UTF-8 outside ASCII. Exception, not a premise: the `tracing` event
-of each refusal (lines 1370, 1374–1377, 1381–1384), as HV03. Linkage `patch-27` (hunks V2, D).
-Placement: internal (private). -/
+port admits every port (bug H82: in `http` 1.6.0 so does an entry whose port is not a `u16`), one
+with the scheme's default port also an `Origin` without a port (TR25, TR26). O7, O8: names and
+addresses are compared as text. O10: every refusal is a 403 without a `content-type`. O12: the
+encoding refusal covers valid UTF-8 outside ASCII. Exception, not a premise: the `tracing` event of
+each refusal (lines 1370, 1374–1377, 1381–1384), as HV03. Linkage `patch-27` (hunks V2, D; through
+HV02 also B2) and, through `prim::get_header`, HV02, TR24 and TR26, patch 23. Placement: internal
+(private). -/
 @[step]
 theorem validate_origin_header_spec
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
@@ -786,11 +811,10 @@ depends on them. C1 follows from HV05 alone and C2 from HV04. C3 follows from HV
 needs no size premise. C4 follows from HV06 and HV05 with a computation of the exact `Authority`
 model on the three default entries; C5 from HV11 and HV04; C6 from HV06, HV08 and HV05. -/
 
-/-- **C1: when a request passes** (optional; follows from HV05). The answer is `Ok(())` exactly when
-the request has a host (`requestHost`) that passes the `Host` allowlist and, if the `Origin` is
-checked, its first value, if there is one, is header text and denotes an origin that passes the
-`Origin` allowlist. In particular a request that passes always has an admitted host, whatever the
-`Origin` settings. Premises and relativity as HV05. -/
+/-- **C1: when a request passes** (from HV05). The answer is `Ok(())` exactly when the request has a
+host (`requestHost`) that passes the `Host` allowlist and, if the `Origin` is checked, its first
+value, if there is one, is header text and denotes an origin that passes the `Origin` allowlist.
+Premises and relativity as HV05. Linkage `patch-27`, as HV05. -/
 theorem validate_dns_rebinding_headers_eq_ok_iff (uri : http.uri.Uri)
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
     (config : StreamableHttpServerConfig)
@@ -806,10 +830,11 @@ theorem validate_dns_rebinding_headers_eq_ok_iff (uri : http.uri.Uri)
             originIsAllowed origin config.allowed_origins.val = true) := by
   sorry
 
-/-- **C2: an enforced empty list refuses every present `Origin`** (optional; follows from HV04):
-with the flag set (HV10) and no entry, a request with an `Origin` header, `null` included, gets a
-403 whose text depends on the value only. The documented purpose of `enforce_origin_validation`
-(lines 268–269). No size premise: there is no entry. -/
+/-- **C2: an enforced empty list refuses every present `Origin`** (from HV04): with the flag set
+(HV10) and no entry, this check refuses a request with an `Origin` header, `null` included, with a
+403 whose text depends on the value only (lines 1361–1386). The documented purpose of
+`enforce_origin_validation` (lines 268–269). No size premise: there is no entry. Linkage `patch-27`,
+as HV04. -/
 theorem validate_origin_header_spec_of_enforced_nil
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
     (config : StreamableHttpServerConfig) (v : http.header.value.HeaderValue)
@@ -824,9 +849,9 @@ theorem validate_origin_header_spec_of_enforced_nil
         else .originEncoding)) ⦄ := by
   sorry
 
-/-- **C3: an absent `Origin` always passes** (optional), for every configuration, also with the flag
+/-- **C3: an absent `Origin` always passes this check**, for every configuration, also with the flag
 set (lines 1364–1366, O4; the field's documentation, line 257: "missing-`Origin` requests still
-pass"). No size premise: no entry is read. -/
+pass"). No size premise: no entry is read. Linkage `patch-27`, as HV04. -/
 theorem validate_origin_header_spec_of_firstHeaderValue_eq_none
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
     (config : StreamableHttpServerConfig)
@@ -835,10 +860,11 @@ theorem validate_origin_header_spec_of_firstHeaderValue_eq_none
       (result : core.result.Result Unit ErrorResponse) => result = .Ok () ⦄ := by
   sorry
 
-/-- **C4: what the default configuration lets pass** (optional; HV06, then HV05): exactly the
-requests whose host is `localhost`, `127.0.0.1` or `::1`, as text after normalization, on every port
-(O6, O7, O8) and with every `Origin` (O4); another host gets the 403 of the `Host` allowlist, a
-request without a usable host its 400. No premise; for the host from the URI, relative as HV03. -/
+/-- **C4: what the default configuration lets pass** (HV06, then HV05): exactly the requests whose
+host is `localhost`, `127.0.0.1` or `::1`, as text after normalization, on every port (O6, O7, O8)
+and with every `Origin` (O4); another host gets the 403 of the `Host` allowlist, a request without a
+usable host its 400. No premise; for the host from the URI, relative as HV03. Linkage `patch-27`, as
+HV05. -/
 theorem validate_dns_rebinding_headers_spec_of_default (uri : http.uri.Uri)
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
     (do
@@ -853,9 +879,9 @@ theorem validate_dns_rebinding_headers_spec_of_default (uri : http.uri.Uri)
           else .Err Rejection.hostNotAllowed.response ⦄ := by
   sorry
 
-/-- **C5: after `disable_allowed_origins` no request is refused for its `Origin`** (optional; HV11,
-then HV04), whatever the configuration before, also after `enforce_origin_validation` (lines 380–384
-and 1361–1363; O4). No size premise: no entry is left. -/
+/-- **C5: after `disable_allowed_origins` no request is refused for its `Origin`** (HV11, then
+HV04), whatever the configuration before, also after `enforce_origin_validation` (lines 380–384
+and 1361–1363; O4). No size premise: no entry is left. Linkage `patch-27`, as HV04. -/
 theorem validate_origin_header_spec_of_disable_allowed_origins
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
     (config : StreamableHttpServerConfig) :
@@ -865,10 +891,10 @@ theorem validate_origin_header_spec_of_disable_allowed_origins
       (result : core.result.Result Unit ErrorResponse) => result = .Ok () ⦄ := by
   sorry
 
-/-- **C6: the default configuration after `disable_allowed_hosts`** (optional; HV06, then HV08 and
-HV05): every request with a usable host passes, with every `Origin`; a request without one still
-gets its 400 (lines 363–366 and 1340–1363; O3 with O4, a departure from the MCP specification, see
-HV06). No premise; for the host from the URI, relative as HV03. -/
+/-- **C6: the default configuration after `disable_allowed_hosts`** (HV06, then HV08 and HV05):
+every request with a usable host passes, with every `Origin`; a request without one still gets its
+400 (lines 363–366 and 1340–1363; O3 with O4, a departure from the MCP specification, see HV06). No
+premise; for the host from the URI, relative as HV03. Linkage `patch-27`, as HV05. -/
 theorem validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts (uri : http.uri.Uri)
     (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
     (do
@@ -913,8 +939,10 @@ theorem authorityTryFrom_utf8 (s : String) (h : s.utf8ByteSize ≤ Usize.max) :
 /-- **AL2: an accepted text has a host** (`http-1.6.0/src/uri/authority.rs` lines 428–446): in a
 text that `Authority::try_from` accepts, something follows the last `@` (the whole text without an
 `@`), and if that starts with `[` it contains a `]`. These are the two facts on which the index of
-line 434 and the `expect` of lines 435–437 depend, so `fn host` panics on no accepted text. Premise
-`h`: the text is accepted. Witness: `localhost`. Placement: model law. -/
+line 434 and the `expect` of lines 435–437 depend. So, the model of `try_from` being exact (HVD3),
+`fn host` panics on no accepted text: its other two `expect`s (lines 432, 444) never fail, and `]`
+is one byte (line 439). Premise `h`: the text is accepted. Witness: `localhost`. Placement: model
+law. -/
 theorem afterLast_ne_nil_and_mem_of_authorityTryFrom_eq_ok (s : List U8)
     (a : http.uri.authority.Authority) (h : ExtModel.authorityTryFrom s = .Ok a) :
     ExtModel.afterLast '@' a.text.toList ≠ [] ∧
