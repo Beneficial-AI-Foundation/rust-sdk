@@ -5714,8 +5714,8 @@ Measured and drafted at the translation stage (2026-12-17, with Aeneas `nightly-
 Charon `0.1.338`, Rust `nightly-2026-11-25`) under the human decisions HVD1–HVD3 (2026-12-17: HVD1
 the scope; HVD2 patch 27, the models below, the pin `tokio-util 0.7.20` and the `hv_*` tests to
 translation review; HVD3 the exact `Authority` model, its own step). **The patch, its tests and the
-models of this section were signed off by the spec owner on 2026-12-17 (HVD6); no statement of
-HV01–HV11 is signed off yet.** Targets, in
+models of this section were signed off by the spec owner on 2026-12-17 (HVD6); the statements of
+HV01–HV11 on 2026-12-18 (HVD8).** Targets, in
 `crates/rmcp/src/transport/streamable_http_server/tower.rs` (upstream lines at `7caec76`): HV01
 `bad_request_response` (1303–1311), HV02 `forbidden_response` (1061–1066), HV03 `parse_host_header`
 (1313–1338), HV04 `validate_origin_header` (1357–1388), HV05 `validate_dns_rebinding_headers`
@@ -5858,12 +5858,12 @@ TR22–TR26 confirmed over the exact model (HVD5).
 | `authorityHostChars`, `authorityHost` | `authority.rs` lines 140–142, 428–446 (`fn host`) | exact on every text the parser accepts; an ordinary value where Rust would panic, on texts it refuses |
 | `authorityPortU16` | `authority.rs` lines 196–198, 179–184 (`port`), `port.rs` (`Port::from_str`), `str::parse::<u16>` (`ExtModel.unsignedFromAscii`, the model of patch 23) | exact |
 
-Two facts behind the last column are argued from the source here and not yet laws of this
-repository: the two further `Err` branches of `authorityTryFrom` are not reached by a Rust `&str`,
-and the host of an accepted text exists (`fn host` does not panic on it). Both reviewers of round 1
-proved them in scratch files. Laws for `authorityTryFrom` and `host` are planned for
-`Proofs.External` at the specification stage, which needs them also because `decide +kernel` does
-not evaluate `authorityTryFrom` on an accepted text (`Usize.max` does not reduce).
+Two facts behind the last column are laws of this repository (`Proofs.External.Http`, restated in
+`proofs/Proofs/Internal/External.lean`: `authorityTryFrom_utf8`,
+`afterLast_ne_nil_and_mem_of_authorityTryFrom_eq_ok`; HVD8): the two further `Err` branches of
+`authorityTryFrom` are not reached by a Rust `&str`, and the host of an accepted text exists (`fn
+host` does not panic on it). The proofs need the first also because `decide +kernel` does not
+evaluate `authorityTryFrom` on an accepted text (`Usize.max` does not reduce).
 
 What stays opaque (TRD3): the `Uri` type, `uriTryFrom`, `uriSchemeStr` and `uriAuthority`. The
 model therefore does not say that the authority of a URI is what `Authority::try_from` gives for a
@@ -5910,13 +5910,15 @@ explained for the archived check).
 
 ### Observations for the owner (patch 27)
 
-Behaviour seen while translating, for the owner's classification; unclassified, and none is called a
-bug here. Upstream lines of `tower.rs` at `7caec76`. Each item is marked "from a test" (a patch-02
-test pins it), "from reading", or "from a reviewer's probe" (a run of a reviewer of round 1 or 2 on
-the unmodified source with `hyper` 1.13.1, `axum` 0.8.9 and, for HTTP/2, `h2` 0.4.20, on 2026-12-17;
-not a test of this repository). The quotations were read on 2026-12-17 in the texts of the RFC
-Editor and of the MCP specification. Further observations are recorded with the records of this
-cycle (human decision HVD4).
+Behaviour seen while translating, classified by the spec owner on 2026-12-17 (HVD7;
+[`../../docs/FINDINGS.md`](../../docs/FINDINGS.md)): O4 is bug H91, the `Host` half of O1 bug H92,
+O2 bug H93 and the user-information half of O9 bug H94; the others are recorded behaviours. The item
+texts below are those of the translation stage. Upstream lines of `tower.rs` at `7caec76`. Each item
+is marked "from a test" (a patch-02 test pins it), "from reading", or "from a reviewer's probe" (a
+run of a reviewer of round 1 or 2 on the unmodified source with `hyper` 1.13.1, `axum` 0.8.9 and,
+for HTTP/2, `h2` 0.4.20, on 2026-12-17; not a test of this repository). The quotations were read on
+2026-12-17 in the texts of the RFC Editor and of the MCP specification. Two further observations
+(HVD4) are recorded as bugs H95 and H96.
 
 - **O1.** Only the first value of a repeated `Host` or `Origin` header is read (`HeaderMap::get`,
   lines 1314 and 1364). `Host: localhost` followed by `Host: evil.example` is accepted, and an

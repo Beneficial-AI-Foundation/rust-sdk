@@ -30,15 +30,18 @@ panic and, under the stated premises, returns exactly what its specification say
   translation patch 25, with the notifier modelled as a call counter), the registration API of
   `PromptRouter` with `PromptRoute::name` in `handler/server/router/prompt.rs` (PRR01–PRR12: adding,
   merging and removing routes, the prompt list and lookup by key; PRR03, PRR04 and PRR07–PRR11
-  proved about the copy with translation patch 26) and the targeted `transport/` helpers (TR01–TR44,
-  33 targets: custom-header and `scope=` header helpers, session and event ids, the session
+  proved about the copy with translation patch 26), the targeted `transport/` helpers (TR01–TR44, 33
+  targets: custom-header and `scope=` header helpers, session and event ids, the session
   configuration and state, SSE messages and retry policies, the HTTP status of a JSON-RPC message,
   the `Accept` parsing, the protocol-version check, and the `Host` and `Origin` allowlist matching
-  of the HTTP server (not the request validators that call them), client error values and version
-  headers, the response-limit defaults; the 15 targets TR01–TR03, TR08, TR11–TR14 and TR20–TR26 and
-  5 helpers that patch 23 creates are proved about the copy with translation patch 23). Each
-  guarantee is a Lean theorem, indexed in [`formal/specs/README.md`](formal/specs/README.md) next to
-  the Rust function it is about.
+  of the HTTP server, client error values and version headers, the response-limit defaults; the 15
+  targets TR01–TR03, TR08, TR11–TR14 and TR20–TR26 and 5 helpers that patch 23 creates are proved
+  about the copy with translation patch 23) and the `Host` and `Origin` checks of the Streamable
+  HTTP server with their configuration (`streamable_http_server/tower.rs`, HV01–HV11: which request
+  head is let pass and the exact refusal otherwise, the default configuration and its setters; not
+  the async handler that calls them; proved about the copy with translation patch 27; linkage CI
+  pending). Each guarantee is a Lean theorem, indexed in
+  [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
 - **What you have to trust**: Lean's kernel, Charon and Aeneas, the translated configuration, a few

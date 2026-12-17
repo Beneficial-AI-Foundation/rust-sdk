@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Eighty-three bugs (H7–H20, H22–H90), all in upstream `7caec76`, none **reported upstream yet**
+Eighty-nine bugs (H7–H20, H22–H96), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -78,17 +78,16 @@ on 2026-12-08 (`specs/Specs/Handler/Server/Tool.lean`,
 (HS05), `proofs/Proofs/Internal/Service/Server.lean`,
 `proofs/Proofs/Internal/Handler/Server/Router/Tool.lean`; HS01 was restated in
 `specs/Specs/Handler/Server/ToolNameValidation.lean` until decision TRRD11 moved it, unchanged, to
-the internal file on 2026-12-14). H74 and H75 have no statement (the
-`tracing` events are `ok ()` in the model, HSD6, and the invalid-characters warning is one opaque
-text per name, HSD8); the echo of H71 rests on Rust evidence only (the error data is opaque, HSD3);
-for H70 HS01 states validity only (registration was not a target, HSD1); since the `ToolRouter`
-cycle (decision TRRD16, 2026-12-14) TRR03 and TRR04 also state the replacement, about the copy
-with translation patch 25. Their examples use
-neutral placeholders: an argument text is written `<instruction-like text>` and a look-alike name in
-escaped form (decision HSS6). H77–H81 (low severity) were found in the specification cycle of the
-targeted `transport/` code (decision TRD20, 2026-12-10: the recorded behaviours TRSR-A1, TRSR-A3,
-TRSR-A4, TRSR-A9 and TRSR-B1 of the drafts, in that order); their statements were signed off on
-2026-12-10 (TRD16) and proved on 2026-12-10
+the internal file on 2026-12-14). H74 and H75 have no statement (the `tracing` events are `ok ()` in
+the model, HSD6, and the invalid-characters warning is one opaque text per name, HSD8); the echo of
+H71 rests on Rust evidence only (the error data is opaque, HSD3); for H70 HS01 states validity only
+(registration was not a target, HSD1); since the `ToolRouter` cycle (decision TRRD16, 2026-12-14)
+TRR03 and TRR04 also state the replacement, about the copy with translation patch 25. Their examples
+use neutral placeholders: an argument text is written `<instruction-like text>` and a look-alike
+name in escaped form (decision HSS6). H77–H81 (low severity) were found in the specification cycle
+of the targeted `transport/` code (decision TRD20, 2026-12-10: the recorded behaviours TRSR-A1,
+TRSR-A3, TRSR-A4, TRSR-A9 and TRSR-B1 of the drafts, in that order); their statements were signed
+off on 2026-12-10 (TRD16) and proved on 2026-12-10
 (`specs/Specs/Transport/StreamableHttpServer/Session/Local.lean` for H77,
 `proofs/Proofs/Internal/Transport/Common/HttpHeader.lean` for H78 and H79,
 `proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean` for H80,
@@ -128,7 +127,13 @@ patch 26 for H89, O1 and O11 for H90; `trusted/evidence/README.md`, "Observation
 (patch 26)"); the statements PRR01–PRR12 (`specs/Specs/Handler/Server/Router/Prompt.lean`,
 `proofs/Proofs/Internal/Handler/Server/Router/Prompt.lean`) were signed off (PRRD8) and proved on
 2026-12-16, PRR05 and PRR06 about the unmodified source (`ORIGINAL`), the others that show these
-bugs about the copy with translation patch 26.
+bugs about the copy with translation patch 26. H91 (medium severity) and H92–H96 (low severity) were
+found in the translation stage of the HTTP `Host` and `Origin` checks (decision HVD7, 2026-12-17:
+the observations O4, O1, O2 and O9 of translation patch 27 for H91–H94, two further observations of
+its reviews (HVD4) for H95 and H96; `trusted/evidence/README.md`, "Observations for the owner (patch
+27)"); the statements HV01–HV11 (`specs/Specs/Transport/StreamableHttpServer/Tower.lean`,
+`proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`) were signed off (HVD8) and
+proved on 2026-12-18, about the copy with translation patch 27.
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -1099,6 +1104,82 @@ bugs about the copy with translation patch 26.
   no sign of it, and look-alike names reach the client unflagged (decision PRRD12, observations O1
   and O11 of patch 26; stated about the copy with translation patch 26 by PRR03, PRR04, PRR08, PRR09
   and PRR11, `Theorems.prompt.PromptRouter.…`).
+- **H91: the default configuration of the Streamable HTTP server checks no `Origin`.** The `Default`
+  of `StreamableHttpServerConfig` (`transport/streamable_http_server/tower.rs` lines 336–352) has an
+  empty `allowed_origins` and an unset `validate_empty_origin_allowlist` (lines 345–346), and
+  `validate_origin_header` then returns `Ok` without reading the header (lines 1361–1363); the
+  field's documentation calls this "backward compatibility" (lines 254–255). The MCP specification
+  requires the check: "Servers **MUST** validate the `Origin` header on all incoming connections to
+  prevent DNS rebinding attacks" (versions 2025-03-26 to 2026-07-28; O4 of
+  `trusted/evidence/README.md`, "Observations for the owner (patch 27)", with the sources). The
+  default `Host` allowlist (`localhost`, `127.0.0.1`, `::1`) still applies and is the remaining
+  protection; after `disable_allowed_hosts` neither is left. In a reviewer's scratch probe with the
+  default configuration a request with a foreign `Origin` and a JSON body was answered with 200,
+  while the preflight that a browser sends before such a request got 405 without any
+  `Access-Control-*` header, so a page in a conforming browser should not get that far unless
+  something in front adds permissive CORS headers (a conclusion from the answers; no browser was
+  run). Impact: medium; it departs from a requirement of the specification in the default
+  configuration, and nothing tells the user. Agent safety: the check protects a local MCP server,
+  and the tools an agent uses through it, from web pages; a user who relies on the default does not
+  have it. `with_allowed_origins` or `enforce_origin_validation` switches it on (HVD7; HV06
+  `Theorems.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default`, top-level; HV04
+  `Theorems.tower.validate_origin_header`, HV05 `Theorems.tower.validate_dns_rebinding_headers`, C4
+  and C6, internal; tests `hv_empty_and_blank_allowlists`, `hv_decision_table`).
+- **H92: of several `Host` headers only the first is checked.** `parse_host_header` (`tower.rs`
+  lines 1313–1338) reads the value with `HeaderMap::get` (line 1314), which returns the first one; a
+  later value is neither compared nor reported. RFC 9112, section 3.2, requires a 400 for a request
+  with more than one `Host` line; the HTTP library in front passes both on (a reviewer's scratch
+  probe). Impact: low; a web page cannot set `Host`, and a client that writes its own headers can
+  send the allowed host alone. It matters where an intermediary reads the other value. Agent safety:
+  a gateway and the server can disagree on the host of a request; no other effect. A repeated
+  `Origin` is read in the same way and recorded as a behaviour (O1; HVD7; HV03
+  `Theorems.tower.parse_host_header`, HV05, with `Defs.Tower.requestHost`; test
+  `hv_first_of_repeated_values`).
+- **H93: the `Host` header is used although the request target names another authority.** When a
+  request has both, `parse_host_header` (`tower.rs` lines 1313–1338) decides by the `Host` value
+  alone, and does not compare it with the authority of the request URI (lines 1333–1337 are reached
+  only without a `Host`). The RFCs require the opposite order: RFC 9112, section 3.2.2, for the
+  absolute form ("MUST ignore the received Host header field"), and RFC 9113, section 8.3.1, for
+  `:authority` in HTTP/2. Impact: low, as H92: not from a web page, but from a client that writes
+  its own headers, or where an intermediary reads the other value. Agent safety: as H92 (O2; HVD7;
+  HV03, HV05, with `Defs.Tower.requestHost`; nothing is proved about the text of the URI's
+  authority, which is opaque; test `hv_host_before_authority`).
+- **H94: user information in a `Host` value is dropped, not refused.** `parse_host_header`
+  (`tower.rs` lines 1313–1338) parses the value as an authority (line 1321) and keeps its host and
+  port only (line 1329), so a value with a part before `@` is compared by what follows it. RFC 9110,
+  section 7.2, has no user information in the field, and RFC 9112, section 3.2, requires a 400 for
+  an invalid value. Impact: low, as H92. Agent safety: a log or a gateway that reads the value
+  differently can be misled about the host; the refusal events print the whole value. A comma in the
+  name, which RFC 3986 allows, is recorded as a behaviour (O9; HVD7; HV03, HV05, with
+  `Defs.Tower.authorityHostPort`; tests `hv_parse_host_header_cases`, `hv_default_configuration`).
+- **H95: brackets in a host are not held to the form of an IP literal.** The parser of `http` 1.6.0
+  requires of a bracketed host neither that it is an IP address nor that a port or the end of the
+  value follows the closing bracket (`validate_authority_bytes`, `src/uri/authority.rs` lines
+  494–595), and `Authority::host` returns the part up to the first closing bracket (lines 428–446).
+  `parse_host_header` (`tower.rs` lines 1313–1338) and `parse_origin_value` (lines 1127–1143) use
+  that host without a further check, and `normalize_host` (lines 1068–1072) removes the brackets. So
+  characters after the closing bracket are neither compared nor refused, and a plain name in
+  brackets is compared as the name itself. RFC 9110, section 7.2, has `Host = uri-host [ ":" port
+  ]`, and RFC 9112, section 3.2, requires a 400 for an invalid value. Impact: low; a web page cannot
+  set these headers, and a client that writes its own can send the allowed host itself. Agent
+  safety: as H92. Allowlist entries are read in the same way (HVD4, HVD7; found in translation
+  review, confirmed by two reviewers on the unmodified source; HV03 and HV05 describe it for `Host`
+  through the exact `Authority` model, TR20 `Theorems.tower.normalize_host` the removal of the
+  brackets; for an `Origin`, `Uri` is opaque, so there it rests on the sources; no test in patch
+  02).
+- **H96: an `Origin` whose port is not a `u16` is read as one without a port.** The request side of
+  H82. `parse_origin_value` (`tower.rs` lines 1127–1143) keeps `authority.port_u16()` (line 1141),
+  which is `None` both for no port and for a port text that is not a `u16` (`http` 1.6.0,
+  `src/uri/authority.rs` lines 179–184 and 196–198, `src/uri/port.rs` lines 37–43), and
+  `AllowedPort::matches` (lines 1164–1170) then supplies the default port of the scheme. So an entry
+  that names this default port passes the request, where the specification requires a 403 for an
+  invalid `Origin`. An entry without a port passes every port anyway (O6). On the `Host` side an
+  entry with a port refuses such a value, as no default port is supplied (TRSR-B13). Impact: low; a
+  browser writes a valid port, and another client can send the allowed origin itself. Agent safety:
+  none beyond H82 (HVD4, HVD7; found in translation review, confirmed by reviewers on the unmodified
+  source; TR24 `Theorems.tower.parse_origin_value`, TR26 `Theorems.tower.origin_is_allowed`, HV04,
+  for every outcome of the opaque `Uri` parser, so that `http` gives this outcome is not proved; no
+  test in patch 02).
 
 ## Recorded behaviours, not bugs
 
@@ -1565,8 +1646,8 @@ times `u32::MAX`, saturated at `Duration::MAX`, about 136 years for the default 
 and the `Default` sets no `max_delay` (TRSR-B2; TR31, TR33
 `Theorems.client_side_sse.ExponentialBackoff.Insts.CoreDefaultDefault.default`); `max_times =
 Some(0)` never retries and `None`, the `Default` of both policies, retries forever (TRSR-B3; TR30,
-TR31, TR33, TR34); `HttpStatusError::new` keeps a `Retry-After` text of at most 128 bytes,
-drops a longer one, does not otherwise check it, and does not restrict the status (TRSR-B4; TR35
+TR31, TR33, TR34); `HttpStatusError::new` keeps a `Retry-After` text of at most 128 bytes, drops a
+longer one, does not otherwise check it, and does not restrict the status (TRSR-B4; TR35
 `Theorems.streamable_http_client.HttpStatusError.new`); `json_rpc_body_preview` gives the same
 preview text, `<empty>`, for an empty body (`Borrowed`) and for a body of those seven bytes
 (`Owned`) (TRSR-B5), and the `String::from_utf8_lossy` text of a non-JSON server body cut to its
@@ -1585,10 +1666,25 @@ not look at the path, query or user information of the value (TRSR-B11; TR24
 `Theorems.tower.parse_origin_value`); `parse_allowed_origin` trims the entry and strips one `:*`,
 then parses the rest with TR24, which trims again, and gives `None` for `null:*` and for a rest with
 a port (TRSR-B12; TR25 `Theorems.tower.parse_allowed_origin`); and `origin_is_allowed` admits
-nothing for an empty list, while its caller `validate_origin_header` (lines 1357–1363; HV04,
-translated since 2026-12-17 through patch 27, no statement yet) accepts every request for an empty
-list unless `config.validate_empty_origin_allowlist` is set
-(TRSR-B14; TR26 `Theorems.tower.origin_is_allowed`).
+nothing for an empty list, while its caller `validate_origin_header` (lines 1357–1363; HV04
+`Theorems.tower.validate_origin_header`, about the copy with patch 27) accepts every request for an
+empty list unless `config.validate_empty_origin_allowlist` is set (TRSR-B14; TR26
+`Theorems.tower.origin_is_allowed`).
+
+In the `Host` and `Origin` checks of `transport/streamable_http_server/tower.rs` (decision HVD7,
+2026-12-17; the spec owner classified O4 of translation patch 27 as bug H91, the `Host` half of O1
+as H92, O2 as H93 and the user-information half of O9 as H94, and the following as recorded
+behaviours; the observations with their sources are in `trusted/evidence/README.md`, "Observations
+for the owner (patch 27)"): of several `Origin` headers only the first is read (O1; HV04; a browser
+sends one); an empty `allowed_hosts` lets every well-formed host pass, with no warning, and a list
+of blank entries lets none (O3; HV05, HV07, HV08); `null` is compared with the entry `null` only
+(O5; HV04); a `Host` entry without a port lets every port pass and one with a port refuses a `Host`
+without one, while an `Origin` without a port gets the scheme's default (O6; TR23, TR26); names and
+addresses are compared as text, so a trailing dot or another spelling of an IPv6 address is refused
+(O7, O8); a comma is part of a host name (O9); a missing or malformed `Host` gets a 400 with a
+content type, every other refusal a 403 without one (O10; HV01, HV02, HV05); an `Origin` that names
+the request's own host is not excused (O11; HV05); the "encoding" refusals cover valid UTF-8 outside
+ASCII (O12; HV03, HV04); and the setters store every text without an error (O13; HV07, HV09).
 
 Agent-safety notes on the `transport/` cycle (notes from the reviews, not findings, and not
 classified): server-chosen text reaches the client's error values, a `Retry-After` text of up to 128

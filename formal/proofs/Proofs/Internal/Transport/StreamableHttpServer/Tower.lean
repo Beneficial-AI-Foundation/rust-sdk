@@ -17,11 +17,12 @@ public import Proofs.Transport.TransportClient
 
 Guarantees about private functions of `tower.rs`, kept out of `formal/specs/`, which holds only the
 public API (human decision 2026-11-24): T07 and T08 (`ORIGINAL`, untouched by patches 01 and 23;
-line numbers refer to upstream `7caec76`) and, from the `transport/` cycle, TR11–TR14, TR19 and
-TR20–TR26 in two sections below (patch-23 targets cite upstream and patched lines, the latter those
-of the copy with translation patches 01–23; patch 27 moves those after line 266). Used by:
-`origin_is_allowed` (TR26); the `StreamableHttpService` is not translated. Index of all guarantees:
-`formal/specs/README.md`.
+line numbers refer to upstream `7caec76`), from the `transport/` cycle TR11–TR14, TR19 and TR20–TR26
+in two sections below (patch-23 targets cite upstream and patched lines, the latter those of the
+copy with translation patches 01–23; patch 27 moves those after line 266) and, from the cycle of the
+`Host` and `Origin` checks, HV01–HV05 with the companions C1–C6 in a third section (`patch-27`;
+decision HVD8). T07 and T08 are used by `origin_is_allowed` (TR26); the `StreamableHttpService` is
+not translated. Index of all guarantees: `formal/specs/README.md`.
 
 | ID | Function | Guarantee | Assumptions |
 |---|---|---|---|

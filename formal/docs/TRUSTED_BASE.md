@@ -190,7 +190,7 @@ the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). T
 of `core`/`alloc` were re-checked against nightly-2026-09-17 (lead decision **N9**) and, in the
 Aeneas upgrade of 2026-11-29, all of them against nightly-2026-11-25 (human decision **AU2**; no
 behaviour change; record in `trusted/evidence/README.md`). The laws of the models are proved in
-`proofs/Proofs/External/`; 117 of them are restated in `proofs/Proofs/Internal/External.lean`; the
+`proofs/Proofs/External/`; 119 of them are restated in `proofs/Proofs/Internal/External.lean`; the
 others are not (e.g. `model.request_state.RequestStateCodec.now_ms_spec`,
 `core.option.Option.get_or_insert_eq` (MHD12) and the ten chrono model lemmas of `annotated.rs`
 (AND7b, ANSD2), of which the proofs use only `to_rfc3339_spec` and `now_spec`; see
@@ -559,8 +559,8 @@ may promise a result where Rust panics or behaves otherwise.
   `new_dyn`, the `IntoPromptRoute` impls of `(P, H)` and of the `#[prompt]` adapter,
   `IntoIterator::into_iter`, `Clone` of `PromptRouter` and of `PromptRoute`, `get_prompt`, `Debug`.
   New `opaque` constants: `PromptRouteCarrier` and `promptAttr` (57 in all).
-- **HTTP `Host` and `Origin` checks** (patch 27, human decisions HVD1–HVD3 of 2026-12-17,
-  signed off by HVD6; no signed-off statement yet): (1) `http::response::Builder::header` never
+- **HTTP `Host` and `Origin` checks** (patch 27, human decisions HVD1–HVD3 of 2026-12-17, signed off
+  by HVD6; statements signed off on 2026-12-18, HVD8): (1) `http::response::Builder::header` never
   returns the error `MaxSizeReached` of a header map grown past its limit
   (`http-1.6.0/src/header/map.rs` lines 1900–1945); HV01 adds one header to an empty map; (2) the
   seven `tracing` events of HV03–HV05 are not modelled (bullet "Tracing events"); (3)
@@ -608,7 +608,10 @@ may promise a result where Rust panics or behaves otherwise.
 - **Caller code**: caller conversions or closures with side effects outside their state are not
   covered (K04, K05, K08–K10; key (I) of `specs/README.md` for R04–R06, R11, R12, R15; since patch
   25 also TRR07, TRR10, the caller's `name.into()`, accepted on 2026-12-14, TRRD13; since patch 26
-  also PRR11 `with_route`, the caller's `into_prompt_route`, accepted on 2026-12-16, PRRD9).
+  also PRR11 `with_route`, the caller's `into_prompt_route`, accepted on 2026-12-16, PRRD9; since
+  patch 27 also HV02, the caller's `message.into()`, and HV07 and HV09, the caller's iterator and
+  `into()`, accepted on 2026-12-18, HVD8; Z09 and Z10, whose caller code is of the same kind, named
+  here since then).
 - **Random source of `RandomState::new`**: every model whose Rust code creates a `RandomState` never
   fails (one that returns the `RandomState` returns `ExtModel.randomState`), while on a thread's
   first `RandomState` Rust's `RandomState::new` (`std/src/hash/random.rs` lines 55–76) runs
@@ -622,10 +625,11 @@ may promise a result where Rust panics or behaves otherwise.
   2026-12-14, TRRD12) and `HashSet::new` (patch 25, TRR01, TRR02; accepted as
   exception (N) by the human on 2026-12-14, TRRD11); `HashMap::new` reached by PRR01, PRR02
   (accepted as exception (N) by the human on 2026-12-16, PRRD9).
-- **Caller `Drop`**: drops are not translated; a caller `Drop` impl that panics is not covered
-  (key (P) of `specs/README.md`, R11, R12, R15; since patch 25 also TRR03–TRR05, TRR11, TRR12,
-  TRR15, TRR16; since patch 26 also PRR03, PRR04, PRR05, PRR08, PRR09, PRR11, accepted on
-  2026-12-16, PRRD9).
+- **Caller `Drop`**: drops are not translated; a caller `Drop` impl that panics is not covered (key
+  (P) of `specs/README.md`, R11, R12, R15; since patch 25 also TRR03–TRR05, TRR11, TRR12, TRR15,
+  TRR16; since patch 26 also PRR03, PRR04, PRR05, PRR08, PRR09, PRR11, accepted on 2026-12-16,
+  PRRD9; since patch 27 also HV07 and HV09, the caller's iterator, accepted on 2026-12-18, HVD8; Z09
+  named here since then).
 - **Patch-induced premises** of K13/K16 (`NfkcFits`, `hlen`) and of TR12/TR13 (premise (F),
   `AcceptFits` clause (1); TRD12): patches 04 and 23 under ["What each patch
   changes"](../trusted/patches/README.md#what-each-patch-changes) and in the patch headers.

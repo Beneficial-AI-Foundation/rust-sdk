@@ -132,8 +132,8 @@ Why the behaviour is unchanged:
      iteration, in both forms. They differ only in the capacity of the Vec (collect reserves from
      size_hint) and in what an iterator with a wrong size_hint would meet (as patch 16, S3).
 
-Patch-induced premises: none known at this stage (no statement is written yet). The loops of S1 and
-S2 return only if the Vec stays within the model's size bound, as any `Vec::push`.
+Patch-induced premises: none (the statements of HV01-HV11, HVD8, have none). The loops of S1 and S2
+return only if the Vec stays within the model's size bound, as any `Vec::push`.
 Limits: the rewritten functions are not proved equal to the unmodified code; they are compared by
 the HV tests of patch 02 (mod http_checks_boundary_tests, 13 tests, which pass with and without this
 patch: 1114 library tests passed on both copies, 2026-12-17) and by the mutation check: 98 single
