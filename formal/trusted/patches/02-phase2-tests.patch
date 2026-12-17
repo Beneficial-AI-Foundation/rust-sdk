@@ -178,10 +178,8 @@ hunks of patch 26 (lines 6-195 of the upstream file) lie before this hunk, so pa
 its recorded lines with or without the new module (its `index` line names a3eb085 and db34ba0).
 With the HV tests (a new #[cfg(test)] mod http_checks_boundary_tests at the end of tower.rs, after
 mod tr_boundary_tests, in the same diff hunk), tower.rs is blob c07597d after this patch (ddebe72
-before them), a3f4e7d after patches 01-26 and 07a1397 after patch 27 (the header and the `index`
-line of patch 27 name 52a45dc, 17776e4 and 8caf675, the blobs before the test lines of the follow-up
-review; `patch` ignores them); the hunks of patches 23 and 27 lie before this hunk, so both apply at
-their recorded lines with or without the new module.
+before them), a3f4e7d after patches 01-26 and 07a1397 after patch 27; the hunks of patches 23 and 27
+lie before this hunk, so both apply at their recorded lines with or without the new module.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
