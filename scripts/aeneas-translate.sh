@@ -153,6 +153,9 @@ PINNED_DEPS=(
   "http-body 1.1.0"
   "http-body-util 0.1.5"
   "uuid 1.26.1"
+  # Host and Origin checks HV01-HV11 (translation patch 27, human decision HVD2): the opaque type
+  # CancellationToken and the constant ExtModel.newCancellationToken cite this crate.
+  "tokio-util 0.7.20"
 )
 
 # Lean names of the targets (plan Section 2): each needs a `def` in Funs.lean.
@@ -878,6 +881,19 @@ TARGETS=(
   handler.server.router.prompt.PromptRoute.name  # PRR10 (patch 26)
   handler.server.router.prompt.PromptRouter.with_route  # PRR11 (patch 26)
   handler.server.router.prompt.PromptRoute.Insts.RmcpHandlerServerRouterPromptIntoPromptRouteSTuple.into_prompt_route  # PRR12
+  # Host and Origin checks of the Streamable HTTP server (HV01-HV11, human decision HVD1 of
+  # 2026-12-17); all need translation patch 27
+  transport.streamable_http_server.tower.bad_request_response  # HV01 (patch 27)
+  transport.streamable_http_server.tower.forbidden_response  # HV02 (patch 27)
+  transport.streamable_http_server.tower.parse_host_header  # HV03 (patch 27)
+  transport.streamable_http_server.tower.validate_origin_header  # HV04 (patch 27)
+  transport.streamable_http_server.tower.validate_dns_rebinding_headers  # HV05 (patch 27)
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default  # HV06 (patch 27)
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_hosts  # HV07 (patch 27)
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_hosts  # HV08 (patch 27)
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_origins  # HV09 (patch 27)
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.enforce_origin_validation  # HV10 (patch 27)
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_origins  # HV11 (patch 27)
 )
 
 
@@ -1048,12 +1064,24 @@ PATCH26_TARGETS=" handler.server.router.prompt.PromptRouter.add_route
   handler.server.router.prompt.PromptRouter.Insts.CoreOpsArithAddAssignPromptRouter.add_assign
   handler.server.router.prompt.PromptRoute.name
   handler.server.router.prompt.PromptRouter.with_route "
+# The Host and Origin checks of translation patch 27 (HV01-HV11; HVD1, HVD2).
+PATCH27_TARGETS=" transport.streamable_http_server.tower.bad_request_response
+  transport.streamable_http_server.tower.forbidden_response
+  transport.streamable_http_server.tower.parse_host_header
+  transport.streamable_http_server.tower.validate_origin_header
+  transport.streamable_http_server.tower.validate_dns_rebinding_headers
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_hosts
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_hosts
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_origins
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.enforce_origin_validation
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_origins "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS$PATCH26_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS$PATCH26_TARGETS$PATCH27_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -1085,9 +1113,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS $PATCH26_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS $PATCH26_TARGETS $PATCH27_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25/26 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS/PATCH26_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25/26/27 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS/PATCH26_TARGETS/PATCH27_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan

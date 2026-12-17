@@ -51,7 +51,8 @@ translated from its source; the `Url` models cite it) and `tracing 0.1.45` (the 
 callsite statics hunks S1 and V1 of patch 22 move out of the translation and whose `target:` they
 keep; decisions HSD7, TP1), and `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0` (the `Body` and
 `Frame` citations of the opaque body models), `http-body-util 0.1.5` and `uuid 1.26.1` (the
-transport models of translation patch 23). The script fails on a source other than crates.io or
+transport models of translation patch 23), and `tokio-util 0.7.20` (the opaque type
+`CancellationToken` and its `new`, translation patch 27; HVD2, in review). The script fails on a source other than crates.io or
 another version of a pinned crate. The version that counts is the one `rmcp` itself uses: a version
 reached, in the normal-edge tree of `rmcp` for the translated configuration (`cargo tree`), through
 edges whose intermediate packages are all pinned crates (`rmcp` -> `hmac` -> `digest` counts; `rmcp`
@@ -328,7 +329,7 @@ outside the repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (103 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (104 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
@@ -346,7 +347,9 @@ outside the repository. Then:
   and one in group D for decision TRRD2: a block of the opaque SDK type `ToolRoute` in the
   unmodified-source template, refused; and five in group D for decision PRRD2, the third allowed
   block, of the opaque SDK type `PromptRoute`: missing, with other source lines, with another type,
-  after `Extensions`, and in the functions template, each refused). Since patch 25 the case "the
+  after `Extensions`, and in the functions template, each refused; and one in group D for decision
+  HVD2 (in review): a block of the patch-27 type `prim::SharedSessionStore` in the unmodified-source
+  template, refused). Since patch 25 the case "the
   Extensions block before InputRequest refused" (formerly "the two blocks in the other order
   refused") moves the block with two edits, as the committed template holds the blocks of
   `prim::Notifier`, `ToolRoute` and, since patch 26, `PromptRoute` between them.

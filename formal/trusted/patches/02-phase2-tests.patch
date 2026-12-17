@@ -46,7 +46,9 @@ paths that 25-tool-router.patch rewrites (human decisions TRRD1-TRRD4 of 2026-12
 TRRD3: tests that count the notifier's calls; TRRD7: the tests of translation review round 3), and
 boundary cases of the PromptRouter registration API PRR01-PRR12 and of the paths that
 26-prompt-router.patch rewrites (human decisions PRRD1-PRRD3 of 2026-12-15; signed off on
-2026-12-16, PRRD4)
+2026-12-16, PRRD4), and boundary cases of the Host and Origin checks of the Streamable HTTP server
+HV01-HV11 and of the paths that 27-http-checks.patch rewrites (human decisions HVD1 and HVD2 of
+2026-12-17; in translation review)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -174,6 +176,10 @@ router/prompt.rs (upstream blob 509fb42, touched by no other patch but 26-prompt
 blob a3eb085 after this patch and db34ba0 after patch 26 (4da934a with patch 26 alone); the four
 hunks of patch 26 (lines 6-195 of the upstream file) lie before this hunk, so patch 26 applies at
 its recorded lines with or without the new module (its `index` line names a3eb085 and db34ba0).
+With the HV tests (a new #[cfg(test)] mod http_checks_boundary_tests at the end of tower.rs, after
+mod tr_boundary_tests, in the same diff hunk), tower.rs is blob eda1f21 after this patch (ddebe72
+before them), 7f8841e after patches 01-26 and 142fad6 after patch 27; the hunks of patches 23 and 27
+lie before this hunk, so both apply at their recorded lines with or without the new module.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -200,7 +206,8 @@ tower.rs, after mod phase2_boundary_tests, and a new #[cfg(test)] mod router_bou
 the end of handler/server/router.rs, after its upstream mod tests, and a new #[cfg(test)] mod
 tool_router_boundary_tests at the end of handler/server/router/tool.rs, after mod
 tool_argument_error_boundary_tests, and a new #[cfg(test)] mod prompt_router_boundary_tests at the
-end of handler/server/router/prompt.rs, which has no upstream test module (the
+end of handler/server/router/prompt.rs, which has no upstream test module, and a new #[cfg(test)]
+mod http_checks_boundary_tests at the end of tower.rs, after mod tr_boundary_tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -2100,6 +2107,71 @@ router/prompt.rs.
 Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
 change in router/prompt.rs with this patch, and with this patch and patch 26.
 
+HV tests (12, human decisions HVD1 and HVD2 of 2026-12-17: HVD1 scope HV01-HV11; HVD2 translation
+patch 27 (hunks D, B1, B2, H1, V1, V2, S1, S2) and these tests to translation review; not signed
+off; AI-drafted at the translation stage; streamable_http_server/tower.rs, in the new mod
+http_checks_boundary_tests at the end of the file): named hv_<subject>; they back each hunk of
+27-http-checks.patch and the external models of the cycle (Result::inspect_err, Vec::clear,
+Builder::header, the constants CONTENT_TYPE and FORBIDDEN, CancellationToken::new,
+prim::host_header, prim::origin_header and the seven prim::warn_* events, whose events the models do
+not describe), and the earlier models of the http URI parser that the checks reach. The targets are
+private functions and public setters of the same file, called directly. The module uses nothing that
+patch 27 adds, except that hv_session_store_field writes `.into()` where the field session_store is
+assigned, the identity without the patch; so it compiles and runs with and without patch 27, and its
+passing on both copies checks on these inputs that each rewritten path computes what the original
+did. Expected values from the upstream source at 7caec76 (tower.rs lines 330-384, 1061-1104 and
+1303-1388) and the documentation and source of http 1.6.0, not from a Lean model. Helpers: rejection
+(status, every header and the body of a response, and that its version is HTTP/1.1 and its extensions
+are empty), bad_request and forbidden (the expected rejections), header_map (append of each value),
+check, host_of and origin_check (HV05, HV03 and HV04 with a rejection as the error), Events (a
+tracing subscriber that records level, target and fields). Tests:
+- hv_response_builders (HV01, HV02, hunks B1, B2, lines 1061-1066, 1303-1311: status, every header
+  and the body, byte for byte, for an empty, an ASCII, a multi-line, a non-ASCII and a 70,000-byte
+  message, from a &str and, for HV02, a String).
+- hv_parse_host_header_cases (HV03, hunk H1, lines 1313-1338: the host in lower case, without
+  brackets and userinfo, and the port; a trailing dot kept; "localhost,a.example" is one host; eleven
+  malformed values, also with a leading or a trailing space; three values that are not visible ASCII;
+  without Host the authority of an absolute URI or of the authority form; "/", "/mcp" and "*" have
+  none).
+- hv_decision_table (HV05 with HV03 and HV04, lines 1340-1355: each of the seven refusals with
+  status, headers and body, and the accepted requests).
+- hv_host_is_checked_before_origin (HV05, lines 1345-1353: with a bad Origin, the Host decides the
+  response; an allowed Origin does not excuse a refused Host).
+- hv_first_of_repeated_values (HV03, HV04, hunks H1, V2, lines 1314, 1364: the first value of a
+  repeated Host or Origin decides; x-host, x-forwarded-host and x-origin are not read).
+- hv_host_before_authority (HV03, hunk H1, lines 1314-1337: a Host value decides alone, also a
+  malformed one, when the URI has an authority).
+- hv_empty_and_blank_allowlists (HV04, HV05, HV07-HV10, lines 1101-1104, 1345-1346, 1361-1362: an
+  empty Host list admits every well-formed Host; a list of blank entries admits none; an empty Origin
+  list switches the check off unless enforced; a list of blank entries keeps it on).
+- hv_origin_absent_null_and_not_text (HV04, hunk V2, lines 1357-1388: an absent Origin, `null` in any
+  case, values that are not text or no origin; scheme, host and port compared; a default port equal to
+  an explicit one; white space around the value ignored).
+- hv_default_configuration (HV06, lines 336-352: every field; the hosts it admits and eight it
+  refuses; two defaults have independent tokens).
+- hv_setters_change_their_own_fields (HV07-HV11, hunks S1, S2, lines 355-384: order, repetitions and
+  blanks of the lists kept; the old list replaced; every other field unchanged, by the Debug text; the
+  flag kept by with_allowed_origins and cleared by disable_allowed_origins; 1000 entries).
+- hv_session_store_field (hunk D, lines 295, 330-334: the Debug text, plain and alternate; the store
+  kept by the five setters and shared by a clone; load, store and delete reach it).
+- hv_tracing_events (hunks H1, V1, V2: exactly one event for each refusal, with level WARN, the
+  target rmcp::transport::streamable_http_server::tower, the message and the field, and none for an
+  accepted request). The test keeps a second, unused subscriber alive: with a single one,
+  tracing-core 0.1.37 (src/callsite.rs, Rebuilder::JustOne) asks only the subscriber of the thread
+  that first reaches an event, and caches "never" for all when that is another test's thread
+  (without it the test failed in some of 300 repeated runs; with it in none of 600).
+They pass on the copy with patches 01-26 (tower.rs blob 7f8841e) and with patches 01-27 (blob
+142fad6); recorded run (2026-12-17), the cargo test command of the GD3 paragraph with
+RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1113 passed, 0 failed on both copies (1101 before plus the 12
+HV tests).
+Mutation check (2026-12-17, copy with patches 01-27, filtered to hv_, 12 tests; each mutant alone,
+non-test code only): 67 mutants, all killed; the list is in formal/trusted/evidence/README.md, "HTTP
+`Host` and `Origin` check externals".
+clippy (same toolchain and features, --lib, dev and test profile) exits 0 on both copies, with 29 and
+51 lines starting with "warning" on each, none in tower.rs.
+Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml reports no change in
+tower.rs with this patch, and with this patch and patch 27.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -2325,6 +2397,10 @@ exit 0): formal/translation/ and the two External templates are byte-identical t
 of the scout stage, run with the nine tests of the scout draft, and Funs.lean matches its pin; so
 they are with all eleven (fix round of translation review round 1, 2026-12-15) and with all 19
 (fix round of round 2, 2026-12-15).
+The HV tests are a new module at the end of tower.rs, after tr_boundary_tests (in the same diff
+hunk); with all twelve of them the check was run on 2026-12-17 (scripts/aeneas-translate.sh in a
+scratch clone with patches 01-27, exit 0): formal/translation/ is byte-identical to the translation
+of the same tree without the module.
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
@@ -13033,10 +13109,10 @@ index 9882884..4ee60aa 100644
 +    }
  }
 diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-index 35f0ecf..ddebe72 100644
+index 35f0ecf..eda1f21 100644
 --- a/crates/rmcp/src/transport/streamable_http_server/tower.rs
 +++ b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-@@ -2611,3 +2611,1342 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
+@@ -2611,3 +2611,2073 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
          polled
      }
  }
@@ -14377,6 +14453,737 @@ index 35f0ecf..ddebe72 100644
 +                "{name}"
 +            );
 +        }
++    }
++}
++
++#[cfg(test)]
++mod http_checks_boundary_tests {
++    // Patch 02 (HTTP Host/Origin checks, human decisions HVD1 and HVD2 of 2026-12-17): boundary
++    // cases of the targets HV01-HV11 (the Host and Origin checks and the configuration setters
++    // that decide them) and of the paths that 27-http-checks.patch rewrites. Expected values from
++    // the upstream source at 7caec76 (lines cited per test) and the documentation of http 1.6.0;
++    // they hold with and without patch 27.
++
++    use std::{
++        collections::BTreeMap,
++        sync::{Arc, Mutex},
++        time::Duration,
++    };
++
++    use http::{HeaderMap, HeaderName, HeaderValue, Uri, header};
++
++    use super::*;
++
++    /// A rejection: status, every header, body.
++    type Rejection = (u16, Vec<(String, String)>, String);
++
++    /// The headers of a request, in order.
++    type Headers<'a> = &'a [(HeaderName, &'a [u8])];
++
++    fn rejection(response: BoxResponse) -> Rejection {
++        let (parts, body) = response.into_parts();
++        assert_eq!(parts.version, http::Version::HTTP_11);
++        assert!(parts.extensions.is_empty());
++        let headers = parts
++            .headers
++            .iter()
++            .map(|(name, value)| {
++                let value = value.to_str().expect("a text value");
++                (name.as_str().to_owned(), value.to_owned())
++            })
++            .collect();
++        let body = futures::executor::block_on(body.collect())
++            .expect("an infallible body")
++            .to_bytes();
++        let body = String::from_utf8(body.to_vec()).expect("a text body");
++        (parts.status.as_u16(), headers, body)
++    }
++
++    /// Lines 1303-1311: status 400, the one header `content-type`.
++    fn bad_request(message: &str) -> Rejection {
++        let content_type = (
++            "content-type".to_owned(),
++            "text/plain; charset=utf-8".to_owned(),
++        );
++        (400, vec![content_type], message.to_owned())
++    }
++
++    /// Lines 1061-1066: status 403, no header.
++    fn forbidden(message: &str) -> Rejection {
++        (403, vec![], message.to_owned())
++    }
++
++    fn header_map(headers: &[(HeaderName, &[u8])]) -> HeaderMap {
++        let mut map = HeaderMap::new();
++        for (name, value) in headers {
++            map.append(
++                name.clone(),
++                HeaderValue::from_bytes(value).expect("a header value"),
++            );
++        }
++        map
++    }
++
++    fn uri(text: &str) -> Uri {
++        text.parse().expect("a URI")
++    }
++
++    /// HV05 `validate_dns_rebinding_headers`.
++    fn check(
++        uri_text: &str,
++        headers: &[(HeaderName, &[u8])],
++        config: &StreamableHttpServerConfig,
++    ) -> Result<(), Rejection> {
++        validate_dns_rebinding_headers(&uri(uri_text), &header_map(headers), config)
++            .map_err(|e| rejection(e.into_response()))
++    }
++
++    /// HV03 `parse_host_header`.
++    fn host_of(
++        uri_text: &str,
++        headers: &[(HeaderName, &[u8])],
++    ) -> Result<(String, Option<u16>), Rejection> {
++        parse_host_header(&uri(uri_text), &header_map(headers))
++            .map(|authority| (authority.host, authority.port))
++            .map_err(|e| rejection(e.into_response()))
++    }
++
++    /// HV04 `validate_origin_header`.
++    fn origin_check(
++        headers: &[(HeaderName, &[u8])],
++        config: &StreamableHttpServerConfig,
++    ) -> Result<(), Rejection> {
++        validate_origin_header(&header_map(headers), config)
++            .map_err(|e| rejection(e.into_response()))
++    }
++
++    fn defaults() -> StreamableHttpServerConfig {
++        StreamableHttpServerConfig::default()
++    }
++
++    const HOST_ENCODING: &str = "Bad Request: Invalid Host header encoding";
++    const HOST_INVALID: &str = "Bad Request: Invalid Host header";
++    const HOST_MISSING: &str = "Bad Request: missing Host header";
++    const HOST_REFUSED: &str = "Forbidden: Host header is not allowed";
++    const ORIGIN_ENCODING: &str = "Forbidden: Invalid Origin header encoding";
++    const ORIGIN_INVALID: &str = "Forbidden: Invalid Origin header";
++    const ORIGIN_REFUSED: &str = "Forbidden: Origin header is not allowed";
++
++    // HV01 (hunk B1) and HV02 (hunk B2): status, every header and the body, byte for byte, also
++    // for an empty, a non-ASCII and a long message, from a `&str` and from a `String`.
++    #[test]
++    fn hv_response_builders() {
++        let long = "x".repeat(70_000);
++        for message in ["", "Bad Request", " a\r\nb ", "\u{e9}\u{1f600}", &long] {
++            assert_eq!(
++                rejection(bad_request_response(message)),
++                bad_request(message)
++            );
++            assert_eq!(rejection(forbidden_response(message)), forbidden(message));
++            assert_eq!(
++                rejection(forbidden_response(message.to_owned())),
++                forbidden(message)
++            );
++        }
++    }
++
++    // HV03 (hunk H1), lines 1313-1338: the first Host value, else the authority of the URI;
++    // lowercased, without brackets and userinfo, with the port.
++    #[test]
++    fn hv_parse_host_header_cases() {
++        let host = |value: &'static str| host_of("/", &[(header::HOST, value.as_bytes())]);
++        let ok = |host: &str, port: Option<u16>| Ok((host.to_owned(), port));
++        assert_eq!(host("localhost"), ok("localhost", None));
++        assert_eq!(host("LocalHost:8080"), ok("localhost", Some(8080)));
++        assert_eq!(host("example.com:"), ok("example.com", None));
++        assert_eq!(host("example.com."), ok("example.com.", None));
++        assert_eq!(host("[::1]"), ok("::1", None));
++        assert_eq!(host("[2001:DB8::1]:65535"), ok("2001:db8::1", Some(65535)));
++        assert_eq!(host("user@Example.com:0"), ok("example.com", Some(0)));
++        // `,` is a character of a host name, not a separator of two hosts.
++        assert_eq!(host("localhost,a.example"), ok("localhost,a.example", None));
++        // The value is not trimmed.
++        for value in [
++            "",
++            " localhost",
++            "localhost ",
++            "a b",
++            "::1",
++            "a:1:2",
++            "http://localhost",
++            "localhost/",
++            "user@",
++            "[::1",
++            "ex%41mple.com",
++        ] {
++            assert_eq!(host(value), Err(bad_request(HOST_INVALID)), "{value:?}");
++        }
++        for value in [&b"\xff"[..], b"localhost\xe9", "h\u{f6}st".as_bytes()] {
++            assert_eq!(
++                host_of("/", &[(header::HOST, value)]),
++                Err(bad_request(HOST_ENCODING))
++            );
++        }
++        // No Host: the authority of an absolute URI or of the authority form.
++        assert_eq!(
++            host_of("http://Example.COM:81/mcp?q", &[]),
++            ok("example.com", Some(81))
++        );
++        assert_eq!(host_of("https://[::1]/", &[]), ok("::1", None));
++        assert_eq!(host_of("localhost:8080", &[]), ok("localhost", Some(8080)));
++        for text in ["/", "/mcp", "*"] {
++            assert_eq!(host_of(text, &[]), Err(bad_request(HOST_MISSING)), "{text}");
++        }
++    }
++
++    // HV05, lines 1340-1355, with HV03 and HV04: each row of the decision table, with the status,
++    // every header and the whole body.
++    #[test]
++    fn hv_decision_table() {
++        let config = defaults().with_allowed_origins(["https://app.example:443"]);
++        let host = (header::HOST, &b"localhost"[..]);
++        let refused: [(Headers<'_>, Rejection); 7] = [
++            (
++                &[(header::HOST, b"\xff")],
++                bad_request("Bad Request: Invalid Host header encoding"),
++            ),
++            (
++                &[(header::HOST, b"a b")],
++                bad_request("Bad Request: Invalid Host header"),
++            ),
++            (&[], bad_request("Bad Request: missing Host header")),
++            (
++                &[(header::HOST, b"evil.example")],
++                forbidden("Forbidden: Host header is not allowed"),
++            ),
++            (
++                &[host.clone(), (header::ORIGIN, b"\xff")],
++                forbidden("Forbidden: Invalid Origin header encoding"),
++            ),
++            (
++                &[host.clone(), (header::ORIGIN, b"app.example")],
++                forbidden("Forbidden: Invalid Origin header"),
++            ),
++            (
++                &[host.clone(), (header::ORIGIN, b"https://evil.example")],
++                forbidden("Forbidden: Origin header is not allowed"),
++            ),
++        ];
++        for (headers, expected) in refused {
++            assert_eq!(check("/", headers, &config), Err(expected));
++        }
++        // Accepted: an allowed Host with no Origin, with an allowed one, and, without Origin
++        // validation, with any.
++        assert_eq!(check("/", std::slice::from_ref(&host), &config), Ok(()));
++        let allowed = [host.clone(), (header::ORIGIN, &b"https://app.example"[..])];
++        assert_eq!(check("/", &allowed, &config), Ok(()));
++        for origin in [&b"\xff"[..], b"app.example", b"https://evil.example"] {
++            let headers = [host.clone(), (header::ORIGIN, origin)];
++            assert_eq!(check("/", &headers, &defaults()), Ok(()));
++        }
++        // The authority of the URI passes and fails the allowlist as a Host value does.
++        assert_eq!(check("http://localhost/", &[], &config), Ok(()));
++        assert_eq!(
++            check("http://evil.example/", &[], &config),
++            Err(forbidden(HOST_REFUSED))
++        );
++    }
++
++    // HV05, lines 1345-1353: the Host is parsed, then compared with the allowlist, and only then
++    // the Origin is read.
++    #[test]
++    fn hv_host_is_checked_before_origin() {
++        let config = defaults().enforce_origin_validation();
++        let bad_origins: [&[u8]; 3] = [b"\xff", b"app.example", b"https://evil.example"];
++        for origin in bad_origins {
++            let with = |host: &'static [u8]| [(header::HOST, host), (header::ORIGIN, origin)];
++            assert_eq!(
++                check("/", &with(b"\xff"), &config),
++                Err(bad_request(HOST_ENCODING))
++            );
++            assert_eq!(
++                check("/", &with(b""), &config),
++                Err(bad_request(HOST_INVALID))
++            );
++            assert_eq!(
++                check("/", &with(b"evil.example"), &config),
++                Err(forbidden(HOST_REFUSED))
++            );
++            assert_eq!(
++                check("/", &[(header::ORIGIN, origin)], &config),
++                Err(bad_request(HOST_MISSING))
++            );
++        }
++        // An allowed Origin does not excuse the Host.
++        let config = defaults().with_allowed_origins(["https://app.example"]);
++        let headers = [
++            (header::HOST, &b"app.example"[..]),
++            (header::ORIGIN, b"https://app.example"),
++        ];
++        assert_eq!(check("/", &headers, &config), Err(forbidden(HOST_REFUSED)));
++    }
++
++    // Hunks H1 and V2, lines 1314 and 1364: `HeaderMap::get` returns the first value; later ones
++    // are not read.
++    #[test]
++    fn hv_first_of_repeated_values() {
++        let hosts = |first: &'static [u8], second: &'static [u8]| {
++            check(
++                "/",
++                &[(header::HOST, first), (header::HOST, second)],
++                &defaults(),
++            )
++        };
++        assert_eq!(hosts(b"localhost", b"evil.example"), Ok(()));
++        assert_eq!(hosts(b"localhost", b"\xff"), Ok(()));
++        assert_eq!(
++            hosts(b"evil.example", b"localhost"),
++            Err(forbidden(HOST_REFUSED))
++        );
++        assert_eq!(hosts(b"", b"localhost"), Err(bad_request(HOST_INVALID)));
++        let config = defaults().with_allowed_origins(["https://app.example"]);
++        let origins = |first: &'static [u8], second: &'static [u8]| {
++            let headers = [(header::ORIGIN, first), (header::ORIGIN, second)];
++            origin_check(&headers, &config)
++        };
++        assert_eq!(
++            origins(b"https://app.example", b"https://evil.example"),
++            Ok(())
++        );
++        assert_eq!(origins(b"https://app.example", b"\xff"), Ok(()));
++        assert_eq!(
++            origins(b"https://evil.example", b"https://app.example"),
++            Err(forbidden(ORIGIN_REFUSED))
++        );
++        assert_eq!(
++            origins(b"\xff", b"https://app.example"),
++            Err(forbidden(ORIGIN_ENCODING))
++        );
++        // A header of another name is not read as Host or Origin.
++        let headers = [
++            (HeaderName::from_static("x-host"), &b"localhost"[..]),
++            (HeaderName::from_static("x-forwarded-host"), b"localhost"),
++        ];
++        assert_eq!(
++            check("/", &headers, &defaults()),
++            Err(bad_request(HOST_MISSING))
++        );
++        let headers = [(HeaderName::from_static("x-origin"), &b"\xff"[..])];
++        assert_eq!(origin_check(&headers, &config), Ok(()));
++    }
++
++    // Hunk H1, lines 1314-1337: a Host value decides alone, also when it is malformed; the
++    // authority of the URI is read only without one.
++    #[test]
++    fn hv_host_before_authority() {
++        let with =
++            |uri: &str, host: &'static [u8]| check(uri, &[(header::HOST, host)], &defaults());
++        assert_eq!(with("http://evil.example/", b"localhost"), Ok(()));
++        assert_eq!(
++            with("http://localhost/", b"evil.example"),
++            Err(forbidden(HOST_REFUSED))
++        );
++        assert_eq!(
++            with("http://localhost/", b""),
++            Err(bad_request(HOST_INVALID))
++        );
++        assert_eq!(
++            with("http://localhost/", b"\xff"),
++            Err(bad_request(HOST_ENCODING))
++        );
++        assert_eq!(check("http://localhost/", &[], &defaults()), Ok(()));
++    }
++
++    // Lines 1101-1104, 1345-1346 and 1361-1362: an empty Host list admits every well-formed Host;
++    // a list of blank entries admits none; an empty Origin list switches the check off unless
++    // enforced; a list of blank entries keeps it on.
++    #[test]
++    fn hv_empty_and_blank_allowlists() {
++        let host = |value: &'static [u8], config: &StreamableHttpServerConfig| {
++            check("/", &[(header::HOST, value)], config)
++        };
++        for config in [
++            defaults().disable_allowed_hosts(),
++            defaults().with_allowed_hosts(Vec::<String>::new()),
++        ] {
++            assert_eq!(host(b"evil.example:1", &config), Ok(()));
++            assert_eq!(check("http://evil.example/", &[], &config), Ok(()));
++            assert_eq!(host(b"", &config), Err(bad_request(HOST_INVALID)));
++            assert_eq!(host(b"\xff", &config), Err(bad_request(HOST_ENCODING)));
++            assert_eq!(check("/", &[], &config), Err(bad_request(HOST_MISSING)));
++        }
++        for config in [
++            defaults().with_allowed_hosts([""]),
++            defaults().with_allowed_hosts([" ", "\t"]),
++        ] {
++            assert_eq!(host(b"localhost", &config), Err(forbidden(HOST_REFUSED)));
++        }
++        let config = defaults().with_allowed_hosts([" ", "localhost"]);
++        assert_eq!(host(b"localhost", &config), Ok(()));
++        let origin = |value: &'static [u8], config: &StreamableHttpServerConfig| {
++            origin_check(&[(header::ORIGIN, value)], config)
++        };
++        let empty = defaults().with_allowed_origins(Vec::<String>::new());
++        for value in [&b"https://evil.example"[..], b"null", b"", b"\xff"] {
++            assert_eq!(origin(value, &empty), Ok(()));
++        }
++        let blank = defaults().with_allowed_origins([" "]);
++        for config in [blank, defaults().enforce_origin_validation()] {
++            for value in [&b"https://localhost"[..], b"null"] {
++                assert_eq!(origin(value, &config), Err(forbidden(ORIGIN_REFUSED)));
++            }
++            assert_eq!(origin(b"", &config), Err(forbidden(ORIGIN_INVALID)));
++            assert_eq!(origin(b"\xff", &config), Err(forbidden(ORIGIN_ENCODING)));
++            assert_eq!(origin_check(&[], &config), Ok(()));
++        }
++    }
++
++    // HV04 (hunk V2), lines 1357-1388: an absent Origin, `null` in any ASCII case, values that are
++    // not text, values that are no origin, and the comparison of scheme, host and port.
++    #[test]
++    fn hv_origin_absent_null_and_not_text() {
++        let config = defaults().with_allowed_origins(["https://app.example:443", "http://[::1]:*"]);
++        let origin = |value: &'static [u8], config: &StreamableHttpServerConfig| {
++            origin_check(&[(header::ORIGIN, value)], config)
++        };
++        assert_eq!(origin_check(&[], &config), Ok(()));
++        for value in [
++            &b"https://app.example"[..],
++            b"https://app.example:443",
++            b"HTTPS://App.Example:443",
++            b" https://app.example ",
++            b"http://[::1]:5",
++        ] {
++            assert_eq!(origin(value, &config), Ok(()));
++        }
++        for value in [
++            &b"https://app.example:8443"[..],
++            b"http://app.example",
++            b"https://app.example.",
++            b"https://sub.app.example",
++            b"null",
++        ] {
++            assert_eq!(origin(value, &config), Err(forbidden(ORIGIN_REFUSED)));
++        }
++        for value in [&b""[..], b" ", b"app.example", b"/mcp", b"https://", b"a b"] {
++            assert_eq!(origin(value, &config), Err(forbidden(ORIGIN_INVALID)));
++        }
++        for value in [&b"\xff"[..], b"https://app.example\xff", b"null\xc3\xa9"] {
++            assert_eq!(origin(value, &config), Err(forbidden(ORIGIN_ENCODING)));
++        }
++        let config = defaults().with_allowed_origins(["NULL"]);
++        for value in [&b"null"[..], b"Null", b" null "] {
++            assert_eq!(origin(value, &config), Ok(()));
++        }
++        assert_eq!(
++            origin(b"https://app.example", &config),
++            Err(forbidden(ORIGIN_REFUSED))
++        );
++    }
++
++    // HV06, lines 336-352: every field of the default configuration, and what it admits.
++    #[test]
++    fn hv_default_configuration() {
++        let config = defaults();
++        assert_eq!(config.sse_keep_alive, Some(Duration::from_secs(15)));
++        assert_eq!(config.sse_retry, Some(Duration::from_secs(3)));
++        assert!(config.legacy_session_mode);
++        assert!(!config.json_response);
++        assert!(!config.cancellation_token.is_cancelled());
++        assert_eq!(config.allowed_hosts, ["localhost", "127.0.0.1", "::1"]);
++        assert!(config.allowed_origins.is_empty());
++        assert!(!config.validate_empty_origin_allowlist);
++        assert!(config.session_store.is_none());
++        assert_eq!(config.max_request_body_bytes, 4 * 1024 * 1024);
++        assert!(!config.stateless_protocol_metadata_required);
++        let host = |value: &'static str| check("/", &[(header::HOST, value.as_bytes())], &config);
++        for value in [
++            "localhost",
++            "LOCALHOST:8080",
++            "127.0.0.1:1",
++            "[::1]",
++            "[::1]:80",
++        ] {
++            assert_eq!(host(value), Ok(()), "{value}");
++        }
++        for value in [
++            "localhost.",
++            "localhost.evil.example",
++            "evil.example",
++            "0.0.0.0",
++            "127.0.0.2",
++            "127.1",
++            "[0:0:0:0:0:0:0:1]",
++            "localhost@evil.example",
++        ] {
++            assert_eq!(host(value), Err(forbidden(HOST_REFUSED)), "{value}");
++        }
++        // Two defaults have two tokens: cancelling one leaves the other.
++        let other = defaults();
++        config.cancellation_token.cancel();
++        assert!(!other.cancellation_token.is_cancelled());
++    }
++
++    // HV07-HV11 (hunks S1 and S2), lines 355-384: each setter replaces its own fields, keeps the
++    // order, repetitions and blanks of the list, and changes nothing else (the `Debug` text holds
++    // every field).
++    #[test]
++    fn hv_setters_change_their_own_fields() {
++        let base = || {
++            let mut config = defaults();
++            config.sse_keep_alive = None;
++            config.sse_retry = Some(Duration::from_millis(7));
++            config.legacy_session_mode = false;
++            config.json_response = true;
++            config.allowed_hosts = vec!["old.example".to_owned()];
++            config.allowed_origins = vec!["https://old.example".to_owned()];
++            config.max_request_body_bytes = 1;
++            config.stateless_protocol_metadata_required = true;
++            config.cancellation_token.cancel();
++            config
++        };
++        let list = ["b.example", "a.example:1", "", " x ", "b.example", "\u{e9}"];
++        let same = |changed: StreamableHttpServerConfig,
++                    hosts: &[&str],
++                    origins: &[&str],
++                    enforced: bool| {
++            assert_eq!(changed.allowed_hosts, hosts);
++            assert_eq!(changed.allowed_origins, origins);
++            assert_eq!(changed.validate_empty_origin_allowlist, enforced);
++            let mut expected = base();
++            expected.allowed_hosts = hosts.iter().map(|s| (*s).to_owned()).collect();
++            expected.allowed_origins = origins.iter().map(|s| (*s).to_owned()).collect();
++            expected.validate_empty_origin_allowlist = enforced;
++            assert_eq!(format!("{changed:?}"), format!("{expected:?}"));
++        };
++        let (hosts, origins) = (&["old.example"][..], &["https://old.example"][..]);
++        same(base().with_allowed_hosts(list), &list, origins, false);
++        same(
++            base().with_allowed_hosts(list.iter().map(|s| (*s).to_owned())),
++            &list,
++            origins,
++            false,
++        );
++        same(base().with_allowed_hosts([""; 0]), &[], origins, false);
++        same(base().disable_allowed_hosts(), &[], origins, false);
++        same(base().with_allowed_origins(list), hosts, &list, false);
++        same(
++            base().with_allowed_origins(list.iter().map(|s| (*s).to_owned())),
++            hosts,
++            &list,
++            false,
++        );
++        same(base().with_allowed_origins([""; 0]), hosts, &[], false);
++        same(base().enforce_origin_validation(), hosts, origins, true);
++        same(base().disable_allowed_origins(), hosts, &[], false);
++        // `with_allowed_origins` keeps the flag, `disable_allowed_origins` clears it.
++        let enforced = || base().enforce_origin_validation();
++        same(enforced().with_allowed_origins(list), hosts, &list, true);
++        same(enforced().with_allowed_origins([""; 0]), hosts, &[], true);
++        same(enforced().disable_allowed_hosts(), &[], origins, true);
++        same(enforced().disable_allowed_origins(), hosts, &[], false);
++        // A long list from an iterator without a length.
++        let many: Vec<String> = (0..1000).map(|i| format!("h{i}.example")).collect();
++        let config = base().with_allowed_hosts(many.iter().filter(|_| true));
++        assert_eq!(config.allowed_hosts, many);
++        let config = base().with_allowed_origins(many.iter().filter(|_| true));
++        assert_eq!(config.allowed_origins, many);
++    }
++
++    /// A session store that records its calls.
++    #[derive(Default)]
++    struct RecordingStore(Mutex<Vec<String>>);
++
++    #[async_trait::async_trait]
++    impl SessionStore for RecordingStore {
++        async fn load(
++            &self,
++            session_id: &str,
++        ) -> Result<Option<SessionState>, super::super::session::SessionStoreError> {
++            self.0.lock().unwrap().push(format!("load {session_id}"));
++            Ok(None)
++        }
++        async fn store(
++            &self,
++            session_id: &str,
++            _: &SessionState,
++        ) -> Result<(), super::super::session::SessionStoreError> {
++            self.0.lock().unwrap().push(format!("store {session_id}"));
++            Ok(())
++        }
++        async fn delete(
++            &self,
++            session_id: &str,
++        ) -> Result<(), super::super::session::SessionStoreError> {
++            self.0.lock().unwrap().push(format!("delete {session_id}"));
++            Ok(())
++        }
++    }
++
++    // Hunk D (the field `session_store`, line 295): the `Debug` text of the configuration (lines
++    // 330-334), the calls that reach the store through the field, and a clone that shares it. The
++    // `.into()` is the identity without patch 27.
++    #[test]
++    #[allow(clippy::useless_conversion)]
++    fn hv_session_store_field() {
++        let store = Arc::new(RecordingStore::default());
++        let shared: Arc<dyn SessionStore> = store.clone();
++        let mut config = defaults();
++        config.session_store = Some(shared.into());
++        assert_eq!(
++            format!("{:?}", config.session_store),
++            "Some(<SessionStore>)"
++        );
++        let text = format!("{config:?}");
++        assert!(
++            text.contains("session_store: Some(<SessionStore>)"),
++            "{text}"
++        );
++        let text = format!("{:#?}", config.session_store);
++        assert_eq!(text, "Some(\n    <SessionStore>,\n)");
++        let copy = config.clone();
++        assert_eq!(Arc::strong_count(&store), 3);
++        let config = config
++            .with_allowed_hosts(["a.example"])
++            .disable_allowed_hosts()
++            .with_allowed_origins(["null"])
++            .enforce_origin_validation()
++            .disable_allowed_origins();
++        let state = SessionState::new(InitializeRequestParams::default());
++        futures::executor::block_on(async {
++            let field = config.session_store.as_ref().expect("a store");
++            assert!(field.load("1").await.expect("loads").is_none());
++            field.store("2", &state).await.expect("stores");
++            let field = copy.session_store.as_ref().expect("a store");
++            field.delete("3").await.expect("deletes");
++        });
++        assert_eq!(*store.0.lock().unwrap(), ["load 1", "store 2", "delete 3"]);
++        drop((config, copy));
++        assert_eq!(Arc::strong_count(&store), 1);
++    }
++
++    /// The level, target and recorded fields of each `tracing` event.
++    type Event = (tracing::Level, String, BTreeMap<String, String>);
++
++    #[derive(Clone, Default)]
++    struct Events(Arc<Mutex<Vec<Event>>>);
++
++    struct Fields(BTreeMap<String, String>);
++
++    impl tracing::field::Visit for Fields {
++        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
++            self.0.insert(field.name().to_owned(), format!("{value:?}"));
++        }
++    }
++
++    impl tracing::Subscriber for Events {
++        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
++            true
++        }
++        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
++            tracing::span::Id::from_u64(1)
++        }
++        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
++        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
++        fn event(&self, event: &tracing::Event<'_>) {
++            let mut fields = Fields(BTreeMap::new());
++            event.record(&mut fields);
++            self.0.lock().unwrap().push((
++                *event.metadata().level(),
++                event.metadata().target().to_owned(),
++                fields.0,
++            ));
++        }
++        fn enter(&self, _: &tracing::span::Id) {}
++        fn exit(&self, _: &tracing::span::Id) {}
++    }
++
++    // Hunks H1, V1 and V2 (lines 1318, 1323-1326, 1334, 1347-1350, 1370, 1374-1377 and 1381-1384):
++    // exactly one WARN event per refusal, with the target, message and field of the original
++    // macro, and none for an accepted request.
++    #[test]
++    fn hv_tracing_events() {
++        let config = defaults().with_allowed_origins(["https://app.example"]);
++        // With one subscriber alive, tracing-core (src/callsite.rs, `Rebuilder::JustOne`) caches
++        // "never" for an event that another test first reaches on a thread without one; a second
++        // subscriber, unused, keeps the parallel tests from hiding an event here.
++        let _second = tracing::Dispatch::new(Events::default());
++        let events_of = |headers: &[(HeaderName, &[u8])]| {
++            let events = Events::default();
++            tracing::subscriber::with_default(events.clone(), || {
++                let _ = check("/", headers, &config);
++            });
++            events.0.lock().unwrap().clone()
++        };
++        let one = |message: &str, field: Option<(&str, &str)>| {
++            let mut fields = BTreeMap::from([("message".to_owned(), message.to_owned())]);
++            if let Some((name, value)) = field {
++                fields.insert(name.to_owned(), value.to_owned());
++            }
++            let target = "rmcp::transport::streamable_http_server::tower";
++            vec![(tracing::Level::WARN, target.to_owned(), fields)]
++        };
++        let host = (header::HOST, &b"LOCALHOST:80"[..]);
++        assert_eq!(
++            events_of(&[(header::HOST, b"\xff")]),
++            one(
++                "rejected request with non-UTF-8 Host header",
++                Some(("host", r#""\xff""#))
++            )
++        );
++        assert_eq!(
++            events_of(&[(header::HOST, b"A b")]),
++            one(
++                "rejected request with malformed Host header",
++                Some(("host", r#""A b""#))
++            )
++        );
++        assert_eq!(
++            events_of(&[]),
++            one(
++                "rejected request with missing Host header and no :authority",
++                None
++            )
++        );
++        assert_eq!(
++            events_of(&[(header::HOST, b"Evil.example:8")]),
++            one(
++                "rejected request with disallowed Host header (possible DNS rebinding attempt)",
++                Some((
++                    "host",
++                    r#"NormalizedAuthority { host: "evil.example", port: Some(8) }"#
++                ))
++            )
++        );
++        assert_eq!(
++            events_of(&[host.clone(), (header::ORIGIN, b"\xff")]),
++            one(
++                "rejected request with non-UTF-8 Origin header",
++                Some(("origin", r#""\xff""#))
++            )
++        );
++        assert_eq!(
++            events_of(&[host.clone(), (header::ORIGIN, b"App.example")]),
++            one(
++                "rejected request with malformed Origin header",
++                Some(("origin", r#""App.example""#))
++            )
++        );
++        assert_eq!(
++            events_of(&[host.clone(), (header::ORIGIN, b"https://Evil.example:8")]),
++            one(
++                "rejected request with disallowed Origin header (possible cross-origin attack)",
++                Some((
++                    "origin",
++                    r#"Tuple { scheme: "https", host: "evil.example", port: Some(8) }"#
++                ))
++            )
++        );
++        assert_eq!(events_of(std::slice::from_ref(&host)), vec![]);
++        assert_eq!(
++            events_of(&[host, (header::ORIGIN, b"https://app.example")]),
++            vec![]
++        );
 +    }
 +}
 diff --git a/crates/rmcp/src/handler/server/router/prompt.rs b/crates/rmcp/src/handler/server/router/prompt.rs

@@ -55,7 +55,11 @@ an abstract type over the `opaque` carrier `ExtModel.ToolRouteCarrier`, the stru
 (last section). Translation patch 26 (targets PRR01–PRR12 of `handler/server/router/prompt.rs`,
 human decisions PRRD1–PRRD3 of 2026-12-15, signed off on 2026-12-16, PRRD4, PRRD5) added the `rmcp`
 type `PromptRoute` as an abstract type over the `opaque` carrier `ExtModel.PromptRouteCarrier`
-(section "Types of the `PromptRouter` registration API"). This module declares no axiom.
+(section "Types of the `PromptRouter` registration API"). Translation patch 27 (targets HV01–HV11 of
+`transport/streamable_http_server/tower.rs`, human decision HVD2 of 2026-12-17, in translation
+review) added the `tokio-util` type `CancellationToken` and the newtype `prim::SharedSessionStore` as
+abstract types over the `opaque` carriers `ExtModel.CancellationTokenCarrier` and
+`ExtModel.SharedSessionStoreCarrier` (last section). This module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
@@ -1277,3 +1281,56 @@ def handler.server.router.prompt.PromptRoute (S : Type) : Type :=
 instance handler.server.router.prompt.instNonemptyPromptRoute (S : Type) :
     Nonempty (handler.server.router.prompt.PromptRoute S) :=
   (ExtModel.PromptRouteCarrier S).property
+
+/-! ## Types of the HTTP `Host` and `Origin` checks (HV01–HV11, translation patch 27)
+
+Two abstract types over `opaque` carriers (human decision HVD2 of 2026-12-17, in translation
+review): `CancellationToken` of `tokio-util` and the newtype `prim::SharedSessionStore` that patch
+27, hunk D, puts in the field `session_store` of `StreamableHttpServerConfig`. -/
+
+/-- The carrier of `CancellationToken`: an opaque type together with the fact that it has an element
+(`NonemptyType`). Opaque, adds no axiom. -/
+opaque ExtModel.CancellationTokenCarrier : NonemptyType
+
+/-- [tokio_util::sync::cancellation_token::CancellationToken]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-util-0.7.20/src/sync/cancellation_token.rs', lines 57:0-57:28
+    Name pattern: [tokio_util::sync::cancellation_token::CancellationToken]
+    Visibility: public
+
+**Model: an abstract type** (human decision HVD2). The Rust struct is `pub struct CancellationToken
+{ inner: Arc<tree_node::TreeNode> }` (lines 57–59), a node shared by the clones of a token, with
+interior mutability. The targets only store and move a token, the field `cancellation_token` of
+`StreamableHttpServerConfig`; none clones, cancels or tests one. Exact as a type: every Rust value
+is some element of the carrier; nothing else is modelled. -/
+@[rust_type "tokio_util::sync::cancellation_token::CancellationToken"]
+def tokio_util.sync.cancellation_token.CancellationToken : Type :=
+  ExtModel.CancellationTokenCarrier.type
+
+/-- A `CancellationToken` exists (the carrier's property). -/
+instance tokio_util.sync.cancellation_token.instNonemptyCancellationToken :
+    Nonempty tokio_util.sync.cancellation_token.CancellationToken :=
+  ExtModel.CancellationTokenCarrier.property
+
+/-- The carrier of `prim::SharedSessionStore`: an opaque type together with the fact that it has an
+element (`NonemptyType`). Opaque, adds no axiom. -/
+opaque ExtModel.SharedSessionStoreCarrier : NonemptyType
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::SharedSessionStore]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 275:4-275:75
+    Visibility: public
+    (added to the module `prim` by patch 27, hunk D; lines of the patched copy)
+
+**Model: an abstract type** (human decision HVD2). The Rust newtype `pub struct
+SharedSessionStore(Arc<dyn SessionStore>)` holds the `Arc<dyn SessionStore>` that the unmodified
+field `session_store : Option<Arc<dyn SessionStore>>` of `StreamableHttpServerConfig` holds; Charon
+cannot extract the trait object's vtable (`formal/trusted/issues/aeneas-http-checks.md`, Issue 1).
+The targets only move the option with its configuration, and HV06 sets it to `None`; none calls a
+method of a store. Exact as a type: every Rust value is some element of the carrier; nothing else
+is modelled. -/
+def transport.streamable_http_server.tower.prim.SharedSessionStore : Type :=
+  ExtModel.SharedSessionStoreCarrier.type
+
+/-- A `SharedSessionStore` exists (the carrier's property). -/
+instance transport.streamable_http_server.tower.prim.instNonemptySharedSessionStore :
+    Nonempty transport.streamable_http_server.tower.prim.SharedSessionStore :=
+  ExtModel.SharedSessionStoreCarrier.property

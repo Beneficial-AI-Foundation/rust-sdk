@@ -142,7 +142,7 @@ pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base
 translation patch 04, `percent-encoding 2.3.2`, `unicode-normalization 0.1.26` and
 `unicode-general-category 1.1.0`, since translation patch 05 `url 2.5.9`, and since translation
 patch 23 `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0`, `http-body-util 0.1.5` and
-`uuid 1.26.1`. One crate is cited without a pin: tokio 1.54.2, as resolved on 2026-12-14 (not
+`uuid 1.26.1`, and since translation patch 27 `tokio-util 0.7.20`. One crate is cited without a pin: tokio 1.54.2, as resolved on 2026-12-14 (not
 pinned; cited only for a stated exception, no model relies on it). The Rust tests that check the
 models are listed in `formal/trusted/evidence/README.md`.
 -/
@@ -8036,3 +8036,319 @@ noncomputable def handler.server.router.prompt.prim.all_prompts {S : Type}
     Result (alloc.vec.Vec model.prompt.Prompt) :=
   let l := map.entries.map (fun e => ExtModel.promptAttr e.2)
   if h : l.length ≤ Usize.max then ok (alloc.vec.Vec.from l h) else fail .panic
+
+/-! ## HTTP `Host` and `Origin` checks (HV01–HV11, translation patch 27)
+
+The models of the HTTP checks cycle (targets HV01–HV11 of
+`crates/rmcp/src/transport/streamable_http_server/tower.rs`; human decisions HVD1–HVD3 of
+2026-12-17, in translation review):
+
+* exact: `Result::inspect_err`, `Vec::clear`, `From<InvalidHeaderValue> for http::Error`, the
+  constants `CONTENT_TYPE` and `StatusCode::FORBIDDEN`, `TryFrom<&str> for HeaderValue`, and the
+  `prim` functions `host_header` and `origin_header` of patch 27 (the original `HeaderMap::get`);
+* exact up to a stated exception: `http::response::Builder::header` (the error `MaxSizeReached`),
+  and the seven `prim::warn_*` functions of patch 27 (`ok ()`: the `tracing` event is not
+  modelled, as for the other moved events);
+* `ok` of an opaque constant: `CancellationToken::new` (`ExtModel.newCancellationToken`).
+
+The other externals the targets reach (the callees of the HV blocks of `Funs.lean`) are the models
+of earlier cycles, unchanged: `HeaderValue::to_str`, `Response::builder`, `Builder::status`,
+`Builder::body`, `prim::text_body`, the `http` URI functions, `Vec` and `Option` functions. The
+types `CancellationToken` and `prim::SharedSessionStore` are abstract (`Rmcp.TypesExternal`). One
+`opaque` constant is added here; no axiom.
+
+Evidence: `formal/trusted/evidence/README.md`, "HTTP `Host` and `Origin` check externals
+(translation patch 27, targets HV01–HV11)"; the tests `hv_*` of `02-phase2-tests.patch`. -/
+
+/-- [core::result::{core::result::Result<T, E>}::inspect_err]:
+    Source: '/rustc/library/core/src/result.rs', lines 1015:4-1017:49
+    Name pattern: [core::result::{core::result::Result<@T, @E>}::inspect_err]
+    Visibility: public
+
+**Model:** on `Err e` calls the closure on `e`, whose failure propagates, and returns the result
+unchanged; on `Ok` only returns it (the Rust body, lines 1015–1024: `if let Err(ref e) = self {
+f(e); } self`). Exact. Backed by `hv_parse_host_header_cases` and
+`hv_origin_absent_null_and_not_text` (the error is kept) and `hv_tracing_events` (the closure runs
+once on an error and not otherwise). -/
+@[rust_fun "core::result::{core::result::Result<@T, @E>}::inspect_err"]
+def core.result.Result.inspect_err {T : Type _} {E : Type _} {F : Type _}
+    (opsfunctionFnOnceFTupleSharedETupleInst : core.ops.function.FnOnce F E Unit)
+    (self : core.result.Result T E) (f : F) : Result (core.result.Result T E) :=
+  match self with
+  | core.result.Result.Ok _ => Aeneas.Std.Result.ok self
+  | core.result.Result.Err e => do
+    opsfunctionFnOnceFTupleSharedETupleInst.call_once f e
+    Aeneas.Std.Result.ok self
+
+/-- [alloc::vec::{alloc::vec::Vec<T>}::clear]:
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 3133:4-3133:27
+    Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::clear]
+    Visibility: public
+
+**Model:** the empty vector. The Rust body (lines 3133–3150) sets the length to 0 and drops the
+elements in place; the capacity is kept and is not observable in the model, and dropping the
+`String`s of the targets has no effect. Exact for the content. Backed by
+`hv_setters_change_their_own_fields`. -/
+@[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear"]
+def alloc.vec.Vec.clear {T : Type _} (_A : Type _) (_self : alloc.vec.Vec T) :
+    Result (alloc.vec.Vec T) :=
+  ok (alloc.vec.Vec.new T)
+
+/-- [http::error::{impl core::convert::From<http::header::value::InvalidHeaderValue> for http::error::Error}::from]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/error.rs', lines 135:4-135:53
+    Name pattern: [http::error::{core::convert::From<http::error::Error, http::header::value::InvalidHeaderValue>}::from]
+    Visibility: public
+
+**Model:** the error of kind `HeaderValue`, the Rust body (lines 134–140: `Error { inner:
+ErrorKind::HeaderValue(err) }`; `InvalidHeaderValue` has no content). Exact. The targets reach it
+only through `Builder::header` with the value `text/plain; charset=utf-8`, which converts without
+error, so this branch is not taken. -/
+@[rust_fun
+  "http::error::{core::convert::From<http::error::Error, http::header::value::InvalidHeaderValue>}::from"]
+def http.error.Error.Insts.CoreConvertFromInvalidHeaderValue.from
+    (_err : http.header.value.InvalidHeaderValue) : Result http.error.Error :=
+  ok http.error.Error.HeaderValue
+
+/-- [http::header::name::CONTENT_TYPE]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines
+    81:12-81:41 (expanded at lines 156:0-990:1)
+    Name pattern: [http::header::name::CONTENT_TYPE]
+    Visibility: public
+
+**Model:** the name `content-type` (line 470 of the macro's table; the constant is
+`Repr::Standard(StandardHeader::ContentType)`, lines 81–83, whose `as_str` is that text). Exact.
+Backed by `hv_response_builders`. -/
+@[rust_const "http::header::name::CONTENT_TYPE"]
+def http.header.name.CONTENT_TYPE : Result http.header.name.HeaderName :=
+  ok { text := toStr "content-type" }
+
+/-- [http::header::value::{impl core::convert::TryFrom<&'_0 str, http::header::value::InvalidHeaderValue> for http::header::value::HeaderValue}::try_from]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/value.rs', lines 489:4-489:53
+    Name pattern: [http::header::value::{core::convert::TryFrom<http::header::value::HeaderValue, &'0 str, http::header::value::InvalidHeaderValue>}::try_from]
+    Visibility: public
+
+**Model:** `HeaderValue::from_str` (the Rust body, lines 489–491, is `t.parse()`, and `FromStr for
+HeaderValue` calls `HeaderValue::from_str`). Exact, as the model of `from_str`. Backed by
+`hv_response_builders` (the value `text/plain; charset=utf-8`). -/
+@[rust_fun
+  "http::header::value::{core::convert::TryFrom<http::header::value::HeaderValue, &'0 str, http::header::value::InvalidHeaderValue>}::try_from"]
+def http.header.value.HeaderValue.Insts.CoreConvertTryFromShared0StrInvalidHeaderValue.try_from
+    (t : Str) :
+    Result (core.result.Result http.header.value.HeaderValue
+      http.header.value.InvalidHeaderValue) :=
+  http.header.value.HeaderValue.from_str t
+
+/-- The entries of a header map, in the order of the model, after `HeaderMap::try_append(key,
+value)`: the new value after the last value of the name, or the new pair at the end for a new name.
+`try_append2` (`http-1.6.0/src/header/map.rs` lines 1528–1566) pushes a new name at the end of the
+entries, and for a name that is present links the value after its last one (`append_value`, lines
+2434–2465); the iterator yields the names in entry order and the values of a name together. -/
+def ExtModel.appendHeader {T : Type} (key : http.header.name.HeaderName) (value : T) :
+    List (http.header.name.HeaderName × T) → List (http.header.name.HeaderName × T)
+  | [] => [(key, value)]
+  | e :: l =>
+    if e.1.text.val = key.text.val ∧ l.all (fun e' => decide (e'.1.text.val ≠ key.text.val)) then
+      e :: (key, value) :: l
+    else e :: ExtModel.appendHeader key value l
+
+/-- [http::response::{http::response::Builder}::header]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/response.rs', lines 605:4-610:63
+    Name pattern: [http::response::{http::response::Builder}::header]
+    Visibility: public
+
+**Model:** the Rust body (lines 605–618). A builder that holds an error is returned unchanged
+(`and_then`); otherwise the key is converted, then the value, the first error being converted to
+`http::Error` by its `Into` instance, and the pair is appended (`ExtModel.appendHeader`). **Stated
+exception** (human decision HVD2): the error `MaxSizeReached` of `try_append` is not modelled. It
+arises only when the map has to grow beyond `MAX_SIZE` = 2^15 slots (`try_reserve_one`, `try_grow`,
+`map.rs` lines 1900–1945): with 24 576 names (the limit of the crate's documentation), or with
+fewer, but at least 6554, names after the map has seen many hash collisions (the "yellow" danger
+state). The only target that appends a header, HV01, appends one to the empty map of
+`Response::builder()`.
+Exact otherwise. Backed by `hv_response_builders` (one header on an empty map, the only use the
+targets make). -/
+@[rust_fun "http::response::{http::response::Builder}::header"]
+def http.response.Builder.header
+    {K : Type _} {V : Type _} {Clause0_Error : Type _} {Clause2_Error : Type _}
+    (coreconvertTryIntoKHeaderNameClause0_ErrorInst : core.convert.TryInto K
+      http.header.name.HeaderName Clause0_Error)
+    (coreconvertIntoClause0_ErrorErrorInst : core.convert.Into Clause0_Error http.error.Error)
+    (coreconvertTryIntoVHeaderValueClause2_ErrorInst :
+      core.convert.TryInto V http.header.value.HeaderValue Clause2_Error)
+    (coreconvertIntoClause2_ErrorErrorInst : core.convert.Into Clause2_Error http.error.Error)
+    (self : http.response.Builder) (key : K) (value : V) : Result http.response.Builder :=
+  match self.inner with
+  | core.result.Result.Err _ => ok self
+  | core.result.Result.Ok head => do
+    let k ← coreconvertTryIntoKHeaderNameClause0_ErrorInst.try_into key
+    match k with
+    | core.result.Result.Err e => do
+      let e' ← coreconvertIntoClause0_ErrorErrorInst.into e
+      ok { inner := core.result.Result.Err e' }
+    | core.result.Result.Ok hn => do
+      let v ← coreconvertTryIntoVHeaderValueClause2_ErrorInst.try_into value
+      match v with
+      | core.result.Result.Err e => do
+        let e' ← coreconvertIntoClause2_ErrorErrorInst.into e
+        ok { inner := core.result.Result.Err e' }
+      | core.result.Result.Ok val =>
+        let entries := ExtModel.appendHeader hn val head.headers.entries
+        ok { inner := core.result.Result.Ok { head with headers := { entries := entries } } }
+
+/-- [http::status::{http::status::StatusCode}::FORBIDDEN]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/status.rs', lines
+    310:12-310:40 (expanded at lines 326:0-525:1)
+    Name pattern: [http::status::{http::status::StatusCode}::FORBIDDEN]
+    Visibility: public
+
+**Model:** the code `403` (line 408 of the macro's table). Exact. Backed by `hv_response_builders`
+and `hv_decision_table`. -/
+@[rust_const "http::status::{http::status::StatusCode}::FORBIDDEN"]
+def http.status.StatusCode.FORBIDDEN : Result http.status.StatusCode :=
+  ok { code := 403#u16, code_range := by decide }
+
+/-- **A fresh cancellation token** (opaque; human decision HVD2): the value of
+`CancellationToken::new()`. An `opaque` constant (adds no axiom). The model gives one fixed value;
+Rust allocates a new node per call, so the tokens of two configurations are independent, which this
+model cannot express. Under the no-content rule no statement states or relies on a particular
+value, and none relates the tokens of two calls. -/
+noncomputable opaque ExtModel.newCancellationToken :
+    tokio_util.sync.cancellation_token.CancellationToken :=
+  Classical.choice inferInstance
+
+/-- [tokio_util::sync::cancellation_token::{tokio_util::sync::cancellation_token::CancellationToken}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-util-0.7.20/src/sync/cancellation_token.rs', lines 159:4-159:37
+    Name pattern: [tokio_util::sync::cancellation_token::{tokio_util::sync::cancellation_token::CancellationToken}::new]
+    Visibility: public
+
+**Model:** `ok` of the opaque `ExtModel.newCancellationToken`. The Rust body (lines 159–163)
+allocates an `Arc` of a new tree node and does not fail; the allocation is not modelled (memory
+convention). Reached by HV06, the `Default` of `StreamableHttpServerConfig`. Backed by
+`hv_default_configuration` (the token is not cancelled, and cancelling the token of one default
+configuration leaves that of another alone). -/
+@[rust_fun
+  "tokio_util::sync::cancellation_token::{tokio_util::sync::cancellation_token::CancellationToken}::new"]
+noncomputable def tokio_util.sync.cancellation_token.CancellationToken.new :
+    Result tokio_util.sync.cancellation_token.CancellationToken :=
+  ok ExtModel.newCancellationToken
+
+/-- The first value of the header with the lowercase name `key`, `none` without one:
+`HeaderMap::get` (`http-1.6.0/src/header/map.rs` lines 865–883), which returns the value stored in
+the entry of the name, the first one appended. -/
+def ExtModel.firstValue? (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (key : List Std.U8) : Option http.header.value.HeaderValue :=
+  (headers.entries.find? (fun e => decide (e.1.text.val = key))).map Prod.snd
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::host_header]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 298:4-300:5
+    (added to the module `prim` by patch 27, hunk H1; lines of the patched copy)
+
+**Model:** the first value of the header `host`, `none` without one (`ExtModel.firstValue?`). The
+Rust body is the original `headers.get(http::header::HOST)` of `parse_host_header` (`HOST` is
+`host`, `header/name.rs` line 562). Exact. Backed by `hv_parse_host_header_cases`,
+`hv_first_of_repeated_values` and `hv_host_before_authority`. -/
+def transport.streamable_http_server.tower.prim.host_header
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
+    Result (Option http.header.value.HeaderValue) :=
+  ok (ExtModel.firstValue? headers (toStr "host").val)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::origin_header]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 303:4-305:5
+    (added to the module `prim` by patch 27, hunk V2; lines of the patched copy)
+
+**Model:** the first value of the header `origin`, `none` without one (`ExtModel.firstValue?`). The
+Rust body is the original `headers.get(http::header::ORIGIN)` of `validate_origin_header` (`ORIGIN`
+is `origin`, `header/name.rs` line 730). Exact. Backed by `hv_first_of_repeated_values` and
+`hv_origin_absent_null_and_not_text`. -/
+def transport.streamable_http_server.tower.prim.origin_header
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
+    Result (Option http.header.value.HeaderValue) :=
+  ok (ExtModel.firstValue? headers (toStr "origin").val)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::warn_non_utf8_host]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 311:4-313:5
+    (added to the module `prim` by patch 27, hunk H1; lines of the patched copy)
+
+**Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
+level `WARN` with the target `rmcp::transport::streamable_http_server::tower`, the field `host` and
+the message "rejected request with non-UTF-8 Host header", is not modelled; `parse_host_header`
+reports a `Host` value that `to_str` rejects with it. Backed by `hv_tracing_events`. -/
+def transport.streamable_http_server.tower.prim.warn_non_utf8_host
+    (_value : http.header.value.HeaderValue) : Result Unit :=
+  ok ()
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::warn_malformed_host]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 316:4-322:5
+    (added to the module `prim` by patch 27, hunk H1; lines of the patched copy)
+
+**Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
+level `WARN` with the target `rmcp::transport::streamable_http_server::tower`, the field `host` and
+the message "rejected request with malformed Host header", is not modelled; `parse_host_header`
+reports a `Host` text that is not an authority with it. Backed by `hv_tracing_events`. -/
+def transport.streamable_http_server.tower.prim.warn_malformed_host
+    (_value : Str) : Result Unit :=
+  ok ()
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::warn_missing_host]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 325:4-330:5
+    (added to the module `prim` by patch 27, hunk H1; lines of the patched copy)
+
+**Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
+level `WARN` with the target `rmcp::transport::streamable_http_server::tower`, no field and the
+message "rejected request with missing Host header and no :authority", is not modelled;
+`parse_host_header` reports a request with neither `Host` nor `:authority` with it. Backed by
+`hv_tracing_events`. -/
+def transport.streamable_http_server.tower.prim.warn_missing_host : Result Unit :=
+  ok ()
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::warn_disallowed_host]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 333:4-339:5
+    (added to the module `prim` by patch 27, hunk V1; lines of the patched copy)
+
+**Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
+level `WARN` with the target `rmcp::transport::streamable_http_server::tower`, the field `host` and
+the message "rejected request with disallowed Host header (possible DNS rebinding attempt)", is not
+modelled; `validate_dns_rebinding_headers` reports a host that is not on the allowlist with it.
+Backed by `hv_tracing_events`. -/
+def transport.streamable_http_server.tower.prim.warn_disallowed_host
+    (_value : transport.streamable_http_server.tower.NormalizedAuthority) : Result Unit :=
+  ok ()
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::warn_non_utf8_origin]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 342:4-348:5
+    (added to the module `prim` by patch 27, hunk V2; lines of the patched copy)
+
+**Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
+level `WARN` with the target `rmcp::transport::streamable_http_server::tower`, the field `origin`
+and the message "rejected request with non-UTF-8 Origin header", is not modelled;
+`validate_origin_header` reports an `Origin` value that `to_str` rejects with it. Backed by
+`hv_tracing_events`. -/
+def transport.streamable_http_server.tower.prim.warn_non_utf8_origin
+    (_value : http.header.value.HeaderValue) : Result Unit :=
+  ok ()
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::warn_malformed_origin]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 351:4-357:5
+    (added to the module `prim` by patch 27, hunk V2; lines of the patched copy)
+
+**Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
+level `WARN` with the target `rmcp::transport::streamable_http_server::tower`, the field `origin`
+and the message "rejected request with malformed Origin header", is not modelled;
+`validate_origin_header` reports an `Origin` text that does not parse with it. Backed by
+`hv_tracing_events`. -/
+def transport.streamable_http_server.tower.prim.warn_malformed_origin
+    (_value : Str) : Result Unit :=
+  ok ()
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::warn_disallowed_origin]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 360:4-366:5
+    (added to the module `prim` by patch 27, hunk V2; lines of the patched copy)
+
+**Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
+level `WARN` with the target `rmcp::transport::streamable_http_server::tower`, the field `origin`
+and the message "rejected request with disallowed Origin header (possible cross-origin attack)", is
+not modelled; `validate_origin_header` reports an origin that is not on the allowlist with it.
+Backed by `hv_tracing_events`. -/
+def transport.streamable_http_server.tower.prim.warn_disallowed_origin
+    (_value : transport.streamable_http_server.tower.NormalizedOrigin) : Result Unit :=
+  ok ()
