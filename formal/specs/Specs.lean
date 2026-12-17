@@ -25,6 +25,7 @@ public import Specs.Handler.Server.Prompt
 public import Specs.Transport.Common.ServerSideHttp
 public import Specs.Transport.StreamableHttpServer.Session.Local
 public import Specs.Transport.StreamableHttpServer.Session.Store
+public import Specs.Transport.StreamableHttpServer.Tower
 public import Specs.Transport.Common.ClientSideSse
 public import Specs.Transport.StreamableHttpClient
 
@@ -117,7 +118,12 @@ TR03–TR10, TR30–TR37, TR44, with the `Into` equations of `ServerSseMessage::
 statements; signed off and proved 2026-12-10, decision TRD16; the 29 statements about the
 crate-internal, private and patch-only TR01, TR02, TR11–TR14, TR12a, TR12b, TR13a–TR13c, TR19–TR26,
 TR38, TR43 are in `Proofs.Internal.Transport.{Common.HttpHeader, StreamableHttpServer.Tower,
-StreamableHttpClient}`). Statements about intermediate public functions (called by another verified
+StreamableHttpClient}`), and `Specs.Transport.StreamableHttpServer.Tower` (the default configuration
+of the Streamable HTTP server and the five setters of its `Host` and `Origin` checks in
+`tower.rs`, HV06–HV11 (patch 27), with the failing cases of HV07 and HV09: 12 statements; signed off
+and proved 2026-12-18, decision HVD8; the 13 statements about the private HV01–HV05 with the
+companions C1–C6 are in `Proofs.Internal.Transport.StreamableHttpServer.Tower`).
+Statements about intermediate public functions (called by another verified
 function: R05, R08, R10, R14, K04, K07, K12–K15, X01, X02, X14, X16, X22, X25, X30, X46, X47, X48,
 X74, Y01, Y08, Y09, Y13–Y15, Y17–Y19, Q05, Q13, Q14, Q15, B01, B04, B07, B10, B14, B15, B17, B23,
 V01, V02, V05, V06, V11, J10, J32, F07, F14, I01, I02, I03, I16, I17, I31, O05, O11–O14, O23, O35,

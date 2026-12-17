@@ -14,6 +14,7 @@ public import Proofs.External.Option
 public import Proofs.External.IntParse
 public import Proofs.External.Net
 public import Proofs.External.Auth
+public import Proofs.External.Http
 
 @[expose] public section
 
@@ -39,12 +40,13 @@ spec proofs use them. Index of all guarantees: `formal/specs/README.md`.
 | IntParse, Phase 2 (7) | `i64::from_str`: errors, round trips, equal to `Defs.parseI64` |
 | Net, Phase 2 (15) | `Ipv4Addr`/`Ipv6Addr` octets, segments and range predicates |
 | Auth, A04–A10 (1) | `str::trim` on UTF-8 bytes is the char-level trim |
+| Http, `Authority` (2) | `Authority::try_from` on UTF-8 text; an accepted text has a host |
 
 Premises: many laws have none; others name the parts of a value (the octets of an address), require
 that a Lean `String` or `Vec` is no larger than a Rust one can be (`Usize.max` or `isize::MAX`
 bytes), or that an instance decides equality; the `_fail` laws state where the model fails (where
 Rust panics, or for Lean values that no Rust value has). Counts are of the theorems in each section
-below (117 in all).
+below (119 in all).
 
 Statements about the Lean models of the externals in `trusted/Rmcp/{Types,Funs}External.lean`
 (plan Section 4), restated as theorems `Theorems.External.<original name>` proved by the laws in
@@ -1929,3 +1931,62 @@ info: 'Theorems.External.trimWhitespace_utf8Bytes' depends on axioms: [propext, 
 #print axioms Theorems.External.trimWhitespace_utf8Bytes
 
 end Trim
+
+/-! ## `Proofs/External/Http.lean`: the exact `Authority` model (AL1, AL2)
+
+Facts about the trusted model itself (`formal/trusted/Rmcp/FunsExternal.lean`, HVD3), not about a
+function of rmcp and not about the `http` crate. They answer the two points of
+`formal/trusted/evidence/README.md`, "Exact `Authority` (decision HVD3)", that were argued from the
+source only. They are about texts given to `Authority::try_from`; neither says anything about the
+opaque `ExtModel.uriAuthority`. Signed off by the spec owner (Hoang Le Truong) on 2026-12-18
+(decision HVD8); the docstrings are reproduced unchanged. -/
+
+namespace Proofs.External.Http
+
+/-- **AL1: `Authority::try_from` on a Rust `&str`** (`http-1.6.0/src/uri/authority.rs` lines
+370–388 and 450–470): for a text within the slice bound, the error of the check of its bytes
+(`ExtModel.authorityCheck`, `parse_non_empty`); `InvalidUriChar` if the authority ends before the
+text does (lines 458–460); else the authority with that text, unchanged. So the two further `Err`
+branches of `ExtModel.authorityTryFrom` (bytes that are not UTF-8, or too long) are reached by no
+Rust `&str`. Premise `h`: at most `usize::MAX` bytes, which every Rust `&str` meets; it bounds the
+text of the result. Witness: `localhost`. Placement: model law. -/
+theorem _root_.Theorems.External.Http.authorityTryFrom_utf8
+    (s : String) (h : s.utf8ByteSize ≤ Usize.max) :
+    ExtModel.authorityTryFrom (ExtModel.utf8 s) =
+      match ExtModel.authorityCheck (ExtModel.utf8 s) with
+      | .error e => .Err { kind := e }
+      | .ok stop =>
+        if stop ≠ (ExtModel.utf8 s).length then .Err { kind := .InvalidUriChar }
+        else .Ok { text := s, utf8ByteSize_le := h } :=
+  _root_.Proofs.External.Http.authorityTryFrom_utf8 s h
+
+/--
+info: 'Theorems.External.Http.authorityTryFrom_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.External.Http.authorityTryFrom_utf8
+
+/-- **AL2: an accepted text has a host** (`http-1.6.0/src/uri/authority.rs` lines 428–446): in a
+text that `Authority::try_from` accepts, something follows the last `@` (the whole text without an
+`@`), and if that starts with `[` it contains a `]`. These are the two facts on which the index of
+line 434 and the `expect` of lines 435–437 depend. So, the model of `try_from` being exact (HVD3),
+`fn host` panics on no accepted text: its other two `expect`s (lines 432, 444) never fail, and `]`
+is one byte (line 439). Premise `h`: the text is accepted. Witness: `localhost`. Placement: model
+law. -/
+theorem _root_.Theorems.External.Http.afterLast_ne_nil_and_mem_of_authorityTryFrom_eq_ok
+    (s : List U8)
+    (a : http.uri.authority.Authority) (h : ExtModel.authorityTryFrom s = .Ok a) :
+    ExtModel.afterLast '@' a.text.toList ≠ [] ∧
+      ((ExtModel.afterLast '@' a.text.toList).head? = some '[' →
+        ']' ∈ ExtModel.afterLast '@' a.text.toList) :=
+  _root_.Proofs.External.Http.afterLast_ne_nil_and_mem_of_authorityTryFrom_eq_ok s a h
+
+/--
+info: 'Theorems.External.Http.afterLast_ne_nil_and_mem_of_authorityTryFrom_eq_ok' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.External.Http.afterLast_ne_nil_and_mem_of_authorityTryFrom_eq_ok
+
+end Proofs.External.Http

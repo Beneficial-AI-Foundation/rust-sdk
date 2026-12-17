@@ -45,6 +45,7 @@ public import Proofs.External.Vec
 public import Proofs.External.Json
 public import Proofs.External.Chrono
 public import Proofs.External.CharUtf8
+public import Proofs.External.Http
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength
@@ -119,6 +120,7 @@ public import Proofs.Transport.McpHeaders.Common
 public import Proofs.Transport.McpHeaders
 public import Proofs.Transport.TransportServer
 public import Proofs.Transport.TransportClient
+public import Proofs.Transport.TowerChecks
 public import Proofs.Defs.Sse
 public import Proofs.Defs.Net
 public import Proofs.Defs.MetadataResolver
@@ -130,6 +132,7 @@ public import Proofs.Defs.Text
 public import Proofs.Defs.HttpHeader
 public import Proofs.Defs.TowerHttp
 public import Proofs.Defs.TowerAllowlist
+public import Proofs.Defs.TowerChecks
 public import Proofs.Defs.TransportClient
 public import Proofs.Defs.ElicitationSchema
 public import Proofs.Defs.Meta
@@ -354,6 +357,17 @@ TowerAllowlist, TransportClient}`. The 19 top-level statements are restated in
 `Specs.Transport.{Common.ServerSideHttp, StreamableHttpServer.Session.Local,
 StreamableHttpServer.Session.Store, Common.ClientSideSse, StreamableHttpClient}`, the 29 others in
 `Proofs.Internal.Transport.{Common.HttpHeader, StreamableHttpServer.Tower, StreamableHttpClient}`.
+
+HTTP `Host` and `Origin` checks (2026-12-18): `Proofs.Transport.TowerChecks` proves HV01–HV11 of
+`transport/streamable_http_server/tower.rs`, all eleven through translation patch 27: the two
+response builders, `parse_host_header`, `validate_origin_header` and
+`validate_dns_rebinding_headers` (private), and the `Default` and five setters of
+`StreamableHttpServerConfig`, with the failing cases and the companions C1–C6: 25 statements, signed
+off 2026-12-18 (decision HVD8). The two laws of the exact `http` `Authority` model signed off with
+them (AL1, AL2) are in `Proofs.External.Http`; the definitions are in `Proofs.Defs.TowerChecks`. The
+12 top-level statements (HV06–HV11) are restated in `Specs.Transport.StreamableHttpServer.Tower`,
+the 13 others in `Proofs.Internal.Transport.StreamableHttpServer.Tower`, the laws in
+`Proofs.Internal.External`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate
