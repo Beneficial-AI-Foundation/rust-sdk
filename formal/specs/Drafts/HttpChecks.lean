@@ -283,28 +283,36 @@ is kept.)
 # Public API of `crates/rmcp/src/transport/streamable_http_server/tower.rs` (HV06–HV11)
 
 The default configuration of the Streamable HTTP server and the five setters of its `Host` and
-`Origin` checks. Each statement gives the resulting configuration. What a configuration decides is
-stated by `Theorems.tower.validate_dns_rebinding_headers` (HV05, private function, in
-`formal/proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`; there also, for the
-default configuration, `Theorems.tower.validate_dns_rebinding_headers_spec_of_default`, C4). "Is
-checked", "passes" and "is refused" below mean the result of that function, not the answer of the
-service.
+`Origin` checks. Each row says that the call does not panic and that its result satisfies the
+guarantee; the `_fail` companions of HV07 and HV09 state failing cases. What the two allowlists and
+the enforcement flag decide is stated by `Theorems.tower.validate_dns_rebinding_headers` (HV05,
+private function, in `formal/proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`;
+there also its two parts, `Theorems.tower.parse_host_header` (HV03) and
+`Theorems.tower.validate_origin_header` (HV04), and, for the default configuration,
+`Theorems.tower.validate_dns_rebinding_headers_spec_of_default`, C4). "Is checked", "passes" and "is
+refused" below mean the result of that function, not the answer of the service.
+
+**Behaviours recorded**: O1–O13 are the observations of the translation stage
+(`formal/trusted/evidence/README.md`, "Observations for the owner (patch 27)"); the statements
+describe them as they are.
 
 **How the entries are read**: `allowed_hosts` as TR22 and TR23 state, `allowed_origins` as TR25 and
-TR26 (`formal/specs/README.md`), bug H82 included (`formal/docs/FINDINGS.md`): some entries let
-more pass than they say.
+TR26 (`formal/specs/README.md`), bug H82 included (`formal/docs/FINDINGS.md`): an entry whose port
+is not a `u16` admits its host or origin on every port.
 
-**Not covered** (HVD1): the async `handle`, which calls that function first and returns its response
-(lines 1960–1964; read from the source, not proved), the 405 response, the protocol header checks,
-the other setters and every other item of `tower.rs` that `formal/specs/README.md` does not list.
-**Not claimed**: that every request is checked, or that DNS rebinding is prevented.
+**Not covered** (HVD1): the async `handle`, which calls that function first and, on `Err`, returns
+its response (lines 1960–1964; read from the source, not proved), the 405 responses, the protocol
+header checks other than `validate_protocol_version_header` (TR14), the other setters and every
+other item of `tower.rs` that `formal/specs/README.md` does not list. Not covered either: allocation
+failure and capacity overflow (`formal/docs/TRUSTED_BASE.md`, "Allocation failure") and the drop of
+a replaced list. **Not claimed**: that every request is checked, or that DNS rebinding is prevented.
 
 **Linkage**: `patch-27` for all six: the statements are about the copy with translation patch 27.
 Its hunk D changes the type of the field `session_store` there; hunks S1 and S2 rewrite HV07 and
 HV09; the other bodies are upstream's.
 
 **Definitions used**: `Defs.CodecState.IterYields` (HV07, HV09), `Defs.TransportServer.seconds`
-(HV06).
+(HV06). HV06 also names the opaque trusted constant `ExtModel.newCancellationToken`.
 
 **Line citations.** A bare line number is a line of `tower.rs` at upstream `7caec76`; "patched"
 lines are those of the copy with patches 01–27. HV06 impl 336–352, `fn` 337–351, patched `fn`
@@ -314,7 +322,8 @@ lines are those of the copy with patches 01–27. HV06 impl 336–352, `fn` 337�
 **Translated configuration** (the statements hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan Section 15,
-human decision H1), with `overflow-checks=true` and `debug-assertions=true`.
+human decision H1), with `overflow-checks=true` and `debug-assertions=true`; Charon 0.1.338, Aeneas
+`nightly-2026.12.08-0a8562f`; the copy with translation patches 01–27.
 
 ### END: module docstring of the future public file -/
 
@@ -453,7 +462,8 @@ that converts makes the push fail with `maximumSizeExceeded` (the bound of the L
 patched 613). The iterator premise covers the whole list, also the entries after `x`. No Rust run
 reaches this push: a `Vec<String>` has at most `isize::MAX` bytes, so the loop fails earlier
 (capacity overflow or allocation failure, not modelled). Under the Rust-level condition of HV07
-upstream's `collect` fails too; outside it `collect` may return. Placement: top-level. -/
+upstream's `collect` fails too; outside it `collect` may return. The exceptions of HV07 apply: under
+(I), with an `into()` that ends the iteration, both forms may return. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_hosts_fail_size
     {T0 T1 Clause1_IntoIter : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String)
@@ -481,10 +491,11 @@ theorem StreamableHttpServerConfig.with_allowed_hosts_fail_size
 The configuration with an empty `allowed_hosts` (line 364) and every other field unchanged. Never
 fails; no premise.
 
-Recorded: O3: with the empty list every well-formed host passes (HV05); a well-formed `Host` value
-or, without one, an authority of the URI is still required (HV03). The `Origin` settings are
-untouched: with the default ones neither check remains (O4, a departure from the MCP specification,
-see HV06). Linkage `patch-27` (hunk D only). Placement: top-level. -/
+Recorded: O3: with the empty list every well-formed host passes (HV05). Still refused with a 400
+(HV03): a malformed `Host` value, whatever the URI names (O2), and a request with neither a `Host`
+nor an authority of the URI. The `Origin` settings are untouched: with the default ones neither
+allowlist check remains (O4, a departure from the MCP specification, see HV06). Linkage `patch-27`
+(hunk D only). Placement: top-level. -/
 @[step]
 theorem StreamableHttpServerConfig.disable_allowed_hosts_spec (self : StreamableHttpServerConfig) :
     StreamableHttpServerConfig.disable_allowed_hosts self ⦃
@@ -562,7 +573,7 @@ theorem StreamableHttpServerConfig.with_allowed_origins_fail_into
   sorry
 
 /-- **HV09, too many entries (Lean only)**: as `with_allowed_hosts_fail_size` (patched 630), the
-Rust-level condition of HV07 included. Placement: top-level. -/
+exceptions and the Rust-level condition of HV07 included. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_origins_fail_size
     {T0 T1 Clause1_IntoIter : Type}
     (coreconvertIntoT0StringInst : core.convert.Into T0 String)
