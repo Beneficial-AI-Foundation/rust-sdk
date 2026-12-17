@@ -123,30 +123,30 @@
 > `transport/` functions, among them the client worker and the `tower` service, request `_meta`
 > through `Extensions`, the bytes of response bodies, the URI parser, and the freshness and
 > unpredictability of session ids). Main trust items: Charon/Aeneas/Lean, the translated
-> configuration, patches 01 and 03–26, the hand-written models (including the one clock reading of
-> `open`, `open_json`, `seal` and `with_timestamp_now`, and the opaque SHA-256, NFKC and
-> General_Category functions); no native-code assumption remains (35 were locked until the Aeneas
-> upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Eighty-three
-> bugs found (H7–H20, H22–H90; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22,
-> H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the tool model,
-> five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38, H39) in the
-> prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two
-> (H46, H47) in the completion API, three (H48–H50) found with the initialization and discovery API
-> (H50 in `negotiate_protocol_version` of `service/server.rs`, a target since the `handler/server`
-> cycle, HS04), three (H51–H53) found with the sampling API (H53 in the SDK callers of the two
-> `validate` functions, not targets), four (H54–H57) in the tool-call API, four (H58–H61) in the
-> request/notification parameter builders (H61 in the `DerefMut` of `SubscriptionsListenResultMeta`,
-> not a target; H58 extended to `ListToolsResult` and `ListSkillsResult` of the second half of
-> `model.rs`), three (H62–H64) in the second half of `model.rs`, two (H65, H66) in the `Annotations`
-> builders, ten (H67–H76) in the `handler/server` code and the version negotiation, six (H77–H82) in
-> the targeted `transport/` helpers; three (H83–H85) found with the `Router` helpers (H83 in the
-> `Router` code of `handler/server/router.rs`, H84 in the handling of a repeated `initialize` in a
-> server session, none of them a target, and H85 in `ToolRouter`, stated since the `ToolRouter`
-> cycle by TRR03–TRR05, TRR15, TRR16); one (H86), a reviewer finding of the records of RTD11 (in
-> `ServerHandler`'s `handle_request`, not a target); two (H87, H88) in the `ToolRouter` registration
-> code; two (H89, H90) in the `PromptRouter` registration code; none in the request-state codec,
-> `skill.rs`, `meta.rs` or the subscription filter API. H21 is a recorded behaviour, not a bug
-> (decision XS7).
+> configuration, patches 01 and 03–27 (27 in review, HVD2), the hand-written models (including the
+> one clock reading of `open`, `open_json`, `seal` and `with_timestamp_now`, and the opaque SHA-256,
+> NFKC and General_Category functions); no native-code assumption remains (35 were locked until the
+> Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
+> Eighty-three bugs found (H7–H20, H22–H90; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
+> H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the
+> tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38,
+> H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability
+> builders, two (H46, H47) in the completion API, three (H48–H50) found with the initialization and
+> discovery API (H50 in `negotiate_protocol_version` of `service/server.rs`, a target since the
+> `handler/server` cycle, HS04), three (H51–H53) found with the sampling API (H53 in the SDK callers
+> of the two `validate` functions, not targets), four (H54–H57) in the tool-call API, four (H58–H61)
+> in the request/notification parameter builders (H61 in the `DerefMut` of
+> `SubscriptionsListenResultMeta`, not a target; H58 extended to `ListToolsResult` and
+> `ListSkillsResult` of the second half of `model.rs`), three (H62–H64) in the second half of
+> `model.rs`, two (H65, H66) in the `Annotations` builders, ten (H67–H76) in the `handler/server`
+> code and the version negotiation, six (H77–H82) in the targeted `transport/` helpers; three
+> (H83–H85) found with the `Router` helpers (H83 in the `Router` code of `handler/server/router.rs`,
+> H84 in the handling of a repeated `initialize` in a server session, none of them a target, and H85
+> in `ToolRouter`, stated since the `ToolRouter` cycle by TRR03–TRR05, TRR15, TRR16); one (H86), a
+> reviewer finding of the records of RTD11 (in `ServerHandler`'s `handle_request`, not a target);
+> two (H87, H88) in the `ToolRouter` registration code; two (H89, H90) in the `PromptRouter`
+> registration code; none in the request-state codec, `skill.rs`, `meta.rs` or the subscription
+> filter API. H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -2635,10 +2635,12 @@ does not carry). The `_fail` companions show (U) of TR02, TR12a, TR20, TR21 and 
 TR14, TR38 needed for the model; those of TR12, TR12a and TR13 conclude some failure (decision
 TRD15). Review rules (`transport/` values, TRD2, TRD3, TRD8, TRD9, TRD13): response bodies appear
 only as the value returned (`ExtModel.textBody`, TR14); the opaque URI functions only unopened, and
-TR22–TR26 hold for every (joint) outcome; TR43 gives the entries of the resulting `HashMap` up to
-their order and its `hash_builder` and allocator only as those of `base`. Bugs H78, H79 (TR02) and
-H80 (TR14), H82 (TR22–TR26) and the recorded behaviours TRSR-A5–A8, A10, B5–B14 and the
-trailing-dot behaviour (TRD22, TR23) are marked in their rows.
+TR22–TR26 hold for every (joint) outcome (the statements were written with `Authority` opaque as
+well; its model is exact since 2026-12-17, HVD3, in review, and the statements are unchanged); TR43
+gives the entries of the resulting `HashMap` up to their order and its `hash_builder` and allocator
+only as those of `base`. Bugs H78, H79 (TR02) and H80 (TR14), H82 (TR22–TR26) and the recorded
+behaviours TRSR-A5–A8, A10, B5–B14 and the trailing-dot behaviour (TRD22, TR23) are marked in their
+rows.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
 | --- | --- | --- | --- | --- | --- |
@@ -2806,9 +2808,10 @@ Rust documentation. Used by: the proofs of all statements above.
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
 >   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–26 (24 signed off on 2026-12-13, decision RTD4; 25 signed off
+> - **Translation patches** 01 and 03–27 (24 signed off on 2026-12-13, decision RTD4; 25 signed off
 >   on 2026-12-14, decision TRRD9; 26, `PromptRouter` PRR01–PRR12, signed off on 2026-12-16,
->   decision PRRD4) (registry: [`../trusted/patches/README.md`](../trusted/patches/README.md)); each
+>   decision PRRD4; 27, the HTTP `Host`/`Origin` checks HV01–HV11, in review, decision HVD2, no
+>   statement yet) (registry: [`../trusted/patches/README.md`](../trusted/patches/README.md)); each
 >   is tested, not proved, to preserve behaviour; hunk S3 of patch 16 agrees with upstream only
 >   under the Rust-level iterator condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the
 >   recursion of hunk S3 of patch 22 needs a stack frame per element, where upstream uses constant
@@ -2840,9 +2843,10 @@ Rust documentation. Used by: the proofs of all statements above.
 >   2026-12-15). The `PromptRouter` targets PRR01–PRR12 (translation patch 26, their 15 statements,
 >   the 19 `prr_*` tests, 5 `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at
 >   the merge of BAIF PR #57 (`56aa015`, 2026-12-16).
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 57 `opaque`
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 56 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
->   and `promptAttr`, signed off with it, PRRD4, PRRD5), no trusted axiom (`axioms.lock` is
+>   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, in review, HVD2; four
+>   fewer since the exact `Authority` model, in review, HVD3), no trusted axiom (`axioms.lock` is
 >   empty); they do not appear in `#print axioms`, and their fidelity rests on review, their cited
 >   sources and the stated exceptions.
 > - **The clock:** one opaque reading `ExtModel.nowMs` (with its sub-millisecond part
@@ -2919,7 +2923,8 @@ Rust documentation. Used by: the proofs of all statements above.
   session recovery rest on reading the source), the `tower` service and its validators other than
   TR14, `validate_origin_header`, `validate_dns_rebinding_headers`, further `mcp_headers` functions,
   the SSE reconnect and replay logic and request `_meta` through `Extensions`; within the targets
-  the bytes of response bodies and the URI and authority parser (opaque, TRD2, TRD3), the freshness
+  the bytes of response bodies and the URI parser (opaque, TRD2, TRD3; the authority parser is exact
+  since 2026-12-17, HVD3, in review), the freshness
   and unpredictability of session ids (one opaque value; tested in Rust only) and the panic of
   `Uuid::new_v4` on a failing random source.
 - Allocation failure, and inputs covered by the stated exceptions above (for those a statement

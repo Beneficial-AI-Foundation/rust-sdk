@@ -9,10 +9,12 @@ spec statement means (see [`TOOLCHAIN.md`, "What CI checks"](TOOLCHAIN.md#what-c
 
 Summary: Charon, Aeneas and Lean (see "Tools"); the translated configuration; the translation
 patches; the external models; the codec-state premises; the statements in `specs/` and
-`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 57 `opaque`
+`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 56 `opaque`
 constants** (two of them, `ToolRouteCarrier` and `toolAttr`, from patch 25, signed off on
 2026-12-14, TRRD9; two, `PromptRouteCarrier` and `promptAttr`, from patch 26, signed off on
-2026-12-16, PRRD4, PRRD5).
+2026-12-16, PRRD4, PRRD5; three, `CancellationTokenCarrier`, `SharedSessionStoreCarrier` and
+`newCancellationToken`, from patch 27, in review, HVD2; four fewer since the exact model of `http`'s
+`Authority`, in review, HVD3).
 
 **Patches** (`trusted/patches/`, applied by `scripts/apply-patches.sh` with `patch -p1 -F 0` in
 file-name order to the copy in `.llbc/work/` only; the repository's SDK `*.rs` files stay
@@ -79,14 +81,21 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   reads of the field `attr` of the opaque `PromptRoute` through `prim::prompt_attr` (A) and
   `list_all`'s iterator chain moved unchanged into `prim::all_prompts` (L); PRR01, PRR02, PRR05,
   PRR06, PRR12 `ORIGINAL`; human decisions PRRD1–PRRD3 of 2026-12-15; reviewed and signed
-  off on 2026-12-16, PRRD4): Aeneas workarounds, mostly a private opaque module `prim` holding the
-  original expressions, and one extraction (patch 24).
+  off on 2026-12-16, PRRD4), `27-http-checks.patch` (HV01–HV11 of
+  `transport/streamable_http_server/tower.rs`, the `Host` and `Origin` checks, their two response
+  builders, the `Default` and five setters of `StreamableHttpServerConfig`: the trait object of the
+  public field `session_store` behind the newtype `prim::SharedSessionStore` (D), the boxed bodies
+  (B1, B2), the header reads and `tracing` events (H1, V1, V2) and the chain
+  `into_iter().map(Into::into).collect()` of two setters as a loop (S1, S2); human decisions HVD1,
+  HVD2 of 2026-12-17; **in review**): Aeneas workarounds, mostly a private opaque module `prim`
+  holding the original expressions, and one extraction (patch 24).
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–26 add and change no test; patch 02 holds the boundary tests of patches 03
+unchanged. Patches 03–27 add and change no test; patch 02 holds the boundary tests of patches 03
 (R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 (with the
 tests of decision RTD2), 25 (the `trr_` tests, 12 of which count the notifier's calls, decision
-TRRD3) and 26 (the 19 `prr_` tests, decision PRRD3), and of the `resource.rs` builders and their
+TRRD3), 26 (the 19 `prr_` tests, decision PRRD3) and 27 (the 12 `hv_` tests, decision HVD2, in
+review), and of the `resource.rs` builders and their
 model (decision UD1) and the
 `model/annotated.rs` builders and their chrono models (decisions AND3–AND5), which need no
 translation patch. Each patch is tested, not proved, to preserve behaviour. Hunk S3 of patch 16
@@ -143,7 +152,7 @@ per model in [`trusted/evidence/README.md`](../trusted/evidence/README.md)). Eac
 `structure` (or an abstract type over an `opaque` carrier), each external function a definition
 with the generated name and signature (keeping the template's `@[rust_type]`/`@[rust_fun]`
 attribute where it has one). They declare **no axiom** (human decision 2026-11-23). What a model
-cannot compute is one of 57 `opaque` constants, which add no axiom:
+cannot compute is one of 56 `opaque` constants, which add no axiom:
 
 | Area | Models | `opaque` constants |
 |---|---|---|
@@ -171,9 +180,10 @@ cannot compute is one of 57 `opaque` constants, which add no axiom:
 | Patch 21 (`model.rs` second half MH01–MH39, MHD2, MHD3) | `core.option.Option.get_or_insert`: exact model. On `some x`, the payload `x` (the argument is dropped); on `none`, the argument. In both cases the backward function stores the final value of the returned mutable borrow as `some` (`core/src/option.rs` lines 1753–1758 and 1807–1834, `rust-src` nightly-2026-11-25). No `opaque` constant. Backed by `mh21_external_models_option` and `mh21_fill_missing_cache_hints` (MH37; MHD3). Type `model.extension.Extensions`: an abstract type over the `opaque` carrier `ExtModel.ExtensionsCarrier : NonemptyType`, as `InputRequest` (QD1). The Rust type is a map of `Box<dyn AnyClone + Send + Sync>` trait objects (`model/extension.rs` lines 14 and 43–47), which Aeneas cannot translate; it is opaque in the Charon settings, the type only. The targets MH32 (borrows the envelope and reads its `method`), MH38 and MH39 (move the envelope into `Ok` or back into `Err`) never read, compare, clone or build an `Extensions`. Adds one `opaque` constant (37 in all) and no axiom (MHD2). Patch 21 itself (hunk T1, MH36) needs no model: `Option::as_ref`, `Option::is_some_and` and `Option::take` have earlier models or come from the Aeneas library | `ExtensionsCarrier : NonemptyType` |
 | `annotated.rs` builders AN01–AN05 (no patch, AND3–AND5) | chrono types as plain structures (AND5): `Utc` (unit), `FixedOffset` (offset in seconds), `LocalResult`, `NaiveDate` (days from CE), `NaiveDateTime` (UTC timestamp and sub-second nanoseconds), `DateTime` (UTC date-time and offset); a superset of chrono's range, built only by `Utc::now`. Exact models of `Clone` of `Utc`, `Utc::fix` (offset 0), `from_offset`, the four `offset_from_*` (`Utc`, `Single Utc`); `Debug` of `Utc` total, not exact (writes nothing). `Utc::now`: the one clock reading (AND4), timestamp `nowMs / 1000` (floor) and sub-second nanoseconds `(nowMs % 1000) * 10^6 + nowSubmilliNanos` (exact inverse of `timestamp_millis`, chrono `datetime/mod.rs` lines 231–234; AND4). `DateTime::to_rfc3339`: `fix` of the stored offset (`datetime/mod.rs` lines 590, 638), then `ok (rfc3339 dtUtc offset)`; Rust's two `fix` calls are one in the model (`Utc::fix` is pure). The `f32` setter AN02 moves an `F32` unchanged (float rule). Backed by `an_external_models_chrono`, `an_with_timestamp`, `an_with_timestamp_now` (patch 02). Adds two `opaque` constants (39 in all), no axiom | `nowSubmilliNanos : {n : Nat // n < 1000000}` (the nanoseconds within the millisecond of the reading whose milliseconds are `nowMs`; I/O), `rfc3339 : NaiveDateTime → FixedOffset → String` (the `write_rfc3339` text, `AutoSi`, no `Z`, of the UTC date-time shifted by the offset; calendar arithmetic and decimal formatting not modelled, AND3) |
 | Patch 22 (`handler/server` HS01–HS15, HSD2, HSD3, HSD8) | Exact: `core.result.Result.and_then` (HS14), `Clone` and `PartialEq` of `Cow` (the derived impls of `ProtocolVersion`, HS04), `From<Cow<str>> for String` (HS15), `From<&str> for Cow<str>` (HS05, HS10), `router::tool::prim::starts_with` (byte prefix, HS15), `tool_name_validation::prim::{contains, starts_with, ends_with}` with a `char` (byte infix, prefix, suffix of its UTF-8 encoding, HS02) and `too_long_message` (the literal with the length in decimal, HS02). `tool_name_validation::prim::invalid_chars_message`: `none` iff every byte is in the allowed set `ExtModel.toolNameAllowedByte` (exact on UTF-8), else `some` of the opaque warning; it never fails, while its two `HashSet`s take `RandomState::new`, whose panics are a stated exception ("Random source of `RandomState::new`"). `model::prim::unsupported_protocol_version_data`: `ok` of the opaque data (HS05; `json!` of version strings does not fail). The three event functions `issue_tool_name_warning`, `warn_no_initialize_version`, `debug_fallback`: `ok ()`, the `tracing` side effect not modelled. Backed by the 15 `hs_*` tests of patch 02. Adds two `opaque` constants (41 in all), no axiom | `toolNameInvalidCharsMessage : List U8 → String` (the invalid-characters warning; one text per name, while Rust's text can vary between calls, HSD8), `unsupportedProtocolVersionData : ProtocolVersion → List ProtocolVersion → Value` (the `json!` object of HS05); both under the no-content rule (HSD3) |
-| Patch 23 (`transport/` TR01–TR44, TRD1–TRD9) | Exact: the `prim` functions of `http_header.rs`, `session/local.rs` and `tower.rs` (byte-level `str` searches, splits and trims, the char at an index, the slices of byte ranges, the `Accept` values (six new functions of hunks S1 and S2, not upstream expressions: `char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`, `trim_start`), `HeaderMap::get` as the first value of the lowercased name, the `format!` of TR14), `String::from_utf8_lossy` (TRD4: one U+FFFD per maximal invalid subpart), `String::len`, `Arc::new`, `From<String> for Arc<str>`, `HashMap::insert` (exact up to the order of entries, a stated exception), `u32::saturating_pow`, `usize`/`u64` `from_str`, the `str` range indexing, the `Duration` constructors, order and `saturating_mul`; `http`: `HeaderName` (equality, the derived `Hash`, `from_static`, `as_str`), `HeaderValue::{from_str, to_str}`, `HeaderMap` (the pairs in `iter` order), `StatusCode::{OK, BAD_REQUEST, NOT_FOUND}`, `Response::builder`, `Builder::{status, body}` (the response head exact, its body opaque: TRD2 as worded on 2026-12-09); `server_side_http::prim::new_v4_string`: the exact hyphenated version-4 text of an opaque random value; `Debug for http::Error` total, not exact. Backed by the 51 `tr_*` tests of patch 02. Adds 12 `opaque` declarations (53 in all), no axiom | `uriTryFrom`, `uriSchemeStr`, `uriAuthority`, `authorityTryFrom`, `authorityHost`, `authorityPortU16` (the URI parser, TRD3; `uriSchemeStr` and `authorityHost` return `ExtModel.SliceString`, a Lean `String` within the slice bound: their text is UTF-8 by construction, human decision TRD8 of 2026-12-10), `textBody : List U8 → BoxBody` (the response bodies of TR14, TRD2), `uuidRandomBits` (one value; Rust draws fresh bits per call), and the carriers `UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier`, `HttpAnyMapCarrier`; all under the no-content rule |
+| Patch 23 (`transport/` TR01–TR44, TRD1–TRD9) | Exact: the `prim` functions of `http_header.rs`, `session/local.rs` and `tower.rs` (byte-level `str` searches, splits and trims, the char at an index, the slices of byte ranges, the `Accept` values (six new functions of hunks S1 and S2, not upstream expressions: `char_at`, `slices`, `accept_count`, `accept_value`, `essence_slices`, `trim_start`), `HeaderMap::get` as the first value of the lowercased name, the `format!` of TR14), `String::from_utf8_lossy` (TRD4: one U+FFFD per maximal invalid subpart), `String::len`, `Arc::new`, `From<String> for Arc<str>`, `HashMap::insert` (exact up to the order of entries, a stated exception), `u32::saturating_pow`, `usize`/`u64` `from_str`, the `str` range indexing, the `Duration` constructors, order and `saturating_mul`; `http`: `HeaderName` (equality, the derived `Hash`, `from_static`, `as_str`), `HeaderValue::{from_str, to_str}`, `HeaderMap` (the pairs in `iter` order), `StatusCode::{OK, BAD_REQUEST, NOT_FOUND}`, `Response::builder`, `Builder::{status, body}` (the response head exact, its body opaque: TRD2 as worded on 2026-12-09); `server_side_http::prim::new_v4_string`: the exact hyphenated version-4 text of an opaque random value; `Debug for http::Error` total, not exact. Backed by the 51 `tr_*` tests of patch 02. Adds 12 `opaque` declarations (53 in all), no axiom | `uriTryFrom`, `uriSchemeStr`, `uriAuthority` (the URI parser, TRD3; `authorityTryFrom`, `authorityHost`, `authorityPortU16` and the carrier `AuthorityCarrier`, opaque until 2026-12-17, are exact definitions now, HVD3, in review: the parse of `http-1.6.0/src/uri/authority.rs` on the bytes with its error kind, the host and the `u16` port; compared with the crate by `trusted/evidence/http-authority-diff`; `uriSchemeStr` and `authorityHost` return `ExtModel.SliceString`, a Lean `String` within the slice bound: their text is UTF-8 by construction, human decision TRD8 of 2026-12-10), `textBody : List U8 → BoxBody` (the response bodies of TR14, TRD2), `uuidRandomBits` (one value; Rust draws fresh bits per call), and the carriers `UriCarrier`, `BoxBodyCarrier`, `HttpAnyMapCarrier`; all under the no-content rule |
 | Patch 25 (`ToolRouter` registration and visibility TRR01–TRR17, TRRD1–TRRD8; signed off, TRRD9) | Type `ToolRoute`: an abstract type over the `opaque` carrier `ExtModel.ToolRouteCarrier : Type → NonemptyType` (TRRD2; no target builds, calls or clones a route), its field `attr` the opaque projection `ExtModel.toolAttr` (`prim::tool_attr`, `&route.attr`, is `ok (toolAttr route)`). `prim::Notifier`: a ghost call counter (TRRD3): `prim::notifier` (`Notifier(Arc::new(f))`) is `calls := 0`, `prim::notify` (`(notifier.0)()`) adds one; the callback's effect is not modelled (rule "Notifier counter"). Exact: `prim::visible_tools` (up to the recursive clone of each `Tool`, item (6); the `attr` of each entry whose `attr.name` is not in the disabled set, in entry order), `prim::extend_names` (the `HashSet::insert` model folded over the other set), `Borrow::borrow`, `Ord::cmp` and `Hash::hash` of `Cow` (through the `Deref` model; the `Cow` models `Deref::deref` and `PartialEq<Cow>::eq` take `Type _` arguments since this cycle, a universe widening with no semantic change, TRRD6), `HashMap::into_values` with `IntoValues::next`, `HashMap::remove`, `HashSet::{new, contains, remove}` (association lists, exact up to the order of entries and elements); `slice::sort_by`: a stable insertion sort by the comparator, exact for a comparator that is a total preorder (TRRD4; stated exception). Backed by the 21 `trr_*` tests of patch 02. Adds two `opaque` constants (55 in all), no axiom | `ToolRouteCarrier : Type → NonemptyType`, `toolAttr : ToolRoute S → Tool` (the field `attr` of a route; TRRD2) |
 | Patch 26 (`PromptRouter` registration PRR01–PRR12, PRRD1–PRRD11; signed off on 2026-12-16, PRRD4, PRRD5, the statements PRRD8) | Type `PromptRoute`: an abstract type over the `opaque` carrier `ExtModel.PromptRouteCarrier : Type → NonemptyType` (PRRD2, as `ToolRoute`; no target builds, calls or clones a route), its field `attr` the opaque projection `ExtModel.promptAttr` (`prim::prompt_attr`, `&route.attr`, is `ok (promptAttr route)`). Exact: `From<String> for Cow<str>` (`Cow::Owned`); `prim::all_prompts` (the `attr` of every entry, in entry order; exact up to the order of entries and the derived clone). The other externals (the callees of the PRR blocks: `HashMap::new`, `insert`, `remove`, `contains_key`, `into_values`, `IntoValues::next`, `slice::sort_by`, the `Cow` instances `Borrow`, `Hash`, `Eq`, the `Clone`, `Deref` and `Ord::cmp` of `String`, the `Eq`, `Hash` and `ToOwned` of `str`, the `BuildHasher` of `RandomState`) are the models of earlier patches; `Vec::deref_mut` and `Into` through `From` are in the Aeneas library; `HashMap::get` is reached only by the uncovered async `get_prompt`. Backed by the 19 `prr_*` tests of patch 02. Adds two `opaque` constants (57 in all), no axiom | `PromptRouteCarrier : Type → NonemptyType`, `promptAttr : PromptRoute S → Prompt` (the field `attr` of a route; PRRD2) |
+| Patch 27 (HTTP `Host`/`Origin` checks HV01–HV11, HVD1, HVD2; **in review**) | Types `tokio_util::sync::CancellationToken` and `tower::prim::SharedSessionStore` (hunk D, the newtype of `Arc<dyn SessionStore>`): abstract types over `opaque` carriers; no target clones, cancels or tests a token or calls a store. `CancellationToken::new`: `ok` of one opaque value (Rust's tokens are independent of each other). Exact: `Result::inspect_err`, `Vec::clear` (content), `From<InvalidHeaderValue> for http::Error`, `CONTENT_TYPE`, `StatusCode::FORBIDDEN`, `TryFrom<&str> for HeaderValue`, `prim::host_header` and `prim::origin_header` (the first value of the name); `http::response::Builder::header` exact but for `MaxSizeReached` (stated exception). The seven `prim::warn_*` are `ok ()` (the `tracing` events not modelled). Backed by the 12 `hv_*` tests of patch 02. Adds three `opaque` constants, no axiom | `CancellationTokenCarrier`, `SharedSessionStoreCarrier : NonemptyType`, `newCancellationToken` |
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
@@ -476,7 +486,8 @@ may promise a result where Rust panics or behaves otherwise.
   `tr_session_id_random_bits_vary` that each of the 122 free bits varies): no statement may state or
   rely on two session ids being equal or different. The response bodies of TR14 are the opaque
   `textBody` of their text (TRD2; the response head, status, version and headers, is exact), the URI
-  and authority parsing of TR22–TR26 six opaque functions (TRD3). The `Debug` of `http::Error` is
+  parsing of TR24–TR26 three opaque functions (TRD3; the authority parsing, three more until
+  2026-12-17, is exact since, HVD3, in review). The `Debug` of `http::Error` is
   total, not exact. New `opaque` declarations: the eight functions and constants and four carriers
   of patch 23 (53 in all).
 - **`ToolRouter` registration and visibility** (patch 25, human decisions TRRD1–TRRD8 of 2026-12-14;
@@ -548,6 +559,20 @@ may promise a result where Rust panics or behaves otherwise.
   `new_dyn`, the `IntoPromptRoute` impls of `(P, H)` and of the `#[prompt]` adapter,
   `IntoIterator::into_iter`, `Clone` of `PromptRouter` and of `PromptRoute`, `get_prompt`, `Debug`.
   New `opaque` constants: `PromptRouteCarrier` and `promptAttr` (57 in all).
+- **HTTP `Host` and `Origin` checks** (patch 27, human decisions HVD1–HVD3 of 2026-12-17; **in
+  review**, no statement yet): (1) `http::response::Builder::header` never returns the error
+  `MaxSizeReached` of a header map grown past its limit (`http-1.6.0/src/header/map.rs` lines
+  1900–1945); HV01 adds one header to an empty map; (2) the seven `tracing` events of HV03–HV05 are
+  not modelled (bullet "Tracing events"); (3) `CancellationToken::new` is one value for every call,
+  so no statement may say that two configurations share or do not share a token; (4) the setters'
+  caller iterator and `Into<String>` are caller code (bullet "Caller code"), and the drop of the
+  replaced list is not modelled; (5) hunk D changes the type of the public field `session_store` in
+  the copy only, so code that assigns an `Arc<dyn SessionStore>` to it compiles on the unmodified
+  source and needs `.into()` on the copy. New `opaque` constants: `CancellationTokenCarrier`,
+  `SharedSessionStoreCarrier`, `newCancellationToken` (60 in all with them, 56 since the exact
+  `Authority` model, which removes `AuthorityCarrier`, `authorityTryFrom`, `authorityHost` and
+  `authorityPortU16`). The exact `Authority` is total where Rust's `host` panics, on texts that
+  `Authority::try_from` refuses; the opaque `uriAuthority` may give any text in the model.
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -575,9 +600,10 @@ may promise a result where Rust panics or behaves otherwise.
   url-2.5.9 `src/parser.rs` 1304 for a `file:` base whose last path segment is a normalized
   Windows drive letter, joined with an input whose first segment is `..` or a percent-encoded
   double dot; A07 statements assume the base URL's scheme is `http` or `https` (decision AD8).
-- **Tracing events** (`auth::prim` log functions, patch 06; the three event functions of patch 22)
-  are `ok ()`: the logging side effect is not modelled (a subscriber that panics or blocks
-  included; through HS01 also TRR03, TRR04, TRR15, TRR16, named on 2026-12-14, TRRD13).
+- **Tracing events** (`auth::prim` log functions, patch 06; the three event functions of patch 22;
+  the seven `warn_*` functions of patch 27, in review) are `ok ()`: the logging side effect is not
+  modelled (a subscriber that panics or blocks included; through HS01 also TRR03, TRR04, TRR15,
+  TRR16, named on 2026-12-14, TRRD13).
 - **Caller code**: caller conversions or closures with side effects outside their state are not
   covered (K04, K05, K08–K10; key (I) of `specs/README.md` for R04–R06, R11, R12, R15; since patch
   25 also TRR07, TRR10, the caller's `name.into()`, accepted on 2026-12-14, TRRD13; since patch 26
@@ -661,28 +687,28 @@ review; other files cite them by name.
   calls). As for `randomState`, no statement states or relies on the equality of the warnings of two
   calls of `validate_tool_name` or `validate_and_warn_tool_name` with the same name: the model gives
   one text per name, Rust's text can vary between calls.
-- **`transport/` values** (decisions TRD2, TRD3, TRD5, TRD8, TRD9; the no-content rule; rule text by
-  human decisions of 2026-12-09 and 2026-12-10). `ExtModel.uriTryFrom`, `uriSchemeStr`,
-  `uriAuthority`, `authorityTryFrom`, `authorityHost`, `authorityPortU16`, `textBody` and
-  `uuidRandomBits` appear in conclusions only unopened, as the value returned. No statement has a
-  premise or conclusion about their values (the outcome of a parse for a given string, the bytes of
-  a body, a particular text of a session id) or relates two of their values. Allowed (human decision
-  of 2026-12-09, after review round 3): facts true of every value of `uuidRandomBits`, that is of
-  every session id text (36 characters, `-` at positions 8, 13, 18 and 23, lowercase hexadecimal
-  digits elsewhere, version digit `4`, variant digit `8`–`b`), and statements that branch on the
-  outcome of any of the six URI functions (`uriTryFrom`, `uriSchemeStr`, `uriAuthority`,
-  `authorityTryFrom`, `authorityHost`, `authorityPortU16`; human decision of 2026-12-09, after
-  review round 4) and hold for every outcome (the allowlist results of TR20–TR26 are to be stated
-  so); a statement may also branch on the joint outcome of several of them (such as the outcomes for
-  the allowlist entries in TR26, each through TR25 and TR24) if its conclusion holds
-  for every combination (human decision TRD9 of 2026-12-10, question X7). The text results of
-  `uriSchemeStr` and `authorityHost` are `ExtModel.SliceString` values, Lean `String`s whose UTF-8
-  bytes the models of `Uri::scheme_str` and `Authority::host` return (`ExtModel.SliceString.toStr`):
-  they are UTF-8 by construction, as a Rust `&str` is (human decision TRD8 of 2026-12-10, review
-  finding TR6-3), so `to_ascii_lowercase` on them (TR20, TR24) cannot fail `undef`; this is a
-  property of the type, not a statement about a value, and the no-content rule is unchanged. As for
-  `randomState`, no statement states or relies on two session ids (or two bodies) being equal or
-  unequal.
+- **`transport/` values** (decisions TRD2, TRD3, TRD5, TRD8, TRD9, HVD3; the no-content rule; rule
+  text by human decisions of 2026-12-09 and 2026-12-10). `ExtModel.uriTryFrom`, `uriSchemeStr`,
+  `uriAuthority`, `textBody` and `uuidRandomBits` (until 2026-12-17 also `authorityTryFrom`,
+  `authorityHost` and `authorityPortU16`, which are exact definitions since human decision HVD3, in
+  review, and no longer under this rule) appear in conclusions only unopened, as the value returned.
+  No statement has a premise or conclusion about their values (the outcome of a parse for a given
+  string, the bytes of a body, a particular text of a session id) or relates two of their values.
+  Allowed (human decision of 2026-12-09, after review round 3): facts true of every value of
+  `uuidRandomBits`, that is of every session id text (36 characters, `-` at positions 8, 13, 18 and
+  23, lowercase hexadecimal digits elsewhere, version digit `4`, variant digit `8`–`b`), and
+  statements that branch on the outcome of any of the three opaque URI functions (`uriTryFrom`,
+  `uriSchemeStr`, `uriAuthority`; human decision of 2026-12-09, after review round 4) and hold for
+  every outcome (the allowlist results of TR20–TR26 were stated so, for the then six functions); a
+  statement may also branch on the joint outcome of several of them (such as the outcomes for the
+  allowlist entries in TR26, each through TR25 and TR24) if its conclusion holds for every
+  combination (human decision TRD9 of 2026-12-10, question X7). The text results of `uriSchemeStr`
+  and `authorityHost` are `ExtModel.SliceString` values, Lean `String`s whose UTF-8 bytes the models
+  of `Uri::scheme_str` and `Authority::host` return (`ExtModel.SliceString.toStr`): they are UTF-8
+  by construction, as a Rust `&str` is (human decision TRD8 of 2026-12-10, review finding TR6-3), so
+  `to_ascii_lowercase` on them (TR20, TR24) cannot fail `undef`; this is a property of the type, not
+  a statement about a value, and the no-content rule is unchanged. As for `randomState`, no
+  statement states or relies on two session ids (or two bodies) being equal or unequal.
 - **`serdeJsonFromSlice`.** A statement may only say that the result of
   `open_json`/`open_json_with` is this outcome for the opened payload, mapped as the Rust code
   maps it; no statement relates two calls of `open_json`/`open_json_with` or
@@ -926,14 +952,15 @@ summary).
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–26** (02 is test only and changes no translation; patch 24,
+> - **Translation patches 01 and 03–27** (02 is test only and changes no translation; patch 24,
 >   `Router`, reviewed and signed off on 2026-12-13, RTD4; patch 25, `ToolRouter`, reviewed and
 >   signed off on 2026-12-14, TRRD9; patch 26, `PromptRouter`, reviewed and signed off on
->   2026-12-16, PRRD4): small rewrites on `7caec76`, all reviewed and signed off; their equivalence
+>   2026-12-16, PRRD4; patch 27, the `Host` and `Origin` checks, in review, HVD2): small rewrites on
+>   `7caec76`, all but patch 27 reviewed and signed off; their equivalence
 >   with the unpatched code is tested, not proved (patch 01: regression tests and about 2.9M
 >   differential `open` calls; the others: the existing tests, the patch-02 boundary tests
 >   (decisions AD5, GD3, XD8, QD2, LD2, UD1, BD2, PD1, JD1, FD1, ZD1, ID1, OD1, DD1, RPD1, MHD1,
->   HSD2, TRD1–TRD4, RTD2, TRRD3, PRRD3), differential tests and, for patch 09, the
+>   HSD2, TRD1–TRD4, RTD2, TRRD3, PRRD3, HVD2), differential tests and, for patch 09, the
 >   translated-configuration probe (YD6)). Patch 04 adds one behavioural difference that the
 >   statements take as a premise (NFKC fits, above); patch 23 adds two, from one bound (premise (F)
 >   of TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice; TRD12, above); the
@@ -1004,7 +1031,7 @@ summary).
 >   ghost notifier counter, the `HashMap`/`HashSet`/`Cow` functions and the stable `sort_by`; for
 >   the `PromptRouter` code of patch 26 the abstract `PromptRoute`,
 >   `From<String> for Cow<str>` and the two `prim` functions):
->   definitions, structures and 57 `opaque` constants (patch 04 adds SHA-256,
+>   definitions, structures and 56 `opaque` constants (patch 04 adds SHA-256,
 >   NFKC and the Unicode General_Category, whose laws enter statements only as premises; patches 05
 >   and 06 the abstract `url::Url` and its accessors, the DNS lookup, the proxy settings and the
 >   issuer-URL rewrite; patch 10 the carrier `InputRequestCarrier`; patch 17 the owned-value decoder
@@ -1012,11 +1039,12 @@ summary).
 >   `f64JsonText`, `serdeJsonFromValue`, `serdeJsonFromStr`; the second half of `model.rs` the
 >   carrier `ExtensionsCarrier`; `annotated.rs` `nowSubmilliNanos` and `rfc3339`; patch 22
 >   `toolNameInvalidCharsMessage` and `unsupportedProtocolVersionData`; patch 23 the URI parser, the
->   response bodies, the UUID random bits and four carriers; patch 25 the carrier
+>   response bodies, the UUID random bits and three carriers; patch 25 the carrier
 >   `ToolRouteCarrier` and the projection `toolAttr`; patch 26 the carrier `PromptRouteCarrier` and
->   the projection `promptAttr`; list in "External models" above), no
->   trusted axiom (`axioms.lock` is empty). They do not appear in `#print axioms`; their fidelity
->   rests on review and their cited sources. Stated exceptions
+>   the projection `promptAttr`; patch 27, in review, the carriers `CancellationTokenCarrier` and
+>   `SharedSessionStoreCarrier` and the value `newCancellationToken`; list in "External models"
+>   above), no trusted axiom (`axioms.lock` is empty). They do not appear in `#print axioms`; their
+>   fidelity rests on review and their cited sources. Stated exceptions
 >   (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size convention"): the
 >   models make no claim about inputs of `2^61` bytes or more, which cannot exist on `x86_64`
 >   (address space at most `2^57` bytes); in particular HMAC's bit-length counter overflow (a

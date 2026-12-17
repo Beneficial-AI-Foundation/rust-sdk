@@ -219,8 +219,10 @@ type `ToolRouter`) and A (the read of `attr` in `ToolRoute::name`) change them, 
 PRR09 `AddAssign`, PRR10 `PromptRoute::name` and PRR11 `with_route`, the seven patch-26 targets of
 `handler/server/router/prompt.rs` (the `patch26` set, the same as `PATCH26_TARGETS`; decisions
 PRRD1, PRRD3; PRR01 `new`, PRR02 `Default`, PRR05 `remove_route`, PRR06 `has_route` and PRR12 the
-identity `IntoPromptRoute` of `PromptRoute` are `ORIGINAL` and kept); the `IMPL_MULTI` start point
-of B28–B30 (decision BD2) and the four
+identity `IntoPromptRoute` of `PromptRoute` are `ORIGINAL` and kept); HV01–HV11, the eleven patch-27
+targets of `transport/streamable_http_server/tower.rs` (the `patch27` set, the same as
+`PATCH27_TARGETS`; none is `ORIGINAL`; decisions HVD1, HVD2, in review); the `IMPL_MULTI` start
+point of B28–B30 (decision BD2) and the four
 typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and
 the opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
 `…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
@@ -236,17 +238,17 @@ patch 20 the wrappers `request_id_to_value` and `request_id_from_value`, since p
 `rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`, and the four of patch
 23, `rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
 `rmcp::transport::streamable_http_server::tower::prim` and
-`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21, 24
-and 25 add none; the Charon `opaque` entries `ToolRoute` of the patch-25 cycle and `PromptRoute` of
-the patch-26 cycle are SDK types, kept, see (a)), and translates it with `aeneas-translate.sh` under
-`RMCP_NO_PATCHES=1` and
+`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21, 24,
+25 and 27 add none (patch 27 extends the `prim` of `tower.rs`); the Charon `opaque` entries
+`ToolRoute` of the patch-25 cycle and `PromptRoute` of the patch-26 cycle are SDK types, kept, see
+(a)), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
 `PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`,
 `PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS`, `PATCH24_TARGETS`,
-`PATCH25_TARGETS` or `PATCH26_TARGETS` translates from the unmodified source, which would mean the
-patch list disagrees
+`PATCH25_TARGETS`, `PATCH26_TARGETS` or `PATCH27_TARGETS` translates from the unmodified source,
+which would mean the patch list disagrees
 with the call graph). These switches are refused unless the output goes to a scratch directory
 outside the repository. Then:
 
