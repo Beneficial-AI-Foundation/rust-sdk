@@ -123,19 +123,19 @@
 > `transport/` functions, among them the client worker and the `tower` service, request `_meta`
 > through `Extensions`, the bytes of response bodies, the URI parser, and the freshness and
 > unpredictability of session ids). Main trust items: Charon/Aeneas/Lean, the translated
-> configuration, patches 01 and 03–27 (27 in review, HVD2), the hand-written models (including the
-> one clock reading of `open`, `open_json`, `seal` and `with_timestamp_now`, and the opaque SHA-256,
-> NFKC and General_Category functions); no native-code assumption remains (35 were locked until the
-> Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24).
-> Eighty-three bugs found (H7–H20, H22–H90; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19,
-> H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one (H26) in the
-> tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38,
-> H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability
-> builders, two (H46, H47) in the completion API, three (H48–H50) found with the initialization and
-> discovery API (H50 in `negotiate_protocol_version` of `service/server.rs`, a target since the
-> `handler/server` cycle, HS04), three (H51–H53) found with the sampling API (H53 in the SDK callers
-> of the two `validate` functions, not targets), four (H54–H57) in the tool-call API, four (H58–H61)
-> in the request/notification parameter builders (H61 in the `DerefMut` of
+> configuration, patches 01 and 03–27 (27 signed off by HVD6), the hand-written models (including
+> the one clock reading of `open`, `open_json`, `seal` and `with_timestamp_now`, and the opaque
+> SHA-256, NFKC and General_Category functions); no native-code assumption remains (35 were locked
+> until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner
+> 2026-11-24). Eighty-three bugs found (H7–H20, H22–H90; `../docs/FINDINGS.md`, "Bugs found"), four
+> of them (H19, H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one
+> (H26) in the tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model,
+> two (H38, H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the
+> capability builders, two (H46, H47) in the completion API, three (H48–H50) found with the
+> initialization and discovery API (H50 in `negotiate_protocol_version` of `service/server.rs`, a
+> target since the `handler/server` cycle, HS04), three (H51–H53) found with the sampling API (H53
+> in the SDK callers of the two `validate` functions, not targets), four (H54–H57) in the tool-call
+> API, four (H58–H61) in the request/notification parameter builders (H61 in the `DerefMut` of
 > `SubscriptionsListenResultMeta`, not a target; H58 extended to `ListToolsResult` and
 > `ListSkillsResult` of the second half of `model.rs`), three (H62–H64) in the second half of
 > `model.rs`, two (H65, H66) in the `Annotations` builders, ten (H67–H76) in the `handler/server`
@@ -2607,9 +2607,13 @@ TR12a `split_unquoted_ranges`, TR12b `unquoted_step` (hunk S1), TR13a `push_acce
 TR13b `accepted_essence_range` and TR13c `parameter_is_acceptable` (hunk S2) are patch-only. TR19,
 TR38 and TR43 are `ORIGINAL`, the others `patch-23`. Called by: TR12a by TR12, TR13a and TR13b;
 TR12b by TR12a; TR13a by TR13; TR13b by TR13a; TR13c by TR13b; TR11 by TR13c; TR20 by TR21 and TR24;
-TR21 by TR22; TR22 by TR23; TR24 by TR25; TR25 by TR26; T07 and T08 by TR26; TR12 by tests only; the
-other callers (the reqwest and Unix-socket clients, the client worker, the `tower` service) are not
-translated. Signed off with the top-level `transport/` statements on 2026-12-10 (decision TRD16).
+TR21 by TR22 and HV03; TR22 by TR23; TR23 by HV05; TR24 by TR25 and HV04; TR25 by TR26; TR26 by
+HV04; T07 and T08 by TR26; TR12 by tests only. HV03–HV05 are translated since 2026-12-17 (patch 27)
+and have no statement yet; the other callers (the reqwest and Unix-socket clients, the client
+worker, and the rest of `tower.rs`: the `handle*` methods, `serve_negotiated_request_directly`
+(TR19), `is_legacy_request` (TR14) and `warn_on_portless_allowed_origins` (TR25)) are not
+translated. Signed off with the top-level `transport/` statements on 2026-12-10 (decision TRD16);
+TR22–TR26 confirmed over the exact `Authority` model, with reworded docstrings (decision HVD5).
 Definitions used only here, in `../proofs/Proofs/Defs/` (signed off with the statements; decisions
 TRD14, TRD17): `Text.lean` (`Defs.Text`: `textOf`, `byteLength`, `leadingWhitespace`,
 `eqIgnoreAsciiCase`), `HttpHeader.lean` (`Defs.HttpHeader`: `isValidHeaderByte`,
@@ -2635,8 +2639,12 @@ does not carry). The `_fail` companions show (U) of TR02, TR12a, TR20, TR21 and 
 TR14, TR38 needed for the model; those of TR12, TR12a and TR13 conclude some failure (decision
 TRD15). Review rules (`transport/` values, TRD2, TRD3, TRD8, TRD9, TRD13): response bodies appear
 only as the value returned (`ExtModel.textBody`, TR14); the opaque URI functions only unopened, and
-TR22–TR26 hold for every (joint) outcome (the statements were written with `Authority` opaque as
-well; its model is exact since 2026-12-17, HVD3, in review, and the statements are unchanged); TR43
+TR24–TR26 hold for every (joint) outcome, as TR22 and TR23 did when they were signed off, with
+`Authority` opaque as well (its model is exact since 2026-12-17, HVD3; the statements are unchanged
+and were confirmed over it, HVD5). TR22 and TR23 now rest on the exact models of
+`Authority::try_from`, `host` and `port_u16`; TR24–TR26 still depend on the opaque `Uri` functions
+and now rest on the exact models of `host` and `port_u16`. Before, only this was assumed of the
+three functions: they return without a panic, and their answer depends on their argument alone. TR43
 gives the entries of the resulting `HashMap` up to their order and its `hash_builder` and allocator
 only as those of `base`. Bugs H78, H79 (TR02) and H80 (TR14), H82 (TR22–TR26) and the recorded
 behaviours TRSR-A5–A8, A10, B5–B14 and the trailing-dot behaviour (TRD22, TR23) are marked in their
@@ -2663,13 +2671,13 @@ rows.
 | TR19 | `jsonrpc_http_status` | 200 for a request, response or notification; for an error 400 for -32022, -32021, -32020, 400 for -32602 with malformed `_meta`, 404 for -32601, 200 otherwise (TRSR-A10). `ORIGINAL`. | none | [`Theorems.tower.jsonrpc_http_status`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | `serve_negotiated_request_directly` (`tower.rs` line 1722; not translated) |
 | TR20 | `normalize_host` | `normalizeHost`: every leading and trailing `[`, then `]`, removed, ASCII `A`–`Z` lowercased (TRSR-B8). `patch-23`. | (U) | [`Theorems.tower.normalize_host`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR21, TR24 |
 | TR20 | `…` (`_fail`) | Off UTF-8: `undef` (Lean only). | not (U) | [`…normalize_host_fail`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
-| TR21 | `normalize_authority` | Host `normalizeHost`, port unchanged. `patch-23` (through TR20). | (U) | [`Theorems.tower.normalize_authority`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR22 |
+| TR21 | `normalize_authority` | Host `normalizeHost`, port unchanged. `patch-23` (through TR20). | (U) | [`Theorems.tower.normalize_authority`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR22, `parse_host_header` (HV03) |
 | TR21 | `…` (`_fail`) | Off UTF-8: `undef` (Lean only). | not (U) | [`…normalize_authority_fail`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
-| TR22 | `parse_allowed_authority` | `allowedAuthority`: `None` if empty after `trim`; the normalized host and port of `Authority::try_from` if it parses; else the whole trimmed entry as a host without port (TRSR-B9); for every outcome of the opaque parser (bug H82: in http 1.6.0 a port that is not a `u16`, such as `localhost:99999`, `localhost:` or `localhost:-1`, parses with no port; TRD25). `patch-23`. | (U) | [`Theorems.tower.parse_allowed_authority`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR23 |
-| TR23 | `host_is_allowed` | `hostIsAllowed`: `true` for an empty list (TRSR-B10), else some entry with the host's string and no port or its port; an entry with a port never admits a host without one (TRSR-B13), an entry without port admits every port (bug H82), a host with a trailing dot is refused by an entry without the dot (an empty list admits it, TRSR-B10; TRD22). `patch-23`. | fits | [`Theorems.tower.host_is_allowed`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | `validate_dns_rebinding_headers` (not translated) |
-| TR24 | `parse_origin_value` | `originValue?`: `None` if empty after `trim`, `Null` for `null` in any ASCII case, else the lowercased scheme, normalized host and port of a URI with scheme and authority, `None` otherwise; path, query and user information ignored (TRSR-B11); for every outcome of the opaque parser (bug H82: an entry such as `http://localhost:99999` parses with no port; TRD25). `patch-23`. | none | [`Theorems.tower.parse_origin_value`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR25, `validate_origin_header` (not translated) |
-| TR25 | `parse_allowed_origin` | `allowedOrigin?`: an entry ending in `:*` gives port `Any` for a rest without port (trimmed twice, TRSR-B12), `None` otherwise; else `Null`, a tuple with port `Exact` or `Unspecified`, or `None`, for every outcome of the opaque parser (bug H82: in http 1.6.0 an entry such as `http://localhost:99999` parses with no port, so `Unspecified`; TRD25). `patch-23`. | none | [`Theorems.tower.parse_allowed_origin`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR26, `warn_on_portless_allowed_origins` (not translated) |
-| TR26 | `origin_is_allowed` | `originIsAllowed`: some entry admits the origin (T08 for the port; an `Unspecified` port admits every port, bug H82); an empty list admits nothing (TRSR-B14). `patch-23`. | fits | [`Theorems.tower.origin_is_allowed`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | `validate_origin_header` (not translated) |
+| TR22 | `parse_allowed_authority` | `allowedAuthority`: `None` if empty after `trim`; the normalized host and port of `Authority::try_from` if it parses; else the whole trimmed entry as a host without port (TRSR-B9); with the parse of the exact `Authority` model (HVD3; opaque when signed off; bug H82: in http 1.6.0 a port that is not a `u16`, such as `localhost:99999`, `localhost:` or `localhost:-1`, parses with no port; TRD25). `patch-23`. | (U) | [`Theorems.tower.parse_allowed_authority`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR23 |
+| TR23 | `host_is_allowed` | `hostIsAllowed`: `true` for an empty list (TRSR-B10), else some entry with the host's string and no port or its port; an entry with a port never admits a host without one (TRSR-B13), an entry without port admits every port (bug H82), a host with a trailing dot is refused by an entry without the dot (an empty list admits it, TRSR-B10; TRD22). `patch-23`. | fits | [`Theorems.tower.host_is_allowed`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | `validate_dns_rebinding_headers` (HV05) |
+| TR24 | `parse_origin_value` | `originValue?`: `None` if empty after `trim`, `Null` for `null` in any ASCII case, else the lowercased scheme, normalized host and port of a URI with scheme and authority, `None` otherwise; path, query and user information ignored (TRSR-B11); for every outcome of the opaque `Uri` parser (bug H82: an entry such as `http://localhost:99999` parses with no port; TRD25). `patch-23`. | none | [`Theorems.tower.parse_origin_value`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR25, `validate_origin_header` (HV04) |
+| TR25 | `parse_allowed_origin` | `allowedOrigin?`: an entry ending in `:*` gives port `Any` for a rest without port (trimmed twice, TRSR-B12), `None` otherwise; else `Null`, a tuple with port `Exact` or `Unspecified`, or `None`, for every outcome of the opaque `Uri` parser (bug H82: in http 1.6.0 an entry such as `http://localhost:99999` parses with no port, so `Unspecified`; TRD25). `patch-23`. | none | [`Theorems.tower.parse_allowed_origin`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | TR26, `warn_on_portless_allowed_origins` (not translated) |
+| TR26 | `origin_is_allowed` | `originIsAllowed`: some entry admits the origin (T08 for the port; an `Unspecified` port admits every port, bug H82); an empty list admits nothing (TRSR-B14). `patch-23`. | fits | [`Theorems.tower.origin_is_allowed`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | `validate_origin_header` (HV04) |
 | TR38 | `json_rpc_body_preview` | `Borrowed("<empty>")` for an empty body, else `Owned` of the lossy text cut to its longest whole-char prefix of at most 256 bytes (`bodyPreview`; TRSR-B5, TRSR-B6). `ORIGINAL`. | (F) | [`Theorems.streamable_http_client.json_rpc_body_preview`](../proofs/Proofs/Internal/Transport/StreamableHttpClient.lean) | the client transport's error path (`streamable_http_client.rs` line 295; not translated) |
 | TR38 | `…` (`_fail`) | A lossy text over `isize::MAX` bytes: `panic` (the model's bound). | not (F) | [`…json_rpc_body_preview_fail`](../proofs/Proofs/Internal/Transport/StreamableHttpClient.lean) | — |
 | TR43 | `negotiate_version_headers` | Not an initialization response: the default version and the headers unchanged; else the server's version `pv`, unchecked, and, if its text is a valid header value, the headers with `mcp-protocol-version` set to it, else unchanged (TRSR-B7); entries up to order, `hash_builder` and allocator those of `base` (TRD13). `ORIGINAL`. | fits, (K) | [`Theorems.streamable_http_client.negotiate_version_headers`](../proofs/Proofs/Internal/Transport/StreamableHttpClient.lean) | the client worker (not translated) |
@@ -2810,18 +2818,19 @@ Rust documentation. Used by: the proofs of all statements above.
 >   settings in `crates/rmcp/Cargo.toml`.
 > - **Translation patches** 01 and 03–27 (24 signed off on 2026-12-13, decision RTD4; 25 signed off
 >   on 2026-12-14, decision TRRD9; 26, `PromptRouter` PRR01–PRR12, signed off on 2026-12-16,
->   decision PRRD4; 27, the HTTP `Host`/`Origin` checks HV01–HV11, in review, decision HVD2, no
->   statement yet) (registry: [`../trusted/patches/README.md`](../trusted/patches/README.md)); each
->   is tested, not proved, to preserve behaviour; hunk S3 of patch 16 agrees with upstream only
->   under the Rust-level iterator condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the
->   recursion of hunk S3 of patch 22 needs a stack frame per element, where upstream uses constant
->   stack: a stated exception ((W)), with no length premise in the HS04 statements and those of
->   HS04a–HS04c (decision HSD5a); patch 23 adds two patch-induced premises from one bound, (F) of
->   TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice (decision TRD12); patch 25
->   adds no patch-induced premise, but its notifier is a ghost call counter, so the `ToolRouter`
->   statements hold for that model only (rule "Notifier counter", decisions TRRD3, TRRD14); patch 26
->   adds no patch-induced premise; its models are exact up to the order of the `HashMap` entries and
->   the clone of each `Prompt`. Phase 2 and every other `ORIGINAL` target use none (checked by
+>   decision PRRD4; 27, the HTTP `Host`/`Origin` checks HV01–HV11, signed off on 2026-12-17,
+>   decision HVD6, no signed-off statement yet) (registry:
+>   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
+>   preserve behaviour; hunk S3 of patch 16 agrees with upstream only under the Rust-level iterator
+>   condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the recursion of hunk S3 of patch
+>   22 needs a stack frame per element, where upstream uses constant stack: a stated exception
+>   ((W)), with no length premise in the HS04 statements and those of HS04a–HS04c (decision HSD5a);
+>   patch 23 adds two patch-induced premises from one bound, (F) of TR12 and clause (1) of
+>   `AcceptFits` of TR13, unreachable in practice (decision TRD12); patch 25 adds no patch-induced
+>   premise, but its notifier is a ghost call counter, so the `ToolRouter` statements hold for that
+>   model only (rule "Notifier counter", decisions TRRD3, TRRD14); patch 26 adds no patch-induced
+>   premise; its models are exact up to the order of the `HashMap` entries and the clone of each
+>   `Prompt`. Phase 2 and every other `ORIGINAL` target use none (checked by
 >   `scripts/check-original-linkage.sh`: passes locally and in CI, in the translation workflow, on
 >   `main` at the merge of BAIF PR #41, 2026-12-05). The second half of `model.rs` (its translation,
 >   patch 21 and the `Extensions` opaque entry, the Lean build and guards of its 82 statements, the
@@ -2845,10 +2854,10 @@ Rust documentation. Used by: the proofs of all statements above.
 >   the merge of BAIF PR #57 (`56aa015`, 2026-12-16).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 56 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
->   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, in review, HVD2; four
->   fewer since the exact `Authority` model, in review, HVD3), no trusted axiom (`axioms.lock` is
->   empty); they do not appear in `#print axioms`, and their fidelity rests on review, their cited
->   sources and the stated exceptions.
+>   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, signed off with it,
+>   HVD2, HVD6; four fewer since the exact `Authority` model, HVD3, HVD6), no trusted axiom
+>   (`axioms.lock` is empty); they do not appear in `#print axioms`, and their fidelity rests on
+>   review, their cited sources and the stated exceptions.
 > - **The clock:** one opaque reading `ExtModel.nowMs` (with its sub-millisecond part
 >   `ExtModel.nowSubmilliNanos` for `Annotations::with_timestamp_now`,
 >   decisions AND4, AND7–AND7c); no statement constrains its value or relates two readings.
@@ -2924,7 +2933,7 @@ Rust documentation. Used by: the proofs of all statements above.
   TR14, `validate_origin_header`, `validate_dns_rebinding_headers` (HV04, HV05: translated since
   2026-12-17, no statement yet), further `mcp_headers` functions, the SSE reconnect and replay logic
   and request `_meta` through `Extensions`; within the targets the bytes of response bodies and the
-  URI parser (opaque, TRD2, TRD3; the authority parser is exact since 2026-12-17, HVD3, in review),
+  URI parser (opaque, TRD2, TRD3; the authority parser is exact since 2026-12-17, HVD3, HVD6),
   the freshness and unpredictability of session ids (one opaque value; tested in Rust only) and the
   panic of `Uuid::new_v4` on a failing random source.
 - Allocation failure, and inputs covered by the stated exceptions above (for those a statement

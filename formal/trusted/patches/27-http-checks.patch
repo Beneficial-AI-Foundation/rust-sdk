@@ -6,7 +6,7 @@ StreamableHttpServerConfig (D), HV07 with_allowed_hosts (S1, D), HV08 disable_al
 with_allowed_origins (S2, D), HV10 enforce_origin_validation (D) and HV11 disable_allowed_origins (D)
 translate and build with external models (human decisions HVD1 and HVD2 of 2026-12-17: HVD1 the
 scope; HVD2 this patch with hunk D, the models and their stated exceptions, the pin of tokio-util
-and the HV tests of patch 02, to translation review). Status: in review; nothing here is signed off.
+and the HV tests of patch 02, to translation review). Signed off on 2026-12-17 (HVD6).
 Linkage patch-27 for all eleven; none is ORIGINAL. Not covered (HVD1): the protocol-version,
 standard-header and Accept checks of the same file that earlier cycles did not cover,
 warn_on_portless_allowed_origins, the other setters, the async handle* methods (with the 405 response

@@ -30,15 +30,15 @@ the `Accept` header: the `Accept` media types (TR11–TR13c), the `MCP-Protocol-
 `Proofs.Defs.Tower` (T07, T08, signed off) and `Proofs.Defs.TowerAllowlist` (TR20–TR26), so the
 statements name these definitions unqualified under `open Defs.Tower` wherever they live.
 
-Written from `tower.rs` (upstream `7caec76`; for the patch-23 targets the patched copy, whose lines
-are marked "patched") and the sources of the crates it calls (`rust-src` of `nightly-2026-11-25`,
-`http-1.6.0`), not copied from the trusted models of `formal/trusted/Rmcp/FunsExternal.lean`. They
-use the trusted names only where the statement must name a trusted value or bound:
-`ExtModel.maxStringBytes` (the largest Rust `String`, `isize::MAX` bytes), the response head
-`ExtModel.ResponseParts` and the header-map types of `Rmcp.TypesExternal`. The text helpers are
-those of `Defs.Text`, the header facts those of `Defs.HttpHeader`, and `str::trim` is the
-signed-off `Defs.AuthMetadata.trimUnicodeWhitespace` (A07).
--/
+Written from `tower.rs` (upstream `7caec76`; for the patch-23 targets the copy with translation
+patches 01–23, whose lines are marked "patched"; patch 27 moves those after line 266) and the
+sources of the crates it calls (`rust-src` of `nightly-2026-11-25`, `http-1.6.0`), not copied from
+the trusted models of `formal/trusted/Rmcp/FunsExternal.lean`. They use the trusted names only where
+the statement must name a trusted value or bound: `ExtModel.maxStringBytes` (the largest Rust
+`String`, `isize::MAX` bytes), the response head `ExtModel.ResponseParts` and the header-map types
+of `Rmcp.TypesExternal`. The text helpers are those of `Defs.Text`, the header facts those of
+`Defs.HttpHeader`, and `str::trim` is the signed-off `Defs.AuthMetadata.trimUnicodeWhitespace`
+(A07). -/
 
 namespace Defs.Tower
 

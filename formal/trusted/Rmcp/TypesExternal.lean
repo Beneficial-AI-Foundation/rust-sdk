@@ -57,7 +57,7 @@ a fourth until human decision HVD3 of 2026-12-17 made it an exact structure). Tr
 2026-12-16, PRRD4, PRRD5) added the `rmcp` type `PromptRoute` as an abstract type over the `opaque`
 carrier `ExtModel.PromptRouteCarrier` (section "Types of the `PromptRouter` registration API").
 Translation patch 27 (targets HV01–HV11 of `transport/streamable_http_server/tower.rs`, human
-decision HVD2 of 2026-12-17, in translation review) added the `tokio-util` type `CancellationToken`
+decision HVD2 of 2026-12-17, signed off by HVD6) added the `tokio-util` type `CancellationToken`
 and the newtype `prim::SharedSessionStore` as abstract types over the `opaque` carriers
 `ExtModel.CancellationTokenCarrier` and `ExtModel.SharedSessionStoreCarrier` (last section). This
 module declares no axiom.
@@ -1291,8 +1291,8 @@ instance handler.server.router.prompt.instNonemptyPromptRoute (S : Type) :
 
 /-! ## Types of the HTTP `Host` and `Origin` checks (HV01–HV11, translation patch 27)
 
-Two abstract types over `opaque` carriers (human decision HVD2 of 2026-12-17, in translation
-review): `CancellationToken` of `tokio-util` and the newtype `prim::SharedSessionStore` that patch
+Two abstract types over `opaque` carriers (human decision HVD2 of 2026-12-17, signed off
+by HVD6): `CancellationToken` of `tokio-util` and the newtype `prim::SharedSessionStore` that patch
 27, hunk D, puts in the field `session_store` of `StreamableHttpServerConfig`. -/
 
 /-- The carrier of `CancellationToken`: an opaque type together with the fact that it has an element

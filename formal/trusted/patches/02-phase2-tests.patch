@@ -48,7 +48,7 @@ boundary cases of the PromptRouter registration API PRR01-PRR12 and of the paths
 26-prompt-router.patch rewrites (human decisions PRRD1-PRRD3 of 2026-12-15; signed off on
 2026-12-16, PRRD4), and boundary cases of the Host and Origin checks of the Streamable HTTP server
 HV01-HV11 and of the paths that 27-http-checks.patch rewrites (human decisions HVD1 and HVD2 of
-2026-12-17; in translation review)
+2026-12-17; signed off on 2026-12-17, HVD6)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -2108,26 +2108,26 @@ Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (
 change in router/prompt.rs with this patch, and with this patch and patch 26.
 
 HV tests (13, human decisions HVD1 and HVD2 of 2026-12-17: HVD1 scope HV01-HV11; HVD2 translation
-patch 27 (hunks D, B1, B2, H1, V1, V2, S1, S2) and these tests to translation review; not signed
-off; AI-drafted at the translation stage and extended after review rounds 1 and 2 and a follow-up
-review from the AI-drafted proposals of their reviewers; streamable_http_server/tower.rs, in the new
-mod http_checks_boundary_tests at the end of the file): named hv_<subject>; they back each hunk of
-27-http-checks.patch and the external models of the cycle (Result::inspect_err, Vec::clear,
-Builder::header, the constants CONTENT_TYPE and FORBIDDEN, CancellationToken::new and the seven
-prim::warn_* events, whose events the models do not describe), and the earlier models that the
-checks reach (prim::get_header, the http URI parser). The targets are private functions and public
-setters of the same file, called directly. The module uses nothing that patch 27 adds, except that
-hv_session_store_field writes `.into()` where the field session_store is assigned, the identity
-without the patch; so it compiles and runs with and without patch 27, and its passing on both copies
-checks on these inputs that each rewritten path computes what the original did. Expected values from
-the upstream source at 7caec76 (tower.rs lines 330-384, 1061-1104 and 1303-1388) and the
-documentation and source of http 1.6.0, not from a Lean model. Helpers: rejection (status, every
-header and the body of a response, and that its version is HTTP/1.1, its extensions are empty, no
-header is marked sensitive and the body has an exact length and no trailers), bad_request and
-forbidden (the expected rejections), header_map (append of each value), check, host_of and
-origin_check (HV05, HV03 and HV04 with a rejection as the error), Events (a tracing subscriber that
-records level, target and fields, a text recorded by record_str told apart from one recorded by its
-Debug). Tests:
+patch 27 (hunks D, B1, B2, H1, V1, V2, S1, S2) and these tests to translation review; signed off
+on 2026-12-17, HVD6; AI-drafted at the translation stage and extended after review rounds 1 and 2
+and a follow-up review from the AI-drafted proposals of their reviewers;
+streamable_http_server/tower.rs, in the new mod http_checks_boundary_tests at the end of the file):
+named hv_<subject>; they back each hunk of 27-http-checks.patch and the external models of the cycle
+(Result::inspect_err, Vec::clear, Builder::header, the constants CONTENT_TYPE and FORBIDDEN,
+CancellationToken::new and the seven prim::warn_* events, whose events the models do not describe),
+and the earlier models that the checks reach (prim::get_header, the http URI parser). The targets
+are private functions and public setters of the same file, called directly. The module uses nothing
+that patch 27 adds, except that hv_session_store_field writes `.into()` where the field
+session_store is assigned, the identity without the patch; so it compiles and runs with and without
+patch 27, and its passing on both copies checks on these inputs that each rewritten path computes
+what the original did. Expected values from the upstream source at 7caec76 (tower.rs lines 330-384,
+1061-1104 and 1303-1388) and the documentation and source of http 1.6.0, not from a Lean model.
+Helpers: rejection (status, every header and the body of a response, and that its version is
+HTTP/1.1, its extensions are empty, no header is marked sensitive and the body has an exact length
+and no trailers), bad_request and forbidden (the expected rejections), header_map (append of each
+value), check, host_of and origin_check (HV05, HV03 and HV04 with a rejection as the error), Events
+(a tracing subscriber that records level, target and fields, a text recorded by record_str told
+apart from one recorded by its Debug). Tests:
 - hv_response_builders (HV01, HV02, hunks B1, B2, lines 1061-1066, 1303-1311: status, every header
   and the body, byte for byte, for an empty, an ASCII, a multi-line, a non-ASCII and a 70,000-byte
   message, from a &str and, for HV02, a String).

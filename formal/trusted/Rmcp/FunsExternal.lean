@@ -8171,7 +8171,7 @@ noncomputable def handler.server.router.prompt.prim.all_prompts {S : Type}
 
 The models of the HTTP checks cycle (targets HV01–HV11 of
 `crates/rmcp/src/transport/streamable_http_server/tower.rs`; human decisions HVD1–HVD3 of
-2026-12-17, in translation review):
+2026-12-17, signed off by HVD6):
 
 * exact: `Result::inspect_err`, `Vec::clear`, `From<InvalidHeaderValue> for http::Error`, the
   constants `CONTENT_TYPE` and `StatusCode::FORBIDDEN`, and `TryFrom<&str> for HeaderValue`;

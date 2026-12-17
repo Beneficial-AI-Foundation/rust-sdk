@@ -17,7 +17,8 @@ public import Proofs.Transport.TransportClient
 Guarantees about private functions of `tower.rs`, kept out of `formal/specs/`, which holds only the
 public API (human decision 2026-11-24): T07 and T08 (`ORIGINAL`, untouched by patches 01 and 23;
 line numbers refer to upstream `7caec76`) and, from the `transport/` cycle, TR11–TR14, TR19 and
-TR20–TR26 in two sections below (patch-23 targets cite upstream and patched lines). Used by:
+TR20–TR26 in two sections below (patch-23 targets cite upstream and patched lines, the latter those
+of the copy with translation patches 01–23; patch 27 moves those after line 266). Used by:
 `origin_is_allowed` (TR26); the `StreamableHttpService` is not translated. Index of all guarantees:
 `formal/specs/README.md`.
 
@@ -41,9 +42,9 @@ TR20–TR26 in two sections below (patch-23 targets cite upstream and patched li
 | TR20 | `…` (`_fail`) | Off UTF-8: `undef` (Lean only). | not (U) |
 | TR21 | `normalize_authority` | Host `normalizeHost`, port unchanged. `patch-23` (through TR20). | (U) |
 | TR21 | `…` (`_fail`) | Off UTF-8: `undef` (Lean only). | not (U) |
-| TR22 | `parse_allowed_authority` | `allowedAuthority`: `None` if empty after `trim`; the normalized host and port of `Authority::try_from` if it parses; else the whole trimmed entry as a host without port (TRSR-B9); for every outcome of the opaque parser (bug H82, TRD22, TRD25: in http 1.6.0 an entry whose port is not a `u16`, out of range, empty or not decimal, such as `localhost:99999`, parses with no port). `patch-23`. | (U) |
+| TR22 | `parse_allowed_authority` | `allowedAuthority`: `None` if empty after `trim`; the normalized host and port of `Authority::try_from` if it parses; else the whole trimmed entry as a host without port (TRSR-B9); with the parse of the exact `Authority` model (HVD3; opaque when signed off; bug H82, TRD22, TRD25: in http 1.6.0 an entry whose port is not a `u16`, out of range, empty or not decimal, such as `localhost:99999`, parses with no port). `patch-23`. | (U) |
 | TR23 | `host_is_allowed` | `hostIsAllowed`: `true` for an empty list (TRSR-B10), else some entry with the host's string and no port or its port; an entry with a port never admits a host without one (TRSR-B13), an entry without port admits every port (bug H82), a host with a trailing dot is refused by an entry without it (TRD22). `patch-23`. | fits |
-| TR24 | `parse_origin_value` | `originValue?`: `None` if empty after `trim`, `Null` for `null` in any ASCII case, else the lowercased scheme, normalized host and port of a URI with scheme and authority, `None` otherwise; path, query and user information ignored (TRSR-B11); for every outcome of the opaque parser (bug H82: an entry such as `http://localhost:99999` parses with no port; TRD25). `patch-23`. | none |
+| TR24 | `parse_origin_value` | `originValue?`: `None` if empty after `trim`, `Null` for `null` in any ASCII case, else the lowercased scheme, normalized host and port of a URI with scheme and authority, `None` otherwise; path, query and user information ignored (TRSR-B11); for every outcome of the opaque `Uri` parser (bug H82: an entry such as `http://localhost:99999` parses with no port; TRD25). `patch-23`. | none |
 | T07 | `default_port` | `"http"`: `Some(80)`; `"https"`: `Some(443)`; else `None` | none |
 | T08 | `AllowedPort::matches` | `Any`, `Unspecified`: `true`; `Exact(p)`: (a) | none |
 | TR25 | `parse_allowed_origin` | `allowedOrigin?`: an entry ending in `:*` gives port `Any` for a rest without port (trimmed twice, TRSR-B12), `None` otherwise; else `Null`, a tuple with port `Exact` or `Unspecified`, or `None`. Bug H82 for an entry whose port is not a `u16` (TRD25). `patch-23`. | none |
@@ -93,12 +94,13 @@ reached the two `toStr` assumptions of the scheme literals `"http"` and `"https"
 Both `#print axioms` lists below changed in that upgrade (native-code assumptions dropped),
 re-signed by the spec owner in the batch of 2026-11-24.
 
-Not translated: every other item of `tower.rs`, in particular the `StreamableHttpService` and its
-configuration and handlers. Statements here, in Rust source order (TRD23): TR12, TR12a, TR12b,
-TR13, TR13a, TR13b, TR13c, TR11, TR14, TR19 (patched lines 64–946), then TR20–TR24, T07 (upstream
-line 1146, patched 1307), T08 (upstream 1164, patched 1325), TR25, TR26 (patched lines
-1225–1372).
--/
+Translated since 2026-12-17 (patch 27), without a statement yet: HV01–HV11, the two response
+builders, `parse_host_header`, `validate_origin_header`, `validate_dns_rebinding_headers`, and the
+`Default` and five setters of `StreamableHttpServerConfig`. Not translated: every other item of
+`tower.rs`, in particular the `StreamableHttpService`, its handlers and the other setters.
+Statements here, in Rust source order (TRD23): TR12, TR12a, TR12b, TR13, TR13a, TR13b, TR13c, TR11,
+TR14, TR19 (patched lines 64–946), then TR20–TR24, T07 (upstream line 1146, patched 1307), T08
+(upstream 1164, patched 1325), TR25, TR26 (patched lines 1225–1372). -/
 
 open Aeneas Aeneas.Std Result
 
@@ -534,19 +536,19 @@ end
 
 /-! ## TR20–TR26, T07, T08: the `Host` and `Origin` allowlists
 
-Private functions of `tower.rs`, in Rust source order (patched lines): TR20 `normalize_host`
-(1225), TR21 `normalize_authority` (1236), TR22 `parse_allowed_authority` (1243), TR23
-`host_is_allowed` (1257) and TR24 `parse_origin_value` (1287), all `patch-23` (hunks A1–A3, O1–O3);
-then T07 `default_port` (1307) and T08 `AllowedPort::matches` (1325), both `ORIGINAL` and reached
-by TR26; then TR25 `parse_allowed_origin` (1344) and TR26 `origin_is_allowed` (1372), `patch-23`.
-Definitions used by TR20–TR26: the allowlist definitions (namespace `Defs.Tower`) of
+Private functions of `tower.rs`, in Rust source order (patched lines): TR20 `normalize_host` (1225),
+TR21 `normalize_authority` (1236), TR22 `parse_allowed_authority` (1243), TR23 `host_is_allowed`
+(1257) and TR24 `parse_origin_value` (1287), all `patch-23` (hunks A1–A3, O1–O3); then T07
+`default_port` (1307) and T08 `AllowedPort::matches` (1325), both `ORIGINAL` and reached by TR26;
+then TR25 `parse_allowed_origin` (1344) and TR26 `origin_is_allowed` (1372), `patch-23`. Definitions
+used by TR20–TR26: the allowlist definitions (namespace `Defs.Tower`) of
 `formal/proofs/Proofs/Defs/TowerAllowlist.lean`. Provenance of T07 and T08: the module docstring.
-Classification (TRD20, TRD22, TRD25): TR22 and TR23, and TR24–TR26 for `allowed_origins`, carry
-the bug H82: an allowlist entry whose port is not a `u16` (out of range, empty or not decimal)
-admits that host or origin on every port; TRSR-B8–TRSR-B14 and the refusal of a `Host` with a
-trailing dot by an entry without the dot are recorded behaviours, not bugs
-(`formal/docs/FINDINGS.md`); the theorem docstrings were not changed for the classification (apart
-from the TRD21 rewordings stated below).
+Classification (TRD20, TRD22, TRD25): TR22 and TR23, and TR24–TR26 for `allowed_origins`, carry the
+bug H82: an allowlist entry whose port is not a `u16` (out of range, empty or not decimal) admits
+that host or origin on every port; TRSR-B8–TRSR-B14 and the refusal of a `Host` with a trailing dot
+by an entry without the dot are recorded behaviours, not bugs (`formal/docs/FINDINGS.md`); the
+theorem docstrings were not changed for the classification (the TRD21 and HVD5 rewordings stated
+below have other reasons).
 
 Provenance of TR20–TR26:
 
@@ -554,14 +556,16 @@ Each statement was signed off by the spec owner (Hoang Le Truong) on 2026-12-10 
 definitions it names were accepted (TRD17). The statements are byte-identical to the signed-off
 drafts (checked mechanically, comments stripped and whitespace normalised). The theorem docstrings
 are identical to the signed-off ones except the rewordings forced by the token ban of
-`scripts/lean-guard.sh`, accepted by the spec owner (TRD21): in TR23 the negated verb ("does not"
-with a banned token) became "never admits". Each statement is restated as a theorem
-`Theorems.<module>.<function>` (`_spec` dropped; `_fail` and `_eq` companions keep their names),
-proved by the spec theorem in `formal/proofs/Proofs/Transport/TransportClient.lean` and followed by
-the assumptions its proof depends on, checked by `#print axioms` under `#guard_msgs`. The
-restatements stay in the namespace of the function (`theorem _root_.Theorems.…`), so that the
-statement text is unchanged, and appear in Rust source order (TRD23). In the theorem docstrings,
-"above" and "below" refer to `formal/proofs/Proofs/Transport/TransportClient.lean`. -/
+`scripts/lean-guard.sh`, accepted by the spec owner (TRD21: in TR23 the negated verb, "does not"
+with a banned token, became "never admits") and, for TR21–TR26, the rewordings for the exact
+`Authority` model and for the callers that patch 27 translates, accepted by the spec owner (HVD5).
+Each statement is restated as a theorem `Theorems.<module>.<function>` (`_spec` dropped; `_fail` and
+`_eq` companions keep their names), proved by the spec theorem in
+`formal/proofs/Proofs/Transport/TransportClient.lean` and followed by the assumptions its proof
+depends on, checked by `#print axioms` under `#guard_msgs`. The restatements stay in the namespace
+of the function (`theorem _root_.Theorems.…`), so that the statement text is unchanged, and appear
+in Rust source order (TRD23). In the theorem docstrings, "above" and "below" refer to
+`formal/proofs/Proofs/Transport/TransportClient.lean`. -/
 
 namespace rmcp.transport.streamable_http_server.tower
 
@@ -605,7 +609,8 @@ info: 'Theorems.tower.normalize_host_fail' depends on axioms: [propext, Classica
 
 For a UTF-8 `host` with text `s`, the authority with host `normalizeHost s` and the given port
 unchanged (upstream lines 1080–1085; patched 1236–1241, reaching the patched TR20). Premise: the
-UTF-8 premise; `normalize_authority_fail` shows it exact. Internal (private; called by TR22). -/
+UTF-8 premise; `normalize_authority_fail` shows it exact. Internal (private; called by TR22 and by
+`parse_host_header`, HV03). -/
 theorem _root_.Theorems.tower.normalize_authority (host : Str) (port : Option U16)
     (h_utf8 : ExtModel.IsUtf8 host.val) :
     normalize_authority host port ⦃ (result : NormalizedAuthority) =>
@@ -638,11 +643,14 @@ info: 'Theorems.tower.normalize_authority_fail' depends on axioms: [propext, Cla
 For a UTF-8 entry with text `s`, the result is `Defs.Tower.allowedAuthority s` (upstream lines
 1087–1098; patched 1243–1255, hunk A2): `None` for an entry that is empty after `trim`; the
 normalized host and the port of `Authority::try_from` of the trimmed entry if it parses; else the
-whole trimmed entry as a normalized host without port (TRSR-B9). Holds for every outcome of the
-opaque `authorityTryFrom`, `authorityHost`, `authorityPortU16` (TRD3, TRD9). Premise: the UTF-8
-premise (rule (ii)(a)); it is needed on the fallback path, where the trimmed entry is lowercased.
-The proof needs that `trim` keeps UTF-8 (`trimWhitespace_utf8Bytes`, `Proofs.External.Auth`) and
-TR21. Internal (private; called by TR23). -/
+whole trimmed entry as a normalized host without port (TRSR-B9). The parse, the host and the port
+are those of the exact models `authorityTryFrom`, `authorityHost`, `authorityPortU16` of `http`
+1.6.0 (HVD3); when the statement was signed off they were opaque and it held for every outcome
+(TRD3, TRD9). For this result the exact `Authority` model is now trusted; before, only this was
+assumed of the parser: it returns without a panic, and its answer depends on its argument alone.
+Premise: the UTF-8 premise (rule (ii)(a)); it is needed on the fallback path, where the trimmed
+entry is lowercased. The proof needs that `trim` keeps UTF-8 (`trimWhitespace_utf8Bytes`,
+`Proofs.External.Auth`) and TR21. Internal (private; called by TR23). -/
 theorem
     _root_.Theorems.tower.parse_allowed_authority
     (allowed : Str) (h_utf8 : ExtModel.IsUtf8 allowed.val) :
@@ -661,13 +669,15 @@ info: 'Theorems.tower.parse_allowed_authority' depends on axioms: [propext, Clas
 
 The result is `Defs.Tower.hostIsAllowed host allowed_hosts`: `true` for an empty list (TRSR-B10);
 otherwise `true` exactly when some entry, parsed by TR22 (`allowedAuthority`), has the host's host
-string and either no port or the host's port, so an entry with a port never admits a host
-without one (TRSR-B13) (upstream lines 1100–1115; patched 1257–1275, hunk
-A3, the `filter_map(..).any(..)` folded into one `any`). Holds for every outcome of the opaque URI
-functions on every entry (TRD9). Premise: every entry fits a slice (`Defs.Skill.UsizeFits`, the
-bound of the model of `String::deref`; every Rust `String` meets it); the entries are Lean
-`String`s, UTF-8 by type, so no UTF-8 premise is needed (TRD11). Internal (private; called by
-`validate_dns_rebinding_headers`, not translated). -/
+string and either no port or the host's port, so an entry with a port never admits a host without
+one (TRSR-B13) (upstream lines 1100–1115; patched 1257–1275, hunk A3, the `filter_map(..).any(..)`
+folded into one `any`). Every entry is parsed by the exact model of `Authority::try_from` (HVD3;
+opaque when the statement was signed off, and it held for every outcome, TRD9). For this result the
+exact `Authority` model is now trusted; before, only this was assumed of the parser: it returns
+without a panic, and its answer depends on its argument alone. Premise: every entry fits a slice
+(`Defs.Skill.UsizeFits`, the bound of the model of `String::deref`; every Rust `String` meets it);
+the entries are Lean `String`s, UTF-8 by type, so no UTF-8 premise is needed (TRD11). Internal
+(private; called by `validate_dns_rebinding_headers`, HV05). -/
 theorem
     _root_.Theorems.tower.host_is_allowed
     (host : NormalizedAuthority) (allowed_hosts : Slice String)
@@ -685,14 +695,14 @@ info: 'Theorems.tower.host_is_allowed' depends on axioms: [propext, Classical.ch
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::parse_origin_value`**
 (TR24)
 
-The result is `Defs.Tower.originValue? value.val` (upstream lines 1127–1143; patched 1287–1304,
-hunk O1): `None` for a value empty after `trim`; `Null` for `null` in any ASCII case; otherwise
-`None` unless `Uri::try_from` succeeds and the URI has a scheme and an authority, and then the
-tuple of the ASCII-lowercased scheme, the normalized host and the port (TRSR-B11). Holds for every
-joint outcome of the opaque URI functions (TRD3, TRD9). No premise: `trim` and
-`eq_ignore_ascii_case` are defined on every `Str`, and the scheme and host that are lowercased
-are `SliceString`s, UTF-8 by construction (TRD8). Internal (private; called by TR25 and by
-`validate_origin_header`, not translated). -/
+The result is `Defs.Tower.originValue? value.val` (upstream lines 1127–1143; patched 1287–1304, hunk
+O1): `None` for a value empty after `trim`; `Null` for `null` in any ASCII case; otherwise `None`
+unless `Uri::try_from` succeeds and the URI has a scheme and an authority, and then the tuple of the
+ASCII-lowercased scheme, the normalized host and the port (TRSR-B11). Holds for every joint outcome
+of the opaque URI functions (TRD3, TRD9); the host and the port of the authority are those of the
+exact `Authority` model (HVD3). No premise: `trim` and `eq_ignore_ascii_case` are defined on every
+`Str`, and the scheme and host that are lowercased are `SliceString`s, UTF-8 by construction (TRD8).
+Internal (private; called by TR25 and by `validate_origin_header`, HV04). -/
 theorem _root_.Theorems.tower.parse_origin_value (value : Str) :
     parse_origin_value value ⦃ (result : Option NormalizedOrigin) =>
       result = Defs.Tower.originValue? value.val ⦄ :=
@@ -748,8 +758,9 @@ The result is `Defs.Tower.allowedOrigin? value.val` (upstream lines 1183–1208;
 hunk O2): after `trim`, an entry ending in `:*` gives a tuple with port `Any` when the rest is a
 tuple without port, and `None` otherwise (also for `null:*` and for a rest with a port); any other
 entry gives `Null` for `null`, a tuple with port `Exact` or `Unspecified`, or `None` (TRSR-B12).
-Holds for every joint outcome of the opaque URI functions (TRD9). No premise. Internal (private;
-called by TR26 and `warn_on_portless_allowed_origins`, not translated). -/
+Holds for every joint outcome of the opaque URI functions (TRD9); the host and the port of the
+authority are those of the exact `Authority` model (HVD3). No premise. Internal (private; called by
+TR26 and `warn_on_portless_allowed_origins`, not translated). -/
 theorem _root_.Theorems.tower.parse_allowed_origin (value : Str) :
     parse_allowed_origin value ⦃ (result : Option AllowedOrigin) =>
       result = Defs.Tower.allowedOrigin? value.val ⦄ :=
@@ -764,16 +775,16 @@ info: 'Theorems.tower.parse_allowed_origin' depends on axioms: [propext, Classic
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::origin_is_allowed`**
 (TR26)
 
-The result is `Defs.Tower.originIsAllowed origin allowed_origins`: `true` exactly when some
-entry, parsed by TR25 (`allowedOrigin?` of its bytes), admits the origin: `null` admits `Null`; a
-tuple admits a tuple with equal scheme and host strings and a matching port (T08: `Any`,
-`Unspecified` every port; `Exact p` the origin's port or else its scheme's default port); an empty
-list admits nothing (TRSR-B14; the caller `validate_origin_header`, upstream lines 1357–1363,
-accepts every request for an empty list unless `config.validate_empty_origin_allowlist` is set)
-(upstream lines 1210–1230; patched 1372–1395, hunk O3). Holds for
-every joint outcome of the opaque URI functions on the entries (TRD9). Premise: every entry fits
-a slice (`Defs.Skill.UsizeFits`); no UTF-8 premise (the entries are Lean `String`s, TRD11).
-Internal (private; called by `validate_origin_header`, not translated). -/
+The result is `Defs.Tower.originIsAllowed origin allowed_origins`: `true` exactly when some entry,
+parsed by TR25 (`allowedOrigin?` of its bytes), admits the origin: `null` admits `Null`; a tuple
+admits a tuple with equal scheme and host strings and a matching port (T08: `Any`, `Unspecified`
+every port; `Exact p` the origin's port or else its scheme's default port); an empty list admits
+nothing (TRSR-B14; the caller `validate_origin_header`, upstream lines 1357–1363, accepts every
+request for an empty list unless `config.validate_empty_origin_allowlist` is set) (upstream lines
+1210–1230; patched 1372–1395, hunk O3). Holds for every joint outcome of the opaque URI functions on
+the entries (TRD9); the host and the port of their authorities are those of the exact `Authority`
+model (HVD3). Premise: every entry fits a slice (`Defs.Skill.UsizeFits`); no UTF-8 premise (the
+entries are Lean `String`s, TRD11). Internal (private; called by `validate_origin_header`, HV04). -/
 theorem
     _root_.Theorems.tower.origin_is_allowed
     (origin : NormalizedOrigin) (allowed_origins : Slice String)

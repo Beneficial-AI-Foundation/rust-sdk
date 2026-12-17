@@ -4662,10 +4662,10 @@ start of the trimmed essence, where upstream calls `trim` only):
 | `String::len`, `Arc::new`, `From<String> for Arc<str>`, `TryFrom` through `Into`, `u8::is_ascii_digit`, `u32::saturating_pow`, `usize`/`u64` `from_str` (`ExtModel.unsignedFromAscii`, every `IntErrorKind`), `str::is_char_boundary`, the `str` `Index`/`SliceIndex` impls of `Range`, `RangeTo`, `RangeFrom` (`get_unchecked*` `fail undef`, unreachable), `str::Bytes::any`, the `Duration` constructors, order and `saturating_mul` | exact |
 | `http`: `HeaderName` (`PartialEq`, `Eq`, the derived `Hash`, `ExtModel.headerNameHashBytes`, `from_static`, `as_str`), `HeaderValue::{from_str, to_str}` (`ExtModel.isValidHeaderAscii`), `HeaderMap` (the name-value pairs in `iter` order), `StatusCode::{OK, BAD_REQUEST, NOT_FOUND}`, `Response::builder`, `Builder::{status, body}`, `From<Infallible> for http::Error` | exact; `Debug for http::Error` total, not exact (stated exception, as `ParseIntError`'s `Debug`) |
 | `http::Uri::{try_from, scheme_str, authority}` | `ok` of three opaque functions over the abstract `Uri` (TRD3); the scheme of `scheme_str` is the UTF-8 bytes (`ExtModel.SliceString.toStr`) of a Lean `String` within the slice bound (`ExtModel.SliceString`), so UTF-8 by construction, as a Rust `&str` (human decision TRD8 of 2026-12-10, review finding TR6-3: TR24 and TR20 apply `to_ascii_lowercase`, which fails `undef` off UTF-8, to them) |
-| `Authority::{try_from, host, port_u16}` | as of this cycle `ok` of three opaque functions over the abstract `Authority` (TRD3); exact since 2026-12-17, with the type (HVD3, in review: "Exact `Authority`" in the patch 27 section). The host of `host` is a `SliceString` too (TRD8) |
+| `Authority::{try_from, host, port_u16}` | as of this cycle `ok` of three opaque functions over the abstract `Authority` (TRD3); exact since 2026-12-17, with the type (HVD3, HVD6: "Exact `Authority`" in the patch 27 section). The host of `host` is a `SliceString` too (TRD8) |
 
 New `opaque` declarations, no axiom (12; 53 in all by the count of `TRUSTED_BASE.md`, 41 before; as
-of this cycle: the four of `Authority` were removed on 2026-12-17, HVD3, in review):
+of this cycle: the four of `Authority` were removed on 2026-12-17, HVD3, HVD6):
 `ExtModel.uriTryFrom`, `uriSchemeStr`, `uriAuthority`, `authorityTryFrom`, `authorityHost`,
 `authorityPortU16` (TRD3), `textBody` (TRD2), `uuidRandomBits`, and the carriers
 `ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier` and `HttpAnyMapCarrier` (the `AnyMap` of
@@ -5713,8 +5713,9 @@ item texts above are unchanged, except for the clause marked in O2.
 Measured and drafted at the translation stage (2026-12-17, with Aeneas `nightly-2026.12.08-0a8562f`,
 Charon `0.1.338`, Rust `nightly-2026-11-25`) under the human decisions HVD1–HVD3 (2026-12-17: HVD1
 the scope; HVD2 patch 27, the models below, the pin `tokio-util 0.7.20` and the `hv_*` tests to
-translation review; HVD3 the exact `Authority` model, its own step). **In review: nothing in this
-section is signed off, and no statement of HV01–HV11 is written yet.** Targets, in
+translation review; HVD3 the exact `Authority` model, its own step). **The patch, its tests and the
+models of this section were signed off by the spec owner on 2026-12-17 (HVD6); no statement of
+HV01–HV11 is signed off yet.** Targets, in
 `crates/rmcp/src/transport/streamable_http_server/tower.rs` (upstream lines at `7caec76`): HV01
 `bad_request_response` (1303–1311), HV02 `forbidden_response` (1061–1066), HV03 `parse_host_header`
 (1313–1338), HV04 `validate_origin_header` (1357–1388), HV05 `validate_dns_rebinding_headers`
@@ -5839,12 +5840,14 @@ failed". Controls (`scripts/linkage/controls.py`): 104 of 104, with one new case
 
 ### Exact `Authority` (decision HVD3)
 
-**In review; its own step, after patch 27.** The three functions `Authority::try_from(&str)`,
-`Authority::host` and `Authority::port_u16` of `http-1.6.0`, opaque since the `transport/` cycle
-(TRD3), are computable definitions now, and `http.uri.authority.Authority` is a structure of its
-text. No axiom and no new `opaque` constant; four fewer (`AuthorityCarrier`, `authorityTryFrom`,
-`authorityHost`, `authorityPortU16`): 56 in all after this step. No statement, theorem docstring,
-definition or proof was changed, and all proofs build.
+**Signed off on 2026-12-17 (HVD6); its own step, after patch 27.** The three functions
+`Authority::try_from(&str)`, `Authority::host` and `Authority::port_u16` of `http-1.6.0`, opaque
+since the `transport/` cycle (TRD3), are computable definitions now, and
+`http.uri.authority.Authority` is a structure of its text. No axiom and no new `opaque` constant;
+four fewer (`AuthorityCarrier`, `authorityTryFrom`, `authorityHost`, `authorityPortU16`): 56 in all
+after this step. No statement, theorem docstring, definition or proof was changed in this step, and
+all proofs build; the docstrings that called the parser opaque were reworded afterwards, and
+TR22–TR26 confirmed over the exact model (HVD5).
 
 | Model (`ExtModel.…`) | Source (`http-1.6.0/src/uri/`) | Exact? |
 |---|---|---|

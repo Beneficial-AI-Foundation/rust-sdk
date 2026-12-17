@@ -1,8 +1,8 @@
 # Translation blockers of the HTTP `Host` and `Origin` checks (HV01–HV11)
 
 Status: **worked around** by translation patch 27 (`formal/trusted/patches/27-http-checks.patch`;
-human decisions HVD1 and HVD2 of 2026-12-17: scope HV01–HV11 and the trust base, in translation
-review). **No upstream issue filed** as of 2026-12-17; the drafts below are not filed. Measured
+human decisions HVD1 and HVD2 of 2026-12-17: scope HV01–HV11 and the trust base, signed off
+by HVD6). **No upstream issue filed** as of 2026-12-17; the drafts below are not filed. Measured
 2026-12-17 with Aeneas `nightly-2026.12.08-0a8562f`, Charon 0.1.338, Rust `nightly-2026-11-25`,
 Lean `v4.36.0`. The crate measurement translates the copy of upstream `7caec76` with patches 01–26
 and patch 27 without one hunk (or one part of a hunk), with the start points and options of

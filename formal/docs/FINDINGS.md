@@ -102,30 +102,30 @@ TRD25, 2026-12-11); its statements TR22, TR23 and, for origins, TR24–TR26 were
 (`proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`); they were written to hold for
 every outcome of the then opaque `Authority` and `Uri` parsers, so the parse outcomes behind H82
 rest on the source of http 1.6.0 and a reviewer's probe (since 2026-12-17 the model of `Authority`
-is exact, decision HVD3, in review; `Uri` stays opaque). H83 and H84 (medium severity) and H85 (low
-severity) were found in the `Router` cycle (decision RTD11, 2026-12-13: the observations RTD3 items
-1 and 5–8 with the `resultType` half of the recorded behaviour RTSR-1, the candidate finding RPS8,
-for H83; RTD3 item 9 for H84; RTD3 item 3 for H85). They rest on reading the upstream source and on
-reviewers' scratch sessions, partly pinned by the patch-02 RT tests; nothing about them is proved in
-Lean: RT01–RT03 (`proofs/Proofs/Internal/Handler/Server/Router.lean`, signed off on 2026-12-13,
-RTD8, and proved) state only the values of the three helpers that translation patch 24 extracts. The
-same decision keeps the cache-hint half of RTSR-1 in H58, whose entry now lists RT01 and RT02. H86
-(low severity), a reviewer finding of the records of RTD11 (decision RTD12, 2026-12-13), was
-classified from reading and confirmed afterwards in reviewers' scratch probes; it has no statement.
-H87 and H88 (low severity) were found in the translation stage of the `ToolRouter` registration
-cycle (decision TRRD10, 2026-12-14: the observations O1 and O5 of translation patch 25,
+is exact, decision HVD3, and HVD5 confirmed TR22–TR26 over it; `Uri` stays opaque). H83 and H84
+(medium severity) and H85 (low severity) were found in the `Router` cycle (decision RTD11,
+2026-12-13: the observations RTD3 items 1 and 5–8 with the `resultType` half of the recorded
+behaviour RTSR-1, the candidate finding RPS8, for H83; RTD3 item 9 for H84; RTD3 item 3 for H85).
+They rest on reading the upstream source and on reviewers' scratch sessions, partly pinned by the
+patch-02 RT tests; nothing about them is proved in Lean: RT01–RT03
+(`proofs/Proofs/Internal/Handler/Server/Router.lean`, signed off on 2026-12-13, RTD8, and proved)
+state only the values of the three helpers that translation patch 24 extracts. The same decision
+keeps the cache-hint half of RTSR-1 in H58, whose entry now lists RT01 and RT02. H86 (low severity),
+a reviewer finding of the records of RTD11 (decision RTD12, 2026-12-13), was classified from reading
+and confirmed afterwards in reviewers' scratch probes; it has no statement. H87 and H88 (low
+severity) were found in the translation stage of the `ToolRouter` registration cycle (decision
+TRRD10, 2026-12-14: the observations O1 and O5 of translation patch 25,
 `trusted/evidence/README.md`, "Observations for the owner (patch 25)"; TRRD14 item 2 adds
-`remove_route` to O1, and TRRD17, 2026-12-15, the spec-stage finding TRRSR-2 to H87); the
-statements TRR01–TRR17 and TRR07a
-(`specs/Specs/Handler/Server/Router/Tool.lean`,
+`remove_route` to O1, and TRRD17, 2026-12-15, the spec-stage finding TRRSR-2 to H87); the statements
+TRR01–TRR17 and TRR07a (`specs/Specs/Handler/Server/Router/Tool.lean`,
 `proofs/Proofs/Internal/Handler/Server/Router/Tool.lean`) were signed off on 2026-12-14 (TRRD16) and
 proved, about the copy with translation patch 25 (linkage `patch-25`; none is `ORIGINAL`), whose
 ghost notifier counter models the notifier calls (decision TRRD3; rule TRRD5, TRRD8). The same
-statements now state H70's replacement and H85's missing notifier calls (entries below).
-H89 and H90 (low severity) were found in the translation stage of the `PromptRouter` registration
-cycle and classified after the proofs (decision PRRD12, 2026-12-16: the observations O2 and O3 of
-translation patch 26 for H89, O1 and O11 for H90; `trusted/evidence/README.md`, "Observations for
-the owner (patch 26)"); the statements PRR01–PRR12 (`specs/Specs/Handler/Server/Router/Prompt.lean`,
+statements now state H70's replacement and H85's missing notifier calls (entries below). H89 and H90
+(low severity) were found in the translation stage of the `PromptRouter` registration cycle and
+classified after the proofs (decision PRRD12, 2026-12-16: the observations O2 and O3 of translation
+patch 26 for H89, O1 and O11 for H90; `trusted/evidence/README.md`, "Observations for the owner
+(patch 26)"); the statements PRR01–PRR12 (`specs/Specs/Handler/Server/Router/Prompt.lean`,
 `proofs/Proofs/Internal/Handler/Server/Router/Prompt.lean`) were signed off (PRRD8) and proved on
 2026-12-16, PRR05 and PRR06 about the unmodified source (`ORIGINAL`), the others that show these
 bugs about the copy with translation patch 26.
@@ -861,7 +861,7 @@ bugs about the copy with translation patch 26.
   TR24–TR26 for origins, were stated for every outcome of the parsers, all opaque then (TRD3,
   TRD9), so an entry that parses with no port admits its host, or its origin, on every port; that
   `http` gives this outcome for these entries is not proved and rests on the http source and the
-  probe (the model of `Authority` is exact since 2026-12-17, HVD3, in review, but no statement about
+  probe (the model of `Authority` is exact since 2026-12-17, HVD3, HVD6, but no statement about
   these entries is proved from it; `Uri` stays opaque).
   Impact: low; it needs a mistyped entry, and for an origin the warning names the entry as portless.
   Agent safety: a mistyped port widens an origin allowlist entry to pages served from every port of
