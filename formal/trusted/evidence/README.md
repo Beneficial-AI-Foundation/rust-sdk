@@ -5798,7 +5798,18 @@ clippy: 29 and 51 lines starting with "warning" (dev and test profile) on both c
 
 Linkage: the eleven targets are dropped from the unmodified-source run (`patch27` of
 `scripts/check-original-linkage.sh`, `PATCH27_TARGETS` of `scripts/aeneas-translate.sh`).
-@LINK@
+`scripts/check-original-linkage.sh` exit 0 (2026-12-17, on the committed tree of step 1;
+unmodified-source run with 460 Phase 2 start points, 369 of 369 `Type::method` patterns, "all 474
+targets defined", as at patch 26; text step: 714 blocks of `Funs.lean`, 706 identical and 8 std
+trait instances equal up to committed-only fields, 250 of 250 blocks of `Types.lean`, 119 of 119 and
+29 of 29 template blocks identical; 3328 constants and 144 externals of the unmodified-source
+translation compared with the committed one; 60 generated instances of committed-only types, 59
+before). Negative check (2026-12-17): with HV03 `parse_host_header` left in the `ORIGINAL` set
+(dropped from `patch27`, committed in a scratch clone), the script exits 1: Aeneas "Detected groups
+of mixed mutually recursive definitions" at the `tracing` events of `parse_host_header` (the first
+reported at `tower.rs` 1334:8-1334:85; what the `warn_*` functions of `prim` avoid), "aeneas exited with 2", "translation of the unmodified
+source failed". Controls (`scripts/linkage/controls.py`): 104 of 104, with one new case in group D
+(the `SharedSessionStore` block on the unmodified side refused).
 
 ### Observations for the owner (patch 27)
 
