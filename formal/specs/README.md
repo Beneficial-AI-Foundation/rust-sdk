@@ -2922,11 +2922,11 @@ Rust documentation. Used by: the proofs of all statements above.
   among them the client worker (so the routes of the cross-reference of TRSR-A5 and TRSR-B7 and the
   session recovery rest on reading the source), the `tower` service and its validators other than
   TR14, `validate_origin_header`, `validate_dns_rebinding_headers` (HV04, HV05: translated since
-  2026-12-17, no statement yet), further `mcp_headers` functions,
-  the SSE reconnect and replay logic and request `_meta` through `Extensions`; within the targets
-  the bytes of response bodies and the URI parser (opaque, TRD2, TRD3; the authority parser is exact
-  since 2026-12-17, HVD3, in review), the freshness and unpredictability of session ids (one opaque
-  value; tested in Rust only) and the panic of `Uuid::new_v4` on a failing random source.
+  2026-12-17, no statement yet), further `mcp_headers` functions, the SSE reconnect and replay logic
+  and request `_meta` through `Extensions`; within the targets the bytes of response bodies and the
+  URI parser (opaque, TRD2, TRD3; the authority parser is exact since 2026-12-17, HVD3, in review),
+  the freshness and unpredictability of session ids (one opaque value; tested in Rust only) and the
+  panic of `Uuid::new_v4` on a failing random source.
 - Allocation failure, and inputs covered by the stated exceptions above (for those a statement
   may promise a result where Rust panics).
 - The full MCP protocol: the method lists are core protocol only (extensions are out of scope),

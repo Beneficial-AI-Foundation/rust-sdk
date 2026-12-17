@@ -828,8 +828,9 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   `ExtModel.newCancellationToken`, fourteen further functions and constants, exact except
   `Builder::header` (the error `MaxSizeReached`, a stated exception) and the seven events (`ok ()`).
   Three new `opaque` constants. No patch-induced premise known. Backed by the 13 `hv_` tests of
-  patch 02, which pass with and without the patch; 98 mutants, all killed. All eleven targets have
-  linkage `patch-27`. Observations O1–O13, `../evidence/README.md`, patch 27. Draft issues in
+  patch 02, which pass with and without the patch; 98 mutants, all killed in one run, and seven more
+  from the follow-up review, killed in a separate run. All eleven targets have linkage `patch-27`.
+  Observations O1–O13, `../evidence/README.md`, patch 27. Draft issues in
   [`../issues/aeneas-http-checks.md`](../issues/aeneas-http-checks.md).
 
 ## Adding a patch

@@ -1102,7 +1102,7 @@ of `lakefile.toml` by the lead; nothing blocks it.
   is no longer the one `from_str` applies); and the docstring of
   `proofs/Proofs/Transport/TransportServer.lean` identifies the patched `tower.rs` by its blob
   before the AU9 regeneration (`8c52b77`, then `74f5884`, where no cited line moved; with the later
-  tests `17776e4` after patches 01–26 and `8caf675` after patch 27, which moves the cited lines
+  tests `a3f4e7d` after patches 01–26 and `07a1397` after patch 27, which moves the cited lines
   after 266); a citation-only follow-up.
 - **Citation-only follow-up (decision RTD9)**: after the `Router` cycle, refresh the "patched"
   `model.rs` line citations written before patch 22 (in `specs/Specs/Model.lean`,
