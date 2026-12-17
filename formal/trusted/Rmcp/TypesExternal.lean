@@ -46,9 +46,9 @@ The targets AN01–AN05 of `annotated.rs` (no patch, human decision AND5) added 
 types without a carrier: the structures `Utc`, `FixedOffset`, `NaiveDate`, `NaiveDateTime`,
 `DateTime` and the inductive `LocalResult`. Translation patch 23 (targets TR01–TR44 of
 `transport/`, human decisions of 2026-12-08) added the `bytes`, `http` and `http-body-util` types
-of the last section, `Uri`, `Authority`, `BoxBody` and the `AnyMap` of `http::Extensions` abstract
-over the `opaque` carriers `ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier` and
-`HttpAnyMapCarrier`. Translation patch 25 (targets TRR01–TRR17 of `handler/server/router/tool.rs`,
+of the last section, `Uri`, `BoxBody` and the `AnyMap` of `http::Extensions` abstract over the
+`opaque` carriers `ExtModel.UriCarrier`, `BoxBodyCarrier` and `HttpAnyMapCarrier` (`Authority` was
+a fourth until human decision HVD3 of 2026-12-17 made it an exact structure). Translation patch 25 (targets TRR01–TRR17 of `handler/server/router/tool.rs`,
 human decisions TRRD1–TRRD8, signed off on 2026-12-14, TRRD9) added the `rmcp` type `ToolRoute` as
 an abstract type over the `opaque` carrier `ExtModel.ToolRouteCarrier`, the structure
 `prim::Notifier` (a ghost call counter) and the structure `IntoValues` of `HashMap::into_values`
@@ -986,8 +986,9 @@ inductive ExtModel.UriErrorKind : Type where
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/mod.rs', lines 122:0-122:21
 
 **Model: the one field of the Rust struct** `pub struct InvalidUri(ErrorKind)` (`uri/mod.rs`
-line 122), the error kind (`ExtModel.UriErrorKind`). Exact; which kind a parse returns is part
-of the opaque parse functions (human decision TRD3). -/
+line 122), the error kind (`ExtModel.UriErrorKind`). Exact; which kind a parse returns is computed
+by `ExtModel.authorityTryFrom` for an authority (human decision HVD3) and part of the opaque
+`ExtModel.uriTryFrom` for a URI (TRD3). -/
 @[rust_type "http::uri::InvalidUri"]
 structure http.uri.InvalidUri : Type where
   /-- The error kind (the tuple field `.0`). -/
@@ -1011,23 +1012,26 @@ def http.uri.Uri : Type := ExtModel.UriCarrier.type
 instance http.uri.instNonemptyUri : Nonempty http.uri.Uri :=
   ExtModel.UriCarrier.property
 
-/-- The carrier of `http.uri.authority.Authority`: an opaque type together with the fact that it
-has an element (`NonemptyType`). Opaque, adds no axiom. -/
-opaque ExtModel.AuthorityCarrier : NonemptyType
-
 /-- [http::uri::authority::Authority]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/uri/authority.rs', lines 26:0-26:20
 
-**Model: an abstract type** (human decision TRD3). The Rust struct is the
-authority's text (`pub struct Authority { data: ByteStr }`, `uri/authority.rs` lines 26–28).
-The targets read an `Authority` only through `Authority::host` and `Authority::port_u16`, whose
-models (`Rmcp.FunsExternal`) are opaque functions of it, under the no-content rule. -/
+**Model: the one field of the Rust struct**, the authority's text (`pub struct Authority { data:
+ByteStr }`, `uri/authority.rs` lines 26–28), as a Lean `String` whose UTF-8 encoding fits in an
+Aeneas `Slice`. Exact (human decision HVD3 of 2026-12-17; before it an abstract type, TRD3): a
+`ByteStr` is UTF-8 by its invariant, and the two bounds hold of every Rust `str`. Which texts
+`Authority::try_from` accepts is `ExtModel.authorityTryFrom` (`Rmcp.FunsExternal`); the type itself
+does not require an accepted text, so a statement about every `Authority` covers more than Rust
+has. -/
 @[rust_type "http::uri::authority::Authority"]
-def http.uri.authority.Authority : Type := ExtModel.AuthorityCarrier.type
+structure http.uri.authority.Authority : Type where
+  /-- The text (the field `data`). -/
+  text : String
+  /-- The byte length fits in a slice. -/
+  utf8ByteSize_le : text.utf8ByteSize ≤ Usize.max
 
-/-- An `Authority` exists (the carrier's property). -/
+/-- An `Authority` exists (the empty text; used for the type only). -/
 instance http.uri.authority.instNonemptyAuthority : Nonempty http.uri.authority.Authority :=
-  ExtModel.AuthorityCarrier.property
+  ⟨{ text := "", utf8ByteSize_le := by simp }⟩
 
 /-- [http::error::Error]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/error.rs', lines 17:0-17:16

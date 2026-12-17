@@ -5853,24 +5853,24 @@ functions reached are of `core`, `alloc`, `std` and `http`; the types reached ar
 and `http-body-util` (`Bytes`, `BoxBody`, in `Rmcp.TypesExternal`).
 
 Exact models, except where stated: the URI parser (`Uri::try_from`, `Uri::scheme_str`,
-`Uri::authority`, `Authority::try_from`, `Authority::host`, `Authority::port_u16`) is six `opaque`
-functions over the abstract `Uri` and `Authority` (human decision TRD3), whose text results, the
-scheme and the host, are Lean `String`s (`ExtModel.SliceString`), so their bytes are UTF-8 by
-construction, as a Rust `&str` is (human decision TRD8 of 2026-12-10, review finding TR6-3); the
+`Uri::authority`) is three `opaque` functions over the abstract `Uri` (human decision TRD3), whose
+text result, the scheme, is a Lean `String` (`ExtModel.SliceString`), so its bytes are UTF-8 by
+construction, as a Rust `&str` is (human decision TRD8 of 2026-12-10, review finding TR6-3);
+`Authority::try_from`, `Authority::host` and `Authority::port_u16` were opaque too and are exact,
+computable definitions since human decision HVD3 of 2026-12-17; the
 response bodies of TR14 are the opaque `ExtModel.textBody` of their text (TRD2: HTTP response bodies are opaque
 values, while the response head, its status, version and headers, is modelled exactly with exact
 `StatusCode` constants); the random bits of `Uuid::new_v4` are the opaque `ExtModel.uuidRandomBits`
 (as `ExtModel.randomState`). The no-content rule applies to all of them, in the words of the
 review rule "`transport/` values" of docs/TRUSTED_BASE.md (human decisions of 2026-12-09): a
-statement may branch on the outcome of any of the six URI functions and must then hold for every
-outcome (the allowlist results of TR20–TR26 are to be stated so); statements may also branch on the
+statement may branch on the outcome of any of the three URI functions and must then hold for every
+outcome; statements may also branch on the
 joint outcome of several of these functions if the conclusion holds for every combination (human
 decision of 2026-12-10, TRD9); facts true of every value of `uuidRandomBits` are allowed (the
 session id text has 36 characters, `-` at positions 8, 13, 18 and
 23, lowercase hexadecimal digits elsewhere, the version digit `4` and the variant digit `8`–`b`);
 no statement states or relies on a particular value of these functions or relates two of their
-values. Eight `opaque`
-functions and constants and four carriers (`Uri`, `Authority`, `BoxBody`, the `AnyMap` of
+values. Five `opaque` functions and constants and three carriers (`Uri`, `BoxBody`, the `AnyMap` of
 `http::Extensions`, `Rmcp.TypesExternal`); no axiom.
 Stated exceptions, each at its model: the `Debug` of `http::Error` (total, not exact, as
 `ParseIntError`'s `Debug`), the panic of `Uuid::new_v4` when the operating system's random source
@@ -6216,15 +6216,15 @@ URI or `Err` of an `InvalidUri`. No-content rule: no statement states or relies 
 parse or on a particular result. Branching on the outcome is allowed; a statement that branches must
 hold for every outcome, and none states or relies on a particular outcome or relates two (the review
 rule "`transport/` values" of docs/TRUSTED_BASE.md, human decisions of 2026-12-09).
-Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
-uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
-holds for every combination (human decision of 2026-12-10, TRD9). The default only makes the type
+Statements may also branch on the joint outcome of several of the three opaque URI functions
+(uriTryFrom, uriSchemeStr, uriAuthority) if the conclusion holds for every combination (human
+decision of 2026-12-10, TRD9). The default only makes the type
 inhabited. -/
 opaque uriTryFrom : List Std.U8 → core.result.Result http.uri.Uri http.uri.InvalidUri :=
   fun _ => core.result.Result.Err { kind := .Empty }
 
 /-- A Lean `String` whose UTF-8 encoding fits in an Aeneas `Slice` (at most `Usize.max` bytes).
-Every Rust `&str` does, having at most `isize::MAX` bytes. The text results of the opaque URI
+Every Rust `&str` does, having at most `isize::MAX` bytes. The scheme and host texts of the URI
 functions below are of this type, so they are valid UTF-8 by construction (a Lean `String` always
 is), as the `&str` results of `Uri::scheme_str` and `Authority::host` are (human decision TRD8 of
 2026-12-10 on review finding TR6-3), and their `Str` never exceeds the slice bound. -/
@@ -6234,7 +6234,7 @@ abbrev SliceString : Type := {s : String // (utf8 s).length ≤ Usize.max}
 `String::as_bytes`). -/
 def SliceString.toStr (s : SliceString) : Str := Std.Slice.from (utf8 s.val) s.property
 
-/-- The empty `SliceString`, the default of the opaque text functions below. -/
+/-- The empty `SliceString`. -/
 def SliceString.empty : SliceString := ⟨"", by simp [utf8]⟩
 
 /-- **Scheme of a URI** (opaque, TRD3): `Uri::scheme_str` (`http-1.6.0/src/uri/mod.rs` lines
@@ -6246,9 +6246,9 @@ reached from TR25 and TR26). This states no more than the Rust type: no statemen
 No-content rule. Branching on the outcome is allowed; a statement that branches must hold for every
 outcome, and none states or relies on a particular outcome or relates two (the review rule
 "`transport/` values" of docs/TRUSTED_BASE.md, human decisions of 2026-12-09).
-Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
-uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
-holds for every combination (human decision of 2026-12-10, TRD9). -/
+Statements may also branch on the joint outcome of several of the three opaque URI functions
+(uriTryFrom, uriSchemeStr, uriAuthority) if the conclusion holds for every combination (human
+decision of 2026-12-10, TRD9). -/
 opaque uriSchemeStr : http.uri.Uri → Option SliceString := fun _ => none
 
 /-- **Authority of a URI** (opaque, TRD3): `Uri::authority` (`http-1.6.0/src/uri/mod.rs` lines
@@ -6256,49 +6256,177 @@ opaque uriSchemeStr : http.uri.Uri → Option SliceString := fun _ => none
 allowed; a statement that branches must hold for every outcome, and none states or relies on a
 particular outcome or relates two (the review rule "`transport/` values" of docs/TRUSTED_BASE.md,
 human decisions of 2026-12-09).
-Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
-uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
-holds for every combination (human decision of 2026-12-10, TRD9). -/
+Statements may also branch on the joint outcome of several of the three opaque URI functions
+(uriTryFrom, uriSchemeStr, uriAuthority) if the conclusion holds for every combination (human
+decision of 2026-12-10, TRD9). -/
 opaque uriAuthority : http.uri.Uri → Option http.uri.authority.Authority := fun _ => none
 
-/-- **Authority parse** (opaque, TRD3): `Authority::try_from(s)` for the bytes `s`
-(`http-1.6.0/src/uri/authority.rs`, `TryFrom<&str> for Authority`, lines 382–388, through
-`TryFrom<&[u8]>`, lines 370–380, and `create_authority`). No-content rule. Branching on the outcome
-is allowed; a statement that branches must hold for every outcome, and none states or relies on a
-particular outcome or relates two (the review rule "`transport/` values" of docs/TRUSTED_BASE.md,
-human decisions of 2026-12-09).
-Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
-uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
-holds for every combination (human decision of 2026-12-10, TRD9). The default only makes the type
-inhabited. -/
-opaque authorityTryFrom :
-    List Std.U8 → core.result.Result http.uri.authority.Authority http.uri.InvalidUri :=
-  fun _ => core.result.Result.Err { kind := .Empty }
+/-- Whether the byte is `PLAIN` in `AUTHORITY_MAP` (`http-1.6.0/src/uri/authority.rs` lines
+474–490): a nonzero entry of `URI_CHARS` (`src/uri/mod.rs` lines 154–182) other than
+`/ ? # : [ ] @`, that is a digit, an ASCII letter, or one of `! $ & ' ( ) * + , - . ; = _ ~`. -/
+def isAuthorityPlain (b : Std.U8) : Bool :=
+  let n := b.val
+  (48 ≤ n && n ≤ 57) || (65 ≤ n && n ≤ 90) || (97 ≤ n && n ≤ 122) ||
+    [33, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 59, 61, 95, 126].contains n
 
-/-- **Host of an authority** (opaque, TRD3): `Authority::host` (`http-1.6.0/src/uri/authority.rs`
-lines 140–142, `pub fn host(&self) -> &str`, `host(self.as_str())`: the text without the userinfo
-and the port, an IPv6 literal with its brackets). The text is a `SliceString`, a Lean `String`, so
-it is UTF-8 by construction, as a Rust `&str` is (human decision TRD8 of 2026-12-10, review finding
-TR6-3: the translated code applies `str::to_ascii_lowercase` to it in TR20 `normalize_host`, reached
-through TR21 from TR22 and TR23, and from TR24, TR25 and TR26). This states no more than the Rust
-type: no statement states or relies on which text it is. No-content rule. Branching on the outcome
-is allowed; a statement that branches must hold for every outcome, and none states or relies on a
-particular outcome or relates two (the review rule "`transport/` values" of docs/TRUSTED_BASE.md,
-human decisions of 2026-12-09). Statements may also branch on the joint outcome of several of the
-six URI functions (uriTryFrom, uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost,
-authorityPortU16) if the conclusion holds for every combination (human decision of 2026-12-10,
-TRD9). The default only makes the type inhabited. -/
-opaque authorityHost : http.uri.authority.Authority → SliceString := fun _ => SliceString.empty
+/-- The local variables of the loop of `validate_authority_bytes` (`authority.rs` lines 499–504).
+Rust starts `at_sign_pos` at `s.len()`, "none seen"; the model uses an `Option`. -/
+structure AuthorityScan where
+  /-- `colon_cnt`: the colons since the start, the last `]` or the last `@`. -/
+  colons : Nat := 0
+  /-- `start_bracket`: a `[` was read. -/
+  startBracket : Bool := false
+  /-- `end_bracket`: a `]` was read. -/
+  endBracket : Bool := false
+  /-- `has_percent`: a `%` was read since the start, the last `]` or the last `@`. -/
+  percent : Bool := false
+  /-- `at_sign_pos`: the index of the last `@`. -/
+  atSign : Option Nat := none
 
-/-- **Port of an authority** (opaque, TRD3): `Authority::port_u16`
-(`http-1.6.0/src/uri/authority.rs` lines 196–198, `self.port().map(|p| p.as_u16())`): the port,
-`None` without one. No-content rule. Branching on the outcome is allowed; a statement that branches
-must hold for every outcome, and none states or relies on a particular outcome or relates two (the
-review rule "`transport/` values" of docs/TRUSTED_BASE.md, human decisions of 2026-12-09).
-Statements may also branch on the joint outcome of several of the six URI functions (uriTryFrom,
-uriSchemeStr, uriAuthority, authorityTryFrom, authorityHost, authorityPortU16) if the conclusion
-holds for every combination (human decision of 2026-12-10, TRD9). -/
-opaque authorityPortU16 : http.uri.authority.Authority → Option Std.U16 := fun _ => none
+/-- The loop of `validate_authority_bytes` (`authority.rs` lines 507–573) from index `i` and state
+`st`, on the bytes from `i`: `end` (line 503 or 523) with the final state, or the error kind of the
+first refused byte (`Authority::parse`, lines 89–100, maps the private `AuthorityError` to it). In
+the order of the source: a plain byte (516–520); `/`, `?` or `#` ends the authority (522–525); `%`
+(527–539); `:`, refused as the ninth one counted (543–547, `MAX_COLONS` 8, line 505); `[` (548–553);
+`]` (554–562); `@` (563–570); any other byte is an invalid char (540–542). -/
+def authorityScan (i : Nat) (st : AuthorityScan) :
+    List Std.U8 → Except UriErrorKind (Nat × AuthorityScan)
+  | [] => .ok (i, st)
+  | b :: rest =>
+    if isAuthorityPlain b then authorityScan (i + 1) st rest
+    else if b.val = 47 ∨ b.val = 63 ∨ b.val = 35 then .ok (i, st)
+    else if b.val = 37 then authorityScan (i + 1) { st with percent := true } rest
+    else if b.val = 58 then
+      if 8 ≤ st.colons then .error .InvalidAuthority
+      else authorityScan (i + 1) { st with colons := st.colons + 1 } rest
+    else if b.val = 91 then
+      if st.percent || st.startBracket then .error .InvalidAuthority
+      else authorityScan (i + 1) { st with startBracket := true } rest
+    else if b.val = 93 then
+      if !st.startBracket || st.endBracket then .error .InvalidAuthority
+      else authorityScan (i + 1) { st with endBracket := true, colons := 0, percent := false } rest
+    else if b.val = 64 then
+      authorityScan (i + 1) { st with atSign := some i, colons := 0, percent := false } rest
+    else .error .InvalidUriChar
+
+/-- `Authority::parse_non_empty` (`authority.rs` lines 111–116) through `validate_authority_bytes`
+(lines 494–595): the end of the authority in `s`, or the error kind. In the order of the source: the
+empty text (112–114, 495–497); the loop; unequal brackets (575–577); more than one colon counted
+(579–582); nothing after the last `@` (584–587); a `%` still recorded (589–592). -/
+def authorityCheck (s : List Std.U8) : Except UriErrorKind Nat :=
+  if s.isEmpty then .error .Empty
+  else
+    match authorityScan 0 {} s with
+    | .error e => .error e
+    | .ok (stop, st) =>
+      if st.startBracket ≠ st.endBracket then .error .InvalidAuthority
+      else if 1 < st.colons then .error .InvalidAuthority
+      else if 0 < stop ∧ st.atSign = some (stop - 1) then .error .InvalidAuthority
+      else if st.percent then .error .InvalidAuthority
+      else .ok stop
+
+/-- **Authority parse** (human decision HVD3 of 2026-12-17; opaque before, TRD3):
+`Authority::try_from(s)` for the bytes `s` (`http-1.6.0/src/uri/authority.rs`, `TryFrom<&str>`, lines
+382–388, through `TryFrom<&[u8]>`, lines 370–380, and `create_authority`, lines 450–470): the error
+of `authorityCheck`, `InvalidUriChar` if the authority ends before the text does (lines 458–460),
+else the text itself. Exact. The two other `InvalidUriChar` branches, bytes that are not UTF-8 or too
+long for a slice, only make the function total: an accepted text has only ASCII bytes (the comment
+of lines 508–511), and the argument is the content of a `Str`. Compared with the crate by
+`trusted/evidence/http-authority-diff`. -/
+def authorityTryFrom (s : List Std.U8) :
+    core.result.Result http.uri.authority.Authority http.uri.InvalidUri :=
+  match authorityCheck s with
+  | .error e => .Err { kind := e }
+  | .ok stop =>
+    if stop ≠ s.length then .Err { kind := .InvalidUriChar }
+    else
+      match strOfBytes? s with
+      | none => .Err { kind := .InvalidUriChar }
+      | some t =>
+        if h : t.utf8ByteSize ≤ Usize.max then .Ok { text := t, utf8ByteSize_le := h }
+        else .Err { kind := .InvalidUriChar }
+
+/-- The chars after the last `c`, all of them if there is none (`rsplit(c).next()`). -/
+def afterLast (c : Char) (l : List Char) : List Char := (l.reverse.takeWhile (· ≠ c)).reverse
+
+/-- The function `host` (`authority.rs` lines 428–446) on the chars of the text: of the part after the
+last `@` (lines 429–432), the part up to and including the first `]` if it starts with `[` (lines
+434–439), else the part before the first `:` (lines 441–444). -/
+def authorityHostChars (l : List Char) : List Char :=
+  let hostPort := afterLast '@' l
+  if hostPort.head? = some '[' then hostPort.take (hostPort.findIdx (· = ']') + 1)
+  else hostPort.takeWhile (· ≠ ':')
+
+/-- The host is a part of the text. -/
+theorem authorityHostChars_sublist (l : List Char) : (authorityHostChars l).Sublist l := by
+  have h : (afterLast '@' l).Sublist l := by
+    have := (List.takeWhile_sublist (· ≠ '@') (l := l.reverse)).reverse
+    simpa [afterLast] using this
+  unfold authorityHostChars
+  dsimp only
+  split
+  · exact (List.take_sublist _ _).trans h
+  · exact (List.takeWhile_sublist _).trans h
+
+/-- The loop of `ByteArray.toList` from index `i`: the accumulator, then the bytes from `i`. -/
+theorem byteArrayToListLoop_eq (bs : ByteArray) (i : Nat) (r : List UInt8) :
+    ByteArray.toList.loop bs i r = r.reverse ++ bs.data.toList.drop i := by
+  fun_induction ByteArray.toList.loop bs i r with
+  | case1 i r h ih =>
+    rw [ih]
+    have h' : i < bs.data.toList.length := by rw [Array.length_toList]; exact h
+    rw [List.drop_eq_getElem_cons h', List.reverse_cons, List.append_assoc, List.singleton_append]
+    congr 2
+    rw [ByteArray.get!, getElem!_pos bs.data i h, Array.getElem_toList]
+  | case2 i r h =>
+    have h' : bs.data.toList.length ≤ i := by
+      rw [Array.length_toList]; exact Nat.le_of_not_lt h
+    rw [List.drop_eq_nil_of_le h', List.append_nil]
+
+/-- `utf8 s` has `s.utf8ByteSize` bytes. -/
+theorem length_utf8_eq_utf8ByteSize (s : String) : (utf8 s).length = s.utf8ByteSize := by
+  rw [utf8, List.length_map, ByteArray.toList, byteArrayToListLoop_eq, List.reverse_nil,
+    List.nil_append, List.drop_zero, Array.length_toList]
+  rfl
+
+/-- A sublist of the chars has no longer an encoding. -/
+theorem utf8ByteSize_ofList_le {l m : List Char} (h : l.Sublist m) :
+    (String.ofList l).utf8ByteSize ≤ (String.ofList m).utf8ByteSize := by
+  induction h with
+  | slnil => exact le_rfl
+  | cons a _ ih =>
+    rw [String.ofList_cons, String.utf8ByteSize_append]
+    omega
+  | cons_cons a _ ih =>
+    rw [String.ofList_cons, String.ofList_cons, String.utf8ByteSize_append,
+      String.utf8ByteSize_append]
+    omega
+
+/-- **Host of an authority** (human decision HVD3 of 2026-12-17; opaque before, TRD3):
+`Authority::host` (`http-1.6.0/src/uri/authority.rs` lines 140–142, `host(self.as_str())`):
+`authorityHostChars` of the text, without the userinfo and the port, an IPv6 literal with its
+brackets. A `SliceString`, so UTF-8 by construction (human decision TRD8 of 2026-12-10). Exact for
+every text that `authorityTryFrom` accepts; for the two other kinds of text on which Rust panics
+(stated at `Authority::host` below) it is an ordinary value. The opaque `uriAuthority` may give any
+text in the model; Rust gives only parsed ones. -/
+def authorityHost (a : http.uri.authority.Authority) : SliceString :=
+  ⟨String.ofList (authorityHostChars a.text.toList), by
+    rw [length_utf8_eq_utf8ByteSize]
+    refine le_trans (utf8ByteSize_ofList_le (authorityHostChars_sublist _)) ?_
+    rw [String.ofList_toList]
+    exact a.utf8ByteSize_le⟩
+
+/-- **Port of an authority** (human decision HVD3 of 2026-12-17; opaque before, TRD3):
+`Authority::port_u16` (`http-1.6.0/src/uri/authority.rs` lines 196–198) through `port` (lines
+179–184): `None` without a `:`, else the text after the last `:` read by `str::parse::<u16>`
+(`Port::from_str`, `src/uri/port.rs`; `unsignedFromAscii`), `None` if that fails. Exact. -/
+def authorityPortU16 (a : http.uri.authority.Authority) : Option Std.U16 :=
+  let l := a.text.toList
+  if ':' ∈ l then
+    match unsignedFromAscii U16.max (utf8 (String.ofList (afterLast ':' l))) with
+    | .ok n => some ⟨BitVec.ofNat 16 n⟩
+    | .error _ => none
+  else none
 
 /-- **Text body** (opaque, human decision TRD2): the `BoxBody<Bytes, Infallible>` that
 `Full::new(Bytes::from(text)).boxed()` builds from the bytes `t` of the text (the `prim` functions
@@ -7159,10 +7287,11 @@ def http.status.StatusCode.NOT_FOUND : Result http.status.StatusCode :=
     Name pattern: [http::uri::authority::{http::uri::authority::Authority}::host]
     Visibility: public
 
-**Model:** `ok` of the `Str` of the UTF-8 bytes of the opaque host `ExtModel.authorityHost`, a Lean
-`String` (`ExtModel.SliceString.toStr`; human decision TRD3, UTF-8 by construction since the human
-decision TRD8 of 2026-12-10; no-content rule at the constant). Never fails (`host(self.as_str())`,
-lines 140–142, slices the parsed text). -/
+**Model:** `ok` of the `Str` of the UTF-8 bytes of the host `ExtModel.authorityHost`, a Lean
+`String` (`ExtModel.SliceString.toStr`), computed from the text (human decision HVD3; opaque before,
+TRD3 and TRD8). Never fails. Rust (`host(self.as_str())`, lines 140–142) panics on a text whose part
+after the last `@` is empty or starts with `[` without a `]`; `Authority::try_from` accepts no such
+text, and every `Authority` of the crate is parsed. -/
 @[rust_fun "http::uri::authority::{http::uri::authority::Authority}::host"]
 def http.uri.authority.Authority.host (self : http.uri.authority.Authority) : Result Str :=
   ok (ExtModel.authorityHost self).toStr
@@ -7172,8 +7301,8 @@ def http.uri.authority.Authority.host (self : http.uri.authority.Authority) : Re
     Name pattern: [http::uri::authority::{http::uri::authority::Authority}::port_u16]
     Visibility: public
 
-**Model:** `ok` of the opaque port `ExtModel.authorityPortU16` (TRD3; no-content rule).
-Never fails (lines 196–198, `self.port().map(|p| p.as_u16())`; `port()`, lines 179–184, is
+**Model:** `ok` of the port `ExtModel.authorityPortU16`, computed from the text (human decision
+HVD3; opaque before, TRD3). Exact. Never fails (lines 196–198, `self.port().map(|p| p.as_u16())`; `port()`, lines 179–184, is
 `rfind(':')` and `Port::from_str(&bytes[i + 1..]).ok()`, which parses the text after the last `:`
 as a `u16`, so a port that is not a `u16` gives `None`, not a failure; the parser of the authority,
 `validate_authority_bytes`, lines 494 ff., does not check the port). -/
@@ -7187,8 +7316,8 @@ def http.uri.authority.Authority.port_u16 (self : http.uri.authority.Authority) 
     Name pattern: [http::uri::authority::{core::convert::TryFrom<http::uri::authority::Authority, &'0 str, http::uri::InvalidUri>}::try_from]
     Visibility: public
 
-**Model:** `ok` of the opaque outcome `ExtModel.authorityTryFrom` of the bytes (TRD3;
-no-content rule). Never fails: the parser returns `Err` for every input it rejects (lines
+**Model:** `ok` of the outcome `ExtModel.authorityTryFrom` of the bytes, computed (human decision
+HVD3; opaque before, TRD3). Exact, with the error kind. Never fails: the parser returns `Err` for every input it rejects (lines
 382–388). -/
 @[rust_fun
   "http::uri::authority::{core::convert::TryFrom<http::uri::authority::Authority, &'0 str, http::uri::InvalidUri>}::try_from"]

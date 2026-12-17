@@ -1,0 +1,10 @@
+[package]
+name = "rdiff"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+http = "=1.6.0"
+
+[workspace]

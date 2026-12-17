@@ -4661,9 +4661,10 @@ start of the trimmed essence, where upstream calls `trim` only):
 | `HashMap::insert` | exact up to the order of the entries (no hashing; a new key appended; stated exception below) |
 | `String::len`, `Arc::new`, `From<String> for Arc<str>`, `TryFrom` through `Into`, `u8::is_ascii_digit`, `u32::saturating_pow`, `usize`/`u64` `from_str` (`ExtModel.unsignedFromAscii`, every `IntErrorKind`), `str::is_char_boundary`, the `str` `Index`/`SliceIndex` impls of `Range`, `RangeTo`, `RangeFrom` (`get_unchecked*` `fail undef`, unreachable), `str::Bytes::any`, the `Duration` constructors, order and `saturating_mul` | exact |
 | `http`: `HeaderName` (`PartialEq`, `Eq`, the derived `Hash`, `ExtModel.headerNameHashBytes`, `from_static`, `as_str`), `HeaderValue::{from_str, to_str}` (`ExtModel.isValidHeaderAscii`), `HeaderMap` (the name-value pairs in `iter` order), `StatusCode::{OK, BAD_REQUEST, NOT_FOUND}`, `Response::builder`, `Builder::{status, body}`, `From<Infallible> for http::Error` | exact; `Debug for http::Error` total, not exact (stated exception, as `ParseIntError`'s `Debug`) |
-| `http::Uri::{try_from, scheme_str, authority}`, `Authority::{try_from, host, port_u16}` | `ok` of six opaque functions over the abstract `Uri` and `Authority` (TRD3); the scheme of `scheme_str` and the host of `host` are the UTF-8 bytes (`ExtModel.SliceString.toStr`) of a Lean `String` within the slice bound (`ExtModel.SliceString`), so UTF-8 by construction, as a Rust `&str` (human decision TRD8 of 2026-12-10, review finding TR6-3: TR24 and TR20 apply `to_ascii_lowercase`, which fails `undef` off UTF-8, to them) |
+| `http::Uri::{try_from, scheme_str, authority}`, `Authority::{try_from, host, port_u16}` | (the three of `Authority` are exact since 2026-12-17, HVD3, in review: "Exact `Authority`" in the patch 27 section) `ok` of six opaque functions over the abstract `Uri` and `Authority` (TRD3); the scheme of `scheme_str` and the host of `host` are the UTF-8 bytes (`ExtModel.SliceString.toStr`) of a Lean `String` within the slice bound (`ExtModel.SliceString`), so UTF-8 by construction, as a Rust `&str` (human decision TRD8 of 2026-12-10, review finding TR6-3: TR24 and TR20 apply `to_ascii_lowercase`, which fails `undef` off UTF-8, to them) |
 
-New `opaque` declarations, no axiom (12; 53 in all by the count of `TRUSTED_BASE.md`, 41 before):
+New `opaque` declarations, no axiom (12; 53 in all by the count of `TRUSTED_BASE.md`, 41 before; as
+of this cycle: the four of `Authority` were removed on 2026-12-17, HVD3, in review):
 `ExtModel.uriTryFrom`, `uriSchemeStr`, `uriAuthority`, `authorityTryFrom`, `authorityHost`,
 `authorityPortU16` (TRD3), `textBody` (TRD2), `uuidRandomBits`, and the carriers
 `ExtModel.UriCarrier`, `AuthorityCarrier`, `BoxBodyCarrier` and `HttpAnyMapCarrier` (the `AnyMap` of
@@ -5743,7 +5744,8 @@ this table) and the tests that back them (patch 02, mod `http_checks_boundary_te
 | the seven `prim::warn_*` = `ok ()` (hunks H1, V1, V2) | the moved `tracing::warn!` events | stated exception: the event is not modelled | `hv_tracing_events` |
 
 The other externals the targets reach are earlier models, unchanged. Three new `opaque` constants
-(the two carriers and `newCancellationToken`; 60 in all after this step), no axiom.
+(the two carriers and `newCancellationToken`; 60 in all after this step, 56 after the next, "Exact
+`Authority`" below), no axiom.
 
 Need of each hunk: the patch header, "Why each hunk is needed", and
 [`../issues/aeneas-http-checks.md`](../issues/aeneas-http-checks.md). Each hunk, and the header reads
@@ -5810,6 +5812,55 @@ of mixed mutually recursive definitions" at the `tracing` events of `parse_host_
 reported at `tower.rs` 1334:8-1334:85; what the `warn_*` functions of `prim` avoid), "aeneas exited with 2", "translation of the unmodified
 source failed". Controls (`scripts/linkage/controls.py`): 104 of 104, with one new case in group D
 (the `SharedSessionStore` block on the unmodified side refused).
+
+### Exact `Authority` (decision HVD3)
+
+**In review; its own step, after patch 27.** The three functions `Authority::try_from(&str)`,
+`Authority::host` and `Authority::port_u16` of `http-1.6.0`, opaque since the `transport/` cycle
+(TRD3), are computable definitions now, and `http.uri.authority.Authority` is a structure of its
+text. No axiom and no new `opaque` constant; four fewer (`AuthorityCarrier`, `authorityTryFrom`,
+`authorityHost`, `authorityPortU16`): 56 in all after this step. No statement, theorem docstring,
+definition or proof was changed, and all proofs build.
+
+| Model (`ExtModel.…`) | Source (`http-1.6.0/src/uri/`) | Exact? |
+|---|---|---|
+| the type: `text : String` within the slice bound | `authority.rs` lines 26–28 (`data: ByteStr`) | exact; the type also has texts that no parse returns |
+| `isAuthorityPlain` | `authority.rs` lines 474–490 (`AUTHORITY_MAP`), `mod.rs` lines 154–182 (`URI_CHARS`) | exact |
+| `authorityScan`, `authorityCheck` | `authority.rs` lines 494–595 (`validate_authority_bytes`), 111–116 (`parse_non_empty`), 88–102 (the error kinds) | exact |
+| `authorityTryFrom` | `authority.rs` lines 382–388, 370–380, 450–470 (`create_authority`) | exact, with the error kind; two further `Err` branches only make it total (text that is not UTF-8 or above the slice bound, which no accepted `Str` is) |
+| `authorityHostChars`, `authorityHost` | `authority.rs` lines 140–142, 428–446 (`fn host`) | exact on every text the parser accepts; an ordinary value where Rust would panic, on texts it refuses |
+| `authorityPortU16` | `authority.rs` lines 196–198, 179–184 (`port`), `port.rs` (`Port::from_str`), `str::parse::<u16>` (`ExtModel.unsignedFromAscii`, the model of patch 23) | exact |
+
+What stays opaque (TRD3): the `Uri` type, `uriTryFrom`, `uriSchemeStr` and `uriAuthority`. The
+model therefore does not say that the authority of a URI is what `Authority::try_from` gives for a
+part of its text, nor that it is an accepted text; `uriAuthority` may give any `Authority`.
+
+**Differential check** ([`http-authority-diff/`](http-authority-diff/README.md); the form of the
+archived "Differential check (Base64url and UTF-8)" above: a generator, a Rust program on the crate, a
+Lean program on the model, `run.sh`). 2026-12-17, `http 1.6.0` from the committed `Cargo.lock`,
+`rustc 1.96.1`, Lean `v4.36.0`: **637,813 comparisons, 0 mismatches** of the outcome (the error kind,
+or the host and the port).
+
+| Category | Inputs | Accepted |
+|---|---|---|
+| `exhaustive`: every string of length 0 to 6 over `a 1 : @ [ ] % /` | 299,593 | 10,578 |
+| `char`: every char below `U+0800` alone, first, inside and last | 8,192 | 314 |
+| `number`: `h:` before every decimal number below 100,000 | 100,000 | 100,000 |
+| `shaped`: random `[userinfo@]host[:port]` with names, addresses, IP literals and 0 to 6 port characters | 60,000 | 58,889 |
+| `mutated`: such texts with one to three characters inserted, replaced or removed | 60,000 | 18,892 |
+| `ascii`: random printable ASCII, 1 to 30 characters | 60,000 | 9,794 |
+| `grammar`: random strings over twelve characters of the grammar, up to 24 | 40,000 | 1,483 |
+| `unicode`: random chars of all planes | 10,000 | 115 |
+| `long`: four shapes of 255 to 70,000 characters | 28 | 28 |
+
+Sensitivity: 25 changes of the Lean model, one at a time (the plain set with one byte more or less,
+the colon limit 7 or 9, each flag kept or ignored at `[`, `]` and `@`, each final check dropped, the
+error kinds exchanged, the closing bracket left out of the host, the bracket case dropped, the port
+after the first colon, a port limit of 65534 or 65536, a leading `+` refused) each give between 1 and 302,663
+mismatches. A change of the host to the part after the first `@` does not build (the sublist lemma
+fails); 3,538 accepted inputs tell the two apart. What this does not show: nothing is proved about
+the crate; inputs outside the list are not compared; the model runs as compiled code, not in the
+kernel (as explained for the archived check).
 
 ### Observations for the owner (patch 27)
 

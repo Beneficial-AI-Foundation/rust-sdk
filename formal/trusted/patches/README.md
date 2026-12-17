@@ -714,7 +714,7 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   `textBody`, `uuidRandomBits` and four carriers; 53 in all). It changes TR01–TR03, TR08, TR11–TR14
   and TR20–TR26 (TR21 through TR20); TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43 and TR44 are
   `ORIGINAL` (human decisions of 2026-12-08/09: scope M, the targets; HTTP bodies opaque; URI and
-  Authority parsing opaque; an exact `from_utf8_lossy`; not covered: the request `_meta` through
+  Authority parsing opaque, the latter exact since 2026-12-17, HVD3, in review; an exact `from_utf8_lossy`; not covered: the request `_meta` through
   `Extensions`, the other tower validators, the `mcp_headers` additions, the client worker helpers,
   SSE reconnection and replay). Draft issues in
   [`../issues/aeneas-transport.md`](../issues/aeneas-transport.md).

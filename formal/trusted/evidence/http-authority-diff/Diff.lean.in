@@ -1,0 +1,41 @@
+/- Lean side of the differential check of the `Authority` model (run.sh, README.md). For each input
+line `category hex` it prints the outcome of `ExtModel.authorityTryFrom` on those bytes: `err KIND`,
+or `ok HOST_HEX PORT` with the results of `ExtModel.authorityHost` and `ExtModel.authorityPortU16`.
+Run from formal/ with `lake env lean --run <this file> <input file>`. The extension .lean.in keeps it
+out of the formal/ source checks (it needs a root-level `main`). -/
+import Rmcp.FunsExternal
+open Aeneas Aeneas.Std ExtModel
+
+def hexVal (c : Char) : Nat := if c.isDigit then c.toNat - 48 else c.toNat - 87
+
+def unhex : List Char → List U8
+  | a :: b :: r => byte (hexVal a * 16 + hexVal b) :: unhex r
+  | _ => []
+
+def hexDigit (n : Nat) : Char := Char.ofNat (if n < 10 then 48 + n else 87 + n)
+
+def hex (l : List U8) : String :=
+  String.ofList (l.flatMap fun b => [hexDigit (b.val / 16), hexDigit (b.val % 16)])
+
+/-- The `Display` text of the kind (`http-1.6.0/src/uri/mod.rs`, `fn s`), with `-` for spaces. -/
+def kindText : UriErrorKind → String
+  | .InvalidUriChar => "invalid-uri-character"
+  | .InvalidAuthority => "invalid-authority"
+  | .Empty => "empty-string"
+  | _ => "other-kind"
+
+def outcome (bytes : List U8) : String :=
+  match authorityTryFrom bytes with
+  | .Err e => "err " ++ kindText e.kind
+  | .Ok a =>
+    if utf8 a.text ≠ bytes then "other-text" else
+    let port := match authorityPortU16 a with
+      | some p => toString p.val
+      | none => "-"
+    s!"ok {hex (utf8 (authorityHost a).val)} {port}"
+
+def main (args : List String) : IO Unit := do
+  let out ← IO.getStdout
+  for line in ← IO.FS.lines args[0]! do
+    let h := (line.splitOn " ")[1]!
+    out.putStrLn s!"{line} {outcome (unhex h.toList)}"
