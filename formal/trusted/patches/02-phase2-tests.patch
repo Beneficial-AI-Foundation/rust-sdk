@@ -2115,26 +2115,26 @@ http_checks_boundary_tests at the end of the file): named hv_<subject>; they bac
 27-http-checks.patch and the external models of the cycle (Result::inspect_err, Vec::clear,
 Builder::header, the constants CONTENT_TYPE and FORBIDDEN, CancellationToken::new and the seven
 prim::warn_* events, whose events the models do not describe), and the earlier models that the
-checks reach (prim::get_header, the http URI parser). The targets are
-private functions and public setters of the same file, called directly. The module uses nothing that
-patch 27 adds, except that hv_session_store_field writes `.into()` where the field session_store is
-assigned, the identity without the patch; so it compiles and runs with and without patch 27, and its
-passing on both copies checks on these inputs that each rewritten path computes what the original
-did. Expected values from the upstream source at 7caec76 (tower.rs lines 330-384, 1061-1104 and
-1303-1388) and the documentation and source of http 1.6.0, not from a Lean model. Helpers: rejection
-(status, every header and the body of a response, and that its version is HTTP/1.1, its extensions
-are empty, no header is marked sensitive and the body has no trailers), bad_request and forbidden (the expected rejections), header_map (append of each value),
-check, host_of and origin_check (HV05, HV03 and HV04 with a rejection as the error), Events (a
-tracing subscriber that records level, target and fields, a text recorded by record_str told apart
-from one recorded by its Debug). Tests:
+checks reach (prim::get_header, the http URI parser). The targets are private functions and public
+setters of the same file, called directly. The module uses nothing that patch 27 adds, except that
+hv_session_store_field writes `.into()` where the field session_store is assigned, the identity
+without the patch; so it compiles and runs with and without patch 27, and its passing on both copies
+checks on these inputs that each rewritten path computes what the original did. Expected values from
+the upstream source at 7caec76 (tower.rs lines 330-384, 1061-1104 and 1303-1388) and the
+documentation and source of http 1.6.0, not from a Lean model. Helpers: rejection (status, every
+header and the body of a response, and that its version is HTTP/1.1, its extensions are empty, no
+header is marked sensitive and the body has no trailers), bad_request and forbidden (the expected
+rejections), header_map (append of each value), check, host_of and origin_check (HV05, HV03 and HV04
+with a rejection as the error), Events (a tracing subscriber that records level, target and fields,
+a text recorded by record_str told apart from one recorded by its Debug). Tests:
 - hv_response_builders (HV01, HV02, hunks B1, B2, lines 1061-1066, 1303-1311: status, every header
   and the body, byte for byte, for an empty, an ASCII, a multi-line, a non-ASCII and a 70,000-byte
   message, from a &str and, for HV02, a String).
 - hv_parse_host_header_cases (HV03, hunk H1, lines 1313-1338: the host in lower case, without
-  brackets and userinfo, and the port; a trailing dot kept; "localhost,a.example" is one host; eleven
-  malformed values, also with a leading or a trailing space; three values that are not visible ASCII;
-  without Host the authority of an absolute URI or of the authority form; "/", "/mcp" and "*" have
-  none).
+  brackets and userinfo, and the port; a trailing dot kept; "localhost,a.example" is one host;
+  eleven malformed values, also with a leading or a trailing space; three values that are not
+  visible ASCII; without Host the authority of an absolute URI or of the authority form; "/", "/mcp"
+  and "*" have none).
 - hv_decision_table (HV05 with HV03 and HV04, lines 1340-1355: each of the seven refusals with
   status, headers and body, and the accepted requests; an Origin that names the request's own Host
   is refused unless it is on the list).
@@ -2145,17 +2145,18 @@ from one recorded by its Debug). Tests:
 - hv_host_before_authority (HV03, hunk H1, lines 1314-1337: a Host value decides alone, also a
   malformed one, when the URI has an authority).
 - hv_empty_and_blank_allowlists (HV04, HV05, HV07-HV10, lines 1101-1104, 1345-1346, 1361-1362: an
-  empty Host list admits every well-formed Host; a list of blank entries admits none; an empty Origin
-  list switches the check off unless enforced; a list of blank entries keeps it on).
-- hv_origin_absent_null_and_not_text (HV04, hunk V2, lines 1357-1388: an absent Origin, `null` in any
-  case, values that are not text or no origin; scheme, host and port compared; a default port equal to
-  an explicit one; white space around the value ignored).
+  empty Host list admits every well-formed Host; a list of blank entries admits none; an empty
+  Origin list switches the check off unless enforced; a list of blank entries keeps it on).
+- hv_origin_absent_null_and_not_text (HV04, hunk V2, lines 1357-1388: an absent Origin, `null` in
+  any case, values that are not text or no origin; scheme, host and port compared; a default port
+  equal to an explicit one; white space around the value ignored).
 - hv_default_configuration (HV06, lines 336-352: every field; the hosts it admits and eight it
   refuses; two defaults have independent tokens).
 - hv_setters_change_their_own_fields (HV07-HV11, hunks S1, S2, lines 355-384: order, repetitions,
   also adjacent ones, blanks, letter case and entries that denote no host (a URL, a text with a NUL,
-  an IPv6 address without brackets) of the lists kept; the old list replaced; every other field unchanged, by the Debug text; the
-  flag kept by with_allowed_origins and cleared by disable_allowed_origins; 1000 entries).
+  an IPv6 address without brackets) of the lists kept; the old list replaced; every other field
+  unchanged, by the Debug text; the flag kept by with_allowed_origins and cleared by
+  disable_allowed_origins; 1000 entries).
 - hv_session_store_field (hunk D, lines 295, 330-334: the Debug text, plain and alternate; the store
   kept by the five setters and shared by a clone; load, store and delete reach it).
 - hv_tracing_events (hunks H1, V1, V2: exactly one event for each refusal, with level WARN, the
@@ -2174,8 +2175,8 @@ Mutation check (2026-12-17, copy with patches 01-27, filtered to hv_, 12 tests; 
 non-test code only): 90 mutants, all killed, among them 23 rebuilt from the 22 changes that the
 reviewers of round 1 reported as surviving the tests of that round; the list is in
 formal/trusted/evidence/README.md, "HTTP `Host` and `Origin` check externals".
-clippy (same toolchain and features, --lib, dev and test profile) exits 0 on both copies, with 29 and
-51 lines starting with "warning" on each, none in tower.rs.
+clippy (same toolchain and features, --lib, dev and test profile) exits 0 on both copies, with 29
+and 51 lines starting with "warning" on each, none in tower.rs.
 Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml reports no change in
 tower.rs with this patch, and with this patch and patch 27.
 

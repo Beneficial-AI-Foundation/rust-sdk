@@ -5814,7 +5814,8 @@ clippy: 29 and 51 lines starting with "warning" (dev and test profile) on both c
 
 Linkage: the eleven targets are dropped from the unmodified-source run (`patch27` of
 `scripts/check-original-linkage.sh`, `PATCH27_TARGETS` of `scripts/aeneas-translate.sh`).
-`scripts/check-original-linkage.sh` exit 0 (2026-12-17, on the committed tree of step 1;
+`scripts/check-original-linkage.sh` exit 0 (2026-12-17, on the committed trees of step 1 and of the
+fix round after review round 1, with the same numbers;
 unmodified-source run with 460 Phase 2 start points, 369 of 369 `Type::method` patterns, "all 474
 targets defined", as at patch 26; text step: 714 blocks of `Funs.lean`, 706 identical and 8 std
 trait instances equal up to committed-only fields, 250 of 250 blocks of `Types.lean`, 119 of 119 and
@@ -5913,8 +5914,9 @@ HVD4).
   8.3.1: "The recipient of an HTTP/2 request MUST NOT use the Host header field to determine the
   target URI if ":authority" is present." and "A server SHOULD treat a request as malformed if it
   contains a Host header field that identifies an entity that differs from the entity in the
-  ":authority" pseudo-header field." Also, an HTTP/1.1 request for `http://localhost/mcp` without a `Host` line
-  passes (from a reviewer's probe), where section 3.2 of RFC 9112, quoted in O1, requires 400.
+  ":authority" pseudo-header field." Also, an HTTP/1.1 request for `http://localhost/mcp` without a
+  `Host` line passes (from a reviewer's probe), where section 3.2 of RFC 9112, quoted in O1,
+  requires 400.
 - **O3.** An empty Host allowlist admits every well-formed `Host` (lines 1101–1104), so
   `with_allowed_hosts` of an empty list is the same as `disable_allowed_hosts`, without a warning; a
   list whose entries are all blank admits none. `Host` is still required and parsed. From a test
@@ -5923,19 +5925,19 @@ HVD4).
   checks no `Origin` at all (lines 345–346, 1361–1363; "disables Origin validation for backward
   compatibility", lines 254–255), so `Origin: null`, a foreign origin or bytes that are not text
   pass. From a test (`hv_empty_and_blank_allowlists`, `hv_decision_table`). The specification says:
-  "Servers **MUST** validate the `Origin` header on all incoming connections to prevent DNS rebinding
-  attacks" (versions 2025-06-18 and 2025-11-25, Transports, "Security Warning"; version 2026-07-28,
-  Streamable HTTP, "Security & Endpoint", item 1, the page that line 1393 links). Versions
-  2025-11-25 and 2026-07-28 add: "If the `Origin` header is present and invalid, servers **MUST**
-  respond with HTTP 403 Forbidden." What limits this in practice, from a reviewer's probe with the
-  default configuration: a request with `Origin: https://evil.example` and a JSON body is answered
-  with 200; a CORS preflight gets 405 without any `Access-Control-*` header; the content types that
-  a page can send without a preflight get 415. So a page in a conforming browser should reach the
-  server only if something in front adds permissive CORS headers; this is a conclusion from the
-  answers, as no real browser was run. The default `Host` check (O6) is the other protection against
-  DNS rebinding. Separately, a request without `Origin` passes, also with an allowlist and with
-  `enforce_origin_validation` (lines 1364–1366), as the field's documentation says. From a test
-  (`hv_origin_absent_null_and_not_text`, `hv_empty_and_blank_allowlists`).
+  "Servers **MUST** validate the `Origin` header on all incoming connections to prevent DNS
+  rebinding attacks" (versions 2025-06-18 and 2025-11-25, Transports, "Security Warning"; version
+  2026-07-28, Streamable HTTP, "Security & Endpoint", item 1, the page that line 1393 links).
+  Versions 2025-11-25 and 2026-07-28 add: "If the `Origin` header is present and invalid, servers
+  **MUST** respond with HTTP 403 Forbidden." What limits this in practice, from a reviewer's probe
+  with the default configuration: a request with `Origin: https://evil.example` and a JSON body is
+  answered with 200; a CORS preflight gets 405 without any `Access-Control-*` header; the content
+  types that a page can send without a preflight get 415. So a page in a conforming browser should
+  reach the server only if something in front adds permissive CORS headers; this is a conclusion
+  from the answers, as no real browser was run. The default `Host` check (O6) is the other
+  protection against DNS rebinding. Separately, a request without `Origin` passes, also with an
+  allowlist and with `enforce_origin_validation` (lines 1364–1366), as the field's documentation
+  says. From a test (`hv_origin_absent_null_and_not_text`, `hv_empty_and_blank_allowlists`).
 - **O5.** `null`: an `Origin: null` in any ASCII case, also with white space around it, is compared
   with the entry `null` (any case) only (lines 1132–1134, 1215). From a test
   (`hv_origin_absent_null_and_not_text`). An entry `null` admits every page whose origin is written
