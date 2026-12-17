@@ -42,7 +42,8 @@ Measurement (2026-12-17), per hunk of patch 27:
   of `str` (as patch 12, [`aeneas-content.md`](aeneas-content.md), Issue 1). No reproducer.
 - S1, S2, the chain `into_iter().map(Into::into).collect()` of the two list setters (lines 359 and
   371): without one of them Aeneas reports "Unimplemented" on the `FnMut` and `FnOnce` instances of
-  the function item `Into::into`, generates the setter with `sorry`, and stops (exit 1): Issue 4, as
+  the function item `Into::into` and stops (exit 1); the setter is not generated: `Funs.lean` leaves
+  it out and `FunsExternal_Template.lean` declares it as an `axiom` (no `sorry`): Issue 4, as
   hunk S3 of patch 16 (`subscriptions-5`, [`aeneas-subscriptions.md`](aeneas-subscriptions.md)).
 
 ## Issue 1 (Charon): the vtable of a trait with `async_trait` methods (hunk D)

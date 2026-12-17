@@ -4676,23 +4676,23 @@ of this cycle: the four of `Authority` were removed on 2026-12-17, HVD3, in revi
 no-content rule below is unchanged. Under the no-content rule, in the words of the review rule
 "`transport/` values" of `docs/TRUSTED_BASE.md` (human decisions of 2026-12-09): a statement may
 branch on the outcome of any of the three URI functions (six until 2026-12-17, HVD3) and must then
-hold for every outcome (the
-allowlist results of TR20–TR26 are to be stated so); statements may also branch on the joint outcome
-of several of these functions if the conclusion holds for every combination (human decision of
-2026-12-10, TRD9); facts true of every value of `uuidRandomBits` are allowed (the session id text
-has 36 characters, `-` at positions 8, 13, 18 and 23, lowercase hexadecimal digits elsewhere, the
-version digit `4` and the variant digit `8`–`b`); no statement states or relies on a particular
-value of these declarations or relates two of their values. Stated exceptions: the `Debug` of
-`http::Error`; the `HashMap::insert` model (no hashing; keys compared with their `Eq` instance, a
-new key appended, so the entry order is not Rust's and no statement may depend on it, the review
-rule "`HashSet` order" extended to `HashMap` entries by the human decisions of 2026-12-09; faithful
-for TR43, whose `HeaderName` keys have a derived `Eq` and `Hash` that agree); the panic of
-`Uuid::new_v4` when the operating system's random source fails (`uuid-1.26.1/src/rng.rs` lines
-53–63); the single value of `uuidRandomBits` (the model returns the same session id on every call,
-Rust fresh random bits, so that Rust's ids differ: a fact of the Rust code only, checked by the
-tests `tr_session_id_distinct_values` and `tr_session_id_random_bits_vary`, which the model cannot
-express); the eager evaluation of hunks S1 and S2 (time; the memory of the two collected `Vec`s is
-modelled by the size bound of `ExtModel.collectVec`, TRD12, TRD26); allocation (memory convention).
+hold for every outcome (the allowlist results of TR20–TR26 are to be stated so); statements may also
+branch on the joint outcome of several of these functions if the conclusion holds for every
+combination (human decision of 2026-12-10, TRD9); facts true of every value of `uuidRandomBits` are
+allowed (the session id text has 36 characters, `-` at positions 8, 13, 18 and 23, lowercase
+hexadecimal digits elsewhere, the version digit `4` and the variant digit `8`–`b`); no statement
+states or relies on a particular value of these declarations or relates two of their values. Stated
+exceptions: the `Debug` of `http::Error`; the `HashMap::insert` model (no hashing; keys compared
+with their `Eq` instance, a new key appended, so the entry order is not Rust's and no statement may
+depend on it, the review rule "`HashSet` order" extended to `HashMap` entries by the human decisions
+of 2026-12-09; faithful for TR43, whose `HeaderName` keys have a derived `Eq` and `Hash` that
+agree); the panic of `Uuid::new_v4` when the operating system's random source fails
+(`uuid-1.26.1/src/rng.rs` lines 53–63); the single value of `uuidRandomBits` (the model returns the
+same session id on every call, Rust fresh random bits, so that Rust's ids differ: a fact of the Rust
+code only, checked by the tests `tr_session_id_distinct_values` and
+`tr_session_id_random_bits_vary`, which the model cannot express); the eager evaluation of hunks S1
+and S2 (time; the memory of the two collected `Vec`s is modelled by the size bound of
+`ExtModel.collectVec`, TRD12, TRD26); allocation (memory convention).
 
 Translation runs (2026-12-09, Aeneas `nightly-2026.11.28-b434e6e`, Charon `0.1.329`, Rust
 `nightly-2026-11-25`, scratch clone of the stage after the `handler/server` cycle (HS01–HS15) with
@@ -5771,8 +5771,8 @@ two instances of std traits for types of `http` (`From<InvalidHeaderValue> for h
 gains nine (337 before, 346 after): the structure `StreamableHttpServerConfig` and eight closure
 types. Every target has a real body.
 
-Tests (12 `hv_*` tests, listed in the patch 02 header; AI-drafted, and extended after review round 1
-from the AI-drafted proposals of its two reviewers): 1113 library tests pass on the
+Tests (13 `hv_*` tests, listed in the patch 02 header; AI-drafted, and extended after review rounds
+1 and 2 from the AI-drafted proposals of their reviewers): 1114 library tests pass on the
 copy with patches 01–26 and on the copy with patches 01–27 (1101 before). The two integration tests
 that assign the field `session_store` (features `client`, `server`, `macros`,
 `transport-streamable-http-client-reqwest`, `transport-streamable-http-server`):
@@ -5784,11 +5784,13 @@ conversion added at these four places (a scratch edit, in no patch) all six pass
 two, `(store.clone() as Arc<dyn SessionStore>).into()` at line 157 and `.map(Into::into)` at line
 232, where the plain `.into()` does not compile.
 
-Mutation check (2026-12-17; each mutant alone, non-test code of the copy with patches 01–27, the 12
-tests; one run on the final patch and tests): 90 mutants, all killed. The last row is from review
-round 1: the 22 changes that its two reviewers reported as surviving the tests of that round,
-rebuilt from their descriptions (23 mutants, as one is built for both headers); rebuilt so, all 23
-survived those earlier tests.
+Mutation check (2026-12-17; each mutant alone, non-test code of the copy with patches 01–27, the 13
+tests; one run on the final patch and tests): 98 mutants, all killed. The last two rows are from the
+reviews. Round 1: the 22 changes that its two reviewers reported as surviving the tests of that
+round, rebuilt from their descriptions (23 mutants, as one is built for both headers); rebuilt so,
+all 23 survived those earlier tests. Round 2: the four survivors of each of its reviewers, rebuilt
+in the same way; all eight survived the 12 tests of that round. One change was reported by both, so
+seven are distinct.
 
 | Hunk | Mutants |
 |---|---|
@@ -5802,12 +5804,14 @@ survived those earlier tests.
 | D (4) | the `Debug` of the newtype shown; another `Debug` text; a setter dropping the store; another keep-alive in `Default` |
 | code patch 27 does not change (12) | `Origin` checked before `Host`; `Origin` not checked; an empty `Origin` list checked; the flag ignored; a missing `Origin` refused; `:authority` before `Host`; its port dropped; `disable_allowed_origins` keeping the flag; `enforce_origin_validation` clearing the list; `0.0.0.0` among the default hosts; `Origin` enforced by default; `disable_allowed_hosts` storing `*` |
 | review round 1 (23) | events: the missing-`Host` event also when the authority of the URI is used; the `Origin` evaluated, with its event, after a refused and after a malformed `Host`; the refused-`Origin` event only with a port; none for `null`; the malformed `Host` and `Origin` trimmed in the event; `host` and `origin` recorded as `Debug` text; a value marked sensitive logged in clear (`Host`, `Origin`). Response of HV01: `content-type` marked sensitive; a trailers frame. Setters: adjacent duplicates dropped (hosts, origins); entries lowercased, Unicode and ASCII (hosts, origins); a URL dropped; brackets added to an IPv6 address; an entry cut at NUL (hosts). HV05: an `Origin` equal to the request's `Host` let through |
+| review round 2 (8) | HV05: the `Origin` not read when the host comes from the URI (twice, one per reviewer), whenever the URI has an authority, or for an empty Host list. HV04: with the flag set, every listed `Origin` refused, or every `Origin` admitted for a list that is not empty. HV01: a body without an exact length. HV10: the flag toggled |
 
-"All killed" speaks of these 90 only. What the tests do not cover: the source line, module path and
+"All killed" speaks of these 98 only. What the tests do not cover: the source line, module path and
 callsite name of an event (they change with the move); an iterator that panics or reports a wrong
-size; a `Host` entry that has a port (O6); anything before or after these functions, that is the
-async callers, the HTTP library in front and a request over a connection, HTTP/2 or a browser. They
-compare on chosen inputs only; they prove no equality of the two copies.
+size; a `Host` entry that has a port (O6; an upstream integration test has one); anything before or
+after these functions, that is the async callers, the HTTP library in front and a request over a
+connection, HTTP/2 or a browser. They compare on chosen inputs only; they prove no equality of the
+two copies.
 
 clippy: 29 and 51 lines starting with "warning" (dev and test profile) on both copies, none in
 `tower.rs`.
@@ -5815,7 +5819,7 @@ clippy: 29 and 51 lines starting with "warning" (dev and test profile) on both c
 Linkage: the eleven targets are dropped from the unmodified-source run (`patch27` of
 `scripts/check-original-linkage.sh`, `PATCH27_TARGETS` of `scripts/aeneas-translate.sh`).
 `scripts/check-original-linkage.sh` exit 0 (2026-12-17, on the committed trees of step 1 and of the
-fix round after review round 1, with the same numbers;
+fix rounds after review rounds 1 and 2, with the same numbers;
 unmodified-source run with 460 Phase 2 start points, 369 of 369 `Type::method` patterns, "all 474
 targets defined", as at patch 26; text step: 714 blocks of `Funs.lean`, 706 identical and 8 std
 trait instances equal up to committed-only fields, 250 of 250 blocks of `Types.lean`, 119 of 119 and
@@ -5852,7 +5856,7 @@ repository: the two further `Err` branches of `authorityTryFrom` are not reached
 and the host of an accepted text exists (`fn host` does not panic on it). Both reviewers of round 1
 proved them in scratch files. Laws for `authorityTryFrom` and `host` are planned for
 `Proofs.External` at the specification stage, which needs them also because `decide +kernel` does
-not evaluate `authorityTryFrom` on a concrete text (`Usize.max` does not reduce).
+not evaluate `authorityTryFrom` on an accepted text (`Usize.max` does not reduce).
 
 What stays opaque (TRD3): the `Uri` type, `uriTryFrom`, `uriSchemeStr` and `uriAuthority`. The
 model therefore does not say that the authority of a URI is what `Authority::try_from` gives for a
@@ -5876,11 +5880,23 @@ mismatches** of the outcome (the error kind, or the host and the port).
 | `unicode`: random chars of all planes | 10,000 | 115 |
 | `long`: four shapes of 255 to 70,000 characters | 28 | 28 |
 
-Sensitivity: 25 changes of the Lean model, one at a time (the plain set with one byte more or less,
-the colon limit 7 or 9, each flag kept or ignored at `[`, `]` and `@`, each final check dropped, the
-error kinds exchanged, the closing bracket left out of the host, the bracket case dropped, the port
-after the first colon, a port limit of 65534 or 65536, a leading `+` refused) each give between 1
-and 302,663 mismatches. A change of the host to the part after the first `@` does not build (the
+Sensitivity: 25 changes of the Lean model, one at a time, in a scratch clone, each run on the
+637,813 inputs and compared input by input; the unchanged model gives 0 differences. Number of
+inputs whose outcome differs:
+
+| Place | Change (inputs that differ) |
+|---|---|
+| the plain set | without `~`: 12,178; with `"` added: 3,163 |
+| the number of colons | 9 allowed in the scan, not 8: 1,204; 7 allowed in the scan: 1,362; 2 allowed in the final check, not 1: 3,521 |
+| at `[` | an earlier `%` accepted: 2,160; a second `[` accepted: 6,065 |
+| at `]` | a second `]` accepted: 3,412; the colon count kept: 17,033; the `%` flag kept: 4,689 |
+| at `@` | the colon count kept: 2,463; the `%` flag kept: 6,101 |
+| final checks left out | unequal brackets: 27,987; nothing after `@`: 19,566; a `%` left over: 30,747; a byte that ends the scan early: 98,447 |
+| error kinds exchanged | for the early end: 98,447; for the empty text: 231; for unequal brackets: 45,496 |
+| the host | without its closing bracket: 38,774; without the bracket case: 20,002 |
+| the port | after the first colon: 5,084; a leading `+` refused: 514; limit 65534: 1; limit 65536: 2 |
+
+A change of the host to the part after the first `@` does not build (the
 sublist lemma fails); 3,538 accepted inputs tell the two apart. What this does not show: nothing is
 proved about the crate; inputs outside the list are not compared; the model runs as compiled code,
 not in the kernel (as explained for the archived check).
@@ -5889,11 +5905,11 @@ not in the kernel (as explained for the archived check).
 
 Behaviour seen while translating, for the owner's classification; unclassified, and none is called a
 bug here. Upstream lines of `tower.rs` at `7caec76`. Each item is marked "from a test" (a patch-02
-test pins it), "from reading", or "from a reviewer's probe" (a run of a reviewer of round 1 on the
-unmodified source with `hyper` 1.13.1 and `axum` 0.8.9, on 2026-12-17; not a test of this
-repository). The quotations were read on 2026-12-17 in the texts of the RFC Editor and of the MCP
-specification. Further observations are recorded with the records of this cycle (human decision
-HVD4).
+test pins it), "from reading", or "from a reviewer's probe" (a run of a reviewer of round 1 or 2 on
+the unmodified source with `hyper` 1.13.1, `axum` 0.8.9 and, for HTTP/2, `h2` 0.4.20, on 2026-12-17;
+not a test of this repository). The quotations were read on 2026-12-17 in the texts of the RFC
+Editor and of the MCP specification. Further observations are recorded with the records of this
+cycle (human decision HVD4).
 
 - **O1.** Only the first value of a repeated `Host` or `Origin` header is read (`HeaderMap::get`,
   lines 1314 and 1364). `Host: localhost` followed by `Host: evil.example` is accepted, and an
@@ -5904,10 +5920,17 @@ HVD4).
   that contains more than one Host header field line or a Host header field with an invalid field
   value." The HTTP library in front does not refuse such a request: both lines reach the service,
   which answers 200 with `localhost` first and 403 in the other order (from a reviewer's probe).
+  For `Origin`, RFC 6454, section 7.3, binds the sender: "The user agent MUST NOT include more than
+  one Origin header field in any HTTP request." A page cannot send such a request, as `Host` and
+  `Origin` are forbidden request-headers in the Fetch standard; it comes from a client that writes
+  the headers itself, and it matters where an intermediary reads the other value.
 - **O2.** `Host` against the authority of the request target (`:authority` in HTTP/2): when both are
   present the `Host` value decides alone, also when it is malformed, and the two are not compared
   (lines 1314–1337). A request for `http://evil.example/` with `Host: localhost` passes. From a test
-  (`hv_host_before_authority`); over a connection too (from a reviewer's probe, HTTP/1.1). The RFCs
+  (`hv_host_before_authority`); over a connection too: with HTTP/1.1, and with
+  HTTP/2 a foreign `:authority` with `host: localhost` gets 200, the reverse 403 (from a reviewer's
+  probe). As in O1, not from a page, but from a client that writes the header itself, or where an
+  intermediary reads the other value. The RFCs
   require the opposite order. RFC 9112, section 3.2.2: "When an origin server receives a request
   with an absolute-form of request-target, the origin server MUST ignore the received Host header
   field (if any) and instead use the host information of the request-target." RFC 9113, section
@@ -5926,16 +5949,20 @@ HVD4).
   compatibility", lines 254–255), so `Origin: null`, a foreign origin or bytes that are not text
   pass. From a test (`hv_empty_and_blank_allowlists`, `hv_decision_table`). The specification says:
   "Servers **MUST** validate the `Origin` header on all incoming connections to prevent DNS
-  rebinding attacks" (versions 2025-06-18 and 2025-11-25, Transports, "Security Warning"; version
-  2026-07-28, Streamable HTTP, "Security & Endpoint", item 1, the page that line 1393 links).
-  Versions 2025-11-25 and 2026-07-28 add: "If the `Origin` header is present and invalid, servers
-  **MUST** respond with HTTP 403 Forbidden." What limits this in practice, from a reviewer's probe
-  with the default configuration: a request with `Origin: https://evil.example` and a JSON body is
-  answered with 200; a CORS preflight gets 405 without any `Access-Control-*` header; the content
-  types that a page can send without a preflight get 415. So a page in a conforming browser should
-  reach the server only if something in front adds permissive CORS headers; this is a conclusion
-  from the answers, as no real browser was run. The default `Host` check (O6) is the other
-  protection against DNS rebinding. Separately, a request without `Origin` passes, also with an
+  rebinding attacks" (versions 2025-03-26, which the server assumes without a version header,
+  2025-06-18 and 2025-11-25, Transports, "Security Warning"; version 2026-07-28, Streamable HTTP,
+  "Security & Endpoint", item 1, the page that line 1393 links). Versions 2025-11-25 and 2026-07-28
+  add: "If the `Origin` header is present and invalid, servers **MUST** respond with HTTP 403
+  Forbidden." What limits this in practice, from a reviewer's probe with the default configuration:
+  a request with `Origin: https://evil.example` and a JSON body is answered with 200; a CORS
+  preflight gets 405 without any `Access-Control-*` header; the content types that a page can send
+  without a preflight (text, form, multipart) and a missing content type get 415; a GET gets 400 or
+  406. So a page in a conforming browser should get a call carried out, or read an answer, only if
+  something in front adds permissive CORS headers; requests that need no preflight still arrive and
+  are refused. This is a conclusion from the answers, as no real browser was run. The default `Host`
+  check (O6) is the other protection against DNS rebinding; with `disable_allowed_hosts` and the
+  default `Origin` settings neither remains: any `Host` and any `Origin` got 200 (from a reviewer's
+  probe). Separately, a request without `Origin` passes, also with an
   allowlist and with `enforce_origin_validation` (lines 1364–1366), as the field's documentation
   says. From a test (`hv_origin_absent_null_and_not_text`, `hv_empty_and_blank_allowlists`).
 - **O5.** `null`: an `Origin: null` in any ASCII case, also with white space around it, is compared
@@ -5948,12 +5975,16 @@ HVD4).
 - **O6.** Ports: a Host entry without a port admits the host on every port (the default list admits
   `LOCALHOST:8080`), one with a port only that port, and it refuses a `Host` without a port, since
   no default port is supplied: `example.com:443` refuses `Host: example.com` (lines 1110–1113;
-  TRSR-B13). An Origin entry without a port admits every port, one with the scheme's default port
+  TRSR-B13). An Origin entry without a port admits every port, which its
+  documentation calls deprecated (lines 264–266; creating the service logs a warning for such an
+  entry, lines 1232–1246, 1559); one with the scheme's default port
   also an `Origin` without a port (lines 1163–1171). From a test (`hv_default_configuration`,
   `hv_origin_absent_null_and_not_text`) for the Host default list and the explicit Origin port; the
   Origin entry without a port from an earlier test of the comparison
-  (`s34_t08_any_and_unspecified_match_everything`); the Host entry with a port from the statement
-  TR23, as no `hv_` test compares one.
+  (`s34_t08_any_and_unspecified_match_everything`); the Host entry with a port from the
+  statement TR23, as no `hv_` test compares one, and from an upstream integration test (entry
+  `localhost:8080`: `localhost:8080` gets 200, `localhost:3000` 403; `tests/test_custom_headers.rs`
+  lines 967–1034).
 - **O7.** Names are compared as text after ASCII lower-casing, with no other normalisation: a
   trailing dot is kept, so `localhost.` is refused where `localhost` is allowed, and
   `https://app.example.` is not `https://app.example`; subdomains do not match. From a test
@@ -5964,7 +5995,8 @@ HVD4).
 - **O9.** Parts of a `Host` value that are not a host: user information is dropped without a word.
   `user@Example.com:0` is `example.com`, port 0; `localhost@evil.example` is `evil.example`,
   refused. From a test (`hv_parse_host_header_cases`, `hv_default_configuration`). In the other
-  direction `evil.example@localhost` passes as `localhost` (from a reviewer's probe). RFC 9110,
+  direction `evil.example@localhost` passes as `localhost` (from a reviewer's probe); as in O1, not
+  from a page. User information in an `Origin` is ignored too (TRSR-B11). RFC 9110,
   section 7.2, has no user information in the field: `Host = uri-host [ ":" port ]`; a value with it
   is one "with an invalid field value", for which RFC 9112 (O1) requires 400. RFC 9110, section
   4.2.4, on URI references: "Before making use of an "http" or "https" URI reference received from
@@ -5989,11 +6021,12 @@ HVD4).
   `HeaderValue::to_str` accepts visible ASCII, space and tab only, so valid UTF-8 outside ASCII is
   refused in the same way (`Host: höst`). The answers are from a test (`hv_parse_host_header_cases`,
   `hv_origin_absent_null_and_not_text`), the event for such a value from reading.
-- **O13.** (Added after review round 1.) The setters accept any text without an error or a warning
-  (from a test, `hv_setters_change_their_own_fields`). A URL in `allowed_hosts`, such as
+- **O13.** (Added after review round 1.) The setters accept any text without an error (the fields
+  from a test, `hv_setters_change_their_own_fields`) and log nothing (from reading); creating the
+  service warns only about Origin entries without a port (O6). A URL in `allowed_hosts`, such as
   `http://localhost:3000`, then matches no `Host`, and an entry of `allowed_origins` without a
-  scheme denotes no origin but still switches the check on. Both fail closed: the requests tried
-  were refused with 403 (from a reviewer's probe).
+  scheme (other than `null`) denotes no origin but still switches the check on. Both fail closed:
+  the requests tried were refused with 403 (from a reviewer's probe).
 
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 

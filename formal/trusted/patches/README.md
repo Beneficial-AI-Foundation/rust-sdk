@@ -350,9 +350,9 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   24 and the `Router` results RT01–RT03, decisions RTD1, RTD2, RT tests, and 21 for patch 25 and
   the `ToolRouter` registration and visibility API TRR01–TRR17, decisions TRRD1–TRRD7, TRR tests,
   and 19 for patch 26 and the `PromptRouter` registration API PRR01–PRR12, decisions PRRD1–PRRD4,
-  PRR tests, and 12 for patch 27 and the `Host` and `Origin` checks HV01–HV11, decisions HVD1, HVD2,
+  PRR tests, and 13 for patch 27 and the `Host` and `Origin` checks HV01–HV11, decisions HVD1, HVD2,
   HV tests, in translation review).
-  It changes no translated item (the re-translation is byte-identical); 1113 library tests pass on
+  It changes no translated item (the re-translation is byte-identical); 1114 library tests pass on
   the patched copy.
 - **03** (+6/−2 lines of `request_state.rs`; reviewed and signed off 2026-11-24): `let ttl =
   options.ttl;` before the `match` in `seal_at` (matching on a field read through a shared
@@ -827,8 +827,8 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   `CancellationToken` and `prim::SharedSessionStore` abstract over carriers, the opaque constant
   `ExtModel.newCancellationToken`, fourteen further functions and constants, exact except
   `Builder::header` (the error `MaxSizeReached`, a stated exception) and the seven events (`ok ()`).
-  Three new `opaque` constants. No patch-induced premise known. Backed by the 12 `hv_` tests of
-  patch 02, which pass with and without the patch; 90 mutants, all killed. All eleven targets have
+  Three new `opaque` constants. No patch-induced premise known. Backed by the 13 `hv_` tests of
+  patch 02, which pass with and without the patch; 98 mutants, all killed. All eleven targets have
   linkage `patch-27`. Observations O1–O13, `../evidence/README.md`, patch 27. Draft issues in
   [`../issues/aeneas-http-checks.md`](../issues/aeneas-http-checks.md).
 

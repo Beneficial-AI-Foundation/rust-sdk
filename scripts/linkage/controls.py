@@ -599,7 +599,7 @@ tmpl_case("a ToolRoute block refused", [(TX, IRB, TRB + "\n" + IRB)],
 # unmodified source can hold no block for it: one added before InputRequest on both sides is refused,
 # and the refusal names tower.rs.
 SSB = ("/-- [rmcp::transport::streamable_http_server::tower::prim::SharedSessionStore]\n    Source: "
-       "'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 275:4-275:75\n    Visibility: public -/\n"
+       "'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 274:4-274:75\n    Visibility: public -/\n"
        "axiom transport.streamable_http_server.tower.prim.SharedSessionStore : Type\n")
 tmpl_case("a SharedSessionStore block refused", [(TX, IRB, SSB + "\n" + IRB)],
           SDKX + " ('crates/rmcp/src/transport/streamable_http_server/tower.rs')")

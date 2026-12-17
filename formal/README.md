@@ -837,7 +837,7 @@ of `lakefile.toml` by the lead; nothing blocks it.
   HVD2, accepted for review only): the abstract types `CancellationToken` and
   `prim::SharedSessionStore` and the `opaque` `newCancellationToken`, the stated exception
   `MaxSizeReached` of `Builder::header`, the unmodelled `tracing` events, the pin `tokio-util`
-  0.7.20 and the 12 `hv_*` tests of patch 02. In the same cycle the `Authority` model of `http`
+  0.7.20 and the 13 `hv_*` tests of patch 02. In the same cycle the `Authority` model of `http`
   became exact (HVD3, in review): four `opaque` constants fewer, 56 in all. Not covered (HVD1): the
   protocol header checks (a later step), the async `handle*` methods and the 405 response built
   inline in `handle`. Open: the translation review, the owner's reading of the observations O1–O13
@@ -1101,8 +1101,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `is_valid_ascii`; the cited claims hold under 1.6.0 (the predicate quoted from 1.5.0's `is_valid`
   is no longer the one `from_str` applies); and the docstring of
   `proofs/Proofs/Transport/TransportServer.lean` identifies the patched `tower.rs` by its blob
-  before the AU9 regeneration (`8c52b77`, now `74f5884`; no cited line moved); a citation-only
-  follow-up.
+  before the AU9 regeneration (`8c52b77`, then `74f5884`, where no cited line moved; with the later
+  tests `17776e4` after patches 01–26 and `8caf675` after patch 27, which moves the cited lines
+  after 266); a citation-only follow-up.
 - **Citation-only follow-up (decision RTD9)**: after the `Router` cycle, refresh the "patched"
   `model.rs` line citations written before patch 22 (in `specs/Specs/Model.lean`,
   `proofs/Proofs/Internal/Model.lean` and the model proof files) that no longer match the `Source:`

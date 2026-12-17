@@ -859,19 +859,19 @@ bugs about the copy with translation patch 26.
   warning `warn_on_portless_allowed_origins` (lines 1232–1246, called at line 1559) calls such an
   entry one without a port. The proofs cover what follows from the parse: TR22 and TR23, and
   TR24–TR26 for origins, were stated for every outcome of the parsers, all opaque then (TRD3,
-  TRD9), so an entry that
-  parses with no port admits its host, or its origin, on every port; that `http` gives this outcome
-  for these entries is not proved and rests on the http source and the probe (the model of
-  `Authority` is exact since 2026-12-17, HVD3, in review, but no statement about these entries is
-  proved from it; `Uri` stays opaque). Impact: low; it needs
-  a mistyped entry, and for an origin the warning names the entry as portless. Agent safety: a
-  mistyped port widens an origin allowlist entry to pages served from every port of that host (for
-  example by another local service an agent's browser can open), and a `Host` entry to every port
-  named in the `Host` header; the host, and for an origin the scheme, must still match (TRD22,
-  TRD25; TR22 `Theorems.tower.parse_allowed_authority`, TR23 `Theorems.tower.host_is_allowed`, TR24
-  `Theorems.tower.parse_origin_value`, TR25 `Theorems.tower.parse_allowed_origin`, TR26
-  `Theorems.tower.origin_is_allowed`, internal, with `Defs.Tower.allowedAuthority`,
-  `authorityAdmits`, `originValue?`, `allowedOrigin?` and `originAdmits`).
+  TRD9), so an entry that parses with no port admits its host, or its origin, on every port; that
+  `http` gives this outcome for these entries is not proved and rests on the http source and the
+  probe (the model of `Authority` is exact since 2026-12-17, HVD3, in review, but no statement about
+  these entries is proved from it; `Uri` stays opaque).
+  Impact: low; it needs a mistyped entry, and for an origin the warning names the entry as portless.
+  Agent safety: a mistyped port widens an origin allowlist entry to pages served from every port of
+  that host (for example by another local service an agent's browser can open), and a `Host` entry
+  to every port named in the `Host` header; the host, and for an origin the scheme, must still match
+  (TRD22, TRD25; TR22 `Theorems.tower.parse_allowed_authority`, TR23
+  `Theorems.tower.host_is_allowed`, TR24 `Theorems.tower.parse_origin_value`, TR25
+  `Theorems.tower.parse_allowed_origin`, TR26 `Theorems.tower.origin_is_allowed`, internal, with
+  `Defs.Tower.allowedAuthority`, `authorityAdmits`, `originValue?`, `allowedOrigin?` and
+  `originAdmits`).
 - **H83: the `Router` bypasses `ServerHandler`'s request and response steps.** The routed
   `tools/call` and `prompts/get` arms of `Router::handle_request` (`handler/server/router.rs` lines
   99–118 and 126–141) return `Ok(ServerResult::from(result))` for a routed item, and its
@@ -1585,9 +1585,9 @@ not look at the path, query or user information of the value (TRSR-B11; TR24
 `Theorems.tower.parse_origin_value`); `parse_allowed_origin` trims the entry and strips one `:*`,
 then parses the rest with TR24, which trims again, and gives `None` for `null:*` and for a rest with
 a port (TRSR-B12; TR25 `Theorems.tower.parse_allowed_origin`); and `origin_is_allowed` admits
-nothing for an empty list, while its caller `validate_origin_header` (lines 1357–1363;
-HV04, translated since 2026-12-17 through patch 27, no statement yet)
-accepts every request for an empty list unless `config.validate_empty_origin_allowlist` is set
+nothing for an empty list, while its caller `validate_origin_header` (lines 1357–1363; HV04,
+translated since 2026-12-17 through patch 27, no statement yet) accepts every request for an empty
+list unless `config.validate_empty_origin_allowlist` is set
 (TRSR-B14; TR26 `Theorems.tower.origin_is_allowed`).
 
 Agent-safety notes on the `transport/` cycle (notes from the reviews, not findings, and not

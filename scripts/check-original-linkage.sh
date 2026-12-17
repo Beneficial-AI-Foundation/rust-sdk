@@ -166,6 +166,9 @@
 # ...::handler::server::router::prompt::prim; keep PRR01, PRR02, PRR05, PRR06 and PRR12 (ORIGINAL)
 # and the opaque entry ...::handler::server::router::prompt::PromptRoute (PRRD2, SDK_OPAQUE below),
 # which they reach, so the unmodified-source types template holds its abstract-type block;
+# drop the eleven patch-27 start points of transport/streamable_http_server/tower.rs (HV01-HV11,
+# human decisions HVD1, HVD2: none is ORIGINAL; patch 27 adds its functions and the type
+# SharedSessionStore to the module prim of patch 23, whose opaque entry is already dropped);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every

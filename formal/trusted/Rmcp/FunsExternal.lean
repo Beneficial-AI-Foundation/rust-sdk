@@ -5858,29 +5858,27 @@ Exact models, except where stated: the URI parser (`Uri::try_from`, `Uri::scheme
 text result, the scheme, is a Lean `String` (`ExtModel.SliceString`), so its bytes are UTF-8 by
 construction, as a Rust `&str` is (human decision TRD8 of 2026-12-10, review finding TR6-3);
 `Authority::try_from`, `Authority::host` and `Authority::port_u16` were opaque too and are exact,
-computable definitions since human decision HVD3 of 2026-12-17; the
-response bodies of TR14 are the opaque `ExtModel.textBody` of their text (TRD2: HTTP response bodies are opaque
-values, while the response head, its status, version and headers, is modelled exactly with exact
-`StatusCode` constants); the random bits of `Uuid::new_v4` are the opaque `ExtModel.uuidRandomBits`
-(as `ExtModel.randomState`). The no-content rule applies to all of them, in the words of the
-review rule "`transport/` values" of docs/TRUSTED_BASE.md (human decisions of 2026-12-09): a
-statement may branch on the outcome of any of the three URI functions and must then hold for every
-outcome; statements may also branch on the
-joint outcome of several of these functions if the conclusion holds for every combination (human
-decision of 2026-12-10, TRD9); facts true of every value of `uuidRandomBits` are allowed (the
-session id text has 36 characters, `-` at positions 8, 13, 18 and
-23, lowercase hexadecimal digits elsewhere, the version digit `4` and the variant digit `8`–`b`);
-no statement states or relies on a particular value of these functions or relates two of their
-values. Five `opaque` functions and constants and three carriers (`Uri`, `BoxBody`, the `AnyMap` of
-`http::Extensions`, `Rmcp.TypesExternal`); no axiom.
-Stated exceptions, each at its model: the `Debug` of `http::Error` (total, not exact, as
-`ParseIntError`'s `Debug`), the panic of `Uuid::new_v4` when the operating system's random source
-fails, the `HashMap::insert` model (no hashing: keys are compared with their `Eq` instance and a
-new key is appended to the entries, so the entry order is not Rust's table order and no statement
-may depend on it, the review rule "`HashSet` order" of docs/TRUSTED_BASE.md extended to `HashMap`
-entries by the human decisions of 2026-12-09; faithful for TR43, whose `HeaderName` keys have a
-derived `Eq` and `Hash` that agree), and the memory convention (allocation failure not
-modelled). -/
+computable definitions since human decision HVD3 of 2026-12-17; the response bodies of TR14 are the
+opaque `ExtModel.textBody` of their text (TRD2: HTTP response bodies are opaque values, while the
+response head, its status, version and headers, is modelled exactly with exact `StatusCode`
+constants); the random bits of `Uuid::new_v4` are the opaque `ExtModel.uuidRandomBits` (as
+`ExtModel.randomState`). The no-content rule applies to all of them, in the words of the review rule
+"`transport/` values" of docs/TRUSTED_BASE.md (human decisions of 2026-12-09): a statement may
+branch on the outcome of any of the three URI functions and must then hold for every outcome;
+statements may also branch on the joint outcome of several of these functions if the conclusion
+holds for every combination (human decision of 2026-12-10, TRD9); facts true of every value of
+`uuidRandomBits` are allowed (the session id text has 36 characters, `-` at positions 8, 13, 18 and
+23, lowercase hexadecimal digits elsewhere, the version digit `4` and the variant digit `8`–`b`); no
+statement states or relies on a particular value of these functions or relates two of their values.
+Five `opaque` functions and constants and three carriers (`Uri`, `BoxBody`, the `AnyMap` of
+`http::Extensions`, `Rmcp.TypesExternal`); no axiom. Stated exceptions, each at its model: the
+`Debug` of `http::Error` (total, not exact, as `ParseIntError`'s `Debug`), the panic of
+`Uuid::new_v4` when the operating system's random source fails, the `HashMap::insert` model (no
+hashing: keys are compared with their `Eq` instance and a new key is appended to the entries, so the
+entry order is not Rust's table order and no statement may depend on it, the review rule "`HashSet`
+order" of docs/TRUSTED_BASE.md extended to `HashMap` entries by the human decisions of 2026-12-09;
+faithful for TR43, whose `HeaderName` keys have a derived `Eq` and `Hash` that agree), and the
+memory convention (allocation failure not modelled). -/
 
 namespace ExtModel
 
