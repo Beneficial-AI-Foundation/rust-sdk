@@ -1901,8 +1901,9 @@ B2, H1, V1, V2, S1, S2; decisions HVD1–HVD3; signed off on 2026-12-17, HVD6), 
 the type of the field `session_store`. Signed off by the spec owner on 2026-12-18 together with the
 13 internal statements and the 2 laws of the `Authority` model (decision HVD8; the draft
 `specs/Drafts/HttpChecks.lean` at `406918c`, removed at incorporation) and proved on 2026-12-18.
-Each statement gives the whole resulting configuration; what the two lists and the enforcement flag
-decide is HV05. The entries are read as TR22, TR23, TR25 and TR26 state, bug H82 included. Models
+Each statement of a returning call gives the whole resulting configuration, and each failing case
+the failure of the call; what the two lists and the enforcement flag decide is HV05. The entries are
+read as TR22, TR23, TR25 and TR26 state, bug H82 included. Models
 ([`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md), bullet "HTTP `Host` and `Origin` checks"):
 the token of HV06 is the opaque `ExtModel.newCancellationToken`, used only unopened. **Premises**
 (HV07, HV09): **caller code**, the caller's `into_iter` returns, its iterator yields a finite list

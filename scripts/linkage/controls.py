@@ -594,7 +594,7 @@ TRB = ("/-- [rmcp::handler::server::router::tool::ToolRoute]\n    Source: "
        "axiom handler.server.router.tool.ToolRoute (S : Type _) : Type\n")
 tmpl_case("a ToolRoute block refused", [(TX, IRB, TRB + "\n" + IRB)],
           SDKX + " ('crates/rmcp/src/handler/server/router/tool.rs')")
-# Human decision HVD2 (2026-12-17, translation patch 27, in review): prim::SharedSessionStore is a
+# Human decision HVD2 (2026-12-17, patch 27, signed off by HVD6): prim::SharedSessionStore is a
 # type of the patched copy only (hunk D; the module prim of tower.rs), so the template of the
 # unmodified source can hold no block for it: one added before InputRequest on both sides is refused,
 # and the refusal names tower.rs.
