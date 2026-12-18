@@ -114,11 +114,12 @@ equation in `Proofs.Transport.TowerChecks` (`forbidden_response_eq`, `bad_reques
 `parse_host_header_eq`, `validate_origin_header_eq`, `validate_dns_rebinding_headers_eq`), from
 which their spec theorems follow, and C1, C2, C4 and C6; C3 and C5 follow from
 `validate_origin_header_eq_of_firstHeaderValue_eq_none` and
-`validate_origin_header_eq_of_originIsChecked_eq_false`, the `_fail` companions by unfolding. HV03
+`validate_origin_header_eq_of_originIsChecked_eq_false`, the `_fail` companions by unfolding, those
+of HV07 and HV09 past `into_iter` with the loop lemma `resource_subscriptions_loop_eq_fail`. HV03
 uses TR21, HV04 uses TR24 and TR26, HV05 uses TR23, HV03 and HV04. The loops of HV07 and HV09 are
 definitionally the loop of Z09, so the loop lemmas of `Proofs.Model.Subscriptions` apply. A checked
 `Origin` is handled once, on the branch of a set flag
-(`validate_origin_header_eq_of_originIsChecked`).C4 evaluates the `Authority` model on the three
+(`validate_origin_header_eq_of_originIsChecked`). C4 evaluates the `Authority` model on the three
 default entries through AL1 (`hostIsAllowed_default`).
 
 A statement `f x ⦃ (result : T) => P result ⦄` says that `f x` terminates without panicking and that

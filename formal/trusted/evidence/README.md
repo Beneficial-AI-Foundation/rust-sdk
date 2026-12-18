@@ -5911,14 +5911,15 @@ explained for the archived check).
 ### Observations for the owner (patch 27)
 
 Behaviour seen while translating, classified by the spec owner on 2026-12-17 (HVD7;
-[`../../docs/FINDINGS.md`](../../docs/FINDINGS.md)): O4 is bug H91, the `Host` half of O1 bug H92,
-O2 bug H93 and the user-information half of O9 bug H94; the others are recorded behaviours. The item
-texts below are those of the translation stage. Upstream lines of `tower.rs` at `7caec76`. Each item
-is marked "from a test" (a patch-02 test pins it), "from reading", or "from a reviewer's probe" (a
-run of a reviewer of round 1 or 2 on the unmodified source with `hyper` 1.13.1, `axum` 0.8.9 and,
-for HTTP/2, `h2` 0.4.20, on 2026-12-17; not a test of this repository). The quotations were read on
-2026-12-17 in the texts of the RFC Editor and of the MCP specification. Two further observations
-(HVD4) are recorded as bugs H95 and H96.
+[`../../docs/FINDINGS.md`](../../docs/FINDINGS.md)): O4 is bug H91 (but for its last part, a request
+without `Origin` that passes also when the check is on, a recorded behaviour by HVD10, 2026-12-18),
+the `Host` half of O1 bug H92, O2 bug H93 and the user-information half of O9 bug H94; the others
+are recorded behaviours. The item texts below are those of the translation stage. Upstream lines of
+`tower.rs` at `7caec76`. Each item is marked "from a test" (a patch-02 test pins it), "from
+reading", or "from a reviewer's probe" (a run of a reviewer of round 1 or 2 on the unmodified source
+with `hyper` 1.13.1, `axum` 0.8.9 and, for HTTP/2, `h2` 0.4.20, on 2026-12-17; not a test of this
+repository). The quotations were read on 2026-12-17 in the texts of the RFC Editor and of the MCP
+specification. Two further observations (HVD4) are recorded as bugs H95 and H96.
 
 - **O1.** Only the first value of a repeated `Host` or `Origin` header is read (`HeaderMap::get`,
   lines 1314 and 1364). `Host: localhost` followed by `Host: evil.example` is accepted, and an
