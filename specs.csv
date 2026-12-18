@@ -1,0 +1,473 @@
+Folder,Topic,Specification description,Lean name
+Security,,,
+Privacy,,,
+Stability,,,
+Correctness,,,
+,JSON-RPC messages and sampling content,,
+,,"M01 JsonRpcMessage::into_request: Returns Some((req, id)) exactly when the message is the request req with id id, None for every other kind.",Theorems.model.JsonRpcMessage.into_request
+,,"M02 JsonRpcMessage::into_response: Returns Some((resp, id)) exactly when the message is the response resp with id id, None otherwise.",Theorems.model.JsonRpcMessage.into_response
+,,"M03 JsonRpcMessage::into_notification: Returns Some(n) exactly when the message is the notification n, None otherwise.",Theorems.model.JsonRpcMessage.into_notification
+,,"M04 JsonRpcMessage::into_error: Returns Some((err, id)) exactly when the message is the error err with optional id id, None otherwise.",Theorems.model.JsonRpcMessage.into_error
+,,"M05 JsonRpcMessage::into_result: Returns Some((Ok(resp), Some(id))) for a response, Some((Err(err), id)) for an error, None for a request or a notification; never Some((Ok(_), None)).",Theorems.model.JsonRpcMessage.into_result
+,,M09 SamplingContent::into_vec: Single(x) gives vec![x]; Multiple(v) gives v.,Theorems.model.SamplingContent.into_vec
+,,"M10 SamplingContent::is_empty: false for Single; for Multiple(v), true exactly when v is empty.",Theorems.model.SamplingContent.is_empty
+,,M11 SamplingContent::len: 1 for Single; v.len() for Multiple(v).,Theorems.model.SamplingContent.len
+,,M12 SamplingContent::first: Some(x) for Single(x); the first element of v (None if v is empty) for Multiple(v).,Theorems.model.SamplingContent.first
+,,"M13 Reference::as_prompt_name: For a prompt reference, Some(s) where s has the UTF-8 bytes of the prompt's name; None for a resource reference. Assumptions: name of at most usize::MAX bytes.",Theorems.model.Reference.as_prompt_name
+,,M13 Reference::as_prompt_name (failing case): A Lean string over usize::MAX bytes makes the translated call fail; this describes the Lean model only (no Rust String is that long). Assumptions: name over usize::MAX bytes.,Theorems.model.Reference.as_prompt_name_fail
+,,"M14 Reference::as_resource_uri: For a resource reference, Some(s) where s has the UTF-8 bytes of its URI; None for a prompt reference. Assumptions: URI of at most usize::MAX bytes.",Theorems.model.Reference.as_resource_uri
+,,"M14 Reference::as_resource_uri (failing case): As for M13, for a URI over usize::MAX bytes (Lean model only). Assumptions: URI over usize::MAX bytes.",Theorems.model.Reference.as_resource_uri_fail
+,,"is_empty, len: is_empty() is the same computation as len() == 0.",Theorems.model.SamplingContent.is_empty_eq_len_eq_zero
+,,"first, into_vec: first() is the same computation as the head of into_vec().",Theorems.model.SamplingContent.first_eq_head?_into_vec
+,,"len, into_vec: len() is the same computation as into_vec().len().",Theorems.model.SamplingContent.len_eq_len_into_vec
+,,into_request … into_error: On every message the four calls succeed and exactly one of them returns Some.,Theorems.model.JsonRpcMessage.exactly_one_some
+,,"C03 into_result, into_response, into_error: into_result is the same computation as into_response mapped to (Ok(r), Some(id)), or else into_error mapped to (Err(e), id).",Theorems.model.into_result_eq
+,,"M08 rmcp::model::TaskStatus::is_terminal (in model/task.rs, re-exported by pub use task::*): true exactly for Completed, Failed and Cancelled.",Theorems.task.TaskStatus.is_terminal
+,Request-state codec,,
+,,R01 SealOptions::new: Returns options with no associated data (empty) and no time-to-live (None).,Theorems.request_state.SealOptions.new
+,,R02 SealOptions::associated_data: Returns the options with the associated data set to the argument and the time-to-live unchanged.,Theorems.request_state.SealOptions.associated_data
+,,R03 SealOptions::ttl: Returns the options with the time-to-live set to Some(ttl) and the associated data unchanged.,Theorems.request_state.SealOptions.ttl
+,,"R04 RequestStateCodec::new (deprecated): Returns the single-key codec of v, for a key of any length; it satisfies CodecValid. Assumptions: h_into; inherited exception (I).",Theorems.request_state.RequestStateCodec.new
+,,"R06 RequestStateCodec::try_new: Ok of the single-key codec of v (satisfying CodecValid) exactly when v has at least 32 bytes, otherwise KeyTooShort { minimum: 32, actual: v.len() }. Assumptions: h_into; inherited exception (I).",Theorems.request_state.RequestStateCodec.try_new
+,,"R07 RequestStateCodec::open: Returns exactly openAt of the token with no associated data at the clock reading (one reading; says nothing about two calls). Assumptions: (F); inherited exceptions (K) clock range, (H) HMAC 2^61.",Theorems.request_state.RequestStateCodec.open
+,,"R09 RequestStateCodec::seal: Returns the token sealAt gives with no associated data and no time-to-live at the clock reading (the token does not depend on the reading, but the clock is read). Assumptions: (S), (D); inherited exceptions (K), (H).",Theorems.request_state.RequestStateCodec.seal
+,,"R09 seal (corollary): As R09, with CodecValid and 2 * payload.len() + 512 ≤ isize::MAX in place of (S), (D). Assumptions: CodecValid, (Ls); inherited exceptions (K), (H).",Theorems.request_state.RequestStateCodec.seal_of_length_le
+,,"R11 RequestStateCodec::with_rs1_signing: On a keyring, for a configured key id: Ok of the codec with the same keys, seal mode Rs1 { key_id } and the id appended to the rs1 fallbacks unless already there; preserves CodecValid. Otherwise InvalidKeyring with the exact message (single-key codec; unknown id). Assumptions: caller code, (R); inherited exceptions (I), (P).",Theorems.request_state.RequestStateCodec.with_rs1_signing
+,,"R12 RequestStateCodec::with_rs1_fallback: On a keyring, for a configured key id: Ok of the codec with the same keys and seal mode and the id appended to the rs1 fallbacks unless already there; preserves CodecValid. Otherwise InvalidKeyring with the exact message (single-key codec; unknown id). Assumptions: caller code, (R); inherited exceptions (I), (P).",Theorems.request_state.RequestStateCodec.with_rs1_fallback
+,,"R13 RequestStateCodec::open_json: If openAt of the token with no associated data at the clock reading is an error, that error; otherwise the serde_json::from_slice outcome of the payload, an error mapped to Deserialization. Assumptions: (F); inherited exceptions (K), (H), (J).",Theorems.request_state.RequestStateCodec.open_json
+,,"R15 RequestStateCodec::new_with_keyring: Err exactly when the Rust checks reject the entries or the active id (keyringCheck), with the exact error of the first failure in the Rust order (per entry: empty id, id over 255 bytes, key under 32 bytes, duplicate id; then no entry, active id invalid, active id absent). Otherwise Ok of a keyring with exactly the configured keys (ids up to order), seal mode Rs2 { key_id: active }, no rs1 fallback, satisfying CodecValid. Assumptions: caller code (iterator, conversions), (U); inherited exceptions (I), (P), (N).",Theorems.request_state.RequestStateCodec.new_with_keyring
+,Skills,,
+,,"K01 Resource::is_directory: true exactly when the MIME type is Some(""inode/directory""). Assumptions: MIME type: string fits.",Theorems.skill.Resource.is_directory
+,,K02 SkillsCapability::new: The capability with directory_read = false.,Theorems.skill.SkillsCapability.new
+,,K03 SkillsCapability::with_directory_read: directory_read = true (its only field).,Theorems.skill.SkillsCapability.with_directory_read
+,,"K05 SkillResource::from_bytes: The entry with the converted URI, digest sha256Digest bytes and size bytes.len(). Assumptions: caller code; not covered: caller side effects, SHA-256 at 2^61 bytes.",Theorems.skill.SkillResource.from_bytes
+,,"K06 SkillResource::verify: Ok(()) exactly when the length is size and the digest matches; otherwise Size (the length is checked first), else Digest, with the expected and actual values. Assumptions: none; not covered: SHA-256 at 2^61 bytes.",Theorems.skill.SkillResource.verify
+,,"K08 SkillFrontmatter::new: The converted name and description, no extra field. Assumptions: caller code; not covered: caller side effects.",Theorems.skill.SkillFrontmatter.new
+,,"K09 SkillFrontmatter::with_field: extra with key ↦ value set, other keys and fields unchanged; still sorted by key if it was. Assumptions: caller code; not covered: caller side effects, preserve_order.",Theorems.skill.SkillFrontmatter.with_field
+,,K09 with_field (corollary): The entries of extra are those of the BTreeMap insertion of key ↦ value. Assumptions: as K09.,Theorems.skill.SkillFrontmatter.with_field_extra_entries_eq_mapInsert
+,,"K10 Skill::new: The converted URI, the frontmatter and resources given, no _meta. Assumptions: caller code; not covered: caller side effects.",Theorems.skill.Skill.new
+,,"K11 Skill::with_meta: _meta = Some(meta), other fields unchanged.",Theorems.skill.Skill.with_meta
+,,"K16 validate_skills: validateSkillsResult skills: the first skill's error, or DuplicateSkill for the first repeated normalised URI, else Ok(()). Assumptions: for each skill: skill fits, URI fits, NFKC fits (patch-induced); not covered: HashSet random source.",Theorems.skill.validate_skills
+,,K16 validate_skills (corollary): Ok(()) exactly when every skill is valid and the normalised URIs are distinct (ValidSkills). Assumptions: as K16.,Theorems.skill.validate_skills_eq_ok_iff
+,,"K17 GetSkillResult::new: result_type = Some(COMPLETE), the skill, no TTL, cache scope or _meta.",Theorems.skill.GetSkillResult.new
+,,"K18 GetSkillResult::with_ttl_ms: ttl_ms = Some(ttl_ms), other fields unchanged.",Theorems.skill.GetSkillResult.with_ttl_ms
+,,"K19 GetSkillResult::with_cache_scope: cache_scope = Some(cache_scope), other fields unchanged.",Theorems.skill.GetSkillResult.with_cache_scope
+,,"K20 GetSkillResult::with_meta: _meta = Some(meta), other fields unchanged.",Theorems.skill.GetSkillResult.with_meta
+,,"K05+K06 from_bytes, then verify: An entry made from bytes verifies them: Ok(()). Assumptions: caller code; not covered: caller side effects, SHA-256 at 2^61 bytes.",Theorems.skill.SkillResource.verify_from_bytes_self
+,,"K05+K06 from_bytes, then verify: Against other bytes: Ok(()) exactly when they have the same length and SHA-256 digest; else Size or Digest, with the values. Assumptions: as above.",Theorems.skill.SkillResource.verify_from_bytes
+,,K05 from_bytes (same computation): The same computation as uri.into() followed by the entry with digest sha256Digest bytes and size bytes.len(). Assumptions: none; not covered: SHA-256 at 2^61 bytes.,Theorems.skill.SkillResource.from_bytes_eq
+,,"K05 from_bytes (with the model): The entry's digest is well-formed (isSha256Digest), so validate never reports it as MalformedDigest. Assumptions: caller code; not covered: caller side effects, SHA-256 at 2^61 bytes.",Theorems.skill.SkillResource.isSha256Digest_from_bytes
+,,K06 verify (corollary): Ok(()) exactly when the length is size and sha256Digest bytes is the digest. Assumptions: none; not covered: SHA-256 at 2^61 bytes.,Theorems.skill.SkillResource.verify_eq_ok_iff
+,Elicitation schema builders,,
+,,X03 StringSchema::uri: The default string schema with format Uri.,Theorems.elicitation_schema.StringSchema.uri
+,,X04 StringSchema::date: The default string schema with format Date.,Theorems.elicitation_schema.StringSchema.date
+,,X05 StringSchema::date_time: The default string schema with format DateTime.,Theorems.elicitation_schema.StringSchema.date_time
+,,"X06 StringSchema::title: Title set to title.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.StringSchema.title
+,,"X07 StringSchema::description: Description set to description.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.StringSchema.description
+,,"X08 StringSchema::with_length: Ok with both length bounds exactly when min ≤ max; else Err(""min_length must be <= max_length"").",Theorems.elicitation_schema.StringSchema.with_length
+,,X09 StringSchema::length: Both length bounds set. Assumptions: min ≤ max.,Theorems.elicitation_schema.StringSchema.length
+,,X09 StringSchema::length (failing case): Panics (assert!). Assumptions: min > max.,Theorems.elicitation_schema.StringSchema.length_fail
+,,"X10 StringSchema::min_length: Minimum length set, other fields unchanged (unchecked, H21).",Theorems.elicitation_schema.StringSchema.min_length
+,,"X11 StringSchema::max_length: Maximum length set, other fields unchanged (unchecked, H21).",Theorems.elicitation_schema.StringSchema.max_length
+,,"X12 StringSchema::format: Format set, other fields unchanged.",Theorems.elicitation_schema.StringSchema.format
+,,"X13 StringSchema::with_default: Default set to default.into(), other fields unchanged (unchecked, H21). Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.StringSchema.with_default
+,,"X15 IntegerSchema::with_range: Ok with both bounds exactly when min ≤ max; else Err(""minimum must be <= maximum"").",Theorems.elicitation_schema.IntegerSchema.with_range
+,,"X17 IntegerSchema::minimum: Minimum set, other fields unchanged (unchecked, H21).",Theorems.elicitation_schema.IntegerSchema.minimum
+,,"X18 IntegerSchema::maximum: Maximum set, other fields unchanged (unchecked, H21).",Theorems.elicitation_schema.IntegerSchema.maximum
+,,"X19 IntegerSchema::title: Title set to title.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.IntegerSchema.title
+,,"X20 IntegerSchema::description: Description set to description.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.IntegerSchema.description
+,,"X21 IntegerSchema::with_default: Default set, other fields unchanged (unchecked, H21).",Theorems.elicitation_schema.IntegerSchema.with_default
+,,"X23 BooleanSchema::title: Title set to title.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.BooleanSchema.title
+,,"X24 BooleanSchema::description: Description set to description.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.BooleanSchema.description
+,,"X26 EnumSchemaBuilder<T>::title: Title set to value.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.EnumSchemaBuilder.title
+,,"X27 EnumSchemaBuilder<T>::description: Description set to value.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.EnumSchemaBuilder.description
+,,"X28 EnumSchemaBuilder<T>::untitled: Untitled with no titles, other fields unchanged.",Theorems.elicitation_schema.EnumSchemaBuilder.untitled
+,,"X29 EnumSchemaBuilder<T>::enum_titles: Ok, titled with titles, exactly when as many titles as values; else Err(titlesMismatchMsg …). Assumptions: none; not covered: allocation.",Theorems.elicitation_schema.EnumSchemaBuilder.enum_titles
+,,"X31 EnumSchemaBuilder<SingleSelect>::multiselect: The multi-select builder with the same values, titles, title, description; no bounds or default.",Theorems.elicitation_schema.EnumSchemaBuilderSingleSelect.multiselect
+,,"X32 EnumSchemaBuilder<SingleSelect>::with_default: Ok with default [v] exactly when v = default_value.into() is an enum value; else Err with its message. Assumptions: caller code; not covered: caller side effects, allocation.",Theorems.elicitation_schema.EnumSchemaBuilderSingleSelect.with_default
+,,"X33 EnumSchemaBuilder<SingleSelect>::build: The single-select schema: title, description, last default; titled options constTitles or the values. Assumptions: none; not covered: allocation, capacity.",Theorems.elicitation_schema.EnumSchemaBuilderSingleSelect.build
+,,"X34 EnumSchemaBuilder<MultiSelect>::single_select: The single-select builder with the same values, titles, title, description; no bounds or default.",Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.single_select
+,,"X35 EnumSchemaBuilder<MultiSelect>::with_default: Ok with the defaults exactly when multiSelectDefaultError? is none; else Err with the first failing check (duplicates accepted, H22). Assumptions: none; not covered: allocation.",Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.with_default
+,,X36 EnumSchemaBuilder<MultiSelect>::min_items: Ok with the minimum exactly when minItemsError? is none; else Err with the first failing check (H22). Assumptions: none; not covered: allocation.,Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.min_items
+,,X37 EnumSchemaBuilder<MultiSelect>::max_items: Ok with the maximum exactly when maxItemsError? is none; else Err with the first failing check (a maximum above the number of values is not checked). Assumptions: none; not covered: allocation.,Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.max_items
+,,"X38 EnumSchemaBuilder<MultiSelect>::build: The multi-select schema: title, description, item bounds, non-empty default; titled options constTitles or the values. Assumptions: none; not covered: allocation, capacity.",Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.build
+,,X39 EnumSchema::builder: The builder for values with nothing else set (newEnumSchemaBuilder values).,Theorems.elicitation_schema.EnumSchema.builder
+,,"X40 ElicitationSchema::new: The schema with these properties, property order their names, nothing else set. Assumptions: properties fit; not covered: allocation.",Theorems.elicitation_schema.ElicitationSchema.new
+,,X40 ElicitationSchema::new (failing case): Panics in the model (prim::sorted_keys; no Rust map is that large). Assumptions: properties do not fit (model only).,Theorems.elicitation_schema.ElicitationSchema.new_fail
+,,"X41 ElicitationSchema::with_required: Required list set (Some, even if empty; names unchecked), other fields unchanged.",Theorems.elicitation_schema.ElicitationSchema.with_required
+,,"X42 ElicitationSchema::with_title: Title set to title.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.ElicitationSchema.with_title
+,,"X43 ElicitationSchema::with_description: Description set to description.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.ElicitationSchema.with_description
+,,"X44 ElicitationSchema::with_schema: Dialect ($schema) set to schema.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.ElicitationSchema.with_schema
+,,X45 ElicitationSchema::builder: The empty builder (emptyElicitationSchemaBuilder).,Theorems.elicitation_schema.ElicitationSchema.builder
+,,"X49 ElicitationSchemaBuilder::string_property: Property n set to String(s), s the closure on the default; not required (H23). Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.string_property
+,,"X50 ElicitationSchemaBuilder::required_string_property: n appended to the required list (H20), property n set to String(s). Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_string_property
+,,"X51 ElicitationSchemaBuilder::integer_property: Property n set to Integer(i), i the closure on the default; not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.integer_property
+,,"X52 ElicitationSchemaBuilder::required_integer_property: n appended to the required list (H20), property n set to Integer(i). Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_integer_property
+,,"X53 ElicitationSchemaBuilder::bool_property: Property n set to Boolean(b), b the closure on the default; not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.bool_property
+,,"X54 ElicitationSchemaBuilder::required_bool_property: n appended to the required list (H20), property n set to Boolean(b). Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_bool_property
+,,"X55 ElicitationSchemaBuilder::required_string: n required (H20), the default string schema. Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_string
+,,"X56 ElicitationSchemaBuilder::optional_string: Property n, the default string schema, not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_string
+,,"X57 ElicitationSchemaBuilder::required_email: n required (H20), a string with format Email. Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_email
+,,"X58 ElicitationSchemaBuilder::optional_email: Property n, a string with format Email, not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_email
+,,"X59 ElicitationSchemaBuilder::required_string_with: n required (H20), String(s) with s the closure on the default. Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_string_with
+,,"X60 ElicitationSchemaBuilder::optional_string_with: Property n set to String(s), not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_string_with
+,,"X61 ElicitationSchemaBuilder::required_integer: n required (H20), an integer with both bounds. Assumptions: caller code, required list fits, min ≤ max; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_integer
+,,X61 ElicitationSchemaBuilder::required_integer (failing case): Panics (assert! of range). Assumptions: min > max.,Theorems.elicitation_schema.ElicitationSchemaBuilder.required_integer_fail
+,,"X62 ElicitationSchemaBuilder::optional_integer: Property n, an integer with both bounds, not required. Assumptions: caller code, min ≤ max; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_integer
+,,X62 ElicitationSchemaBuilder::optional_integer (failing case): Panics (assert! of range). Assumptions: min > max.,Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_integer_fail
+,,"X63 ElicitationSchemaBuilder::required_integer_with: n required (H20), Integer(i) with i the closure on the default (H21). Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_integer_with
+,,"X64 ElicitationSchemaBuilder::optional_integer_with: Property n set to Integer(i), not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_integer_with
+,,"X65 ElicitationSchemaBuilder::required_bool: n required (H20), the default boolean schema. Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_bool
+,,"X66 ElicitationSchemaBuilder::optional_bool: Property n, a boolean with default default, not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_bool
+,,"X67 ElicitationSchemaBuilder::required_bool_with: n required (H20), Boolean(b) with b the closure on the default. Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_bool_with
+,,"X68 ElicitationSchemaBuilder::optional_bool_with: Property n set to Boolean(b), not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_bool_with
+,,"X69 ElicitationSchemaBuilder::required_enum_schema: n required (H20), Enum(enum_schema) stored unchecked. Assumptions: caller code, required list fits; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.required_enum_schema
+,,"X70 ElicitationSchemaBuilder::optional_enum_schema: Property n set to Enum(enum_schema) (unchecked), not required. Assumptions: caller code; not covered: caller side effects, unsorted map, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.optional_enum_schema
+,,"X71 ElicitationSchemaBuilder::mark_required: name.into() appended to the required list, unchecked (H20), other fields unchanged. Assumptions: caller code, required list fits; not covered: caller side effects, allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.mark_required
+,,X71 ElicitationSchemaBuilder::mark_required (failing case): Fails in the model (Vec::push; no Rust Vec is that long). Assumptions: caller code; required list of Usize.max names.,Theorems.elicitation_schema.ElicitationSchemaBuilder.mark_required_fail
+,,"X72 ElicitationSchemaBuilder::title: Title set to title.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.ElicitationSchemaBuilder.title
+,,"X73 ElicitationSchemaBuilder::description: Description set to description.into(), other fields unchanged. Assumptions: caller code; not covered: caller side effects.",Theorems.elicitation_schema.ElicitationSchemaBuilder.description
+,,"X75 ElicitationSchemaBuilder::build_unchecked: The schema of X74 build (H19, H20). Assumptions: properties fit, required names exist; not covered: allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.build_unchecked
+,,X75 ElicitationSchemaBuilder::build_unchecked (failing case): Panics exactly when the properties do not fit (model only) or a required name is not a property (message not modelled). Assumptions: properties do not fit or a required name is not a property; not covered: panic message.,Theorems.elicitation_schema.ElicitationSchemaBuilder.build_unchecked_fail
+,,X39 EnumSchema::builder (composition): The builder meets ValidEnumSchemaBuilder.,Theorems.elicitation_schema.EnumSchema.builder_valid
+,,X26 EnumSchemaBuilder<T>::title (composition): Keeps both enum builder invariants. Assumptions: caller code; not covered: caller side effects.,Theorems.elicitation_schema.EnumSchemaBuilder.title_valid
+,,X27 EnumSchemaBuilder<T>::description (composition): Keeps both enum builder invariants. Assumptions: caller code; not covered: caller side effects.,Theorems.elicitation_schema.EnumSchemaBuilder.description_valid
+,,X28 EnumSchemaBuilder<T>::untitled (composition): Keeps both enum builder invariants.,Theorems.elicitation_schema.EnumSchemaBuilder.untitled_valid
+,,X29 EnumSchemaBuilder<T>::enum_titles (composition): An Ok result keeps both enum builder invariants.,Theorems.elicitation_schema.EnumSchemaBuilder.enum_titles_valid
+,,X31 EnumSchemaBuilder<SingleSelect>::multiselect (composition): A valid builder gives a valid multi-select builder. Assumptions: valid enum builder.,Theorems.elicitation_schema.EnumSchemaBuilderSingleSelect.multiselect_valid
+,,"X32 EnumSchemaBuilder<SingleSelect>::with_default (composition): An Ok result meets ValidEnumSchemaBuilder. Assumptions: caller code, valid enum builder; not covered: caller side effects.",Theorems.elicitation_schema.EnumSchemaBuilderSingleSelect.with_default_valid
+,,"X33 EnumSchemaBuilder<SingleSelect>::build (composition): The schema is consistent (ConsistentEnumSchema: the default is an enum value); titled options carry the values and titles in order. Assumptions: valid enum builder; not covered: allocation, capacity.",Theorems.elicitation_schema.EnumSchemaBuilderSingleSelect.build_consistent
+,,X34 EnumSchemaBuilder<MultiSelect>::single_select (composition): The result meets ValidEnumSchemaBuilder. Assumptions: valid enum builder.,Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.single_select_valid
+,,X35 EnumSchemaBuilder<MultiSelect>::with_default (composition): An Ok result meets ValidMultiSelectBuilder. Assumptions: valid multi-select builder.,Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.with_default_valid
+,,X36 EnumSchemaBuilder<MultiSelect>::min_items (composition): An Ok result meets ValidMultiSelectBuilder. Assumptions: valid multi-select builder.,Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.min_items_valid
+,,X37 EnumSchemaBuilder<MultiSelect>::max_items (composition): An Ok result meets ValidMultiSelectBuilder. Assumptions: valid multi-select builder.,Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.max_items_valid
+,,"X38 EnumSchemaBuilder<MultiSelect>::build (composition): The schema is consistent (ConsistentEnumSchema: min ≤ max, the default non-empty, made of enum values and within the bounds) (H22); titled options carry the values and titles in order. Assumptions: valid multi-select builder; not covered: allocation, capacity.",Theorems.elicitation_schema.EnumSchemaBuilderMultiSelect.build_consistent
+,,"X40 ElicitationSchema::new (composition): The schema is consistent (ConsistentElicitationSchema: no required list, property order the property names). Assumptions: properties fit; not covered: allocation.",Theorems.elicitation_schema.ElicitationSchema.new_consistent
+,,"X75 ElicitationSchemaBuilder::build_unchecked (composition): The schema is consistent (ConsistentElicitationSchema: required names, if any, are properties; property order the property names) (H19, H20). Assumptions: properties fit, required names exist; not covered: allocation.",Theorems.elicitation_schema.ElicitationSchemaBuilder.build_unchecked_consistent
+,,"X45+X75 ElicitationSchema::builder, then build_unchecked: No panic; no property and no required list (H19).",Theorems.elicitation_schema.ElicitationSchema.builder_build_unchecked_empty
+,_meta helpers,,
+,,Y01 MetaObject::new: The empty map.,Theorems.meta.MetaObject.new
+,,"Y02 MetaObject::get_traceparent: The string stored under ""traceparent"", None if absent or not a JSON string. Assumptions: (K), (V).",Theorems.meta.MetaObject.get_traceparent
+,,"Y03 MetaObject::set_traceparent: ""traceparent"" set to String(value.into()), every other key unchanged (Inserted). Assumptions: caller code; not covered: caller side effects.",Theorems.meta.MetaObject.set_traceparent
+,,"Y04 MetaObject::get_tracestate: As Y02 for ""tracestate"". Assumptions: (K), (V).",Theorems.meta.MetaObject.get_tracestate
+,,"Y05 MetaObject::set_tracestate: As Y03 for ""tracestate"". Assumptions: caller code; not covered: caller side effects.",Theorems.meta.MetaObject.set_tracestate
+,,"Y06 MetaObject::get_baggage: As Y02 for ""baggage"". Assumptions: (K), (V).",Theorems.meta.MetaObject.get_baggage
+,,"Y07 MetaObject::set_baggage: As Y03 for ""baggage"". Assumptions: caller code; not covered: caller side effects.",Theorems.meta.MetaObject.set_baggage
+,,"Y10 RequestMetaObject::with_progress_token: Exactly one entry: ""progressToken"" with the encoding of the token (NumberOrStringEncodes). Assumptions: (U).",Theorems.meta.RequestMetaObject.with_progress_token
+,,"Y11 RequestMetaObject::with_client_context: Exactly the three entries, in key order: client capabilities and client info (opaque encodings, unopened) and the protocol version as a JSON string of its as_str(). Assumptions: (U), (P).",Theorems.meta.RequestMetaObject.with_client_context
+,,"Y12 RequestMetaObject::get_progress_token: None if absent; else the decoding of the stored value (NumberOrStringDecodes: integers in i64 range, strings; floats only through the opaque f64IntegralToI64, S5). Assumptions: (K), (V).",Theorems.meta.RequestMetaObject.get_progress_token
+,,"Y16 RequestMetaObject::client_info: The opaque decoding (decodeImplementation) of the stored value, None if absent. Assumptions: (K).",Theorems.meta.RequestMetaObject.client_info
+,,"Y20 RequestMetaObject::log_level: The decoding of the stored value (logLevelOfValue: a lowercase name, or a one-entry object whose payload is null, S4), None otherwise. Assumptions: (K).",Theorems.meta.RequestMetaObject.log_level
+,,"Y21 RequestMetaObject::set_log_level: The log-level key set to the lowercase name, every other key unchanged.",Theorems.meta.RequestMetaObject.set_log_level
+,,"Y22 RequestMetaObject::missing_required_keys: [] if the version's bytes are < ""2026-07-28"" (byte order, S1); else the version key if no JSON string is stored under it (a stored """" counts, never compared with the argument, S2), then the capabilities key if its opaque decoding is None (S3). Assumptions: (K), (P).",Theorems.meta.RequestMetaObject.missing_required_keys
+,,"Y23 RequestMetaObject::extend: Every entry of other inserted, other winning on a conflict (Extended, for other with distinct keys).",Theorems.meta.RequestMetaObject.extend
+,,Y24 NotificationMetaObject::new: The empty map.,Theorems.meta.NotificationMetaObject.new
+,,"Y25 NotificationMetaObject::subscription_id: As Y12 for the subscription-id key. Assumptions: (K), (V).",Theorems.meta.NotificationMetaObject.subscription_id
+,,"Y26 NotificationMetaObject::set_subscription_id: The subscription-id key set to the encoding of the id, every other key unchanged. Assumptions: (U).",Theorems.meta.NotificationMetaObject.set_subscription_id
+,,Y27 NotificationMetaObject::extend: As Y23.,Theorems.meta.NotificationMetaObject.extend
+,,"Y03+Y02 set_traceparent, then get_traceparent: Some of the stored string. Assumptions: caller code, (K), string fits; not covered: caller side effects.",Theorems.meta.MetaObject.get_traceparent_set_traceparent
+,,"Y05+Y04 set_tracestate, then get_tracestate: Some of the stored string. Assumptions: caller code, (K), string fits; not covered: caller side effects.",Theorems.meta.MetaObject.get_tracestate_set_tracestate
+,,"Y07+Y06 set_baggage, then get_baggage: Some of the stored string. Assumptions: caller code, (K), string fits; not covered: caller side effects.",Theorems.meta.MetaObject.get_baggage_set_baggage
+,,"Y10+Y12 with_progress_token, then get_progress_token: Some(token). Assumptions: (U).",Theorems.meta.RequestMetaObject.get_progress_token_with_progress_token
+,,"Y11+Y16 with_client_context, then client_info: decodeImplementation (encodeImplementation client_info), unopened. Assumptions: (U), (P).",Theorems.meta.RequestMetaObject.client_info_with_client_context
+,,"Y11+Y22 with_client_context, then missing_required_keys: Never the version key; the capabilities key exactly when the version is not below the bound and the opaque round trip of the capabilities is None. Assumptions: (U), (P).",Theorems.meta.RequestMetaObject.missing_required_keys_with_client_context
+,,"Y21+Y20 set_log_level, then log_level: Some(log_level). Assumptions: (K).",Theorems.meta.RequestMetaObject.log_level_set_log_level
+,,"Y26+Y25 set_subscription_id, then subscription_id: Some(id) (doc test). Assumptions: (K), (U).",Theorems.meta.NotificationMetaObject.subscription_id_set_subscription_id
+,,"Y24+Y25 NotificationMetaObject::new, then subscription_id: None (doc test).",Theorems.meta.NotificationMetaObject.subscription_id_new
+,Task model,,
+,,"Q01 Task::new: Exactly the task with the three into results, the given status and no message, TTL or poll interval. Assumptions: caller code.",Theorems.task.Task.new
+,,"Q01 Task::new (failing cases): The first failing into conversion, in the order task id, created, last updated, is the result. Assumptions: caller code (the earlier conversions succeed).",Theorems.task.Task.new_fail_task_id
+,,Q01 : (the second conversion). Assumptions: .,Theorems.task.Task.new_fail_created_at
+,,Q01 : (the third conversion). Assumptions: .,Theorems.task.Task.new_fail_last_updated_at
+,,"Q02 Task::with_status_message: Status message set to Some(into), every other field unchanged. Assumptions: caller code.",Theorems.task.Task.with_status_message
+,,"Q03 Task::with_ttl_ms: TTL set to Some(ttl_ms), every other field unchanged (its doc mentions None).",Theorems.task.Task.with_ttl_ms
+,,"Q04 Task::with_poll_interval_ms: Poll interval set to Some(..), every other field unchanged.",Theorems.task.Task.with_poll_interval_ms
+,,"Q06 DetailedTask::new: The task with its status replaced by the payload's status, payload unchanged.",Theorems.task.DetailedTask.new
+,,"Q07 DetailedTask::status: The task's status field (may disagree with the payload, H24).",Theorems.task.DetailedTask.status
+,,"Q10 CreateTaskResult::new: resultType TASK (text ""task""), the task, no _meta.",Theorems.task.CreateTaskResult.new
+,,"Q11 CreateTaskResult::with_meta: _meta set, other fields unchanged (H25).",Theorems.task.CreateTaskResult.with_meta
+,,"Q12 GetTaskResult::new: resultType COMPLETE (text ""complete""), no _meta, the task.",Theorems.task.GetTaskResult.new
+,,"Q14 TaskAckResult::new: resultType COMPLETE, no _meta (H25).",Theorems.task.TaskAckResult.new
+,,"Q15 ResultType::is_complete: true exactly when the text is ""complete"" (borrowed or owned).",Theorems.model.ResultType.is_complete
+,,"Q16 ResultType::is_task: true exactly when the text is ""task"" (borrowed or owned).",Theorems.model.ResultType.is_task
+,,"Q06+Q07 new, then status: The payload's status.",Theorems.task.DetailedTask.status_new
+,,"Q10+Q16 CreateTaskResult::new, then is_task: true.",Theorems.task.CreateTaskResult.is_task_result_type_new
+,,"Q12+Q15 GetTaskResult::new, then is_complete: true.",Theorems.task.GetTaskResult.is_complete_result_type_new
+,,"Q14+Q15 TaskAckResult::new, then is_complete: true.",Theorems.task.TaskAckResult.is_complete_result_type_new
+,Tool model,,
+,,L01 ToolAnnotations::new: Every field None.,Theorems.tool.ToolAnnotations.new
+,,"L02 ToolAnnotations::from_raw: The five arguments, each in its field.",Theorems.tool.ToolAnnotations.from_raw
+,,"L03 ToolAnnotations::with_title: Title set to Some(into), every hint None: a constructor, it takes no self (R3). Assumptions: caller code.",Theorems.tool.ToolAnnotations.with_title
+,,L03 ToolAnnotations::with_title (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.tool.ToolAnnotations.with_title_fail
+,,"L04 ToolAnnotations::read_only: Read-only hint set to Some(b), every other field unchanged.",Theorems.tool.ToolAnnotations.read_only
+,,"L05 ToolAnnotations::destructive: Destructive hint set to Some(b), every other field unchanged.",Theorems.tool.ToolAnnotations.destructive
+,,"L06 ToolAnnotations::idempotent: Idempotent hint set to Some(b), every other field unchanged.",Theorems.tool.ToolAnnotations.idempotent
+,,"L07 ToolAnnotations::open_world: Open-world hint set to Some(b), every other field unchanged.",Theorems.tool.ToolAnnotations.open_world
+,,"L08 ToolAnnotations::is_destructive: The destructive hint, true if unset; the read-only hint plays no role (H26).",Theorems.tool.ToolAnnotations.is_destructive
+,,"L09 ToolAnnotations::is_idempotent: The idempotent hint, false if unset; the read-only hint plays no role (R2).",Theorems.tool.ToolAnnotations.is_idempotent
+,,L10 Tool::new: Exactly the tool with the three into results (description in Some) and every other field None. Assumptions: caller code.,Theorems.tool.Tool.new
+,,"L10 Tool::new (failing cases): The first failing into conversion, in the order name, description, input schema, is the result. Assumptions: caller code (the earlier conversions succeed).",Theorems.tool.Tool.new_fail_name
+,,L10 : (the second conversion). Assumptions: .,Theorems.tool.Tool.new_fail_description
+,,L10 : (the third conversion). Assumptions: .,Theorems.tool.Tool.new_fail_input_schema
+,,"L11 Tool::new_with_raw: Exactly the tool with the two into results, the description as given (its doc says ""(no description)"", R4) and every other field None. Assumptions: caller code.",Theorems.tool.Tool.new_with_raw
+,,"L11 Tool::new_with_raw (failing cases): The first failing into conversion, in the order name, input schema, is the result. Assumptions: caller code (the earlier conversion succeeds).",Theorems.tool.Tool.new_with_raw_fail_name
+,,L11 : (the second conversion). Assumptions: .,Theorems.tool.Tool.new_with_raw_fail_input_schema
+,,"L12 Tool::with_title: Title set to Some(into), every other field unchanged. Assumptions: caller code.",Theorems.tool.Tool.with_title
+,,L12 Tool::with_title (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.tool.Tool.with_title_fail
+,,"L13 Tool::with_raw_output_schema: Output schema set to Some(s), every other field unchanged.",Theorems.tool.Tool.with_raw_output_schema
+,,"L14 Tool::with_annotations: Annotations set to Some(a), every other field unchanged.",Theorems.tool.Tool.with_annotations
+,,"L15 Tool::with_icons: Icons set to Some(v), every other field unchanged.",Theorems.tool.Tool.with_icons
+,,"L16 Tool::with_meta: _meta set to Some(m), every other field unchanged.",Theorems.tool.Tool.with_meta
+,,L17 Tool::annotate: As L14.,Theorems.tool.Tool.annotate
+,,L18 Tool::schema_as_json_value: Value::Object of the input schema's map.,Theorems.tool.Tool.schema_as_json_value
+,,"L05+L08 destructive(b), then is_destructive: b.",Theorems.tool.ToolAnnotations.is_destructive_destructive
+,,"L06+L09 idempotent(b), then is_idempotent: b.",Theorems.tool.ToolAnnotations.is_idempotent_idempotent
+,,L01+L08 new().is_destructive(): true.,Theorems.tool.ToolAnnotations.is_destructive_new
+,,L01+L09 new().is_idempotent(): false.,Theorems.tool.ToolAnnotations.is_idempotent_new
+,,L01+L04+L08 new().read_only(true).is_destructive(): true (H26).,Theorems.tool.ToolAnnotations.is_destructive_read_only_new
+,,L01+L04+L09 new().read_only(true).is_idempotent(): false (R2).,Theorems.tool.ToolAnnotations.is_idempotent_read_only_new
+,,L01+L04+L05+L08 new().read_only(true).destructive(false).is_destructive(): false.,Theorems.tool.ToolAnnotations.is_destructive_destructive_read_only_new
+,,L01+L06+L09 new().idempotent(true).is_idempotent(): true.,Theorems.tool.ToolAnnotations.is_idempotent_idempotent_new
+,,"L17 = L14 annotate, with_annotations: The same computation for every self and annotations.",Theorems.tool.Tool.annotate_eq_with_annotations
+,Resource model,,
+,,"U01 Resource::new: Exactly the resource with the two into results as URI and name, every other field None; nothing is validated (H30). Assumptions: caller code.",Theorems.resource.Resource.new
+,,"U01 Resource::new (failing cases): The first failing into conversion, in the order URI, name, is the result. Assumptions: caller code (the earlier conversion succeeds).",Theorems.resource.Resource.new_fail_uri
+,,U01 : (the second conversion). Assumptions: .,Theorems.resource.Resource.new_fail_name
+,,"U02 Resource::with_title: Title set to Some(into), every other field unchanged. Assumptions: caller code.",Theorems.resource.Resource.with_title
+,,U02 Resource::with_title (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.resource.Resource.with_title_fail
+,,"U03 Resource::with_description: Description set to Some(into), every other field unchanged. Assumptions: caller code.",Theorems.resource.Resource.with_description
+,,U03 Resource::with_description (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.resource.Resource.with_description_fail
+,,"U04 Resource::with_mime_type: MIME type set to Some(into), every other field unchanged (H30). Assumptions: caller code.",Theorems.resource.Resource.with_mime_type
+,,U04 Resource::with_mime_type (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.resource.Resource.with_mime_type_fail
+,,"U05 Resource::with_size: Size set to Some(n), every other field unchanged; no ResourceTemplate counterpart (H28, H30).",Theorems.resource.Resource.with_size
+,,"U06 Resource::with_icons: Icons set to Some(v), replacing any previous list; every other field unchanged (H31).",Theorems.resource.Resource.with_icons
+,,"U07 Resource::with_meta: _meta set to Some(m), replacing any previous map, not merging; every other field unchanged (H31).",Theorems.resource.Resource.with_meta
+,,"U08 Resource::with_annotations: Annotations set to Some(a), every other field unchanged.",Theorems.resource.Resource.with_annotations
+,,"U09 ResourceTemplate::new: Exactly the template with the two into results as URI template and name, every other field None; it has no size field (H28). Assumptions: caller code.",Theorems.resource.ResourceTemplate.new
+,,"U09 ResourceTemplate::new (failing cases): The first failing into conversion, in the order URI template, name, is the result. Assumptions: caller code (the earlier conversion succeeds).",Theorems.resource.ResourceTemplate.new_fail_uri_template
+,,U09 : (the second conversion). Assumptions: .,Theorems.resource.ResourceTemplate.new_fail_name
+,,"U10 ResourceTemplate::with_title: Title set to Some(into), every other field unchanged. Assumptions: caller code.",Theorems.resource.ResourceTemplate.with_title
+,,U10 ResourceTemplate::with_title (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.resource.ResourceTemplate.with_title_fail
+,,"U11 ResourceTemplate::with_description: Description set to Some(into), every other field unchanged. Assumptions: caller code.",Theorems.resource.ResourceTemplate.with_description
+,,U11 ResourceTemplate::with_description (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.resource.ResourceTemplate.with_description_fail
+,,"U12 ResourceTemplate::with_mime_type: MIME type set to Some(into), every other field unchanged. Assumptions: caller code.",Theorems.resource.ResourceTemplate.with_mime_type
+,,U12 ResourceTemplate::with_mime_type (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.resource.ResourceTemplate.with_mime_type_fail
+,,"U13 ResourceTemplate::with_icons: Icons set to Some(v), replacing any previous list; every other field unchanged (H31).",Theorems.resource.ResourceTemplate.with_icons
+,,"U14 ResourceTemplate::with_meta: _meta set to Some(m), replacing any previous map; every other field unchanged (H31).",Theorems.resource.ResourceTemplate.with_meta
+,,"U15 ResourceTemplate::with_annotations: Annotations set to Some(a), every other field unchanged.",Theorems.resource.ResourceTemplate.with_annotations
+,,"U16 ResourceContents::text: TextResourceContents with the converted URI and text, MIME type Some(""text/plain"") whatever the text (H27), _meta None; the text is the first argument (H29). Assumptions: caller code.",Theorems.resource.ResourceContents.text
+,,"U16 ResourceContents::text (failing cases): The first failing into conversion, in the order URI, text, is the result: the URI, the second argument, is converted first (H29); the literal ""text/plain"" between them cannot fail. Assumptions: caller code (the earlier conversion succeeds).",Theorems.resource.ResourceContents.text_fail_uri
+,,U16 : (the second conversion). Assumptions: .,Theorems.resource.ResourceContents.text_fail_text
+,,"U17 ResourceContents::blob: BlobResourceContents with the converted URI and blob, MIME type and _meta None (H27); the blob is the first argument (H29) and is not checked to be Base64 (H30). Assumptions: caller code.",Theorems.resource.ResourceContents.blob
+,,"U17 ResourceContents::blob (failing cases): The first failing into conversion, in the order URI, blob, is the result (H29). Assumptions: caller code (the earlier conversion succeeds).",Theorems.resource.ResourceContents.blob_fail_uri
+,,U17 : (the second conversion). Assumptions: .,Theorems.resource.ResourceContents.blob_fail_blob
+,,"U18 ResourceContents::with_mime_type: The same variant, only the MIME type set to Some(into). Assumptions: caller code.",Theorems.resource.ResourceContents.with_mime_type
+,,"U18 ResourceContents::with_mime_type (failing case): A failing into conversion is the result, for both variants. Assumptions: caller code.",Theorems.resource.ResourceContents.with_mime_type_fail
+,,"U19 ResourceContents::with_meta: The same variant, only _meta set to Some(m), replacing any previous map (H31).",Theorems.resource.ResourceContents.with_meta
+,,"U16+U18 text(t, u), then with_mime_type(m): TextResourceContents with MIME type Some(m), replacing the preset, and _meta None. Assumptions: caller code.",Theorems.resource.ResourceContents.with_mime_type_text
+,,"U17+U18 blob(b, u), then with_mime_type(m): BlobResourceContents with MIME type Some(m) and _meta None. Assumptions: caller code.",Theorems.resource.ResourceContents.with_mime_type_blob
+,Content model,,
+,,"B02 TextContent::with_meta: _meta set to Some(m), replacing any previous map, not merging; every other field unchanged (H34).",Theorems.content.TextContent.with_meta
+,,"B03 TextContent::with_annotations: Annotations set to Some(a), replacing any previous annotations whole; every other field unchanged (H34).",Theorems.content.TextContent.with_annotations
+,,B05 ImageContent::with_meta: As B02 (H34).,Theorems.content.ImageContent.with_meta
+,,B06 ImageContent::with_annotations: As B03 (H34).,Theorems.content.ImageContent.with_annotations
+,,B08 AudioContent::with_meta: As B02 (H34).,Theorems.content.AudioContent.with_meta
+,,B09 AudioContent::with_annotations: As B03 (H34).,Theorems.content.AudioContent.with_annotations
+,,"B11 EmbeddedResource::get_text: The text of a text resource; """" for a blob resource, the same as an empty text; there is no blob getter (H32).",Theorems.content.EmbeddedResource.get_text
+,,B12 EmbeddedResource::with_meta: As B02 (H34).,Theorems.content.EmbeddedResource.with_meta
+,,B13 EmbeddedResource::with_annotations: As B03 (H34).,Theorems.content.EmbeddedResource.with_annotations
+,,"B14 ToolUseContent::new: Exactly the struct with the two into results as id and name, the input unchanged, _meta None (H36); nothing is checked (H35). Assumptions: caller code.",Theorems.content.ToolUseContent.new
+,,"B14 ToolUseContent::new (failing cases): The first failing into conversion, in the order id, name, is the result. Assumptions: caller code (the earlier conversion succeeds).",Theorems.content.ToolUseContent.new_fail_id
+,,B14 : (the second conversion). Assumptions: .,Theorems.content.ToolUseContent.new_fail_name
+,,"B15 ToolResultContent::new: Exactly the struct with the into result as tool-use id, the blocks unchanged, _meta, structured_content and is_error None, not Some(false) (H36). Assumptions: caller code.",Theorems.content.ToolResultContent.new
+,,B15 ToolResultContent::new (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.content.ToolResultContent.new_fail
+,,"B16 ToolResultContent::error: As B15, but is_error Some(true); an empty block list is accepted (H36). Assumptions: caller code.",Theorems.content.ToolResultContent.error
+,,B16 ToolResultContent::error (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.content.ToolResultContent.error_fail
+,,"B18 ContentBlock::image: Image of the B04 struct: the two into results as data and MIME type, not checked to be Base64 or an image type (H35). Assumptions: caller code.",Theorems.content.ContentBlock.image
+,,"B18 ContentBlock::image (failing cases): The first failing into conversion, in the order data, MIME type, is the result. Assumptions: caller code (the earlier conversion succeeds).",Theorems.content.ContentBlock.image_fail_data
+,,B18 : (the second conversion). Assumptions: .,Theorems.content.ContentBlock.image_fail_mime_type
+,,B19 ContentBlock::audio: Audio of the B07 struct (H35). Assumptions: caller code.,Theorems.content.ContentBlock.audio
+,,"B19 ContentBlock::audio (failing cases): The first failing into conversion, in the order data, MIME type, is the result. Assumptions: caller code (the earlier conversion succeeds).",Theorems.content.ContentBlock.audio_fail_data
+,,B19 : (the second conversion). Assumptions: .,Theorems.content.ContentBlock.audio_fail_mime_type
+,,"B20 ContentBlock::resource: Resource of the B10 struct: the resource unchanged, _meta and annotations None.",Theorems.content.ContentBlock.resource
+,,"B21 ContentBlock::embedded_text: Resource of a text resource with the converted URI and content, MIME type Some(""text/plain"") whatever the content, both _metas and the annotations None; the URI is the first argument, unlike ResourceContents::text (H33). Assumptions: caller code.",Theorems.content.ContentBlock.embedded_text
+,,"B21 ContentBlock::embedded_text (failing cases): The first failing into conversion, in the order URI, content, is the result; the literal ""text/plain"" between them cannot fail. Assumptions: caller code (the earlier conversion succeeds).",Theorems.content.ContentBlock.embedded_text_fail_uri
+,,B21 : (the second conversion). Assumptions: .,Theorems.content.ContentBlock.embedded_text_fail_content
+,,B22 ContentBlock::resource_link: ResourceLink of the resource unchanged.,Theorems.content.ContentBlock.resource_link
+,,"B23 ContentBlock::as_text: Some(t) for Text(t), None for the other four variants (the reference is not stated).",Theorems.content.ContentBlock.as_text
+,,B24 ContentBlock::as_image: Likewise for Image.,Theorems.content.ContentBlock.as_image
+,,B25 ContentBlock::as_resource: Likewise for Resource.,Theorems.content.ContentBlock.as_resource
+,,B26 ContentBlock::as_resource_link: Likewise for ResourceLink.,Theorems.content.ContentBlock.as_resource_link
+,,B27 ContentBlock::as_audio: Likewise for Audio.,Theorems.content.ContentBlock.as_audio
+,,B28 IntoContents for ContentBlock: The vector [self].,Theorems.content.ContentBlock.Insts.RmcpModelContentIntoContents.into_contents
+,,"B29 IntoContents for String: The vector of the one Text block of self, _meta and annotations None; also one block for """" (H37).",Theorems.content.alloc.string.String.Insts.RmcpModelContentIntoContents.into_contents
+,,B30 IntoContents for (): The empty vector (H37).,Theorems.content.Tuple.Insts.RmcpModelContentIntoContents.into_contents
+,,"B18+B23 image(d, m), then as_text: None. Assumptions: caller code.",Theorems.content.ContentBlock.as_text_image
+,,"B21 = B20 ∘ U16 embedded_text(u, c) and resource(ResourceContents::text(c, u)): The same computation for every Into instance and argument, failures included; the two take URI and content in opposite order (H33).",Theorems.content.ContentBlock.embedded_text_eq_resource_text
+,Prompt model,,
+,,"P01 Prompt::new: Exactly the struct with the into result as name, the description None for None and Some of the into result for Some(d), the arguments unchanged, title, icons and _meta None. Assumptions: caller code.",Theorems.prompt.Prompt.new
+,,"P01 Prompt::new (failing cases): The first failing into conversion, in the order name, description, is the result; a None description is not converted. Assumptions: caller code (the earlier conversion succeeds).",Theorems.prompt.Prompt.new_fail_name
+,,P01 : (the description conversion). Assumptions: .,Theorems.prompt.Prompt.new_fail_description
+,,"P02 Prompt::from_raw: As P01: the body is the same; from_raw accepts no turbofish, and a None description needs a type annotation (H38). Assumptions: caller code.",Theorems.prompt.Prompt.from_raw
+,,P02 Prompt::from_raw (failing cases): As for P01. Assumptions: caller code (the earlier conversion succeeds).,Theorems.prompt.Prompt.from_raw_fail_name
+,,P02 : (the description conversion). Assumptions: .,Theorems.prompt.Prompt.from_raw_fail_description
+,,"P03 Prompt::with_title: Title set to Some of the into result, replacing any previous title; every other field unchanged. Assumptions: caller code.",Theorems.prompt.Prompt.with_title
+,,P03 Prompt::with_title (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.prompt.Prompt.with_title_fail
+,,"P04 Prompt::with_icons: Icons set to Some(v), replacing any previous list, not extending it; every other field unchanged.",Theorems.prompt.Prompt.with_icons
+,,"P05 Prompt::with_meta: _meta set to Some(m), replacing any previous map, not merging; every other field unchanged.",Theorems.prompt.Prompt.with_meta
+,,"P06 PromptArgument::new: Exactly the struct with the into result as name, title and description None, and required None, not Some(false) (H39). Assumptions: caller code.",Theorems.prompt.PromptArgument.new
+,,P06 PromptArgument::new (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.prompt.PromptArgument.new_fail
+,,P07 PromptArgument::with_title: As P03. Assumptions: caller code.,Theorems.prompt.PromptArgument.with_title
+,,P07 PromptArgument::with_title (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.prompt.PromptArgument.with_title_fail
+,,"P08 PromptArgument::with_description: Description set to Some of the into result, replacing any previous description; every other field unchanged. Assumptions: caller code.",Theorems.prompt.PromptArgument.with_description
+,,P08 PromptArgument::with_description (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.prompt.PromptArgument.with_description_fail
+,,P09 PromptArgument::with_required: required set to Some(b); every other field unchanged.,Theorems.prompt.PromptArgument.with_required
+,,P10 PromptMessage::new: Exactly the message with the role and the content block unchanged.,Theorems.prompt.PromptMessage.new
+,,"P11 PromptMessage::new_text: The role and the Text block of the into result, _meta and annotations None. Assumptions: caller code.",Theorems.prompt.PromptMessage.new_text
+,,P11 PromptMessage::new_text (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.prompt.PromptMessage.new_text_fail
+,,"P12 PromptMessage::new_resource: The role and the Resource block with the given _meta and annotations: for Some(t) a TextResourceContents with the URI, the MIME type, the text t and resource_content_meta; for None a BlobResourceContents with the blob """" (no way to pass blob data); nothing is converted or checked.",Theorems.prompt.PromptMessage.new_resource
+,,"P13 PromptMessage::new_text_with_meta: The role and the Text block of the into result with the given _meta, annotations None. Assumptions: caller code.",Theorems.prompt.PromptMessage.new_text_with_meta
+,,P13 PromptMessage::new_text_with_meta (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.prompt.PromptMessage.new_text_with_meta_fail
+,,P14 PromptMessage::new_resource_link: The role and the ResourceLink block of the resource unchanged.,Theorems.prompt.PromptMessage.new_resource_link
+,,"P02 = P01 from_raw(n, d, a) and new(n, d, a): The same computation for every Into instance and argument, failures included (H38).",Theorems.prompt.Prompt.from_raw_eq_new
+,,"P13 = P11 new_text_with_meta(r, t, None) and new_text(r, t): The same computation for every Into instance and argument, failures included.",Theorems.prompt.PromptMessage.new_text_with_meta_none_eq_new_text
+,,"P14 = P10 ∘ B22 new_resource_link(r, res) and new(r, ContentBlock::resource_link(res)): The same computation for every argument.",Theorems.prompt.PromptMessage.new_resource_link_eq_new_contentBlock_resource_link
+,MRTR model,,
+,,"V01 From<CallToolResult> for CallToolResponse: Complete(r), the payload unchanged (its result_type not checked, R7).",Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromCallToolResult.from
+,,"V02 From<InputRequiredResult> for CallToolResponse: InputRequired(r), the payload unchanged (R7).",Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromInputRequiredResult.from
+,,"V03 From<CallToolResponse> for ServerResult: Per variant: Complete(r) gives CallToolResult(r), InputRequired(r) gives InputRequiredResult(r), Task(r) gives CreateTaskResult(r); the payload unchanged (R7); the InputRequired arm gives the same value as in V07 and V10 (R6).",Theorems.mrtr.ServerResult.Insts.CoreConvertFromCallToolResponse.from
+,,"V04 From<CreateTaskResult> for CallToolResponse: Task(r), the payload unchanged (R7).",Theorems.mrtr.CallToolResponse.Insts.CoreConvertFromCreateTaskResult.from
+,,"V05 From<GetPromptResult> for GetPromptResponse: Complete(r), the payload unchanged (R7).",Theorems.mrtr.GetPromptResponse.Insts.CoreConvertFromGetPromptResult.from
+,,"V06 From<InputRequiredResult> for GetPromptResponse: InputRequired(r), the payload unchanged (R7).",Theorems.mrtr.GetPromptResponse.Insts.CoreConvertFromInputRequiredResult.from
+,,"V07 From<GetPromptResponse> for ServerResult: Per variant: Complete(r) gives GetPromptResult(r), InputRequired(r) gives InputRequiredResult(r); the payload unchanged (R7); the InputRequired arm as in V03 and V10 (R6).",Theorems.mrtr.ServerResult.Insts.CoreConvertFromGetPromptResponse.from
+,,"V08 From<ReadResourceResult> for ReadResourceResponse: Complete(r), the payload unchanged (R7).",Theorems.mrtr.ReadResourceResponse.Insts.CoreConvertFromReadResourceResult.from
+,,"V09 From<InputRequiredResult> for ReadResourceResponse: InputRequired(r), the payload unchanged (R7).",Theorems.mrtr.ReadResourceResponse.Insts.CoreConvertFromInputRequiredResult.from
+,,"V10 From<ReadResourceResponse> for ServerResult: Per variant: Complete(r) gives ReadResourceResult(r), InputRequired(r) gives InputRequiredResult(r); the payload unchanged (R7); the InputRequired arm as in V03 and V07 (R6).",Theorems.mrtr.ServerResult.Insts.CoreConvertFromReadResourceResponse.from
+,,"V12 InputRequiredResult::from_input_requests: Exactly the struct with result_type INPUT_REQUIRED (R5), input_requests Some of the map unchanged (keys unchecked, R3; the empty map included, which the crate's own client refuses, H42), request_state and _meta None.",Theorems.mrtr.InputRequiredResult.from_input_requests
+,,"V13 InputRequiredResult::from_request_state: Exactly the struct with result_type INPUT_REQUIRED (R5), input_requests None, request_state Some of the into result (the empty string included, R3), _meta None. Assumptions: caller code.",Theorems.mrtr.InputRequiredResult.from_request_state
+,,V13 InputRequiredResult::from_request_state (failing case): A failing into conversion is the result. Assumptions: caller code.,Theorems.mrtr.InputRequiredResult.from_request_state_fail
+,,"V14 InputRequiredResult::with_meta: _meta set to Some(m), replacing any previous map, not merging (R4); every other field unchanged, result_type included (R5).",Theorems.mrtr.InputRequiredResult.with_meta
+,,"V03 ∘ V01 ServerResult::from(CallToolResponse::from(r)), r a CallToolResult: ServerResult::CallToolResult(r).",Theorems.mrtr.ServerResult.from_callToolResponse_from_callToolResult
+,,"V03 ∘ V02 the same, r an InputRequiredResult: ServerResult::InputRequiredResult(r), the same value as V07 ∘ V06 and V10 ∘ V09 (R6).",Theorems.mrtr.ServerResult.from_callToolResponse_from_inputRequiredResult
+,,"V03 ∘ V04 the same, r a CreateTaskResult: ServerResult::CreateTaskResult(r).",Theorems.mrtr.ServerResult.from_callToolResponse_from_createTaskResult
+,,"V07 ∘ V05 ServerResult::from(GetPromptResponse::from(r)), r a GetPromptResult: ServerResult::GetPromptResult(r).",Theorems.mrtr.ServerResult.from_getPromptResponse_from_getPromptResult
+,,"V07 ∘ V06 the same, r an InputRequiredResult: ServerResult::InputRequiredResult(r) (R6).",Theorems.mrtr.ServerResult.from_getPromptResponse_from_inputRequiredResult
+,,"V10 ∘ V08 ServerResult::from(ReadResourceResponse::from(r)), r a ReadResourceResult: ServerResult::ReadResourceResult(r).",Theorems.mrtr.ServerResult.from_readResourceResponse_from_readResourceResult
+,,"V10 ∘ V09 the same, r an InputRequiredResult: ServerResult::InputRequiredResult(r) (R6).",Theorems.mrtr.ServerResult.from_readResourceResponse_from_inputRequiredResult
+,Capability builders,,
+,,J01 FormElicitationCapability::new: Exactly { schema_validation: None } (the derived Default).,Theorems.capabilities.FormElicitationCapability.new
+,,"J02 FormElicitationCapability::with_schema_validation: Exactly { schema_validation: Some(enabled) }, whatever it was before (Some(false) for false, not None).",Theorems.capabilities.FormElicitationCapability.with_schema_validation
+,,J03 UrlElicitationCapability::new: The unit value of the field-less struct.,Theorems.capabilities.UrlElicitationCapability.new
+,,"J04 ElicitationCapability::new: Exactly { form: None, url: None }: neither mode declared.",Theorems.capabilities.ElicitationCapability.new
+,,"J05 ElicitationCapability::with_form: form set to Some(form), replacing an existing form; url unchanged.",Theorems.capabilities.ElicitationCapability.with_form
+,,"J06 ElicitationCapability::with_url: url set to Some(url), replacing an existing one; form unchanged.",Theorems.capabilities.ElicitationCapability.with_url
+,,"J07 ClientCapabilities::supports_tasks: true exactly when extensions is Some(m) and m has the key ""io.modelcontextprotocol/tasks"", whatever its settings; experimental is not read, an empty map gives false, the comparison is byte-exact (R5). Assumptions: sorted map.",Theorems.capabilities.ClientCapabilities.supports_tasks
+,,J08 ServerCapabilities::supports_tasks: As J07 (the same body) (R5). Assumptions: sorted map.,Theorems.capabilities.ServerCapabilities.supports_tasks
+,,J09 ServerCapabilities::builder: The builder in the all-false state with every field None.,Theorems.capabilities.ServerCapabilities.builder
+,,"J11 From<ServerCapabilitiesBuilder<S>> for ServerCapabilities: The seven fields of the builder moved unchanged (builder.build()), for every state S (the state is not checked, H43).",Theorems.capabilities.ServerCapabilities.Insts.CoreConvertFromServerCapabilitiesBuilder.from
+,,"J12 ServerCapabilitiesBuilder::enable_experimental: experimental set to Some of the default, the empty map, replacing an existing value (R2); the other six fields unchanged, the flag EXPERIMENTAL set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateFalseEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_experimental
+,,"J13 ServerCapabilitiesBuilder::enable_experimental_with: experimental set to Some(v), replacing an existing value (R2); the other six fields unchanged, the flag EXPERIMENTAL set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateFalseEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_experimental_with
+,,"J14 ServerCapabilitiesBuilder::enable_extensions: extensions set to Some of the default, the empty map, replacing an existing value (R2), including one holding the tasks key set by J30 (R4, H45); the other six fields unchanged, the flag EXTENSIONS set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALFalseLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_extensions
+,,"J15 ServerCapabilitiesBuilder::enable_extensions_with: extensions set to Some(v), replacing an existing value (R2), including one holding the tasks key set by J30 (R4, H45); the other six fields unchanged, the flag EXTENSIONS set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALFalseLOGGINGCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_extensions_with
+,,"J16 ServerCapabilitiesBuilder::enable_logging: logging set to Some of the default, the empty object, replacing an existing value (R2); deprecated, still functional; the other six fields unchanged, the flag LOGGING set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_logging
+,,"J17 ServerCapabilitiesBuilder::enable_logging_with: logging set to Some(v), replacing an existing value (R2); deprecated, still functional; the other six fields unchanged, the flag LOGGING set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseCOMPLETIONSPROMPTSRESOURCESTOOLS.enable_logging_with
+,,"J18 ServerCapabilitiesBuilder::enable_completions: completions set to Some of the default, the empty object, replacing an existing value (R2); the other six fields unchanged, the flag COMPLETIONS set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGFalsePROMPTSRESOURCESTOOLS.enable_completions
+,,"J19 ServerCapabilitiesBuilder::enable_completions_with: completions set to Some(v), replacing an existing value (R2); the other six fields unchanged, the flag COMPLETIONS set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGFalsePROMPTSRESOURCESTOOLS.enable_completions_with
+,,"J20 ServerCapabilitiesBuilder::enable_prompts: prompts set to Some of the default, { list_changed: None }, replacing an existing value (R2); the other six fields unchanged, the flag PROMPTS set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSFalseRESOURCESTOOLS.enable_prompts
+,,"J21 ServerCapabilitiesBuilder::enable_prompts_with: prompts set to Some(v), replacing an existing value (R2); the other six fields unchanged, the flag PROMPTS set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSFalseRESOURCESTOOLS.enable_prompts_with
+,,"J22 ServerCapabilitiesBuilder::enable_resources: resources set to Some of the default, { subscribe: None, list_changed: None }, replacing an existing value (R2); the other six fields unchanged, the flag RESOURCES set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSFalseTOOLS.enable_resources
+,,"J23 ServerCapabilitiesBuilder::enable_resources_with: resources set to Some(v), replacing an existing value (R2); the other six fields unchanged, the flag RESOURCES set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSFalseTOOLS.enable_resources_with
+,,"J24 ServerCapabilitiesBuilder::enable_tools: tools set to Some of the default, { list_changed: None }, replacing an existing value (R2); the other six fields unchanged, the flag TOOLS set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESFalse.enable_tools
+,,"J25 ServerCapabilitiesBuilder::enable_tools_with: tools set to Some(v), replacing an existing value (R2); the other six fields unchanged, the flag TOOLS set.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSLOGGINGCOMPLETIONSPROMPTSRESOURCESFalse.enable_tools_with
+,,"J26 ServerCapabilitiesBuilder::enable_tool_list_changed: On tools = Some(c): tools becomes Some({ list_changed: Some(true) }). On tools = None: nothing changes, no error, although the flag TOOLS is set (H43). The other fields unchanged.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPRTrue.enable_tool_list_changed
+,,J27 ServerCapabilitiesBuilder::enable_prompts_list_changed: As J26 on prompts (H43).,Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCTrueRT.enable_prompts_list_changed
+,,"J28 ServerCapabilitiesBuilder::enable_resources_list_changed: On resources = Some(c): list_changed set to Some(true) in c, subscribe kept. On None: nothing changes (H43). The other fields unchanged.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPTrueT.enable_resources_list_changed
+,,"J29 ServerCapabilitiesBuilder::enable_resources_subscribe: On resources = Some(c): subscribe set to Some(true) in c, list_changed kept. On None: nothing changes (H43). The other fields unchanged.",Theorems.capabilities.ServerCapabilitiesBuilderServerCapabilitiesBuilderStateEEXTLCPTrueT.enable_resources_subscribe
+,,"J30 ServerCapabilitiesBuilder::enable_tasks: extensions becomes Some(m), m the previous map (the empty map if there was none) with the key ""io.modelcontextprotocol/tasks"" set to {}, replacing settings already there (H44); every other lookup that of the previous map, and m sorted if the previous map was; every other field and the state S unchanged (the EXTENSIONS flag is not set, H45). For every state; no step fails. patch-14.",Theorems.capabilities.ServerCapabilitiesBuilder.enable_tasks
+,,J31 ClientCapabilities::builder: The builder in the all-false state with every field None.,Theorems.capabilities.ClientCapabilities.builder
+,,"J33 From<ClientCapabilitiesBuilder<S>> for ClientCapabilities: The five fields of the builder moved unchanged (builder.build()), for every state S (H43).",Theorems.capabilities.ClientCapabilities.Insts.CoreConvertFromClientCapabilitiesBuilder.from
+,,"J34 ClientCapabilitiesBuilder::enable_experimental: experimental set to Some of the default, the empty map, replacing an existing value (R2); the other four fields unchanged, the flag EXPERIMENTAL set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateFalseEXTENSIONSROOTSSAMPLINGELICITATION.enable_experimental
+,,"J35 ClientCapabilitiesBuilder::enable_experimental_with: experimental set to Some(v), replacing an existing value (R2); the other four fields unchanged, the flag EXPERIMENTAL set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateFalseEXTENSIONSROOTSSAMPLINGELICITATION.enable_experimental_with
+,,"J36 ClientCapabilitiesBuilder::enable_extensions: extensions set to Some of the default, the empty map, replacing an existing value (R2), including one holding the tasks key set by J44 (R4, H45); the other four fields unchanged, the flag EXTENSIONS set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALFalseROOTSSAMPLINGELICITATION.enable_extensions
+,,"J37 ClientCapabilitiesBuilder::enable_extensions_with: extensions set to Some(v), replacing an existing value (R2), including one holding the tasks key set by J44 (R4, H45); the other four fields unchanged, the flag EXTENSIONS set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALFalseROOTSSAMPLINGELICITATION.enable_extensions_with
+,,"J38 ClientCapabilitiesBuilder::enable_roots: roots set to Some of the default, { list_changed: None }, replacing an existing value (R2); deprecated, still functional; the other four fields unchanged, the flag ROOTS set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseSAMPLINGELICITATION.enable_roots
+,,"J39 ClientCapabilitiesBuilder::enable_roots_with: roots set to Some(v), replacing an existing value (R2); deprecated, still functional; the other four fields unchanged, the flag ROOTS set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSFalseSAMPLINGELICITATION.enable_roots_with
+,,"J40 ClientCapabilitiesBuilder::enable_sampling: sampling set to Some of the default, { tools: None, context: None }, replacing an existing value (R2); deprecated, still functional; the other four fields unchanged, the flag SAMPLING set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSFalseELICITATION.enable_sampling
+,,"J41 ClientCapabilitiesBuilder::enable_sampling_with: sampling set to Some(v), replacing an existing value (R2); deprecated, still functional; the other four fields unchanged, the flag SAMPLING set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSFalseELICITATION.enable_sampling_with
+,,"J42 ClientCapabilitiesBuilder::enable_elicitation: elicitation set to Some of the default, { form: None, url: None }, replacing an existing value (R2); the other four fields unchanged, the flag ELICITATION set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSSAMPLINGFalse.enable_elicitation
+,,"J43 ClientCapabilitiesBuilder::enable_elicitation_with: elicitation set to Some(v), replacing an existing value (R2); the other four fields unchanged, the flag ELICITATION set.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEXPERIMENTALEXTENSIONSROOTSSAMPLINGFalse.enable_elicitation_with
+,,"J44 ClientCapabilitiesBuilder::enable_tasks: As J30 (the same body): the tasks key set to {} in extensions (H44), the EXTENSIONS flag not set (H45). patch-14.",Theorems.capabilities.ClientCapabilitiesBuilder.enable_tasks
+,,J45 ClientCapabilitiesBuilder::enable_roots_list_changed: On roots = Some(c): roots becomes Some({ list_changed: Some(true) }). On None: nothing changes (H43). The other fields unchanged. Deprecated.,Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTTrueSEL.enable_roots_list_changed
+,,"J46 ClientCapabilitiesBuilder::enable_sampling_tools: On sampling = Some(c): tools set to Some({}) in c (replacing an existing object), context kept. On None: nothing changes (H43). The other fields unchanged. Deprecated.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_tools
+,,"J47 ClientCapabilitiesBuilder::enable_sampling_context: On sampling = Some(c): context set to Some({}) in c (replacing an existing object), tools kept. On None: nothing changes (H43). The other fields unchanged. Deprecated.",Theorems.capabilities.ClientCapabilitiesBuilderClientCapabilitiesBuilderStateEEXTRTrueEL.enable_sampling_context
+,Completion API,,
+,,F01 CompletionContext::new: Exactly { arguments: None } (the derived Default).,Theorems.model.CompletionContext.new
+,,"F02 CompletionContext::with_arguments: Exactly { arguments: Some(map) }, the map unchanged, also when it is empty (R6).",Theorems.model.CompletionContext.with_arguments
+,,"F03 CompletionContext::get_argument: None when arguments is None; for Some(m), the value of the first entry whose key has the UTF-8 bytes of name, None when no key does; byte for byte, case-sensitive, no trimming (R5). Assumptions: reached keys fit.",Theorems.model.CompletionContext.get_argument
+,,"F03 CompletionContext::get_argument (failing case): A key over usize::MAX bytes that the lookup reaches before a match makes the translated call fail (Lean model only; no Rust String is that long); with the row above, every input is covered. Assumptions: such a key over usize::MAX bytes.",Theorems.model.CompletionContext.get_argument_fail
+,,F03 CompletionContext::get_argument (corollary): As F03. Assumptions: every key fits.,Theorems.model.CompletionContext.get_argument_of_keys_fit
+,,"F03 CompletionContext::get_argument (corollary): For name with the bytes of a Lean string k: the value of the first entry with key k (predicate decide (e.1 = k), the form of the HashMap.find? laws), for callers. Assumptions: reached keys fit.",Theorems.model.CompletionContext.get_argument_of_val_eq_utf8Bytes
+,,"F04 CompletionContext::has_arguments: true exactly when arguments is Some(m) with m non-empty; Some of the empty map gives false, as None does (R6).",Theorems.model.CompletionContext.has_arguments
+,,"F05 CompleteRequestParams::new: Exactly { meta: None, ref, argument, context: None }.",Theorems.model.CompleteRequestParams.new
+,,"F06 CompleteRequestParams::with_context: context set to Some(context), replacing a previous context (R9); the other fields unchanged.",Theorems.model.CompleteRequestParams.with_context
+,,"F08 CompletionInfo::with_all_values: At most 100 values: Ok { values, total: Some(n), has_more: Some(false) }, the u32 n exactly the number of values (the cast does not truncate, R8). More: the Err of F07. patch-15.",Theorems.model.CompletionInfo.with_all_values
+,,"F08 CompletionInfo::with_all_values (at 100, 101 values): Ok with total: Some(100), has_more: Some(false); at 101, Err(""Too many completion values: 101 (max: 100)""). Assumptions: length.",Theorems.model.CompletionInfo.with_all_values_of_length_eq_100
+,,"F08 CompletionInfo::with_all_values (at 100, 101 values): Ok with total: Some(100), has_more: Some(false); at 101, Err(""Too many completion values: 101 (max: 100)""). Assumptions: length.",Theorems.model.CompletionInfo.with_all_values_of_length_eq_101
+,,"F09 CompletionInfo::with_pagination: At most 100 values: Ok { values, total, has_more: Some(has_more) }, total and has_more as given, not checked against the values or each other (R1, bug H46). More: the Err of F07. patch-15.",Theorems.model.CompletionInfo.with_pagination
+,,"F09 CompletionInfo::with_pagination (at 100, 101 values): Ok { values, total, has_more: Some(has_more) }; at 101, Err(""Too many completion values: 101 (max: 100)""), whatever total and has_more. Assumptions: length.",Theorems.model.CompletionInfo.with_pagination_of_length_eq_100
+,,"F09 CompletionInfo::with_pagination (at 100, 101 values): Ok { values, total, has_more: Some(has_more) }; at 101, Err(""Too many completion values: 101 (max: 100)""), whatever total and has_more. Assumptions: length.",Theorems.model.CompletionInfo.with_pagination_of_length_eq_101
+,,F10 CompletionInfo::has_more_results: true exactly when has_more is Some(true); None reads as false (R3).,Theorems.model.CompletionInfo.has_more_results
+,,F11 CompletionInfo::total_available: total.,Theorems.model.CompletionInfo.total_available
+,,"F12 CompletionInfo::validate: Ok(()) exactly when there are at most 100 values; otherwise Err of the message for values.len(). total and has_more are not read (R2, bug H47); nothing in the SDK calls it (R11). patch-15.",Theorems.model.CompletionInfo.validate
+,,"F12 CompletionInfo::validate (at 100, 101 values): Ok(()) whatever total and has_more (H47); at 101, Err(""Too many completion values: 101 (max: 100)""). Assumptions: length.",Theorems.model.CompletionInfo.validate_of_length_eq_100
+,,"F12 CompletionInfo::validate (at 100, 101 values): Ok(()) whatever total and has_more (H47); at 101, Err(""Too many completion values: 101 (max: 100)""). Assumptions: length.",Theorems.model.CompletionInfo.validate_of_length_eq_101
+,,"F13 Default for CompleteResult: Exactly { result_type: Some(ResultType::COMPLETE), completion: { values: [], total: None, has_more: None }, meta: None }, not the field-wise default (R7); the result-type text is ""complete"".",Theorems.model.CompleteResult.Insts.CoreDefaultDefault.default
+,,"F15 Reference::for_prompt: Reference::Prompt { name, title: None }, name the result of the caller's conversion; no title can be given (R4). Assumptions: caller code.",Theorems.model.Reference.for_prompt
+,,"F15 Reference::for_prompt (failing conversion): The conversion's failure, unchanged. Assumptions: caller code.",Theorems.model.Reference.for_prompt_fail
+,,"F16 Reference::for_resource: Reference::Resource { uri }, uri the result of the caller's conversion; not checked to be a URI (R10). Assumptions: caller code.",Theorems.model.Reference.for_resource
+,,"F16 Reference::for_resource (failing conversion): The conversion's failure, unchanged. Assumptions: caller code.",Theorems.model.Reference.for_resource_fail
+,,"F17 Reference::reference_type: The bytes of ""ref/prompt"" for a prompt reference, of ""ref/resource"" for a resource reference: the serde tags of the two variants.",Theorems.model.Reference.reference_type
+,,"F18 ResourceTemplateReference::new: { uri }, uri the result of the caller's conversion (R10). Assumptions: caller code.",Theorems.model.ResourceTemplateReference.new
+,,"F18 ResourceTemplateReference::new (failing conversion): The conversion's failure, unchanged. Assumptions: caller code.",Theorems.model.ResourceTemplateReference.new_fail
+,,"F19 PromptReference::new: { name, title: None }, name the result of the caller's conversion (R10). Assumptions: caller code.",Theorems.model.PromptReference.new
+,,"F19 PromptReference::new (failing conversion): The conversion's failure, unchanged. Assumptions: caller code.",Theorems.model.PromptReference.new_fail
+,,"F20 PromptReference::with_title: title set to Some(title.into()), replacing a previous title (R9); name unchanged. Assumptions: caller code.",Theorems.model.PromptReference.with_title
+,,"F20 PromptReference::with_title (failing conversion): The conversion's failure, unchanged. Assumptions: caller code.",Theorems.model.PromptReference.with_title_fail
+,,"F21 ArgumentInfo::new: { name, value }, the results of the caller's two conversions, name converted first (R10). Assumptions: caller code.",Theorems.model.ArgumentInfo.new
+,,F21 ArgumentInfo::new (failing conversion of name): That failure; value is not converted. Assumptions: caller code.,Theorems.model.ArgumentInfo.new_fail_name
+,,"F21 ArgumentInfo::new (failing conversion of value): That failure, after name converted. Assumptions: caller code.",Theorems.model.ArgumentInfo.new_fail_value
+,,F12 ∘ F08 with_all_values(v)?.validate(): Ok(()) for every Ok of F08. Assumptions: successful call.,Theorems.model.CompletionInfo.with_all_values_validate
+,,"F12 ∘ F09 with_pagination(v, t, h)?.validate(): Ok(()) for every Ok of F09, whatever t and h (H46, H47). Assumptions: successful call.",Theorems.model.CompletionInfo.with_pagination_validate
+,,F10 ∘ F08 with_all_values(v)?.has_more_results(): false. Assumptions: successful call.,Theorems.model.CompletionInfo.with_all_values_has_more_results
+,,"F11 ∘ F08 with_all_values(v)?.total_available(): Some(n), n the number of values. Assumptions: successful call.",Theorems.model.CompletionInfo.with_all_values_total_available
+,,"F10 ∘ F09 with_pagination(v, t, h)?.has_more_results(): h. Assumptions: successful call.",Theorems.model.CompletionInfo.with_pagination_has_more_results
+,,"F11 ∘ F09 with_pagination(v, t, h)?.total_available(): t, not checked against the values (H46). Assumptions: successful call.",Theorems.model.CompletionInfo.with_pagination_total_available
+,,"F15 = F19 Reference::for_prompt(n) and Reference::Prompt(PromptReference::new(n)): The same Result for every instance and argument, failure included (R4).",Theorems.model.Reference.for_prompt_eq_promptReference_new
+,,"F16 = F18 Reference::for_resource(u) and Reference::Resource(ResourceTemplateReference::new(u)): The same Result for every instance and argument, failure included.",Theorems.model.Reference.for_resource_eq_resourceTemplateReference_new
+,Subscription filter API,,
+,,Z01 SubscriptionFilter::new: Every field None (the derived Default).,Theorems.model.SubscriptionFilter.new
+,,Z02 SubscriptionFilter::builder: The builder holding the filter with every field None.,Theorems.model.SubscriptionFilter.builder
+,,"Z03 SubscriptionFilter::intersection: Each flag Some(true) exactly when it is Some(true) in both filters, else None (ZR6). URIs: if both lists are present, self's list filtered by membership in other's, in self's order with its duplicates (ZR1), and None if nothing is kept (ZR2); None if either list is None. patch-16.",Theorems.model.SubscriptionFilter.intersection
+,,"Z04 SubscriptionFilter::is_subset_of: true exactly when each flag Some(true) in self is Some(true) in other, and, if self has a URI list, each of its URIs is in other's list, which must be present; an absent or empty list of self passes (ZR5); membership only (ZR8). patch-16.",Theorems.model.SubscriptionFilter.is_subset_of
+,,"Z05 SubscriptionFilter::supported_by: Each flag Some(true) exactly when self's flag is Some(true) and the matching capability is present with list_changed = Some(true), else None (ZR6); the URI list self's, unchanged, exactly when resources.subscribe = Some(true), else None (ZR3, ZR7).",Theorems.model.SubscriptionFilter.supported_by
+,,"Z06 SubscriptionFilterBuilder::tools_list_changed: tools_list_changed := Some(true), the other fields unchanged.",Theorems.model.SubscriptionFilterBuilder.tools_list_changed
+,,"Z07 SubscriptionFilterBuilder::prompts_list_changed: prompts_list_changed := Some(true), the other fields unchanged.",Theorems.model.SubscriptionFilterBuilder.prompts_list_changed
+,,"Z08 SubscriptionFilterBuilder::resources_list_changed: resources_list_changed := Some(true), the other fields unchanged.",Theorems.model.SubscriptionFilterBuilder.resources_list_changed
+,,"Z09 SubscriptionFilterBuilder::resource_subscriptions: resource_subscriptions := Some(strings), the converted items in iteration order, duplicates kept; any previous list replaced; an empty iterator gives Some(vec![]) (ZR4, ZR9); the other fields unchanged. patch-16. Assumptions: caller code, list size; Rust-level condition (not a Lean hypothesis).",Theorems.model.SubscriptionFilterBuilder.resource_subscriptions
+,,"Z09 SubscriptionFilterBuilder::resource_subscriptions (failing into_iter): The failure of the caller's into_iter, unchanged. Assumptions: caller code.",Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into_iter
+,,"Z09 SubscriptionFilterBuilder::resource_subscriptions (failing into): The first failing conversion; no later item is converted. Assumptions: caller code, list size; Rust-level condition.",Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_into
+,,"Z09 SubscriptionFilterBuilder::resource_subscriptions (too many items, Lean only): maximumSizeExceeded when a push would exceed usize::MAX items (no Rust iterator gets there). Assumptions: caller code; Rust-level condition.",Theorems.model.SubscriptionFilterBuilder.resource_subscriptions_fail_size
+,,"Z10 SubscriptionFilterBuilder::resource_subscription: The converted URI appended to the list, an absent list read as empty, duplicates kept (ZR9); the other fields unchanged. Assumptions: caller code, list size.",Theorems.model.SubscriptionFilterBuilder.resource_subscription
+,,"Z10 SubscriptionFilterBuilder::resource_subscription (failing conversion): That failure, unchanged. Assumptions: caller code.",Theorems.model.SubscriptionFilterBuilder.resource_subscription_fail_into
+,,"Z10 SubscriptionFilterBuilder::resource_subscription (full list, Lean only): maximumSizeExceeded for a list of usize::MAX URIs (no Rust Vec<String> has that many). Assumptions: caller code.",Theorems.model.SubscriptionFilterBuilder.resource_subscription_fail_size
+,,"Z11 SubscriptionFilterBuilder::build: The stored filter, unchanged.",Theorems.model.SubscriptionFilterBuilder.build
+,,"Z12 SubscriptionsListenRequestParams::new: { meta: None, notifications }: the _meta the wire schema requires is left unset (ZR10).",Theorems.model.SubscriptionsListenRequestParams.new
+,,"Z13 SubscriptionsListenRequestParams::with_meta: meta := Some(meta), replacing a previous value; notifications unchanged.",Theorems.model.SubscriptionsListenRequestParams.with_meta
+,,Z11 ∘ Z02 = Z01 builder().build() and new(): The same Result.,Theorems.model.SubscriptionFilter.builder_build_eq_new
+,,Z04 a.is_subset_of(&a): true (reflexive).,Theorems.model.SubscriptionFilter.is_subset_of_refl
+,,"Z04 a.is_subset_of(&b), b.is_subset_of(&c): Both true give a.is_subset_of(&c) true (transitive). Assumptions: successful calls.",Theorems.model.SubscriptionFilter.is_subset_of_trans
+,,"Z04 ∘ Z03 a.intersection(&b).is_subset_of(&a): true, also for Some(false) flags and empty lists.",Theorems.model.SubscriptionFilter.intersection_is_subset_of_left
+,,"Z04 ∘ Z03 a.intersection(&b).is_subset_of(&b): true, although the list follows a's order and multiplicity (ZR1, ZR8).",Theorems.model.SubscriptionFilter.intersection_is_subset_of_right
+,,Z04 ∘ Z05 a.supported_by(&c).is_subset_of(&a): true.,Theorems.model.SubscriptionFilter.supported_by_is_subset_of
+,,"Z05 ∘ Z05 a.supported_by(&c).supported_by(&c): a.supported_by(&c), the same Result (idempotent).",Theorems.model.SubscriptionFilter.supported_by_supported_by
+,,"Z03, Z04, Z05 the subscriptions/listen pipeline (handler/server.rs lines 189–191): The accepted filter requested.intersection(&candidate).intersection(&requested.supported_by(&capabilities)) passes the client's check is_subset_of(&requested) (service/client.rs line 1349) and is a subset of the advertised filter, for every requested, candidate and capabilities (before serialization).",Theorems.model.SubscriptionFilter.listen_accepted_is_subset_of
