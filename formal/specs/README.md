@@ -2934,7 +2934,7 @@ proofs of all statements above.
 >   the 19 `prr_*` tests, 5 `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at
 >   the merge of BAIF PR #57 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks HV01–HV11
 >   (translation patch 27, their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27`
->   linkages) have been checked locally only, not yet on GitHub CI.
+>   linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 56 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
 >   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, signed off with it,

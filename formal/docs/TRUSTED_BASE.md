@@ -1008,8 +1008,8 @@ summary).
 >   targets PRR01–PRR12 (translation patch 26, their 15 statements, the 19 `prr_*` tests, 5
 >   `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR
 >   #57 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks HV01–HV11 (translation patch 27,
->   their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27` linkages) have been checked
->   locally only, not yet on GitHub CI.
+>   their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27` linkages) ran on GitHub CI on
+>   BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

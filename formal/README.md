@@ -550,8 +550,8 @@ the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 20
 `PromptRouter` targets PRR01–PRR12 (translation patch 26, their 15 statements, the 19 `prr_*`, 5
 `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #57
 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks HV01–HV11 (translation patch 27, their 25
-statements and the 2 laws of the `Authority` model, the 13 `hv_*`, 11 `patch-27` linkages) have been
-checked locally only, not yet on GitHub CI.
+statements and the 2 laws of the `Authority` model, the 13 `hv_*`, 11 `patch-27` linkages) ran on
+GitHub CI on BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -888,8 +888,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `handle*` methods and the 405 response built inline in `handle`. The observations were classified
   by the spec owner (HVD7): bugs H91–H96, the rest recorded behaviours
   ([`docs/FINDINGS.md`](docs/FINDINGS.md)). Open: the draft issues in
-  `trusted/issues/aeneas-http-checks.md` are not filed; the translation, the Lean build, the linkage
-  check and the patched tests have not yet run on GitHub CI. The spec owner confirmed TR22–TR26 over
+  `trusted/issues/aeneas-http-checks.md` are not filed. The workflows "Lean build", "Aeneas
+  translation" (with the linkage check) and "Patched tests" passed on BAIF `main` at the merge of
+  BAIF PR #59 (`bb4681b`, 2026-12-18). The spec owner confirmed TR22–TR26 over
   the exact `Authority` model, with their reworded texts, and approved the review rules of
   `TRUSTED_BASE.md` for `transport/` values and for `newCancellationToken` (HVD5).
 - **`PromptRouter` registration API of `handler/server/router/prompt.rs` (PRR01–PRR12)**: translated
@@ -1131,9 +1132,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   then on `main`), BAIF PR #52 (`3b2bddd`, 2026-12-13; the `Router` helpers RT01–RT03: translation
   patch 24, the Lean build and guards of their 3 statements, the 4 `rt_*` tests), BAIF PR #55
   (`2acda29`, 2026-12-15; `ToolRouter` TRR01–TRR17, TRR07a: translation patch 25, the Lean build and
-  guards of their 21 statements, the 21 `trr_*` tests), and BAIF PR #57 (`56aa015`, 2026-12-16;
+  guards of their 21 statements, the 21 `trr_*` tests), BAIF PR #57 (`56aa015`, 2026-12-16;
   `PromptRouter` PRR01–PRR12: translation patch 26, the Lean build and guards of their 15
-  statements, the 19 `prr_*` tests). Still to do: show each CI check failing once on a throwaway
+  statements, the 19 `prr_*` tests), and BAIF PR #59 (`bb4681b`, 2026-12-18; the `Host` and
+  `Origin` checks HV01–HV11: translation patch 27, the Lean build and guards of their 25 statements
+  and 2 laws, the 13 `hv_*` tests). Still to do: show each CI check failing once on a throwaway
   branch, and reproduce the results from a fresh clone.
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires

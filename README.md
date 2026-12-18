@@ -40,7 +40,7 @@ panic and, under the stated premises, returns exactly what its specification say
   HTTP server with their configuration (`streamable_http_server/tower.rs`, HV01–HV11: which request
   head is let pass and the exact refusal otherwise, relative to the opaque URI parser, the default
   configuration and its setters; not the async handler that calls them; proved about the copy with
-  translation patch 27; linkage CI pending). Each guarantee is a Lean theorem, indexed in
+  translation patch 27). Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
