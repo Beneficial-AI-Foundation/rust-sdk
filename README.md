@@ -38,9 +38,9 @@ panic and, under the stated premises, returns exactly what its specification say
   targets TR01–TR03, TR08, TR11–TR14 and TR20–TR26 and 5 helpers that patch 23 creates are proved
   about the copy with translation patch 23) and the `Host` and `Origin` checks of the Streamable
   HTTP server with their configuration (`streamable_http_server/tower.rs`, HV01–HV11: which request
-  head is let pass and the exact refusal otherwise, the default configuration and its setters; not
-  the async handler that calls them; proved about the copy with translation patch 27; linkage CI
-  pending). Each guarantee is a Lean theorem, indexed in
+  head is let pass and the exact refusal otherwise, relative to the opaque URI parser, the default
+  configuration and its setters; not the async handler that calls them; proved about the copy with
+  translation patch 27; linkage CI pending). Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).

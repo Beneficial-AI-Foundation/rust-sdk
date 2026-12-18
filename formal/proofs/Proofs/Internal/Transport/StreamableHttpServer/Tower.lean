@@ -116,9 +116,11 @@ Translated since 2026-12-17 (patch 27): HV01–HV11, the two response builders, 
 `tower.rs`, in particular the `StreamableHttpService`, its handlers and the other setters.
 Statements here, in Rust source order (TRD23): TR12, TR12a, TR12b, TR13, TR13a, TR13b, TR13c, TR11,
 TR14, TR19 (patched lines 64–946), then TR20–TR24, T07 (upstream line 1146, patched 1307), T08
-(upstream 1164, patched 1325), TR25, TR26 (patched lines 1225–1372); then, in a section of their
-own, HV02, HV01, HV03, HV05, HV04 (upstream lines 1061–1388, patched 1319–1642) and their companions
-C1–C6, whose premises are explained there. -/
+(upstream 1164, patched 1325), TR25, TR26 (patched lines 1225–1372; these patched lines are of the
+copy with patches 01–23); then, in a section of their own, HV02, HV01, HV03, HV05, HV04 (upstream
+lines 1061–1388, patched 1319–1642 in the copy with patches 01–27) and their companions C1–C6, whose
+premises are explained in the module docstring of `formal/proofs/Proofs/Transport/TowerChecks.lean`.
+-/
 
 open Aeneas Aeneas.Std Result
 

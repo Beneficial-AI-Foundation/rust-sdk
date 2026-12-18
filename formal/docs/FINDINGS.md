@@ -1119,10 +1119,12 @@ proved on 2026-12-18, about the copy with translation patch 27.
   `Access-Control-*` header, so a page in a conforming browser should not get that far unless
   something in front adds permissive CORS headers (a conclusion from the answers; no browser was
   run). Impact: medium; it departs from a requirement of the specification in the default
-  configuration, and nothing tells the user. Agent safety: the check protects a local MCP server,
-  and the tools an agent uses through it, from web pages; a user who relies on the default does not
-  have it. `with_allowed_origins` or `enforce_origin_validation` switches it on (HVD7; HV06
-  `Theorems.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default`, top-level; HV04
+  configuration, and no log line or error says so; only the field's documentation does (lines
+  254–255). Agent safety: the check protects a local MCP server, and the tools an agent uses through
+  it, from web pages; a user who relies on the default does not have it. `with_allowed_origins` with
+  a non-empty list or `enforce_origin_validation` switches it on; a request without an `Origin`
+  still passes then, a recorded behaviour (decision HVD10; "Recorded behaviours, not bugs") (HVD7;
+  HV06 `Theorems.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default`, top-level; HV04
   `Theorems.tower.validate_origin_header`, HV05 `Theorems.tower.validate_dns_rebinding_headers`, C4
   and C6, internal; tests `hv_empty_and_blank_allowlists`, `hv_decision_table`).
 - **H92: of several `Host` headers only the first is checked.** `parse_host_header` (`tower.rs`
@@ -1149,34 +1151,37 @@ proved on 2026-12-18, about the copy with translation patch 27.
   port only (line 1329), so a value with a part before `@` is compared by what follows it. RFC 9110,
   section 7.2, has no user information in the field, and RFC 9112, section 3.2, requires a 400 for
   an invalid value. Impact: low, as H92. Agent safety: a log or a gateway that reads the value
-  differently can be misled about the host; the refusal events print the whole value. A comma in the
-  name, which RFC 3986 allows, is recorded as a behaviour (O9; HVD7; HV03, HV05, with
-  `Defs.Tower.authorityHostPort`; tests `hv_parse_host_header_cases`, `hv_default_configuration`).
+  differently can be misled about the host; the server's own log does not show the dropped part: the
+  only refusal such a value can meet, by the `Host` allowlist, logs just the normalized host and
+  port (lines 1347–1350), and an accepted request logs nothing. A comma in the name, which RFC 3986
+  allows, is recorded as a behaviour (O9; HVD7; HV03, HV05, with `Defs.Tower.authorityHostPort`;
+  tests `hv_parse_host_header_cases`, `hv_default_configuration`).
 - **H95: brackets in a host are not held to the form of an IP literal.** The parser of `http` 1.6.0
   requires of a bracketed host neither that it is an IP address nor that a port or the end of the
   value follows the closing bracket (`validate_authority_bytes`, `src/uri/authority.rs` lines
   494–595), and `Authority::host` returns the part up to the first closing bracket (lines 428–446).
   `parse_host_header` (`tower.rs` lines 1313–1338) and `parse_origin_value` (lines 1127–1143) use
   that host without a further check, and `normalize_host` (lines 1068–1072) removes the brackets. So
-  characters after the closing bracket are neither compared nor refused, and a plain name in
-  brackets is compared as the name itself. RFC 9110, section 7.2, has `Host = uri-host [ ":" port
-  ]`, and RFC 9112, section 3.2, requires a 400 for an invalid value. Impact: low; a web page cannot
-  set these headers, and a client that writes its own can send the allowed host itself. Agent
-  safety: as H92. Allowlist entries are read in the same way (HVD4, HVD7; found in translation
-  review, confirmed by two reviewers on the unmodified source; HV03 and HV05 describe it for `Host`
-  through the exact `Authority` model, TR20 `Theorems.tower.normalize_host` the removal of the
-  brackets; for an `Origin`, `Uri` is opaque, so there it rests on the sources; no test in patch
-  02).
-- **H96: an `Origin` whose port is not a `u16` is read as one without a port.** The request side of
-  H82. `parse_origin_value` (`tower.rs` lines 1127–1143) keeps `authority.port_u16()` (line 1141),
-  which is `None` both for no port and for a port text that is not a `u16` (`http` 1.6.0,
-  `src/uri/authority.rs` lines 179–184 and 196–198, `src/uri/port.rs` lines 37–43), and
-  `AllowedPort::matches` (lines 1164–1170) then supplies the default port of the scheme. So an entry
-  that names this default port passes the request, where the specification requires a 403 for an
-  invalid `Origin`. An entry without a port passes every port anyway (O6). On the `Host` side an
-  entry with a port refuses such a value, as no default port is supplied (TRSR-B13). Impact: low; a
-  browser writes a valid port, and another client can send the allowed origin itself. Agent safety:
-  none beyond H82 (HVD4, HVD7; found in translation review, confirmed by reviewers on the unmodified
+  characters after the closing bracket, other than a final port, are neither compared nor refused,
+  and a plain name in brackets is compared as the name itself. RFC 9110, section 7.2, has `Host =
+  uri-host [ ":" port ]`, and RFC 9112, section 3.2, requires a 400 for an invalid value. Impact:
+  low; a web page cannot set these headers, and a client that writes its own can send the allowed
+  host itself. Agent safety: as H92. Allowlist entries are read in the same way (HVD4, HVD7; found
+  in translation review, confirmed by two reviewers on the unmodified source; HV03 and HV05 describe
+  it for `Host` through the exact `Authority` model, TR20 `Theorems.tower.normalize_host` the
+  removal of the brackets; for an `Origin`, `Uri` is opaque, so there it rests on the sources; no
+  test in patch 02).
+- **H96: an `Origin` whose port is not a `u16` is read as one without a port.** `parse_origin_value`
+  (`tower.rs` lines 1127–1143) keeps `authority.port_u16()` (line 1141), which is `None` both for no
+  port and for a port text that is not a `u16` (`http` 1.6.0, `src/uri/authority.rs` lines 179–184
+  and 196–198, `src/uri/port.rs` lines 37–43), and `AllowedPort::matches` (lines 1164–1170) then
+  supplies the default port of the scheme. So an entry that names this default port passes the
+  request, where the specification requires a 403 for an invalid `Origin`. An entry without a port
+  passes every port anyway (O6). On the `Host` side an entry with a port refuses such a value, as no
+  default port is supplied (TRSR-B13). Impact: low; a browser writes a valid port, and another
+  client can send the allowed origin itself. Agent safety: an origin can pass that a reader of the
+  allowlist would not expect; no further effect. The same function of `http` gives H82 for allowlist
+  entries (HVD4, HVD7, HVD11; found in translation review, confirmed by reviewers on the unmodified
   source; TR24 `Theorems.tower.parse_origin_value`, TR26 `Theorems.tower.origin_is_allowed`, HV04,
   for every outcome of the opaque `Uri` parser, so that `http` gives this outcome is not proved; no
   test in patch 02).
@@ -1678,13 +1683,17 @@ behaviours; the observations with their sources are in `trusted/evidence/README.
 for the owner (patch 27)"): of several `Origin` headers only the first is read (O1; HV04; a browser
 sends one); an empty `allowed_hosts` lets every well-formed host pass, with no warning, and a list
 of blank entries lets none (O3; HV05, HV07, HV08); `null` is compared with the entry `null` only
-(O5; HV04); a `Host` entry without a port lets every port pass and one with a port refuses a `Host`
-without one, while an `Origin` without a port gets the scheme's default (O6; TR23, TR26); names and
-addresses are compared as text, so a trailing dot or another spelling of an IPv6 address is refused
-(O7, O8); a comma is part of a host name (O9); a missing or malformed `Host` gets a 400 with a
-content type, every other refusal a 403 without one (O10; HV01, HV02, HV05); an `Origin` that names
-the request's own host is not excused (O11; HV05); the "encoding" refusals cover valid UTF-8 outside
-ASCII (O12; HV03, HV04); and the setters store every text without an error (O13; HV07, HV09).
+(O5; HV04); a request without an `Origin` passes also when the check is on, with a non-empty list or
+the enforcement flag (lines 1364–1366, as the field's documentation says, line 257; the second half
+of O4, decision HVD10; C3 `Theorems.tower.validate_origin_header_spec_of_firstHeaderValue_eq_none`;
+the MCP specification requires the 403 for an `Origin` that is present and invalid); a `Host` entry
+without a port lets every port pass and one with a port refuses a `Host` without one, while an
+`Origin` without a port gets the scheme's default (O6; TR23, TR26); names and addresses are compared
+as text, so a trailing dot or another spelling of an IPv6 address is refused (O7, O8); a comma is
+part of a host name (O9); a missing, undecodable or malformed `Host` gets a 400 with a content type,
+every other refusal a 403 without one (O10; HV01, HV02, HV05); an `Origin` that names the request's
+own host is not excused (O11; HV05); the "encoding" refusals cover valid UTF-8 outside ASCII (O12;
+HV03, HV04); and the setters store every text without an error (O13; HV07, HV09).
 
 Agent-safety notes on the `transport/` cycle (notes from the reviews, not findings, and not
 classified): server-chosen text reaches the client's error values, a `Retry-After` text of up to 128

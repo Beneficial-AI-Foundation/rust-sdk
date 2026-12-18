@@ -125,32 +125,33 @@
 > HV01–HV11, about the copy with translation patch 27, signed off and proved on 2026-12-18 (not
 > covered: the other `transport/` functions, among them the client worker and the async `handle` of
 > the `tower` service, request `_meta` through `Extensions`, the bytes of response bodies, the URI
-> parser, and the freshness and unpredictability of session ids). Main trust items:
-> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–27 (27 signed off by HVD6),
-> the hand-written models (including the one clock reading of `open`, `open_json`, `seal` and
-> `with_timestamp_now`, and the opaque SHA-256, NFKC and General_Category functions); no native-code
-> assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is reviewed and
-> re-signed by the spec owner 2026-11-24). Eighty-nine bugs found (H7–H20, H22–H96;
-> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
-> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
-> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
-> (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46, H47) in the
-> completion API, three (H48–H50) found with the initialization and discovery API (H50 in
-> `negotiate_protocol_version` of `service/server.rs`, a target since the `handler/server` cycle,
-> HS04), three (H51–H53) found with the sampling API (H53 in the SDK callers of the two `validate`
-> functions, not targets), four (H54–H57) in the tool-call API, four (H58–H61) in the
-> request/notification parameter builders (H61 in the `DerefMut` of `SubscriptionsListenResultMeta`,
-> not a target; H58 extended to `ListToolsResult` and `ListSkillsResult` of the second half of
-> `model.rs`), three (H62–H64) in the second half of `model.rs`, two (H65, H66) in the `Annotations`
-> builders, ten (H67–H76) in the `handler/server` code and the version negotiation, six (H77–H82) in
-> the targeted `transport/` helpers; three (H83–H85) found with the `Router` helpers (H83 in the
-> `Router` code of `handler/server/router.rs`, H84 in the handling of a repeated `initialize` in a
-> server session, none of them a target, and H85 in `ToolRouter`, stated since the `ToolRouter`
-> cycle by TRR03–TRR05, TRR15, TRR16); one (H86), a reviewer finding of the records of RTD11 (in
-> `ServerHandler`'s `handle_request`, not a target); two (H87, H88) in the `ToolRouter` registration
-> code; two (H89, H90) in the `PromptRouter` registration code; six (H91–H96) in the `Host` and
-> `Origin` checks of the HTTP server; none in the request-state codec, `skill.rs`, `meta.rs` or the
-> subscription filter API. H21 is a recorded behaviour, not a bug (decision XS7).
+> parser, HV07 and HV09 for caller iterators outside the Rust-level condition of decisions ZD5–ZD5c,
+> and the freshness and unpredictability of session ids). Main trust items: Charon/Aeneas/Lean, the
+> translated configuration, patches 01 and 03–27 (27 signed off by HVD6), the hand-written models
+> (including the one clock reading of `open`, `open_json`, `seal` and `with_timestamp_now`, and the
+> opaque SHA-256, NFKC and General_Category functions); no native-code assumption remains (35 were
+> locked until the Aeneas upgrade of 2026-11-24, which is reviewed and re-signed by the spec owner
+> 2026-11-24). Eighty-nine bugs found (H7–H20, H22–H96; `../docs/FINDINGS.md`, "Bugs found"), four
+> of them (H19, H20, H22, H23) in the elicitation builders, two (H24, H25) in the task model, one
+> (H26) in the tool model, five (H27–H31) in the resource model, six (H32–H37) in the content model,
+> two (H38, H39) in the prompt model, three (H40–H42) in the MRTR model, three (H43–H45) in the
+> capability builders, two (H46, H47) in the completion API, three (H48–H50) found with the
+> initialization and discovery API (H50 in `negotiate_protocol_version` of `service/server.rs`, a
+> target since the `handler/server` cycle, HS04), three (H51–H53) found with the sampling API (H53
+> in the SDK callers of the two `validate` functions, not targets), four (H54–H57) in the tool-call
+> API, four (H58–H61) in the request/notification parameter builders (H61 in the `DerefMut` of
+> `SubscriptionsListenResultMeta`, not a target; H58 extended to `ListToolsResult` and
+> `ListSkillsResult` of the second half of `model.rs`), three (H62–H64) in the second half of
+> `model.rs`, two (H65, H66) in the `Annotations` builders, ten (H67–H76) in the `handler/server`
+> code and the version negotiation, six (H77–H82) in the targeted `transport/` helpers; three
+> (H83–H85) found with the `Router` helpers (H83 in the `Router` code of `handler/server/router.rs`,
+> H84 in the handling of a repeated `initialize` in a server session, none of them a target, and H85
+> in `ToolRouter`, stated since the `ToolRouter` cycle by TRR03–TRR05, TRR15, TRR16); one (H86), a
+> reviewer finding of the records of RTD11 (in `ServerHandler`'s `handle_request`, not a target);
+> two (H87, H88) in the `ToolRouter` registration code; two (H89, H90) in the `PromptRouter`
+> registration code; six (H91–H96) in the `Host` and `Origin` checks of the HTTP server; none in the
+> request-state codec, `skill.rs`, `meta.rs` or the subscription filter API. H21 is a recorded
+> behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -2728,7 +2729,7 @@ rows.
 [`Internal/Transport/StreamableHttpServer/Tower.lean`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean)
 (`streamable_http_server/tower.rs`, the copy with translation patches 01–27; upstream lines: HV02
 1061–1066, HV01 1303–1311, HV03 1313–1338, HV05 1340–1355, HV04 1357–1388; patched lines in the
-paragraph "Per target" of `Proofs/Transport/TowerChecks.lean`). Called by: HV01 by HV03, HV02 by
+paragraph "Line citations" of `Proofs/Transport/TowerChecks.lean`). Called by: HV01 by HV03, HV02 by
 HV04 and HV05, HV03 and HV04 by HV05, HV05 by the async `handle` (line 1961, not translated). With
 the companions C1–C6: 13 theorems, all `patch-27`. Signed off by the spec owner on 2026-12-18
 together with the 12 top-level statements (decision HVD8) and proved on 2026-12-18. Definitions:
@@ -2755,7 +2756,7 @@ premises**: the `tracing` event of each refusal; `MaxSizeReached` of `Builder::h
 | C1 | HV05 (`Ok` iff) | A request passes exactly when it has a host that passes the list and its `Origin`, if checked and present, passes too. `patch-27`. | as HV05 | [`Theorems.tower.validate_dns_rebinding_headers_eq_ok_iff`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
 | C2 | HV04 (enforced empty list) | Every present `Origin` is refused. `patch-27`. | the case | [`Theorems.tower.validate_origin_header_spec_of_enforced_nil`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
 | C3 | HV04 (no `Origin`) | Passes this check, whatever the configuration (O4). `patch-27`. | the case | [`Theorems.tower.validate_origin_header_spec_of_firstHeaderValue_eq_none`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
-| C4 | HV06 with HV05 | The default configuration lets pass exactly the hosts `localhost`, `127.0.0.1` and `::1`, on every port and with every `Origin` (O4, bug H91). `patch-27`. | none | [`Theorems.tower.validate_dns_rebinding_headers_spec_of_default`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
+| C4 | HV06 with HV05 | The default configuration lets pass exactly the requests whose host, as text after normalization (HV03; bugs H94, H95), is `localhost`, `127.0.0.1` or `::1`, on every port and with every `Origin` (O4, bug H91). `patch-27`. | none | [`Theorems.tower.validate_dns_rebinding_headers_spec_of_default`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
 | C5 | HV11 with HV04 | After `disable_allowed_origins` no request is refused for its `Origin`. `patch-27`. | none | [`Theorems.tower.validate_origin_header_spec_of_disable_allowed_origins`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
 | C6 | HV06, HV08 with HV05 | The default configuration after `disable_allowed_hosts` lets every request with a usable host pass; the others get their 400. `patch-27`. | none | [`Theorems.tower.validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
 
@@ -2898,16 +2899,18 @@ proofs of all statements above.
 >   on 2026-12-14, decision TRRD9; 26, `PromptRouter` PRR01–PRR12, signed off on 2026-12-16,
 >   decision PRRD4; 27, the HTTP `Host`/`Origin` checks HV01–HV11, signed off on 2026-12-17,
 >   decision HVD6) (registry: [`../trusted/patches/README.md`](../trusted/patches/README.md)); each
->   is tested, not proved, to preserve behaviour; hunk S3 of patch 16 agrees with upstream only
->   under the Rust-level iterator condition of Z09 (decisions ZD5–ZD5c; a stated exception), and the
->   recursion of hunk S3 of patch 22 needs a stack frame per element, where upstream uses constant
->   stack: a stated exception ((W)), with no length premise in the HS04 statements and those of
->   HS04a–HS04c (decision HSD5a); patch 23 adds two patch-induced premises from one bound, (F) of
->   TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice (decision TRD12); patch 25
->   adds no patch-induced premise, but its notifier is a ghost call counter, so the `ToolRouter`
->   statements hold for that model only (rule "Notifier counter", decisions TRRD3, TRRD14); patch 26
->   adds no patch-induced premise; its models are exact up to the order of the `HashMap` entries and
->   the clone of each `Prompt`. Phase 2 and every other `ORIGINAL` target use none (checked by
+>   is tested, not proved, to preserve behaviour; hunk S3 of patch 16 and hunks S1 and S2 of patch
+>   27 agree with upstream only under the Rust-level iterator condition of Z09 (decisions ZD5–ZD5c;
+>   HV07, HV09; a stated exception), and the recursion of hunk S3 of patch 22 needs a stack frame
+>   per element, where upstream uses constant stack: a stated exception ((W)), with no length
+>   premise in the HS04 statements and those of HS04a–HS04c (decision HSD5a); patch 23 adds two
+>   patch-induced premises from one bound, (F) of TR12 and clause (1) of `AcceptFits` of TR13,
+>   unreachable in practice (decision TRD12); patch 25 adds no patch-induced premise, but its
+>   notifier is a ghost call counter, so the `ToolRouter` statements hold for that model only (rule
+>   "Notifier counter", decisions TRRD3, TRRD14); patch 26 adds no patch-induced premise; its models
+>   are exact up to the order of the `HashMap` entries and the clone of each `Prompt`; patch 27 adds
+>   no patch-induced premise; its hunks S1 and S2 are under the iterator condition named above.
+>   Phase 2 and every other `ORIGINAL` target use none (checked by
 >   `scripts/check-original-linkage.sh`: passes locally and in CI, in the translation workflow, on
 >   `main` at the merge of BAIF PR #41, 2026-12-05). The second half of `model.rs` (its translation,
 >   patch 21 and the `Extensions` opaque entry, the Lean build and guards of its 82 statements, the
@@ -2954,7 +2957,7 @@ proofs of all statements above.
   the HTTP server, `is_allowed_metadata_url`, `AddressClass::of`,
   `MetadataAddressResolver::is_allowed`.
 - URL parsing (`http::Uri`, so which `Origin` texts parse; `url::Url`) and HTTP parsing, `async`
-code, DNS resolution.
+  code, DNS resolution.
 - 2 of the 17 public functions of `request_state.rs` (status in
   [`../README.md`](../README.md), "Not covered"):
   `seal_json`, `seal_json_with` (R16–R17, excluded, blocked upstream: Aeneas does not support the
@@ -3135,5 +3138,10 @@ the statements describe the code as it is):
   SDK's notifier panics outside a Tokio runtime), H89, H90 in the `PromptRouter` registration code
   (`router/prompt.rs`: a prompt route's map key and its `attr.name` can differ, and the router lists
   by the name but looks up and removes by the key; a later prompt silently replaces an earlier one
-  of the same name, and no name is validated). H21 (unchecked single bounds and defaults) is a
-  recorded behaviour, not a bug (decision XS7).
+  of the same name, and no name is validated), H91–H96 in the `Host` and `Origin` checks of the HTTP
+  server (`tower.rs`: the default configuration checks no `Origin`; of several `Host` headers only
+  the first is checked; the `Host` header is used although the request target names another
+  authority; user information in a `Host` value is dropped, not refused; brackets in a host are not
+  held to the form of an IP literal; an `Origin` whose port is not a `u16` is read as one without a
+  port). H21 (unchecked single bounds and defaults) is a recorded behaviour, not a bug (decision
+  XS7).

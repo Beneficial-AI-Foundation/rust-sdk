@@ -364,12 +364,12 @@ that found it: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **H94:** user information in a `Host` value is dropped, not refused; stated by HV03 and HV05; low
   severity (HVD7, observation O9).
 - **H95:** brackets in a host are not held to the form of an IP literal: what follows the closing
-  bracket is ignored and a plain name in brackets is compared as the name; for `Host` by HV03 and
-  HV05 through the exact `Authority` model, for `Origin` from the sources; low severity (HVD4,
-  HVD7).
+  bracket, other than a final port, is ignored and a plain name in brackets is compared as the name;
+  for `Host` by HV03 and HV05 through the exact `Authority` model, for `Origin` from the sources;
+  low severity (HVD4, HVD7).
 - **H96:** an `Origin` whose port is not a `u16` is read as one without a port, so the scheme's
-  default port is supplied; the request side of H82; stated by TR24, TR26 and HV04 for every outcome
-  of the opaque URI parser; low severity (HVD4, HVD7).
+  default port is supplied; stated by TR24, TR26 and HV04 for every outcome of the opaque URI
+  parser; low severity (HVD4, HVD7, HVD11).
 
 Recorded behaviours, not bugs (details in
 [`docs/FINDINGS.md`](docs/FINDINGS.md#recorded-behaviours-not-bugs)):
@@ -501,12 +501,13 @@ Recorded behaviours, not bugs (details in
   reading, about functions that are not targets: the not-found error of `get_prompt` echoes the
   requested name and lists all prompt names (O7), `Debug` prints three fields of a route (O8),
   clones share handlers (O9), and the iteration order is unspecified (O10).
-- `Host` and `Origin` checks (decision HVD7): of several `Origin` headers the first is read (O1); an
-  empty `Host` list lets every well-formed host pass (O3); `null` is an origin like another (O5);
-  the port rules (O6); names and addresses compared as text (O7, O8); a comma is part of a host name
-  (O9); the form of the refusals (O10); an `Origin` naming the request's own host is not excused
-  (O11); the "encoding" refusals cover valid UTF-8 outside ASCII (O12); the setters accept every
-  text (O13).
+- `Host` and `Origin` checks (decisions HVD7, HVD10): of several `Origin` headers the first is read
+  (O1); an empty `Host` list lets every well-formed host pass (O3); `null` is an origin like another
+  (O5); a request without an `Origin` passes also when the check is on (the second half of O4,
+  HVD10); the port rules (O6); names and addresses compared as text (O7, O8); a comma is part of a
+  host name (O9); the form of the refusals (O10); an `Origin` naming the request's own host is not
+  excused (O11); the "encoding" refusals cover valid UTF-8 outside ASCII (O12); the setters accept
+  every text (O13).
 
 ## Quick start
 
@@ -581,9 +582,16 @@ backed by the 21 `trr_*` patch-02 tests, 12 of which count the notifier's calls 
 (hunks A, L; decisions PRRD1–PRRD4) reads the field `attr` of the opaque `PromptRoute` through
 `prim::prompt_attr` and moves the iterator chain of `list_all` unchanged into `prim::all_prompts`;
 it adds no patch-induced premise, its models are exact up to the order of the `HashMap` entries and
-the clone of each `Prompt`, and it is backed by the 19 `prr_*` patch-02 tests. Since patch 18 (hunk
-R1, `#![feature(register_tool)]`, decision OD1) the patched copy builds only on a nightly toolchain
-(`nightly-2026-11-25`).
+the clone of each `Prompt`, and it is backed by the 19 `prr_*` patch-02 tests. Patch 27 (hunks D,
+B1, B2, H1, V1, V2, S1, S2; decisions HVD1, HVD2, HVD6) puts the trait object of the public field
+`session_store` behind the newtype `prim::SharedSessionStore` (a changed public type, in the
+translated copy only), builds the two response bodies and reads the `Host` and `Origin` values
+through the `prim` functions of patch 23, moves the seven `tracing` events into `prim::warn_*` (not
+modelled) and writes the `collect` of `with_allowed_hosts` and `with_allowed_origins` as `next`
+loops, which agree with upstream only under the Rust-level iterator condition of decisions ZD5–ZD5c
+(as hunk S3 of patch 16; stated in HV07 and HV09); it adds no patch-induced premise and is backed by
+the 13 `hv_*` patch-02 tests. Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1)
+the patched copy builds only on a nightly toolchain (`nightly-2026-11-25`).
 
 **Toolchain.** Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`,
 Lean `v4.36.0` (since 2026-12-11, human decisions AU5–AU8; on GitHub CI on BAIF `main` since the
