@@ -51,11 +51,13 @@ specification stage of the `transport/` cycle, round 1. Spec owner: Hoang Le Tru
 were signed off by the spec owner on 2026-12-10 (TRD16), with their theorem docstrings. The
 statements here are byte-identical to the signed-off draft (checked mechanically, comments stripped
 and whitespace normalised). The theorem docstrings are identical to the signed-off ones except the
-rewordings forced by the token ban of `scripts/lean-guard.sh` (TRD21): in TR43 and its example the
-bare MCP method name, a banned token, became "initialization request" or "initialization response"
-(four places in TR43); in TR23 the negated verb ("does not" with a banned token) became "never
-admits"; this module docstring was updated for the signed-off state, and its TRSR-B13 sentence was
-reworded the same way. The prover of a statement was not its drafter.
+rewordings forced by the token ban of `scripts/lean-guard.sh` (TRD21) and, for TR21–TR26, the
+rewordings for the exact `Authority` model and for the callers that patch 27 translates, accepted by
+the spec owner (HVD5). By the token ban, in TR43 and its example the bare MCP method name, a banned
+token, became "initialization request" or "initialization response" (four places in TR43); in TR23
+the negated verb ("does not" with a banned token) became "never admits"; this module docstring was
+updated for the signed-off state and for the exact `Authority` model (HVD5), and its TRSR-B13
+sentence was reworded the same way. The prover of a statement was not its drafter.
 
 This file holds the statements of the signed-off draft of drafter B with their proofs; each
 statement is restated as `Theorems.<module>.<function>` at its placement below, proved by the spec
@@ -83,9 +85,10 @@ StreamableHttpResponseLimits` (linkage `ORIGINAL`). The other targets of TRD1 (T
 are drafted by drafter A.
 
 **Line numbers.** `ORIGINAL` targets: upstream `7caec76`, which is also the `Source:` line of
-`Rmcp/Funs.lean`. `patch-23` targets: the patched copy (the `Source:` line of `Rmcp/Funs.lean`,
-patch 23 on top of patches 01–22) and the upstream lines they replace, both given; the hunks are
-those of `formal/trusted/patches/23-transport.patch` (signed off, TRD10).
+`Rmcp/Funs.lean`. `patch-23` targets: the patched copy (patch 23 on top of patches 01–22; the
+`Source:` lines of `Rmcp/Funs.lean` until 2026-12-17, when patch 27 moved those of `tower.rs` after
+line 266) and the upstream lines they replace, both given; the hunks are those of
+`formal/trusted/patches/23-transport.patch` (signed off, TRD10).
 
 **Placement.** Top-level public (functions `pub` upstream that no verified function calls): TR30–
 TR34 for `formal/specs/Specs/Transport/Common/ClientSideSse.lean`; TR35–TR37, TR44 for
@@ -109,17 +112,23 @@ definitions (namespace `Defs.TransportClient`, internal-only) of
 (T07), `Defs.AuthMetadata.trimUnicodeWhitespace` (A07), `Defs.Meta.versionBytes`,
 `Defs.Meta.VersionFits`.
 
-**Trust (review rule "`transport/` values", TRD2, TRD3, TRD8, TRD9).** The opaque URI functions
-`ExtModel.uriTryFrom`, `uriSchemeStr`, `uriAuthority`, `authorityTryFrom`, `authorityHost` and
-`authorityPortU16` appear only unopened, inside the definitions `Defs.Tower.allowedAuthority`,
-`Defs.Tower.originValue?` (and through them `allowedOrigin?`, `hostIsAllowed`, `originIsAllowed`),
-which branch on their (joint) outcomes and give a result for every combination; no statement or
-premise says which outcome occurs for a given text, and none relates two of their values. The
-scheme and host texts are `ExtModel.SliceString` values, Lean `String`s (TRD8), used through
-`.val`. No statement names `uuidRandomBits` or `textBody`. TR43 concludes about the entries of
-the resulting `HashMap` only up to their order (`List.Perm`, the `HashSet`/`HashMap` order rule),
-and about its `hash_builder` only that it is the argument's (no value of `ExtModel.randomState` is
-stated or assumed, the `randomState` rule).
+**Trust (review rule "`transport/` values", TRD2, TRD3, TRD8, TRD9, HVD3).** The opaque URI
+functions `ExtModel.uriTryFrom`, `uriSchemeStr` and `uriAuthority` appear only unopened, inside the
+definition `Defs.Tower.originValue?` (and through it `allowedOrigin?` and `originIsAllowed`), which
+branches on their (joint) outcomes and gives a result for every combination; no statement or premise
+says which outcome occurs for a given text, and none relates two of their values. The `Authority`
+functions `authorityTryFrom` (in `Defs.Tower.allowedAuthority`, and through it `hostIsAllowed`),
+`authorityHost` and `authorityPortU16` (there and in `originValue?`) are exact models since human
+decision HVD3 of 2026-12-17; they were opaque when the statements were signed off, and the
+statements are unchanged. TR22 and TR23 now rest on the exact models of `Authority::try_from`,
+`host` and `port_u16`; TR24–TR26 still depend on the opaque `Uri` functions and now rest on the
+exact models of `host` and `port_u16`. Before, only this was assumed of the three functions: they
+return without a panic, and their answer depends on their argument alone. The scheme and host texts
+are `ExtModel.SliceString` values, Lean `String`s (TRD8), used through `.val`. No statement names
+`uuidRandomBits` or `textBody`. TR43 concludes about the entries of the resulting `HashMap` only up
+to their order (`List.Perm`, the `HashSet`/`HashMap` order rule), and about its `hash_builder` only
+that it is the argument's (no value of `ExtModel.randomState` is stated or assumed, the
+`randomState` rule).
 
 **UTF-8 premises (rule (ii)(a), TRD11).** TR20, TR21 and TR22 assume `ExtModel.IsUtf8` of their
 `&str` argument (`to_ascii_lowercase` fails `undef` off UTF-8; TR20 and TR21 have `_fail`
@@ -424,7 +433,8 @@ theorem normalize_host_fail (host : Str) (h_utf8 : ¬ ExtModel.IsUtf8 host.val) 
 
 For a UTF-8 `host` with text `s`, the authority with host `normalizeHost s` and the given port
 unchanged (upstream lines 1080–1085; patched 1236–1241, reaching the patched TR20). Premise: the
-UTF-8 premise; `normalize_authority_fail` shows it exact. Internal (private; called by TR22). -/
+UTF-8 premise; `normalize_authority_fail` shows it exact. Internal (private; called by TR22 and by
+`parse_host_header`, HV03). -/
 @[step]
 theorem normalize_authority_spec (host : Str) (port : Option U16)
     (h_utf8 : ExtModel.IsUtf8 host.val) :
@@ -451,11 +461,14 @@ theorem normalize_authority_fail (host : Str) (port : Option U16)
 For a UTF-8 entry with text `s`, the result is `Defs.Tower.allowedAuthority s` (upstream lines
 1087–1098; patched 1243–1255, hunk A2): `None` for an entry that is empty after `trim`; the
 normalized host and the port of `Authority::try_from` of the trimmed entry if it parses; else the
-whole trimmed entry as a normalized host without port (TRSR-B9). Holds for every outcome of the
-opaque `authorityTryFrom`, `authorityHost`, `authorityPortU16` (TRD3, TRD9). Premise: the UTF-8
-premise (rule (ii)(a)); it is needed on the fallback path, where the trimmed entry is lowercased.
-The proof needs that `trim` keeps UTF-8 (`trimWhitespace_utf8Bytes`, `Proofs.External.Auth`) and
-TR21. Internal (private; called by TR23). -/
+whole trimmed entry as a normalized host without port (TRSR-B9). The parse, the host and the port
+are those of the exact models `authorityTryFrom`, `authorityHost`, `authorityPortU16` of `http`
+1.6.0 (HVD3); when the statement was signed off they were opaque and it held for every outcome
+(TRD3, TRD9). For this result the exact `Authority` model is now trusted; before, only this was
+assumed of the parser: it returns without a panic, and its answer depends on its argument alone.
+Premise: the UTF-8 premise (rule (ii)(a)); it is needed on the fallback path, where the trimmed
+entry is lowercased. The proof needs that `trim` keeps UTF-8 (`trimWhitespace_utf8Bytes`,
+`Proofs.External.Auth`) and TR21. Internal (private; called by TR23). -/
 @[step]
 theorem parse_allowed_authority_spec (allowed : Str) (h_utf8 : ExtModel.IsUtf8 allowed.val) :
     parse_allowed_authority allowed ⦃ (result : Option NormalizedAuthority) =>
@@ -525,13 +538,15 @@ theorem sliceIterAny_eq_of_forall_mem {T F : Type} (inst : core.ops.function.FnM
 
 The result is `Defs.Tower.hostIsAllowed host allowed_hosts`: `true` for an empty list (TRSR-B10);
 otherwise `true` exactly when some entry, parsed by TR22 (`allowedAuthority`), has the host's host
-string and either no port or the host's port, so an entry with a port never admits a host
-without one (TRSR-B13) (upstream lines 1100–1115; patched 1257–1275, hunk
-A3, the `filter_map(..).any(..)` folded into one `any`). Holds for every outcome of the opaque URI
-functions on every entry (TRD9). Premise: every entry fits a slice (`Defs.Skill.UsizeFits`, the
-bound of the model of `String::deref`; every Rust `String` meets it); the entries are Lean
-`String`s, UTF-8 by type, so no UTF-8 premise is needed (TRD11). Internal (private; called by
-`validate_dns_rebinding_headers`, not translated). -/
+string and either no port or the host's port, so an entry with a port never admits a host without
+one (TRSR-B13) (upstream lines 1100–1115; patched 1257–1275, hunk A3, the `filter_map(..).any(..)`
+folded into one `any`). Every entry is parsed by the exact model of `Authority::try_from` (HVD3;
+opaque when the statement was signed off, and it held for every outcome, TRD9). For this result the
+exact `Authority` model is now trusted; before, only this was assumed of the parser: it returns
+without a panic, and its answer depends on its argument alone. Premise: every entry fits a slice
+(`Defs.Skill.UsizeFits`, the bound of the model of `String::deref`; every Rust `String` meets it);
+the entries are Lean `String`s, UTF-8 by type, so no UTF-8 premise is needed (TRD11). Internal
+(private; called by `validate_dns_rebinding_headers`, HV05). -/
 @[step]
 theorem host_is_allowed_spec (host : NormalizedAuthority) (allowed_hosts : Slice String)
     (h_fits : ∀ e ∈ allowed_hosts.val, Defs.Skill.UsizeFits e) :
@@ -599,14 +614,14 @@ theorem decide_map_asciiLowercase_eq_null (l : List U8) :
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::parse_origin_value`**
 (TR24)
 
-The result is `Defs.Tower.originValue? value.val` (upstream lines 1127–1143; patched 1287–1304,
-hunk O1): `None` for a value empty after `trim`; `Null` for `null` in any ASCII case; otherwise
-`None` unless `Uri::try_from` succeeds and the URI has a scheme and an authority, and then the
-tuple of the ASCII-lowercased scheme, the normalized host and the port (TRSR-B11). Holds for every
-joint outcome of the opaque URI functions (TRD3, TRD9). No premise: `trim` and
-`eq_ignore_ascii_case` are defined on every `Str`, and the scheme and host that are lowercased
-are `SliceString`s, UTF-8 by construction (TRD8). Internal (private; called by TR25 and by
-`validate_origin_header`, not translated). -/
+The result is `Defs.Tower.originValue? value.val` (upstream lines 1127–1143; patched 1287–1304, hunk
+O1): `None` for a value empty after `trim`; `Null` for `null` in any ASCII case; otherwise `None`
+unless `Uri::try_from` succeeds and the URI has a scheme and an authority, and then the tuple of the
+ASCII-lowercased scheme, the normalized host and the port (TRSR-B11). Holds for every joint outcome
+of the opaque URI functions (TRD3, TRD9); the host and the port of the authority are those of the
+exact `Authority` model (HVD3). No premise: `trim` and `eq_ignore_ascii_case` are defined on every
+`Str`, and the scheme and host that are lowercased are `SliceString`s, UTF-8 by construction (TRD8).
+Internal (private; called by TR25 and by `validate_origin_header`, HV04). -/
 @[step]
 theorem parse_origin_value_spec (value : Str) :
     parse_origin_value value ⦃ (result : Option NormalizedOrigin) =>
@@ -675,8 +690,9 @@ The result is `Defs.Tower.allowedOrigin? value.val` (upstream lines 1183–1208;
 hunk O2): after `trim`, an entry ending in `:*` gives a tuple with port `Any` when the rest is a
 tuple without port, and `None` otherwise (also for `null:*` and for a rest with a port); any other
 entry gives `Null` for `null`, a tuple with port `Exact` or `Unspecified`, or `None` (TRSR-B12).
-Holds for every joint outcome of the opaque URI functions (TRD9). No premise. Internal (private;
-called by TR26 and `warn_on_portless_allowed_origins`, not translated). -/
+Holds for every joint outcome of the opaque URI functions (TRD9); the host and the port of the
+authority are those of the exact `Authority` model (HVD3). No premise. Internal (private; called by
+TR26 and `warn_on_portless_allowed_origins`, not translated). -/
 @[step]
 theorem parse_allowed_origin_spec (value : Str) :
     parse_allowed_origin value ⦃ (result : Option AllowedOrigin) =>
@@ -814,16 +830,16 @@ theorem length_utf8_le_of_allowedOrigin?_eq_tuple {l : List U8} {sc h : String}
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::origin_is_allowed`**
 (TR26)
 
-The result is `Defs.Tower.originIsAllowed origin allowed_origins`: `true` exactly when some
-entry, parsed by TR25 (`allowedOrigin?` of its bytes), admits the origin: `null` admits `Null`; a
-tuple admits a tuple with equal scheme and host strings and a matching port (T08: `Any`,
-`Unspecified` every port; `Exact p` the origin's port or else its scheme's default port); an empty
-list admits nothing (TRSR-B14; the caller `validate_origin_header`, upstream lines 1357–1363,
-accepts every request for an empty list unless `config.validate_empty_origin_allowlist` is set)
-(upstream lines 1210–1230; patched 1372–1395, hunk O3). Holds for
-every joint outcome of the opaque URI functions on the entries (TRD9). Premise: every entry fits
-a slice (`Defs.Skill.UsizeFits`); no UTF-8 premise (the entries are Lean `String`s, TRD11).
-Internal (private; called by `validate_origin_header`, not translated). -/
+The result is `Defs.Tower.originIsAllowed origin allowed_origins`: `true` exactly when some entry,
+parsed by TR25 (`allowedOrigin?` of its bytes), admits the origin: `null` admits `Null`; a tuple
+admits a tuple with equal scheme and host strings and a matching port (T08: `Any`, `Unspecified`
+every port; `Exact p` the origin's port or else its scheme's default port); an empty list admits
+nothing (TRSR-B14; the caller `validate_origin_header`, upstream lines 1357–1363, accepts every
+request for an empty list unless `config.validate_empty_origin_allowlist` is set) (upstream lines
+1210–1230; patched 1372–1395, hunk O3). Holds for every joint outcome of the opaque URI functions on
+the entries (TRD9); the host and the port of their authorities are those of the exact `Authority`
+model (HVD3). Premise: every entry fits a slice (`Defs.Skill.UsizeFits`); no UTF-8 premise (the
+entries are Lean `String`s, TRD11). Internal (private; called by `validate_origin_header`, HV04). -/
 @[step]
 theorem origin_is_allowed_spec (origin : NormalizedOrigin) (allowed_origins : Slice String)
     (h_fits : ∀ e ∈ allowed_origins.val, Defs.Skill.UsizeFits e) :

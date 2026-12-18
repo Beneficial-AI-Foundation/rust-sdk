@@ -6,6 +6,7 @@ Authors: Hoang Le Truong
 module
 public import Defs
 public import Proofs.Transport.Tower
+public import Proofs.Transport.TowerChecks
 public import Proofs.Transport.TransportServer
 public import Proofs.Transport.TransportClient
 
@@ -16,10 +17,12 @@ public import Proofs.Transport.TransportClient
 
 Guarantees about private functions of `tower.rs`, kept out of `formal/specs/`, which holds only the
 public API (human decision 2026-11-24): T07 and T08 (`ORIGINAL`, untouched by patches 01 and 23;
-line numbers refer to upstream `7caec76`) and, from the `transport/` cycle, TR11–TR14, TR19 and
-TR20–TR26 in two sections below (patch-23 targets cite upstream and patched lines). Used by:
-`origin_is_allowed` (TR26); the `StreamableHttpService` is not translated. Index of all guarantees:
-`formal/specs/README.md`.
+line numbers refer to upstream `7caec76`), from the `transport/` cycle TR11–TR14, TR19 and TR20–TR26
+in two sections below (patch-23 targets cite upstream and patched lines, the latter those of the
+copy with translation patches 01–23; patch 27 moves those after line 266) and, from the cycle of the
+`Host` and `Origin` checks, HV01–HV05 with the companions C1–C6 in a third section (`patch-27`;
+decision HVD8). T07 and T08 are used by `origin_is_allowed` (TR26); the `StreamableHttpService` is
+not translated. Index of all guarantees: `formal/specs/README.md`.
 
 | ID | Function | Guarantee | Assumptions |
 |---|---|---|---|
@@ -37,17 +40,30 @@ TR20–TR26 in two sections below (patch-23 targets cite upstream and patched li
 | TR14 | `validate_protocol_version_header` | `Ok(())` without the header, or when its first value is valid header text and `allow_unknown` or a known version byte for byte; else `Err` of a 400 with the default head (no `Content-Type`) and the opaque body of the encoding message or of the unsupported-version message with the value echoed (TRSR-A8; TRSR-A9, bug H80). `patch-23`. | (F) |
 | TR14 | `…` (`_fail`) | A rejection body over `isize::MAX` bytes: `panic`. | not (F) |
 | TR19 | `jsonrpc_http_status` | 200 for a request, response or notification; for an error 400 for -32022, -32021, -32020, 400 for -32602 with malformed `_meta`, 404 for -32601, 200 otherwise (TRSR-A10). `ORIGINAL`. | none |
+| HV02 | `forbidden_response` | The response `forbidden` of the converted message. `patch-27`. | caller code; exception (I) |
+| HV02 | `…` (`_fail`) | A failing conversion fails the call. `patch-27`. | the failing case |
 | TR20 | `normalize_host` | `normalizeHost`: every leading and trailing `[`, then `]`, removed, ASCII `A`–`Z` lowercased (TRSR-B8). `patch-23`. | (U) |
 | TR20 | `…` (`_fail`) | Off UTF-8: `undef` (Lean only). | not (U) |
 | TR21 | `normalize_authority` | Host `normalizeHost`, port unchanged. `patch-23` (through TR20). | (U) |
 | TR21 | `…` (`_fail`) | Off UTF-8: `undef` (Lean only). | not (U) |
-| TR22 | `parse_allowed_authority` | `allowedAuthority`: `None` if empty after `trim`; the normalized host and port of `Authority::try_from` if it parses; else the whole trimmed entry as a host without port (TRSR-B9); for every outcome of the opaque parser (bug H82, TRD22, TRD25: in http 1.6.0 an entry whose port is not a `u16`, out of range, empty or not decimal, such as `localhost:99999`, parses with no port). `patch-23`. | (U) |
+| TR22 | `parse_allowed_authority` | `allowedAuthority`: `None` if empty after `trim`; the normalized host and port of `Authority::try_from` if it parses; else the whole trimmed entry as a host without port (TRSR-B9); with the parse of the exact `Authority` model (HVD3; opaque when signed off; bug H82, TRD22, TRD25: in http 1.6.0 an entry whose port is not a `u16`, out of range, empty or not decimal, such as `localhost:99999`, parses with no port). `patch-23`. | (U) |
 | TR23 | `host_is_allowed` | `hostIsAllowed`: `true` for an empty list (TRSR-B10), else some entry with the host's string and no port or its port; an entry with a port never admits a host without one (TRSR-B13), an entry without port admits every port (bug H82), a host with a trailing dot is refused by an entry without it (TRD22). `patch-23`. | fits |
-| TR24 | `parse_origin_value` | `originValue?`: `None` if empty after `trim`, `Null` for `null` in any ASCII case, else the lowercased scheme, normalized host and port of a URI with scheme and authority, `None` otherwise; path, query and user information ignored (TRSR-B11); for every outcome of the opaque parser (bug H82: an entry such as `http://localhost:99999` parses with no port; TRD25). `patch-23`. | none |
+| TR24 | `parse_origin_value` | `originValue?`: `None` if empty after `trim`, `Null` for `null` in any ASCII case, else the lowercased scheme, normalized host and port of a URI with scheme and authority, `None` otherwise; path, query and user information ignored (TRSR-B11); for every outcome of the opaque `Uri` parser (bug H82: an entry such as `http://localhost:99999` parses with no port; TRD25). `patch-23`. | none |
 | T07 | `default_port` | `"http"`: `Some(80)`; `"https"`: `Some(443)`; else `None` | none |
 | T08 | `AllowedPort::matches` | `Any`, `Unspecified`: `true`; `Exact(p)`: (a) | none |
 | TR25 | `parse_allowed_origin` | `allowedOrigin?`: an entry ending in `:*` gives port `Any` for a rest without port (trimmed twice, TRSR-B12), `None` otherwise; else `Null`, a tuple with port `Exact` or `Unspecified`, or `None`. Bug H82 for an entry whose port is not a `u16` (TRD25). `patch-23`. | none |
 | TR26 | `origin_is_allowed` | `originIsAllowed`: some entry admits the origin (T08 for the port); an empty list admits nothing (TRSR-B14). Bug H82 for an entry whose port is not a `u16` (TRD25). `patch-23`. | fits |
+| HV01 | `bad_request_response` | The response `badRequest` of the message. `patch-27`. | (U) |
+| HV01 | `…` (`_fail`) | Off UTF-8: `undef` (Lean only). `patch-27`. | not (U) |
+| HV03 | `parse_host_header` | `requestHost`: the normalized host, or the 400 of the first failing check. `patch-27`. | none |
+| HV05 | `validate_dns_rebinding_headers` | `requestRejection`: `Ok` or the response of the first failing check. `patch-27`. | fits (hosts, origins) |
+| HV04 | `validate_origin_header` | `originRejection`: `Ok` or the 403 of the first failing check. `patch-27`. | fits (origins) |
+| C1 | HV05 `validate_dns_rebinding_headers_eq_ok_iff` | When a request passes. `patch-27`. | as HV05 |
+| C2 | HV04 `validate_origin_header_spec_of_enforced_nil` | An enforced empty list refuses every present `Origin`. `patch-27`. | the case |
+| C3 | HV04 `validate_origin_header_spec_of_firstHeaderValue_eq_none` | An absent `Origin` passes. `patch-27`. | the case |
+| C4 | HV06, HV05 `validate_dns_rebinding_headers_spec_of_default` | What the default configuration lets pass. `patch-27`. | none |
+| C5 | HV11, HV04 `validate_origin_header_spec_of_disable_allowed_origins` | After `disable_allowed_origins` no request is refused for its `Origin`. `patch-27`. | none |
+| C6 | HV06, HV08, HV05 `validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts` | The default configuration after `disable_allowed_hosts` lets every request with a usable host pass. `patch-27`. | none |
 
 Each row says that the call does not panic and that its result satisfies the guarantee; a `_fail`
 row states the outcome when the premise fails. Assumptions of the TR rows: **(U)** `ExtModel.IsUtf8`
@@ -93,11 +109,17 @@ reached the two `toStr` assumptions of the scheme literals `"http"` and `"https"
 Both `#print axioms` lists below changed in that upgrade (native-code assumptions dropped),
 re-signed by the spec owner in the batch of 2026-11-24.
 
-Not translated: every other item of `tower.rs`, in particular the `StreamableHttpService` and its
-configuration and handlers. Statements here, in Rust source order (TRD23): TR12, TR12a, TR12b,
-TR13, TR13a, TR13b, TR13c, TR11, TR14, TR19 (patched lines 64–946), then TR20–TR24, T07 (upstream
-line 1146, patched 1307), T08 (upstream 1164, patched 1325), TR25, TR26 (patched lines
-1225–1372).
+Translated since 2026-12-17 (patch 27): HV01–HV11, the two response builders, `parse_host_header`,
+`validate_origin_header`, `validate_dns_rebinding_headers`, and the `Default` and five setters of
+`StreamableHttpServerConfig`. HV01–HV05 are stated below, HV06–HV11 in
+`formal/specs/Specs/Transport/StreamableHttpServer/Tower.lean`. Not translated: every other item of
+`tower.rs`, in particular the `StreamableHttpService`, its handlers and the other setters.
+Statements here, in Rust source order (TRD23): TR12, TR12a, TR12b, TR13, TR13a, TR13b, TR13c, TR11,
+TR14, TR19 (patched lines 64–946), then TR20–TR24, T07 (upstream line 1146, patched 1307), T08
+(upstream 1164, patched 1325), TR25, TR26 (patched lines 1225–1372; these patched lines are of the
+copy with patches 01–23); then, in a section of their own, HV02, HV01, HV03, HV05, HV04 (upstream
+lines 1061–1388, patched 1319–1642 in the copy with patches 01–27) and their companions C1–C6, whose
+premises are explained in the module docstring of `formal/proofs/Proofs/Transport/TowerChecks.lean`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -534,19 +556,19 @@ end
 
 /-! ## TR20–TR26, T07, T08: the `Host` and `Origin` allowlists
 
-Private functions of `tower.rs`, in Rust source order (patched lines): TR20 `normalize_host`
-(1225), TR21 `normalize_authority` (1236), TR22 `parse_allowed_authority` (1243), TR23
-`host_is_allowed` (1257) and TR24 `parse_origin_value` (1287), all `patch-23` (hunks A1–A3, O1–O3);
-then T07 `default_port` (1307) and T08 `AllowedPort::matches` (1325), both `ORIGINAL` and reached
-by TR26; then TR25 `parse_allowed_origin` (1344) and TR26 `origin_is_allowed` (1372), `patch-23`.
-Definitions used by TR20–TR26: the allowlist definitions (namespace `Defs.Tower`) of
+Private functions of `tower.rs`, in Rust source order (patched lines): TR20 `normalize_host` (1225),
+TR21 `normalize_authority` (1236), TR22 `parse_allowed_authority` (1243), TR23 `host_is_allowed`
+(1257) and TR24 `parse_origin_value` (1287), all `patch-23` (hunks A1–A3, O1–O3); then T07
+`default_port` (1307) and T08 `AllowedPort::matches` (1325), both `ORIGINAL` and reached by TR26;
+then TR25 `parse_allowed_origin` (1344) and TR26 `origin_is_allowed` (1372), `patch-23`. Definitions
+used by TR20–TR26: the allowlist definitions (namespace `Defs.Tower`) of
 `formal/proofs/Proofs/Defs/TowerAllowlist.lean`. Provenance of T07 and T08: the module docstring.
-Classification (TRD20, TRD22, TRD25): TR22 and TR23, and TR24–TR26 for `allowed_origins`, carry
-the bug H82: an allowlist entry whose port is not a `u16` (out of range, empty or not decimal)
-admits that host or origin on every port; TRSR-B8–TRSR-B14 and the refusal of a `Host` with a
-trailing dot by an entry without the dot are recorded behaviours, not bugs
-(`formal/docs/FINDINGS.md`); the theorem docstrings were not changed for the classification (apart
-from the TRD21 rewordings stated below).
+Classification (TRD20, TRD22, TRD25): TR22 and TR23, and TR24–TR26 for `allowed_origins`, carry the
+bug H82: an allowlist entry whose port is not a `u16` (out of range, empty or not decimal) admits
+that host or origin on every port; TRSR-B8–TRSR-B14 and the refusal of a `Host` with a trailing dot
+by an entry without the dot are recorded behaviours, not bugs (`formal/docs/FINDINGS.md`); the
+theorem docstrings were not changed for the classification (the TRD21 and HVD5 rewordings stated
+below have other reasons).
 
 Provenance of TR20–TR26:
 
@@ -554,14 +576,16 @@ Each statement was signed off by the spec owner (Hoang Le Truong) on 2026-12-10 
 definitions it names were accepted (TRD17). The statements are byte-identical to the signed-off
 drafts (checked mechanically, comments stripped and whitespace normalised). The theorem docstrings
 are identical to the signed-off ones except the rewordings forced by the token ban of
-`scripts/lean-guard.sh`, accepted by the spec owner (TRD21): in TR23 the negated verb ("does not"
-with a banned token) became "never admits". Each statement is restated as a theorem
-`Theorems.<module>.<function>` (`_spec` dropped; `_fail` and `_eq` companions keep their names),
-proved by the spec theorem in `formal/proofs/Proofs/Transport/TransportClient.lean` and followed by
-the assumptions its proof depends on, checked by `#print axioms` under `#guard_msgs`. The
-restatements stay in the namespace of the function (`theorem _root_.Theorems.…`), so that the
-statement text is unchanged, and appear in Rust source order (TRD23). In the theorem docstrings,
-"above" and "below" refer to `formal/proofs/Proofs/Transport/TransportClient.lean`. -/
+`scripts/lean-guard.sh`, accepted by the spec owner (TRD21: in TR23 the negated verb, "does not"
+with a banned token, became "never admits") and, for TR21–TR26, the rewordings for the exact
+`Authority` model and for the callers that patch 27 translates, accepted by the spec owner (HVD5).
+Each statement is restated as a theorem `Theorems.<module>.<function>` (`_spec` dropped; `_fail` and
+`_eq` companions keep their names), proved by the spec theorem in
+`formal/proofs/Proofs/Transport/TransportClient.lean` and followed by the assumptions its proof
+depends on, checked by `#print axioms` under `#guard_msgs`. The restatements stay in the namespace
+of the function (`theorem _root_.Theorems.…`), so that the statement text is unchanged, and appear
+in Rust source order (TRD23). In the theorem docstrings, "above" and "below" refer to
+`formal/proofs/Proofs/Transport/TransportClient.lean`. -/
 
 namespace rmcp.transport.streamable_http_server.tower
 
@@ -605,7 +629,8 @@ info: 'Theorems.tower.normalize_host_fail' depends on axioms: [propext, Classica
 
 For a UTF-8 `host` with text `s`, the authority with host `normalizeHost s` and the given port
 unchanged (upstream lines 1080–1085; patched 1236–1241, reaching the patched TR20). Premise: the
-UTF-8 premise; `normalize_authority_fail` shows it exact. Internal (private; called by TR22). -/
+UTF-8 premise; `normalize_authority_fail` shows it exact. Internal (private; called by TR22 and by
+`parse_host_header`, HV03). -/
 theorem _root_.Theorems.tower.normalize_authority (host : Str) (port : Option U16)
     (h_utf8 : ExtModel.IsUtf8 host.val) :
     normalize_authority host port ⦃ (result : NormalizedAuthority) =>
@@ -638,11 +663,14 @@ info: 'Theorems.tower.normalize_authority_fail' depends on axioms: [propext, Cla
 For a UTF-8 entry with text `s`, the result is `Defs.Tower.allowedAuthority s` (upstream lines
 1087–1098; patched 1243–1255, hunk A2): `None` for an entry that is empty after `trim`; the
 normalized host and the port of `Authority::try_from` of the trimmed entry if it parses; else the
-whole trimmed entry as a normalized host without port (TRSR-B9). Holds for every outcome of the
-opaque `authorityTryFrom`, `authorityHost`, `authorityPortU16` (TRD3, TRD9). Premise: the UTF-8
-premise (rule (ii)(a)); it is needed on the fallback path, where the trimmed entry is lowercased.
-The proof needs that `trim` keeps UTF-8 (`trimWhitespace_utf8Bytes`, `Proofs.External.Auth`) and
-TR21. Internal (private; called by TR23). -/
+whole trimmed entry as a normalized host without port (TRSR-B9). The parse, the host and the port
+are those of the exact models `authorityTryFrom`, `authorityHost`, `authorityPortU16` of `http`
+1.6.0 (HVD3); when the statement was signed off they were opaque and it held for every outcome
+(TRD3, TRD9). For this result the exact `Authority` model is now trusted; before, only this was
+assumed of the parser: it returns without a panic, and its answer depends on its argument alone.
+Premise: the UTF-8 premise (rule (ii)(a)); it is needed on the fallback path, where the trimmed
+entry is lowercased. The proof needs that `trim` keeps UTF-8 (`trimWhitespace_utf8Bytes`,
+`Proofs.External.Auth`) and TR21. Internal (private; called by TR23). -/
 theorem
     _root_.Theorems.tower.parse_allowed_authority
     (allowed : Str) (h_utf8 : ExtModel.IsUtf8 allowed.val) :
@@ -661,13 +689,15 @@ info: 'Theorems.tower.parse_allowed_authority' depends on axioms: [propext, Clas
 
 The result is `Defs.Tower.hostIsAllowed host allowed_hosts`: `true` for an empty list (TRSR-B10);
 otherwise `true` exactly when some entry, parsed by TR22 (`allowedAuthority`), has the host's host
-string and either no port or the host's port, so an entry with a port never admits a host
-without one (TRSR-B13) (upstream lines 1100–1115; patched 1257–1275, hunk
-A3, the `filter_map(..).any(..)` folded into one `any`). Holds for every outcome of the opaque URI
-functions on every entry (TRD9). Premise: every entry fits a slice (`Defs.Skill.UsizeFits`, the
-bound of the model of `String::deref`; every Rust `String` meets it); the entries are Lean
-`String`s, UTF-8 by type, so no UTF-8 premise is needed (TRD11). Internal (private; called by
-`validate_dns_rebinding_headers`, not translated). -/
+string and either no port or the host's port, so an entry with a port never admits a host without
+one (TRSR-B13) (upstream lines 1100–1115; patched 1257–1275, hunk A3, the `filter_map(..).any(..)`
+folded into one `any`). Every entry is parsed by the exact model of `Authority::try_from` (HVD3;
+opaque when the statement was signed off, and it held for every outcome, TRD9). For this result the
+exact `Authority` model is now trusted; before, only this was assumed of the parser: it returns
+without a panic, and its answer depends on its argument alone. Premise: every entry fits a slice
+(`Defs.Skill.UsizeFits`, the bound of the model of `String::deref`; every Rust `String` meets it);
+the entries are Lean `String`s, UTF-8 by type, so no UTF-8 premise is needed (TRD11). Internal
+(private; called by `validate_dns_rebinding_headers`, HV05). -/
 theorem
     _root_.Theorems.tower.host_is_allowed
     (host : NormalizedAuthority) (allowed_hosts : Slice String)
@@ -685,14 +715,14 @@ info: 'Theorems.tower.host_is_allowed' depends on axioms: [propext, Classical.ch
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::parse_origin_value`**
 (TR24)
 
-The result is `Defs.Tower.originValue? value.val` (upstream lines 1127–1143; patched 1287–1304,
-hunk O1): `None` for a value empty after `trim`; `Null` for `null` in any ASCII case; otherwise
-`None` unless `Uri::try_from` succeeds and the URI has a scheme and an authority, and then the
-tuple of the ASCII-lowercased scheme, the normalized host and the port (TRSR-B11). Holds for every
-joint outcome of the opaque URI functions (TRD3, TRD9). No premise: `trim` and
-`eq_ignore_ascii_case` are defined on every `Str`, and the scheme and host that are lowercased
-are `SliceString`s, UTF-8 by construction (TRD8). Internal (private; called by TR25 and by
-`validate_origin_header`, not translated). -/
+The result is `Defs.Tower.originValue? value.val` (upstream lines 1127–1143; patched 1287–1304, hunk
+O1): `None` for a value empty after `trim`; `Null` for `null` in any ASCII case; otherwise `None`
+unless `Uri::try_from` succeeds and the URI has a scheme and an authority, and then the tuple of the
+ASCII-lowercased scheme, the normalized host and the port (TRSR-B11). Holds for every joint outcome
+of the opaque URI functions (TRD3, TRD9); the host and the port of the authority are those of the
+exact `Authority` model (HVD3). No premise: `trim` and `eq_ignore_ascii_case` are defined on every
+`Str`, and the scheme and host that are lowercased are `SliceString`s, UTF-8 by construction (TRD8).
+Internal (private; called by TR25 and by `validate_origin_header`, HV04). -/
 theorem _root_.Theorems.tower.parse_origin_value (value : Str) :
     parse_origin_value value ⦃ (result : Option NormalizedOrigin) =>
       result = Defs.Tower.originValue? value.val ⦄ :=
@@ -748,8 +778,9 @@ The result is `Defs.Tower.allowedOrigin? value.val` (upstream lines 1183–1208;
 hunk O2): after `trim`, an entry ending in `:*` gives a tuple with port `Any` when the rest is a
 tuple without port, and `None` otherwise (also for `null:*` and for a rest with a port); any other
 entry gives `Null` for `null`, a tuple with port `Exact` or `Unspecified`, or `None` (TRSR-B12).
-Holds for every joint outcome of the opaque URI functions (TRD9). No premise. Internal (private;
-called by TR26 and `warn_on_portless_allowed_origins`, not translated). -/
+Holds for every joint outcome of the opaque URI functions (TRD9); the host and the port of the
+authority are those of the exact `Authority` model (HVD3). No premise. Internal (private; called by
+TR26 and `warn_on_portless_allowed_origins`, not translated). -/
 theorem _root_.Theorems.tower.parse_allowed_origin (value : Str) :
     parse_allowed_origin value ⦃ (result : Option AllowedOrigin) =>
       result = Defs.Tower.allowedOrigin? value.val ⦄ :=
@@ -764,16 +795,16 @@ info: 'Theorems.tower.parse_allowed_origin' depends on axioms: [propext, Classic
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::origin_is_allowed`**
 (TR26)
 
-The result is `Defs.Tower.originIsAllowed origin allowed_origins`: `true` exactly when some
-entry, parsed by TR25 (`allowedOrigin?` of its bytes), admits the origin: `null` admits `Null`; a
-tuple admits a tuple with equal scheme and host strings and a matching port (T08: `Any`,
-`Unspecified` every port; `Exact p` the origin's port or else its scheme's default port); an empty
-list admits nothing (TRSR-B14; the caller `validate_origin_header`, upstream lines 1357–1363,
-accepts every request for an empty list unless `config.validate_empty_origin_allowlist` is set)
-(upstream lines 1210–1230; patched 1372–1395, hunk O3). Holds for
-every joint outcome of the opaque URI functions on the entries (TRD9). Premise: every entry fits
-a slice (`Defs.Skill.UsizeFits`); no UTF-8 premise (the entries are Lean `String`s, TRD11).
-Internal (private; called by `validate_origin_header`, not translated). -/
+The result is `Defs.Tower.originIsAllowed origin allowed_origins`: `true` exactly when some entry,
+parsed by TR25 (`allowedOrigin?` of its bytes), admits the origin: `null` admits `Null`; a tuple
+admits a tuple with equal scheme and host strings and a matching port (T08: `Any`, `Unspecified`
+every port; `Exact p` the origin's port or else its scheme's default port); an empty list admits
+nothing (TRSR-B14; the caller `validate_origin_header`, upstream lines 1357–1363, accepts every
+request for an empty list unless `config.validate_empty_origin_allowlist` is set) (upstream lines
+1210–1230; patched 1372–1395, hunk O3). Holds for every joint outcome of the opaque URI functions on
+the entries (TRD9); the host and the port of their authorities are those of the exact `Authority`
+model (HVD3). Premise: every entry fits a slice (`Defs.Skill.UsizeFits`); no UTF-8 premise (the
+entries are Lean `String`s, TRD11). Internal (private; called by `validate_origin_header`, HV04). -/
 theorem
     _root_.Theorems.tower.origin_is_allowed
     (origin : NormalizedOrigin) (allowed_origins : Slice String)
@@ -789,3 +820,423 @@ info: 'Theorems.tower.origin_is_allowed' depends on axioms: [propext, Classical.
 #print axioms Theorems.tower.origin_is_allowed
 
 end rmcp.transport.streamable_http_server.tower
+
+/-! ## HV01–HV05: the `Host` and `Origin` checks, with the companions C1–C6
+
+Private functions of `tower.rs`, in Rust source order (upstream lines; patched lines of the copy
+with translation patches 01–27): HV02 `forbidden_response` (1061–1066; patched 1319–1325), HV01
+`bad_request_response` (1303–1311; 1570–1579), HV03 `parse_host_header` (1313–1338; 1581–1601), HV05
+`validate_dns_rebinding_headers` (1340–1355; 1603–1616) and HV04 `validate_origin_header`
+(1357–1388; 1618–1642). In this section a bare line number is a line of `tower.rs` at upstream
+`7caec76`. Linkage: `patch-27` for all five: the statements are about the copy with translation
+patch 27, not about the unmodified source. Definitions used: `Defs.Tower` of
+`formal/proofs/Proofs/Defs/TowerChecks.lean`, `TowerAllowlist.lean` and `TowerHttp.lean`. The
+translated configuration is that of the module docstring, with Charon 0.1.338 and translation
+patches 01–27.
+
+Not covered (HVD1): the async `handle`, which calls HV05 first; allocation failure and capacity
+overflow (`formal/docs/TRUSTED_BASE.md`, "Allocation failure"). O1–O13 in the docstrings are the
+observations of `formal/trusted/evidence/README.md`, "Observations for the owner (patch 27)"; a key
+to them, what the results are relative to, and the premises with their witnesses are in the module
+docstring of `formal/proofs/Proofs/Transport/TowerChecks.lean`.
+
+The 13 statements were signed off by the spec owner (Hoang Le Truong) on 2026-12-18 with their
+theorem docstrings (decision HVD8; the draft `formal/specs/Drafts/HttpChecks.lean` at `406918c`,
+removed at incorporation), which are reproduced unchanged; so was the use of the exception (I) in
+HV02. Each is restated as `Theorems.tower.<function>` (`_spec` dropped, the `_fail` companions and
+C1–C6 under their full names), proved by the spec theorem in
+`formal/proofs/Proofs/Transport/TowerChecks.lean` and followed by the assumptions its proof depends
+on, checked by `#print axioms` under `#guard_msgs`. The restatements stay in the namespace of the
+function (`theorem _root_.Theorems.…`), so that the statement text is unchanged (checked
+mechanically). -/
+
+section
+
+open Defs (utf8Bytes)
+open Defs.Skill (UsizeFits)
+open Defs.Tower
+
+namespace rmcp.transport.streamable_http_server.tower
+
+/-! ### HV02: `forbidden_response` (lines 1061–1066; patched 1319–1325) -/
+
+/-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::forbidden_response`** (HV02)
+
+The response `forbidden` of the converted message: status 403, `HTTP/1.1`, no header, in particular
+no `content-type` (O10), no extension, and the body of the message's bytes (opaque, named only as
+the value returned). The `expect("valid response")` (line 1065) never panics.
+
+Premise: caller code (`h_into`: `message.into()` returns `text`; `forbidden_response_fail` is the
+failing case; a conversion that does not return is not stated); in HV04 and HV05 the argument is a
+`&str` literal, whose conversion returns it. Exception (I), not a premise: a conversion with side
+effects outside its argument, or whose result depends on anything else. Linkage `patch-27` (hunk B2;
+`prim::text_body` from patch 23). Placement: internal (private). -/
+theorem _root_.Theorems.tower.forbidden_response {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (message : T0) (text : String)
+    (h_into : coreconvertIntoT0StringInst.into message = ok text) :
+    forbidden_response coreconvertIntoT0StringInst message ⦃ (result : ErrorResponse) =>
+      result = forbidden (utf8Bytes text) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.forbidden_response_spec coreconvertIntoT0StringInst
+    message text h_into
+
+/--
+info: 'Theorems.tower.forbidden_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.forbidden_response
+
+/-- **Failure companion of `forbidden_response`** (HV02): a failure of the caller's `message.into()`
+(line 1064) is the failure of the call. Placement: internal. -/
+theorem _root_.Theorems.tower.forbidden_response_fail {T0 : Type}
+    (coreconvertIntoT0StringInst : core.convert.Into T0 String) (message : T0) (e : Error)
+    (h_into : coreconvertIntoT0StringInst.into message = fail e) :
+    forbidden_response coreconvertIntoT0StringInst message = fail e :=
+  rmcp.transport.streamable_http_server.tower.forbidden_response_fail coreconvertIntoT0StringInst
+    message e h_into
+
+/--
+info: 'Theorems.tower.forbidden_response_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.forbidden_response_fail
+
+/-! ### HV01: `bad_request_response` (lines 1303–1311; patched 1570–1579) -/
+
+/-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::bad_request_response`**
+(HV01)
+
+The response `badRequest` of the message: status 400, `HTTP/1.1`, the one header `content-type:
+text/plain; charset=utf-8` (O10), no extension, and the body of the message's bytes (opaque, named
+only as the value returned). The `expect` (line 1310) never panics.
+
+Premise (U): the message is UTF-8 (every `&str` is); `bad_request_response_fail` shows it exact.
+Stated exception `MaxSizeReached` (HVD2): `Builder::header` is modelled without it; it cannot occur
+for one header on an empty map. Linkage `patch-27` (hunk B1; `prim::text_body` from patch 23).
+Placement: internal (private). -/
+theorem _root_.Theorems.tower.bad_request_response
+    (message : Str) (h_utf8 : ExtModel.IsUtf8 message.val) :
+    bad_request_response message ⦃ (result : ErrorResponse) =>
+      result = badRequest message.val ⦄ :=
+  rmcp.transport.streamable_http_server.tower.bad_request_response_spec message h_utf8
+
+/--
+info: 'Theorems.tower.bad_request_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.bad_request_response
+
+/-- **Failure companion of `bad_request_response`** (HV01): off UTF-8 the model of `str::to_owned`
+(line 1304, `to_string`; patched 1572) fails with `undef`. Lean only: no Rust `&str` is such a
+value. Placement: internal. -/
+theorem _root_.Theorems.tower.bad_request_response_fail
+    (message : Str) (h_utf8 : ¬ ExtModel.IsUtf8 message.val) :
+    bad_request_response message = fail .undef :=
+  rmcp.transport.streamable_http_server.tower.bad_request_response_fail message h_utf8
+
+/--
+info: 'Theorems.tower.bad_request_response_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.bad_request_response_fail
+
+/-! ### HV03: `parse_host_header` (lines 1313–1338; patched 1581–1601) -/
+
+/-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::parse_host_header`** (HV03)
+
+`Ok` of the request's host and port, or `Err` of the 400 response of the first failing check
+(`Defs.Tower.requestHost`). With a `Host` header, its first value decides: not header text, "Invalid
+Host header encoding" (lines 1315–1320); not an authority, "Invalid Host header" (1321–1328);
+otherwise the normalized host of that authority (`normalizeHost`, TR20) and its port
+(`Authority::port_u16`) (1329). The value is not trimmed. Without a `Host` header, the same from the
+authority of the request URI, or "missing Host header" if it has none (1333–1337). No premise.
+
+Relative to: for the `Host` value, the exact `Authority` model, so the answer is decided for every
+concrete value. For the request URI, the opaque `ExtModel.uriAuthority`: the statement holds for
+every value of it and says nothing about its text. The model may hold a text there that Rust never
+gives, as `uri.authority()` returns only parsed authorities; on such a text the statement describes
+the model only.
+
+Recorded: O1: later `Host` values are not read. O2: with a `Host` value the URI is not consulted,
+also when the value is refused. O9: user information is dropped, and a comma is part of the name.
+O12: the encoding refusal covers valid UTF-8 outside ASCII. Exceptions, not premises: the `tracing`
+event of each refusal (lines 1318, 1323–1326, 1334) is not modelled, nor a subscriber that panics or
+blocks; `MaxSizeReached` as HV01. Linkage `patch-27` (hunk H1; through HV01 also B1) and, through
+`prim::get_header`, HV01 and TR21, patch 23. Placement: internal (private). -/
+theorem _root_.Theorems.tower.parse_host_header (uri : http.uri.Uri)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
+    parse_host_header uri headers ⦃
+      (result : core.result.Result NormalizedAuthority ErrorResponse) =>
+      result =
+        match requestHost uri headers with
+        | .ok host => .Ok host
+        | .error r => .Err r.response ⦄ :=
+  rmcp.transport.streamable_http_server.tower.parse_host_header_spec uri headers
+
+/--
+info: 'Theorems.tower.parse_host_header' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.parse_host_header
+
+/-! ### HV05: `validate_dns_rebinding_headers` (lines 1340–1355; patched 1603–1616) -/
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::validate_dns_rebinding_headers`** (HV05)
+
+The one answer for every request head and every configuration: `Ok(())` exactly when
+`Defs.Tower.requestRejection` finds no reason to refuse, otherwise `Err` of the response of the
+first failing check, in this order (`Rejection.response` gives status, headers and body):
+
+1. the first `Host` value is not header text: 400 "Bad Request: Invalid Host header encoding";
+2. it is not an authority: 400 "Bad Request: Invalid Host header";
+3. there is no `Host` and the URI has no authority: 400 "Bad Request: missing Host header";
+4. the host does not pass the `Host` allowlist (`hostIsAllowed`, TR23): 403 "Forbidden: Host header
+   is not allowed";
+5. the `Origin` is checked (the allowlist is not empty, or the enforcement flag is set) and its
+   first value is not header text: 403 "Forbidden: Invalid Origin header encoding";
+6. it denotes no origin (`originValue?`, TR24): 403 "Forbidden: Invalid Origin header";
+7. the origin does not pass the allowlist (`originIsAllowed`, TR26): 403 "Forbidden: Origin header
+   is not allowed".
+
+Relative to: for the host and the `Host` entries, the exact `Authority` model (HV03, TR22); for a
+host from the URI, the opaque `ExtModel.uriAuthority` (HV03); for the `Origin` value and entries, as
+HV04.
+
+Premises: every allowlist entry fits a slice (`h_hosts`, `h_origins`): as HV04, for both lists
+(lines 1346, 1380; TR23, TR26).
+
+Recorded: O1 and O2: the first `Host` value decides, also when a second one, or the URI, names
+another host. O3: check 4 never refuses with an empty `Host` list. O4: a request without an `Origin`
+passes checks 5 to 7; with the default configuration they do not apply, so every `Origin` passes (a
+departure from the MCP specification, see HV06). O6: a `Host` entry without a port admits every port
+(bug H82: so does an entry whose port is not a `u16`); one with a port admits only that port, and no
+`Host` without one, as no default port is supplied (TR23); `Origin` entries as HV04. O11: an
+`Origin` that names the request's own host is not excused. O5, O7, O8, O12: as HV04; O9: as HV03;
+O10: 400 with a `content-type`, 403 without. Exceptions, not premises: the `tracing` events and
+`MaxSizeReached`, as HV03.
+
+Not covered: the async `handle`, whose first statement is this call and which returns the response
+on `Err` (lines 1960–1964; read from the source, not proved). Not claimed: that every request is
+checked, or that DNS rebinding is prevented; the headers are what the client sends. Linkage
+`patch-27` (hunks V1, D; through HV01–HV04 also B1, B2, H1, V2) and, through these and TR23, patch
+23. Placement: internal (private). -/
+theorem _root_.Theorems.tower.validate_dns_rebinding_headers (uri : http.uri.Uri)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (config : StreamableHttpServerConfig)
+    (h_hosts : ∀ e ∈ config.allowed_hosts.val, UsizeFits e)
+    (h_origins : ∀ e ∈ config.allowed_origins.val, UsizeFits e) :
+    validate_dns_rebinding_headers uri headers config ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result = checkResult (requestRejection uri headers config) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_dns_rebinding_headers_spec uri headers config
+    h_hosts h_origins
+
+/--
+info: 'Theorems.tower.validate_dns_rebinding_headers' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_dns_rebinding_headers
+
+/-! ### HV04: `validate_origin_header` (lines 1357–1388; patched 1618–1642) -/
+
+/-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::validate_origin_header`**
+(HV04)
+
+`Ok(())` exactly when `Defs.Tower.originRejection` finds no reason to refuse: the `Origin` is not
+checked, since the allowlist is empty and the enforcement flag is not set (lines 1361–1363), or
+there is no `Origin` header (1364–1366), or its first value is header text, denotes an origin and
+passes the allowlist. Otherwise `Err` of the 403 response of the first failing check: "Invalid
+Origin header encoding" (1367–1372), "Invalid Origin header" (1373–1379), "Origin header is not
+allowed" (1380–1386).
+
+Relative to the opaque `Uri` parser (`ExtModel.uriTryFrom`, `uriSchemeStr`, `uriAuthority`), for the
+value and for the entries: the statement holds for every joint outcome (TRD9) and does not say which
+texts parse. So where the `Origin` is checked, the answer for a concrete value is decided only if
+the value is not header text, blank, or `null`; for any other text it depends on the parser.
+
+Premise: every entry of `allowed_origins` fits a slice (`h_origins`, as TR26; every Rust `String`
+does). It is stronger than needed, as an entry that is not read does not matter, but cannot be
+dropped: the model of `String::deref` (line 1380) fails above `usize::MAX` bytes.
+
+Recorded: O1: later `Origin` values are not read. O4: an absent `Origin` passes, also with the flag
+set. O5: `null`, in any ASCII case, is compared with the entry `null` only. O6: an entry without a
+port admits every port (bug H82: in `http` 1.6.0 so does an entry whose port is not a `u16`), one
+with the scheme's default port also an `Origin` without a port (TR25, TR26). O7, O8: names and
+addresses are compared as text. O10: every refusal is a 403 without a `content-type`. O12: the
+encoding refusal covers valid UTF-8 outside ASCII. Exception, not a premise: the `tracing` event of
+each refusal (lines 1370, 1374–1377, 1381–1384), as HV03. Linkage `patch-27` (hunks V2, D; through
+HV02 also B2) and, through `prim::get_header`, HV02, TR24 and TR26, patch 23. Placement: internal
+(private). -/
+theorem _root_.Theorems.tower.validate_origin_header
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (config : StreamableHttpServerConfig)
+    (h_origins : ∀ e ∈ config.allowed_origins.val, UsizeFits e) :
+    validate_origin_header headers config ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result = checkResult (originRejection headers config) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_origin_header_spec headers config h_origins
+
+/--
+info: 'Theorems.tower.validate_origin_header' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_origin_header
+
+/-! ### Companions (C1–C6)
+
+Apart from the eleven targets; all internal, all six kept by the spec owner (decision HVD8). C1
+follows from HV05 alone and C2 from HV04. C3 follows from HV04 except that it needs no size premise.
+C4 follows from HV06 and HV05 with a computation of the exact `Authority` model on the three default
+entries; C5 from HV11 and HV04; C6 from HV06, HV08 and HV05. -/
+
+/-- **C1: when a request passes** (from HV05). The answer is `Ok(())` exactly when the request has a
+host (`requestHost`) that passes the `Host` allowlist and, if the `Origin` is checked, its first
+value, if there is one, is header text and denotes an origin that passes the `Origin` allowlist.
+Premises and relativity as HV05. Linkage `patch-27`, as HV05. -/
+theorem _root_.Theorems.tower.validate_dns_rebinding_headers_eq_ok_iff (uri : http.uri.Uri)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (config : StreamableHttpServerConfig)
+    (h_hosts : ∀ e ∈ config.allowed_hosts.val, UsizeFits e)
+    (h_origins : ∀ e ∈ config.allowed_origins.val, UsizeFits e) :
+    validate_dns_rebinding_headers uri headers config = ok (.Ok ()) ↔
+      (∃ host, requestHost uri headers = .ok host ∧
+        hostIsAllowed host config.allowed_hosts.val = true) ∧
+      (originIsChecked config = true →
+        ∀ v, firstHeaderValue headers (utf8Bytes "origin") = some v →
+          isHeaderText v = true ∧
+          ∃ origin, originValue? v.inner.data.val = some origin ∧
+            originIsAllowed origin config.allowed_origins.val = true) :=
+  rmcp.transport.streamable_http_server.tower.validate_dns_rebinding_headers_eq_ok_iff uri headers
+    config h_hosts h_origins
+
+/--
+info: 'Theorems.tower.validate_dns_rebinding_headers_eq_ok_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_dns_rebinding_headers_eq_ok_iff
+
+/-- **C2: an enforced empty list refuses every present `Origin`** (from HV04): with the flag set
+(HV10) and no entry, this check refuses a request with an `Origin` header, `null` included, with a
+403 whose text depends on the value only (lines 1361–1386). The documented purpose of
+`enforce_origin_validation` (lines 268–269). No size premise: there is no entry. Linkage `patch-27`,
+as HV04. -/
+theorem _root_.Theorems.tower.validate_origin_header_spec_of_enforced_nil
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (config : StreamableHttpServerConfig) (v : http.header.value.HeaderValue)
+    (h_flag : config.validate_empty_origin_allowlist = true)
+    (h_nil : config.allowed_origins.val = [])
+    (h_origin : firstHeaderValue headers (utf8Bytes "origin") = some v) :
+    validate_origin_header headers config ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result = .Err (Rejection.response
+        (if isHeaderText v then
+          if (originValue? v.inner.data.val).isSome then .originNotAllowed else .originInvalid
+        else .originEncoding)) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_origin_header_spec_of_enforced_nil headers
+    config v h_flag h_nil h_origin
+
+/--
+info: 'Theorems.tower.validate_origin_header_spec_of_enforced_nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_origin_header_spec_of_enforced_nil
+
+/-- **C3: an absent `Origin` always passes this check**, for every configuration, also with the flag
+set (lines 1364–1366, O4; the field's documentation, line 257: "missing-`Origin` requests still
+pass"). No size premise: no entry is read. Linkage `patch-27`, as HV04. -/
+theorem _root_.Theorems.tower.validate_origin_header_spec_of_firstHeaderValue_eq_none
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (config : StreamableHttpServerConfig)
+    (h_origin : firstHeaderValue headers (utf8Bytes "origin") = none) :
+    validate_origin_header headers config ⦃
+      (result : core.result.Result Unit ErrorResponse) => result = .Ok () ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_origin_header_spec_of_firstHeaderValue_eq_none
+    headers config h_origin
+
+/--
+info: 'Theorems.tower.validate_origin_header_spec_of_firstHeaderValue_eq_none' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_origin_header_spec_of_firstHeaderValue_eq_none
+
+/-- **C4: what the default configuration lets pass** (HV06, then HV05): exactly the requests whose
+host is `localhost`, `127.0.0.1` or `::1`, as text after normalization, on every port (O6, O7, O8)
+and with every `Origin` (O4); another host gets the 403 of the `Host` allowlist, a request without a
+usable host its 400. No premise; for the host from the URI, relative as HV03. Linkage `patch-27`, as
+HV05. -/
+theorem _root_.Theorems.tower.validate_dns_rebinding_headers_spec_of_default (uri : http.uri.Uri)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
+    (do
+      let config ← StreamableHttpServerConfig.Insts.CoreDefaultDefault.default
+      validate_dns_rebinding_headers uri headers config) ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result =
+        match requestHost uri headers with
+        | .error r => .Err r.response
+        | .ok host =>
+          if host.host ∈ ["localhost", "127.0.0.1", "::1"] then .Ok ()
+          else .Err Rejection.hostNotAllowed.response ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_dns_rebinding_headers_spec_of_default uri
+    headers
+
+/--
+info: 'Theorems.tower.validate_dns_rebinding_headers_spec_of_default' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_dns_rebinding_headers_spec_of_default
+
+/-- **C5: after `disable_allowed_origins` no request is refused for its `Origin`** (HV11, then
+HV04), whatever the configuration before, also after `enforce_origin_validation` (lines 380–384
+and 1361–1363; O4). No size premise: no entry is left. Linkage `patch-27`, as HV04. -/
+theorem _root_.Theorems.tower.validate_origin_header_spec_of_disable_allowed_origins
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (config : StreamableHttpServerConfig) :
+    (do
+      let config' ← StreamableHttpServerConfig.disable_allowed_origins config
+      validate_origin_header headers config') ⦃
+      (result : core.result.Result Unit ErrorResponse) => result = .Ok () ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_origin_header_spec_of_disable_allowed_origins
+    headers config
+
+/--
+info: 'Theorems.tower.validate_origin_header_spec_of_disable_allowed_origins' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_origin_header_spec_of_disable_allowed_origins
+
+/-- **C6: the default configuration after `disable_allowed_hosts`** (HV06, then HV08 and HV05):
+every request with a usable host passes, with every `Origin`; a request without one still gets its
+400 (lines 363–366 and 1340–1363; O3 with O4, a departure from the MCP specification, see HV06). No
+premise; for the host from the URI, relative as HV03. Linkage `patch-27`, as HV05. -/
+theorem _root_.Theorems.tower.validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts
+    (uri : http.uri.Uri)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
+    (do
+      let config ← StreamableHttpServerConfig.Insts.CoreDefaultDefault.default
+      let config' ← StreamableHttpServerConfig.disable_allowed_hosts config
+      validate_dns_rebinding_headers uri headers config') ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result =
+        match requestHost uri headers with
+        | .error r => .Err r.response
+        | .ok _ => .Ok () ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts
+    uri headers
+
+/--
+info: 'Theorems.tower.validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts
+
+end rmcp.transport.streamable_http_server.tower
+
+end

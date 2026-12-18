@@ -21,25 +21,35 @@ public import Proofs.Defs.Tower
 Drafted by AI (Claude Code `mcp-spec`, `claude-opus-5-5`, drafter B) on 2026-12-10 for the
 specification stage of the `transport/` cycle (round 1 and its fixes; moved here from the draft in
 the round-2 fixes, lead decision under human decision TRD14, accepted (TRD17)). Spec owner: Hoang Le
-Truong. Signed off by the spec owner on 2026-12-10 (TRD16). Imported from the `Proofs` root since
-the sign-off. Used only by internal statements (TR20–TR26, all private functions of `tower.rs`,
-proved in `formal/proofs/Proofs/Transport/TransportClient.lean` and restated in
+Truong. Signed off by the spec owner on 2026-12-10 (TRD16); this module docstring and the docstrings
+of `allowedAuthority` and `originValue?` were reworded for the exact `Authority` model, accepted by
+the spec owner (HVD5); the definitions are unchanged. Imported from the `Proofs` root since the
+sign-off. Used only by internal statements (TR20–TR26, all private functions of `tower.rs`, proved
+in `formal/proofs/Proofs/Transport/TransportClient.lean` and restated in
 `formal/proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`), hence a `Proofs` module
 (human decision 2026-11-24). The namespace is `Defs.Tower`, that of `Proofs.Defs.Tower` (T07, T08)
 and `Proofs.Defs.TowerHttp` (TR11–TR14, TR19), so the statements name these definitions as
 `Defs.Tower.…` wherever the module lives; the separate module keeps the allowlist vocabulary, which
-builds on the opaque URI functions, apart from the media-type and header vocabulary of
-`Proofs.Defs.TowerHttp`.
+builds on the opaque `Uri` functions and the exact `Authority` functions, apart from the media-type
+and header vocabulary of `Proofs.Defs.TowerHttp`.
 
-Written from `tower.rs` (upstream lines 1068–1230; patched lines 1225–1395, hunks A1–A3, O1–O3),
-`rust-src` of `nightly-2026-11-25` (`core/src/str/mod.rs`) and the signed-off definitions
+Written from `tower.rs` (upstream lines 1068–1230; patched lines 1225–1395 of the copy with
+translation patches 01–23, which patch 27 moves; hunks A1–A3, O1–O3), `rust-src` of
+`nightly-2026-11-25` (`core/src/str/mod.rs`) and the signed-off definitions
 `Defs.Tower.defaultPort` (T07) and `Defs.AuthMetadata.trimUnicodeWhitespace` (A07). Not copied
 from the models of the `prim` functions, with these reused trusted functions:
 
-* the opaque URI functions `ExtModel.uriTryFrom`, `uriSchemeStr`, `uriAuthority`,
-  `authorityTryFrom`, `authorityHost`, `authorityPortU16` (TRD3; necessarily, they have no other
-  definition). They appear only unopened; each definition branches on their (joint) outcomes and
-  gives a result for every combination (TRD9);
+* the opaque URI functions `ExtModel.uriTryFrom`, `uriSchemeStr`, `uriAuthority` (TRD3;
+  necessarily, they have no other definition). They appear only unopened; each definition branches
+  on their (joint) outcomes and gives a result for every combination (TRD9);
+* the `Authority` functions `ExtModel.authorityTryFrom`, `authorityHost`, `authorityPortU16`, exact
+  models of `http` 1.6.0 since human decision HVD3 of 2026-12-17 (opaque when these definitions were
+  signed off, TRD3). The definitions are unchanged. `allowedAuthority` and `hostIsAllowed` (TR22,
+  TR23) now rest on the exact models of `Authority::try_from`, `host` and `port_u16`: these decide
+  which entries of `allowed_hosts` parse, and their host and port. `originValue?`, `allowedOrigin?`
+  and `originIsAllowed` (TR24–TR26) still depend on the opaque `Uri` functions and now rest on the
+  exact models of `host` and `port_u16`. Before, only this was assumed of the three functions: they
+  return without a panic, and their answer depends on their argument alone;
 * `ExtModel.trimWhitespace`, the byte-level model of `str::trim` (the model of `prim::trim`), in
   `originValue?` and `allowedOrigin?` (TR24, TR25), on the `Str` argument, which may hold bytes
   that are not UTF-8 in Lean: kept by the spec owner's decision TRD15 of 2026-12-10 ("keep model
@@ -72,11 +82,11 @@ def normalizeHost (s : String) : String :=
   (trimChar ']' (trimChar '[' s)).map Char.toLower
 
 /-- **The authority an allowlist entry denotes** (TR22 `parse_allowed_authority`, upstream lines
-1087–1098, patched 1243–1255, hunk A2), for the entry text `s`: `none` if `s` trimmed
-(`str::trim`, `Defs.AuthMetadata.trimUnicodeWhitespace`) is empty (line 1089); otherwise, if
-`Authority::try_from` accepts the trimmed text (`ExtModel.authorityTryFrom`, opaque, TRD3), its
-host normalized and its port (line 1094); otherwise the whole trimmed text normalized as a host,
-with no port (line 1097, TRSR-B9). Branches on the outcome of `authorityTryFrom` and gives a
+1087–1098, patched 1243–1255, hunk A2), for the entry text `s`: `none` if `s` trimmed (`str::trim`,
+`Defs.AuthMetadata.trimUnicodeWhitespace`) is empty (line 1089); otherwise, if `Authority::try_from`
+accepts the trimmed text (`ExtModel.authorityTryFrom`, exact since HVD3; opaque when signed off,
+TRD3), its host normalized and its port (line 1094); otherwise the whole trimmed text normalized as
+a host, with no port (line 1097, TRSR-B9). Branches on the outcome of `authorityTryFrom` and gives a
 result for each. -/
 def allowedAuthority (s : String) :
     Option rmcp.transport.streamable_http_server.tower.NormalizedAuthority :=
@@ -112,16 +122,16 @@ def hostIsAllowed (host : rmcp.transport.streamable_http_server.tower.Normalized
       | none => false
       | some a => authorityAdmits a host)
 
-/-- **The origin an `Origin` value denotes** (TR24 `parse_origin_value`, upstream lines
-1127–1143, patched 1287–1304, hunk O1), for the value bytes `value`: trimmed of `White_Space`
-(`str::trim`; `ExtModel.trimWhitespace`, its byte-level model, defined on every `Str`); `none` if
-empty (line 1129); `Null` if it equals `null` ignoring ASCII case (line 1132,
-`str::eq_ignore_ascii_case`, `Defs.Text.eqIgnoreAsciiCase`); otherwise, through
-the opaque URI functions (TRD3): `none` if `Uri::try_from` fails, or the URI has no scheme or no
-authority (lines 1135–1137); else the scheme with ASCII `A`–`Z` lowercased, the normalized host
-and the port of the authority (lines 1138–1142). Path, query and user information of the value
-are not looked at (TRSR-B11). Branches on the joint outcome of `uriTryFrom`, `uriSchemeStr`,
-`uriAuthority` and gives a result for each (TRD9). -/
+/-- **The origin an `Origin` value denotes** (TR24 `parse_origin_value`, upstream lines 1127–1143,
+patched 1287–1304, hunk O1), for the value bytes `value`: trimmed of `White_Space` (`str::trim`;
+`ExtModel.trimWhitespace`, its byte-level model, defined on every `Str`); `none` if empty (line
+1129); `Null` if it equals `null` ignoring ASCII case (line 1132, `str::eq_ignore_ascii_case`,
+`Defs.Text.eqIgnoreAsciiCase`); otherwise, through the opaque URI functions (TRD3): `none` if
+`Uri::try_from` fails, or the URI has no scheme or no authority (lines 1135–1137); else the scheme
+with ASCII `A`–`Z` lowercased, the normalized host and the port of the authority (lines 1138–1142;
+the host and the port are those of the exact `Authority` model since HVD3). Path, query and user
+information of the value are not looked at (TRSR-B11). Branches on the joint outcome of
+`uriTryFrom`, `uriSchemeStr`, `uriAuthority` and gives a result for each (TRD9). -/
 def originValue? (value : List U8) :
     Option rmcp.transport.streamable_http_server.tower.NormalizedOrigin :=
   let v := ExtModel.trimWhitespace value

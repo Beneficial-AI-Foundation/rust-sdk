@@ -166,6 +166,9 @@
 # ...::handler::server::router::prompt::prim; keep PRR01, PRR02, PRR05, PRR06 and PRR12 (ORIGINAL)
 # and the opaque entry ...::handler::server::router::prompt::PromptRoute (PRRD2, SDK_OPAQUE below),
 # which they reach, so the unmodified-source types template holds its abstract-type block;
+# drop the eleven patch-27 start points of transport/streamable_http_server/tower.rs (HV01-HV11,
+# human decisions HVD1, HVD2: none is ORIGINAL; patch 27 adds its functions and the type
+# SharedSessionStore to the module prim of patch 23, whose opaque entry is already dropped);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -493,6 +496,23 @@ patch26 = {"rmcp::handler::server::router::prompt::PromptRouter::add_route",
            "rmcp::handler::server::router::prompt::PromptRouter::with_route"}
 if not patch26 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-26 start points {sorted(patch26 - set(meta['start_from']))}")
+# The start points of translation patch 27 (human decision HVD1, HV01-HV11): the responses and the
+# Host and Origin checks through hunks B1, B2, H1, V1, V2 and D, the configuration Default and
+# setters through hunk D (the type of the field session_store) and, for with_allowed_hosts and
+# with_allowed_origins, S1 and S2; none is ORIGINAL.
+patch27 = {"rmcp::transport::streamable_http_server::tower::bad_request_response",
+           "rmcp::transport::streamable_http_server::tower::forbidden_response",
+           "rmcp::transport::streamable_http_server::tower::parse_host_header",
+           "rmcp::transport::streamable_http_server::tower::validate_origin_header",
+           "rmcp::transport::streamable_http_server::tower::validate_dns_rebinding_headers",
+           "{impl core::default::Default for rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::default",
+           "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::with_allowed_hosts",
+           "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::disable_allowed_hosts",
+           "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::with_allowed_origins",
+           "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::enforce_origin_validation",
+           "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::disable_allowed_origins"}
+if not patch27 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-27 start points {sorted(patch27 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
@@ -500,7 +520,7 @@ start = [s for s in meta["start_from"]
          and s not in patch15 and s not in patch16 and s not in patch17
          and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21
          and s not in patch22 and s not in patch23 and s not in patch24
-         and s not in patch25 and s not in patch26]
+         and s not in patch25 and s not in patch26 and s not in patch27]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (

@@ -860,6 +860,22 @@ start_from = [
   "rmcp::handler::server::router::prompt::PromptRoute::name",  # PRR10 (patch 26)
   "rmcp::handler::server::router::prompt::PromptRouter::with_route",  # PRR11 (patch 26)
   "{impl rmcp::handler::server::router::prompt::IntoPromptRoute for rmcp::handler::server::router::prompt::PromptRoute<S>}::into_prompt_route",  # PRR12
+  # The Host and Origin checks of the Streamable HTTP server and the configuration setters that
+  # decide them (HV01-HV11, human decision HVD1 of 2026-12-17); all need translation patch 27
+  # (formal/trusted/patches/27-http-checks.patch). Not covered (HVD1): the protocol-version and
+  # standard-header checks, warn_on_portless_allowed_origins, the other setters, the async handle*
+  # methods (the 405 response built inline in `handle` included).
+  "rmcp::transport::streamable_http_server::tower::bad_request_response",  # HV01 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::forbidden_response",  # HV02 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::parse_host_header",  # HV03 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::validate_origin_header",  # HV04 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::validate_dns_rebinding_headers",  # HV05 (patch 27)
+  "{impl core::default::Default for rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::default",  # HV06 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::with_allowed_hosts",  # HV07 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::disable_allowed_hosts",  # HV08 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::with_allowed_origins",  # HV09 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::enforce_origin_validation",  # HV10 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::disable_allowed_origins",  # HV11 (patch 27)
 ]
 hide_marker_traits = true
 exclude = [
@@ -1002,7 +1018,9 @@ opaque = [
   # loop, reproducer transport-3; formal/trusted/issues/aeneas-transport.md), trim_start (as trim;
   # inline not measured)
   # and char_at, accept_count and accept_value (a design choice, not measured); Lean models:
-  # formal/trusted/Rmcp/FunsExternal.lean.
+  # formal/trusted/Rmcp/FunsExternal.lean. Translation patch 27 adds the newtype SharedSessionStore
+  # (a trait object) and the seven warn_* events of the Host and Origin checks; Lean models:
+  # TypesExternal.lean, FunsExternal.lean.
   "rmcp::transport::streamable_http_server::tower::prim",
   # Created by translation patch 23: the str Pattern API (B2: split_once with a &str pattern) of
   # <EventId as FromStr>::from_str; Lean model: formal/trusted/Rmcp/FunsExternal.lean.

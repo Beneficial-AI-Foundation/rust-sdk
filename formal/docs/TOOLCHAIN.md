@@ -51,14 +51,16 @@ translated from its source; the `Url` models cite it) and `tracing 0.1.45` (the 
 callsite statics hunks S1 and V1 of patch 22 move out of the translation and whose `target:` they
 keep; decisions HSD7, TP1), and `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0` (the `Body` and
 `Frame` citations of the opaque body models), `http-body-util 0.1.5` and `uuid 1.26.1` (the
-transport models of translation patch 23). The script fails on a source other than crates.io or
-another version of a pinned crate. The version that counts is the one `rmcp` itself uses: a version
-reached, in the normal-edge tree of `rmcp` for the translated configuration (`cargo tree`), through
-edges whose intermediate packages are all pinned crates (`rmcp` -> `hmac` -> `digest` counts; `rmcp`
--> `oauth2` -> `sha2` does not). It must be unique and equal the pin; other versions used only by
-other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`, `base64 0.22`) are logged and allowed.
-`Cargo.lock` is git-ignored and `scripts/apply-patches.sh` never copies it into `.llbc/work/`, so
-every run resolves the dependencies afresh (this needs the crates.io index).
+transport models of translation patch 23), and `tokio-util 0.7.20` (the opaque type
+`CancellationToken` and its `new`, translation patch 27; HVD2, HVD6). The script fails on a
+source other than crates.io or another version of a pinned crate. The version that counts is the one
+`rmcp` itself uses: a version reached, in the normal-edge tree of `rmcp` for the translated
+configuration (`cargo tree`), through edges whose intermediate packages are all pinned crates
+(`rmcp` -> `hmac` -> `digest` counts; `rmcp` -> `oauth2` -> `sha2` does not). It must be unique and
+equal the pin; other versions used only by other crates (`oauth2` brings `sha2 0.10`, `digest 0.10`,
+`base64 0.22`) are logged and allowed. `Cargo.lock` is git-ignored and `scripts/apply-patches.sh`
+never copies it into `.llbc/work/`, so every run resolves the dependencies afresh (this needs the
+crates.io index).
 
 **Toolchain of these results.** Since the Aeneas upgrade of 2026-12-11 (human decisions AU5–AU8; on
 GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)) every result is
@@ -218,8 +220,10 @@ type `ToolRouter`) and A (the read of `attr` in `ToolRoute::name`) change them, 
 PRR09 `AddAssign`, PRR10 `PromptRoute::name` and PRR11 `with_route`, the seven patch-26 targets of
 `handler/server/router/prompt.rs` (the `patch26` set, the same as `PATCH26_TARGETS`; decisions
 PRRD1, PRRD3; PRR01 `new`, PRR02 `Default`, PRR05 `remove_route`, PRR06 `has_route` and PRR12 the
-identity `IntoPromptRoute` of `PromptRoute` are `ORIGINAL` and kept); the `IMPL_MULTI` start point
-of B28–B30 (decision BD2) and the four
+identity `IntoPromptRoute` of `PromptRoute` are `ORIGINAL` and kept); HV01–HV11, the eleven patch-27
+targets of `transport/streamable_http_server/tower.rs` (the `patch27` set, the same as
+`PATCH27_TARGETS`; none is `ORIGINAL`; decisions HVD1, HVD2, HVD6); the `IMPL_MULTI` start
+point of B28–B30 (decision BD2) and the four
 typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and
 the opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
 `…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
@@ -235,17 +239,17 @@ patch 20 the wrappers `request_id_to_value` and `request_id_from_value`, since p
 `rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`, and the four of patch
 23, `rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
 `rmcp::transport::streamable_http_server::tower::prim` and
-`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21, 24
-and 25 add none; the Charon `opaque` entries `ToolRoute` of the patch-25 cycle and `PromptRoute` of
-the patch-26 cycle are SDK types, kept, see (a)), and translates it with `aeneas-translate.sh` under
-`RMCP_NO_PATCHES=1` and
+`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21, 24,
+25 and 27 add none (patch 27 extends the `prim` of `tower.rs`); the Charon `opaque` entries
+`ToolRoute` of the patch-25 cycle and `PromptRoute` of the patch-26 cycle are SDK types, kept, see
+(a)), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
 `PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`,
 `PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS`, `PATCH24_TARGETS`,
-`PATCH25_TARGETS` or `PATCH26_TARGETS` translates from the unmodified source, which would mean the
-patch list disagrees
+`PATCH25_TARGETS`, `PATCH26_TARGETS` or `PATCH27_TARGETS` translates from the unmodified source,
+which would mean the patch list disagrees
 with the call graph). These switches are refused unless the output goes to a scratch directory
 outside the repository. Then:
 
@@ -328,7 +332,7 @@ outside the repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (103 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (104 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
@@ -346,7 +350,9 @@ outside the repository. Then:
   and one in group D for decision TRRD2: a block of the opaque SDK type `ToolRoute` in the
   unmodified-source template, refused; and five in group D for decision PRRD2, the third allowed
   block, of the opaque SDK type `PromptRoute`: missing, with other source lines, with another type,
-  after `Extensions`, and in the functions template, each refused). Since patch 25 the case "the
+  after `Extensions`, and in the functions template, each refused; and one in group D for decision
+  HVD2 (signed off, HVD6): a block of the patch-27 type `prim::SharedSessionStore` in the
+  unmodified-source template, refused). Since patch 25 the case "the
   Extensions block before InputRequest refused" (formerly "the two blocks in the other order
   refused") moves the block with two edits, as the committed template holds the blocks of
   `prim::Notifier`, `ToolRoute` and, since patch 26, `PromptRoute` between them.

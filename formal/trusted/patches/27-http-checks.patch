@@ -1,0 +1,400 @@
+Translation patch: the `Host` and `Origin` checks of the Streamable HTTP server and the configuration
+setters that decide them, in crates/rmcp/src/transport/streamable_http_server/tower.rs, so that HV01
+bad_request_response (hunk B1), HV02 forbidden_response (B2), HV03 parse_host_header (H1), HV04
+validate_origin_header (V2, D), HV05 validate_dns_rebinding_headers (V1, D), HV06 the Default of
+StreamableHttpServerConfig (D), HV07 with_allowed_hosts (S1, D), HV08 disable_allowed_hosts (D), HV09
+with_allowed_origins (S2, D), HV10 enforce_origin_validation (D) and HV11 disable_allowed_origins (D)
+translate and build with external models (human decisions HVD1 and HVD2 of 2026-12-17: HVD1 the
+scope; HVD2 this patch with hunk D, the models and their stated exceptions, the pin of tokio-util
+and the HV tests of patch 02, to translation review). Signed off on 2026-12-17 (HVD6).
+Linkage patch-27 for all eleven; none is ORIGINAL. Not covered (HVD1): the protocol-version,
+standard-header and Accept checks of the same file that earlier cycles did not cover,
+warn_on_portless_allowed_origins, the other setters, the async handle* methods (with the 405 response
+built inline in `handle`).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-26 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the real
+source is never patched). File: crates/rmcp/src/transport/streamable_http_server/tower.rs only (blob
+35f0ecf upstream, touched before by 02-phase2-tests.patch, which appends test modules, and
+23-transport.patch, which creates the module `prim` this patch extends: c07597d after patch 02,
+a3f4e7d after patches 01-26, 07a1397 after this patch; the `index` line names the last two).
+Every hunk lies before the test code of patch 02, so the hunks apply at their recorded lines with or
+without the HV tests. Generated with git diff from the patch-01..26 copy; the patched file is
+formatted with rustfmt of nightly-2026-09-17 and the repository rustfmt.toml.
+Toolchain measured: Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338, Rust nightly-2026-11-25.
+Upstream line numbers below are those of the unmodified file at 7caec76.
+
+Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
+(eleven start_from entries HV01-HV11; no new opaque entry: the module `prim` of tower.rs is opaque
+since patch 23), TARGETS, PATCH27_TARGETS and the PINNED_DEPS entry tokio-util 0.7.20 of
+scripts/aeneas-translate.sh, the patch27 set of scripts/check-original-linkage.sh, the translation
+pin, and the external models of formal/trusted/Rmcp/TypesExternal.lean (CancellationToken and
+prim::SharedSessionStore, abstract) and FunsExternal.lean (fifteen functions and constants, one
+opaque constant ExtModel.newCancellationToken).
+
+Change (non-test lines only; no test is added or changed; the boundary tests are in
+02-phase2-tests.patch, mod http_checks_boundary_tests):
+ D   The public field StreamableHttpServerConfig::session_store (line 295) has the type
+     `Option<prim::SharedSessionStore>` instead of `Option<Arc<dyn SessionStore>>`. The new
+     `prim::SharedSessionStore` is a newtype of that Arc with Clone (derived: clones the Arc), Deref
+     to `dyn SessionStore`, Debug (passes the formatter on to the store's Debug) and From of the Arc.
+     No other line changes: `None` in Default and the reads in the async methods compile as they are
+     (as_ref, a borrow, and method calls through Deref).
+ B1  bad_request_response: `Full::from(message.to_string()).boxed()` becomes
+     `prim::text_body(message.to_owned())`, the function of patch 23 (`Full::new(Bytes::from(text))
+     .boxed()`).
+ B2  forbidden_response: `Full::new(Bytes::from(message.into())).boxed()` becomes
+     `prim::text_body(message.into())`.
+ H1  parse_host_header: `headers.get(http::header::HOST)` becomes `prim::get_header(headers,
+     "host")`, the function of patch 23 (`headers.get(name)`, hunk V2 there), and the three
+     `tracing::warn!` events move into prim::warn_non_utf8_host, warn_malformed_host and
+     warn_missing_host.
+ V1  validate_dns_rebinding_headers: its `tracing::warn!` event moves into
+     prim::warn_disallowed_host.
+ V2  validate_origin_header: `headers.get(http::header::ORIGIN)` becomes
+     `prim::get_header(headers, "origin")`, and the three events move into
+     prim::warn_non_utf8_origin, warn_malformed_origin and warn_disallowed_origin.
+ S1  with_allowed_hosts: `allowed_hosts.into_iter().map(Into::into).collect()` becomes a `for` loop
+     that pushes `host.into()` into a new Vec, which is then stored in the field.
+ S2  with_allowed_origins: as S1, for the origins.
+ The events keep their level, message and fields; each names its target with `target: TARGET`, the
+ module path of tower.rs, which is the default target of the original macro at the original place.
+
+Why each hunk is needed (measured 2026-12-17 in scratch clones with scripts/aeneas-translate.sh,
+each hunk or part of a hunk left out alone; H1 and V2 again after review round 1, which replaced two
+further prim functions for the header reads by get_header; the issues and their reproducers are
+recorded in formal/trusted/issues/aeneas-http-checks.md):
+ (all) Without this patch the start points HV01-HV11 stop at Charon with the error of D.
+ D   Charon panics while it extracts the vtable of SessionStore ("region parameter `'life0/#1` ..
+     out of range when instantiating args=[dyn [..SessionStore..] + '{erased}]", "Thread panicked
+     when extracting item `..::session::store::SessionStore::VTableDef`", session/store.rs 115:1);
+     the script stops with "charon reported errors" (exit 1). With the Charon setting `opaque` for
+     SessionStore instead of the hunk, Charon passes and Aeneas stops: "Dynamic trait types are not
+     supported yet" (exit 2). Issues 1 and 2. The form is the smallest one found: the newtype needs
+     Clone and Debug because the configuration derives them and Deref because the async methods call
+     the store. Without From the translation is the same (exit 0, the same External templates); From
+     is kept because `prim` is private, so that without it no code outside `prim` could put a store
+     into the field of the copy, and the hunk could not be tested.
+ B1  Exit 0, but nine functions (`Full::from(String)`, `BodyExt::boxed`, `Full::poll_frame`, three
+     `Buf` methods of Bytes, `Bytes::from(String)`, the blanket ToString, the Display of str) and
+     three types (Full, Frame, Context) have no model. With `prim::text_body(message.to_string())`
+     the last two functions remain, hence `to_owned`.
+ B2  Exit 0, but seven functions (`Full::new` and the first six without `Full::from`) and the same
+     three types have no model; prim::text_body has one (patch 23, hunk V3, TRD2).
+ H1  With its three events inline, Aeneas reports "Detected groups of mixed mutually recursive
+     definitions" for the callsite statics of tracing 0.1.45 and "Mixed declaration groups .. are
+     not supported yet", and stops (exit 2): Issue 3. With only `headers.get(HOST)` inline: exit 0,
+     but `HeaderMap::get`, three methods of the sealed trait AsHeaderName, the constant HOST and the
+     types map::Entry and TryEntryError have no model.
+ V1  As H1, its event (exit 2).
+ V2  As H1, its events (exit 2); with only `headers.get(ORIGIN)` inline: as for HOST (exit 0).
+ S1  "Unimplemented" for the FnMut and FnOnce instances of the function item `Into::into`; the
+     setter is not generated: Funs.lean leaves it out and FunsExternal_Template.lean declares it as
+     an `axiom` (no `sorry`), and the script stops (exit 1): Issue 4 (as patch 16, S3).
+ S2  As S1 (exit 1).
+No upstream Aeneas or Charon issue has been filed.
+
+Why the behaviour is unchanged:
+ D   The newtype holds the same Arc. Moving, cloning and dropping it move, clone and drop that Arc;
+     `as_ref`, the borrow and the method calls reach the same store through Deref; `None` is `None`.
+     The Debug of `Arc<dyn SessionStore>` passes the formatter to the Debug of `dyn SessionStore`
+     (lines 330-334, `<SessionStore>`), and so does the newtype's, also with `{:#?}`. What does
+     change is the public type of the field: code that assigns `Some(arc)` does not compile against
+     the copy; it needs `Some(arc.into())`. That concerns the copy only (the SDK is not changed):
+     the integration tests test_streamable_http_event_store and test_streamable_http_session_store
+     assign the field so and do not compile on the copy; with the conversion added at the four places
+     (`.into()` at two; `(store.clone() as Arc<dyn SessionStore>).into()` at line 157 and
+     `.map(Into::into)` at line 232 of test_streamable_http_session_store.rs) all six tests pass.
+ B1  `Full::from(String)` is `Full::new(Bytes::from(text))` (http-body-util 0.1.5, src/full.rs: From
+     for the types that convert into D), the body of prim::text_body; `to_string` and `to_owned` of a
+     `&str` give the same String.
+ B2  prim::text_body has the replaced expression as its body; `message.into()` is evaluated at the
+     same point, after the status is set.
+ H1, V2  The header read keeps its point and its result; what changes is the type of the key, `&str`
+     instead of `HeaderName`. In http 1.6.0, `HeaderMap::get` (src/header/map.rs 865-883) returns
+     the first value of the entry that `key.find(map)` gives. For a `HeaderName` that is
+     `HeaderMap::find` of the key (map.rs 4098-4101); for a `&str`, `HeaderMap::find` of the name
+     that `HdrName::from_bytes` parses, and `None` if the text is no name (map.rs 4136-4139).
+     `parse_hdr` (src/header/name.rs 1073-1107) maps a text of 1 to 64 bytes through HEADER_CHARS
+     (1009 ff., a lowercase letter to itself) and looks it up in the table of standard names:
+     `host` and `origin` are there (562, 730; from_bytes, 97-104), so the key is
+     `Repr::Standard(StandardHeader::Host)` or `..Origin` (1109-1115), the same variant that the
+     constants HOST and ORIGIN hold (79-84). `HeaderMap::find` (map.rs 1569-1597) uses the key
+     twice: its hash (3892-3914), which both types derive from that same `Repr` (name.rs 33-47), and
+     its equality with the stored name, where a standard name equals the same standard name only
+     (1574-1593). So both keys find the same entry, and its first value.
+ H1, V1, V2  Each event is emitted at the same point, once, under the same condition, with the same
+     level (WARN), target, message and field names and values. The metadata that a subscriber can
+     also read changes: the source line, the module path (`..::tower::prim`) and the callsite name
+     derived from the line. A filter by target or level sees no difference.
+ S1, S2  The loop takes the items in the order of the iterator, converts each once and pushes it, as
+     `map(Into::into).collect()` does; the old list is dropped when the new one is stored, after the
+     iteration, in both forms. They differ only in the capacity of the Vec (collect reserves from
+     size_hint) and in what an iterator with a wrong size_hint would meet (as patch 16, S3).
+
+Patch-induced premises: none (the statements of HV01-HV11, HVD8, have none). The loops of S1 and S2
+return only if the Vec stays within the model's size bound, as any `Vec::push`.
+Limits: the rewritten functions are not proved equal to the unmodified code; they are compared by
+the HV tests of patch 02 (mod http_checks_boundary_tests, 13 tests, which pass with and without this
+patch: 1114 library tests passed on both copies, 2026-12-17) and by the mutation check: 98 single
+mutants of the patched file, all killed in one run on this patch and on the tests before the lines
+of the follow-up review: 55 of the lines the hunks write or of the functions they change (B1 6, B2
+4, H1 15, V1 4, V2 10, S1 6, S2 6, D 4), 12 of code this patch does not change, 23 rebuilt from the
+22 changes that the two reviewers of round 1 reported as surviving the tests of that round, and 8
+from those of round 2. Seven more from the follow-up review were run separately on the present
+tests: all killed (formal/trusted/evidence/README.md, "HTTP `Host` and `Origin` check externals").
+
+Warnings: none. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
+--features <the translated features>,macros --lib`, also with `--profile test`) exits 0 and reports
+the same warnings with and without this patch (29 and 51 lines starting with "warning", as before
+the HV tests), none new in tower.rs. No `#[allow]` is added.
+
+diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs
+index a3f4e7d..07a1397 100644
+--- a/crates/rmcp/src/transport/streamable_http_server/tower.rs
++++ b/crates/rmcp/src/transport/streamable_http_server/tower.rs
+@@ -264,6 +264,95 @@ mod prim {
+     pub(super) fn text_body(text: String) -> BoxBody<Bytes, Infallible> {
+         Full::new(Bytes::from(text)).boxed()
+     }
++
++    // Translation patch 27: the trait object of the field
++    // `StreamableHttpServerConfig::session_store` (hunk D; Aeneas: dynamic trait types), and
++    // the `tracing` events of the Host and Origin checks (hunks H1, V1, V2).
++
++    /// Hunk D: the `Arc<dyn SessionStore>` of `StreamableHttpServerConfig::session_store`.
++    #[derive(Clone)]
++    pub struct SharedSessionStore(std::sync::Arc<dyn super::SessionStore>);
++
++    impl std::ops::Deref for SharedSessionStore {
++        type Target = dyn super::SessionStore;
++
++        fn deref(&self) -> &Self::Target {
++            self.0.as_ref()
++        }
++    }
++
++    impl std::fmt::Debug for SharedSessionStore {
++        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++            self.0.fmt(f)
++        }
++    }
++
++    impl From<std::sync::Arc<dyn super::SessionStore>> for SharedSessionStore {
++        fn from(store: std::sync::Arc<dyn super::SessionStore>) -> Self {
++            Self(store)
++        }
++    }
++
++    /// The target of the moved events: the module path of `tower`, as before the move.
++    const TARGET: &str = "rmcp::transport::streamable_http_server::tower";
++
++    /// Hunk H1.
++    pub(super) fn warn_non_utf8_host(host: &HeaderValue) {
++        tracing::warn!(target: TARGET, host = ?host, "rejected request with non-UTF-8 Host header");
++    }
++
++    /// Hunk H1.
++    pub(super) fn warn_malformed_host(host_str: &str) {
++        tracing::warn!(
++            target: TARGET,
++            host = host_str,
++            "rejected request with malformed Host header"
++        );
++    }
++
++    /// Hunk H1.
++    pub(super) fn warn_missing_host() {
++        tracing::warn!(
++            target: TARGET,
++            "rejected request with missing Host header and no :authority"
++        );
++    }
++
++    /// Hunk V1.
++    pub(super) fn warn_disallowed_host(host: &super::NormalizedAuthority) {
++        tracing::warn!(
++            target: TARGET,
++            host = ?host,
++            "rejected request with disallowed Host header (possible DNS rebinding attempt)",
++        );
++    }
++
++    /// Hunk V2.
++    pub(super) fn warn_non_utf8_origin(origin_header: &HeaderValue) {
++        tracing::warn!(
++            target: TARGET,
++            origin = ?origin_header,
++            "rejected request with non-UTF-8 Origin header"
++        );
++    }
++
++    /// Hunk V2.
++    pub(super) fn warn_malformed_origin(origin_str: &str) {
++        tracing::warn!(
++            target: TARGET,
++            origin = origin_str,
++            "rejected request with malformed Origin header",
++        );
++    }
++
++    /// Hunk V2.
++    pub(super) fn warn_disallowed_origin(origin: &super::NormalizedOrigin) {
++        tracing::warn!(
++            target: TARGET,
++            origin = ?origin,
++            "rejected request with disallowed Origin header (possible cross-origin attack)",
++        );
++    }
+ }
+ 
+ #[cfg(test)]
+@@ -452,7 +541,8 @@ pub struct StreamableHttpServerConfig {
+     ///     ..Default::default()
+     /// };
+     /// ```
+-    pub session_store: Option<Arc<dyn SessionStore>>,
++    // Translation patch 27, hunk D: the `Arc<dyn SessionStore>` in a newtype, opaque to Aeneas.
++    pub session_store: Option<prim::SharedSessionStore>,
+     /// Maximum POST request body size in bytes.
+     ///
+     /// Enforced while streaming the body, independent of `Content-Length`,
+@@ -512,11 +602,17 @@ impl Default for StreamableHttpServerConfig {
+ }
+ 
+ impl StreamableHttpServerConfig {
++    // Translation patch 27, hunk S1: a loop for `into_iter().map(Into::into).collect()` (as
++    // patch 16, hunk S3).
+     pub fn with_allowed_hosts(
+         mut self,
+         allowed_hosts: impl IntoIterator<Item = impl Into<String>>,
+     ) -> Self {
+-        self.allowed_hosts = allowed_hosts.into_iter().map(Into::into).collect();
++        let mut list = Vec::new();
++        for host in allowed_hosts {
++            list.push(host.into());
++        }
++        self.allowed_hosts = list;
+         self
+     }
+     /// Disable allowed hosts. This will allow requests with any `Host` header, which is NOT recommended for public deployments.
+@@ -524,11 +620,16 @@ impl StreamableHttpServerConfig {
+         self.allowed_hosts.clear();
+         self
+     }
++    // Translation patch 27, hunk S2: as S1.
+     pub fn with_allowed_origins(
+         mut self,
+         allowed_origins: impl IntoIterator<Item = impl Into<String>>,
+     ) -> Self {
+-        self.allowed_origins = allowed_origins.into_iter().map(Into::into).collect();
++        let mut list = Vec::new();
++        for origin in allowed_origins {
++            list.push(origin.into());
++        }
++        self.allowed_origins = list;
+         self
+     }
+     /// Enable Origin validation, including when the allowed Origins list is empty.
+@@ -1216,9 +1317,10 @@ fn validate_standard_headers(
+ }
+ 
+ fn forbidden_response(message: impl Into<String>) -> BoxResponse {
++    // Translation patch 27, hunk B2: the boxed body in prim.
+     Response::builder()
+         .status(http::StatusCode::FORBIDDEN)
+-        .body(Full::new(Bytes::from(message.into())).boxed())
++        .body(prim::text_body(message.into()))
+         .expect("valid response")
+ }
+ 
+@@ -1466,7 +1568,8 @@ mod parse_allowed_origin_tests {
+ }
+ 
+ fn bad_request_response(message: &str) -> BoxResponse {
+-    let body = Full::from(message.to_string()).boxed();
++    // Translation patch 27, hunk B1: the boxed body in prim, `to_owned` for `to_string`.
++    let body = prim::text_body(message.to_owned());
+ 
+     http::Response::builder()
+         .status(http::StatusCode::BAD_REQUEST)
+@@ -1476,27 +1579,22 @@ fn bad_request_response(message: &str) -> BoxResponse {
+ }
+ 
+ fn parse_host_header(uri: &http::Uri, headers: &HeaderMap) -> HttpResult<NormalizedAuthority> {
+-    if let Some(host) = headers.get(http::header::HOST) {
++    // Translation patch 27, hunk H1: the header read through `prim::get_header` (patch 23)
++    // and the `tracing` events in prim.
++    if let Some(host) = prim::get_header(headers, "host") {
+         let host_str = host
+             .to_str()
+-            .inspect_err(|_| {
+-                tracing::warn!(host = ?host, "rejected request with non-UTF-8 Host header");
+-            })
++            .inspect_err(|_| prim::warn_non_utf8_host(host))
+             .map_err(|_| bad_request_response("Bad Request: Invalid Host header encoding"))?;
+         let authority = http::uri::Authority::try_from(host_str)
+-            .inspect_err(|_| {
+-                tracing::warn!(
+-                    host = host_str,
+-                    "rejected request with malformed Host header"
+-                );
+-            })
++            .inspect_err(|_| prim::warn_malformed_host(host_str))
+             .map_err(|_| bad_request_response("Bad Request: Invalid Host header"))?;
+         return Ok(normalize_authority(authority.host(), authority.port_u16()));
+     }
+     // HTTP/2 carries the host in `:authority`; middleware such as
+     // `axum::Router::nest` can drop the `Host` header hyper synthesizes from it.
+     let authority = uri.authority().ok_or_else(|| {
+-        tracing::warn!("rejected request with missing Host header and no :authority");
++        prim::warn_missing_host();
+         bad_request_response("Bad Request: missing Host header")
+     })?;
+     Ok(normalize_authority(authority.host(), authority.port_u16()))
+@@ -1509,10 +1607,8 @@ fn validate_dns_rebinding_headers(
+ ) -> HttpResult<()> {
+     let host = parse_host_header(uri, headers)?;
+     if !host_is_allowed(&host, &config.allowed_hosts) {
+-        tracing::warn!(
+-            host = ?host,
+-            "rejected request with disallowed Host header (possible DNS rebinding attempt)",
+-        );
++        // Translation patch 27, hunk V1: the `tracing` event in prim.
++        prim::warn_disallowed_host(&host);
+         return Err(forbidden_response("Forbidden: Host header is not allowed").into());
+     }
+     validate_origin_header(headers, config)?;
+@@ -1526,27 +1622,20 @@ fn validate_origin_header(
+     if !config.validate_empty_origin_allowlist && config.allowed_origins.is_empty() {
+         return Ok(());
+     }
+-    let Some(origin_header) = headers.get(http::header::ORIGIN) else {
++    // Translation patch 27, hunk V2: as H1.
++    let Some(origin_header) = prim::get_header(headers, "origin") else {
+         return Ok(());
+     };
+     let origin_str = origin_header
+         .to_str()
+-        .inspect_err(|_| {
+-            tracing::warn!(origin = ?origin_header, "rejected request with non-UTF-8 Origin header");
+-        })
++        .inspect_err(|_| prim::warn_non_utf8_origin(origin_header))
+         .map_err(|_| forbidden_response("Forbidden: Invalid Origin header encoding"))?;
+     let origin = parse_origin_value(origin_str).ok_or_else(|| {
+-        tracing::warn!(
+-            origin = origin_str,
+-            "rejected request with malformed Origin header",
+-        );
++        prim::warn_malformed_origin(origin_str);
+         forbidden_response("Forbidden: Invalid Origin header")
+     })?;
+     if !origin_is_allowed(&origin, &config.allowed_origins) {
+-        tracing::warn!(
+-            origin = ?origin,
+-            "rejected request with disallowed Origin header (possible cross-origin attack)",
+-        );
++        prim::warn_disallowed_origin(&origin);
+         return Err(forbidden_response("Forbidden: Origin header is not allowed").into());
+     }
+     Ok(())

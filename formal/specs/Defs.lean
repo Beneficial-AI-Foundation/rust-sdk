@@ -58,7 +58,7 @@ TR03, TR08 and TR09 of the targeted `transport/` code) and
 `Defs.TransportClient` (`retryLimitReached`, `durationNanos`, `maxDurationNanos`,
 `backoffMultiplier`, `backoffDelayNanos`, for TR30 and TR31), signed off 2026-12-10, decision TRD16;
 the internal-only `transport/` definitions are in `Proofs.Defs.{Text, HttpHeader, TowerHttp,
-TowerAllowlist, TransportClient}`. The definitions used only by internal statements (`Defs.Methods`,
-`Defs.Tower` at S24; `Defs.Sse`, `Defs.Net` at S25) live in modules `Proofs.Defs.*` under
-`formal/proofs/Proofs/Defs/`, with their Lean names unchanged (human decision 2026-11-24).
+TowerAllowlist, TowerChecks, TransportClient}`. The definitions used only by internal statements
+(`Defs.Methods`, `Defs.Tower` at S24; `Defs.Sse`, `Defs.Net` at S25) live in modules `Proofs.Defs.*`
+under `formal/proofs/Proofs/Defs/`, with their Lean names unchanged (human decision 2026-11-24).
 -/
