@@ -1070,7 +1070,8 @@ summary).
 >   their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27` linkages) ran on GitHub CI on
 >   BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18). The protocol-header checks
 >   PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, the 7 `ph_*` tests, 11
->   `patch-27` linkages) have been checked locally only, not yet on GitHub CI.
+>   `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`,
+>   2026-12-21).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

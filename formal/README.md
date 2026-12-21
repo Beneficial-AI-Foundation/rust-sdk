@@ -581,7 +581,8 @@ the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 20
 statements and the 2 laws of the `Authority` model, the 13 `hv_*`, 11 `patch-27` linkages) ran on
 GitHub CI on BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18). The protocol-header
 checks PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, the 7 `ph_*`, 11
-`patch-27` linkages) have been checked locally only, not yet on GitHub CI.
+`patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`,
+2026-12-21).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -954,8 +955,8 @@ of `lakefile.toml` by the lead; nothing blocks it.
   ([`docs/FINDINGS.md`](docs/FINDINGS.md)); O20–O22 are recorded from reading (PHD23, PHD25, PHD27).
   Open: the eight new draft issues in `trusted/issues/aeneas-http-checks.md` (5–12) are not filed;
   the two forms of hunk K without a standalone reproducer are re-checked at the next upgrade (PHD7);
-  the translation, the Lean build, the linkage check and the patched tests of the PH targets have
-  not yet run on GitHub CI.
+  the workflows "Lean build", "Aeneas translation" (with the linkage check) and "Patched tests"
+  passed on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`, 2026-12-21).
 - **HTTP `Host` and `Origin` checks of `transport/streamable_http_server/tower.rs` (HV01–HV11)**:
   translated on 2026-12-17 (patch 27, hunks D, B1, B2, H1, V1, V2, S1, S2; all `patch-27`) and
   signed off as a translation (HVD6); the 25 statements and the 2 laws of the `Authority` model
@@ -1214,9 +1215,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   (`2acda29`, 2026-12-15; `ToolRouter` TRR01–TRR17, TRR07a: translation patch 25, the Lean build and
   guards of their 21 statements, the 21 `trr_*` tests), BAIF PR #57 (`56aa015`, 2026-12-16;
   `PromptRouter` PRR01–PRR12: translation patch 26, the Lean build and guards of their 15
-  statements, the 19 `prr_*` tests), and BAIF PR #59 (`bb4681b`, 2026-12-18; the `Host` and
-  `Origin` checks HV01–HV11: translation patch 27, the Lean build and guards of their 25 statements
-  and 2 laws, the 13 `hv_*` tests). Still to do: show each CI check failing once on a throwaway
+  statements, the 19 `prr_*` tests), BAIF PR #59 (`bb4681b`, 2026-12-18; the `Host` and `Origin`
+  checks HV01–HV11: translation patch 27, the Lean build and guards of their 25 statements and 2
+  laws, the 13 `hv_*` tests), and BAIF PR #60 (`9dd877f`, 2026-12-21; the protocol-header checks
+  PH01–PH11: the PH hunks of translation patch 27, the Lean build and guards of their 22
+  statements, the 7 `ph_*` tests). Still to do: show each CI check failing once on a throwaway
   branch, and reproduce the results from a fresh clone.
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires

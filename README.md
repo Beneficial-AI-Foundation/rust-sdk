@@ -45,7 +45,7 @@ panic and, under the stated premises, returns exactly what its specification say
   and 405 responses, and the `Mcp-Method` check of `initialize`, relative to the opaque stored
   `_meta` and the opaque JSON-RPC error bodies; the rest of the standard-header check relative to an
   opaque tool-name reader and outcome; not the async handlers that call them; proved about the copy
-  with translation patch 27; linkage CI pending). Each guarantee is a Lean theorem, indexed in
+  with translation patch 27). Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).

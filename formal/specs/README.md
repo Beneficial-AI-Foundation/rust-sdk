@@ -3015,8 +3015,8 @@ proofs of all statements above.
 >   HV01–HV11 (translation patch 27, their 25 statements and 2 laws, the 13 `hv_*` tests, 11
 >   `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #59 (`bb4681b`,
 >   2026-12-18). The protocol-header checks PH01–PH11 (the PH hunks of translation patch 27, their
->   22 statements, the 7 `ph_*` tests, 11 `patch-27` linkages) have been checked locally only, not
->   yet on GitHub CI.
+>   22 statements, the 7 `ph_*` tests, 11 `patch-27` linkages) ran on GitHub CI on BAIF `main` at
+>   the merge of BAIF PR #60 (`9dd877f`, 2026-12-21).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 60 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
 >   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, signed off with it,
