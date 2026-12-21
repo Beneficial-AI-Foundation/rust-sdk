@@ -699,10 +699,11 @@ instance model.mrtr.instNonemptyInputRequest : Nonempty model.mrtr.InputRequest 
 
 The type `Extensions` of `model/extension.rs` is opaque in the Charon settings (the type only,
 human decision MHD2, 2026-12-05, as `InputRequest` above, decision QD1): an abstract type over an
-`opaque` carrier. Needed only by the
+`opaque` carrier. Needed by the
 targets MH32 `ClientRequest::method`, MH38 and MH39 (`TryInto<CancelledNotification>` of
 `ServerNotification` and `ClientNotification`), whose enums carry request and notification
-envelopes with an `extensions` field. -/
+envelopes with an `extensions` field, and by the protocol-header checks PH01–PH11, which reach the
+same envelopes (PHD1). -/
 
 /-- The carrier of `model.extension.Extensions`: an opaque type together with the fact that it has
 an element (`NonemptyType`; `Extensions::new()`, `model/extension.rs` lines 50–54, returns one).
@@ -721,11 +722,19 @@ with `AnyMap = HashMap<TypeId, Box<dyn AnyClone + Send + Sync>, BuildHasherDefau
 `Extensions` (the field `extensions` of `Request`, `RequestNoParam`, `RequestOptionalParam`,
 `Notification`, `NotificationNoParam`, `CustomRequest` and `CustomNotification`): MH32
 `ClientRequest::method` borrows the envelope and reads only its field `method`; MH38 and MH39 move
-the envelope (into `Ok` or back into `Err`) unchanged. None reads, compares, clones or builds an
-`Extensions`. Drop glue is not modelled (stated exception, `formal/docs/TRUSTED_BASE.md`):
-dropping an envelope runs the destructors of the `Box<dyn AnyClone + Send + Sync>` values of its
-`Extensions` (arbitrary user types inserted with `Extensions::insert`); no target drops an
-envelope (MH38 and MH39 return it in both arms, MH32 only borrows it). -/
+the envelope (into `Ok` or back into `Err`) unchanged. The protocol-header checks PH02, PH04, PH08
+and PH09 (human decision PHD1) read one value of it, the stored `RequestMetaObject` of a client
+request, only through `prim::request_meta` of translation patch 27 (hunk M), whose model uses the
+opaque `ExtModel.extensionsRequestMeta` (PHD2, PHD15). PH11 reads it too, with a legacy
+`MetaObject` stored next to it (and, for a notification, the stored `NotificationMetaObject`),
+inside the serialization of the message (`model/serde_impl.rs` lines 123–158: `merge_legacy_meta`,
+`request_meta` and `notification_meta`, used by the `Serialize` impls of the envelopes, for requests
+at lines 187, 227, 269 and 409), that is, within the opaque `ExtModel.toolsCallName` and
+`ExtModel.standardHeadersOutcome`. None compares, clones or builds an `Extensions`. Drop glue is not
+modelled (stated exception, `formal/docs/TRUSTED_BASE.md`): dropping an envelope runs the
+destructors of the `Box<dyn AnyClone + Send + Sync>` values of its `Extensions` (arbitrary user
+types inserted with `Extensions::insert`); no target drops an envelope (MH38 and MH39 return it in
+both arms, MH32 and the PH targets only borrow it). -/
 def model.extension.Extensions : Type := ExtModel.ExtensionsCarrier.type
 
 /-- An `Extensions` exists (the carrier's property). -/

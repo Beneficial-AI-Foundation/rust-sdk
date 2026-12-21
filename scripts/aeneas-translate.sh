@@ -894,6 +894,19 @@ TARGETS=(
   transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_origins  # HV09 (patch 27)
   transport.streamable_http_server.tower.StreamableHttpServerConfig.enforce_origin_validation  # HV10 (patch 27)
   transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_origins  # HV11 (patch 27)
+  # Protocol-header checks of the Streamable HTTP server (PH01-PH11, human decision PHD1 of
+  # 2026-12-18); all need translation patch 27
+  transport.streamable_http_server.tower.validate_header_matches_init_body  # PH01 (patch 27)
+  transport.streamable_http_server.tower.validate_request_protocol_version_meta  # PH02 (patch 27)
+  transport.streamable_http_server.tower.validate_required_protocol_header  # PH03 (patch 27)
+  transport.streamable_http_server.tower.validate_required_protocol_meta  # PH04 (patch 27)
+  transport.streamable_http_server.tower.invalid_request_jsonrpc_response  # PH05 (patch 27)
+  transport.streamable_http_server.tower.invalid_params_jsonrpc_response  # PH06 (patch 27)
+  transport.streamable_http_server.tower.header_mismatch_jsonrpc_response  # PH07 (patch 27)
+  transport.streamable_http_server.tower.is_legacy_request  # PH08 (patch 27)
+  transport.streamable_http_server.tower.message_has_per_request_protocol_version  # PH09 (patch 27)
+  transport.streamable_http_server.tower.method_not_allowed_response  # PH10 (patch 27)
+  transport.streamable_http_server.tower.validate_standard_headers  # PH11 (patch 27)
 )
 
 
@@ -1064,7 +1077,8 @@ PATCH26_TARGETS=" handler.server.router.prompt.PromptRouter.add_route
   handler.server.router.prompt.PromptRouter.Insts.CoreOpsArithAddAssignPromptRouter.add_assign
   handler.server.router.prompt.PromptRoute.name
   handler.server.router.prompt.PromptRouter.with_route "
-# The Host and Origin checks of translation patch 27 (HV01-HV11; HVD1, HVD2).
+# The Host and Origin checks of translation patch 27 (HV01-HV11; HVD1, HVD2) and the protocol-header
+# checks PH01-PH11 (PHD1, PHD3).
 PATCH27_TARGETS=" transport.streamable_http_server.tower.bad_request_response
   transport.streamable_http_server.tower.forbidden_response
   transport.streamable_http_server.tower.parse_host_header
@@ -1075,7 +1089,18 @@ PATCH27_TARGETS=" transport.streamable_http_server.tower.bad_request_response
   transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_hosts
   transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_origins
   transport.streamable_http_server.tower.StreamableHttpServerConfig.enforce_origin_validation
-  transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_origins "
+  transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_origins
+  transport.streamable_http_server.tower.validate_header_matches_init_body
+  transport.streamable_http_server.tower.validate_request_protocol_version_meta
+  transport.streamable_http_server.tower.validate_required_protocol_header
+  transport.streamable_http_server.tower.validate_required_protocol_meta
+  transport.streamable_http_server.tower.invalid_request_jsonrpc_response
+  transport.streamable_http_server.tower.invalid_params_jsonrpc_response
+  transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+  transport.streamable_http_server.tower.is_legacy_request
+  transport.streamable_http_server.tower.message_has_per_request_protocol_version
+  transport.streamable_http_server.tower.method_not_allowed_response
+  transport.streamable_http_server.tower.validate_standard_headers "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)

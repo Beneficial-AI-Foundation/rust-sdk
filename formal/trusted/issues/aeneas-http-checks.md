@@ -142,7 +142,7 @@ Result: Charon exit 0, Aeneas exit 2, "Dynamic trait types are not supported yet
 
 **Retire when:** as Issue 1. Draft issue text: as `tool-router-1` (not filed).
 
-## Issue 3 (Aeneas): a `tracing` event inline (hunks H1, V1, V2)
+## Issue 3 (Aeneas): a `tracing` event inline (hunks H1, V1, V2, W)
 
 **Effect here.** `parse_host_header` (lines 1318, 1323–1326, 1334), `validate_dns_rebinding_headers`
 (1347–1350) and `validate_origin_header` (1370, 1374–1377, 1381–1384) log each refusal with
@@ -151,7 +151,7 @@ which Aeneas rejects. Worked around by hunks H1, V1 and V2: each event moves int
 opaque module `prim`, with `target:` set to the module path of `tower.rs`, so level, target, message
 and fields stay; the Lean model is `ok ()` (the side effect a stated exception).
 
-<!-- repro: id=http-checks-3 patch=27 hunk=H1,V1,V2 crate=repro edition=2024 deps=tracing=0.1.45
+<!-- repro: id=http-checks-3 patch=27 hunk=H1,V1,V2,W crate=repro edition=2024 deps=tracing=0.1.45
      expect="Detected groups of mixed mutually recursive definitions"
      expect="Mixed declaration groups" -->
 **Reproducer** (whole-crate translation):
@@ -213,9 +213,415 @@ of the hunks) both exit 0 without a warning (2026-12-17, run by hand with the sa
 **Retire when:** this reproducer, `subscriptions-5` and `subscriptions-2` are FIXED and a
 re-translation with the chains inline builds. Draft issue text: as `subscriptions-5` (not filed).
 
+## The protocol-header checks (PH01–PH11, hunks J, T, W, F, M, H, K, A, N, L1, L2, G)
+
+Status: **worked around** by the further hunks of translation patch 27 (human decisions PHD1–PHD4 of
+2026-12-18: scope PH01–PH11, the trust base and the hunks accepted for review; signed off on
+2026-12-19, PHD15). **No upstream issue filed**; the drafts below are not filed (PHD3: filed later).
+Measured 2026-12-18 and 2026-12-19 with the same toolchain as above: the copy with patches 01–26 and
+the final patch 27 without one hunk (or one part of a hunk), translated with
+`scripts/aeneas-translate.sh`. Line numbers of `tower.rs` are those of upstream `7caec76`.
+
+Measurement, per hunk:
+
+- J (the serialized error body of PH05, PH06, PH07, lines 618, 631, 973): with
+  `serde_json::to_vec(&err)` and the boxed body inline, Aeneas reports "Could not match the
+  contexts" on the derived `Serialize` of `JsonRpcError` and `ErrorData` (`model.rs` 591, 652) and
+  stops (exit 1): Issue 5.
+- T (the tail of PH11 after its `initialize` branch, lines 1043–1058): inline, Charon reports 64
+  warnings "Could not compute the value of .. FlatMapSerializer .. (Can't compute Self::Type0)" for
+  the `#[serde(flatten)]` fields that `serde_json::to_value(message)` serializes, and the script
+  stops with "charon reported errors" (exit 1): Issue 6. The rest of the tail
+  (`mcp_headers::validate_request_headers`) is not covered (PHD1).
+- W (the `tracing` event of PH01, lines 655–659): inline, Issue 3 again ("Detected groups of mixed
+  mutually recursive definitions", "Mixed declaration groups", exit 1).
+- F (the three `format!` of PH01 and PH02, lines 662–664, 694–697, 713–715): inline, each one alone
+  or all three, the translation passes (exit 0), but the templates ask for `alloc::fmt::format`, the
+  `Display` of `str`, `String`, `Cow<str>` and `&T`, the `Borrow` of `&T`, the `Join` of `[&str]`
+  and `core::hint::must_use`. Not
+  an Aeneas issue: a smaller trust base, as the `format!` of TR14 (patch 23). No reproducer.
+- M (`request.get_meta()`, lines 472, 567, 573, 682, 777): inline, Aeneas reports "Dynamic trait
+  types are not supported yet" on the trait `AnyClone` of `model/extension.rs` (282–287), whose
+  objects `Extensions::get` downcasts, and stops (exit 1): Issue 7.
+- H (the `MCP-Protocol-Version` reads of PH01, PH02, PH03, PH08 and PH11): the closure `|value|
+  value.to_str().ok()` passed to `Option::and_then` (lines 685, 997) makes Aeneas report "Can't end
+  abstraction .. as it is set as non-endable" (exit 1): Issue 8; hence the `match`. The header
+  fallback of PH08 (lines 576–582) inline, also written as a `match` without closures, makes Aeneas
+  stop with the fatal "Can't get the list of fields of this adt" for the opaque `serde_json::Value`
+  that `Value::String(..)` builds (exit 2): Issue 9. With only `headers.get(..)` or
+  `headers.contains_key(..)` inline the translation passes, but the generic `HeaderMap` methods and
+  the sealed `AsHeaderName` impls need models (as hunk V2 of patch 23); a smaller trust base, no
+  reproducer.
+- K (the variant tests and the message analysis): `matches!(&request.request,
+  ClientRequest::InitializeRequest(_))` inline in PH02, PH03 and PH04 gives "Internal error, please
+  file an issue" at each of the three places (exit 1): Issue 10. In PH08, the let-chain of lines
+  538–546 inline followed by the second use of `message` gives "Unreachable" (exit 1); the
+  `matches!` with a nested `matches!` guard of lines 554–558 "Nested borrows are not supported yet";
+  the `matches!` guard of lines 562–570 "Not implemented"; the `match message` of lines 572–575
+  "Internal error". In PH11, the `initialize` branch inline in the `match message` of lines
+  1003–1041 followed by the use of `message` in the tail gives "Unreachable". Issue 10 and Issue 11
+  reproduce these shapes standalone, the nested guard with another message (the crate of Issue 10
+  gives "Internal error" for it, rmcp "Nested borrows"). Two forms of PH08 have no standalone
+  reproducer: the guard of lines 562–570 ("Not implemented") and the `match message` of lines
+  572–575 ("Internal error"); the analogous small crates translate (PHD7: re-checked at the next
+  upgrade).
+- A (the `Mcp-Method` values of the `initialize` branch of PH11, lines 1014–1031): inline, the
+  translation passes, but `get_all`, `GetAll::iter`, `ValueIter::next`, `HeaderValue::from_static`
+  and `as_bytes`, the `PartialEq` of `&HeaderValue`, the sealed `&str` impl of `AsHeaderName` and
+  the `format!` externals need models.
+  A smaller trust base (PHD3 keeps A), no reproducer. With `take(2)` in `prim::header_values`
+  (PHD7: the original reads at most two values) the translation is the same but for the `Source:`
+  lines (below).
+- N (the body of PH10, line 594): inline, the translation passes, but `Full::new`, `BodyExt::boxed`,
+  `Full::poll_frame`, three `Buf` methods of `Bytes`, `From<&'static str> for Bytes` and the types
+  `Full`, `Frame` and `Context` need models; `prim::static_text_body` of patch 23 has one (TRD2).
+  As B1 and B2, no reproducer.
+- L1 (PH08, line 535) and L2 (`service.rs` line 205, `uses_legacy_lifecycle`, which PH08 calls):
+  a method passed as a function item (`message_has_per_request_protocol_version`,
+  `ProtocolVersion::has_initialize`) to `Option::is_some_and` and `Option::is_none_or` makes
+  Aeneas report "Unimplemented" on the `FnOnce` instance of the function item (exit 1): Issue 12,
+  as Issue 4.
+- G (the comparisons of PH01 and PH02, lines 654 and 710, added at the translation stage; PHD5,
+  signed off by PHD15): with `!=` on `&str` the translation passes (exit 0), but Aeneas gives the 16
+  `PartialEq` instance records it emits the field `ne`, among them the derived instances of
+  `NumberOrString` and `AddressClass` that the unmodified source translates too, so
+  `scripts/check-original-linkage.sh` fails on these two blocks ("DIFFERS in committed Funs.lean",
+  exit 1), and the `ne` of `bool`, `char`, `String` against `str` and `Arc` need models. Not an
+  Aeneas issue: as patch 06 hunk H9 (decision AD3) and patch 16 hunk S2
+  ([`aeneas-subscriptions.md`](aeneas-subscriptions.md), "Not an Aeneas issue"). No reproducer.
+- The `allow` of the two closures of PH08 (PHD7, PHD9, 2026-12-19):
+  `#[allow(clippy::redundant_closure, reason = "..")]` on just the two `let` statements, with
+  `take(2)` in A: `scripts/aeneas-translate.sh` exit 0, "all 689 targets defined in Funs.lean; no
+  sorry"; against the translation with one function-level `#[allow]` and without `take(2)`,
+  `Funs.lean`, `Types.lean` and `translation.json` differ only in the `Source:` lines and line
+  fields of the items after line 898 of `tower.rs` (moved by 5 lines); `Funs.lean` sha256
+  `9f7208003b1a3e33de8622254b68ba75726ef58b2aec01537202db2c3685cfea`.
+
+## Issue 5 (Aeneas): `serde_json::to_vec` of a derived `Serialize` with a `Cow` field (hunk J)
+
+**Effect here.** `ErrorData::message` is a `Cow<'static, str>` and `JsonRpcError::id` an `Option`
+with `skip_serializing_if`; the derived `Serialize` impls do not translate. Worked around by hunk J:
+`prim::jsonrpc_error_body` serializes in the opaque module, its model is the opaque
+`ExtModel.jsonRpcErrorBody` (PHD2).
+
+<!-- repro: id=http-checks-5 patch=27 hunk=J crate=repro edition=2024
+     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.157"
+     expect="Could not match the contexts" -->
+**Reproducer** (whole-crate translation):
+
+```rust
+use serde_derive::Serialize;
+use std::borrow::Cow;
+
+#[derive(Serialize)]
+pub struct Error {
+    pub message: Cow<'static, str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<u32>,
+}
+
+pub fn body(err: &Error) -> Vec<u8> {
+    serde_json::to_vec(err).expect("serialize")
+}
+```
+
+Result: Charon exit 0, Aeneas exit 1, "Could not match the contexts" (2026-12-19, run by hand with
+the pinned bundle).
+
+**Retire when:** FIXED, and a re-translation with the bodies inline asks for no model of serde
+that the trust base does not have (the bytes of the body stay opaque under TRD2 otherwise).
+
+**Draft issue text** (not filed):
+
+> **"Could not match the contexts" on a derived `Serialize` with a `Cow<'static, str>` field**
+>
+> `#[derive(Serialize)] struct Error { message: Cow<'static, str>, #[serde(skip_serializing_if =
+> "Option::is_none")] id: Option<u32> }` and `serde_json::to_vec(err)` (serde_json 1.0.157): Aeneas
+> stops with "Could not match the contexts" in the derived `serialize`. Expected: a translation, or
+> a "not supported" error that names the construct.
+
+## Issue 6 (Charon): `#[serde(flatten)]` under `serde_json::to_value` (hunk T)
+
+**Effect here.** The request envelopes flatten their params; `serde_json::to_value(message)` of
+PH11 reaches `FlatMapSerializer`, whose associated types Charon cannot compute. Worked around by
+hunk T: the tail moves into `prim::body_headers_check`, modelled relative to the opaque
+`ExtModel.toolsCallName` and `ExtModel.standardHeadersOutcome` (PHD2).
+
+<!-- repro: id=http-checks-6 patch=27 hunk=T crate=repro edition=2024
+     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.157"
+     charon='--opaque serde_json --opaque serde_core --exclude serde'
+     expect="Can't compute Self::Type0"
+     expect="Could not lookup type declaration" -->
+**Reproducer** (whole-crate translation, with the `serde` options of the rmcp translation):
+
+```rust
+use serde_derive::Serialize;
+
+#[derive(Serialize)]
+pub struct Params {
+    pub name: String,
+}
+
+#[derive(Serialize)]
+pub struct Request {
+    pub method: String,
+    #[serde(flatten)]
+    pub params: Params,
+}
+
+pub fn method(request: &Request) -> bool {
+    serde_json::to_value(request).is_ok()
+}
+```
+
+Result: Charon exit 0 with 16 warnings "Could not compute the value of
+impl_Serializer_for_FlatMapSerializer<..>::.. (Can't compute Self::Type0)", Aeneas exit 1, "Could
+not lookup type declaration" (2026-12-19, run by hand). In rmcp the same warnings (64) make
+`scripts/aeneas-translate.sh` stop before Aeneas.
+
+**Retire when:** FIXED, and `mcp_headers::validate_request_headers` is in scope (PHD1 leaves it
+out); until then the tail stays opaque.
+
+**Draft issue text** (not filed):
+
+> **Charon cannot compute the associated types of `FlatMapSerializer`**
+>
+> A derived `Serialize` with `#[serde(flatten)]` serialized by `serde_json::to_value` (with
+> `--opaque serde_json --opaque serde_core --exclude serde`) gives "Could not compute the value of
+> impl_Serializer_for_FlatMapSerializer<..>::Error .. type_error(\"Can't compute Self::Type0\")" and
+> Aeneas then "Could not lookup type declaration". Expected: the associated types of the impl.
+
+## Issue 7 (Aeneas): `Extensions::get`, a downcast of a trait object (hunk M)
+
+**Effect here.** `get_meta` reads the `_meta` through `Extensions::get::<RequestMetaObject>()`,
+which downcasts a `Box<dyn AnyClone + Send + Sync>`. The same limitation as Issue 2. Worked around
+by hunk M: `prim::request_meta`, modelled with the opaque `ExtModel.extensionsRequestMeta` (PHD2).
+
+<!-- repro: id=http-checks-7 patch=27 hunk=M crate=repro edition=2024
+     expect="Dynamic trait types are not supported yet" -->
+**Reproducer** (whole-crate translation):
+
+```rust
+use std::any::Any;
+
+pub struct Extensions {
+    pub item: Option<Box<dyn Any + Send + Sync>>,
+}
+
+pub fn get(extensions: &Extensions) -> Option<&u32> {
+    extensions.item.as_ref().and_then(|boxed| boxed.downcast_ref())
+}
+```
+
+Result: Charon exit 0, Aeneas exit 2, "Dynamic trait types are not supported yet" (the closure
+also gives Issue 8's "Can't end abstraction"), then the fatal `Not_found` ("Could not find: type
+name: repro::Extensions") (2026-12-19, `scripts/aeneas-issues.sh http-checks-7`).
+
+**Retire when:** this reproducer and `http-checks-2` are FIXED, and `Extensions` gets a model of its
+map (MHD2 makes it abstract). Draft issue text: as `http-checks-2` (not filed).
+
+## Issue 8 (Aeneas): a closure that returns a borrow from its argument (hunk H)
+
+**Effect here.** `.and_then(|value| value.to_str().ok())` on an `Option<&HeaderValue>` (lines 685,
+997 and the fallback of PH08). Worked around by hunk H: a `match` in PH02 and PH11, the fallback in
+`prim::header_protocol_version`.
+
+<!-- repro: id=http-checks-8 patch=27 hunk=H crate=repro edition=2024
+     expect="Can't end abstraction [0-9]+ as it is set as non-endable" -->
+**Reproducer** (whole-crate translation):
+
+```rust
+pub struct Value(pub Vec<u8>);
+
+impl Value {
+    pub fn to_str(&self) -> Result<&str, ()> {
+        std::str::from_utf8(&self.0).map_err(|_| ())
+    }
+}
+
+pub fn text(value: Option<&Value>) -> Option<&str> {
+    value.and_then(|value| value.to_str().ok())
+}
+```
+
+Result: Charon exit 0, Aeneas exit 1, "Can't end abstraction 10 as it is set as non-endable"
+(2026-12-19, run by hand). With a `match` (the form of the hunk) both exit 0.
+
+**Retire when:** FIXED and a re-translation with the closures inline builds.
+
+**Draft issue text** (not filed):
+
+> **"Can't end abstraction" for a closure that returns a borrow of its reference argument**
+>
+> `value.and_then(|value| value.to_str().ok())` with `value: Option<&Value>` and `fn to_str(&self)
+> -> Result<&str, ()>`: Aeneas stops with "Can't end abstraction N as it is set as non-endable".
+> Expected: a translation (the closure's region is that of its argument).
+
+## Issue 9 (Aeneas): building a `serde_json::Value` of the opaque crate (hunk H)
+
+**Effect here.** The header fallback of PH08 builds `serde_json::Value::String(..)` for
+`serde_json::from_value`; `serde_json` is opaque in the rmcp translation, and Aeneas stops on the
+constructor of its type. Worked around by hunk H: `prim::header_protocol_version`, modelled exactly
+with the decoder of patch 09.
+
+<!-- repro: id=http-checks-9 patch=27 hunk=H crate=repro edition=2024
+     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.157"
+     charon='--opaque serde_json --opaque serde_core --exclude serde'
+     expect="Can't get the list of fields of this adt" -->
+**Reproducer** (whole-crate translation, with the `serde` options of the rmcp translation):
+
+```rust
+pub fn decode(s: &str) -> Option<String> {
+    serde_json::from_value(serde_json::Value::String(s.to_owned())).ok()
+}
+```
+
+Result: Charon exit 0, Aeneas exit 2, the fatal exception "Can't get the list of fields of this
+adt" for `serde_json::value::Value` (2026-12-19, run by hand).
+
+**Retire when:** FIXED (or the type has a transparent model) and a re-translation with the fallback
+inline builds.
+
+**Draft issue text** (not filed):
+
+> **Fatal "Can't get the list of fields of this adt" for a variant constructor of an opaque type**
+>
+> With `--opaque serde_json`, `serde_json::Value::String(s.to_owned())` makes Aeneas raise
+> `Invalid_argument("Can't get the list of fields of this adt: ..")` in
+> `TypesUtils.type_decl_get_fields`. Expected: an error that names the opaque type, or the
+> constructor as an external function.
+
+## Issue 10 (Aeneas): variant tests on an enum with `Cow` payloads (hunk K)
+
+**Effect here.** `ClientRequest` is an enum whose payloads hold `Cow<'static, str>` values;
+`matches!` on a borrow of it, a let-chain on it followed by another use of the message, and match
+guards on it do not translate (the forms listed in the measurement). Worked around by hunk K: the
+private functions `is_initialize_request`, `is_discover_request`, `request_of`,
+`initialize_version`, `standard_headers_request_id` and `validate_initialize_method_header`, and
+closures over the request option. The reproducers use the shapes `Msg<R>`, `Req<R>`, `Inner` and
+`Version(Cow<'static, str>)` for `ClientJsonRpcMessage`, `JsonRpcRequest`, `ClientRequest` and the
+version; without the `Cow` the same functions translate.
+
+<!-- repro: id=http-checks-10 patch=27 hunk=K crate=repro edition=2024
+     expect="Internal error, please file an issue" -->
+**Reproducer** (whole-crate translation; the form of PH02, PH03, PH04):
+
+```rust
+use std::borrow::Cow;
+
+pub struct Version(pub Cow<'static, str>);
+pub enum Inner { A(Version), B(u32) }
+pub struct Req<R> { pub id: u32, pub request: R }
+pub enum Msg<R> { Request(Req<R>), Note(u32) }
+
+pub fn check(m: &Msg<Inner>) -> Result<(), u32> {
+    let Msg::Request(r) = m else { return Ok(()) };
+    if matches!(&r.request, Inner::A(_)) {
+        return Ok(());
+    }
+    Err(r.id)
+}
+```
+
+Result: Charon exit 0, Aeneas exit 1, "Internal error, please file an issue" (2026-12-19, run by
+hand). The nested guard `matches!(m, Some(Msg::Request(r)) if matches!(&r.request, Inner::A(_)))`
+(the form of lines 554–558) gives the same "Internal error" standalone; in rmcp it gives "Nested
+borrows are not supported yet".
+
+## Issue 11 (Aeneas): a let-chain on a borrowed enum, then another use of it (hunk K)
+
+<!-- repro: id=http-checks-11 patch=27 hunk=K crate=repro edition=2024
+     expect="\[Error\] Unreachable" -->
+**Reproducer** (whole-crate translation; the form of PH08, lines 538–547, and of PH11):
+
+```rust
+use std::borrow::Cow;
+
+pub struct Version(pub Cow<'static, str>);
+pub enum Inner { A(Version), B(u32) }
+pub struct Req<R> { pub id: u32, pub request: R }
+pub enum Msg<R> { Request(Req<R>), Note(u32) }
+
+fn callee(m: &Msg<Inner>) -> Result<(), u32> {
+    let Msg::Request(r) = m else { return Ok(()) };
+    if r.id == 0 { Err(2) } else { Ok(()) }
+}
+
+fn check_text(s: &str) -> Result<(), u32> {
+    if s.is_empty() { Err(1) } else { Ok(()) }
+}
+
+pub fn reuse(m: &Msg<Inner>) -> Result<(), u32> {
+    if let Msg::Request(r) = m
+        && let Inner::A(v) = &r.request
+    {
+        check_text(&v.0)?;
+    }
+    callee(m)?;
+    Ok(())
+}
+```
+
+Result: Charon exit 0, Aeneas exit 1, "Unreachable" at the call of `callee` (2026-12-19, run by
+hand).
+
+**Retire when (Issues 10, 11):** both reproducers are FIXED and a re-translation of PH02–PH04, PH08
+and PH11 with the original forms builds (the two PH08 forms without a reproducer are measured then).
+
+**Draft issue text** (not filed):
+
+> **Pattern matches on a borrowed enum with `Cow<'static, str>` payloads**
+>
+> For `enum Inner { A(Version), B(u32) }` with `struct Version(Cow<'static, str>)` inside `enum
+> Msg<R> { Request(Req<R>), Note(u32) }`: `matches!(&r.request, Inner::A(_))` after `let
+> Msg::Request(r) = m else { .. }` gives "Internal error, please file an issue"; a let-chain `if let
+> Msg::Request(r) = m && let Inner::A(v) = &r.request { .. }` followed by another use of `m` gives
+> "Unreachable". The same code with a `u32` payload instead of the `Cow` translates. Expected: a
+> translation.
+
+## Issue 12 (Aeneas): a method as a function value (hunks L1, L2)
+
+**Effect here.** `message.is_some_and(message_has_per_request_protocol_version)` (line 535) and
+`protocol_version.is_none_or(ProtocolVersion::has_initialize)` (`service.rs` line 205). The same
+limitation as Issue 4, for a function and a method of the crate. Worked around by hunks L1 and L2:
+a closure that calls it; the closure is what clippy's `redundant_closure` flags, so the patch adds
+`#[allow(clippy::redundant_closure, reason = "..")]` on just the two `let` statements of
+`is_legacy_request` whose closures clippy flags, L1's and the one of hunk K there (PHD9; L2's
+closure calls a method; its lint, `redundant_closure_for_method_calls`, is pedantic and not
+enabled).
+
+<!-- repro: id=http-checks-12 patch=27 hunk=L1,L2 crate=repro edition=2024
+     expect="\[Error\] Unimplemented" -->
+**Reproducer** (whole-crate translation):
+
+```rust
+pub struct Version(pub u32);
+
+impl Version {
+    pub fn is_old(&self) -> bool {
+        self.0 < 3
+    }
+}
+
+pub fn legacy(version: Option<&Version>) -> bool {
+    version.is_none_or(Version::is_old)
+}
+```
+
+Result: Charon exit 0, Aeneas exit 1, "Unimplemented" on the `FnOnce` instance of `Version::is_old`
+(2026-12-19, run by hand). With the closure `|version| version.is_old()` both exit 0.
+
+**Retire when:** FIXED and a re-translation with the function items builds. Draft issue text: as
+`subscriptions-5` (not filed).
+
 ## Last run
 
-`scripts/aeneas-issues.sh http-checks-1 http-checks-2 http-checks-3 http-checks-4` (2026-12-17,
-pinned bundle `nightly-2026.12.08-0a8562f`, exit 0): all four STILL PRESENT; per hunk: keep patch 27
-D (`http-checks-1`, `http-checks-2`), H1, V1, V2 (`http-checks-3`) and S1, S2 (`http-checks-4`); no
-retirement candidate. B1 and B2 have no reproducer (a smaller trust base, not an error).
+`scripts/aeneas-issues.sh http-checks-1 .. http-checks-12` (the twelve IDs; 2026-12-19, pinned
+bundle `nightly-2026.12.08-0a8562f`, exit 0; again after translation review round 1, exit 0, the
+same outcomes, `http-checks-7` with Aeneas exit 2): all twelve STILL PRESENT; per hunk: keep patch
+27 D (`http-checks-1`, `http-checks-2`), H1, V1, V2 and W (`http-checks-3`), S1, S2
+(`http-checks-4`), J (`http-checks-5`), T (`http-checks-6`), M (`http-checks-7`), H
+(`http-checks-8`, `http-checks-9`), K (`http-checks-10`, `http-checks-11`), L1 and L2
+(`http-checks-12`); no retirement candidate. B1, B2, F, A and N have no reproducer (a smaller trust
+base, not an error), nor G (the linkage check, not an error); two of the PH08 forms of hunk K have
+none either (see the measurement).

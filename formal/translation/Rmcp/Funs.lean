@@ -136,6 +136,7 @@ impl_def Str.Insts.CoreCmpPartialOrdStr : core.cmp.PartialOrd Str Str := {
   partial_cmp := Str.Insts.CoreCmpPartialOrdStr.partial_cmp
   lt := core.cmp.PartialOrd.lt.trait_default Str.Insts.CoreCmpPartialOrdStr
   le := core.cmp.PartialOrd.le.trait_default Str.Insts.CoreCmpPartialOrdStr
+  ge := core.cmp.PartialOrd.ge.trait_default Str.Insts.CoreCmpPartialOrdStr
 }
 
 /-- Trait implementation: [core::str::traits::{impl core::cmp::Eq for str}]
@@ -250,6 +251,8 @@ impl_def core.time.Duration.Insts.CoreCmpPartialOrdDuration :
   lt := core.cmp.PartialOrd.lt.trait_default
     core.time.Duration.Insts.CoreCmpPartialOrdDuration
   le := core.cmp.PartialOrd.le.trait_default
+    core.time.Duration.Insts.CoreCmpPartialOrdDuration
+  ge := core.cmp.PartialOrd.ge.trait_default
     core.time.Duration.Insts.CoreCmpPartialOrdDuration
 }
 
@@ -445,6 +448,8 @@ impl_def alloc.string.String.Insts.CoreCmpPartialOrdString :
   lt := core.cmp.PartialOrd.lt.trait_default
     alloc.string.String.Insts.CoreCmpPartialOrdString
   le := core.cmp.PartialOrd.le.trait_default
+    alloc.string.String.Insts.CoreCmpPartialOrdString
+  ge := core.cmp.PartialOrd.ge.trait_default
     alloc.string.String.Insts.CoreCmpPartialOrdString
 }
 
@@ -10452,6 +10457,13 @@ def model.ProtocolVersion.V_2025_03_26 : model.ProtocolVersion :=
 def model.ProtocolVersion.V_2024_11_05 : model.ProtocolVersion :=
   alloc.borrow.Cow.Borrowed (toStr "2024-11-05")
 
+/-- [rmcp::model::{rmcp::model::ProtocolVersion}::STANDARD_HEADERS]
+    Source: 'crates/rmcp/src/model.rs', lines 181:4-181:58
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ProtocolVersion.STANDARD_HEADERS : model.ProtocolVersion :=
+  model.ProtocolVersion.V_2026_07_28
+
 /-- [rmcp::model::{rmcp::model::ProtocolVersion}::NO_INITIALIZE]
     Source: 'crates/rmcp/src/model.rs', lines 185:4-185:55
     Visibility: public -/
@@ -10534,6 +10546,29 @@ def model.ProtocolVersion.known_up_to
     model.ProtocolVersion) model.ProtocolVersion.KNOWN_VERSIONS
     { «end» := count }
 
+/-- [rmcp::model::{impl core::clone::Clone for rmcp::model::NumberOrString}::clone]:
+    Source: 'crates/rmcp/src/model.rs', lines 319:16-319:21
+    Visibility: public -/
+def model.NumberOrString.Insts.CoreCloneClone.clone
+  (self : model.NumberOrString) : Result model.NumberOrString := do
+  match self with
+  | model.NumberOrString.Number __self_0 =>
+    let i ← lift (core.clone.impls.CloneI64.clone __self_0)
+    ok (model.NumberOrString.Number i)
+  | model.NumberOrString.String __self_0 =>
+    let a ←
+      alloc.rcs.arc.Arc.Insts.CoreCloneClone.clone
+        alloc.alloc.Global.Insts.CoreAllocAllocatorClone __self_0
+    ok (model.NumberOrString.String a)
+
+/-- Trait implementation: [rmcp::model::{impl core::clone::Clone for rmcp::model::NumberOrString}]
+    Source: 'crates/rmcp/src/model.rs', lines 319:16-319:21 -/
+@[reducible]
+def model.NumberOrString.Insts.CoreCloneClone : core.clone.Clone
+  model.NumberOrString := {
+  clone := model.NumberOrString.Insts.CoreCloneClone.clone
+}
+
 /-- [rmcp::model::{impl core::cmp::PartialEq<rmcp::model::NumberOrString> for rmcp::model::NumberOrString}::eq]:
     Source: 'crates/rmcp/src/model.rs', lines 319:27-319:36
     Visibility: public -/
@@ -10602,12 +10637,45 @@ def model.NumberOrString.matches_response_id
       else ok false
     | model.NumberOrString.String _ => ok false
 
+/-- [rmcp::model::{rmcp::model::JsonRpcError}::new]:
+    Source: 'crates/rmcp/src/model.rs', lines 621:4-627:5
+    Visibility: public -/
+def model.JsonRpcError.new
+  (id : Option model.NumberOrString) (error : model.ErrorData) :
+  Result model.JsonRpcError
+  := do
+  ok { jsonrpc := (), id, error }
+
 /-- [rmcp::model::{rmcp::model::ErrorCode}::UNSUPPORTED_PROTOCOL_VERSION]
     Source: 'crates/rmcp/src/model.rs', lines 651:4-651:64
     Visibility: public -/
 @[global_simps, irreducible]
 def model.ErrorCode.UNSUPPORTED_PROTOCOL_VERSION : model.ErrorCode :=
   (-32022)#i32
+
+/-- [rmcp::model::{rmcp::model::ErrorCode}::HEADER_MISMATCH]
+    Source: 'crates/rmcp/src/model.rs', lines 654:4-654:51
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ErrorCode.HEADER_MISMATCH : model.ErrorCode := (-32020)#i32
+
+/-- [rmcp::model::{rmcp::model::ErrorCode}::INVALID_REQUEST]
+    Source: 'crates/rmcp/src/model.rs', lines 656:4-656:51
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.ErrorCode.INVALID_REQUEST : model.ErrorCode := (-32600)#i32
+
+/-- [rmcp::model::{rmcp::model::ErrorData}::header_mismatch]:
+    Source: 'crates/rmcp/src/model.rs', lines 703:4-705:5
+    Visibility: public -/
+def model.ErrorData.header_mismatch
+  {T0 : Type _} (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0
+  (alloc.borrow.Cow Str String)) (message : T0)
+  (data : Option serde_json.value.Value) :
+  Result model.ErrorData
+  := do
+  model.ErrorData.new coreconvertIntoT0CowStaticStrStringInst
+    model.ErrorCode.HEADER_MISMATCH message data
 
 /-- [rmcp::model::{rmcp::model::ErrorData}::unsupported_protocol_version]:
     Source: 'crates/rmcp/src/model.rs', lines 707:4-718:5
@@ -10622,6 +10690,30 @@ def model.ErrorData.unsupported_protocol_version
     alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr)
     model.ErrorCode.UNSUPPORTED_PROTOCOL_VERSION (toStr
     "Unsupported protocol version") (some v)
+
+/-- [rmcp::model::{rmcp::model::ErrorData}::invalid_request]:
+    Source: 'crates/rmcp/src/model.rs', lines 732:4-734:5
+    Visibility: public -/
+def model.ErrorData.invalid_request
+  {T0 : Type _} (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0
+  (alloc.borrow.Cow Str String)) (message : T0)
+  (data : Option serde_json.value.Value) :
+  Result model.ErrorData
+  := do
+  model.ErrorData.new coreconvertIntoT0CowStaticStrStringInst
+    model.ErrorCode.INVALID_REQUEST message data
+
+/-- [rmcp::model::{rmcp::model::ErrorData}::invalid_params]:
+    Source: 'crates/rmcp/src/model.rs', lines 738:4-740:5
+    Visibility: public -/
+def model.ErrorData.invalid_params
+  {T0 : Type _} (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0
+  (alloc.borrow.Cow Str String)) (message : T0)
+  (data : Option serde_json.value.Value) :
+  Result model.ErrorData
+  := do
+  model.ErrorData.new coreconvertIntoT0CowStaticStrStringInst
+    model.ErrorCode.INVALID_PARAMS message data
 
 /-- [rmcp::model::{rmcp::model::JsonRpcMessage<Req, Resp, Not>}::into_request]:
     Source: 'crates/rmcp/src/model.rs', lines 833:4-838:5
@@ -15662,6 +15754,41 @@ def service.server.negotiate_protocol_version
       service.server.prim.debug_fallback client_requested pv
       ok (core.result.Result.Ok pv)
 
+/-- [rmcp::service::uses_legacy_lifecycle::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::service::uses_legacy_lifecycle::{closure}<'_0, '_1>}::call_once]:
+    Source: 'crates/rmcp/src/service.rs', lines 206:60-206:94 -/
+def
+  service.uses_legacy_lifecycle.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool.call_once
+  (c : service.uses_legacy_lifecycle.closure)
+  (tupled_args : model.ProtocolVersion) :
+  Result Bool
+  := do
+  model.ProtocolVersion.has_initialize tupled_args
+
+/-- Trait implementation: [rmcp::service::uses_legacy_lifecycle::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::service::uses_legacy_lifecycle::{closure}<'_0, '_1>}]
+    Source: 'crates/rmcp/src/service.rs', lines 206:60-206:94 -/
+@[reducible]
+def
+  service.uses_legacy_lifecycle.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool
+  : core.ops.function.FnOnce service.uses_legacy_lifecycle.closure
+  model.ProtocolVersion Bool := {
+  call_once :=
+    service.uses_legacy_lifecycle.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool.call_once
+}
+
+/-- [rmcp::service::uses_legacy_lifecycle]:
+    Source: 'crates/rmcp/src/service.rs', lines 201:0-207:1 -/
+def service.uses_legacy_lifecycle
+  (protocol_version : Option model.ProtocolVersion)
+  (uses_discover_lifecycle : Bool) :
+  Result Bool
+  := do
+  if uses_discover_lifecycle
+  then ok false
+  else
+    core.option.Option.is_none_or
+      service.uses_legacy_lifecycle.closure.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool
+      protocol_version ()
+
 /-- [rmcp::transport::async_rw::without_carriage_return]:
     Source: 'crates/rmcp/src/transport/async_rw.rs', lines 385:0-387:1 -/
 def transport.async_rw.without_carriage_return
@@ -17519,6 +17646,19 @@ def transport.common.http_header.HEADER_LAST_EVENT_ID : Str :=
 def transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION : Str :=
   toStr "MCP-Protocol-Version"
 
+/-- [rmcp::transport::common::http_header::JSON_MIME_TYPE]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 5:0-5:52
+    Visibility: public -/
+@[global_simps, irreducible]
+def transport.common.http_header.JSON_MIME_TYPE : Str :=
+  toStr "application/json"
+
+/-- [rmcp::transport::common::http_header::HEADER_MCP_METHOD]
+    Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 8:0-8:49
+    Visibility: public -/
+@[global_simps, irreducible]
+def transport.common.http_header.HEADER_MCP_METHOD : Str := toStr "Mcp-Method"
+
 /-- [rmcp::transport::common::http_header::BASE64_HEADER_PREFIX]
     Source: 'crates/rmcp/src/transport/common/http_header.rs', lines 13:0-13:51
     Visibility: public -/
@@ -18686,7 +18826,7 @@ def transport.streamable_http_server.tower.accepted_media_types
   alloc.vec.IntoIteratorVec.into_iter v
 
 /-- [rmcp::transport::streamable_http_server::tower::{impl core::convert::From<http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::ErrorResponse}::from]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 457:4-459:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 567:4-569:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever.from
@@ -18697,7 +18837,7 @@ def
   ok response
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::{impl core::convert::From<http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::ErrorResponse}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 456:0-460:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 566:0-570:1 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
@@ -18709,7 +18849,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::{impl core::default::Default for rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::default]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 587:4-601:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 697:4-711:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default
@@ -18750,7 +18890,7 @@ def
     }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_hosts]: loop body 0:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 612:8-614:9
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 722:8-724:9
     Visibility: public -/
 @[rust_loop_body]
 def
@@ -18773,7 +18913,7 @@ def
     ok (cont (iter1, list1))
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_hosts]: loop 0:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 612:8-614:9
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 722:8-724:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -18793,7 +18933,7 @@ def
     (iter, list)
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_hosts]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 607:4-617:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 717:4-727:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_hosts
@@ -18813,7 +18953,7 @@ def
   ok { self with allowed_hosts := list }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::disable_allowed_hosts]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 619:4-622:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 729:4-732:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_hosts
@@ -18824,7 +18964,7 @@ def
   ok { self with allowed_hosts := v }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_origins]: loop body 0:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 629:8-631:9
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 739:8-741:9
     Visibility: public -/
 @[rust_loop_body]
 def
@@ -18847,7 +18987,7 @@ def
     ok (cont (iter1, list1))
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_origins]: loop 0:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 629:8-631:9
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 739:8-741:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -18867,7 +19007,7 @@ def
     (iter, list)
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::with_allowed_origins]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 624:4-634:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 734:4-744:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.with_allowed_origins
@@ -18887,7 +19027,7 @@ def
   ok { self with allowed_origins := list }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::enforce_origin_validation]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 636:4-639:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 746:4-749:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.enforce_origin_validation
@@ -18897,7 +19037,7 @@ def
   ok { self with validate_empty_origin_allowlist := true }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig}::disable_allowed_origins]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 641:4-645:5
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 751:4-755:5
     Visibility: public -/
 def
   transport.streamable_http_server.tower.StreamableHttpServerConfig.disable_allowed_origins
@@ -18910,7 +19050,7 @@ def
     }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnMut<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}::call_mut]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 822:17-822:46 -/
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool.call_mut
   (c :
@@ -18924,7 +19064,7 @@ def
   ok (b, c)
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 822:17-822:46 -/
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool.call_once
   (c :
@@ -18938,7 +19078,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 822:17-822:46 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared1ProtocolVersionBool
@@ -18950,7 +19090,7 @@ def
 }
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnMut<(&'_1 rmcp::model::ProtocolVersion,), bool> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 822:17-822:46 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure_1.Insts.CoreOpsFunctionFnMutTupleShared1ProtocolVersionBool
@@ -18964,7 +19104,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}<'_0>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 701:49-709:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 811:49-819:9 -/
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
   (c :
@@ -18988,7 +19128,7 @@ def
     "valid response")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}<'_0>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 701:49-709:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 811:49-819:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_protocol_version_header.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
@@ -19001,7 +19141,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 695:0-725:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 805:0-835:1 -/
 def transport.streamable_http_server.tower.validate_protocol_version_header
   (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
   (allow_unknown : Bool) :
@@ -19060,8 +19200,920 @@ def transport.streamable_http_server.tower.validate_protocol_version_header
         transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
         residual
 
+/-- [rmcp::transport::streamable_http_server::tower::message_has_per_request_protocol_version]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 837:0-844:1 -/
+def
+  transport.streamable_http_server.tower.message_has_per_request_protocol_version
+  (message : model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) :
+  Result Bool
+  := do
+  match message with
+  | model.JsonRpcMessage.Request jrr =>
+    let rmo ←
+      transport.streamable_http_server.tower.prim.request_meta jrr.request
+    let o ← model.meta.RequestMetaObject.protocol_version rmo
+    ok (core.option.Option.is_some o)
+  | model.JsonRpcMessage.Response _ => ok false
+  | model.JsonRpcMessage.Notification _ => ok false
+  | model.JsonRpcMessage.Error _ => ok false
+
+/-- [rmcp::transport::streamable_http_server::tower::header_mismatch_jsonrpc_response]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1360:0-1371:1 -/
+def transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+  {T0 : Type _} (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0
+  (alloc.borrow.Cow Str String)) (id : Option model.NumberOrString)
+  (message : T0) :
+  Result (http.response.Response (http_body_util.combinators.box_body.BoxBody
+    bytes.bytes.Bytes Never))
+  := do
+  let ed ←
+    model.ErrorData.header_mismatch coreconvertIntoT0CowStaticStrStringInst
+      message none
+  let err ← model.JsonRpcError.new id ed
+  let b ← http.response.ResponseTuple.builder
+  let sc ← http.status.StatusCode.BAD_REQUEST
+  let b1 ←
+    http.response.Builder.status (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.status.StatusCode)))) (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromNever) b sc
+  let hn ← http.header.name.CONTENT_TYPE
+  let b2 ←
+    http.response.Builder.header (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.header.name.HeaderName))))
+      (core.convert.IntoFrom http.error.Error.Insts.CoreConvertFromNever)
+      (core.convert.TryInto.Blanket
+      http.header.value.HeaderValue.Insts.CoreConvertTryFromShared0StrInvalidHeaderValue)
+      (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromInvalidHeaderValue) b1 hn
+      transport.common.http_header.JSON_MIME_TYPE
+  let bb ← transport.streamable_http_server.tower.prim.jsonrpc_error_body err
+  let r ← http.response.Builder.body b2 bb
+  core.result.Result.expect http.error.Error.Insts.CoreFmtDebug r (toStr
+    "valid response")
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta::{impl core::ops::function::FnOnce<(&'_2 str,), bool> for rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1080:29-1080:88 -/
+def
+  transport.streamable_http_server.tower.validate_request_protocol_version_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool.call_once
+  (c :
+  transport.streamable_http_server.tower.validate_request_protocol_version_meta.closure)
+  (tupled_args : Str) :
+  Result Bool
+  := do
+  let c1 := model.ProtocolVersion.V_2026_07_28
+  let s ← model.ProtocolVersion.as_str c1
+  core.cmp.impls.PartialOrdShared.ge Str.Insts.CoreCmpPartialOrdStr tupled_args
+    s
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta::{impl core::ops::function::FnOnce<(&'_2 str,), bool> for rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta::{closure}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1080:29-1080:88 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.validate_request_protocol_version_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.validate_request_protocol_version_meta.closure
+  Str Bool := {
+  call_once :=
+    transport.streamable_http_server.tower.validate_request_protocol_version_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::is_discover_request]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1024:0-1026:1 -/
+def transport.streamable_http_server.tower.is_discover_request
+  (request : model.ClientRequest) : Result Bool := do
+  match request with
+  | model.ClientRequest.PingRequest _ => ok false
+  | model.ClientRequest.InitializeRequest _ => ok false
+  | model.ClientRequest.DiscoverRequest _ => ok true
+  | model.ClientRequest.CompleteRequest _ => ok false
+  | model.ClientRequest.SetLevelRequest _ => ok false
+  | model.ClientRequest.GetPromptRequest _ => ok false
+  | model.ClientRequest.ListPromptsRequest _ => ok false
+  | model.ClientRequest.ListResourcesRequest _ => ok false
+  | model.ClientRequest.ListResourceTemplatesRequest _ => ok false
+  | model.ClientRequest.ReadResourceRequest _ => ok false
+  | model.ClientRequest.SubscriptionsListenRequest _ => ok false
+  | model.ClientRequest.SubscribeRequest _ => ok false
+  | model.ClientRequest.UnsubscribeRequest _ => ok false
+  | model.ClientRequest.CallToolRequest _ => ok false
+  | model.ClientRequest.ListToolsRequest _ => ok false
+  | model.ClientRequest.GetTaskRequest _ => ok false
+  | model.ClientRequest.UpdateTaskRequest _ => ok false
+  | model.ClientRequest.CancelTaskRequest _ => ok false
+  | model.ClientRequest.ListSkillsRequest _ => ok false
+  | model.ClientRequest.GetSkillRequest _ => ok false
+  | model.ClientRequest.ReadResourceDirectoryRequest _ => ok false
+  | model.ClientRequest.CustomRequest _ => ok false
+
+/-- [rmcp::transport::streamable_http_server::tower::is_initialize_request]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1019:0-1021:1 -/
+def transport.streamable_http_server.tower.is_initialize_request
+  (request : model.ClientRequest) : Result Bool := do
+  match request with
+  | model.ClientRequest.PingRequest _ => ok false
+  | model.ClientRequest.InitializeRequest _ => ok true
+  | model.ClientRequest.DiscoverRequest _ => ok false
+  | model.ClientRequest.CompleteRequest _ => ok false
+  | model.ClientRequest.SetLevelRequest _ => ok false
+  | model.ClientRequest.GetPromptRequest _ => ok false
+  | model.ClientRequest.ListPromptsRequest _ => ok false
+  | model.ClientRequest.ListResourcesRequest _ => ok false
+  | model.ClientRequest.ListResourceTemplatesRequest _ => ok false
+  | model.ClientRequest.ReadResourceRequest _ => ok false
+  | model.ClientRequest.SubscriptionsListenRequest _ => ok false
+  | model.ClientRequest.SubscribeRequest _ => ok false
+  | model.ClientRequest.UnsubscribeRequest _ => ok false
+  | model.ClientRequest.CallToolRequest _ => ok false
+  | model.ClientRequest.ListToolsRequest _ => ok false
+  | model.ClientRequest.GetTaskRequest _ => ok false
+  | model.ClientRequest.UpdateTaskRequest _ => ok false
+  | model.ClientRequest.CancelTaskRequest _ => ok false
+  | model.ClientRequest.ListSkillsRequest _ => ok false
+  | model.ClientRequest.GetSkillRequest _ => ok false
+  | model.ClientRequest.ReadResourceDirectoryRequest _ => ok false
+  | model.ClientRequest.CustomRequest _ => ok false
+
+/-- [rmcp::transport::streamable_http_server::tower::invalid_params_jsonrpc_response]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1005:0-1016:1 -/
+def transport.streamable_http_server.tower.invalid_params_jsonrpc_response
+  {T0 : Type _} (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0
+  (alloc.borrow.Cow Str String)) (id : Option model.NumberOrString)
+  (message : T0) :
+  Result (http.response.Response (http_body_util.combinators.box_body.BoxBody
+    bytes.bytes.Bytes Never))
+  := do
+  let ed ←
+    model.ErrorData.invalid_params coreconvertIntoT0CowStaticStrStringInst
+      message none
+  let err ← model.JsonRpcError.new id ed
+  let b ← http.response.ResponseTuple.builder
+  let sc ← http.status.StatusCode.BAD_REQUEST
+  let b1 ←
+    http.response.Builder.status (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.status.StatusCode)))) (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromNever) b sc
+  let hn ← http.header.name.CONTENT_TYPE
+  let b2 ←
+    http.response.Builder.header (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.header.name.HeaderName))))
+      (core.convert.IntoFrom http.error.Error.Insts.CoreConvertFromNever)
+      (core.convert.TryInto.Blanket
+      http.header.value.HeaderValue.Insts.CoreConvertTryFromShared0StrInvalidHeaderValue)
+      (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromInvalidHeaderValue) b1 hn
+      transport.common.http_header.JSON_MIME_TYPE
+  let bb ← transport.streamable_http_server.tower.prim.jsonrpc_error_body err
+  let r ← http.response.Builder.body b2 bb
+  core.result.Result.expect http.error.Error.Insts.CoreFmtDebug r (toStr
+    "valid response")
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1058:0-1109:1 -/
+def
+  transport.streamable_http_server.tower.validate_request_protocol_version_meta
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (message : model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) :
+  Result (core.result.Result Unit
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  match message with
+  | model.JsonRpcMessage.Request jrr =>
+    let b ←
+      transport.streamable_http_server.tower.is_initialize_request jrr.request
+    if b
+    then ok (core.result.Result.Ok ())
+    else
+      let is_discover ←
+        transport.streamable_http_server.tower.is_discover_request jrr.request
+      let «meta» ←
+        transport.streamable_http_server.tower.prim.request_meta jrr.request
+      let o ←
+        transport.streamable_http_server.tower.prim.get_header headers
+          transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION
+      match o with
+      | none =>
+        let o1 ← model.meta.RequestMetaObject.protocol_version «meta»
+        match o1 with
+        | none =>
+          if is_discover
+          then
+            let c := model.ProtocolVersion.V_2026_07_28
+            let missing ←
+              model.meta.RequestMetaObject.missing_required_keys «meta» c
+            let nos ← model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+            let s := alloc.vec.Vec.deref missing
+            let s1 ←
+              transport.streamable_http_server.tower.prim.missing_meta_message
+                s
+            let r ←
+              transport.streamable_http_server.tower.invalid_params_jsonrpc_response
+                (core.convert.IntoFrom
+                alloc.borrow.CowAStrString.Insts.CoreConvertFromString) (some
+                nos) s1
+            let er ←
+              core.convert.IntoFrom.into
+                transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                r
+            ok (core.result.Result.Err er)
+          else
+            let requires_request_metadata ←
+              core.option.Option.is_some_and
+                transport.streamable_http_server.tower.validate_request_protocol_version_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool
+                none ()
+            if requires_request_metadata
+            then
+              let c := model.ProtocolVersion.V_2026_07_28
+              let missing ←
+                model.meta.RequestMetaObject.missing_required_keys «meta» c
+              let nos ←
+                model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+              let s := alloc.vec.Vec.deref missing
+              let s1 ←
+                transport.streamable_http_server.tower.prim.missing_meta_message
+                  s
+              let r ←
+                transport.streamable_http_server.tower.invalid_params_jsonrpc_response
+                  (core.convert.IntoFrom
+                  alloc.borrow.CowAStrString.Insts.CoreConvertFromString) (some
+                  nos) s1
+              let er ←
+                core.convert.IntoFrom.into
+                  transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                  r
+              ok (core.result.Result.Err er)
+            else ok (core.result.Result.Ok ())
+        | some _ =>
+          let nos ← model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+          let r ←
+            transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+              (core.convert.IntoFrom
+              alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr) (some
+              nos) (toStr
+              "request _meta protocolVersion requires MCP-Protocol-Version header")
+          let er ←
+            core.convert.IntoFrom.into
+              transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+              r
+          ok (core.result.Result.Err er)
+      | some value =>
+        let r ← http.header.value.HeaderValue.to_str value
+        let header_version ← core.result.Result.ok r
+        let o1 ← model.meta.RequestMetaObject.protocol_version «meta»
+        match o1 with
+        | none =>
+          if is_discover
+          then
+            let c := model.ProtocolVersion.V_2026_07_28
+            let missing ←
+              model.meta.RequestMetaObject.missing_required_keys «meta» c
+            let nos ← model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+            let s := alloc.vec.Vec.deref missing
+            let s1 ←
+              transport.streamable_http_server.tower.prim.missing_meta_message
+                s
+            let r1 ←
+              transport.streamable_http_server.tower.invalid_params_jsonrpc_response
+                (core.convert.IntoFrom
+                alloc.borrow.CowAStrString.Insts.CoreConvertFromString) (some
+                nos) s1
+            let er ←
+              core.convert.IntoFrom.into
+                transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                r1
+            ok (core.result.Result.Err er)
+          else
+            let requires_request_metadata ←
+              core.option.Option.is_some_and
+                transport.streamable_http_server.tower.validate_request_protocol_version_meta.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool
+                header_version ()
+            if requires_request_metadata
+            then
+              let c := model.ProtocolVersion.V_2026_07_28
+              let missing ←
+                model.meta.RequestMetaObject.missing_required_keys «meta» c
+              let nos ←
+                model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+              let s := alloc.vec.Vec.deref missing
+              let s1 ←
+                transport.streamable_http_server.tower.prim.missing_meta_message
+                  s
+              let r1 ←
+                transport.streamable_http_server.tower.invalid_params_jsonrpc_response
+                  (core.convert.IntoFrom
+                  alloc.borrow.CowAStrString.Insts.CoreConvertFromString) (some
+                  nos) s1
+              let er ←
+                core.convert.IntoFrom.into
+                  transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                  r1
+              ok (core.result.Result.Err er)
+            else ok (core.result.Result.Ok ())
+        | some pv =>
+          match header_version with
+          | none =>
+            let nos ← model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+            let r1 ←
+              transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+                (core.convert.IntoFrom
+                alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr)
+                (some nos) (toStr
+                "request _meta protocolVersion requires MCP-Protocol-Version header")
+            let er ←
+              core.convert.IntoFrom.into
+                transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                r1
+            ok (core.result.Result.Err er)
+          | some header_version1 =>
+            let s ← model.ProtocolVersion.as_str pv
+            let b1 ← Str.Insts.CoreCmpPartialEqStr.eq header_version1 s
+            if b1
+            then ok (core.result.Result.Ok ())
+            else
+              let nos ←
+                model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+              let s1 ←
+                transport.streamable_http_server.tower.prim.meta_mismatch_message
+                  header_version1 pv
+              let r1 ←
+                transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+                  (core.convert.IntoFrom
+                  alloc.borrow.CowAStrString.Insts.CoreConvertFromString) (some
+                  nos) s1
+              let er ←
+                core.convert.IntoFrom.into
+                  transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                  r1
+              ok (core.result.Result.Err er)
+  | model.JsonRpcMessage.Response _ => ok (core.result.Result.Ok ())
+  | model.JsonRpcMessage.Notification _ => ok (core.result.Result.Ok ())
+  | model.JsonRpcMessage.Error _ => ok (core.result.Result.Ok ())
+
+/-- [rmcp::transport::streamable_http_server::tower::invalid_request_jsonrpc_response]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 992:0-1003:1 -/
+def transport.streamable_http_server.tower.invalid_request_jsonrpc_response
+  {T0 : Type _} (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0
+  (alloc.borrow.Cow Str String)) (id : Option model.NumberOrString)
+  (message : T0) :
+  Result (http.response.Response (http_body_util.combinators.box_body.BoxBody
+    bytes.bytes.Bytes Never))
+  := do
+  let ed ←
+    model.ErrorData.invalid_request coreconvertIntoT0CowStaticStrStringInst
+      message none
+  let err ← model.JsonRpcError.new id ed
+  let b ← http.response.ResponseTuple.builder
+  let sc ← http.status.StatusCode.BAD_REQUEST
+  let b1 ←
+    http.response.Builder.status (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.status.StatusCode)))) (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromNever) b sc
+  let hn ← http.header.name.CONTENT_TYPE
+  let b2 ←
+    http.response.Builder.header (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.header.name.HeaderName))))
+      (core.convert.IntoFrom http.error.Error.Insts.CoreConvertFromNever)
+      (core.convert.TryInto.Blanket
+      http.header.value.HeaderValue.Insts.CoreConvertTryFromShared0StrInvalidHeaderValue)
+      (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromInvalidHeaderValue) b1 hn
+      transport.common.http_header.JSON_MIME_TYPE
+  let bb ← transport.streamable_http_server.tower.prim.jsonrpc_error_body err
+  let r ← http.response.Builder.body b2 bb
+  core.result.Result.expect http.error.Error.Insts.CoreFmtDebug r (toStr
+    "valid response")
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1038:51-1043:5 -/
+def
+  transport.streamable_http_server.tower.validate_header_matches_init_body.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
+  (c :
+  transport.streamable_http_server.tower.validate_header_matches_init_body.closure)
+  (tupled_args : http.header.value.ToStrError) :
+  Result (http.response.Response (http_body_util.combinators.box_body.BoxBody
+    bytes.bytes.Bytes Never))
+  := do
+  let o ←
+    core.option.Option.Insts.CoreCloneClone.clone
+      model.NumberOrString.Insts.CoreCloneClone c
+  transport.streamable_http_server.tower.invalid_request_jsonrpc_response
+    (core.convert.IntoFrom
+    alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr) o (toStr
+    "Invalid Request: MCP-Protocol-Version header is not valid UTF-8")
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body::{closure}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1038:51-1043:5 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.validate_header_matches_init_body.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.validate_header_matches_init_body.closure
+  http.header.value.ToStrError (http.response.Response
+  (http_body_util.combinators.box_body.BoxBody bytes.bytes.Bytes Never)) := {
+  call_once :=
+    transport.streamable_http_server.tower.validate_header_matches_init_body.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1029:0-1056:1 -/
+def transport.streamable_http_server.tower.validate_header_matches_init_body
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (body_version : Str) (request_id : Option model.NumberOrString) :
+  Result (core.result.Result Unit
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  let o ←
+    transport.streamable_http_server.tower.prim.get_header headers
+      transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION
+  match o with
+  | none => ok (core.result.Result.Ok ())
+  | some header_value =>
+    let r ← http.header.value.HeaderValue.to_str header_value
+    let r1 ←
+      core.result.Result.map_err
+        transport.streamable_http_server.tower.validate_header_matches_init_body.closure.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
+        r request_id
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let b ← Str.Insts.CoreCmpPartialEqStr.eq val body_version
+      if b
+      then ok (core.result.Result.Ok ())
+      else
+        transport.streamable_http_server.tower.prim.warn_init_version_mismatch
+          val body_version
+        let s ←
+          transport.streamable_http_server.tower.prim.init_mismatch_message val
+            body_version
+        let r2 ←
+          transport.streamable_http_server.tower.invalid_request_jsonrpc_response
+            (core.convert.IntoFrom
+            alloc.borrow.CowAStrString.Insts.CoreConvertFromString) request_id
+            s
+        let er ←
+          core.convert.IntoFrom.into
+            transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+            r2
+        ok (core.result.Result.Err er)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Unit
+        transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+        residual
+
+/-- [rmcp::transport::streamable_http_server::tower::initialize_version]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 959:0-966:1 -/
+def transport.streamable_http_server.tower.initialize_version
+  (message : model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) :
+  Result (Option (Str × model.NumberOrString))
+  := do
+  match message with
+  | model.JsonRpcMessage.Request jrr =>
+    match jrr.request with
+    | model.ClientRequest.PingRequest _ => ok none
+    | model.ClientRequest.InitializeRequest r =>
+      let s ← model.ProtocolVersion.as_str r.params.protocol_version
+      let nos ← model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+      ok (some (s, nos))
+    | model.ClientRequest.DiscoverRequest _ => ok none
+    | model.ClientRequest.CompleteRequest _ => ok none
+    | model.ClientRequest.SetLevelRequest _ => ok none
+    | model.ClientRequest.GetPromptRequest _ => ok none
+    | model.ClientRequest.ListPromptsRequest _ => ok none
+    | model.ClientRequest.ListResourcesRequest _ => ok none
+    | model.ClientRequest.ListResourceTemplatesRequest _ => ok none
+    | model.ClientRequest.ReadResourceRequest _ => ok none
+    | model.ClientRequest.SubscriptionsListenRequest _ => ok none
+    | model.ClientRequest.SubscribeRequest _ => ok none
+    | model.ClientRequest.UnsubscribeRequest _ => ok none
+    | model.ClientRequest.CallToolRequest _ => ok none
+    | model.ClientRequest.ListToolsRequest _ => ok none
+    | model.ClientRequest.GetTaskRequest _ => ok none
+    | model.ClientRequest.UpdateTaskRequest _ => ok none
+    | model.ClientRequest.CancelTaskRequest _ => ok none
+    | model.ClientRequest.ListSkillsRequest _ => ok none
+    | model.ClientRequest.GetSkillRequest _ => ok none
+    | model.ClientRequest.ReadResourceDirectoryRequest _ => ok none
+    | model.ClientRequest.CustomRequest _ => ok none
+  | model.JsonRpcMessage.Response _ => ok none
+  | model.JsonRpcMessage.Notification _ => ok none
+  | model.JsonRpcMessage.Error _ => ok none
+
+/-- [rmcp::transport::streamable_http_server::tower::request_of]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 951:0-956:1 -/
+def transport.streamable_http_server.tower.request_of
+  (message : Option (model.JsonRpcMessage model.ClientRequest
+  model.ClientResult model.ClientNotification)) :
+  Result (Option model.ClientRequest)
+  := do
+  match message with
+  | none => ok none
+  | some jrm =>
+    match jrm with
+    | model.JsonRpcMessage.Request jrr => ok (some jrr.request)
+    | model.JsonRpcMessage.Response _ => ok none
+    | model.JsonRpcMessage.Notification _ => ok none
+    | model.JsonRpcMessage.Error _ => ok none
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#4}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 942:17-942:58 -/
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionProtocolVersion.call_once
+  (c : transport.streamable_http_server.tower.is_legacy_request.closure_4)
+  (_ : Unit) :
+  Result (Option model.ProtocolVersion)
+  := do
+  transport.streamable_http_server.tower.prim.header_protocol_version c
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#4}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 942:17-942:58 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionProtocolVersion
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.is_legacy_request.closure_4 Unit
+  (Option model.ProtocolVersion) := {
+  call_once :=
+    transport.streamable_http_server.tower.is_legacy_request.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionProtocolVersion.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::ClientRequest,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#3}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 939:37-939:93 -/
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestOptionProtocolVersion.call_once
+  (c : transport.streamable_http_server.tower.is_legacy_request.closure_3)
+  (tupled_args : model.ClientRequest) :
+  Result (Option model.ProtocolVersion)
+  := do
+  let rmo ←
+    transport.streamable_http_server.tower.prim.request_meta tupled_args
+  model.meta.RequestMetaObject.protocol_version rmo
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::ClientRequest,), core::option::Option<rmcp::model::ProtocolVersion>> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#3}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 939:37-939:93 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestOptionProtocolVersion
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.is_legacy_request.closure_3
+  model.ClientRequest (Option model.ProtocolVersion) := {
+  call_once :=
+    transport.streamable_http_server.tower.is_legacy_request.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestOptionProtocolVersion.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::ClientRequest,), bool> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#2}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 933:54-937:5 -/
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool.call_once
+  (c : transport.streamable_http_server.tower.is_legacy_request.closure_2)
+  (tupled_args : model.ClientRequest) :
+  Result Bool
+  := do
+  let rmo ←
+    transport.streamable_http_server.tower.prim.request_meta tupled_args
+  let c1 := model.ProtocolVersion.V_2026_07_28
+  let v ← model.meta.RequestMetaObject.missing_required_keys rmo c1
+  alloc.vec.Vec.is_empty v
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::ClientRequest,), bool> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#2}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 933:54-937:5 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.is_legacy_request.closure_2
+  model.ClientRequest Bool := {
+  call_once :=
+    transport.streamable_http_server.tower.is_legacy_request.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::ClientRequest,), bool> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#1}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 928:44-928:84 -/
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool.call_once
+  (c : transport.streamable_http_server.tower.is_legacy_request.closure_1)
+  (tupled_args : model.ClientRequest) :
+  Result Bool
+  := do
+  transport.streamable_http_server.tower.is_initialize_request tupled_args
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::ClientRequest,), bool> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#1}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 928:44-928:84 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.is_legacy_request.closure_1
+  model.ClientRequest Bool := {
+  call_once :=
+    transport.streamable_http_server.tower.is_legacy_request.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::JsonRpcMessage<rmcp::model::ClientRequest, rmcp::model::ClientResult, rmcp::model::ClientNotification>,), bool> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 909:28-909:87 -/
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure.Insts.CoreOpsFunctionFnOnceTupleShared2JsonRpcMessageClientRequestClientResultClientNotificationBool.call_once
+  (c : transport.streamable_http_server.tower.is_legacy_request.closure)
+  (tupled_args : model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) :
+  Result Bool
+  := do
+  transport.streamable_http_server.tower.message_has_per_request_protocol_version
+    tupled_args
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::is_legacy_request::{impl core::ops::function::FnOnce<(&'_2 rmcp::model::JsonRpcMessage<rmcp::model::ClientRequest, rmcp::model::ClientResult, rmcp::model::ClientNotification>,), bool> for rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 909:28-909:87 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.is_legacy_request.closure.Insts.CoreOpsFunctionFnOnceTupleShared2JsonRpcMessageClientRequestClientResultClientNotificationBool
+  : core.ops.function.FnOnce
+  transport.streamable_http_server.tower.is_legacy_request.closure
+  (model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) Bool := {
+  call_once :=
+    transport.streamable_http_server.tower.is_legacy_request.closure.Insts.CoreOpsFunctionFnOnceTupleShared2JsonRpcMessageClientRequestClientResultClientNotificationBool.call_once
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 899:0-948:1 -/
+def transport.streamable_http_server.tower.is_legacy_request
+  (message : Option (model.JsonRpcMessage model.ClientRequest
+  model.ClientResult model.ClientNotification))
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
+  Result (core.result.Result Bool
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  let has_per_request_version ←
+    core.option.Option.is_some_and
+      transport.streamable_http_server.tower.is_legacy_request.closure.Insts.CoreOpsFunctionFnOnceTupleShared2JsonRpcMessageClientRequestClientResultClientNotificationBool
+      message ()
+  let r ←
+    transport.streamable_http_server.tower.validate_protocol_version_header
+      headers has_per_request_version
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    match message with
+    | none =>
+      let request ← transport.streamable_http_server.tower.request_of none
+      let is_initialize ←
+        core.option.Option.is_some_and
+          transport.streamable_http_server.tower.is_legacy_request.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool
+          request ()
+      if is_initialize
+      then ok (core.result.Result.Ok true)
+      else
+        let uses_discover_lifecycle ←
+          core.option.Option.is_some_and
+            transport.streamable_http_server.tower.is_legacy_request.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool
+            request ()
+        let from_body ←
+          core.option.Option.and_then
+            transport.streamable_http_server.tower.is_legacy_request.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestOptionProtocolVersion
+            request ()
+        let o ←
+          core.option.Option.or_else
+            transport.streamable_http_server.tower.is_legacy_request.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionProtocolVersion
+            from_body headers
+        let version ←
+          lift (core.option.Option.unwrap_or o
+            model.ProtocolVersion.V_2025_03_26)
+        let b ←
+          service.uses_legacy_lifecycle (some version) uses_discover_lifecycle
+        ok (core.result.Result.Ok b)
+    | some message1 =>
+      let o ←
+        transport.streamable_http_server.tower.initialize_version message1
+      match o with
+      | none =>
+        let r1 ←
+          transport.streamable_http_server.tower.validate_request_protocol_version_meta
+            headers message1
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue _ =>
+          let request ←
+            transport.streamable_http_server.tower.request_of message
+          let is_initialize ←
+            core.option.Option.is_some_and
+              transport.streamable_http_server.tower.is_legacy_request.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool
+              request ()
+          if is_initialize
+          then ok (core.result.Result.Ok true)
+          else
+            let uses_discover_lifecycle ←
+              core.option.Option.is_some_and
+                transport.streamable_http_server.tower.is_legacy_request.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool
+                request ()
+            let from_body ←
+              core.option.Option.and_then
+                transport.streamable_http_server.tower.is_legacy_request.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestOptionProtocolVersion
+                request ()
+            let o1 ←
+              core.option.Option.or_else
+                transport.streamable_http_server.tower.is_legacy_request.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionProtocolVersion
+                from_body headers
+            let version ←
+              lift (core.option.Option.unwrap_or o1
+                model.ProtocolVersion.V_2025_03_26)
+            let b ←
+              service.uses_legacy_lifecycle (some version)
+                uses_discover_lifecycle
+            ok (core.result.Result.Ok b)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Bool (core.convert.FromSame
+            transport.streamable_http_server.tower.ErrorResponse) residual
+      | some p =>
+        let (body_version, request_id) := p
+        let r1 ←
+          transport.streamable_http_server.tower.validate_header_matches_init_body
+            headers body_version (some request_id)
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue _ =>
+          let r2 ←
+            transport.streamable_http_server.tower.validate_request_protocol_version_meta
+              headers message1
+          let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+          match cf2 with
+          | core.ops.control_flow.ControlFlow.Continue _ =>
+            let request ←
+              transport.streamable_http_server.tower.request_of message
+            let is_initialize ←
+              core.option.Option.is_some_and
+                transport.streamable_http_server.tower.is_legacy_request.closure_1.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool
+                request ()
+            if is_initialize
+            then ok (core.result.Result.Ok true)
+            else
+              let uses_discover_lifecycle ←
+                core.option.Option.is_some_and
+                  transport.streamable_http_server.tower.is_legacy_request.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestBool
+                  request ()
+              let from_body ←
+                core.option.Option.and_then
+                  transport.streamable_http_server.tower.is_legacy_request.closure_3.Insts.CoreOpsFunctionFnOnceTupleShared2ClientRequestOptionProtocolVersion
+                  request ()
+              let o1 ←
+                core.option.Option.or_else
+                  transport.streamable_http_server.tower.is_legacy_request.closure_4.Insts.CoreOpsFunctionFnOnceTupleOptionProtocolVersion
+                  from_body headers
+              let version ←
+                lift (core.option.Option.unwrap_or o1
+                  model.ProtocolVersion.V_2025_03_26)
+              let b ←
+                service.uses_legacy_lifecycle (some version)
+                  uses_discover_lifecycle
+              ok (core.result.Result.Ok b)
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+              Bool (core.convert.FromSame
+              transport.streamable_http_server.tower.ErrorResponse) residual
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Bool (core.convert.FromSame
+            transport.streamable_http_server.tower.ErrorResponse) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      Bool (core.convert.FromSame
+      transport.streamable_http_server.tower.ErrorResponse) residual
+
+/-- [rmcp::transport::streamable_http_server::tower::method_not_allowed_response]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 968:0-975:1 -/
+def transport.streamable_http_server.tower.method_not_allowed_response
+  :
+  Result (http.response.Response (http_body_util.combinators.box_body.BoxBody
+    bytes.bytes.Bytes Never))
+  := do
+  let b ← http.response.ResponseTuple.builder
+  let sc ← http.status.StatusCode.METHOD_NOT_ALLOWED
+  let b1 ←
+    http.response.Builder.status (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.status.StatusCode)))) (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromNever) b sc
+  let hn ← http.header.name.ALLOW
+  let b2 ←
+    http.response.Builder.header (core.convert.TryInto.Blanket
+      (core.convert.TryFromTUNever.Blanket (core.convert.IntoFrom
+      (core.convert.FromSame http.header.name.HeaderName))))
+      (core.convert.IntoFrom http.error.Error.Insts.CoreConvertFromNever)
+      (core.convert.TryInto.Blanket
+      http.header.value.HeaderValue.Insts.CoreConvertTryFromShared0StrInvalidHeaderValue)
+      (core.convert.IntoFrom
+      http.error.Error.Insts.CoreConvertFromInvalidHeaderValue) b1 hn (toStr
+      "POST")
+  let bb ←
+    transport.streamable_http_server.tower.prim.static_text_body (toStr
+      "Method Not Allowed")
+  let r ← http.response.Builder.body b2 bb
+  core.result.Result.expect http.error.Error.Insts.CoreFmtDebug r (toStr
+    "valid response")
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_required_protocol_header]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1117:0-1143:1 -/
+def transport.streamable_http_server.tower.validate_required_protocol_header
+  (config : transport.streamable_http_server.tower.StreamableHttpServerConfig)
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (message : model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) :
+  Result (core.result.Result Unit
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  if config.stateless_protocol_metadata_required
+  then
+    match message with
+    | model.JsonRpcMessage.Request jrr =>
+      let b ←
+        transport.streamable_http_server.tower.is_initialize_request
+          jrr.request
+      if b
+      then ok (core.result.Result.Ok ())
+      else
+        let b1 ←
+          transport.streamable_http_server.tower.prim.contains_header headers
+            transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION
+        if b1
+        then ok (core.result.Result.Ok ())
+        else
+          let nos ← model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+          let r ←
+            transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+              (core.convert.IntoFrom
+              alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr) (some
+              nos) (toStr
+              "Missing MCP-Protocol-Version header for request requiring per-request protocol metadata")
+          let er ←
+            core.convert.IntoFrom.into
+              transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+              r
+          ok (core.result.Result.Err er)
+    | model.JsonRpcMessage.Response _ => ok (core.result.Result.Ok ())
+    | model.JsonRpcMessage.Notification _ => ok (core.result.Result.Ok ())
+    | model.JsonRpcMessage.Error _ => ok (core.result.Result.Ok ())
+  else ok (core.result.Result.Ok ())
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_required_protocol_meta]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1152:0-1177:1 -/
+def transport.streamable_http_server.tower.validate_required_protocol_meta
+  (config : transport.streamable_http_server.tower.StreamableHttpServerConfig)
+  (message : model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) :
+  Result (core.result.Result Unit
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  if config.stateless_protocol_metadata_required
+  then
+    match message with
+    | model.JsonRpcMessage.Request jrr =>
+      let b ←
+        transport.streamable_http_server.tower.is_initialize_request
+          jrr.request
+      if b
+      then ok (core.result.Result.Ok ())
+      else
+        let b1 ←
+          transport.streamable_http_server.tower.is_discover_request
+            jrr.request
+        if b1
+        then ok (core.result.Result.Ok ())
+        else
+          let rmo ←
+            transport.streamable_http_server.tower.prim.request_meta
+              jrr.request
+          let o ← model.meta.RequestMetaObject.protocol_version rmo
+          let b2 := core.option.Option.is_some o
+          if b2
+          then ok (core.result.Result.Ok ())
+          else
+            let nos ← model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+            let r ←
+              transport.streamable_http_server.tower.invalid_params_jsonrpc_response
+                (core.convert.IntoFrom
+                alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr)
+                (some nos) (toStr
+                "Invalid params: request requires protocolVersion in request _meta")
+            let er ←
+              core.convert.IntoFrom.into
+                transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                r
+            ok (core.result.Result.Err er)
+    | model.JsonRpcMessage.Response _ => ok (core.result.Result.Ok ())
+    | model.JsonRpcMessage.Notification _ => ok (core.result.Result.Ok ())
+    | model.JsonRpcMessage.Error _ => ok (core.result.Result.Ok ())
+  else ok (core.result.Result.Ok ())
+
 /-- [rmcp::transport::streamable_http_server::tower::jsonrpc_http_status]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1047:0-1063:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1181:0-1197:1 -/
 def transport.streamable_http_server.tower.jsonrpc_http_status
   (message : model.JsonRpcMessage model.ServerRequest model.ServerResult
   model.ServerNotification) (request_meta_malformed : Bool) :
@@ -19084,8 +20136,223 @@ def transport.streamable_http_server.tower.jsonrpc_http_status
     | (-32601)#iscalar => http.status.StatusCode.NOT_FOUND
     | _ => http.status.StatusCode.OK
 
+/-- [rmcp::transport::streamable_http_server::tower::validate_initialize_method_header]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1394:0-1427:1 -/
+def transport.streamable_http_server.tower.validate_initialize_method_header
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (request_id : model.NumberOrString) :
+  Result (core.result.Result Unit
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  let method_values ←
+    transport.streamable_http_server.tower.prim.header_values headers
+      transport.common.http_header.HEADER_MCP_METHOD
+  let b ← alloc.vec.Vec.is_empty method_values
+  if b
+  then ok (core.result.Result.Ok ())
+  else
+    let i := alloc.vec.Vec.len method_values
+    if i > 1#usize
+    then
+      let nos ← model.NumberOrString.Insts.CoreCloneClone.clone request_id
+      let r ←
+        transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+          (core.convert.IntoFrom
+          alloc.borrow.CowAStrString.Insts.CoreConvertFromSharedAStr) (some
+          nos) (toStr
+          "multiple Mcp-Method header values supplied; initialize requires exactly one")
+      let er ←
+        core.convert.IntoFrom.into
+          transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+          r
+      ok (core.result.Result.Err er)
+    else
+      let first ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          http.header.value.HeaderValue) method_values 0#usize
+      let b1 ←
+        transport.streamable_http_server.tower.prim.is_initialize_value first
+      if b1
+      then ok (core.result.Result.Ok ())
+      else
+        let nos ← model.NumberOrString.Insts.CoreCloneClone.clone request_id
+        let s ←
+          transport.streamable_http_server.tower.prim.method_mismatch_message
+            first
+        let r ←
+          transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+            (core.convert.IntoFrom
+            alloc.borrow.CowAStrString.Insts.CoreConvertFromString) (some nos)
+            s
+        let er ←
+          core.convert.IntoFrom.into
+            transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+            r
+        ok (core.result.Result.Err er)
+
+/-- [rmcp::transport::streamable_http_server::tower::standard_headers_request_id]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1375:0-1390:1 -/
+def transport.streamable_http_server.tower.standard_headers_request_id
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (message : model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) :
+  Result (core.result.Result (Option (Option model.NumberOrString))
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  match message with
+  | model.JsonRpcMessage.Request jrr =>
+    let b ←
+      transport.streamable_http_server.tower.is_initialize_request jrr.request
+    if b
+    then
+      let r ←
+        transport.streamable_http_server.tower.validate_initialize_method_header
+          headers jrr.id
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue _ =>
+        ok (core.result.Result.Ok none)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          (Option (Option model.NumberOrString)) (core.convert.FromSame
+          transport.streamable_http_server.tower.ErrorResponse) residual
+    else
+      let nos ← model.NumberOrString.Insts.CoreCloneClone.clone jrr.id
+      ok (core.result.Result.Ok (some (some nos)))
+  | model.JsonRpcMessage.Response _ => ok (core.result.Result.Ok none)
+  | model.JsonRpcMessage.Notification _ =>
+    ok (core.result.Result.Ok (some none))
+  | model.JsonRpcMessage.Error _ => ok (core.result.Result.Ok none)
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_standard_headers::{impl core::ops::function::FnOnce<(&'_2 str,), bool> for rmcp::transport::streamable_http_server::tower::validate_standard_headers::{closure}<'_0, '_1, '_2, T0>}::call_once]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1449:33-1449:96 -/
+def
+  transport.streamable_http_server.tower.validate_standard_headers.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool.call_once
+  {T0 : Type _} (coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+  : core.ops.function.Fn T0 Str (Option (alloc.rcs.arc.Arc (serde_json.map.Map
+  String serde_json.value.Value))))
+  (c : transport.streamable_http_server.tower.validate_standard_headers.closure
+  T0) (tupled_args : Str) :
+  Result Bool
+  := do
+  let c1 := model.ProtocolVersion.STANDARD_HEADERS
+  let s ← model.ProtocolVersion.as_str c1
+  core.cmp.impls.PartialOrdShared.ge Str.Insts.CoreCmpPartialOrdStr tupled_args
+    s
+
+/-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_standard_headers::{impl core::ops::function::FnOnce<(&'_2 str,), bool> for rmcp::transport::streamable_http_server::tower::validate_standard_headers::{closure}<'_0, '_1, '_2, T0>}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1449:33-1449:96 -/
+@[reducible]
+def
+  transport.streamable_http_server.tower.validate_standard_headers.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool
+  {T0 : Type _} (coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+  : core.ops.function.Fn T0 Str (Option (alloc.rcs.arc.Arc (serde_json.map.Map
+  String serde_json.value.Value)))) : core.ops.function.FnOnce
+  (transport.streamable_http_server.tower.validate_standard_headers.closure T0)
+  Str Bool := {
+  call_once :=
+    transport.streamable_http_server.tower.validate_standard_headers.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool.call_once
+    coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+}
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_standard_headers]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1438:0-1464:1 -/
+def transport.streamable_http_server.tower.validate_standard_headers
+  {T0 : Type _} (coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+  : core.ops.function.Fn T0 Str (Option (alloc.rcs.arc.Arc (serde_json.map.Map
+  String serde_json.value.Value))))
+  (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+  (message : model.JsonRpcMessage model.ClientRequest model.ClientResult
+  model.ClientNotification) (tool_schema : T0) :
+  Result (core.result.Result Unit
+    transport.streamable_http_server.tower.ErrorResponse)
+  := do
+  let o ←
+    transport.streamable_http_server.tower.prim.get_header headers
+      transport.common.http_header.HEADER_MCP_PROTOCOL_VERSION
+  match o with
+  | none =>
+    let version_requires_headers ←
+      core.option.Option.is_some_and
+        (transport.streamable_http_server.tower.validate_standard_headers.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool
+        coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst) none ()
+    if version_requires_headers
+    then
+      let r ←
+        transport.streamable_http_server.tower.standard_headers_request_id
+          headers message
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        match val with
+        | none => ok (core.result.Result.Ok ())
+        | some request_id =>
+          let r1 ←
+            transport.streamable_http_server.tower.prim.body_headers_check
+              coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+              headers message tool_schema
+          match r1 with
+          | core.result.Result.Ok _ => ok (core.result.Result.Ok ())
+          | core.result.Result.Err reason =>
+            let r2 ←
+              transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+                (core.convert.IntoFrom
+                alloc.borrow.CowAStrString.Insts.CoreConvertFromString)
+                request_id reason
+            let er ←
+              core.convert.IntoFrom.into
+                transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                r2
+            ok (core.result.Result.Err er)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Unit (core.convert.FromSame
+          transport.streamable_http_server.tower.ErrorResponse) residual
+    else ok (core.result.Result.Ok ())
+  | some value =>
+    let r ← http.header.value.HeaderValue.to_str value
+    let version_text ← core.result.Result.ok r
+    let version_requires_headers ←
+      core.option.Option.is_some_and
+        (transport.streamable_http_server.tower.validate_standard_headers.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrBool
+        coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst)
+        version_text ()
+    if version_requires_headers
+    then
+      let r1 ←
+        transport.streamable_http_server.tower.standard_headers_request_id
+          headers message
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        match val with
+        | none => ok (core.result.Result.Ok ())
+        | some request_id =>
+          let r2 ←
+            transport.streamable_http_server.tower.prim.body_headers_check
+              coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+              headers message tool_schema
+          match r2 with
+          | core.result.Result.Ok _ => ok (core.result.Result.Ok ())
+          | core.result.Result.Err reason =>
+            let r3 ←
+              transport.streamable_http_server.tower.header_mismatch_jsonrpc_response
+                (core.convert.IntoFrom
+                alloc.borrow.CowAStrString.Insts.CoreConvertFromString)
+                request_id reason
+            let er ←
+              core.convert.IntoFrom.into
+                transport.streamable_http_server.tower.ErrorResponse.Insts.CoreConvertFromResponseBoxBodyBytesNever
+                r3
+            ok (core.result.Result.Err er)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Unit (core.convert.FromSame
+          transport.streamable_http_server.tower.ErrorResponse) residual
+    else ok (core.result.Result.Ok ())
+
 /-- [rmcp::transport::streamable_http_server::tower::forbidden_response]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1319:0-1325:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1466:0-1472:1 -/
 def transport.streamable_http_server.tower.forbidden_response
   {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
   (message : T0) :
@@ -19106,7 +20373,7 @@ def transport.streamable_http_server.tower.forbidden_response
     "valid response")
 
 /-- [rmcp::transport::streamable_http_server::tower::normalize_host]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1327:0-1330:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1474:0-1477:1 -/
 def transport.streamable_http_server.tower.normalize_host
   (host : Str) : Result String := do
   let s ← transport.streamable_http_server.tower.prim.trim_matches host '['
@@ -19114,7 +20381,7 @@ def transport.streamable_http_server.tower.normalize_host
   alloc.str.Str.to_ascii_lowercase s1
 
 /-- [rmcp::transport::streamable_http_server::tower::normalize_authority]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1338:0-1343:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1485:0-1490:1 -/
 def transport.streamable_http_server.tower.normalize_authority
   (host : Str) (port : Option Std.U16) :
   Result transport.streamable_http_server.tower.NormalizedAuthority
@@ -19123,7 +20390,7 @@ def transport.streamable_http_server.tower.normalize_authority
   ok { host := s, port }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_allowed_authority]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1345:0-1357:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1492:0-1504:1 -/
 def transport.streamable_http_server.tower.parse_allowed_authority
   (allowed : Str) :
   Result (Option transport.streamable_http_server.tower.NormalizedAuthority)
@@ -19149,7 +20416,7 @@ def transport.streamable_http_server.tower.parse_allowed_authority
       ok (some na)
 
 /-- [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}::call_mut]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1514:13-1523:9 -/
 def
   transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
   (c : transport.streamable_http_server.tower.host_is_allowed.closure)
@@ -19176,7 +20443,7 @@ def
     else ok (false, c)
 
 /-- [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1514:13-1523:9 -/
 def
   transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once
   (c : transport.streamable_http_server.tower.host_is_allowed.closure)
@@ -19189,7 +20456,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1514:13-1523:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool
@@ -19201,7 +20468,7 @@ def
 }
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::host_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1514:13-1523:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.host_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool
@@ -19215,7 +20482,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::host_is_allowed]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1359:0-1377:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1506:0-1524:1 -/
 def transport.streamable_http_server.tower.host_is_allowed
   (host : transport.streamable_http_server.tower.NormalizedAuthority)
   (allowed_hosts : Slice String) :
@@ -19233,7 +20500,7 @@ def transport.streamable_http_server.tower.host_is_allowed
     ok b1
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_origin_value]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1389:0-1406:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1536:0-1553:1 -/
 def transport.streamable_http_server.tower.parse_origin_value
   (value : Str) :
   Result (Option transport.streamable_http_server.tower.NormalizedOrigin)
@@ -19280,7 +20547,7 @@ def transport.streamable_http_server.tower.parse_origin_value
           transport.streamable_http_server.tower.NormalizedOrigin residual
 
 /-- [rmcp::transport::streamable_http_server::tower::default_port]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1409:0-1415:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1556:0-1562:1 -/
 def transport.streamable_http_server.tower.default_port
   (scheme : Str) : Result (Option Std.U16) := do
   let b ← Str.Insts.CoreCmpPartialEqStr.eq scheme (toStr "http")
@@ -19293,7 +20560,7 @@ def transport.streamable_http_server.tower.default_port
     else ok none
 
 /-- [rmcp::transport::streamable_http_server::tower::AllowedPort::Exact]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1423:4-1423:14 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1570:4-1570:14 -/
 def transport.streamable_http_server.tower.AllowedPort.Exact.constructor
   (i : Std.U16) :
   Result transport.streamable_http_server.tower.AllowedPort
@@ -19301,7 +20568,7 @@ def transport.streamable_http_server.tower.AllowedPort.Exact.constructor
   ok (transport.streamable_http_server.tower.AllowedPort.Exact i)
 
 /-- [rmcp::transport::streamable_http_server::tower::AllowedPort::{impl core::ops::function::FnOnce<(u16,), rmcp::transport::streamable_http_server::tower::AllowedPort> for rmcp::transport::streamable_http_server::tower::AllowedPort::Exact}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1423:4-1423:14 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1570:4-1570:14 -/
 def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort.call_once
   (f : Std.U16 → Result transport.streamable_http_server.tower.AllowedPort)
   (i : Std.U16) :
@@ -19310,7 +20577,7 @@ def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort.call_once
   transport.streamable_http_server.tower.AllowedPort.Exact.constructor i
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::AllowedPort::{impl core::ops::function::FnOnce<(u16,), rmcp::transport::streamable_http_server::tower::AllowedPort> for rmcp::transport::streamable_http_server::tower::AllowedPort::Exact}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1423:4-1423:14 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1570:4-1570:14 -/
 @[reducible]
 def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort : core.ops.function.FnOnce
   (Std.U16 → Result transport.streamable_http_server.tower.AllowedPort)
@@ -19319,7 +20586,7 @@ def P.Insts.CoreOpsFunctionFnOnceTupleU16AllowedPort : core.ops.function.FnOnce
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1431:56-1431:79 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1578:56-1578:79 -/
 def
   transport.streamable_http_server.tower.AllowedPort.matches.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU16.call_once
   (c : transport.streamable_http_server.tower.AllowedPort.matches.closure)
@@ -19329,7 +20596,7 @@ def
   transport.streamable_http_server.tower.default_port c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{impl core::ops::function::FnOnce<(), core::option::Option<u16>> for rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1431:56-1431:79 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1578:56-1578:79 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.AllowedPort.matches.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU16
@@ -19341,7 +20608,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1427:4-1433:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1574:4-1580:5 -/
 def transport.streamable_http_server.tower.AllowedPort.matches
   (self : transport.streamable_http_server.tower.AllowedPort) (scheme : Str)
   (port : Option Std.U16) :
@@ -19359,7 +20626,7 @@ def transport.streamable_http_server.tower.AllowedPort.matches
       (some allowed)
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_allowed_origin]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1446:0-1472:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1593:0-1619:1 -/
 def transport.streamable_http_server.tower.parse_allowed_origin
   (value : Str) :
   Result (Option transport.streamable_http_server.tower.AllowedOrigin)
@@ -19409,7 +20676,7 @@ def transport.streamable_http_server.tower.parse_allowed_origin
         transport.streamable_http_server.tower.AllowedOrigin residual
 
 /-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_mut]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1625:13-1643:9 -/
 def
   transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool.call_mut
   (c : transport.streamable_http_server.tower.origin_is_allowed.closure)
@@ -19454,7 +20721,7 @@ def
         else ok (false, c)
 
 /-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1625:13-1643:9 -/
 def
   transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool.call_once
   (c : transport.streamable_http_server.tower.origin_is_allowed.closure)
@@ -19467,7 +20734,7 @@ def
   ok b
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnOnce<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1625:13-1643:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StringBool
@@ -19479,7 +20746,7 @@ def
 }
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{impl core::ops::function::FnMut<(&'_2 alloc::string::String,), bool> for rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1625:13-1643:9 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.origin_is_allowed.closure.Insts.CoreOpsFunctionFnMutTupleShared2StringBool
@@ -19493,7 +20760,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1474:0-1497:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1621:0-1644:1 -/
 def transport.streamable_http_server.tower.origin_is_allowed
   (origin : transport.streamable_http_server.tower.NormalizedOrigin)
   (allowed_origins : Slice String) :
@@ -19507,7 +20774,7 @@ def transport.streamable_http_server.tower.origin_is_allowed
   ok b
 
 /-- [rmcp::transport::streamable_http_server::tower::bad_request_response]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1570:0-1579:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1717:0-1726:1 -/
 def transport.streamable_http_server.tower.bad_request_response
   (message : Str) :
   Result (http.response.Response (http_body_util.combinators.box_body.BoxBody
@@ -19538,7 +20805,7 @@ def transport.streamable_http_server.tower.bad_request_response
     "failed to build bad request response")
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#4}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1596:47-1599:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1743:47-1746:5 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure_4.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure_4)
@@ -19551,7 +20818,7 @@ def
     "Bad Request: missing Host header")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#4}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1596:47-1599:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1743:47-1746:5 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure_4.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever
@@ -19564,7 +20831,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::uri::InvalidUri,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#3}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1591:21-1591:81 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1738:21-1738:81 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure_3.Insts.CoreOpsFunctionFnOnceTupleInvalidUriResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure_3)
@@ -19576,7 +20843,7 @@ def
     "Bad Request: Invalid Host header")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::uri::InvalidUri,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#3}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1591:21-1591:81 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1738:21-1738:81 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure_3.Insts.CoreOpsFunctionFnOnceTupleInvalidUriResponseBoxBodyBytesNever
@@ -19589,7 +20856,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::uri::InvalidUri,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#2}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1590:25-1590:64 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1737:25-1737:64 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared3InvalidUriTuple.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure_2)
@@ -19599,7 +20866,7 @@ def
   transport.streamable_http_server.tower.prim.warn_malformed_host c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::uri::InvalidUri,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#2}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1590:25-1590:64 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1737:25-1737:64 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleShared3InvalidUriTuple
@@ -19611,7 +20878,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#1}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1588:21-1588:90 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1735:21-1735:90 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure_1)
@@ -19623,7 +20890,7 @@ def
     "Bad Request: Invalid Host header encoding")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#1}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1588:21-1588:90 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1735:21-1735:90 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
@@ -19636,7 +20903,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1587:25-1587:59 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1734:25-1734:59 -/
 def
   transport.streamable_http_server.tower.parse_host_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple.call_once
   (c : transport.streamable_http_server.tower.parse_host_header.closure)
@@ -19646,7 +20913,7 @@ def
   transport.streamable_http_server.tower.prim.warn_non_utf8_host c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::parse_host_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::parse_host_header::{closure}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1587:25-1587:59 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1734:25-1734:59 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.parse_host_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple
@@ -19658,7 +20925,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1581:0-1601:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1728:0-1748:1 -/
 def transport.streamable_http_server.tower.parse_host_header
   (uri : http.uri.Uri)
   (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
@@ -19733,7 +21000,7 @@ def transport.streamable_http_server.tower.parse_host_header
         residual
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#2}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1633:59-1636:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1780:59-1783:5 -/
 def
   transport.streamable_http_server.tower.validate_origin_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.validate_origin_header.closure_2)
@@ -19747,7 +21014,7 @@ def
     (toStr "Forbidden: Invalid Origin header")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#2}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1633:59-1636:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1780:59-1783:5 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_origin_header.closure_2.Insts.CoreOpsFunctionFnOnceTupleResponseBoxBodyBytesNever
@@ -19760,7 +21027,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#1}<'_0, '_1>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1632:17-1632:84 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1779:17-1779:84 -/
 def
   transport.streamable_http_server.tower.validate_origin_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever.call_once
   (c : transport.streamable_http_server.tower.validate_origin_header.closure_1)
@@ -19773,7 +21040,7 @@ def
     (toStr "Forbidden: Invalid Origin header encoding")
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(http::header::value::ToStrError,), http::response::Response<http_body_util::combinators::box_body::BoxBody<bytes::bytes::Bytes, !>>> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#1}<'_0, '_1>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1632:17-1632:84 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1779:17-1779:84 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_origin_header.closure_1.Insts.CoreOpsFunctionFnOnceTupleToStrErrorResponseBoxBodyBytesNever
@@ -19786,7 +21053,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1631:21-1631:66 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1778:21-1778:66 -/
 def
   transport.streamable_http_server.tower.validate_origin_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple.call_once
   (c : transport.streamable_http_server.tower.validate_origin_header.closure)
@@ -19796,7 +21063,7 @@ def
   transport.streamable_http_server.tower.prim.warn_non_utf8_origin c
 
 /-- Trait implementation: [rmcp::transport::streamable_http_server::tower::validate_origin_header::{impl core::ops::function::FnOnce<(&'_3 http::header::value::ToStrError,), ()> for rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure}<'_0, '_1, '_2>}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1631:21-1631:66 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1778:21-1778:66 -/
 @[reducible]
 def
   transport.streamable_http_server.tower.validate_origin_header.closure.Insts.CoreOpsFunctionFnOnceTupleShared3ToStrErrorTuple
@@ -19808,7 +21075,7 @@ def
 }
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1618:0-1642:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1765:0-1789:1 -/
 def transport.streamable_http_server.tower.validate_origin_header
   (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
   (config : transport.streamable_http_server.tower.StreamableHttpServerConfig)
@@ -19935,7 +21202,7 @@ def transport.streamable_http_server.tower.validate_origin_header
             residual
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_dns_rebinding_headers]:
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1603:0-1616:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1750:0-1763:1 -/
 def transport.streamable_http_server.tower.validate_dns_rebinding_headers
   (uri : http.uri.Uri)
   (headers : http.header.map.HeaderMap http.header.value.HeaderValue)

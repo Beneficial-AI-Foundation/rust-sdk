@@ -36,11 +36,16 @@ panic and, under the stated premises, returns exactly what its specification say
   the `Accept` parsing, the protocol-version check, and the `Host` and `Origin` allowlist matching
   of the HTTP server, client error values and version headers, the response-limit defaults; the 15
   targets TR01–TR03, TR08, TR11–TR14 and TR20–TR26 and 5 helpers that patch 23 creates are proved
-  about the copy with translation patch 23) and the `Host` and `Origin` checks of the Streamable
-  HTTP server with their configuration (`streamable_http_server/tower.rs`, HV01–HV11: which request
-  head is let pass and the exact refusal otherwise, relative to the opaque URI parser, the default
+  about the copy with translation patch 23), the `Host` and `Origin` checks of the Streamable HTTP
+  server with their configuration (`streamable_http_server/tower.rs`, HV01–HV11: which request head
+  is let pass and the exact refusal otherwise, relative to the opaque URI parser, the default
   configuration and its setters; not the async handler that calls them; proved about the copy with
-  translation patch 27; linkage CI pending). Each guarantee is a Lean theorem, indexed in
+  translation patch 27) and the protocol-header checks of the same file (PH01–PH11: the
+  `MCP-Protocol-Version` and request `_meta` checks, the legacy classification, the JSON-RPC error
+  and 405 responses, and the `Mcp-Method` check of `initialize`, relative to the opaque stored
+  `_meta` and the opaque JSON-RPC error bodies; the rest of the standard-header check relative to an
+  opaque tool-name reader and outcome; not the async handlers that call them; proved about the copy
+  with translation patch 27; linkage CI pending). Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
