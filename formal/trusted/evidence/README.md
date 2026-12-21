@@ -6038,6 +6038,368 @@ specification. Two further observations (HVD4) are recorded as bugs H95 and H96.
   scheme (other than `null`) denotes no origin but still switches the check on. Both fail closed:
   the requests tried were refused with 403 (from a reviewer's probe).
 
+## Protocol-header check externals (translation patch 27, PH hunks, targets PH01–PH11)
+
+Measured and drafted at the translation stage (2026-12-18 and 2026-12-19, with Aeneas
+`nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`) under the human decisions
+PHD1–PHD4 of 2026-12-18 and PHD5–PHD10 and PHD12 of 2026-12-19 (PHD1 the scope; PHD2 the four
+`opaque` constants and the stated exceptions to translation review; PHD3 the PH hunks of patch 27;
+PHD4 the pinned line, the spelled method name and the `ph_*` tests; PHD5 hunk G; PHD6 the HV
+citations moved by the PH hunks; PHD7 the agent additions: the `allow` attributes, more tests, the
+two forms of K without a reproducer, `take(2)` in A; PHD8 the review rule "Protocol-header values";
+PHD9 the +147 of the HV citations and the two `allow` attributes; PHD10 the test cases and mutants
+of translation review round 3; PHD12 those of the follow-up review). **The hunks, their tests and
+the models of this section were signed off by the spec owner on 2026-12-19 (PHD15; three test
+vectors changed afterwards, PHD29); the statements of PH01–PH11 and PHC1–PHC6 on 2026-12-20
+(PHD24).** Targets, in `crates/rmcp/src/transport/streamable_http_server/tower.rs` (upstream lines
+at `7caec76`): PH01 `validate_header_matches_init_body` (640–669), PH02
+`validate_request_protocol_version_meta` (671–720), PH03 `validate_required_protocol_header`
+(728–752), PH04 `validate_required_protocol_meta` (761–785), PH05 `invalid_request_jsonrpc_response`
+(613–624), PH06 `invalid_params_jsonrpc_response` (626–637), PH07 `header_mismatch_jsonrpc_response`
+(968–979), PH08 `is_legacy_request` (531–588), PH09 `message_has_per_request_protocol_version`
+(469–476), PH10 `method_not_allowed_response` (590–596) and PH11 `validate_standard_headers`
+(990–1059; exact for its version gate and its `initialize` branch, the tail relative to an opaque
+outcome, PHD1). PH08 also reaches `uses_legacy_lifecycle` of `service.rs` (201–206). All translate
+through the PH hunks of `27-http-checks.patch` (J, T, W, F, M, H, K, A, N, L1, L2 and G, the last
+added at the translation stage, PHD5; linkage `patch-27`); none is `ORIGINAL`. Not covered (PHD1):
+the async `handle*` methods, `mcp_headers::validate_request_headers` (the tail of PH11) and
+`warn_on_portless_allowed_origins`.
+
+Models, in `formal/trusted/Rmcp/FunsExternal.lean` (section "Protocol-header checks of the
+Streamable HTTP server") and the docstring of `Extensions` in `TypesExternal.lean`, with their
+sources (`rust-src` of `nightly-2026-11-25`, `http-1.6.0`, `bytes-1.12.2`, `serde_json-1.0.157`,
+`rmcp` at `7caec76`; each cited range was read for this table) and the tests that back them (patch
+02, mod `protocol_header_boundary_tests`):
+
+| Model | Source | Exact? | Backed by |
+|---|---|---|---|
+| `Arc::clone` = the same value | `alloc/src/rcs/arc.rs` lines 2514–2549 | exact up to the reference count (the count test at line 2543 and the abort at 2544 are outside the memory convention) | the text ids of `ph_request_meta`, `ph_required_header_and_meta`, `ph_legacy_classification` and `ph_standard_headers` (PH02, PH03, PH04, PH08 for PH01, and PH11 clone a `RequestId::String`) |
+| `ALLOW`, `StatusCode::METHOD_NOT_ALLOWED` | `src/header/name.rs` line 329; `src/status.rs` line 414 | exact | `ph_responses` |
+| `prim::warn_init_version_mismatch` = `ok ()` (hunk W) | the moved `tracing::warn!` of lines 655–659 | stated exception: the event is not modelled | `ph_init_mismatch_event` (also the order of the field names: `message`, `header`, `body`) |
+| `prim::request_meta` (hunk M) = the stored `_meta` (`ExtModel.extensionsRequestMeta`, opaque) or the empty map | `get_meta`, `model/meta.rs` lines 166–168; `static_empty`, 433–436; `Extensions::get`, `model/extension.rs` lines 89–94 | exact relative to the opaque store | `ph_request_meta`, `ph_required_header_and_meta`, `ph_legacy_classification` (also an `initialize` request with a stored `_meta`) |
+| `prim::contains_header` (hunk H) = `get_header` finds a value | `HeaderMap::contains_key`, `src/header/map.rs` lines 963–968 | exact | `ph_required_header_and_meta` |
+| `prim::header_protocol_version` (hunk H) | `get_header`, `to_str`, `serde_json::from_value` (`value/mod.rs` lines 1064–1069; the owned `Value` deserializer, `value/de.rs` lines 282, 389–396), `ProtocolVersion::deserialize` (`model.rs` lines 281–298) through the decoder of patch 09 | exact | `ph_legacy_classification` (known versions; within PH08 an unknown or non-text header never reaches it) |
+| `prim::header_values` (hunk A) = the first two values of the name in `get_all` order (`take 2`), `collectVec` of 8-byte elements | `HeaderMap::get_all`, `src/header/map.rs` lines 940–948; `take(2)` as the original's two `next` (lines 1014–1018, PHD7) | exact; never fails (at most two elements) | `ph_standard_headers` (no value, one, two equal, two different in both orders, three) |
+| `prim::is_initialize_value` (hunk A) = byte equality with the method name | `src/header/value.rs` lines 61–75, 587–592, 694–699; `bytes-1.12.2/src/bytes.rs` lines 773–777 | exact | `ph_standard_headers` (also a value marked sensitive: the flag is not compared) |
+| `prim::method_mismatch_message` (hunk A) | the `format!` of lines 1028–1031 with `String::from_utf8_lossy` (TRD4) | exact | `ph_standard_headers` |
+| `prim::init_mismatch_message`, `meta_mismatch_message` (hunk F) | the `format!` of lines 662–664 and 713–715; `Display for ProtocolVersion`, `model.rs` lines 162–166 | exact | `ph_init_body_header`, `ph_request_meta`, `ph_legacy_classification` |
+| `prim::missing_meta_message` (hunk F) | the `format!` of lines 694–697; `[&str]::join`, `alloc/src/str.rs` line 75, `join_generic_copy` lines 148–219 with the macros of lines 83–121 | exact but for the overflow panic of `join` (stated exception, unreachable: at most two keys) | `ph_request_meta`, `ph_legacy_classification` |
+| `prim::jsonrpc_error_body` (hunk J) = `ok` of the opaque `ExtModel.jsonRpcErrorBody` | lines 618, 622 (and 631, 635, 973, 977); `serde_json::to_vec`, `ser.rs` lines 2213–2220 | the head exact (built in the targets), the body opaque (TRD2 extended); no panic | `ph_responses` and every `ph_*` rejection (bytes compared with `serde_json::to_vec` of the expected error) |
+| `prim::body_headers_check` (hunk T): the schema closure once on `ExtModel.toolsCallName` if `some`; the outcome `ExtModel.standardHeadersOutcome` (both opaque) | lines 1043–1058 | exact relative to the two opaque functions; stated exceptions: a stack overflow in `serde_json::to_value(message)` (`serde_json-1.0.157/src/value/mod.rs` lines 1022–1027, `src/value/ser.rs` lines 11–31) or in the drop of its value on a deeply nested message (not reachable through `expect_json`, whose `serde_json::from_slice`, `server_side_http.rs` line 256, stops at nesting 128, `src/de.rs` line 63), and in `collect_property_annotations` (`mcp_headers.rs` lines 118–138) on a deeply nested schema | `ph_standard_headers` (the closure called once with the tool's name as it is for `tools/call`, also an empty name and one with spaces and capitals, also for a notification with that method; never for `prompts/get`, for a `params.name` that is not text or for a custom `tools/callx`, `xtools/call` or `TOOLS/CALL`; a schema that the checks use, for a request and for a notification with the method `tools/call`; the request's id, also a text id, none for the notification) |
+
+`ExtModel.handshakeMethod` spells the MCP method name by its characters (PHD4), as the whole word
+is banned in Lean sources. The other externals the targets reach are earlier models, unchanged
+(`prim::get_header` and `prim::static_text_body` of patch 23, `String::from_utf8_lossy`, the
+decoder of patch 09, `missing_required_keys`). Four new `opaque` constants
+(`extensionsRequestMeta`, `jsonRpcErrorBody`, `toolsCallName`, `standardHeadersOutcome`; 60 in
+all), no axiom. Without hunk G, the `!=` on `&str` of PH01 and PH02 makes Aeneas list the field
+`ne` in the 16 `PartialEq` instance records it emits (`core.cmp.PartialEq.ne.trait_default` where
+Rust keeps the default), which needed four more models (the `ne` of `bool`, `char`, `String`
+against `str` and `Arc`, the last with a stated exception for the pointer test of its `T: Eq`
+specialization) and made the linkage check fail (below); with G no record has the field and these
+models are gone.
+
+Need of each hunk: the patch header, "Why each hunk is needed", and
+[`../issues/aeneas-http-checks.md`](../issues/aeneas-http-checks.md). Each hunk, and each part of H
+and K, was left out alone and the crate translated again (2026-12-18 and 2026-12-19, 24 runs on the
+final form before G, besides the scout's runs of J, A, H and K): J, T, W, M, H (the two closures,
+the fallback in both forms), K (five forms), L1, L2 and the function item of K stop Charon or
+Aeneas; F (also each `format!` alone), A, N and the plain header reads of H translate but leave
+externals without a model; without G the translation succeeds but the linkage check fails (measured
+with G added alone to that form: translation exit 0, linkage text comparison OK). The two forms that
+clippy asked for (a single pattern in `request_of`, a let-chain in `initialize_version`) translate
+and are used; the function item for the closure of K does not.
+
+Translation runs (2026-12-19, the work clone with hunk G): `scripts/aeneas-translate.sh` exit 0
+(2108 translated items, 627 `start_from` patterns, 462 of 462 `Type::method` patterns, 47 `_`
+globs; "all 689 targets defined in Funs.lean; no sorry", 678 before); `Funs.lean` sha256
+`b94c286dbcbecfe1edb6d2ab51f71f4bd1047fa41a96f80561fd6bad4ea8d418`. With the changes of PHD7
+(`take(2)` in A, the two statement-level `allow` attributes with a `reason`; 2026-12-19): exit 0,
+"all 689 targets defined in Funs.lean; no sorry"; `Funs.lean`, `Types.lean` and
+`translation.json` differ from the run before only in the `Source:` lines and line fields of the
+items after line 898 of `tower.rs` (moved by 5 lines); `Funs.lean` sha256
+`9f7208003b1a3e33de8622254b68ba75726ef58b2aec01537202db2c3685cfea`, the new pin, with the two
+earlier `initialize` exception lines of unchanged text (now lines 10825 and 15867) and the new one
+at 20163 (PHD4). Without the `ph_*` tests (patch 02 as at `f4c4caf`, the same patch 27, before
+G), the translation was byte for byte the same as with them (`Funs.lean`, `Types.lean`, the two
+templates, `translation.json`): the tests do not reach it. Compared with the committed translation
+of `f4c4caf` as multisets of documented blocks, with the line numbers of `tower.rs` and
+`service.rs` blanked, `Funs.lean` gains 37 blocks and loses none (1053 before, 1090 after): the
+eleven targets, the six helpers of hunk K, `uses_legacy_lifecycle` of `service.rs`, nine
+`call_once` of closures, the `Clone` of `NumberOrString`, the constructors
+`ErrorData::invalid_request`, `invalid_params`, `header_mismatch` and `JsonRpcError::new`, the
+constants `INVALID_REQUEST`, `HEADER_MISMATCH`, `STANDARD_HEADERS`, `HEADER_MCP_METHOD` and
+`JSON_MIME_TYPE`; no earlier block changes. `Types.lean` gains nine closure types (321 before, 330
+after) and loses none. Every target has a real body.
+
+Tests (7 `ph_*` tests, listed in the patch 02 header; AI-drafted from the scout's six, with a test
+of the event of PH01, and extended with the cases that the two reviewers of translation review round
+1 drafted (reviewer a's `ph_review_extra`, reviewer b's cases (a)–(h)), split into the seven tests
+without duplicates (PHD7); three vectors replaced or removed for the disclosure level, the replacing
+assertion AI-drafted in that rework (PHD29): text ids and other ids at every target that passes the
+request's id on, the order TR14 before PH01 and PH02, PH01 by case alone, PH02 by a trailing space,
+the PH11 gate on valid UTF-8 that is not visible ASCII, a discover request in PH08 and PH11, the
+version 2026-07-27 in PH08, `prompts/get` with a `params.name`, and a tool schema that the tail
+uses; and the cases of translation review round 2, added to `ph_standard_headers` and
+`ph_legacy_classification`: a text id in the error of the tail of PH11, a custom method
+`tools/callx` whose params have a name, an empty tool name, and `uses_legacy_lifecycle(None, _)`;
+and the cases of the two reviewers of translation review round 3 (PHD10; reviewer a's (a)–(e) and
+reviewer b's A(1)–(4), merged without duplicates): a header that is a proper prefix of the body or
+`_meta` version, also the empty header (PH01, PH02); a text id in the "not valid UTF-8" error of
+PH01 and in the -32020 error of PH02 for a `_meta` version without a text header; an `initialize`
+request with a `_meta` version in PH09 and PH08 (an unknown header refused by PH01 against another
+body version, legacy when it equals the body version); in PH11 a sensitive `Mcp-Method` value, a
+custom method `xtools/call` and `TOOLS/CALL`, a tool name with spaces and capitals, a `params.name`
+that is not text, and a notification with the method `tools/call` (looked up, then accepted with
+`Mcp-Name` and refused without it, with no id); and the cases P1–P5 of the follow-up review after
+round 3 (PHD12, AI-drafted by its reviewer): the PH11 gate opened by `9`, `3` and `2026-07-28x` (a
+request without `Mcp-Method` refused) and closed for `2026-07-27`, ` 2026-07-28` and `\t2026-07-28`
+(P1); a header with a leading blank in PH01 (P2) and in PH02 (P3: before 2026-07-28 in string order,
+and a mismatch against the `_meta` version); the field names of the event of PH01 in the order
+`message`, `header`, `body` (P4); and the `Mcp-Param-*` check of the found schema for a notification
+with the method `tools/call`, refused without the header with no id and accepted with it (P5): 1121
+library tests pass on the copy with patches 01–26 and on the copy with patches 01–27 (1114 before),
+with the cargo test line of `CONTRIBUTING.md` and `RUSTUP_TOOLCHAIN=nightly-2026-11-25` (2026-12-19,
+after these cases, again after those of round 2, of round 3 and of the follow-up review; again on
+2026-12-21, after the change below).
+
+2026-12-20 and 2026-12-21: three test vectors (`ph_standard_headers`, `ph_request_meta`,
+`ph_legacy_classification`) replaced or removed (disclosure level, PHD29).
+
+Mutation check (2026-12-21; each mutant alone, non-test code of the copy with patches 01–27, the 7
+tests): [`ph-mutants/`](ph-mutants/README.md) holds every mutant as its exact replacement (file, old
+text, new text, expected outcome) and the runner, which applies each replacement outside the test
+modules and runs the cargo test line filtered to `protocol_header_boundary_tests`. 136 mutants: the
+51 of the translation stage, one more for `take(2)` (A5), the 22 of reviewer a and the 14 of
+reviewer b of translation review round 1, reviewer b's WK8, rebuilt from the recorded description
+"PH08 taking discover for initialize" (the recorded K8 is another form of it), the 4 of
+translation review round 2 that had survived the tests of round 1 (r2a-T1, r2a-T2, r2a-L2, r2b-K10),
+and every mutant of the two reviewers of translation review round 3 (PHD10): reviewer a's 15
+(`ra3-*`) and reviewer b's 16 (`r3b-*`) less r3b-15 and r3b-16, which are byte for byte the same
+replacements as ra3-G2 and ra3-G1, and the 14 of the follow-up review after round 3 (PHD12,
+`f-*`). Result of the run on the final copy (`python3 -I
+formal/trusted/evidence/ph-mutants/run.py`, exit 0): 133 killed, 3 survive, all equivalent: `a-M17`
+(responses and errors sent to the tail of PH11: they serialize without a `method` member, so
+`validate_request_headers` returns `Ok(())`, `mcp_headers.rs` lines 328–330, and no `tools/call` is
+found, as the original's `return Ok(())`), `A5` (hunk A collecting every value instead of the first
+two: the callers use only `is_empty`, `len() > 1` and the first value) and `ra3-H1` (the fallback
+of PH08 reading the header with `std::str::from_utf8` instead of `to_str`: TR14 runs first in PH08,
+line 536, and refuses a header that is not visible ASCII, so the fallback reads only visible ASCII,
+on which both agree). Of the reviewers' mutants, 18 had survived the tests of the review
+round (reviewer a: M1–M6, M16, M18, M20 and the equivalent M17; reviewer b: G1, H1, K1, K2, ARC, T1,
+L2 and WK8); the cases added since kill the 17 that are not equivalent, and the cases of round 2
+kill its 4. Of the 29 of round 3, 12 had survived the tests of round 2 (reviewer a: ra3-G1, ra3-G2,
+ra3-T1, ra3-T2, ra3-A1; reviewer b: r3b-1 to r3b-7) and ra3-H1 is equivalent; the cases of round 3
+kill the 12. Of the 14 of the follow-up review, 7 had survived the tests of round 3 (f-H1 to f-H5,
+f-W1, f-T3); the cases P1–P5 kill them. Earlier, during the work: one mutant of A (the values
+reversed) proved equivalent (two or more values are refused in any order) and was replaced; one of H
+(PH02 reading the header with `std::str::from_utf8`) survived until two headers of valid UTF-8 that
+is not visible ASCII (`2026-07-28é`) were added to `ph_request_meta`; one of G (PH02 comparing
+without case) survived until a header and a `_meta` version that differ only in case were added to
+it.
+
+| Origin | Hunk | Mutants |
+|---|---|---|
+| translation stage | J (3) | the body pretty-printed; only the error object serialized; the last byte dropped |
+| translation stage | T (4) | the body checks skipped; the schema looked up for `tools/list`; the schema looked up by another key; the schema closure called once more |
+| translation stage | W (5) | the event dropped; level INFO; the default target (`..::tower::prim`); the field `body` with the header text; the event also on a match |
+| translation stage | F (4) | PH01's message with the versions swapped; the keys joined without a space; only the first key; the `_meta` version as `Debug` text |
+| translation stage | M (3) | the stored `_meta` ignored; PH09 reading the client capabilities; PH04 reading another key |
+| translation stage | H (6) | a non-text value counted as absent by PH03; the fallback reading the last value; the fallback altering the text; PH02 accepting non-ASCII UTF-8 as text; PH11 treating a non-text header as a new version; PH01 reading `Mcp-Method` |
+| translation stage | K (10) | discover counted as initialize; ping counted as discover; PH08 passing another id to PH01; notifications skipping the tail; the tail's error without the request id; two `Mcp-Method` values accepted; an absent `Mcp-Method` rejected; PH08 taking discover for initialize (K8: `is_discover_request` instead of `is_initialize_request`); `request_of` losing the request with id 7; PH08 checking the keys of another version |
+| translation stage | A (5) | only the first value; the value compared without case; a non-text value shown empty; a value that starts with the method name accepted; every value collected (A5, equivalent) |
+| translation stage | N (2) | another body text; an empty body |
+| translation stage | G (3) | PH01 and PH02 with the comparison negated; PH02 comparing without case |
+| translation stage | L1 (2) | the per-request version negated; no message counted as a per-request version |
+| translation stage | L2 (2) | the version test negated; 2026-07-28 counted as a version with the handshake |
+| translation stage | none (3) | PH06 with code -32600 (J4); PH07 without the id (J5); the tail's error without the request id (T3); lines no hunk changes |
+| review a (22) | K, T, H, G, J, W, F, M, A, N, L1, L2 | a constant id 7 in `initialize_version`, in the tail and in the duplicate error (M1–M3); the schema not passed (M4); the PH11 gate through `from_utf8` (M5); PH01 without ASCII case (M6); a pretty-printed body (M7); level INFO (M8); the keys joined with `,` (M9); the stored `_meta` ignored (M10); `take(1)` (M11); another 405 body text (M12); L1 and L2 negated (M13, M14); an empty value absent for PH03 (M15); the `tools/call` filter removed (M16); responses and errors sent to the tail (M17, equivalent); PH02 trimming the header before the comparison (M18) or when it reads it (M20); `Mcp-Method` without case (M19); PH04 not exempting discover (M21); a streamed body without an exact size (M22) |
+| review b (14 + WK8) | G, H, K, T, J, W, F, A, N, M, L1, L2 | PH01 without ASCII case (G1); the PH11 gate through `from_utf8` (H1); TR14 after PH01 and PH02 (K1); discover through the `initialize` branch of PH11 (K2); a text id lost in PH02's mismatch error (ARC); the schema closure also for `prompts/get` (T1); a newline after the body (J1); an extra event field (W1); the header as `Debug` text in PH01 (F1); identical duplicate `Mcp-Method` values accepted (A1); the 405 body in another case (N1); an empty `_meta` version ignored by PH09 (M1); every request with a per-request version (L1); `has_initialize` as `<= 2025-11-25` (L2); PH08 taking discover for initialize in the `is_initialize` closure (WK8) |
+| review round 2 (4) | T, L2, K | the `tools/call` filter as a prefix test (r2a-T1); an empty tool name not looked up (r2a-T2); `is_some_and` for `is_none_or` in `uses_legacy_lifecycle` (r2a-L2); a text id lost at the tail of PH11 (r2b-K10) |
+| review round 3, a (15) | A, T, G, K, J, F, M, L2, H, W, none | a sensitive `initialize` value refused (ra3-A1); the `tools/call` filter as a suffix test (ra3-T1); the tool name trimmed (ra3-T2); PH01 and PH02 accepting a header that is a prefix of the version (ra3-G1, ra3-G2); PH03 exempting discover instead of `initialize` (ra3-K1); PH02 treating discover as any request (ra3-K2); the result of the `initialize` branch of PH11 ignored (ra3-K4); the body re-serialized through a `Value` (ra3-J1); PH01's message without its prefix (ra3-F1); PH09 counting a `_meta` version that is not a string (ra3-M1); `has_initialize` as `!= 2026-07-28` (ra3-L2); the fallback of PH08 reading UTF-8 (ra3-H1, equivalent); the field `body` through `Display` (ra3-W1); the `Allow` header twice (ra3-N1; a line no hunk changes) |
+| review round 3, b (14) | none, T, M, J, W, F, H, K, A | a constant id 7 in the -32020 error of PH02 for a `_meta` version without a text header and in the not-UTF-8 error of PH01 (r3b-1, r3b-2; lines no hunk changes); the tool name lowercased (r3b-3); the `tools/call` filter without ASCII case (r3b-4); a `params.name` that is not text looked up as `""` (r3b-5); no lookup for a notification (r3b-6); the stored `_meta` of an `initialize` request ignored (r3b-7); the body through a `Value` (r3b-8); the field `header` through `Display` (r3b-9); the missing keys reversed (r3b-10); PH03 counting two values as absent (r3b-11); the PH11 gate reading the last of two values (r3b-12); a constant id 7 in the `Mcp-Method` mismatch error (r3b-13); an empty `Mcp-Method` value treated as absent (r3b-14) |
+| follow-up review after round 3 (14) | H, W, K, M, J, A, none, T, G | the PH11 gate only for exactly `2026-07-28` (f-H1), opened at `2026-07-27` (f-H2), or reading the header without its leading blanks (f-H3); the fields of the event in the other order (f-W1); a constant id 7 in the error of a notification (f-K1); two `Mcp-Method` values accepted (f-K3); one of the two `_meta` keys selecting the discover lifecycle (f-K4); the stored `_meta` of a discover request ignored (f-M1); non-ASCII escaped in the body (f-J1); the shown `Mcp-Method` value trimmed (f-A1); PH01 removing the leading blanks of the header (f-H4; a line no hunk changes); PH02 removing them (f-H5); the schema not passed for a notification (f-T3); PH01 comparing only the lengths (f-G2) |
+
+The counts speak of these 136 only. What the tests do not cover: the source line, module path and
+callsite name of the event (they change with the move); an iterator that panics or reports a wrong
+size; the tail of PH11 beyond the request id, the schema lookup and one schema property (for a
+request and for a notification with the method `tools/call`; `mcp_headers` is not covered); anything
+before or after these functions (the async callers, `handle`, a request over a connection). They
+compare on chosen inputs only; they prove no equality of the two copies.
+
+clippy (2026-12-21, the final copies): exit 0, 29 and 51 lines starting with "warning" (dev and
+test profile) on both copies, as before the PH hunks, none in `tower.rs` or `service.rs`; the
+`#[allow(clippy::redundant_closure, reason = "..")]` of PHD3 and PHD9 sits on just the two `let`
+statements of `is_legacy_request` whose closures clippy flags without it (31 lines then, the two
+`redundant_closure` warnings at these closures).
+
+Linkage: the eleven targets are dropped from the unmodified-source run (`patch27` of
+`scripts/check-original-linkage.sh`, `PATCH27_TARGETS` of `scripts/aeneas-translate.sh`; 22
+`patch-27` targets in all). Without hunk G (the step-1 commit `c95271f`, 2026-12-19) the script
+exits 1: 714 blocks of `Funs.lean`, 698 identical, 14 std trait instances equal up to committed-only
+fields, and "DIFFERS in committed Funs.lean" for
+`model.NumberOrString.Insts.CoreCmpPartialEqNumberOrString` and
+`transport.auth.metadata_resolver.AddressClass.Insts.CoreCmpPartialEqAddressClass`, which gain the
+field `ne := core.cmp.PartialEq.ne.trait_default ..` (and become `impl_def`) on the committed side
+only. With G (2026-12-19, the committed tree `734e258`), exit 0: unmodified-source run with 460
+Phase 2 start points, 369 of 369 `Type::method` patterns, "all 474 targets defined", as at HV; text
+step: 714 blocks of `Funs.lean`, 706 identical and 8 std trait instances equal up to committed-only
+fields, 250 of 250 blocks of `Types.lean`, 119 of 119 and 29 of 29 template blocks identical; 3328
+constants and 144 externals compared; 60 generated instances of committed-only types, as at HV.
+Negative checks (2026-12-19, each committed in a scratch clone of the tree with G): with PH05
+`invalid_request_jsonrpc_response` and PH09 `message_has_per_request_protocol_version` left in the
+`ORIGINAL` set, the script exits 1: Charon "could not find region" at `model/meta.rs` 323:42 (the
+`get_meta` that hunk M moves into `prim`), "charon reported errors", "translation of the unmodified
+source failed"; with PH10 `method_not_allowed_response` left in it, the script exits 1 at the target
+check of `scripts/aeneas-translate.sh` ("patch-.. target
+transport.streamable_http_server.tower.method_not_allowed_response is translated from the unmodified
+source"). Controls (`scripts/linkage/controls.py`, 2026-12-19): 105 of 105, with one new case in
+group D (a block of the patch-27 function `prim::request_meta` in the functions template of the
+unmodified side, refused with a message naming `tower.rs`).
+
+### Observations for the owner (PH hunks of patch 27)
+
+Classified by the spec owner on 2026-12-19 (PHD13) and, for O20–O22, on 2026-12-20 (PHD28;
+[`../../docs/FINDINGS.md`](../../docs/FINDINGS.md)): O1 is bug H97, O9 with O10 bug H98 and O12 bug
+H99 (low severity); the others are recorded behaviours. The item texts below are those of the
+translation and specification stages; O1–O19 each re-checked at the translation stage (O20–O22
+raised at the specification stage), "from a test" when a `ph_*` test shows it on the patched and the
+unmodified copy, "from reading" otherwise. Upstream lines of `tower.rs` at `7caec76`.
+
+- **O1** The version comparisons of PH02 (lines 688–689) and PH11 (998) compare texts, not versions:
+  `9`, `3` and `2026-07-28x` count as from 2026-07-28 on. From a test (`ph_request_meta`,
+  `ph_standard_headers`). PH08 classifies a `_meta` or header version by text too, through
+  `has_initialize` (`model.rs` lines 230–232, `self.as_str() < NO_INITIALIZE.as_str()`, reached at
+  `service.rs` line 205): a version that sorts before `2026-07-28`, also an unknown one, selects the
+  legacy lifecycle unless both required `_meta` keys select the discover lifecycle (O16). From a
+  test for the `_meta` version `2026-07-27` (`ph_legacy_classification`); from reading for other
+  texts such as `""`.
+- **O2** A header value that is not visible ASCII is treated as absent by PH02 and PH11, as present
+  by PH03, and is refused by PH01 (-32600, "not valid UTF-8") and by TR14 (400 text), which PH08
+  runs first, so it never reaches PH08's fallback. From a test (`ph_request_meta`,
+  `ph_standard_headers`, `ph_required_header_and_meta`, `ph_init_body_header`,
+  `ph_legacy_classification`).
+- **O3** PH01 says "is not valid UTF-8" also for valid UTF-8 that is not visible ASCII, such as `é`,
+  because `HeaderValue::to_str` accepts visible ASCII only. From a test (`ph_init_body_header`).
+- **O4** `server/discover`: when its `_meta` has no protocol version, PH02 requires the `_meta`
+  protocol fields for it whatever the header (lines 686–701, the missing-key error -32602). With a
+  `_meta` version it compares that version with the header like any request (lines 703–718) and, as
+  for any request, does not check `clientCapabilities`. PH04 exempts it (771–776). PH03 requires the
+  header for it when `stateless_protocol_metadata_required` is set (733–751). From a test
+  (`ph_request_meta`, `ph_required_header_and_meta`).
+- **O5** Notifications, responses and errors are exempt from PH02 and PH04; the `_meta` version of a
+  notification is never compared with the header; PH11 still checks notifications, with no id in its
+  error. From a test (`ph_request_meta`, `ph_required_header_and_meta`, `ph_standard_headers`).
+- **O6** `ClientJsonRpcMessage` has no batch variant (`model.rs` lines 776–785); how a batch body
+  fails before these checks (`expect_json`) was not measured. From reading.
+- **O7** PH02 on a request other than `initialize` (exempt, lines 678–680): without a `_meta`
+  version, the missing-key error if the request is `server/discover` (whatever the header, O4) or
+  the header is text from 2026-07-28 on, else `Ok`; with a `_meta` version, the -32020 error without
+  a text header, else a text comparison, whatever the version. The messages repeat the header text;
+  so do those of PH01 (lines 662–664) and of PH11's `initialize` branch (lines 1028–1031, lossily).
+  From a test (`ph_request_meta`, `ph_init_body_header`, `ph_standard_headers`).
+- **O8** Header names are matched in any case (`http`), values case-sensitively: `Initialize` is
+  refused as an `Mcp-Method`, and PH01 and PH02 compare byte for byte. From a test
+  (`ph_standard_headers`, `ph_init_body_header`, `ph_request_meta`).
+- **O9** Of a repeated `MCP-Protocol-Version` only the first value is read (PH01, PH02, PH08, PH11);
+  repeated `Mcp-Method` values are refused in the `initialize` branch, even identical ones. From a
+  test (`ph_init_body_header`, `ph_request_meta`, `ph_legacy_classification`,
+  `ph_standard_headers`).
+- **O10** PH11 skips all SEP-2243 checks when the version header is absent, not visible ASCII (also
+  valid UTF-8 such as `2026-07-28é`) or before 2026-07-28 in string order. From a test
+  (`ph_standard_headers`).
+- **O11** An `initialize` request whose `MCP-Protocol-Version` header names an unknown version: in
+  legacy session mode `handle_post` calls PH08 first (line 2179), whose TR14 answers its 400 text
+  before PH01 unless the request's `_meta` holds a protocol version: PH09 reads the `_meta` of an
+  `initialize` request too (lines 469–476), so TR14 then admits any version (lines 535–536, 453),
+  PH01 (lines 541–545) accepts a header that repeats the body version, PH08 returns `true` (lines
+  554–560) and PH11's `initialize` branch passes it without `Mcp-Method` (lines 1014–1017). In
+  stateless mode (lines 2383–2409) its version is checked only by PH01 (2387–2392), which accepts
+  any version the header repeats; PH03, PH02 and PH04 exempt it, and PH11 checks only its
+  `Mcp-Method` values (1003–1035). Without the header, PH08 takes it as legacy whatever its body
+  version (from a test, `ph_legacy_classification`: `initialize` with `2099-01-01` and no header),
+  and both modes pass it on past these checks (TR14 and PH01 accept a missing header, lines 438 and
+  640–669). From a test for PH08 (`ph_legacy_classification`, also the `_meta` case: with the
+  `_meta` version `2099-01-01`, the header `2099-01-01` is refused by PH01 against the body version
+  `2025-06-18` and is legacy with the body version `2099-01-01`; PH11's `initialize` branch without
+  `Mcp-Method` from `ph_standard_headers`, on a request without `_meta`) and from reading for the
+  two modes.
+- **O12** On the `GET` path (lines 2020, 2023) and on the `DELETE` path (line 2512, when PH08 finds
+  the request not legacy), PH10 answers `Allow: POST`, although `handle` routes `GET` there only
+  when it supports it and `DELETE` only in legacy session mode (lines 1967–1977: `GET, POST,
+  DELETE`, `GET, POST` or `POST`). From reading; the head of PH10 from a test (`ph_responses`).
+- **O13** PH08 returns `true` for every `initialize` request that passes TR14 and PH01, whatever its
+  version; for other requests the `_meta` version decides before the header, and without either the
+  version is 2025-03-26. Corrected at the translation stage: the scout's note that an undecodable
+  header falls back to 2025-03-26 does not hold, as TR14 refuses a non-text or unknown header first
+  (an unknown one unless the request has a `_meta` version, which then decides). From a test
+  (`ph_legacy_classification`).
+- **O14** In stateless mode PH11, PH02 and PH04 run after `get_service` (lines 2401–2409): a service
+  is built for a request that is then refused. With `legacy_session_mode`, TR14 and PH02 run twice:
+  in PH08 (line 2179) and again on the session path for a legacy request (lines 2211–2212 with a
+  session id, 2262–2269 for a discover request without one), or on the stateless path (lines
+  2383–2409) for a request that is not legacy. From reading.
+- **O15** The JSON-RPC error body has no `id` member when the id is `None` (`model.rs` lines
+  599–600). From a test (`ph_responses`).
+- **O16** (new at the translation stage) A request whose `_meta` holds both required keys is not
+  legacy even when its `_meta` version is `2025-06-18`: the discover lifecycle wins over the version
+  (lines 562–570, `uses_legacy_lifecycle` of `service.rs` line 205). From a test
+  (`ph_legacy_classification`).
+- **O17** (new at the translation fix round 2) The order of PH02 and PH11 depends on the mode. In
+  legacy session mode PH08 runs PH02 (line 2179, through line 547) before every PH11 (lines 2214,
+  2266, 2284, and 2405 on the stateless path); in stateless mode PH11 (line 2405) runs before PH02
+  (line 2408). So a request without `_meta`, with the header `2026-07-28` and without `Mcp-Method`
+  gets PH02's -32602 (the missing keys) in legacy session mode and PH11's -32020 ("missing required
+  Mcp-Method header") in stateless mode. From reading.
+- **O18** (new at the translation fix round 3) A notification whose `method` is `tools/call` gets
+  the checks of the tail of PH11 like a request of that method: the tail reads only the serialized
+  `method` (lines 1047–1054; so do `validate_request_headers` and `extract_name`, `mcp_headers.rs`
+  lines 323–390 and 34–46), so PH11 looks up the tool schema by its `params.name` and runs the
+  `Mcp-Name` and `Mcp-Param-*` checks; a refusal is -32020 without `id` (a notification has none,
+  line 1039). From a test (`ph_standard_headers`: the schema closure called with the name, accepted
+  with `Mcp-Name`, refused without it with -32020 and no `id`; the `Mcp-Param-*` check of the found
+  schema, refused without the header with -32020 and no `id`, accepted with it); from reading, that
+  such a body is a `CustomNotification` (`ClientNotification` is an untagged union whose last
+  variant it is, `model.rs` lines 4959–4966) and reaches PH11 at lines 2214 and 2284 (session paths;
+  PH08 has then found it legacy, which for a notification needs a header version before 2026-07-28
+  or none, so the gate of PH11 is closed) and at line 2405 (stateless path), the only place where
+  the tail runs for it.
+- **O19** (new at the follow-up review after round 3) A `tools/call` request whose `params.name` is
+  not text deserializes as a `CustomRequest`: `ClientRequest` is an untagged union (`model.rs` lines
+  4875–4876) whose last variant is `CustomRequest` (lines 4904–4927), and the `name` of
+  `CallToolRequestParams` is text (line 4418). PH11 looks up no schema for it (the `as_str` of line
+  1053), and `validate_request_headers` requires no `Mcp-Name` (`extract_name` returns `None`,
+  `mcp_headers.rs` line 45; lines 343–356) and runs no `Mcp-Param-*` check without a schema (lines
+  358–359), so once the gate of PH11 is open the request passes PH11 with `Mcp-Method` alone. From a
+  test for the lookup (`ph_standard_headers`: no call of the schema closure for a `CustomRequest`
+  with the method `tools/call` and the name `5`); from reading for the rest.
+- **O20** (raised at spec reviews 1 and 2; recorded by PHD23) A request with the handshake method
+  `initialize` whose `params` are absent, `null` or an object that does not deserialize as
+  `InitializeRequestParams` and whose `_meta` member, if any, is an object or `null`, deserializes
+  as a `CustomRequest`, by the same untagged union as O19 (`model.rs` lines 4875–4876, 4904–4927).
+  Other `params` fail `CustomRequest` too, which reads them as an object whose `_meta`, if present
+  and not `null`, is an object (`serde_impl.rs` lines 51–56, 431–450; the handshake request reads
+  `_meta` the same way, lines 195–211, so a `_meta` of another kind fails both), and the message is
+  refused before these checks (`expect_json`, `transport/common/server_side_http.rs` lines
+  256–266). It is then not the handshake request for the checks: PH08 runs no PH01 on it (line 539)
+  and its rule that a handshake request is legacy (lines 554–560) does not apply, so PH08
+  classifies it by its `_meta` and header like any other request (lines 562–587); PH02, PH03 and
+  PH04 (lines 678, 740, 773) treat it as an ordinary request, and PH11 sends it to the tail instead
+  of the handshake branch (line 1005). What the handlers then do with it is outside the translated
+  code. The same holds for a request with the discover method `server/discover` (`model.rs` line
+  1441) whose `params` do not deserialize as `DiscoverRequestParams` but do as a `CustomRequest`:
+  PH02 then does not apply its rule for the discover request (lines 681, 687–689) and PH04 does not
+  exempt it (line 773) (widened by PHD25). From reading.
+- **O21** (raised at spec review 2; recorded by PHD23) Once the gate of PH11 is open, a client
+  response or error passes PH11 with no check (line 1040, `_ => return Ok(())`); the spec states
+  this as case 3 of PH11 (the `.Response` and `.Error` arms of `standardHeadersAnswer`). From
+  reading.
+- **O22** (raised at spec review 2; recorded by PHD27) PH11 returns `Ok(())`, without calling the
+  schema closure and without the header checks, when `serde_json::to_value(message)` fails (lines
+  1043–1045); the statements cover it as the `none` outcome of `ExtModel.toolsCallName` and
+  `ExtModel.standardHeadersOutcome`, whose docstrings say so. Probably unreachable for a message
+  parsed from JSON (not measured). From reading.
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

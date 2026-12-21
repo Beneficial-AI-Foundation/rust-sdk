@@ -48,7 +48,9 @@ boundary cases of the PromptRouter registration API PRR01-PRR12 and of the paths
 26-prompt-router.patch rewrites (human decisions PRRD1-PRRD3 of 2026-12-15; signed off on
 2026-12-16, PRRD4), and boundary cases of the Host and Origin checks of the Streamable HTTP server
 HV01-HV11 and of the paths that 27-http-checks.patch rewrites (human decisions HVD1 and HVD2 of
-2026-12-17; signed off on 2026-12-17, HVD6)
+2026-12-17; signed off on 2026-12-17, HVD6), and boundary cases of the protocol-header checks of the
+Streamable HTTP server PH01-PH11 and of the paths that the PH hunks of 27-http-checks.patch rewrite
+(human decisions PHD1-PHD4 of 2026-12-18; signed off on 2026-12-19, PHD15)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -177,9 +179,12 @@ blob a3eb085 after this patch and db34ba0 after patch 26 (4da934a with patch 26 
 hunks of patch 26 (lines 6-195 of the upstream file) lie before this hunk, so patch 26 applies at
 its recorded lines with or without the new module (its `index` line names a3eb085 and db34ba0).
 With the HV tests (a new #[cfg(test)] mod http_checks_boundary_tests at the end of tower.rs, after
-mod tr_boundary_tests, in the same diff hunk), tower.rs is blob c07597d after this patch (ddebe72
-before them), a3f4e7d after patches 01-26 and 07a1397 after patch 27; the hunks of patches 23 and 27
-lie before this hunk, so both apply at their recorded lines with or without the new module.
+mod tr_boundary_tests, in the same diff hunk), tower.rs was blob c07597d after this patch (ddebe72
+before them), a3f4e7d after patches 01-26 and 07a1397 after patch 27. With the PH tests (a new
+#[cfg(test)] mod protocol_header_boundary_tests at the end of tower.rs, after mod
+http_checks_boundary_tests, in the same diff hunk), tower.rs is blob c4a5743 after this patch,
+ad37e31 after patches 01-26 and 1158614 after patch 27; the hunks of patches 23 and 27 lie before
+this hunk, so both apply at their recorded lines with or without the new modules.
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -207,7 +212,9 @@ the end of handler/server/router.rs, after its upstream mod tests, and a new #[c
 tool_router_boundary_tests at the end of handler/server/router/tool.rs, after mod
 tool_argument_error_boundary_tests, and a new #[cfg(test)] mod prompt_router_boundary_tests at the
 end of handler/server/router/prompt.rs, which has no upstream test module, and a new #[cfg(test)]
-mod http_checks_boundary_tests at the end of tower.rs, after mod tr_boundary_tests (the
+mod http_checks_boundary_tests at the end of tower.rs, after mod tr_boundary_tests, and a new
+#[cfg(test)] mod protocol_header_boundary_tests at the end of tower.rs, after mod
+http_checks_boundary_tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -2189,6 +2196,108 @@ clippy (same toolchain and features, --lib, dev and test profile) exits 0 on bot
 and 51 lines starting with "warning" on each, none in tower.rs.
 Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml reports no change in
 tower.rs with this patch, and with this patch and patch 27.
+
+PH tests (7, human decisions PHD1-PHD4 of 2026-12-18, PHD7 of 2026-12-19 and PHD29 of 2026-12-20:
+PHD1 scope PH01-PH11; PHD3 the PH hunks J, T, W, F, M, H, K, A, N, L1, L2 of translation patch 27,
+signed off by PHD15; PHD4 these tests in this patch; PHD7 more tests; PHD9 the two allow attributes
+of patch 27; PHD10 and PHD12 the cases of translation review round 3 and of the follow-up review
+after it; PHD29 three vectors replaced or removed for the disclosure level, the replacing assertion
+AI-drafted in that rework; AI-drafted at the translation stage from the scout's draft, with the
+cases of translation review rounds 1 to 3 and of the follow-up review, AI-drafted by their
+reviewers; streamable_http_server/tower.rs, in the new mod protocol_header_boundary_tests at the end
+of the file): named ph_<subject>; they back each PH hunk of 27-http-checks.patch and the PH external
+models (Arc::clone, ALLOW, METHOD_NOT_ALLOWED and the prim functions of hunks W, M, H, A, F, J and
+T, with the event of W, which the model does not describe). The targets are private functions of the
+same file, called directly; is_legacy_request also calls uses_legacy_lifecycle of service.rs (hunk
+L2). The module uses nothing that patch 27 adds, so it compiles and runs with and without patch 27,
+and its passing on both copies checks on these inputs that each rewritten path computes what the
+original did. Expected values from the upstream source at 7caec76 (tower.rs lines 434-476, 528-596,
+613-785, 968-979 and 990-1059; service.rs lines 201-206; model.rs lines 599-600) and the
+documentation of http 1.6.0, not from a Lean model. Helpers: answer (status, every header and the
+body of a response, and that its version is HTTP/1.1, its extensions are empty, no header is marked
+sensitive and the body has an exact length and no trailers), rejected, jsonrpc_error (the expected
+400 with content-type application/json and the error body, compared as JSON and byte for byte with
+serde_json::to_vec of the JsonRpcError), bad_request_text (the 400 of TR14), headers (append of each
+value), request builders with and without a `_meta` version and client capabilities, with_id (the
+same request with another id) and text_id (a text id with a quote), Events (as in
+hv_tracing_events). Tests:
+- ph_responses (PH05-PH07, hunk J, lines 613-637, 968-979: the three codes, ids none, a number and a
+  text, an empty, a quoted, a non-ASCII and a 70,000-byte message, the member order byte for byte;
+  PH10, hunk N, lines 590-596: 405, the one header allow: POST and the body).
+- ph_init_body_header (PH01, hunks H, F, G, lines 640-669: no header; equal texts, also one that
+  names no version, and the header name in any case; only the first value read; a mismatch by case
+  alone (DRAFT, draft), by a trailing or a leading space, by a header that is a proper prefix of
+  the body version (also
+  the empty header) or by other text, with the id passed on (none, 7, a text); values that are not
+  visible ASCII, also valid UTF-8, with the "not valid UTF-8" message and the id passed on (none, 7,
+  a text)).
+- ph_init_mismatch_event (PH01, hunk W, lines 655-659: exactly one WARN event for a mismatch with
+  the target rmcp::transport::streamable_http_server::tower, the message and the fields header and
+  body as strings, the field names of the callsite in the order message, header, body; none for a
+  match, no header or a non-text header).
+- ph_request_meta (PH02, hunks K, M, H, F, G, lines 671-720: the exempt kinds; without a `_meta`
+  version, the string order of the first header value from 2026-07-28 up, absent, empty or not
+  visible ASCII (also valid UTF-8) headers, the missing keys of one or two; discover without a
+  `_meta` version whatever the header; with a `_meta` version, the header required, equal byte for
+  byte (a case difference, a trailing or a leading space or a header that is a proper prefix of
+  the `_meta` version is a mismatch; a header with a leading space is before 2026-07-28 in string
+  order) or the mismatch message; the request's own id, also a text id, in the
+  three errors).
+- ph_required_header_and_meta (PH03, PH04, hunks K, H, M, lines 728-752, 761-785: the flag off, the
+  exempt kinds, any header value and name case for PH03 but no other header name; for PH04 any text
+  as `_meta` version, also empty, and a version that is not a string counted as absent; a text id in
+  the errors of both).
+- ph_legacy_classification (PH09, hunk M, lines 469-476; PH08, hunks L1, K, M, H and L2, lines
+  531-588: TR14 before PH01 and PH02 (an unknown header with a differing body version, a non-text
+  header with a `_meta` version, an unknown header with discover), PH01 with the request's own id (a
+  text id); initialize always legacy; the `_meta` version before the header, the header before
+  2025-03-26; the version test `< 2026-07-28` (2026-07-27 has the handshake); no version counts as
+  one with the handshake unless the discover lifecycle is selected (uses_legacy_lifecycle(None, _),
+  service.rs lines 201-206); both required `_meta` keys select the discover lifecycle whatever the
+  version, also for a discover request; an initialize request with a `_meta` version has a
+  per-request version, so TR14 lets an unknown header through to PH01, which refuses it against
+  another body version and accepts it equal to the body version, legacy then).
+- ph_standard_headers (PH11, hunks H, K, A, T, lines 990-1059: the gate on the first visible-ASCII
+  header value from 2026-07-28 up in string order (it opens for 9, 3 and 2026-07-28x, not for
+  2026-07-27 or a text with a leading space or tab; valid UTF-8 that is not visible ASCII counts as
+  absent); the initialize branch with no Mcp-Method, the one value, other values (case, trailing
+  space, empty, non-UTF-8 and partly invalid bytes shown lossily), repeated values, the request's
+  own id (a text id), a value marked sensitive (the flag is not compared); responses and errors
+  exempt; the tail with the request's id (7, -3, a text id) or none for a notification;
+  server/discover in the tail, not in the initialize branch; the schema closure called once per
+  tools/call with the tool's name as it is (also an empty one, and one with spaces and capitals),
+  never for prompts/get, for a params.name that is not text or for a custom method tools/callx,
+  xtools/call or TOOLS/CALL whose params have a name; a notification with the method tools/call
+  looked up too and checked by the tail, also with the Mcp-Param-* check of the found schema, its
+  errors without an id; a schema with an x-mcp-header property that the checks use).
+They pass on the copy with patches 01-26 (tower.rs blob ad37e31) and with patches 01-27 (blob
+1158614); recorded run (2026-12-21, after a test vector of ph_standard_headers was replaced and one
+each of ph_request_meta and ph_legacy_classification removed, PHD29), the cargo test command of the
+GD3 paragraph with RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1121 passed, 0 failed on both copies (1114
+before plus the 7 PH tests; also on 2026-12-19 after the cases of round 2, after those of round 3,
+PHD10, and after those of the follow-up review, PHD12).
+Mutation check (2026-12-21, copy with patches 01-27, filtered to protocol_header_boundary_tests, 7
+tests; each mutant alone, non-test code only; the exact replacements and the runner are committed in
+formal/trusted/evidence/ph-mutants/): 136 mutants, 52 of the translation stage (J 3, T 4, W 5, F 4,
+M 3, H 6, K 10, A 5, N 2, G 3, L1 2, L2 2, and 3 of lines no hunk changes), 22 of reviewer a and 14
+of reviewer b of translation review round 1 and reviewer b's rebuilt WK8, 4 of translation review
+round 2 (r2a-T1, r2a-T2, r2a-L2, r2b-K10), 15 of reviewer a and 14 of reviewer b of translation
+review round 3 (ra3-*, r3b-*; PHD10), and 14 of the follow-up review after round 3 (f-*; PHD12); 133
+killed, 3 survive and are equivalent (responses and errors sent to the tail of PH11; hunk A
+collecting every value instead of two; the fallback of PH08 reading UTF-8, ra3-H1, whose difference
+from to_str TR14 makes unreachable). Of the reviewers' mutants 18 had survived the tests of the
+review round, one of them equivalent (the first above); the cases added since kill the other 17. The
+four of round 2 had survived the tests of round 1; the cases added in round 2 kill them. Of round 3,
+12 distinct mutants had survived the tests of round 2 (ra3-G1, ra3-G2, ra3-T1, ra3-T2, ra3-A1, r3b-1
+to r3b-7; r3b-15 and r3b-16 are the same as ra3-G2 and ra3-G1) and ra3-H1 is equivalent; the cases
+added in round 3 kill the 12. Of the follow-up review's 14, 7 had survived the tests of round 3
+(f-H1 to f-H5, f-W1, f-T3); the cases added for it kill the 7. The list and the reasons are in
+formal/trusted/evidence/README.md, "Protocol-header check externals".
+clippy (same toolchain and features, --lib, dev and test profile) exits 0 on both copies, with 29
+and 51 lines starting with "warning" on each, the same as before the PH tests, none in tower.rs or
+service.rs.
+Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
+change in tower.rs with this patch, and with this patch and patch 27.
 
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
@@ -13127,10 +13236,10 @@ index 9882884..4ee60aa 100644
 +    }
  }
 diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-index 35f0ecf..c07597d 100644
+index 35f0ecf..c4a5743 100644
 --- a/crates/rmcp/src/transport/streamable_http_server/tower.rs
 +++ b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-@@ -2611,3 +2611,2218 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
+@@ -2611,3 +2611,3488 @@ impl<S: Stream> Stream for CancelOnDisconnect<S> {
          polled
      }
  }
@@ -15347,6 +15456,1276 @@ index 35f0ecf..c07597d 100644
 +            events_of(&[host, (header::ORIGIN, b"https://app.example")]),
 +            vec![]
 +        );
++    }
++}
++
++#[cfg(test)]
++mod protocol_header_boundary_tests {
++    // Patch 02 (protocol-header checks, human decisions PHD1-PHD4 of 2026-12-18): boundary cases of
++    // the targets PH01-PH11 (the protocol-version and standard-header checks and their JSON-RPC
++    // error responses) and of the paths that the hunks J, T, W, F, M, H, K, A, N, L1 and L2 of
++    // 27-http-checks.patch rewrite. Expected values from the upstream source at 7caec76 (lines
++    // cited per test; tower.rs unless named) and the documentation of http 1.6.0; they hold with
++    // and without patch 27.
++
++    use std::{
++        collections::BTreeMap,
++        sync::{Arc, Mutex},
++    };
++
++    use http::{HeaderMap, HeaderName, HeaderValue};
++    use serde_json::json;
++
++    use super::*;
++    use crate::model::{
++        CallToolRequest, CallToolRequestParams, ClientCapabilities, ClientNotification,
++        ClientResult, DiscoverRequest, DiscoverRequestParams, GetMeta, GetPromptRequest,
++        GetPromptRequestParams, InitializeRequest, InitializeRequestParams,
++        InitializedNotification, PingRequest,
++    };
++
++    /// A response: status, every header, body.
++    type Answer = (u16, Vec<(String, String)>, Vec<u8>);
++
++    /// The parts of a response, with the checks every response of these targets passes: HTTP/1.1,
++    /// no extension, no header marked sensitive, a body of exact length and without trailers.
++    fn answer(response: BoxResponse) -> Answer {
++        let (parts, body) = response.into_parts();
++        assert_eq!(parts.version, http::Version::HTTP_11);
++        assert!(parts.extensions.is_empty());
++        let headers = parts
++            .headers
++            .iter()
++            .map(|(name, value)| {
++                assert!(!value.is_sensitive());
++                (
++                    name.as_str().to_owned(),
++                    value.to_str().expect("a text value").to_owned(),
++                )
++            })
++            .collect();
++        let length = body.size_hint().exact();
++        let body = futures::executor::block_on(body.collect()).expect("an infallible body");
++        assert!(body.trailers().is_none());
++        let body = body.to_bytes().to_vec();
++        assert_eq!(length, Some(body.len() as u64));
++        (parts.status.as_u16(), headers, body)
++    }
++
++    fn rejected<T: std::fmt::Debug>(result: HttpResult<T>) -> Answer {
++        answer(result.expect_err("a rejection").into_response())
++    }
++
++    /// Lines 613-637 and 968-979: status 400, the one header `content-type: application/json`,
++    /// the serialized `JsonRpcError` with the code, the message and the id (no `id` member when
++    /// there is none, model.rs lines 599-600), compared as JSON and byte for byte.
++    fn jsonrpc_error(code: i32, message: &str, id: Option<RequestId>) -> Answer {
++        let mut value = json!({"jsonrpc": "2.0", "error": {"code": code, "message": message}});
++        if let Some(id) = &id {
++            value["id"] = serde_json::to_value(id).expect("an id");
++        }
++        let err = JsonRpcError::new(
++            id,
++            ErrorData::new(ErrorCode(code), message.to_owned(), None),
++        );
++        let body = serde_json::to_vec(&err).expect("serializes");
++        assert_eq!(
++            serde_json::from_slice::<serde_json::Value>(&body).expect("JSON"),
++            value
++        );
++        (
++            400,
++            vec![("content-type".to_owned(), "application/json".to_owned())],
++            body,
++        )
++    }
++
++    fn seven() -> Option<RequestId> {
++        Some(RequestId::Number(7))
++    }
++
++    /// TR14 (lines 434-467): status 400, no header, a text body.
++    fn bad_request_text(message: &str) -> Answer {
++        (400, vec![], message.as_bytes().to_vec())
++    }
++
++    fn headers(values: &[(&str, &[u8])]) -> HeaderMap {
++        let mut map = HeaderMap::new();
++        for (name, value) in values {
++            map.append(
++                HeaderName::from_bytes(name.as_bytes()).expect("a name"),
++                HeaderValue::from_bytes(value).expect("a value"),
++            );
++        }
++        map
++    }
++
++    fn version_of(text: &str) -> ProtocolVersion {
++        serde_json::from_value(json!(text)).expect("a version")
++    }
++
++    /// A request with id 7 whose `_meta` has the given protocol version (any JSON value) and, with
++    /// `caps`, client capabilities.
++    fn request_with(
++        mut request: ClientRequest,
++        meta_version: Option<serde_json::Value>,
++        caps: bool,
++    ) -> ClientJsonRpcMessage {
++        if let Some(version) = meta_version {
++            request.get_meta_mut().insert(
++                "io.modelcontextprotocol/protocolVersion".to_owned(),
++                version,
++            );
++        }
++        if caps {
++            request
++                .get_meta_mut()
++                .set_client_capabilities(ClientCapabilities::default());
++        }
++        ClientJsonRpcMessage::request(request, RequestId::Number(7))
++    }
++
++    fn ping_request() -> ClientRequest {
++        ClientRequest::PingRequest(PingRequest::default())
++    }
++
++    fn ping(meta_version: Option<&str>) -> ClientJsonRpcMessage {
++        request_with(ping_request(), meta_version.map(|v| json!(v)), false)
++    }
++
++    fn discover(meta_version: Option<&str>) -> ClientJsonRpcMessage {
++        request_with(
++            ClientRequest::DiscoverRequest(DiscoverRequest::new(DiscoverRequestParams::default())),
++            meta_version.map(|v| json!(v)),
++            false,
++        )
++    }
++
++    fn initialize(version: &str) -> ClientJsonRpcMessage {
++        request_with(
++            ClientRequest::InitializeRequest(InitializeRequest::new(InitializeRequestParams {
++                protocol_version: version_of(version),
++                ..Default::default()
++            })),
++            None,
++            false,
++        )
++    }
++
++    fn tools_call(name: &'static str) -> ClientJsonRpcMessage {
++        request_with(
++            ClientRequest::CallToolRequest(CallToolRequest::new(CallToolRequestParams::new(name))),
++            None,
++            false,
++        )
++    }
++
++    fn notification(meta_version: Option<&str>) -> ClientJsonRpcMessage {
++        let mut notification =
++            ClientNotification::InitializedNotification(InitializedNotification::default());
++        if let Some(version) = meta_version {
++            notification.get_meta_mut().insert(
++                "io.modelcontextprotocol/protocolVersion".to_owned(),
++                json!(version),
++            );
++        }
++        ClientJsonRpcMessage::notification(notification)
++    }
++
++    /// A text id with a quote, so that a target clones an `Arc<str>` and the body escapes it.
++    fn text_id() -> RequestId {
++        RequestId::String("t\"1".into())
++    }
++
++    /// The request with another id (other messages unchanged).
++    fn with_id(message: ClientJsonRpcMessage, id: RequestId) -> ClientJsonRpcMessage {
++        match message {
++            ClientJsonRpcMessage::Request(mut request) => {
++                request.id = id;
++                ClientJsonRpcMessage::Request(request)
++            }
++            other => other,
++        }
++    }
++
++    fn response() -> ClientJsonRpcMessage {
++        ClientJsonRpcMessage::response(ClientResult::empty(()), RequestId::Number(7))
++    }
++
++    fn error_message() -> ClientJsonRpcMessage {
++        ClientJsonRpcMessage::error(ErrorData::internal_error("e", None), seven())
++    }
++
++    const PV: &str = "mcp-protocol-version";
++    const MM: &str = "mcp-method";
++    const MISSING_BOTH: &str = "Invalid params: request _meta is missing or has malformed required fields: io.modelcontextprotocol/protocolVersion, io.modelcontextprotocol/clientCapabilities";
++    const MISSING_VERSION: &str = "Invalid params: request _meta is missing or has malformed required fields: io.modelcontextprotocol/protocolVersion";
++    const META_NEEDS_HEADER: &str =
++        "request _meta protocolVersion requires MCP-Protocol-Version header";
++    const HEADER_REQUIRED: &str =
++        "Missing MCP-Protocol-Version header for request requiring per-request protocol metadata";
++    const META_REQUIRED: &str = "Invalid params: request requires protocolVersion in request _meta";
++    const NOT_UTF8: &str = "Invalid Request: MCP-Protocol-Version header is not valid UTF-8";
++
++    fn legacy(result: HttpResult<bool>) -> bool {
++        match result {
++            Ok(legacy) => legacy,
++            Err(e) => panic!("rejected: {:?}", answer(e.into_response())),
++        }
++    }
++
++    // PH05-PH07 (hunk J), lines 613-637 and 968-979: the heads and the bodies of the three JSON-RPC
++    // error responses; PH10 (hunk N), lines 590-596.
++    #[test]
++    fn ph_responses() {
++        assert_eq!(
++            answer(invalid_request_jsonrpc_response(None, "a \"b\"")),
++            jsonrpc_error(-32600, "a \"b\"", None)
++        );
++        assert_eq!(
++            answer(invalid_params_jsonrpc_response(
++                Some(RequestId::Number(-1)),
++                String::from("p\u{e9}\n")
++            )),
++            jsonrpc_error(-32602, "p\u{e9}\n", Some(RequestId::Number(-1)))
++        );
++        let text_id = Some(RequestId::String("a\"1".into()));
++        assert_eq!(
++            answer(header_mismatch_jsonrpc_response(text_id.clone(), "")),
++            jsonrpc_error(-32020, "", text_id)
++        );
++        // The member order of the body, byte for byte.
++        assert_eq!(
++            answer(header_mismatch_jsonrpc_response(seven(), "m")).2,
++            br#"{"jsonrpc":"2.0","id":7,"error":{"code":-32020,"message":"m"}}"#.to_vec()
++        );
++        assert_eq!(
++            answer(invalid_request_jsonrpc_response(None, "m")).2,
++            br#"{"jsonrpc":"2.0","error":{"code":-32600,"message":"m"}}"#.to_vec()
++        );
++        let long = "x".repeat(70_000);
++        assert_eq!(
++            answer(invalid_params_jsonrpc_response(seven(), long.clone())),
++            jsonrpc_error(-32602, &long, seven())
++        );
++        assert_eq!(
++            answer(method_not_allowed_response()),
++            (
++                405,
++                vec![("allow".to_owned(), "POST".to_owned())],
++                b"Method Not Allowed".to_vec()
++            )
++        );
++    }
++
++    // PH01 validate_header_matches_init_body (hunks H, F, W), lines 640-669: each branch.
++    #[test]
++    fn ph_init_body_header() {
++        let check = |values: &[(&str, &[u8])], body: &str, id: Option<RequestId>| {
++            validate_header_matches_init_body(&headers(values), body, id)
++        };
++        assert!(check(&[], "2025-06-18", seven()).is_ok());
++        assert!(check(&[], "", None).is_ok());
++        // Other headers are not read.
++        assert!(
++            check(
++                &[("mcp-protocol-versions", b"x"), (MM, b"x")],
++                "2025-06-18",
++                None
++            )
++            .is_ok()
++        );
++        assert!(check(&[(PV, b"2025-06-18")], "2025-06-18", seven()).is_ok());
++        // Any text equal to the body version, also one that names no version, and the header name
++        // in any case.
++        assert!(check(&[("MCP-Protocol-Version", b"x y")], "x y", seven()).is_ok());
++        assert!(check(&[(PV, b"")], "", seven()).is_ok());
++        // Only the first value is read (`get`).
++        assert!(check(&[(PV, b"2025-06-18"), (PV, b"x")], "2025-06-18", seven()).is_ok());
++        assert_eq!(
++            rejected(check(
++                &[(PV, b"x"), (PV, b"2025-06-18")],
++                "2025-06-18",
++                seven()
++            )),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header (x) does not match initialize params.protocolVersion (2025-06-18)",
++                seven()
++            )
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"2025-03-26")], "2025-06-18", seven())),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header (2025-03-26) does not match initialize params.protocolVersion (2025-06-18)",
++                seven()
++            )
++        );
++        // Byte comparison: case and spaces count; the id is passed on, also none.
++        assert_eq!(
++            rejected(check(&[(PV, b"DRAFT")], "draft", seven())),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header (DRAFT) does not match initialize params.protocolVersion (draft)",
++                seven()
++            )
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"2025-06-18 ")], "2025-06-18", None)),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header (2025-06-18 ) does not match initialize params.protocolVersion (2025-06-18)",
++                None
++            )
++        );
++        assert_eq!(
++            rejected(check(
++                &[(PV, b"A")],
++                "a\u{e9}",
++                Some(RequestId::String("s".into()))
++            )),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header (A) does not match initialize params.protocolVersion (a\u{e9})",
++                Some(RequestId::String("s".into()))
++            )
++        );
++        // A leading blank is compared too (line 654).
++        assert_eq!(
++            rejected(check(&[(PV, b" 2025-06-18")], "2025-06-18", seven())),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header ( 2025-06-18) does not match initialize params.protocolVersion (2025-06-18)",
++                seven()
++            )
++        );
++        // Not visible ASCII (valid UTF-8 included): the "not valid UTF-8" message, whatever the
++        // body version.
++        for bytes in [&b"\xff"[..], "\u{e9}".as_bytes(), b"2025-06-18\x80"] {
++            for id in [None, seven()] {
++                assert_eq!(
++                    rejected(check(&[(PV, bytes)], "2025-06-18", id.clone())),
++                    jsonrpc_error(-32600, NOT_UTF8, id)
++                );
++            }
++        }
++        // The caller's id, also a text id, in the not-UTF-8 error (lines 648-653).
++        assert_eq!(
++            rejected(check(&[(PV, b"\xff")], "2025-06-18", Some(text_id()))),
++            jsonrpc_error(-32600, NOT_UTF8, Some(text_id()))
++        );
++        // A header that is a proper prefix of the body version, also the empty one, does not
++        // match (line 654).
++        for (header, shown) in [(&b"2025-06"[..], "2025-06"), (b"", "")] {
++            assert_eq!(
++                rejected(check(&[(PV, header)], "2025-06-18", seven())),
++                jsonrpc_error(
++                    -32600,
++                    &format!(
++                        "Invalid Request: MCP-Protocol-Version header ({shown}) does not match initialize params.protocolVersion (2025-06-18)"
++                    ),
++                    seven()
++                )
++            );
++        }
++    }
++
++    /// The level, target and recorded fields of each `tracing` event.
++    type Event = (tracing::Level, String, BTreeMap<String, String>);
++
++    #[derive(Clone, Default)]
++    struct Events(Arc<Mutex<Vec<Event>>>);
++
++    struct Fields(BTreeMap<String, String>);
++
++    impl tracing::field::Visit for Fields {
++        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
++            self.0.insert(field.name().to_owned(), format!("{value:?}"));
++        }
++        fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
++            self.0
++                .insert(field.name().to_owned(), format!("str {value}"));
++        }
++    }
++
++    impl tracing::Subscriber for Events {
++        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
++            true
++        }
++        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
++            tracing::span::Id::from_u64(1)
++        }
++        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
++        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
++        fn event(&self, event: &tracing::Event<'_>) {
++            let mut fields = Fields(BTreeMap::new());
++            event.record(&mut fields);
++            self.0.lock().unwrap().push((
++                *event.metadata().level(),
++                event.metadata().target().to_owned(),
++                fields.0,
++            ));
++        }
++        fn enter(&self, _: &tracing::span::Id) {}
++        fn exit(&self, _: &tracing::span::Id) {}
++    }
++
++    // PH01 (hunk W), lines 655-659: exactly one WARN event for a mismatch, with the target, the
++    // message and the two fields of the original macro, and none otherwise.
++    #[test]
++    fn ph_init_mismatch_event() {
++        // As in hv_tracing_events: a second, unused subscriber keeps tracing-core from caching
++        // "never" for the callsite when another test's thread reaches it first.
++        let _second = tracing::Dispatch::new(Events::default());
++        let events_of = |values: &[(&str, &[u8])], body: &str| {
++            let events = Events::default();
++            tracing::subscriber::with_default(events.clone(), || {
++                let _ = validate_header_matches_init_body(&headers(values), body, seven());
++            });
++            events.0.lock().unwrap().clone()
++        };
++        let fields = BTreeMap::from([
++            (
++                "message".to_owned(),
++                "rejecting initialize: MCP-Protocol-Version header does not match params.protocolVersion"
++                    .to_owned(),
++            ),
++            ("header".to_owned(), "str 2025-03-26 ".to_owned()),
++            ("body".to_owned(), "str 2025-06-18".to_owned()),
++        ]);
++        let target = "rmcp::transport::streamable_http_server::tower".to_owned();
++        assert_eq!(
++            events_of(&[(PV, b"2025-03-26 ")], "2025-06-18"),
++            vec![(tracing::Level::WARN, target, fields)]
++        );
++        assert!(events_of(&[(PV, b"2025-06-18")], "2025-06-18").is_empty());
++        // The field names in the order of the original macro (lines 655-659).
++        let names = Arc::new(Mutex::new(Vec::<Vec<String>>::new()));
++        struct Order(Arc<Mutex<Vec<Vec<String>>>>);
++        impl tracing::Subscriber for Order {
++            fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
++                true
++            }
++            fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
++                tracing::span::Id::from_u64(1)
++            }
++            fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
++            fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
++            fn event(&self, event: &tracing::Event<'_>) {
++                let fields = event.metadata().fields().iter();
++                self.0
++                    .lock()
++                    .unwrap()
++                    .push(fields.map(|field| field.name().to_owned()).collect());
++            }
++            fn enter(&self, _: &tracing::span::Id) {}
++            fn exit(&self, _: &tracing::span::Id) {}
++        }
++        tracing::subscriber::with_default(Order(names.clone()), || {
++            let _ = validate_header_matches_init_body(
++                &headers(&[(PV, b"2025-03-26")]),
++                "2025-06-18",
++                seven(),
++            );
++        });
++        assert_eq!(*names.lock().unwrap(), [["message", "header", "body"]]);
++        assert!(events_of(&[], "2025-06-18").is_empty());
++        assert!(events_of(&[(PV, b"\xff")], "2025-06-18").is_empty());
++    }
++
++    // PH02 validate_request_protocol_version_meta (hunks K, M, H, F), lines 671-720: each branch.
++    #[test]
++    fn ph_request_meta() {
++        let check = |values: &[(&str, &[u8])], message: &ClientJsonRpcMessage| {
++            validate_request_protocol_version_meta(&headers(values), message)
++        };
++        // Exempt: notifications (even with a `_meta` version), responses, errors, initialize.
++        for message in [
++            notification(Some("2026-07-28")),
++            response(),
++            error_message(),
++        ] {
++            assert!(check(&[(PV, b"2026-07-28")], &message).is_ok());
++            assert!(check(&[], &message).is_ok());
++        }
++        assert!(check(&[(PV, b"2026-07-28")], &initialize("2025-06-18")).is_ok());
++        assert!(check(&[], &initialize("2026-07-28")).is_ok());
++        // No `_meta` version, a header before 2026-07-28 (string order), absent or not visible ASCII
++        // (also valid UTF-8 such as `é`): Ok.
++        for values in [
++            &[][..],
++            &[(PV, &b"2025-06-18"[..])],
++            &[(PV, b"2026-07-27")],
++            &[(PV, b"")],
++            &[(PV, b"2026-07-28\xff")],
++            &[(PV, b"2026-07-28\xe9")],
++            &[(PV, b"2026-07-28\xc3\xa9")],
++            &[("x-mcp-protocol-version", b"2026-07-28")],
++        ] {
++            assert!(check(values, &ping(None)).is_ok());
++        }
++        // From 2026-07-28 up (string order), the first value: the missing keys.
++        for values in [
++            &[(PV, &b"2026-07-28"[..])][..],
++            &[(PV, b"9")],
++            &[(PV, b"2026-07-28x")],
++            &[(PV, b"3")],
++            &[(PV, b"2026-07-28"), (PV, b"2025-06-18")],
++        ] {
++            assert_eq!(
++                rejected(check(values, &ping(None))),
++                jsonrpc_error(-32602, MISSING_BOTH, seven())
++            );
++        }
++        // With client capabilities only the version is missing; a version that is not a string is
++        // missing too.
++        let caps_only = request_with(ping_request(), None, true);
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28")], &caps_only)),
++            jsonrpc_error(-32602, MISSING_VERSION, seven())
++        );
++        let number = request_with(ping_request(), Some(json!(5)), true);
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28")], &number)),
++            jsonrpc_error(-32602, MISSING_VERSION, seven())
++        );
++        assert!(check(&[(PV, b"2025-06-18")], &number).is_ok());
++        // Discover without a `_meta` version needs the keys whatever the header (lines 686-701);
++        // with one, it is compared like any request (below).
++        for values in [&[][..], &[(PV, &b"2025-06-18"[..])], &[(PV, b"\xff")]] {
++            assert_eq!(
++                rejected(check(values, &discover(None))),
++                jsonrpc_error(-32602, MISSING_BOTH, seven())
++            );
++        }
++        // A `_meta` version needs a visible-ASCII header equal to it (`é`, valid UTF-8, is not).
++        for values in [
++            &[][..],
++            &[(PV, &b"\xff"[..])],
++            &[(PV, b"2026-07-28\xe9")],
++            &[(PV, b"2026-07-28\xc3\xa9")],
++        ] {
++            for message in [ping(Some("2026-07-28")), discover(Some("2026-07-28"))] {
++                assert_eq!(
++                    rejected(check(values, &message)),
++                    jsonrpc_error(-32020, META_NEEDS_HEADER, seven())
++                );
++            }
++        }
++        assert_eq!(
++            rejected(check(&[(PV, b"2025-06-18")], &ping(Some("2026-07-28")))),
++            jsonrpc_error(
++                -32020,
++                "MCP-Protocol-Version header (2025-06-18) does not match request _meta protocolVersion (2026-07-28)",
++                seven()
++            )
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"x"), (PV, b"y")], &ping(Some("y")))),
++            jsonrpc_error(
++                -32020,
++                "MCP-Protocol-Version header (x) does not match request _meta protocolVersion (y)",
++                seven()
++            )
++        );
++        // The request's own id, also a text id: missing keys (line 693) and mismatch (line 710).
++        assert_eq!(
++            rejected(check(
++                &[(PV, b"2026-07-28")],
++                &with_id(ping(None), text_id())
++            )),
++            jsonrpc_error(-32602, MISSING_BOTH, Some(text_id()))
++        );
++        assert_eq!(
++            rejected(check(
++                &[(PV, b"2025-06-18")],
++                &with_id(ping(Some("2026-07-28")), text_id())
++            )),
++            jsonrpc_error(
++                -32020,
++                "MCP-Protocol-Version header (2025-06-18) does not match request _meta protocolVersion (2026-07-28)",
++                Some(text_id())
++            )
++        );
++        // The request's own id, also a text id, in the -32020 error for a `_meta` version without
++        // a text header (lines 703-709); a header that is a proper prefix of the `_meta` version
++        // does not match (line 710).
++        assert_eq!(
++            rejected(check(&[], &with_id(ping(Some("2026-07-28")), text_id()))),
++            jsonrpc_error(-32020, META_NEEDS_HEADER, Some(text_id()))
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07")], &ping(Some("2026-07-28")))),
++            jsonrpc_error(
++                -32020,
++                "MCP-Protocol-Version header (2026-07) does not match request _meta protocolVersion (2026-07-28)",
++                seven()
++            )
++        );
++        // The header text as it is, a leading blank included: before 2026-07-28 in string order
++        // (lines 688-689) and not equal to the `_meta` version (line 710).
++        assert!(check(&[(PV, b" 2026-07-28")], &ping(None)).is_ok());
++        assert_eq!(
++            rejected(check(&[(PV, b" 2026-07-28")], &ping(Some("2026-07-28")))),
++            jsonrpc_error(
++                -32020,
++                "MCP-Protocol-Version header ( 2026-07-28) does not match request _meta protocolVersion (2026-07-28)",
++                seven()
++            )
++        );
++        // Compared byte for byte: versions that differ only in case or by a space do not match.
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28 ")], &ping(Some("2026-07-28")))),
++            jsonrpc_error(
++                -32020,
++                "MCP-Protocol-Version header (2026-07-28 ) does not match request _meta protocolVersion (2026-07-28)",
++                seven()
++            )
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"DRAFT")], &ping(Some("draft")))),
++            jsonrpc_error(
++                -32020,
++                "MCP-Protocol-Version header (DRAFT) does not match request _meta protocolVersion (draft)",
++                seven()
++            )
++        );
++        for (header, meta) in [
++            (&b"anything"[..], "anything"),
++            (b"2025-06-18", "2025-06-18"),
++            (b"", ""),
++        ] {
++            assert!(check(&[(PV, header)], &ping(Some(meta))).is_ok());
++            assert!(check(&[(PV, header)], &discover(Some(meta))).is_ok());
++        }
++    }
++
++    // PH03 validate_required_protocol_header (hunks K, H), lines 728-752, and PH04
++    // validate_required_protocol_meta (hunks K, M), lines 761-785: each branch.
++    #[test]
++    fn ph_required_header_and_meta() {
++        let off = StreamableHttpServerConfig::default();
++        let on =
++            StreamableHttpServerConfig::default().with_stateless_protocol_metadata_required(true);
++        let header_check = |config: &StreamableHttpServerConfig,
++                            values: &[(&str, &[u8])],
++                            message: &ClientJsonRpcMessage| {
++            validate_required_protocol_header(config, &headers(values), message)
++        };
++        for message in [ping(None), discover(None), tools_call("t")] {
++            assert!(header_check(&off, &[], &message).is_ok());
++        }
++        for message in [
++            notification(None),
++            response(),
++            error_message(),
++            initialize("x"),
++        ] {
++            assert!(header_check(&on, &[], &message).is_ok());
++        }
++        // Any value of the header, also one that is not text or empty, and the name in any case.
++        for values in [
++            &[(PV, &b"\xff"[..])][..],
++            &[(PV, b"")],
++            &[(PV, b"x"), (PV, b"y")],
++            &[("MCP-PROTOCOL-VERSION", b"2025-06-18")],
++        ] {
++            assert!(header_check(&on, values, &ping(None)).is_ok());
++        }
++        for message in [ping(Some("2026-07-28")), discover(None), tools_call("t")] {
++            for values in [&[][..], &[("x-mcp-protocol-version", &b"2025-06-18"[..])]] {
++                assert_eq!(
++                    rejected(header_check(&on, values, &message)),
++                    jsonrpc_error(-32020, HEADER_REQUIRED, seven())
++                );
++            }
++        }
++        // The request's own id (line 748).
++        assert_eq!(
++            rejected(header_check(&on, &[], &with_id(ping(None), text_id()))),
++            jsonrpc_error(-32020, HEADER_REQUIRED, Some(text_id()))
++        );
++        let meta_check = |config: &StreamableHttpServerConfig, message: &ClientJsonRpcMessage| {
++            validate_required_protocol_meta(config, message)
++        };
++        assert!(meta_check(&off, &ping(None)).is_ok());
++        for message in [
++            discover(None),
++            initialize("x"),
++            notification(None),
++            response(),
++            error_message(),
++            ping(Some("x")),
++            ping(Some("")),
++        ] {
++            assert!(meta_check(&on, &message).is_ok());
++        }
++        for message in [
++            ping(None),
++            tools_call("t"),
++            request_with(ping_request(), Some(json!(5)), true),
++            request_with(ping_request(), None, true),
++        ] {
++            assert_eq!(
++                rejected(meta_check(&on, &message)),
++                jsonrpc_error(-32602, META_REQUIRED, seven())
++            );
++        }
++        // The request's own id (line 781).
++        assert_eq!(
++            rejected(meta_check(&on, &with_id(ping(None), text_id()))),
++            jsonrpc_error(-32602, META_REQUIRED, Some(text_id()))
++        );
++    }
++
++    // PH09 message_has_per_request_protocol_version (hunks M, K), lines 469-476, and PH08
++    // is_legacy_request (hunks L1, L2 (service.rs lines 201-206), K, M, H), lines 531-588: the
++    // order of the checks and the fallbacks of the version.
++    #[test]
++    fn ph_legacy_classification() {
++        assert!(message_has_per_request_protocol_version(&ping(Some("x"))));
++        assert!(message_has_per_request_protocol_version(&discover(Some(
++            ""
++        ))));
++        assert!(!message_has_per_request_protocol_version(&ping(None)));
++        assert!(!message_has_per_request_protocol_version(&request_with(
++            ping_request(),
++            Some(json!(5)),
++            true
++        )));
++        for message in [
++            notification(Some("2026-07-28")),
++            response(),
++            error_message(),
++        ] {
++            assert!(!message_has_per_request_protocol_version(&message));
++        }
++        let classify = |message: Option<&ClientJsonRpcMessage>, values: &[(&str, &[u8])]| {
++            is_legacy_request(message, &headers(values))
++        };
++        // No request: the first header value decides; absent means 2025-03-26.
++        for message in [
++            None,
++            Some(&response()),
++            Some(&notification(Some("2026-07-28"))),
++        ] {
++            assert!(legacy(classify(message, &[])));
++            assert!(legacy(classify(message, &[(PV, b"2025-11-25")])));
++            assert!(legacy(classify(message, &[(PV, b"2024-11-05")])));
++            assert!(!legacy(classify(message, &[(PV, b"2026-07-28")])));
++            assert!(!legacy(classify(
++                message,
++                &[(PV, b"2026-07-28"), (PV, b"2025-03-26")]
++            )));
++            // First check (TR14): an unknown or a non-text header is refused.
++            assert_eq!(
++                rejected(classify(message, &[(PV, b"2099-01-01")])),
++                bad_request_text("Bad Request: Unsupported MCP-Protocol-Version: 2099-01-01")
++            );
++            assert_eq!(
++                rejected(classify(message, &[(PV, b"\xff")])),
++                bad_request_text("Bad Request: Invalid MCP-Protocol-Version header encoding")
++            );
++        }
++        // Initialize: PH01 with the body version, then legacy whatever the version.
++        assert!(legacy(classify(Some(&initialize("2026-07-28")), &[])));
++        assert!(legacy(classify(
++            Some(&initialize("2026-07-28")),
++            &[(PV, b"2026-07-28")]
++        )));
++        assert!(legacy(classify(Some(&initialize("2099-01-01")), &[])));
++        assert_eq!(
++            rejected(classify(
++                Some(&initialize("2025-06-18")),
++                &[(PV, b"2025-03-26")]
++            )),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header (2025-03-26) does not match initialize params.protocolVersion (2025-06-18)",
++                seven()
++            )
++        );
++        // PH01 gets the request's own id (lines 538-546).
++        assert_eq!(
++            rejected(classify(
++                Some(&with_id(initialize("2025-06-18"), text_id())),
++                &[(PV, b"2025-03-26")]
++            )),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header (2025-03-26) does not match initialize params.protocolVersion (2025-06-18)",
++                Some(text_id())
++            )
++        );
++        // TR14 (line 536) before PH01 and PH02 (lines 537-548): an unknown header version that
++        // PH01 would refuse too, a non-text header with a `_meta` version, an unknown header with
++        // a discover request without `_meta`; and an unknown header version equal to the body
++        // version, which PH01 accepts.
++        assert_eq!(
++            rejected(classify(
++                Some(&initialize("2025-06-18")),
++                &[(PV, b"2099-01-01")]
++            )),
++            bad_request_text("Bad Request: Unsupported MCP-Protocol-Version: 2099-01-01")
++        );
++        assert_eq!(
++            rejected(classify(Some(&ping(Some("2025-06-18"))), &[(PV, b"\xff")])),
++            bad_request_text("Bad Request: Invalid MCP-Protocol-Version header encoding")
++        );
++        assert_eq!(
++            rejected(classify(Some(&discover(None)), &[(PV, b"2099-01-01")])),
++            bad_request_text("Bad Request: Unsupported MCP-Protocol-Version: 2099-01-01")
++        );
++        assert_eq!(
++            rejected(classify(
++                Some(&initialize("2099-01-01")),
++                &[(PV, b"2099-01-01")]
++            )),
++            bad_request_text("Bad Request: Unsupported MCP-Protocol-Version: 2099-01-01")
++        );
++        // PH02 after TR14: a request with a version in `_meta` may name an unknown version.
++        assert_eq!(
++            rejected(classify(
++                Some(&ping(Some("2026-07-28"))),
++                &[(PV, b"2025-06-18")]
++            )),
++            jsonrpc_error(
++                -32020,
++                "MCP-Protocol-Version header (2025-06-18) does not match request _meta protocolVersion (2026-07-28)",
++                seven()
++            )
++        );
++        assert_eq!(
++            rejected(classify(Some(&ping(None)), &[(PV, b"2026-07-28")])),
++            jsonrpc_error(-32602, MISSING_BOTH, seven())
++        );
++        assert_eq!(
++            rejected(classify(Some(&discover(None)), &[])),
++            jsonrpc_error(-32602, MISSING_BOTH, seven())
++        );
++        assert!(!legacy(classify(
++            Some(&ping(Some("2099-01-01"))),
++            &[(PV, b"2099-01-01")]
++        )));
++        assert!(legacy(classify(
++            Some(&ping(Some("2025-11-25"))),
++            &[(PV, b"2025-11-25")]
++        )));
++        // The version test is `< 2026-07-28` (service.rs line 205, model.rs lines 230-232): a
++        // version strictly between 2025-11-25 and 2026-07-28 still has the handshake.
++        assert!(legacy(classify(
++            Some(&ping(Some("2026-07-27"))),
++            &[(PV, b"2026-07-27")]
++        )));
++        // The `_meta` version wins over the header; without it, the header; else 2025-03-26.
++        assert!(!legacy(classify(
++            Some(&ping(Some("2026-07-28"))),
++            &[(PV, b"2026-07-28")]
++        )));
++        assert!(legacy(classify(Some(&ping(None)), &[(PV, b"2025-06-18")])));
++        assert!(legacy(classify(Some(&ping(None)), &[])));
++        let number = request_with(ping_request(), Some(json!(5)), true);
++        assert!(legacy(classify(Some(&number), &[(PV, b"2025-06-18")])));
++        // Both required `_meta` keys select the discover lifecycle, whatever the version; a
++        // discover request is not taken for initialize (lines 554-560).
++        for version in ["2026-07-28", "2025-06-18"] {
++            let full = request_with(ping_request(), Some(json!(version)), true);
++            assert!(!legacy(classify(Some(&full), &[(PV, version.as_bytes())])));
++        }
++        let full_discover = request_with(
++            ClientRequest::DiscoverRequest(DiscoverRequest::new(DiscoverRequestParams::default())),
++            Some(json!("2026-07-28")),
++            true,
++        );
++        assert!(!legacy(classify(
++            Some(&full_discover),
++            &[(PV, b"2026-07-28")]
++        )));
++        // PH09 reads the `_meta` of an initialize request too (lines 469-476), so TR14 lets an
++        // unknown header version through to PH01 (lines 535-546), which compares it with the body
++        // version; equal to it, the request is legacy (lines 554-560).
++        let init_meta = |body: &str| {
++            request_with(
++                ClientRequest::InitializeRequest(InitializeRequest::new(InitializeRequestParams {
++                    protocol_version: version_of(body),
++                    ..Default::default()
++                })),
++                Some(json!("2099-01-01")),
++                false,
++            )
++        };
++        assert!(message_has_per_request_protocol_version(&init_meta(
++            "2025-06-18"
++        )));
++        assert_eq!(
++            rejected(classify(
++                Some(&init_meta("2025-06-18")),
++                &[(PV, b"2099-01-01")]
++            )),
++            jsonrpc_error(
++                -32600,
++                "Invalid Request: MCP-Protocol-Version header (2099-01-01) does not match initialize params.protocolVersion (2025-06-18)",
++                seven()
++            )
++        );
++        assert!(legacy(classify(
++            Some(&init_meta("2099-01-01")),
++            &[(PV, b"2099-01-01")]
++        )));
++        // service.rs lines 201-206: no version counts as one with the handshake.
++        assert!(uses_legacy_lifecycle(None, false));
++        assert!(!uses_legacy_lifecycle(None, true));
++    }
++
++    // PH11 validate_standard_headers (hunks H, K, A, T), lines 990-1059: the version gate, the
++    // initialize branch, the exempt kinds, and the request id and the schema lookup of the tail.
++    #[test]
++    fn ph_standard_headers() {
++        let calls = Mutex::new(Vec::<String>::new());
++        let schema = |name: &str| {
++            calls.lock().unwrap().push(name.to_owned());
++            None
++        };
++        let check = |values: &[(&str, &[u8])], message: &ClientJsonRpcMessage| {
++            validate_standard_headers(&headers(values), message, schema)
++        };
++        let init = initialize("2026-07-28");
++        // The gate: only a text header from 2026-07-28 up (string order, the first value).
++        for values in [
++            &[(MM, &b"tools/list"[..])][..],
++            &[(PV, b"2025-11-25"), (MM, b"x")],
++            &[(PV, b"2026-07-28\xff"), (MM, b"x")],
++            &[(PV, "2026-07-28\u{e9}".as_bytes()), (MM, b"x")],
++            &[(PV, b""), (MM, b"x")],
++            &[("x-mcp-protocol-version", b"2026-07-28"), (MM, b"x")],
++        ] {
++            assert!(check(values, &init).is_ok());
++            assert!(check(values, &ping(None)).is_ok());
++            assert!(check(values, &notification(None)).is_ok());
++        }
++        // The gate opens for every text from 2026-07-28 up in string order (also `9`, `3` and
++        // `2026-07-28x`), not for 2026-07-27, and reads the text as it is, leading blanks included
++        // (lines 995-998).
++        for version in [&b"9"[..], b"3", b"2026-07-28x"] {
++            assert_eq!(
++                rejected(check(&[(PV, version)], &ping(None))),
++                jsonrpc_error(-32020, "missing required Mcp-Method header", seven())
++            );
++        }
++        // The gate reads the first value only (lines 995-998).
++        assert_eq!(
++            rejected(check(
++                &[(PV, b"2026-07-28"), (PV, b"2025-11-25")],
++                &ping(None)
++            )),
++            jsonrpc_error(-32020, "missing required Mcp-Method header", seven())
++        );
++        for version in [&b"2026-07-27"[..], b" 2026-07-28", b"\t2026-07-28"] {
++            assert!(check(&[(PV, version), (MM, b"x")], &ping(None)).is_ok());
++        }
++        // The initialize branch: no Mcp-Method value, or exactly the one value `initialize`.
++        for version in [&b"2026-07-28"[..], b"9", b"3", b"2026-07-28x"] {
++            assert!(check(&[(PV, version)], &init).is_ok());
++            assert!(check(&[(PV, version), (MM, b"initialize")], &init).is_ok());
++            assert!(check(&[(PV, version), ("Mcp-Method", b"initialize")], &init).is_ok());
++        }
++        let mismatch = |shown: &str| {
++            jsonrpc_error(
++                -32020,
++                &format!("Mcp-Method header `{shown}` does not match body method `initialize`"),
++                seven(),
++            )
++        };
++        for (value, shown) in [
++            (&b"Initialize"[..], "Initialize"),
++            (b"initialize ", "initialize "),
++            (b"", ""),
++            (b"tools/list", "tools/list"),
++            (b"a\xffb", "a\u{fffd}b"),
++            ("\u{e9}".as_bytes(), "\u{e9}"),
++            (b"\xe9\x80", "\u{fffd}"),
++            (b"\xe9\x80\xff", "\u{fffd}\u{fffd}"),
++        ] {
++            assert_eq!(
++                rejected(check(&[(PV, b"2026-07-28"), (MM, value)], &init)),
++                mismatch(shown)
++            );
++        }
++        let multiple = jsonrpc_error(
++            -32020,
++            "multiple Mcp-Method header values supplied; initialize requires exactly one",
++            seven(),
++        );
++        for values in [
++            &[(MM, &b"initialize"[..]), (MM, b"initialize")][..],
++            &[(MM, b"initialize"), (MM, b"x")],
++            &[(MM, b"x"), (MM, b"initialize")],
++            &[(MM, b"x"), (MM, b"y"), (MM, b"z")],
++        ] {
++            let mut all = vec![(PV, &b"2026-07-28"[..])];
++            all.extend_from_slice(values);
++            assert_eq!(rejected(check(&all, &init)), multiple);
++        }
++        // The request's own id, also a text id (lines 1019-1033).
++        let text_init = with_id(initialize("2026-07-28"), text_id());
++        assert_eq!(
++            rejected(check(
++                &[(PV, b"2026-07-28"), (MM, b"x"), (MM, b"y")],
++                &text_init
++            )),
++            jsonrpc_error(
++                -32020,
++                "multiple Mcp-Method header values supplied; initialize requires exactly one",
++                Some(text_id())
++            )
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28"), (MM, b"x")], &text_init)),
++            jsonrpc_error(
++                -32020,
++                "Mcp-Method header `x` does not match body method `initialize`",
++                Some(text_id())
++            )
++        );
++        // The sensitive flag of the value is not compared (line 1025; http value.rs lines
++        // 587-592).
++        let mut sensitive = headers(&[(PV, b"2026-07-28")]);
++        let mut value = HeaderValue::from_static("initialize");
++        value.set_sensitive(true);
++        sensitive.append(HeaderName::from_static("mcp-method"), value);
++        assert!(validate_standard_headers(&sensitive, &init, schema).is_ok());
++        // Responses and errors are exempt.
++        for message in [response(), error_message()] {
++            assert!(check(&[(PV, b"2026-07-28")], &message).is_ok());
++            assert!(check(&[(PV, b"2026-07-28"), (MM, b"x"), (MM, b"y")], &message).is_ok());
++        }
++        assert!(calls.lock().unwrap().is_empty());
++        // The tail (mcp_headers.rs lines 323-341): the request's id, none for a notification.
++        assert!(check(&[(PV, b"2026-07-28"), (MM, b"ping")], &ping(None)).is_ok());
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28")], &ping(None))),
++            jsonrpc_error(-32020, "missing required Mcp-Method header", seven())
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28"), (MM, b"pong")], &ping(None))),
++            jsonrpc_error(
++                -32020,
++                "Mcp-Method header `pong` does not match body method `ping`",
++                seven()
++            )
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28")], &notification(None))),
++            jsonrpc_error(-32020, "missing required Mcp-Method header", None)
++        );
++        assert!(
++            check(
++                &[(PV, b"2026-07-28"), (MM, b"notifications/initialized")],
++                &notification(None)
++            )
++            .is_ok()
++        );
++        // The tail's error carries the request's own id (lines 1037, 1056).
++        assert_eq!(
++            rejected(check(
++                &[(PV, b"2026-07-28")],
++                &with_id(ping(None), RequestId::Number(-3))
++            )),
++            jsonrpc_error(
++                -32020,
++                "missing required Mcp-Method header",
++                Some(RequestId::Number(-3))
++            )
++        );
++        // The tail's error carries a text id too (lines 1037, 1056).
++        assert_eq!(
++            rejected(check(
++                &[(PV, b"2026-07-28")],
++                &with_id(ping(None), text_id())
++            )),
++            jsonrpc_error(
++                -32020,
++                "missing required Mcp-Method header",
++                Some(text_id())
++            )
++        );
++        // server/discover goes to the tail, not to the initialize branch (lines 1003-1041).
++        assert!(
++            check(
++                &[(PV, b"2026-07-28"), (MM, b"server/discover")],
++                &discover(None)
++            )
++            .is_ok()
++        );
++        // No schema lookup for a method other than tools/call whose params have a name
++        // (lines 1047-1054).
++        let prompt = request_with(
++            ClientRequest::GetPromptRequest(GetPromptRequest::new(GetPromptRequestParams::new(
++                "p",
++            ))),
++            None,
++            false,
++        );
++        assert!(
++            check(
++                &[
++                    (PV, b"2026-07-28"),
++                    (MM, b"prompts/get"),
++                    ("mcp-name", b"p")
++                ],
++                &prompt
++            )
++            .is_ok()
++        );
++        assert!(calls.lock().unwrap().is_empty());
++        // tools/call: the schema is looked up once, by the tool's name, before the checks.
++        let call = tools_call("echo");
++        assert!(
++            check(
++                &[
++                    (PV, b"2026-07-28"),
++                    (MM, b"tools/call"),
++                    ("mcp-name", b"echo")
++                ],
++                &call
++            )
++            .is_ok()
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28"), (MM, b"tools/call")], &call)),
++            jsonrpc_error(
++                -32020,
++                "missing required Mcp-Name header for `tools/call`",
++                seven()
++            )
++        );
++        assert_eq!(*calls.lock().unwrap(), ["echo", "echo"]);
++        // Only the method `tools/call` looks up a schema, not another `tools/` method whose params
++        // have a name; an empty tool name is looked up too (lines 1047-1054).
++        let custom = request_with(
++            ClientRequest::CustomRequest(crate::model::CustomRequest::new(
++                "tools/callx",
++                Some(json!({"name": "echo"})),
++            )),
++            None,
++            false,
++        );
++        assert!(check(&[(PV, b"2026-07-28"), (MM, b"tools/callx")], &custom).is_ok());
++        assert_eq!(*calls.lock().unwrap(), ["echo", "echo"]);
++        let suffix = request_with(
++            ClientRequest::CustomRequest(crate::model::CustomRequest::new(
++                "xtools/call",
++                Some(json!({"name": "echo"})),
++            )),
++            None,
++            false,
++        );
++        assert!(check(&[(PV, b"2026-07-28"), (MM, b"xtools/call")], &suffix).is_ok());
++        assert_eq!(*calls.lock().unwrap(), ["echo", "echo"]);
++        let _ = check(&[(PV, b"2026-07-28"), (MM, b"tools/call")], &tools_call(""));
++        assert_eq!(*calls.lock().unwrap(), ["echo", "echo", ""]);
++        // The tool name is passed as it is, spaces and case included (lines 1053-1054); the method
++        // is compared exactly, case included (line 1050); a `params.name` that is not text looks
++        // up nothing (line 1053).
++        let _ = check(
++            &[(PV, b"2026-07-28"), (MM, b"tools/call")],
++            &tools_call(" Echo T "),
++        );
++        let custom_upper = request_with(
++            ClientRequest::CustomRequest(crate::model::CustomRequest::new(
++                "TOOLS/CALL",
++                Some(json!({"name": "echo"})),
++            )),
++            None,
++            false,
++        );
++        let _ = check(&[(PV, b"2026-07-28"), (MM, b"TOOLS/CALL")], &custom_upper);
++        let custom_number = request_with(
++            ClientRequest::CustomRequest(crate::model::CustomRequest::new(
++                "tools/call",
++                Some(json!({"name": 5})),
++            )),
++            None,
++            false,
++        );
++        let _ = check(&[(PV, b"2026-07-28"), (MM, b"tools/call")], &custom_number);
++        assert_eq!(*calls.lock().unwrap(), ["echo", "echo", "", " Echo T "]);
++        // A notification with the method `tools/call` gets the schema lookup and the checks of the
++        // tail too, with no id in the error (lines 1039, 1047-1056).
++        let notice = ClientJsonRpcMessage::notification(ClientNotification::CustomNotification(
++            crate::model::CustomNotification::new("tools/call", Some(json!({"name": "n"}))),
++        ));
++        assert!(
++            check(
++                &[(PV, b"2026-07-28"), (MM, b"tools/call"), ("mcp-name", b"n")],
++                &notice
++            )
++            .is_ok()
++        );
++        assert_eq!(
++            rejected(check(&[(PV, b"2026-07-28"), (MM, b"tools/call")], &notice)),
++            jsonrpc_error(
++                -32020,
++                "missing required Mcp-Name header for `tools/call`",
++                None
++            )
++        );
++        assert_eq!(
++            *calls.lock().unwrap(),
++            ["echo", "echo", "", " Echo T ", "n", "n"]
++        );
++        // The schema found for tools/call reaches the checks (lines 1043-1058; mcp_headers.rs
++        // lines 358-390).
++        let found = Mutex::new(Vec::<String>::new());
++        let tool_schema: Arc<JsonObject> = Arc::new(
++            serde_json::from_value(json!({
++                "type": "object",
++                "properties": {"q": {"type": "string", "x-mcp-header": "Q"}}
++            }))
++            .expect("a schema"),
++        );
++        let lookup = |name: &str| {
++            found.lock().unwrap().push(name.to_owned());
++            Some(tool_schema.clone())
++        };
++        let mut arguments = JsonObject::new();
++        arguments.insert("q".to_owned(), json!("v"));
++        let call = request_with(
++            ClientRequest::CallToolRequest(CallToolRequest::new(
++                CallToolRequestParams::new("echo").with_arguments(arguments),
++            )),
++            None,
++            false,
++        );
++        let base: Vec<(&str, &[u8])> = vec![
++            (PV, b"2026-07-28"),
++            (MM, b"tools/call"),
++            ("mcp-name", b"echo"),
++        ];
++        assert_eq!(
++            rejected(validate_standard_headers(&headers(&base), &call, lookup)),
++            jsonrpc_error(-32020, "missing Mcp-Param-Q header for `q`", seven())
++        );
++        let mut with_param = base.clone();
++        with_param.push(("mcp-param-q", b"v"));
++        assert!(validate_standard_headers(&headers(&with_param), &call, lookup).is_ok());
++        assert_eq!(*found.lock().unwrap(), ["echo", "echo"]);
++        // A notification with the method `tools/call` gets the Mcp-Param-* checks of the found
++        // schema too, with no id in the error (lines 1039, 1047-1056; mcp_headers.rs lines
++        // 358-390).
++        let notice = ClientJsonRpcMessage::notification(ClientNotification::CustomNotification(
++            crate::model::CustomNotification::new(
++                "tools/call",
++                Some(json!({"name": "echo", "arguments": {"q": "v"}})),
++            ),
++        ));
++        assert_eq!(
++            rejected(validate_standard_headers(&headers(&base), &notice, lookup)),
++            jsonrpc_error(-32020, "missing Mcp-Param-Q header for `q`", None)
++        );
++        assert!(validate_standard_headers(&headers(&with_param), &notice, lookup).is_ok());
++        assert_eq!(*found.lock().unwrap(), ["echo", "echo", "echo", "echo"]);
 +    }
 +}
 diff --git a/crates/rmcp/src/handler/server/router/prompt.rs b/crates/rmcp/src/handler/server/router/prompt.rs

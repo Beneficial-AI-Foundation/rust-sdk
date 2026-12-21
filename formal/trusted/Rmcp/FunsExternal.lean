@@ -8449,3 +8449,390 @@ Backed by `hv_tracing_events`. -/
 def transport.streamable_http_server.tower.prim.warn_disallowed_origin
     (_value : transport.streamable_http_server.tower.NormalizedOrigin) : Result Unit :=
   ok ()
+
+/-! ## Protocol-header checks of the Streamable HTTP server (PH01–PH11, translation patch 27)
+
+Models of the library instances and constants that the protocol-header checks reach (PH01–PH11,
+human decision PHD1 of 2026-12-18) and of the `prim` functions that hunks W, M, H, A, F, J and T of
+translation patch 27 add to `transport/streamable_http_server/tower.rs` (PHD3; signed off on
+2026-12-19, PHD15). Four opaque constants (PHD2, PHD15): `ExtModel.extensionsRequestMeta` (the
+`_meta` stored in an `Extensions`, an abstract type since MHD2), `ExtModel.jsonRpcErrorBody` (the
+serialized body of a JSON-RPC error response, TRD2 extended to these bodies),
+`ExtModel.toolsCallName` and `ExtModel.standardHeadersOutcome` (the serialization of the message and
+the `mcp_headers` checks, which are not translated). The source lines of std are those of the
+toolchain nightly-2026-11-25, of `http` those of 1.6.0, of `serde_json` those of 1.0.157; the lines
+of the `prim` functions are those of the patched copy. The models are backed by the `ph_*` tests of
+patch 02 (module `protocol_header_boundary_tests` of `tower.rs`). -/
+
+/-- [alloc::rcs::arc::{impl core::clone::Clone for alloc::rcs::arc::Arc<T>}::clone]:
+    Source: '/rustc/library/alloc/src/rcs/arc.rs', lines 2514:4-2514:32
+
+**Model:** the same value (the model of `Arc` is its shared value; a clone shares it). Exact up to
+the reference count, which the model does not have: the abort when the count passes `isize::MAX`
+(the test at line 2543 and `abort_immediate` at line 2544 of the `clone` of lines 2514–2549) is
+outside the memory convention. Backed by the text ids of the `ph_*` tests: PH02, PH03, PH04, PH08
+(for PH01) and PH11 clone a `RequestId::String`, which holds an `Arc<str>`, into their errors. -/
+@[rust_fun "alloc::rcs::arc::{core::clone::Clone<alloc::rcs::arc::Arc<@T>>}::clone"]
+def alloc.rcs.arc.Arc.Insts.CoreCloneClone.clone {T : Type} {A : Type}
+    (_inst : core.alloc.AllocatorClone A) (self : alloc.rcs.arc.Arc T) :
+    Result (alloc.rcs.arc.Arc T) :=
+  ok self
+
+/-- [http::header::name::ALLOW]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/header/name.rs', lines
+    81:12-81:41 (expanded at lines 156:0-990:1)
+
+**Model:** the name `allow` (`http-1.6.0/src/header/name.rs` line 329: `(Allow, ALLOW, b"allow")` in
+the table of `standard_headers!`). Exact. Backed by `ph_responses` (the `allow` header of the 405
+response). -/
+@[rust_const "http::header::name::ALLOW"]
+def http.header.name.ALLOW : Result http.header.name.HeaderName :=
+  ok { text := toStr "allow" }
+
+/-- [http::status::{http::status::StatusCode}::METHOD_NOT_ALLOWED]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.6.0/src/status.rs', lines
+    310:12-310:40 (expanded at lines 326:0-525:1)
+
+**Model:** the code `405` (`http-1.6.0/src/status.rs` line 414: `(405, METHOD_NOT_ALLOWED, "Method
+Not Allowed")`). Exact. Backed by `ph_responses`. -/
+@[rust_const "http::status::{http::status::StatusCode}::METHOD_NOT_ALLOWED"]
+def http.status.StatusCode.METHOD_NOT_ALLOWED : Result http.status.StatusCode :=
+  ok { code := 405#u16, code_range := by decide }
+
+namespace ExtModel
+
+/-- The `Extensions` of a client request: the field `extensions` of its variant's envelope (the
+`GetExtensions` impl of `variant_extension!`, `model/meta.rs` lines 139–152, for the 22 variants of
+`ClientRequest`). -/
+def clientRequestExtensions : model.ClientRequest → model.extension.Extensions
+  | .PingRequest r => r.extensions
+  | .InitializeRequest r => r.extensions
+  | .DiscoverRequest r => r.extensions
+  | .CompleteRequest r => r.extensions
+  | .SetLevelRequest r => r.extensions
+  | .GetPromptRequest r => r.extensions
+  | .ListPromptsRequest r => r.extensions
+  | .ListResourcesRequest r => r.extensions
+  | .ListResourceTemplatesRequest r => r.extensions
+  | .ReadResourceRequest r => r.extensions
+  | .SubscriptionsListenRequest r => r.extensions
+  | .SubscribeRequest r => r.extensions
+  | .UnsubscribeRequest r => r.extensions
+  | .CallToolRequest r => r.extensions
+  | .ListToolsRequest r => r.extensions
+  | .CustomRequest r => r.extensions
+  | .GetTaskRequest r => r.extensions
+  | .UpdateTaskRequest r => r.extensions
+  | .CancelTaskRequest r => r.extensions
+  | .ListSkillsRequest r => r.extensions
+  | .GetSkillRequest r => r.extensions
+  | .ReadResourceDirectoryRequest r => r.extensions
+
+/-- **The request `_meta` stored in an `Extensions`** (opaque, human decisions PHD2, PHD15):
+`extensions.get::<RequestMetaObject>()` (`model/extension.rs` lines 89–94), the value inserted under
+the type `RequestMetaObject`, `none` if there is none. Why opaque: `Extensions` is an abstract type
+(MHD2; its map holds `Box<dyn AnyClone + Send + Sync>` values keyed by `TypeId`, which Aeneas does
+not translate). What a statement can rely on: `prim::request_meta` returns this value or the empty
+map, nothing else. -/
+opaque extensionsRequestMeta : model.extension.Extensions → Option model.meta.RequestMetaObject
+
+/-- **The serialized body of a JSON-RPC error response** (opaque, human decisions PHD2, PHD15:
+the rule TRD2 for response bodies, extended to these bodies): the `BoxBody` of
+`Full::new(Bytes::from(serde_json::to_vec(err).expect(..))).boxed()`, a function of the error
+value only. Its bytes are not modelled (serde is not translated); the `ph_*` tests compare them
+with the JSON of the error. -/
+noncomputable opaque jsonRpcErrorBody (err : model.JsonRpcError) :
+    http_body_util.combinators.box_body.BoxBody bytes.bytes.Bytes Never
+
+/-- **The tool name the body checks look up** (opaque, human decisions PHD2, PHD15): `some
+name` if `serde_json::to_value(message)` succeeds, its member `method` is the text `tools/call`
+and its member `params.name` is a text, `none` otherwise (`prim::body_headers_check`, the chain of
+`Value::get`, `as_str` and `filter`). Opaque because the serialization of the message is not
+translated. The calls of the schema closure in `ph_standard_headers` show these cases: the method
+compared exactly (no call for `tools/callx`, `xtools/call` or `TOOLS/CALL`), the name passed as it
+is (also empty, or with spaces and capitals), no call for a `params.name` that is not text, and a
+call for a notification with the method `tools/call`. It has no case for the stack overflow of that
+serialization or of the drop of its value on a deeply nested message (stated exception of
+`prim::body_headers_check`). -/
+opaque toolsCallName : model.JsonRpcMessage model.ClientRequest model.ClientResult
+    model.ClientNotification → Option Str
+
+/-- **The outcome of `mcp_headers::validate_request_headers`** on the serialized message (opaque,
+human decisions PHD2, PHD15): `none` for `Ok(())`, `some reason` for `Err(reason)`, and `none`
+if `serde_json::to_value(message)` fails (`let Ok(value) = .. else { return Ok(()) }`). A function
+of the headers, the message and the tool schema. Opaque because neither the serialization nor
+`mcp_headers.rs` is translated (PHD1: `validate_request_headers` is not covered). It has no case
+for a stack overflow on a deeply nested message or tool schema (stated exceptions of
+`prim::body_headers_check`). -/
+opaque standardHeadersOutcome : http.header.map.HeaderMap http.header.value.HeaderValue →
+    model.JsonRpcMessage model.ClientRequest model.ClientResult model.ClientNotification →
+    Option (serde_json.map.Map String serde_json.value.Value) → Option String
+
+/-- The MCP method name of the handshake request (`InitializeResultMethod::VALUE`), spelled by its
+characters because the whole word is banned in Lean sources (`scripts/lean_guard.py`; human
+decision PHD4). -/
+def handshakeMethod : String := String.ofList ['i', 'n', 'i', 't', 'i', 'a', 'l', 'i', 'z', 'e']
+
+/-- The values of the header whose name is the bytes `n` (after `headerNameOf?`, `[]` if they are
+not a header name), in `get_all` order: the values of the pairs with that lowercased name, in the
+order of the pairs (the model of `HeaderMap` keeps the pairs in `iter` order, where the values of a
+name follow each other in insertion order). -/
+def headerValuesOf (h : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (n : List Std.U8) : List http.header.value.HeaderValue :=
+  match headerNameOf? n with
+  | none => []
+  | some l => (h.entries.filter (fun e => decide (e.1.text.val = l))).map Prod.snd
+
+end ExtModel
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::warn_init_version_mismatch]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 363:4-370:5
+    (added to the module `prim` by patch 27, hunk W; lines of the patched copy)
+
+**Model:** `ok ()`. **Stated exception:** the side effect of the Rust body, one `tracing` event at
+level `WARN` with the target `rmcp::transport::streamable_http_server::tower`, the fields `header`
+and `body` and the message of upstream lines 655–659 (it names the header and
+`params.protocolVersion`), is not modelled; `validate_header_matches_init_body` reports with it a
+header that differs from the version of the handshake body. Backed by `ph_init_mismatch_event`
+(also the order of the field names: `message`, `header`, `body`). -/
+def transport.streamable_http_server.tower.prim.warn_init_version_mismatch
+    (_header _body : Str) : Result Unit :=
+  ok ()
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::request_meta]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 373:4-378:5
+    (added to the module `prim` by patch 27, hunk M; lines of the patched copy)
+
+**Model:** the `RequestMetaObject` stored in the request's `Extensions`
+(`ExtModel.extensionsRequestMeta` of `ExtModel.clientRequestExtensions`), else the empty map. The
+body is `request.get_meta()`, which is `self.extensions().get::<RequestMetaObject>()
+.unwrap_or(RequestMetaObject::static_empty())` (`variant_extension!`, `model/meta.rs` lines
+166–168); `static_empty` is a `OnceLock` initialised with `Default::default` (lines 433–436), the
+empty map (`RequestMetaObject` is a transparent newtype of `MetaObject`, lines 390–393). Exact
+relative to the opaque `ExtModel.extensionsRequestMeta`. Never fails. Backed by `ph_request_meta`,
+`ph_required_header_and_meta` and `ph_legacy_classification` (requests with and without a stored
+`_meta`, also a handshake request with one). -/
+noncomputable def transport.streamable_http_server.tower.prim.request_meta
+    (request : model.ClientRequest) : Result model.meta.RequestMetaObject :=
+  match ExtModel.extensionsRequestMeta (ExtModel.clientRequestExtensions request) with
+  | some m => ok m
+  | none => ok ({ entries := [] } : serde_json.map.Map String serde_json.value.Value)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::contains_header]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 381:4-383:5
+    (added to the module `prim` by patch 27, hunk H; lines of the patched copy)
+
+**Model:** whether `prim::get_header` finds a value. The body is `headers.contains_key(name)`,
+which is `key.find(self).is_some()` (`http-1.6.0/src/header/map.rs` lines 963–968), the same
+`find` through the `Sealed for &str` impl that `HeaderMap::get` uses (the model of `get_header`);
+an entry found always has its first value. Exact. Backed by `ph_required_header_and_meta` (any
+value, also not text or empty; the name in any case). -/
+def transport.streamable_http_server.tower.prim.contains_header
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (headerName : Str) :
+    Result Bool := do
+  let v ← transport.streamable_http_server.tower.prim.get_header headers headerName
+  ok v.isSome
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::header_protocol_version]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 386:4-393:5
+    (added to the module `prim` by patch 27, hunk H; lines of the patched copy)
+
+**Model:** the first `MCP-Protocol-Version` value (`prim::get_header` of the constant's text,
+`HEADER_MCP_PROTOCOL_VERSION`, `transport/common/http_header.rs` line 3), its text
+(`ExtModel.headerValueText?`, the model of `HeaderValue::to_str`), decoded by
+`model.meta.prim.decode_protocol_version` of `Value::String`. The body is
+`headers.get(..).and_then(|value| value.to_str().ok()).and_then(|s|
+serde_json::from_value(Value::String(s.to_owned())).ok())`. `from_value` is `T::deserialize(value)`
+(`serde_json-1.0.157/src/value/mod.rs` lines 1064–1069) with the owned `Value` as deserializer
+(`value/de.rs` line 282); `ProtocolVersion::deserialize` (`model.rs` lines 281–298) asks for a
+`String`, whose `deserialize_string` (lines 396 ff.) gives the visitor the owned text of a
+`Value::String`: the same result as for the borrowed `Value` of `decode_protocol_version` (one of
+the five known versions as its constant, any other text as `Cow::Owned`). The text of a
+`HeaderValue` that passes `to_str` is visible ASCII, so `ExtModel.strOfBytes?` never returns
+`none` on it. Exact. Backed by `ph_legacy_classification` (the fallback of PH08 with a known
+version, two values, no header). Within PH08 an unknown or non-text header never reaches it:
+`validate_protocol_version_header` (TR14) refuses it first unless the request has a `_meta`
+version, which then wins. -/
+def transport.streamable_http_server.tower.prim.header_protocol_version
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) :
+    Result (Option model.ProtocolVersion) := do
+  let v ← transport.streamable_http_server.tower.prim.get_header headers
+    (toStr "MCP-Protocol-Version")
+  match v.bind ExtModel.headerValueText? with
+  | none => ok none
+  | some t =>
+    match ExtModel.strOfBytes? t.val with
+    | none => ok none
+    | some s => model.meta.prim.decode_protocol_version (.String s)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::header_values]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 396:4-398:5
+    (added to the module `prim` by patch 27, hunk A; lines of the patched copy)
+
+**Model:** the first two values of the name in `get_all` order (`ExtModel.headerValuesOf`, then
+`List.take 2`), collected by `ExtModel.collectVec` with 8-byte elements. The body is
+`headers.get_all(name).iter().take(2).collect()` (hunk A, human decision PHD7: the original calls
+`next` at most twice, lines 1014–1018): `get_all` (`http-1.6.0/src/header/map.rs` lines 940–948)
+keeps the index that `key.find(self)` gives, the same `find` as `get`, and its iterator yields the
+entry's first value and then its extra values in insertion order; `take(2)` stops after two.
+Exact; with at most two elements `collectVec` never fails. Backed by `ph_standard_headers` (no
+value, one, two equal, two different in both orders, three). -/
+def transport.streamable_http_server.tower.prim.header_values
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (headerName : Str) :
+    Result (alloc.vec.Vec http.header.value.HeaderValue) :=
+  -- `&HeaderValue` is 8 bytes (the `collect` into a `Vec` reserves `len * 8`).
+  ExtModel.collectVec 8 ((ExtModel.headerValuesOf headers headerName.val).take 2)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::is_initialize_value]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 401:4-403:5
+    (added to the module `prim` by patch 27, hunk A; lines of the patched copy)
+
+**Model:** whether the bytes of the value are the UTF-8 bytes of `ExtModel.handshakeMethod`. The
+body is `value == HeaderValue::from_static(..)` of the method name: `PartialEq<HeaderValue> for
+&HeaderValue` is `**self == *other` (`http-1.6.0/src/header/value.rs` lines 694–699),
+`PartialEq for HeaderValue` compares the field `inner` only, not `is_sensitive` (lines 587–592),
+and `PartialEq for Bytes` compares the bytes (`bytes-1.12.2/src/bytes.rs` lines 773–777);
+`from_static` of the visible-ASCII name does not panic (lines 61–75). Exact. Backed by
+`ph_standard_headers` (the name, also in a value marked sensitive, a trailing space, another case,
+another method). -/
+def transport.streamable_http_server.tower.prim.is_initialize_value
+    (value : http.header.value.HeaderValue) : Result Bool :=
+  ok (decide (value.inner.data.val = ExtModel.utf8 ExtModel.handshakeMethod))
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::method_mismatch_message]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 406:4-411:5
+    (added to the module `prim` by patch 27, hunk A; lines of the patched copy)
+
+**Model:** the text "Mcp-Method header `", then `String::from_utf8_lossy` of the value's bytes
+(the text itself if they are UTF-8, else `ExtModel.utf8LossyChars`, one `U+FFFD` per maximal
+invalid subpart, decision TRD4), then "` does not match body method `" and the method name and a
+closing backquote: the `format!` of the original lines 1028–1031 with no width or precision, so
+`Display` of the `Cow<str>` writes its text unchanged. Exact (allocation failure is outside the
+memory convention). Backed by `ph_standard_headers` (text, non-UTF-8 and partly invalid values). -/
+def transport.streamable_http_server.tower.prim.method_mismatch_message
+    (value : http.header.value.HeaderValue) : Result String :=
+  let text := match ExtModel.strOfBytes? value.inner.data.val with
+    | some s => s
+    | none => String.ofList (ExtModel.utf8LossyChars value.inner.data.val)
+  ok ("Mcp-Method header `" ++ text ++ "` does not match body method `" ++
+    ExtModel.handshakeMethod ++ "`")
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::init_mismatch_message]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 414:4-418:5
+    (added to the module `prim` by patch 27, hunk F; lines of the patched copy)
+
+**Model:** the text "Invalid Request: MCP-Protocol-Version header (", the header text, ") does not
+match ", the method name, " params.protocolVersion (", the body's version and ")": the `format!`
+of the original lines 662–664 with two inline `str` arguments without width or precision, which
+`Display` of `str` writes unchanged. Exact (allocation failure is outside the memory convention).
+Backed by `ph_init_body_header` and `ph_legacy_classification`. -/
+def transport.streamable_http_server.tower.prim.init_mismatch_message
+    (header body : Str) : Result String := do
+  let h ← Str.Insts.AllocBorrowToOwnedString.to_owned header
+  let b ← Str.Insts.AllocBorrowToOwnedString.to_owned body
+  ok ("Invalid Request: MCP-Protocol-Version header (" ++ h ++
+    ") does not match " ++ ExtModel.handshakeMethod ++ " params.protocolVersion (" ++ b ++ ")")
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::missing_meta_message]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 421:4-426:5
+    (added to the module `prim` by patch 27, hunk F; lines of the patched copy)
+
+**Model:** the text "Invalid params: request _meta is missing or has malformed required fields: "
+followed by the keys joined with ", " (`[&str]::join`, `alloc/src/str.rs` line 75, and
+`join_generic_copy`, lines 148–219, with the macros of lines 83–121: the separator between
+consecutive elements, none before the first or after the last; the empty text for no key): the
+`format!` of the original lines 694–697. Exact. **Stated exception:** `join` panics when the total
+length overflows `usize` ("attempt to join into collection with len > usize::MAX"); the model does
+not have this case, which the callers cannot reach (at most the two keys of
+`missing_required_keys`, `model/meta.rs` lines 521–533). Backed by `ph_request_meta` and
+`ph_legacy_classification` (one and two keys). -/
+def transport.streamable_http_server.tower.prim.missing_meta_message
+    (missing : Slice Str) : Result String := do
+  let parts ← missing.val.mapM Str.Insts.AllocBorrowToOwnedString.to_owned
+  ok ("Invalid params: request _meta is missing or has malformed required fields: " ++
+    ", ".intercalate parts)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::meta_mismatch_message]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 429:4-436:5
+    (added to the module `prim` by patch 27, hunk F; lines of the patched copy)
+
+**Model:** the text "MCP-Protocol-Version header (", the header text, ") does not match request
+_meta protocolVersion (", the text of the `_meta` version and ")": the `format!` of the original
+lines 713–715. `Display for ProtocolVersion` is `self.0.fmt(f)` (`model.rs` lines 162–166), the
+`Display` of its `Cow<str>`, which writes the text unchanged without width or precision. Exact.
+Backed by `ph_request_meta` and `ph_legacy_classification`. -/
+def transport.streamable_http_server.tower.prim.meta_mismatch_message
+    (header : Str) (metaVersion : model.ProtocolVersion) : Result String := do
+  let h ← Str.Insts.AllocBorrowToOwnedString.to_owned header
+  let m ← match metaVersion with
+    | .Borrowed t => Str.Insts.AllocBorrowToOwnedString.to_owned t
+    | .Owned t => ok t
+  ok ("MCP-Protocol-Version header (" ++ h ++ ") does not match request _meta protocolVersion (" ++
+    m ++ ")")
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::jsonrpc_error_body]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 439:4-444:5
+    (added to the module `prim` by patch 27, hunk J; lines of the patched copy)
+
+**Model:** `ok` of the opaque `ExtModel.jsonRpcErrorBody err` (TRD2 extended, PHD2). The body is
+`serde_json::to_vec(err).expect("serialize JsonRpcError")` and the boxed `Full` of its bytes, as
+in the three original responses (lines 618–623, 631–636, 973–978). No panic: `to_vec`
+(`serde_json-1.0.157/src/ser.rs` lines 2213–2220) writes into a `Vec`, whose writes do not fail, and
+fails only if a `Serialize` impl fails or a map has non-string keys; the derived `Serialize` of
+`JsonRpcError`, `ErrorData` and `ErrorCode` (`model.rs` lines 591, 652, 628), the hand-written one
+of `NumberOrString` (lines 349–359: an `i64` or a `str`) and the `const_string!` one of
+`JsonRpcVersion2_0` (lines 95–102, 142: the text `2.0`) do neither, and the optional `data` is a
+`serde_json::Value`, whose maps have `String` keys. Exact relative to the opaque body. Backed
+by `ph_responses` and the other `ph_*` tests, which compare the bytes with `serde_json::to_vec` of
+the expected error and its JSON. -/
+noncomputable def transport.streamable_http_server.tower.prim.jsonrpc_error_body
+    (err : model.JsonRpcError) :
+    Result (http_body_util.combinators.box_body.BoxBody bytes.bytes.Bytes Never) :=
+  ok (ExtModel.jsonRpcErrorBody err)
+
+/-- [rmcp::transport::streamable_http_server::tower::prim::body_headers_check]:
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 447:4-465:5
+    (added to the module `prim` by patch 27, hunk T; lines of the patched copy)
+
+**Model:** the closure `tool_schema` is called once, on the tool name `ExtModel.toolsCallName
+message`, if there is one, and not at all otherwise, through `FnOnce::call_once`
+(`inst.FnMutInst.FnOnceInst.call_once`), the method Rust calls: `.and_then(tool_schema)` (line
+1054) is `Option::and_then`, whose `Some(x) => f(x)` (`core/src/option.rs` lines 1539–1547) is a
+call of `FnOnce` (modelled with `call_once` above); the result is `Ok ()` or `Err reason` as the
+opaque `ExtModel.standardHeadersOutcome` of the headers, the message and the schema says (`none` if
+no name). The body is the tail of the original `validate_standard_headers` after its
+handshake branch (lines 1043–1058): `serde_json::to_value(message)` (on failure `Ok(())`), the
+`tools/call` lookup ending in `.and_then(tool_schema)`, and
+`mcp_headers::validate_request_headers(headers, &value, schema.as_deref())`, whose `Err(reason)`
+the caller turns into the 400 response. Exact relative to the two opaque functions, with
+**stated exceptions:** the recursion of `serde_json::to_value(message)`
+(`serde_json-1.0.157/src/value/mod.rs` lines 1022–1027, the `Serialize` of `Value` in
+`src/value/ser.rs` lines 11–31) and of the drop of the serialized `value` over a deeply nested
+message (its `_meta`, `params` or tool `arguments`), and the recursion of
+`collect_property_annotations` (`mcp_headers.rs` lines 118–138) over a deeply nested tool schema,
+can overflow the stack (an abort), which the opaque functions do not have. A message parsed by
+`expect_json` (`serde_json::from_slice`, `server_side_http.rs` line 256, nesting limit 128,
+`serde_json` `src/de.rs` line 63) is not deep enough for the first. Backed by `ph_standard_headers`
+(the closure's calls: once with the tool's name as it is for `tools/call`, also an empty name and
+one with spaces and capitals, also for a notification with that method; none for `prompts/get`, for
+a `params.name` that is not text or for a custom method `tools/callx`, `xtools/call` or
+`TOOLS/CALL` whose params have a name; a schema that the checks use, for a request and for a
+notification with the method `tools/call`; the request's id, also a text id, in the error, none for
+the notification; rejected and accepted `tools/call`, notifications, `server/discover`). -/
+noncomputable def transport.streamable_http_server.tower.prim.body_headers_check {T0 : Type}
+    (inst : core.ops.function.Fn T0 Str
+      (Option (alloc.rcs.arc.Arc (serde_json.map.Map String serde_json.value.Value))))
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (message : model.JsonRpcMessage model.ClientRequest model.ClientResult
+      model.ClientNotification)
+    (toolSchema : T0) : Result (core.result.Result Unit String) :=
+  match ExtModel.toolsCallName message with
+  | none => ok (outcome (ExtModel.standardHeadersOutcome headers message none))
+  | some toolName => do
+    let schema ← inst.FnMutInst.FnOnceInst.call_once toolSchema toolName
+    ok (outcome (ExtModel.standardHeadersOutcome headers message (schema.map (·.data))))
+where
+  /-- `None` is `Ok ()`, `Some reason` is `Err reason`. -/
+  outcome : Option String → core.result.Result Unit String
+    | none => .Ok ()
+    | some reason => .Err reason

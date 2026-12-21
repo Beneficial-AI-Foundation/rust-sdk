@@ -1,39 +1,52 @@
-Translation patch: the `Host` and `Origin` checks of the Streamable HTTP server and the configuration
-setters that decide them, in crates/rmcp/src/transport/streamable_http_server/tower.rs, so that HV01
-bad_request_response (hunk B1), HV02 forbidden_response (B2), HV03 parse_host_header (H1), HV04
-validate_origin_header (V2, D), HV05 validate_dns_rebinding_headers (V1, D), HV06 the Default of
-StreamableHttpServerConfig (D), HV07 with_allowed_hosts (S1, D), HV08 disable_allowed_hosts (D), HV09
-with_allowed_origins (S2, D), HV10 enforce_origin_validation (D) and HV11 disable_allowed_origins (D)
-translate and build with external models (human decisions HVD1 and HVD2 of 2026-12-17: HVD1 the
-scope; HVD2 this patch with hunk D, the models and their stated exceptions, the pin of tokio-util
-and the HV tests of patch 02, to translation review). Signed off on 2026-12-17 (HVD6).
-Linkage patch-27 for all eleven; none is ORIGINAL. Not covered (HVD1): the protocol-version,
-standard-header and Accept checks of the same file that earlier cycles did not cover,
-warn_on_portless_allowed_origins, the other setters, the async handle* methods (with the 405 response
-built inline in `handle`).
+Translation patch: the `Host` and `Origin` checks of the Streamable HTTP server, the configuration
+setters that decide them, and its protocol-header checks, in
+crates/rmcp/src/transport/streamable_http_server/tower.rs (and one line of
+crates/rmcp/src/service.rs), so that HV01 bad_request_response (hunk B1), HV02 forbidden_response
+(B2), HV03 parse_host_header (H1), HV04 validate_origin_header (V2, D), HV05
+validate_dns_rebinding_headers (V1, D), HV06 the Default of StreamableHttpServerConfig (D), HV07
+with_allowed_hosts (S1, D), HV08 disable_allowed_hosts (D), HV09 with_allowed_origins (S2, D), HV10
+enforce_origin_validation (D) and HV11 disable_allowed_origins (D) translate and build with external
+models (human decisions HVD1 and HVD2 of 2026-12-17: HVD1 the scope; HVD2 this patch with hunk D,
+the models and their stated exceptions, the pin of tokio-util and the HV tests of patch 02, to
+translation review). Signed off on 2026-12-17 (HVD6). Since 2026-12-18 (human decisions PHD1-PHD4;
+the PH hunks J, T, W, F, M, H, K, A, N, L1 and L2, PHD3, and hunk G, added at the translation stage
+for the linkage check, PHD5, signed off on 2026-12-19, PHD15) also PH01
+validate_header_matches_init_body (H, W, F, G, J), PH02 validate_request_protocol_version_meta (K,
+M, H, F, G, J), PH03 validate_required_protocol_header (K, H, J), PH04
+validate_required_protocol_meta (K, M, J), PH05 invalid_request_jsonrpc_response (J), PH06
+invalid_params_jsonrpc_response (J), PH07 header_mismatch_jsonrpc_response (J), PH08
+is_legacy_request (L1, K, H, M, L2 and those of PH01, PH02, PH09), PH09
+message_has_per_request_protocol_version (M), PH10 method_not_allowed_response (N) and PH11
+validate_standard_headers (H, K, A, T, J). Linkage patch-27 for all twenty-two; none is ORIGINAL.
+Not covered (HVD1, PHD1): the Accept checks of the same file that earlier cycles did not cover,
+warn_on_portless_allowed_origins, the other setters, mcp_headers::validate_request_headers (the tail
+of PH11, opaque), the async handle* methods (with the 405 response built inline in `handle`).
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 patches 01-26 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the real
-source is never patched). File: crates/rmcp/src/transport/streamable_http_server/tower.rs only (blob
+source is never patched). Files: crates/rmcp/src/transport/streamable_http_server/tower.rs (blob
 35f0ecf upstream, touched before by 02-phase2-tests.patch, which appends test modules, and
-23-transport.patch, which creates the module `prim` this patch extends: c07597d after patch 02,
-a3f4e7d after patches 01-26, 07a1397 after this patch; the `index` line names the last two).
-Every hunk lies before the test code of patch 02, so the hunks apply at their recorded lines with or
-without the HV tests. Generated with git diff from the patch-01..26 copy; the patched file is
-formatted with rustfmt of nightly-2026-09-17 and the repository rustfmt.toml.
+23-transport.patch, which creates the module `prim` this patch extends: c4a5743 after patch 02,
+ad37e31 after patches 01-26, 1158614 after this patch; the `index` line names the last two) and
+crates/rmcp/src/service.rs (hunk L2 only; blob a473f2d upstream, no other patch touches it, 02ab3b4
+after this patch). Every hunk of tower.rs lies before the test code of patch 02, so the hunks apply
+at their recorded lines with or without the HV and PH tests. Generated with git diff from the
+patch-01..26 copy; the patched files are formatted with rustfmt of nightly-2026-09-17 and the
+repository rustfmt.toml.
 Toolchain measured: Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338, Rust nightly-2026-11-25.
 Upstream line numbers below are those of the unmodified file at 7caec76.
 
 Not part of this patch (they stay in the repository): the Charon settings in crates/rmcp/Cargo.toml
-(eleven start_from entries HV01-HV11; no new opaque entry: the module `prim` of tower.rs is opaque
-since patch 23), TARGETS, PATCH27_TARGETS and the PINNED_DEPS entry tokio-util 0.7.20 of
-scripts/aeneas-translate.sh, the patch27 set of scripts/check-original-linkage.sh, the translation
-pin, and the external models of formal/trusted/Rmcp/TypesExternal.lean (CancellationToken and
-prim::SharedSessionStore, abstract) and FunsExternal.lean (fifteen functions and constants, one
-opaque constant ExtModel.newCancellationToken).
+(twenty-two start_from entries HV01-HV11 and PH01-PH11; no new opaque entry: the module `prim` of
+tower.rs is opaque since patch 23), TARGETS, PATCH27_TARGETS and the PINNED_DEPS entry tokio-util
+0.7.20 of scripts/aeneas-translate.sh, the patch27 set of scripts/check-original-linkage.sh, the
+translation pin, and the external models of formal/trusted/Rmcp/TypesExternal.lean
+(CancellationToken and prim::SharedSessionStore, abstract) and FunsExternal.lean (fifteen functions
+and constants for HV, one opaque constant ExtModel.newCancellationToken; for PH fifteen functions
+and constants and four opaque constants, PHD2).
 
 Change (non-test lines only; no test is added or changed; the boundary tests are in
-02-phase2-tests.patch, mod http_checks_boundary_tests):
+02-phase2-tests.patch, mod http_checks_boundary_tests and mod protocol_header_boundary_tests):
  D   The public field StreamableHttpServerConfig::session_store (line 295) has the type
      `Option<prim::SharedSessionStore>` instead of `Option<Arc<dyn SessionStore>>`. The new
      `prim::SharedSessionStore` is a newtype of that Arc with Clone (derived: clones the Arc), Deref
@@ -59,6 +72,55 @@ Change (non-test lines only; no test is added or changed; the boundary tests are
  S2  with_allowed_origins: as S1, for the origins.
  The events keep their level, message and fields; each names its target with `target: TARGET`, the
  module path of tower.rs, which is the default target of the original macro at the original place.
+ The PH hunks (PHD3, signed off by PHD15; upstream lines):
+ J   invalid_request_jsonrpc_response, invalid_params_jsonrpc_response and
+     header_mismatch_jsonrpc_response (lines 613-637, 968-979): `let body =
+     serde_json::to_vec(&err).expect("serialize JsonRpcError");` and `.body(Full::new(Bytes::from(
+     body)).boxed())` become `.body(prim::jsonrpc_error_body(&err))`, a new prim function with those
+     two expressions.
+ T   validate_standard_headers (lines 1043-1058): the tail after the `initialize` branch
+     (`serde_json::to_value(message)`, the `tools/call` schema lookup and
+     `mcp_headers::validate_request_headers`) moves unchanged into prim::body_headers_check, which
+     returns the `Err(reason)` of the last call; the caller builds the same 400 from it.
+ W   validate_header_matches_init_body (lines 655-659): its `tracing::warn!` event moves into
+     prim::warn_init_version_mismatch, as H1.
+ F   the `format!` of PH01 (lines 662-664) and the two of PH02 (694-697, 713-715) move into
+     prim::init_mismatch_message, missing_meta_message (with `missing.join(", ")`) and
+     meta_mismatch_message, with the same format strings.
+ M   `request.get_meta()` (lines 472, 567, 573, 682, 777) becomes `prim::request_meta(&request)`, a
+     new prim function with that call (it imports the trait GetMeta).
+ H   the MCP-Protocol-Version reads: `headers.get(HEADER_MCP_PROTOCOL_VERSION)` (lines 645, 684, 996)
+     becomes `prim::get_header(headers, HEADER_MCP_PROTOCOL_VERSION)` (patch 23), with the closure
+     `.and_then(|value| value.to_str().ok())` of PH02 and PH11 written as a `match`;
+     `headers.contains_key(..)` of PH03 (line 744) becomes prim::contains_header; the header
+     fallback of PH08 (lines 578-581) moves unchanged into prim::header_protocol_version.
+ K   new private functions for the variant tests and the message analysis: is_initialize_request
+     and is_discover_request (`matches!(request, ClientRequest::..(_))`) replace the `matches!` of
+     PH02 (678, 681), PH03 (740) and PH04 (771-776, as `is_initialize_request(..) ||
+     is_discover_request(..)`); in PH08, initialize_version (the let-chain of lines 538-540, giving
+     the version and the cloned id) and request_of (the request of a `Some(Request(..))`) replace the
+     inline let-chain, the two `matches!` with guards (554-570) and the `match` of lines 572-575,
+     which become closures over `request_of(message)` (`is_some_and`, `and_then`); in PH11,
+     standard_headers_request_id (the `match message` of lines 1003-1041) and
+     validate_initialize_method_header (its `initialize` branch, lines 1006-1035, unchanged but for
+     `request_id` for `req.id`).
+ A   in that branch, `headers.get_all(HEADER_MCP_METHOD).iter()` with two `next()` becomes the Vec
+     of prim::header_values (`get_all(name).iter().take(2).collect()`, at most the first two
+     values) with `is_empty()`, `len() > 1` and `[0]`; the comparison `first !=
+     HeaderValue::from_static("initialize")` becomes `!prim::is_initialize_value(first)`, and its
+     `format!` with String::from_utf8_lossy prim::method_mismatch_message.
+ N   method_not_allowed_response (line 594): `Full::new(Bytes::from("Method Not Allowed")).boxed()`
+     becomes `prim::static_text_body("Method Not Allowed")` (patch 23).
+ G   PH01 (line 654) and PH02 (line 710): the comparisons `header_str != body_version` and
+     `header_version != meta_version.as_str()` of two `&str` become `!header_str.eq(body_version)`
+     and `!header_version.eq(meta_version.as_str())`.
+ L1  is_legacy_request (line 535): `message.is_some_and(message_has_per_request_protocol_version)`
+     passes a closure `|message| message_has_per_request_protocol_version(message)`.
+ L2  service.rs uses_legacy_lifecycle (line 205): `protocol_version.is_none_or(
+     ProtocolVersion::has_initialize)` passes `|version| version.has_initialize()`.
+ The two `let` statements of is_legacy_request with the closures of L1 and K that call a function
+ get `#[allow(clippy::redundant_closure, reason = "..")]` (see Warnings); each changed place carries a
+ comment "Translation patch 27, hunk ..".
 
 Why each hunk is needed (measured 2026-12-17 in scratch clones with scripts/aeneas-translate.sh,
 each hunk or part of a hunk left out alone; H1 and V2 again after review round 1, which replaced two
@@ -92,7 +154,56 @@ recorded in formal/trusted/issues/aeneas-http-checks.md):
      setter is not generated: Funs.lean leaves it out and FunsExternal_Template.lean declares it as
      an `axiom` (no `sorry`), and the script stops (exit 1): Issue 4 (as patch 16, S3).
  S2  As S1 (exit 1).
-No upstream Aeneas or Charon issue has been filed.
+The PH hunks (measured 2026-12-18 and 2026-12-19 the same way, on the form of this patch before
+PHD7; J and the `matches!` of K in PH02-PH04 measured by the scout on 2026-12-18 on a form that
+differs only in request_of and initialize_version, both later written as single patterns, which
+translate (exit 0, measured); the PHD7 changes, `take(2)` in A and the two statement-level
+`#[allow(.., reason = "..")]`, translate with the same result but for the `Source:` lines, measured
+2026-12-19):
+ J   Aeneas "Could not match the contexts" on the derived Serialize of JsonRpcError and ErrorData
+     (model.rs 591, 652; exit 1): Issue 5.
+ T   Charon: 64 warnings "Could not compute the value of .. FlatMapSerializer .. Can't compute
+     Self::Type0" (the `#[serde(flatten)]` of the envelopes); the script stops with "charon reported
+     errors" (exit 1): Issue 6.
+ W   As H1 (exit 1): Issue 3.
+ F   Exit 0 (each of the three alone and all three), but alloc::fmt::format, the Display of str,
+     String, Cow<str> and &T, the Borrow of &T, the Join of [&str] and core::hint::must_use have no
+     model; a smaller trust base, as the format! of TR14 (patch 23).
+ M   Aeneas "Dynamic trait types are not supported yet" on the trait AnyClone of
+     model/extension.rs (282-287), behind Extensions::get (exit 1): Issue 7.
+ H   The closure of `and_then` in PH02 or PH11: "Can't end abstraction .. as it is set as
+     non-endable" (exit 1 each): Issue 8. The fallback of PH08 inline (as a closure or as a `match`):
+     the fatal "Can't get the list of fields of this adt" for the opaque serde_json::Value (exit 1,
+     Aeneas exit 2): Issue 9. With `headers.get(..)` (three places) or `headers.contains_key(..)`
+     inline: exit 0, but HeaderMap::get or contains_key, three methods of the sealed `&str` impl of
+     AsHeaderName, map::Entry and TryEntryError have no model (as V2 of patch 23).
+ K   The `matches!` of PH02-PH04: "Internal error, please file an issue" at each (exit 1): Issue
+     10. PH08 with the let-chain inline: "Unreachable" (Issue 11); with the nested `matches!` guard
+     inline: "Nested borrows are not supported yet" (the crate of Issue 10 gives "Internal error"
+     for this form standalone); with the guard of uses_discover_lifecycle
+     inline: "Not implemented"; with the `match` of from_body inline: "Internal error" (exit 1
+     each; the last two without a standalone reproducer). PH11 with the `initialize` branch inline:
+     "Unreachable" (Issue 11). The closures that call is_initialize_request: with the function item
+     `request.is_some_and(is_initialize_request)` "Unimplemented" (exit 1), as L1.
+ A   Exit 0, but get_all, GetAll::iter, ValueIter::next, HeaderValue::from_static and as_bytes,
+     the PartialEq of &HeaderValue, alloc::fmt::format, the Display of str, String and Cow<str>,
+     core::hint::must_use, the three methods of the sealed `&str` impl of AsHeaderName and the types
+     GetAll, ValueIter, map::Entry and TryEntryError have no model; a smaller trust base (PHD3 keeps
+     A).
+ N   Exit 0, but Full::new, BodyExt::boxed, Full::poll_frame, the three Buf methods of Bytes,
+     From<&'static str> for Bytes and the types Full, Frame and Context have no model; as B2.
+ G   Exit 0 without it, but the `!=` (the `ne` of `PartialEq`) makes Aeneas give every `PartialEq`
+     instance record it emits the field `ne` (16 records, `def` becoming `impl_def` where the
+     field names the instance), among them the derived instances of NumberOrString and
+     AddressClass, which the unmodified source translates too: the ORIGINAL linkage check then
+     fails on these two SDK blocks ("DIFFERS in committed Funs.lean", 2026-12-19), and the `ne` of
+     bool, char, String against str and Arc need models. With G no record has the field, as before
+     the PH hunks, and the check passes (measured 2026-12-19). Patch 06 hunk H9 (decision AD3) and
+     patch 16 hunk S2 avoid `!=` for the same reason (not an Aeneas issue:
+     formal/trusted/issues/aeneas-subscriptions.md).
+ L1  "Unimplemented" on the FnOnce instance of the function item (exit 1): Issue 12.
+ L2  As L1, for ProtocolVersion::has_initialize (model.rs 230-232; exit 1): Issue 12.
+No upstream Aeneas or Charon issue has been filed (PHD3: the PH drafts are filed later).
 
 Why the behaviour is unchanged:
  D   The newtype holds the same Arc. Moving, cloning and dropping it move, clone and drop that Arc;
@@ -132,28 +243,110 @@ Why the behaviour is unchanged:
      iteration, in both forms. They differ only in the capacity of the Vec (collect reserves from
      size_hint) and in what an iterator with a wrong size_hint would meet (as patch 16, S3).
 
-Patch-induced premises: none (the statements of HV01-HV11, HVD8, have none). The loops of S1 and S2
-return only if the Vec stays within the model's size bound, as any `Vec::push`.
+ J   The serialized bytes and the body are the same expressions on the same error value (`err`
+     is a `&JsonRpcError` in prim, so `to_vec(err)` serializes the same `JsonRpcError` as
+     `to_vec(&err)`). The serialization now runs after `status` and `header` are set on the
+     builder instead of before; neither has a side effect the other sees, and `to_vec` of a
+     JsonRpcError does not fail (a Vec writer; the derived and hand-written impls do not fail; the
+     `data` Value has string keys), so the `expect` panics in neither form.
+ T   The moved code is the same; `tool_schema` is moved into prim and called at most once, as
+     before; the caller turns `Err(reason)` into `header_mismatch_jsonrpc_response(request_id,
+     reason)` as the original line 1056 did, with the same request_id. The serialized `value` and
+     the looked-up `schema` are now dropped when prim::body_headers_check returns, before the caller
+     builds the 400 response, instead of after it (lines 1055-1059); neither drop has an effect
+     that the response or the caller sees.
+ W   As H1: same point, condition, level (WARN), target, message and fields `header` and `body`;
+     the source line, module path and callsite name in the metadata change.
+ F   The same format strings with the same arguments; `missing` is passed as `&[&str]` instead of
+     the Vec (`join` is the slice method in both); the `_meta` version as `&ProtocolVersion`, whose
+     Display is the same.
+ M   The same call `get_meta()` on the same request, returning the same reference.
+ H   `prim::get_header(headers, name)` is `headers.get(name)` with the same `&str` constant
+     (HEADER_MCP_PROTOCOL_VERSION is a `&str`, so the key type does not change); `contains_header`
+     is `headers.contains_key(name)`; the `match` returns what `and_then(|value|
+     value.to_str().ok())` returns; the fallback is the same chain, still evaluated lazily inside
+     `or_else`.
+ K   is_initialize_request and is_discover_request are the `matches!` they replace, without side
+     effects, so `||` of the two is the `|` pattern. initialize_version returns the version text and
+     `req.id.clone()` exactly when the let-chain matched, and the call passes `Some(request_id)` as
+     before (the clone happens before the call in both). request_of(message) is `Some(&req.request)`
+     exactly for `Some(Request(req))`, so `is_some_and(is_initialize_request)` is the first guarded
+     `matches!`, `is_some_and(|request| prim::request_meta(request).missing_required_keys(..)
+     .is_empty())` the second and `and_then(|request| prim::request_meta(request)
+     .protocol_version())` the `match`; they run in the same order, after the same validations.
+     standard_headers_request_id returns `None` for a passed initialize request and for responses
+     and errors (the original `return Ok(())`), `Some(Some(id))` for other requests and
+     `Some(None)` for notifications; validate_initialize_method_header returns the same errors with
+     `Some(request_id.clone())`, the original `Some(req.id.clone())`.
+ A   The Vec holds the first two values that the iterator yields, in order; `is_empty` is "the
+     first `next` is None", `len() > 1` is "the second `next` is Some", and `[0]` is the first
+     value. Like the original, `take(2)` stops after two values; the collect allocates, which has no
+     side effect.
+     `prim::is_initialize_value(first)` is `first == HeaderValue::from_static("initialize")`, the
+     negation of the original `!=` (the default `ne` of `PartialEq<HeaderValue> for &HeaderValue`);
+     the message is the same format!.
+ N   prim::static_text_body is the replaced expression (patch 23).
+ G   For two `&str`, `a != b` is `PartialEq::ne` of `&str`, which calls the `ne` of `str`; `str`
+     defines only `eq` (the byte comparison, core/src/str/traits.rs lines 28-33) and keeps the
+     default `ne`, `!self.eq(other)` (core/src/cmp.rs). `a.eq(b)` is that `eq` of `str` (the
+     receiver `&str` is `&self`), so `!a.eq(b)` is the same value.
+ L1, L2  A closure that calls the function item with its argument computes the same value.
+Patch-induced premises: none (the statements of HV01-HV11, HVD8, and those of PH01-PH11 and
+PHC1-PHC6, PHD24, have none; with `take(2)` the Vec of A has at most two elements, so its model
+never fails). The loops of S1 and S2 return only if the Vec stays within the model's size bound, as
+any `Vec::push`.
 Limits: the rewritten functions are not proved equal to the unmodified code; they are compared by
 the HV tests of patch 02 (mod http_checks_boundary_tests, 13 tests, which pass with and without this
-patch: 1114 library tests passed on both copies, 2026-12-17) and by the mutation check: 98 single
-mutants of the patched file, all killed in one run on this patch and on the tests before the lines
-of the follow-up review: 55 of the lines the hunks write or of the functions they change (B1 6, B2
-4, H1 15, V1 4, V2 10, S1 6, S2 6, D 4), 12 of code this patch does not change, 23 rebuilt from the
-22 changes that the two reviewers of round 1 reported as surviving the tests of that round, and 8
-from those of round 2. Seven more from the follow-up review were run separately on the present
-tests: all killed (formal/trusted/evidence/README.md, "HTTP `Host` and `Origin` check externals").
+patch: 1114 library tests passed on both copies, 2026-12-17), the PH tests (mod
+protocol_header_boundary_tests, 7 tests; 1121 library tests passed on both copies, 2026-12-19,
+again 2026-12-21 after PHD29) and by the mutation checks. PH: 136 single mutants of the non-test
+code of the patched copy, run with the committed runner formal/trusted/evidence/ph-mutants/
+(2026-12-19; again 2026-12-21, PHD29): 52 of the translation stage
+(J 3, T 4, W 5, F 4, M 3, H 6, K 10, A 5, N 2, G 3, L1 2, L2 2, and 3 of lines no hunk changes), 22
+and 14 of the two reviewers of translation review round 1, one rebuilt by reviewer b, 4 of round 2,
+15 and 14 of the two reviewers of round 3 (PHD10), and 14 of the follow-up review after round 3
+(PHD12); 133 killed by the PH tests, 3 equivalent (responses and errors sent to the tail of PH11; A
+collecting every value instead of two; the fallback of PH08 reading UTF-8, whose difference from
+to_str TR14 makes unreachable).
+HV: 98 single mutants of the patched file, all killed in one run on this patch and on the tests
+before the lines of the follow-up review: 55 of the lines the hunks write or of the functions they
+change (B1 6, B2 4, H1 15, V1 4, V2 10, S1 6, S2 6, D 4), 12 of code this patch does not change, 23
+rebuilt from the 22 changes that the two reviewers of round 1 reported as surviving the tests of
+that round, and 8 from those of round 2. Seven more from the follow-up review were run separately on
+the present tests: all killed (formal/trusted/evidence/README.md, "HTTP `Host` and `Origin` check
+externals").
 
 Warnings: none. clippy of nightly-2026-11-25 (`cargo clippy --locked --no-default-features
 --features <the translated features>,macros --lib`, also with `--profile test`) exits 0 and reports
 the same warnings with and without this patch (29 and 51 lines starting with "warning", as before
-the HV tests), none new in tower.rs. No `#[allow]` is added.
+the HV tests), none new in tower.rs or service.rs. `#[allow(clippy::redundant_closure, reason =
+"patch 27: Aeneas does not translate a function item as an FnOnce value")]` is added (PHD3, PHD9)
+on just the two `let` statements of is_legacy_request whose closures call a function (L1 and the
+`is_some_and` of K), which clippy flags and which Aeneas needs; without the two attributes clippy
+reports exactly these two (31 lines instead of 29); Charon and Aeneas accept the attribute with its
+`reason` on a statement (the translation is the same but for the `Source:` lines). The other forms
+that clippy asked for in the first draft (a single pattern in request_of, a let-chain in
+initialize_version) are used, which leaves the two closures.
 
+diff --git a/crates/rmcp/src/service.rs b/crates/rmcp/src/service.rs
+index a473f2d..02ab3b4 100644
+--- a/crates/rmcp/src/service.rs
++++ b/crates/rmcp/src/service.rs
+@@ -202,7 +202,8 @@ pub(crate) fn uses_legacy_lifecycle(
+     protocol_version: Option<&ProtocolVersion>,
+     uses_discover_lifecycle: bool,
+ ) -> bool {
+-    !uses_discover_lifecycle && protocol_version.is_none_or(ProtocolVersion::has_initialize)
++    // Translation patch 27, hunk L2: a closure for the function item.
++    !uses_discover_lifecycle && protocol_version.is_none_or(|version| version.has_initialize())
+ }
+ 
+ pub(crate) fn peer_request_association<Req: crate::model::GetExtensions, V>(
 diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-index a3f4e7d..07a1397 100644
+index ad37e31..1158614 100644
 --- a/crates/rmcp/src/transport/streamable_http_server/tower.rs
 +++ b/crates/rmcp/src/transport/streamable_http_server/tower.rs
-@@ -264,6 +264,95 @@ mod prim {
+@@ -264,6 +264,205 @@ mod prim {
      pub(super) fn text_body(text: String) -> BoxBody<Bytes, Infallible> {
          Full::new(Bytes::from(text)).boxed()
      }
@@ -246,10 +439,120 @@ index a3f4e7d..07a1397 100644
 +            "rejected request with disallowed Origin header (possible cross-origin attack)",
 +        );
 +    }
++
++    // Translation patch 27, protocol-header checks (PH01-PH11): the `tracing` event of
++    // validate_header_matches_init_body (hunk W), the `_meta` read through `Extensions` (hunk M),
++    // the header reads (hunks H, A), the `format!` messages (hunks F, A), the serialized error
++    // body (hunk J) and the body checks of validate_standard_headers after serialization (hunk T).
++
++    /// Hunk W.
++    pub(super) fn warn_init_version_mismatch(header_str: &str, body_version: &str) {
++        tracing::warn!(
++            target: TARGET,
++            header = header_str,
++            body = body_version,
++            "rejecting initialize: MCP-Protocol-Version header does not match params.protocolVersion"
++        );
++    }
++
++    /// Hunk M: `ClientRequest::get_meta` (the `_meta` in the request's `Extensions`).
++    pub(super) fn request_meta(
++        request: &crate::model::ClientRequest,
++    ) -> &crate::model::RequestMetaObject {
++        use crate::model::GetMeta;
++        request.get_meta()
++    }
++
++    /// Hunk H: `HeaderMap::contains_key` with a &str name.
++    pub(super) fn contains_header(headers: &HeaderMap, name: &str) -> bool {
++        headers.contains_key(name)
++    }
++
++    /// Hunk H: the header fallback of is_legacy_request.
++    pub(super) fn header_protocol_version(
++        headers: &HeaderMap,
++    ) -> Option<crate::model::ProtocolVersion> {
++        headers
++            .get(super::HEADER_MCP_PROTOCOL_VERSION)
++            .and_then(|value| value.to_str().ok())
++            .and_then(|s| serde_json::from_value(serde_json::Value::String(s.to_owned())).ok())
++    }
++
++    /// Hunk A: the first two values of `get_all`, in order (the original reads at most two).
++    pub(super) fn header_values<'a>(headers: &'a HeaderMap, name: &str) -> Vec<&'a HeaderValue> {
++        headers.get_all(name).iter().take(2).collect()
++    }
++
++    /// Hunk A: `first == HeaderValue::from_static("initialize")`.
++    pub(super) fn is_initialize_value(value: &HeaderValue) -> bool {
++        value == HeaderValue::from_static("initialize")
++    }
++
++    /// Hunk A.
++    pub(super) fn method_mismatch_message(value: &HeaderValue) -> String {
++        format!(
++            "Mcp-Method header `{}` does not match body method `initialize`",
++            String::from_utf8_lossy(value.as_bytes())
++        )
++    }
++
++    /// Hunk F.
++    pub(super) fn init_mismatch_message(header_str: &str, body_version: &str) -> String {
++        format!(
++            "Invalid Request: MCP-Protocol-Version header ({header_str}) does not match initialize params.protocolVersion ({body_version})"
++        )
++    }
++
++    /// Hunk F.
++    pub(super) fn missing_meta_message(missing: &[&str]) -> String {
++        format!(
++            "Invalid params: request _meta is missing or has malformed required fields: {}",
++            missing.join(", ")
++        )
++    }
++
++    /// Hunk F.
++    pub(super) fn meta_mismatch_message(
++        header_version: &str,
++        meta_version: &crate::model::ProtocolVersion,
++    ) -> String {
++        format!(
++            "MCP-Protocol-Version header ({header_version}) does not match request _meta protocolVersion ({meta_version})"
++        )
++    }
++
++    /// Hunk J.
++    pub(super) fn jsonrpc_error_body(
++        err: &crate::model::JsonRpcError,
++    ) -> BoxBody<Bytes, Infallible> {
++        let body = serde_json::to_vec(err).expect("serialize JsonRpcError");
++        Full::new(Bytes::from(body)).boxed()
++    }
++
++    /// Hunk T.
++    pub(super) fn body_headers_check(
++        headers: &HeaderMap,
++        message: &crate::model::ClientJsonRpcMessage,
++        tool_schema: impl Fn(&str) -> Option<std::sync::Arc<crate::model::JsonObject>>,
++    ) -> Result<(), String> {
++        let Ok(value) = serde_json::to_value(message) else {
++            return Ok(());
++        };
++        // For tools/call, look up the tool schema so Mcp-Param-* headers are validated.
++        let schema = value
++            .get("method")
++            .and_then(|method| method.as_str())
++            .filter(|method| *method == "tools/call")
++            .and_then(|_| value.get("params"))
++            .and_then(|params| params.get("name"))
++            .and_then(|name| name.as_str())
++            .and_then(tool_schema);
++        super::mcp_headers::validate_request_headers(headers, &value, schema.as_deref())
++    }
  }
  
  #[cfg(test)]
-@@ -452,7 +541,8 @@ pub struct StreamableHttpServerConfig {
+@@ -452,7 +651,8 @@ pub struct StreamableHttpServerConfig {
      ///     ..Default::default()
      /// };
      /// ```
@@ -259,7 +562,7 @@ index a3f4e7d..07a1397 100644
      /// Maximum POST request body size in bytes.
      ///
      /// Enforced while streaming the body, independent of `Content-Length`,
-@@ -512,11 +602,17 @@ impl Default for StreamableHttpServerConfig {
+@@ -512,11 +712,17 @@ impl Default for StreamableHttpServerConfig {
  }
  
  impl StreamableHttpServerConfig {
@@ -278,7 +581,7 @@ index a3f4e7d..07a1397 100644
          self
      }
      /// Disable allowed hosts. This will allow requests with any `Host` header, which is NOT recommended for public deployments.
-@@ -524,11 +620,16 @@ impl StreamableHttpServerConfig {
+@@ -524,11 +730,16 @@ impl StreamableHttpServerConfig {
          self.allowed_hosts.clear();
          self
      }
@@ -296,7 +599,449 @@ index a3f4e7d..07a1397 100644
          self
      }
      /// Enable Origin validation, including when the allowed Origins list is empty.
-@@ -1216,9 +1317,10 @@ fn validate_standard_headers(
+@@ -625,9 +836,9 @@ fn validate_protocol_version_header(
+ 
+ fn message_has_per_request_protocol_version(message: &ClientJsonRpcMessage) -> bool {
+     match message {
+-        ClientJsonRpcMessage::Request(request) => {
+-            request.request.get_meta().protocol_version().is_some()
+-        }
++        ClientJsonRpcMessage::Request(request) => prim::request_meta(&request.request)
++            .protocol_version()
++            .is_some(),
+         _ => false,
+     }
+ }
+@@ -689,54 +900,46 @@ fn is_legacy_request(
+     message: Option<&ClientJsonRpcMessage>,
+     headers: &HeaderMap,
+ ) -> HttpResult<bool> {
+-    let has_per_request_version = message.is_some_and(message_has_per_request_protocol_version);
++    // Translation patch 27, hunk L1: a closure for the function item.
++    #[allow(
++        clippy::redundant_closure,
++        reason = "patch 27: Aeneas does not translate a function item as an FnOnce value"
++    )]
++    let has_per_request_version =
++        message.is_some_and(|message| message_has_per_request_protocol_version(message));
+     validate_protocol_version_header(headers, has_per_request_version)?;
+     if let Some(message) = message {
+-        if let ClientJsonRpcMessage::Request(req) = message
+-            && let ClientRequest::InitializeRequest(init) = &req.request
+-        {
+-            validate_header_matches_init_body(
+-                headers,
+-                init.params.protocol_version.as_str(),
+-                Some(req.id.clone()),
+-            )?;
++        if let Some((body_version, request_id)) = initialize_version(message) {
++            validate_header_matches_init_body(headers, body_version, Some(request_id))?;
+         }
+         validate_request_protocol_version_meta(headers, message)?;
+     }
++    let request = request_of(message);
+ 
+     // An `initialize` request selects legacy semantics whatever version it names:
+     // the handshake exists only in the revisions before 2026-07-28, so the
+     // version in its params never routes it to the stateless path. The
+     // handshake itself answers with a legacy version the server supports.
+-    if matches!(
+-        message,
+-        Some(ClientJsonRpcMessage::Request(req))
+-            if matches!(&req.request, ClientRequest::InitializeRequest(_))
+-    ) {
++    // Translation patch 27, hunk K.
++    #[allow(
++        clippy::redundant_closure,
++        reason = "patch 27: Aeneas does not translate a function item as an FnOnce value"
++    )]
++    let is_initialize = request.is_some_and(|request| is_initialize_request(request));
++    if is_initialize {
+         return Ok(true);
+     }
+ 
+-    let uses_discover_lifecycle = matches!(
+-        message,
+-        Some(ClientJsonRpcMessage::Request(req))
+-            if req
+-                .request
+-                .get_meta()
+-                .missing_required_keys(&ProtocolVersion::V_2026_07_28)
+-                .is_empty()
+-    );
++    let uses_discover_lifecycle = request.is_some_and(|request| {
++        prim::request_meta(request)
++            .missing_required_keys(&ProtocolVersion::V_2026_07_28)
++            .is_empty()
++    });
+ 
+-    let from_body = match message {
+-        Some(ClientJsonRpcMessage::Request(req)) => req.request.get_meta().protocol_version(),
+-        _ => None,
+-    };
++    let from_body = request.and_then(|request| prim::request_meta(request).protocol_version());
++    // Translation patch 27, hunk H: the header fallback in prim.
+     let version = from_body
+-        .or_else(|| {
+-            headers
+-                .get(HEADER_MCP_PROTOCOL_VERSION)
+-                .and_then(|value| value.to_str().ok())
+-                .and_then(|s| serde_json::from_value(serde_json::Value::String(s.to_owned())).ok())
+-        })
++        .or_else(|| prim::header_protocol_version(headers))
+         .unwrap_or(ProtocolVersion::V_2025_03_26);
+     Ok(uses_legacy_lifecycle(
+         Some(&version),
+@@ -744,11 +947,30 @@ fn is_legacy_request(
+     ))
+ }
+ 
++// Translation patch 27, hunk K: the request of a message, if it is one.
++fn request_of(message: Option<&ClientJsonRpcMessage>) -> Option<&ClientRequest> {
++    match message {
++        Some(ClientJsonRpcMessage::Request(req)) => Some(&req.request),
++        _ => None,
++    }
++}
++
++// Translation patch 27, hunk K: the version and id of an initialize request.
++fn initialize_version(message: &ClientJsonRpcMessage) -> Option<(&str, RequestId)> {
++    if let ClientJsonRpcMessage::Request(req) = message
++        && let ClientRequest::InitializeRequest(init) = &req.request
++    {
++        return Some((init.params.protocol_version.as_str(), req.id.clone()));
++    }
++    None
++}
++
+ fn method_not_allowed_response() -> BoxResponse {
+     Response::builder()
+         .status(http::StatusCode::METHOD_NOT_ALLOWED)
+         .header(ALLOW, "POST")
+-        .body(Full::new(Bytes::from("Method Not Allowed")).boxed())
++        // Translation patch 27, hunk N: the boxed body through prim::static_text_body (patch 23).
++        .body(prim::static_text_body("Method Not Allowed"))
+         .expect("valid response")
+ }
+ 
+@@ -772,11 +994,11 @@ fn invalid_request_jsonrpc_response(
+     message: impl Into<Cow<'static, str>>,
+ ) -> BoxResponse {
+     let err = JsonRpcError::new(id, ErrorData::invalid_request(message, None));
+-    let body = serde_json::to_vec(&err).expect("serialize JsonRpcError");
++    // Translation patch 27, hunk J: the serialized error body in prim.
+     Response::builder()
+         .status(http::StatusCode::BAD_REQUEST)
+         .header(http::header::CONTENT_TYPE, JSON_MIME_TYPE)
+-        .body(Full::new(Bytes::from(body)).boxed())
++        .body(prim::jsonrpc_error_body(&err))
+         .expect("valid response")
+ }
+ 
+@@ -785,21 +1007,32 @@ fn invalid_params_jsonrpc_response(
+     message: impl Into<Cow<'static, str>>,
+ ) -> BoxResponse {
+     let err = JsonRpcError::new(id, ErrorData::invalid_params(message, None));
+-    let body = serde_json::to_vec(&err).expect("serialize JsonRpcError");
++    // Translation patch 27, hunk J: the serialized error body in prim.
+     Response::builder()
+         .status(http::StatusCode::BAD_REQUEST)
+         .header(http::header::CONTENT_TYPE, JSON_MIME_TYPE)
+-        .body(Full::new(Bytes::from(body)).boxed())
++        .body(prim::jsonrpc_error_body(&err))
+         .expect("valid response")
+ }
+ 
++// Translation patch 27, hunk K: the variant tests of the protocol-header checks.
++fn is_initialize_request(request: &ClientRequest) -> bool {
++    matches!(request, ClientRequest::InitializeRequest(_))
++}
++
++// Translation patch 27, hunk K.
++fn is_discover_request(request: &ClientRequest) -> bool {
++    matches!(request, ClientRequest::DiscoverRequest(_))
++}
++
+ /// Absent header is allowed; the first initialize round-trip may legitimately omit it.
+ fn validate_header_matches_init_body(
+     headers: &http::HeaderMap,
+     body_version: &str,
+     request_id: Option<RequestId>,
+ ) -> HttpResult<()> {
+-    let Some(header_value) = headers.get(HEADER_MCP_PROTOCOL_VERSION) else {
++    // Translation patch 27, hunk H: the header read through prim::get_header (patch 23).
++    let Some(header_value) = prim::get_header(headers, HEADER_MCP_PROTOCOL_VERSION) else {
+         return Ok(());
+     };
+     let header_str = header_value.to_str().map_err(|_| {
+@@ -808,17 +1041,14 @@ fn validate_header_matches_init_body(
+             "Invalid Request: MCP-Protocol-Version header is not valid UTF-8",
+         )
+     })?;
+-    if header_str != body_version {
+-        tracing::warn!(
+-            header = header_str,
+-            body = body_version,
+-            "rejecting initialize: MCP-Protocol-Version header does not match params.protocolVersion"
+-        );
++    // Translation patch 27, hunk G: `!=` on `&str` as the negated `eq`.
++    if !header_str.eq(body_version) {
++        // Translation patch 27, hunk W: the `tracing` event in prim.
++        prim::warn_init_version_mismatch(header_str, body_version);
+         return Err(invalid_request_jsonrpc_response(
+             request_id,
+-            format!(
+-                "Invalid Request: MCP-Protocol-Version header ({header_str}) does not match initialize params.protocolVersion ({body_version})"
+-            ),
++            // Translation patch 27, hunk F: the format! in prim.
++            prim::init_mismatch_message(header_str, body_version),
+         )
+         .into());
+     }
+@@ -832,14 +1062,18 @@ fn validate_request_protocol_version_meta(
+     let ClientJsonRpcMessage::Request(request) = message else {
+         return Ok(());
+     };
+-    if matches!(&request.request, ClientRequest::InitializeRequest(_)) {
++    // Translation patch 27, hunk K: the variant tests through is_initialize_request and
++    // is_discover_request.
++    if is_initialize_request(&request.request) {
+         return Ok(());
+     }
+-    let is_discover = matches!(&request.request, ClientRequest::DiscoverRequest(_));
+-    let meta = request.request.get_meta();
+-    let header_version = headers
+-        .get(HEADER_MCP_PROTOCOL_VERSION)
+-        .and_then(|value| value.to_str().ok());
++    let is_discover = is_discover_request(&request.request);
++    let meta = prim::request_meta(&request.request);
++    // Translation patch 27, hunk H: a match for the closure of `and_then`.
++    let header_version = match prim::get_header(headers, HEADER_MCP_PROTOCOL_VERSION) {
++        Some(value) => value.to_str().ok(),
++        None => None,
++    };
+     let Some(meta_version) = meta.protocol_version() else {
+         let requires_request_metadata = is_discover
+             || header_version
+@@ -848,10 +1082,8 @@ fn validate_request_protocol_version_meta(
+             let missing = meta.missing_required_keys(&ProtocolVersion::V_2026_07_28);
+             return Err(invalid_params_jsonrpc_response(
+                 Some(request.id.clone()),
+-                format!(
+-                    "Invalid params: request _meta is missing or has malformed required fields: {}",
+-                    missing.join(", ")
+-                ),
++                // Translation patch 27, hunk F.
++                prim::missing_meta_message(&missing),
+             )
+             .into());
+         }
+@@ -864,12 +1096,12 @@ fn validate_request_protocol_version_meta(
+         )
+         .into());
+     };
+-    if header_version != meta_version.as_str() {
++    // Translation patch 27, hunk G.
++    if !header_version.eq(meta_version.as_str()) {
+         return Err(header_mismatch_jsonrpc_response(
+             Some(request.id.clone()),
+-            format!(
+-                "MCP-Protocol-Version header ({header_version}) does not match request _meta protocolVersion ({meta_version})"
+-            ),
++            // Translation patch 27, hunk F.
++            prim::meta_mismatch_message(header_version, &meta_version),
+         )
+         .into());
+     }
+@@ -894,11 +1126,13 @@ fn validate_required_protocol_header(
+         // Notifications, response messages, and error messages are exempt.
+         return Ok(());
+     };
+-    if matches!(&request.request, ClientRequest::InitializeRequest(_)) {
++    // Translation patch 27, hunk K.
++    if is_initialize_request(&request.request) {
+         // Initialize keeps its own header-matching rule.
+         return Ok(());
+     }
+-    if headers.contains_key(HEADER_MCP_PROTOCOL_VERSION) {
++    // Translation patch 27, hunk H.
++    if prim::contains_header(headers, HEADER_MCP_PROTOCOL_VERSION) {
+         return Ok(());
+     }
+     Err(header_mismatch_jsonrpc_response(
+@@ -925,13 +1159,14 @@ fn validate_required_protocol_meta(
+     let ClientJsonRpcMessage::Request(request) = message else {
+         return Ok(());
+     };
+-    if matches!(
+-        &request.request,
+-        ClientRequest::InitializeRequest(_) | ClientRequest::DiscoverRequest(_)
+-    ) {
++    // Translation patch 27, hunk K.
++    if is_initialize_request(&request.request) || is_discover_request(&request.request) {
+         return Ok(());
+     }
+-    if request.request.get_meta().protocol_version().is_some() {
++    if prim::request_meta(&request.request)
++        .protocol_version()
++        .is_some()
++    {
+         return Ok(());
+     }
+     Err(invalid_params_jsonrpc_response(
+@@ -1127,14 +1362,70 @@ fn header_mismatch_jsonrpc_response(
+     message: impl Into<Cow<'static, str>>,
+ ) -> BoxResponse {
+     let err = JsonRpcError::new(id, ErrorData::header_mismatch(message, None));
+-    let body = serde_json::to_vec(&err).expect("serialize JsonRpcError");
++    // Translation patch 27, hunk J: the serialized error body in prim.
+     Response::builder()
+         .status(http::StatusCode::BAD_REQUEST)
+         .header(http::header::CONTENT_TYPE, JSON_MIME_TYPE)
+-        .body(Full::new(Bytes::from(body)).boxed())
++        .body(prim::jsonrpc_error_body(&err))
+         .expect("valid response")
+ }
+ 
++// Translation patch 27, hunk K: the request id that the body checks use, `None` if the
++// message is done (an initialize request that passed, a response, an error).
++fn standard_headers_request_id(
++    headers: &HeaderMap,
++    message: &ClientJsonRpcMessage,
++) -> HttpResult<Option<Option<RequestId>>> {
++    match message {
++        ClientJsonRpcMessage::Request(req) => {
++            if is_initialize_request(&req.request) {
++                validate_initialize_method_header(headers, &req.id)?;
++                return Ok(None);
++            }
++            Ok(Some(Some(req.id.clone())))
++        }
++        ClientJsonRpcMessage::Notification(_) => Ok(Some(None)),
++        _ => Ok(None),
++    }
++}
++
++// Translation patch 27, hunk K: the initialize branch of validate_standard_headers, unchanged but
++// for `request_id` for `req.id`.
++fn validate_initialize_method_header(
++    headers: &HeaderMap,
++    request_id: &RequestId,
++) -> HttpResult<()> {
++    // The handshake may omit SEP-2243 headers, but a supplied
++    // Mcp-Method header must still agree with the body: middleboxes
++    // route on the header without parsing the body. `get_all` is
++    // used so every supplied value is inspected: a contradictory
++    // duplicate must not hide behind a matching first value, and a
++    // present-but-non-UTF8 value is rejected rather than silently
++    // treated as absent. Duplicates (even identical ones) are
++    // rejected explicitly instead of passing by accident.
++    // Translation patch 27, hunk A: the values of `get_all` in prim.
++    let method_values = prim::header_values(headers, HEADER_MCP_METHOD);
++    if method_values.is_empty() {
++        return Ok(());
++    }
++    if method_values.len() > 1 {
++        return Err(header_mismatch_jsonrpc_response(
++            Some(request_id.clone()),
++            "multiple Mcp-Method header values supplied; initialize requires exactly one",
++        )
++        .into());
++    }
++    let first = method_values[0];
++    if !prim::is_initialize_value(first) {
++        return Err(header_mismatch_jsonrpc_response(
++            Some(request_id.clone()),
++            prim::method_mismatch_message(first),
++        )
++        .into());
++    }
++    Ok(())
++}
++
+ /// Validates SEP-2243 `Mcp-Method` / `Mcp-Name` / `Mcp-Param-*` headers against the body.
+ ///
+ /// Only enforced when the request declares a protocol version `>= STANDARD_HEADERS`.
+@@ -1149,76 +1440,34 @@ fn validate_standard_headers(
+     message: &ClientJsonRpcMessage,
+     tool_schema: impl Fn(&str) -> Option<Arc<JsonObject>>,
+ ) -> HttpResult<()> {
+-    let version_requires_headers = headers
+-        .get(HEADER_MCP_PROTOCOL_VERSION)
+-        .and_then(|value| value.to_str().ok())
+-        .is_some_and(|version| version >= ProtocolVersion::STANDARD_HEADERS.as_str());
++    // Translation patch 27, hunk H.
++    let version_text = match prim::get_header(headers, HEADER_MCP_PROTOCOL_VERSION) {
++        Some(value) => value.to_str().ok(),
++        None => None,
++    };
++    let version_requires_headers =
++        version_text.is_some_and(|version| version >= ProtocolVersion::STANDARD_HEADERS.as_str());
+     if !version_requires_headers {
+         return Ok(());
+     }
+ 
+-    let request_id = match message {
+-        ClientJsonRpcMessage::Request(req) => {
+-            if matches!(&req.request, ClientRequest::InitializeRequest(_)) {
+-                // The handshake may omit SEP-2243 headers, but a supplied
+-                // Mcp-Method header must still agree with the body: middleboxes
+-                // route on the header without parsing the body. `get_all` is
+-                // used so every supplied value is inspected: a contradictory
+-                // duplicate must not hide behind a matching first value, and a
+-                // present-but-non-UTF8 value is rejected rather than silently
+-                // treated as absent. Duplicates (even identical ones) are
+-                // rejected explicitly instead of passing by accident.
+-                let mut method_values = headers.get_all(HEADER_MCP_METHOD).iter();
+-                let Some(first) = method_values.next() else {
+-                    return Ok(());
+-                };
+-                if method_values.next().is_some() {
+-                    return Err(header_mismatch_jsonrpc_response(
+-                        Some(req.id.clone()),
+-                        "multiple Mcp-Method header values supplied; initialize requires exactly one",
+-                    )
+-                    .into());
+-                }
+-                if first != http::HeaderValue::from_static("initialize") {
+-                    return Err(header_mismatch_jsonrpc_response(
+-                        Some(req.id.clone()),
+-                        format!(
+-                            "Mcp-Method header `{}` does not match body method `initialize`",
+-                            String::from_utf8_lossy(first.as_bytes())
+-                        ),
+-                    )
+-                    .into());
+-                }
+-                return Ok(());
+-            }
+-            Some(req.id.clone())
+-        }
+-        ClientJsonRpcMessage::Notification(_) => None,
+-        _ => return Ok(()),
++    let request_id = match standard_headers_request_id(headers, message)? {
++        Some(request_id) => request_id,
++        None => return Ok(()),
+     };
+ 
+-    let Ok(value) = serde_json::to_value(message) else {
+-        return Ok(());
+-    };
+-    // For tools/call, look up the tool schema so Mcp-Param-* headers are validated.
+-    let schema = value
+-        .get("method")
+-        .and_then(|method| method.as_str())
+-        .filter(|method| *method == "tools/call")
+-        .and_then(|_| value.get("params"))
+-        .and_then(|params| params.get("name"))
+-        .and_then(|name| name.as_str())
+-        .and_then(tool_schema);
+-    if let Err(reason) = mcp_headers::validate_request_headers(headers, &value, schema.as_deref()) {
++    // Translation patch 27, hunk T: the body checks after serialization, in prim.
++    if let Err(reason) = prim::body_headers_check(headers, message, tool_schema) {
+         return Err(header_mismatch_jsonrpc_response(request_id, reason).into());
+     }
+     Ok(())
  }
  
  fn forbidden_response(message: impl Into<String>) -> BoxResponse {
@@ -308,7 +1053,7 @@ index a3f4e7d..07a1397 100644
          .expect("valid response")
  }
  
-@@ -1466,7 +1568,8 @@ mod parse_allowed_origin_tests {
+@@ -1466,7 +1715,8 @@ mod parse_allowed_origin_tests {
  }
  
  fn bad_request_response(message: &str) -> BoxResponse {
@@ -318,7 +1063,7 @@ index a3f4e7d..07a1397 100644
  
      http::Response::builder()
          .status(http::StatusCode::BAD_REQUEST)
-@@ -1476,27 +1579,22 @@ fn bad_request_response(message: &str) -> BoxResponse {
+@@ -1476,27 +1726,22 @@ fn bad_request_response(message: &str) -> BoxResponse {
  }
  
  fn parse_host_header(uri: &http::Uri, headers: &HeaderMap) -> HttpResult<NormalizedAuthority> {
@@ -352,7 +1097,7 @@ index a3f4e7d..07a1397 100644
          bad_request_response("Bad Request: missing Host header")
      })?;
      Ok(normalize_authority(authority.host(), authority.port_u16()))
-@@ -1509,10 +1607,8 @@ fn validate_dns_rebinding_headers(
+@@ -1509,10 +1754,8 @@ fn validate_dns_rebinding_headers(
  ) -> HttpResult<()> {
      let host = parse_host_header(uri, headers)?;
      if !host_is_allowed(&host, &config.allowed_hosts) {
@@ -365,7 +1110,7 @@ index a3f4e7d..07a1397 100644
          return Err(forbidden_response("Forbidden: Host header is not allowed").into());
      }
      validate_origin_header(headers, config)?;
-@@ -1526,27 +1622,20 @@ fn validate_origin_header(
+@@ -1526,27 +1769,20 @@ fn validate_origin_header(
      if !config.validate_empty_origin_allowlist && config.allowed_origins.is_empty() {
          return Ok(());
      }

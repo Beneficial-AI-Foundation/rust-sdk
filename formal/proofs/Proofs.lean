@@ -121,6 +121,7 @@ public import Proofs.Transport.McpHeaders
 public import Proofs.Transport.TransportServer
 public import Proofs.Transport.TransportClient
 public import Proofs.Transport.TowerChecks
+public import Proofs.Transport.TowerProtocol
 public import Proofs.Defs.Sse
 public import Proofs.Defs.Net
 public import Proofs.Defs.MetadataResolver
@@ -133,6 +134,7 @@ public import Proofs.Defs.HttpHeader
 public import Proofs.Defs.TowerHttp
 public import Proofs.Defs.TowerAllowlist
 public import Proofs.Defs.TowerChecks
+public import Proofs.Defs.TowerProtocol
 public import Proofs.Defs.TransportClient
 public import Proofs.Defs.ElicitationSchema
 public import Proofs.Defs.Meta

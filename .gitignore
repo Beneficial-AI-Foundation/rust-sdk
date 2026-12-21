@@ -31,7 +31,7 @@ node_modules/
 .DS_Store
 
 # Formal verification (master plan (git history at 9047c72), Section 5)
-.aeneas/
+/.aeneas
 .llbc/
 formal/.lake/
 formal/translation/Rmcp/*External_Template.lean

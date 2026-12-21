@@ -212,10 +212,9 @@ returns `Err("… is not valid Base64")` (upstream lines 347–348, 380–381; i
 says the caller maps this to `-32020`, HTTP 400). Its caller `validate_standard_headers`
 (`transport/streamable_http_server/tower.rs`, upstream lines 1055–1056) returns
 `header_mismatch_jsonrpc_response(request_id, reason)` (`tower.rs` lines 968–979): the error is
-built at line 972 with `ErrorData::header_mismatch` (upstream `model.rs` lines 688–690, patched
-690–692), whose code is `ErrorCode::HEADER_MISMATCH` = `-32020` (upstream `model.rs` line 639,
-patched 641), and the response status HTTP 400 is set at `tower.rs` line 975 (`tower.rs` lines
-are the same in both copies). -/
+built at line 972 with `ErrorData::header_mismatch` (upstream `model.rs` lines 688–690), whose
+code is `ErrorCode::HEADER_MISMATCH` = `-32020` (upstream `model.rs` line 639), and the response
+status HTTP 400 is set at `tower.rs` line 975. -/
 def decodeHeaderValue (s : List U8) : Option (List U8) :=
   match sentinelInner? s with
   | none => some s

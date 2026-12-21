@@ -16,6 +16,11 @@
 # "initialize", a Lean command keyword; MH32 `ClientRequest::method` reaches the `ConstString`
 # value of `InitializeResultMethod` (`const_string!(InitializeResultMethod = "initialize")`), the
 # same literal on the line after its `def` (MH01-MH39, decisions MHD1-MHD6; MHD6 for the marker).
-file translation/Rmcp/Funs.lean sha256 3814be21716461ef2094b153b3fedc4c10ee5370bfb08e6d3c999ab82ae5c480
-line 10733 initialize   toStr "initialize"
-line 15740 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")
+# PH11 `validate_standard_headers` (PH01-PH11, decisions PHD1-PHD4; PHD4 for this line) passes, in
+# its initialize branch (patch 27 hunk K, helper validate_initialize_method_header), the message
+# "multiple Mcp-Method header values supplied; initialize requires exactly one", a string literal
+# opened and closed on its line (its `toStr` ends the line before).
+file translation/Rmcp/Funs.lean sha256 9f7208003b1a3e33de8622254b68ba75726ef58b2aec01537202db2c3685cfea
+line 10825 initialize   toStr "initialize"
+line 15867 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")
+line 20163 initialize           "multiple Mcp-Method header values supplied; initialize requires exactly one")

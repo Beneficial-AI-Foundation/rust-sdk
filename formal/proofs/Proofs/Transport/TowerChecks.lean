@@ -64,10 +64,10 @@ the statements are about the copy with translation patch 27, not about the unmod
 
 **Line citations.** A bare line number is a line of `tower.rs` at upstream `7caec76`. "Patched"
 lines are those of the copy with patches 01–27, which are the `Source:` lines of `Rmcp/Funs.lean`.
-Per target: HV06 impl 336–352, `fn` 337–351, patched `fn` 587–601; HV07 355–361, patched 607–617;
-HV08 363–366, patched 619–622; HV09 367–373, patched 624–634; HV10 375–378, patched 636–639; HV11
-380–384, patched 641–645; HV02 1061–1066, patched 1319–1325; HV01 1303–1311, patched 1570–1579; HV03
-1313–1338, patched 1581–1601; HV05 1340–1355, patched 1603–1616; HV04 1357–1388, patched 1618–1642.
+Per target: HV06 impl 336–352, `fn` 337–351, patched `fn` 697–711; HV07 355–361, patched 717–727;
+HV08 363–366, patched 729–732; HV09 367–373, patched 734–744; HV10 375–378, patched 746–749; HV11
+380–384, patched 751–755; HV02 1061–1066, patched 1466–1472; HV01 1303–1311, patched 1717–1726; HV03
+1313–1338, patched 1728–1748; HV05 1340–1355, patched 1750–1763; HV04 1357–1388, patched 1765–1789.
 
 **Translated configuration** (the statements hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
@@ -542,7 +542,7 @@ namespace rmcp.transport.streamable_http_server.tower
 
 open Proofs.Transport.TowerChecks
 
-/-! ## HV06: `Default for StreamableHttpServerConfig` (lines 336–352; patched `fn` 587–601) -/
+/-! ## HV06: `Default for StreamableHttpServerConfig` (lines 336–352; patched `fn` 697–711) -/
 
 /-- **Spec theorem for `<StreamableHttpServerConfig as Default>::default`** (HV06)
 
@@ -581,13 +581,13 @@ theorem StreamableHttpServerConfig.Insts.CoreDefaultDefault.default_spec :
     WP.spec_ok]
   exact ⟨_, Slice.from_val _ _, rfl⟩
 
-/-! ## HV07: `StreamableHttpServerConfig::with_allowed_hosts` (lines 355–361; patched 607–617) -/
+/-! ## HV07: `StreamableHttpServerConfig::with_allowed_hosts` (lines 355–361; patched 717–727) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::with_allowed_hosts`** (HV07)
 
 The configuration with `allowed_hosts` replaced by the entries of the argument, each converted by
 the caller's `into()`, in iteration order, repetitions and blank entries kept (line 359; patched
-611–615, hunk S1: `into_iter`, then `next`, `into` and `push` per entry until `None`). Every other
+721–725, hunk S1: `into_iter`, then `next`, `into` and `push` per entry until `None`). Every other
 field is unchanged.
 
 Recorded: O13: every text is accepted, without an error. O3: an empty argument gives the empty list,
@@ -643,7 +643,7 @@ theorem StreamableHttpServerConfig.with_allowed_hosts_spec {T0 T1 Clause1_IntoIt
   exact ⟨v, hvv, rfl⟩
 
 /-- **HV07, failing `into_iter`**: a failure of the caller's `allowed_hosts.into_iter()`, which is
-called first (line 359; patched 612), is the failure of the call. The Rust-level condition is not
+called first (line 359; patched 722), is the failure of the call. The Rust-level condition is not
 needed: upstream too calls `into_iter` before anything else. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_hosts_fail_into_iter
     {T0 T1 Clause1_IntoIter : Type}
@@ -659,7 +659,7 @@ theorem StreamableHttpServerConfig.with_allowed_hosts_fail_into_iter
 /-- **HV07, failing `into`**: if the iterator yields `pre`, then `x`, then `post`, the entries of
 `pre`, at most `usize::MAX` of them (`h_len`), convert and the conversion of `x` fails with `e`, the
 call fails with `e`: the entries are converted in order, each before the next is requested (patched
-612–614). The iterator premise covers the whole list, also the entries after `x`, which Rust never
+722–724). The iterator premise covers the whole list, also the entries after `x`, which Rust never
 requests (as for Z09): if `next` fails or does not return there, this companion says nothing. The
 exceptions and the Rust-level condition of HV07 apply. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_hosts_fail_into
@@ -688,7 +688,7 @@ theorem StreamableHttpServerConfig.with_allowed_hosts_fail_into
 
 /-- **HV07, too many entries (Lean only)**: after exactly `Usize.max` converted entries, one more
 that converts makes the push fail with `maximumSizeExceeded` (the bound of the Lean `Vec::push`;
-patched 613). The iterator premise covers the whole list, also the entries after `x`. No Rust run
+patched 723). The iterator premise covers the whole list, also the entries after `x`. No Rust run
 reaches this push: a `Vec<String>` has at most `isize::MAX` bytes, so the loop fails earlier
 (capacity overflow or allocation failure, not modelled). Under the Rust-level condition of HV07
 upstream's `collect` fails too; outside it `collect` may return. The exceptions of HV07 apply: under
@@ -717,7 +717,7 @@ theorem StreamableHttpServerConfig.with_allowed_hosts_fail_size
       .maximumSizeExceeded pre_strings.length h_len.le (.inr ⟨⟨s, h_into_x⟩, h_len, rfl⟩) pre it
       pre_strings _ h_yields h_into_pre (Nat.zero_add _), bind_fail]
 
-/-! ## HV08: `StreamableHttpServerConfig::disable_allowed_hosts` (lines 363–366; patched 619–622) -/
+/-! ## HV08: `StreamableHttpServerConfig::disable_allowed_hosts` (lines 363–366; patched 729–732) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::disable_allowed_hosts`** (HV08)
 
@@ -737,11 +737,11 @@ theorem StreamableHttpServerConfig.disable_allowed_hosts_spec (self : Streamable
   simp only [StreamableHttpServerConfig.disable_allowed_hosts, alloc.vec.Vec.clear, bind_ok,
     WP.spec_ok]
 
-/-! ## HV09: `StreamableHttpServerConfig::with_allowed_origins` (lines 367–373; patched 624–634) -/
+/-! ## HV09: `StreamableHttpServerConfig::with_allowed_origins` (lines 367–373; patched 734–744) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::with_allowed_origins`** (HV09)
 
-As HV07 for `allowed_origins` (line 371; patched 628–632, hunk S2): the list is replaced by the
+As HV07 for `allowed_origins` (line 371; patched 738–742, hunk S2): the list is replaced by the
 converted entries, in iteration order, repetitions and blank entries kept; every other field is
 unchanged, in particular the enforcement flag `validate_empty_origin_allowlist`.
 
@@ -777,7 +777,7 @@ theorem StreamableHttpServerConfig.with_allowed_origins_spec {T0 T1 Clause1_Into
     with_allowed_origins_loop_eq, hv, WP.spec_ok]
   exact ⟨v, hvv, rfl⟩
 
-/-- **HV09, failing `into_iter`**: as `with_allowed_hosts_fail_into_iter` (line 371; patched 629).
+/-- **HV09, failing `into_iter`**: as `with_allowed_hosts_fail_into_iter` (line 371; patched 739).
 Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_origins_fail_into_iter
     {T0 T1 Clause1_IntoIter : Type}
@@ -790,7 +790,7 @@ theorem StreamableHttpServerConfig.with_allowed_origins_fail_into_iter
       coreitertraitscollectIntoIteratorInst self allowed_origins = fail e := by
   rw [StreamableHttpServerConfig.with_allowed_origins, h_into_iter, bind_fail]
 
-/-- **HV09, failing `into`**: as `with_allowed_hosts_fail_into` (patched 629–631), the exceptions
+/-- **HV09, failing `into`**: as `with_allowed_hosts_fail_into` (patched 739–741), the exceptions
 and the Rust-level condition of HV07 included. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_origins_fail_into
     {T0 T1 Clause1_IntoIter : Type}
@@ -816,7 +816,7 @@ theorem StreamableHttpServerConfig.with_allowed_origins_fail_into
       h_len (.inl h_into_x) pre it pre_strings _ h_yields h_into_pre
       (Nat.zero_add _), bind_fail]
 
-/-- **HV09, too many entries (Lean only)**: as `with_allowed_hosts_fail_size` (patched 630), the
+/-- **HV09, too many entries (Lean only)**: as `with_allowed_hosts_fail_size` (patched 740), the
 exceptions and the Rust-level condition of HV07 included. Placement: top-level. -/
 theorem StreamableHttpServerConfig.with_allowed_origins_fail_size
     {T0 T1 Clause1_IntoIter : Type}
@@ -843,7 +843,7 @@ theorem StreamableHttpServerConfig.with_allowed_origins_fail_size
       pre_strings _ h_yields h_into_pre (Nat.zero_add _), bind_fail]
 
 /-! ## HV10: `StreamableHttpServerConfig::enforce_origin_validation` (lines 375–378; patched
-636–639) -/
+746–749) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::enforce_origin_validation`** (HV10)
 
@@ -862,7 +862,7 @@ theorem StreamableHttpServerConfig.enforce_origin_validation_spec
   simp only [StreamableHttpServerConfig.enforce_origin_validation, WP.spec_ok]
 
 /-! ## HV11: `StreamableHttpServerConfig::disable_allowed_origins` (lines 380–384; patched
-641–645) -/
+751–755) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::disable_allowed_origins`** (HV11)
 
@@ -882,7 +882,7 @@ theorem StreamableHttpServerConfig.disable_allowed_origins_spec
   simp only [StreamableHttpServerConfig.disable_allowed_origins, alloc.vec.Vec.clear, bind_ok,
     WP.spec_ok]
 
-/-! ## HV02: `forbidden_response` (lines 1061–1066; patched 1319–1325) -/
+/-! ## HV02: `forbidden_response` (lines 1061–1066; patched 1466–1472) -/
 
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::forbidden_response`** (HV02)
 
@@ -914,7 +914,7 @@ theorem forbidden_response_fail {T0 : Type}
     core.convert.TryInto.Blanket.try_into, core.convert.TryFromTUNever.Blanket.try_from,
     core.convert.IntoFrom.into, bind_ok, h_into, bind_fail]
 
-/-! ## HV01: `bad_request_response` (lines 1303–1311; patched 1570–1579) -/
+/-! ## HV01: `bad_request_response` (lines 1303–1311; patched 1717–1726) -/
 
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::bad_request_response`**
 (HV01)
@@ -935,7 +935,7 @@ theorem bad_request_response_spec (message : Str) (h_utf8 : ExtModel.IsUtf8 mess
   rw [bad_request_response_eq message s hs, WP.spec_ok]
 
 /-- **Failure companion of `bad_request_response`** (HV01): off UTF-8 the model of `str::to_owned`
-(line 1304, `to_string`; patched 1572) fails with `undef`. Lean only: no Rust `&str` is such a
+(line 1304, `to_string`; patched 1719) fails with `undef`. Lean only: no Rust `&str` is such a
 value. Placement: internal. -/
 theorem bad_request_response_fail (message : Str) (h_utf8 : ¬ ExtModel.IsUtf8 message.val) :
     bad_request_response message = fail .undef := by
@@ -943,7 +943,7 @@ theorem bad_request_response_fail (message : Str) (h_utf8 : ¬ ExtModel.IsUtf8 m
     (strOfBytes?_eq_none_iff _).2 fun s hs => h_utf8 ⟨s, hs⟩
   simp only [bad_request_response, Str.Insts.AllocBorrowToOwnedString.to_owned, h, bind_fail]
 
-/-! ## HV03: `parse_host_header` (lines 1313–1338; patched 1581–1601) -/
+/-! ## HV03: `parse_host_header` (lines 1313–1338; patched 1728–1748) -/
 
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::parse_host_header`** (HV03)
 
@@ -977,7 +977,7 @@ theorem parse_host_header_spec (uri : http.uri.Uri)
         | .error r => .Err r.response ⦄ := by
   rw [parse_host_header_eq, WP.spec_ok]
 
-/-! ## HV05: `validate_dns_rebinding_headers` (lines 1340–1355; patched 1603–1616) -/
+/-! ## HV05: `validate_dns_rebinding_headers` (lines 1340–1355; patched 1750–1763) -/
 
 /-- **Spec theorem for
 `rmcp::transport::streamable_http_server::tower::validate_dns_rebinding_headers`** (HV05)
@@ -1030,7 +1030,7 @@ theorem validate_dns_rebinding_headers_spec (uri : http.uri.Uri)
       result = checkResult (requestRejection uri headers config) ⦄ := by
   rw [validate_dns_rebinding_headers_eq uri headers config h_hosts h_origins, WP.spec_ok]
 
-/-! ## HV04: `validate_origin_header` (lines 1357–1388; patched 1618–1642) -/
+/-! ## HV04: `validate_origin_header` (lines 1357–1388; patched 1765–1789) -/
 
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::validate_origin_header`**
 (HV04)

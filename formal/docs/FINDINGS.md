@@ -6,7 +6,7 @@ the statements describe the code as it is.
 
 ## Bugs found
 
-Eighty-nine bugs (H7–H20, H22–H96), all in upstream `7caec76`, none **reported upstream yet**
+Ninety-two bugs (H7–H20, H22–H99), all in upstream `7caec76`, none **reported upstream yet**
 (reporting needs the project owner's go-ahead; H9 is to be reported privately first). The statements
 describe the code as it is. H9–H16 were found in the A04–A10 specification cycle of `auth.rs` (human
 decisions 2026-11-27); their statements were signed off and proved on 2026-11-27
@@ -133,7 +133,13 @@ the observations O4, O1, O2 and O9 of translation patch 27 for H91–H94, two fu
 its reviews (HVD4) for H95 and H96; `trusted/evidence/README.md`, "Observations for the owner (patch
 27)"); the statements HV01–HV11 (`specs/Specs/Transport/StreamableHttpServer/Tower.lean`,
 `proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`) were signed off (HVD8) and
-proved on 2026-12-18, about the copy with translation patch 27.
+proved on 2026-12-18, about the copy with translation patch 27. H97–H99 (low severity) were found in
+the translation stage of the protocol-header checks of the same file (decision PHD13, 2026-12-19:
+the observations O1, O9 with O10, and O12 of the PH hunks of translation patch 27;
+`trusted/evidence/README.md`, "Observations for the owner (PH hunks of patch 27)"); the statements
+PH01–PH11 with the companions PHC1–PHC6, all internal
+(`proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean`), were signed off (PHD24) and
+proved on 2026-12-20, about the copy with translation patch 27.
 
 - **H7: the `async_rw` method lists miss six core MCP names.** `is_standard_method` /
   `is_standard_notification` (`crates/rmcp/src/transport/async_rw.rs` lines 396–433) do not list
@@ -1186,6 +1192,59 @@ proved on 2026-12-18, about the copy with translation patch 27.
   `Theorems.tower.origin_is_allowed`, HV04, for every outcome of the opaque `Uri` parser, so that
   `http` gives this outcome is not proved; no test in patch 02). The same function of `http` gives
   H82 for allowlist entries.
+- **H97: protocol versions are compared as text.** `validate_request_protocol_version_meta`
+  (`transport/streamable_http_server/tower.rs` lines 671–720) and `validate_standard_headers` (lines
+  990–1059) decide whether an `MCP-Protocol-Version` header text is from 2026-07-28 on with `>=` on
+  the texts (lines 688–689 and 998), not by reading it as a version; `is_legacy_request` (lines
+  531–588) classifies a `_meta` or header version through `ProtocolVersion::has_initialize`
+  (`model.rs` lines 230–232, `self.as_str() < NO_INITIALIZE.as_str()`, reached at `service.rs` line
+  205), also a comparison of texts. So `9`, `3` and `2026-07-28x` count as from 2026-07-28 on, and a
+  version that sorts before `2026-07-28`, also an unknown one, selects the legacy lifecycle unless
+  the request's `_meta` misses neither key required for 2026-07-28 (a text version and capabilities
+  that decode; O16). `validate_request_protocol_version_meta` and `validate_standard_headers` do not
+  check the header version against the known ones, nor does `is_legacy_request` check a `_meta`
+  version against them (PH02 compares it with the header text only); the header version decides only
+  for a request without a `_meta` version, and is then a known one, as TR14 refuses an unknown
+  header unless the request has a `_meta` version (lines 535–536, `validate_protocol_version_header`
+  lines 450–453; O11, O13). Impact: low; for the known versions, all written `YYYY-MM-DD`, the order
+  of the texts is the order of the dates. Agent safety: which of these checks apply to a request
+  depends on how its version text sorts, not on a known version; no further effect (O1; PHD13; PH02
+  `Theorems.tower.validate_request_protocol_version_meta`, PH08 `Theorems.tower.is_legacy_request`,
+  PH11 `Theorems.tower.validate_standard_headers` and PHC4
+  `Theorems.tower.validate_standard_headers_spec_of_not_required`, internal, with
+  `Defs.Tower.atLeastDraftVersion` and `legacyLifecycle`; tests `ph_request_meta`,
+  `ph_standard_headers`, `ph_legacy_classification`).
+- **H98: of `MCP-Protocol-Version` only the first value is read, and `validate_standard_headers`
+  skips all its checks unless that value is header text from 2026-07-28 on.** Two observations,
+  classified together as one bug (PHD13) and described here at their own level (PHD14). O9: of a
+  repeated `MCP-Protocol-Version` header only the first value is read (`HeaderMap::get`), by
+  `validate_header_matches_init_body` (`tower.rs` line 645),
+  `validate_request_protocol_version_meta` (lines 683–685), `is_legacy_request` (lines 535–536,
+  through `validate_protocol_version_header`, and 578–581) and `validate_standard_headers` (lines
+  995–997); repeated `Mcp-Method` values are refused in the `initialize` branch of
+  `validate_standard_headers`, even identical ones. O10: `validate_standard_headers` (lines
+  990–1059) makes none of its SEP-2243 checks, and returns `Ok(())`, when that first value is
+  absent, is not visible ASCII (also valid UTF-8 outside ASCII) or sorts before `2026-07-28` as text
+  (lines 995–1001). Impact: low (PHD13). Agent safety: for such a request none of the header checks
+  of `validate_standard_headers` is made; no further effect is stated (O9, O10; PHD13, PHD14; PH11
+  `Theorems.tower.validate_standard_headers`, its case 1, and PHC4
+  `Theorems.tower.validate_standard_headers_spec_of_not_required`, with
+  `Defs.Tower.standardHeadersRequired`; the first value also in PH01, PH02 and PH08,
+  `Defs.Tower.protocolVersionText?`; tests `ph_init_body_header`, `ph_request_meta`,
+  `ph_legacy_classification`, `ph_standard_headers`).
+- **H99: the 405 of `method_not_allowed_response` says `Allow: POST` where more methods are
+  supported.** `method_not_allowed_response` (`tower.rs` lines 590–596) always sets `Allow: POST`
+  (line 593). `handle_get` answers with it a request that is not legacy without a text
+  `Last-Event-ID` or without an event store (lines 2020 and 2023), and `handle_delete` a request
+  that `is_legacy_request` finds not legacy (line 2512), although `handle` routes `GET` there only
+  when the server supports it and `DELETE` only in legacy session mode, and answers other methods
+  with the methods it supports (lines 1967–1985; the lists at lines 1968–1970: `GET, POST, DELETE`,
+  `GET, POST` or `POST`). RFC 9110, section 15.5.6, requires the `Allow` field of a 405 to list the
+  methods the target resource currently supports. Impact: low. Agent safety: a client that reads
+  `Allow` can conclude that the server does not support `GET` or `DELETE` at all; no further effect
+  (O12; PHD13; PH10 `Theorems.tower.method_not_allowed_response`, internal, with
+  `Defs.Tower.methodNotAllowed`, states the response; the paths that use it are not translated and
+  rest on reading; test `ph_responses`).
 
 ## Recorded behaviours, not bugs
 
@@ -1696,6 +1755,51 @@ a missing, undecodable or malformed `Host` gets a 400 with a content type, every
 without one (O10; HV01, HV02, HV05); an `Origin` that names the request's own host is not excused
 (O11; HV05); the "encoding" refusals cover valid UTF-8 outside ASCII (O12; HV03, HV04); and the
 setters store every text without an error (O13; HV07, HV09).
+
+In the protocol-header checks of `transport/streamable_http_server/tower.rs` (decisions PHD13,
+2026-12-19, and PHD28, 2026-12-20; the spec owner classified the observation O1 of the PH hunks of
+translation patch 27 as bug H97, O9 with O10 as H98 and O12 as H99, and the following as recorded
+behaviours; the observations with their sources are in `trusted/evidence/README.md`, "Observations
+for the owner (PH hunks of patch 27)"; the statements are internal, `Theorems.tower.…`): a first
+`MCP-Protocol-Version` value that is not visible ASCII counts as absent in PH02 and PH11 and as
+present in PH03, and is refused by PH01 and by TR14, which PH08 runs first (O2; PH01, PH02, PH03,
+PH08, PH11); PH01 says "not valid UTF-8" also for valid UTF-8 outside visible ASCII (O3; PH01); a
+`server/discover` request without a `_meta` version needs the `_meta` protocol fields in PH02
+whatever the header, is exempt from PH04 and needs the header in PH03 when
+`stateless_protocol_metadata_required` is set, and with a `_meta` version its version is compared
+with the header like any request's and its client capabilities are not checked (O4; PH02, PH03,
+PH04); notifications, responses and errors are exempt from PH02 and PH04, the `_meta` version of a
+notification is never compared with the header, and PH11 checks notifications, with no id in its
+error (O5; PH02, PH04, PH09, PH11); `ClientJsonRpcMessage` has no batch variant, and how a batch
+body fails before these checks was not measured (O6, from reading); PH02 compares the `_meta`
+version of a request with the header text whatever the version, and the messages of PH02, PH01 and
+PH11's `initialize` branch (lossily) repeat the header text (O7; PH01, PH02, PH11); header names
+match in any ASCII case, values byte for byte (O8; PH01, PH02, PH11); the version of an `initialize`
+request is checked against its header only by PH01, which accepts any version the header repeats,
+also an unknown one (TR14 admits it when the request has a `_meta` version, as PH09 reads the
+`_meta` of an `initialize` request too), and PH11 checks only its `Mcp-Method` values (O11; PH01,
+PH08, PH09, PH11; the two modes of `handle_post` from reading); PH08 finds every `initialize`
+request that passes TR14 and PH01 legacy, whatever its version, and for another request the `_meta`
+version decides before the header, with 2025-03-26 when there is neither (O13; PH08, PHC5); in
+stateless mode PH11, PH02 and PH04 run after `get_service`, and with `legacy_session_mode` TR14 and
+PH02 run twice on some paths (O14, from reading); a JSON-RPC error body has no `id` member when the
+id is `None` (O15; PH05–PH07); a request whose `_meta` lacks no key required for 2026-07-28 (a text
+version and capabilities that decode) is not legacy, even with the `_meta` version `2025-06-18`
+(O16; PH08); the order of PH02 and PH11 depends on the mode, so one request can get the refusal of
+either (O17, from reading); a notification with the method `tools/call` gets the checks of the tail
+of PH11 like a request of that method, and a refusal has no id (O18; PH11 for every outcome of the
+opaque `ExtModel.toolsCallName`; test `ph_standard_headers`); a `tools/call` request whose
+`params.name` is not text deserializes as a `CustomRequest`, PH11 looks up no schema for it, and it
+passes PH11 above the gate with `Mcp-Method` alone (O19; the lookup from `ph_standard_headers`, the
+rest from reading); a request with the method `initialize` or `server/discover` whose `params`
+deserialize only as a `CustomRequest` is not that request for the checks: no PH01, none of the rules
+and exemptions of PH02–PH04 and PH08 for the handshake or the discover request, and PH11 sends it to
+the tail (O20, from reading, decisions PHD23, PHD25; the mechanism of O19); above the gate of PH11 a
+client response or error passes with no check (O21, from reading; case 3 of PH11); and PH11 passes,
+without calling the schema closure or checking the headers, a message whose `serde_json::to_value`
+fails, which fails open but is probably unreachable for a message parsed from JSON (O22, from
+reading, not measured, decision PHD27; in the statements the `none` outcome of the opaque
+`ExtModel.toolsCallName` and `ExtModel.standardHeadersOutcome`).
 
 Agent-safety notes on the `transport/` cycle (notes from the reviews, not findings, and not
 classified): server-chosen text reaches the client's error values, a `Retry-After` text of up to 128

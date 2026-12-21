@@ -220,10 +220,10 @@ type `ToolRouter`) and A (the read of `attr` in `ToolRoute::name`) change them, 
 PRR09 `AddAssign`, PRR10 `PromptRoute::name` and PRR11 `with_route`, the seven patch-26 targets of
 `handler/server/router/prompt.rs` (the `patch26` set, the same as `PATCH26_TARGETS`; decisions
 PRRD1, PRRD3; PRR01 `new`, PRR02 `Default`, PRR05 `remove_route`, PRR06 `has_route` and PRR12 the
-identity `IntoPromptRoute` of `PromptRoute` are `ORIGINAL` and kept); HV01–HV11, the eleven patch-27
-targets of `transport/streamable_http_server/tower.rs` (the `patch27` set, the same as
-`PATCH27_TARGETS`; none is `ORIGINAL`; decisions HVD1, HVD2, HVD6); the `IMPL_MULTI` start
-point of B28–B30 (decision BD2) and the four
+identity `IntoPromptRoute` of `PromptRoute` are `ORIGINAL` and kept); HV01–HV11 and PH01–PH11,
+the twenty-two patch-27 targets of `transport/streamable_http_server/tower.rs` (the `patch27` set,
+the same as `PATCH27_TARGETS`; none is `ORIGINAL`; decisions HVD1, HVD2, HVD6, PHD1, PHD3, PHD15);
+the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the four
 typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and
 the opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
 `…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
@@ -332,7 +332,7 @@ outside the repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (104 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (105 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
@@ -352,7 +352,9 @@ outside the repository. Then:
   block, of the opaque SDK type `PromptRoute`: missing, with other source lines, with another type,
   after `Extensions`, and in the functions template, each refused; and one in group D for decision
   HVD2 (signed off, HVD6): a block of the patch-27 type `prim::SharedSessionStore` in the
-  unmodified-source template, refused). Since patch 25 the case "the
+  unmodified-source template, refused; and one in group D for decisions PHD2 and PHD3 (signed off,
+  PHD15): a block of the patch-27 function `prim::request_meta` in the unmodified-source functions
+  template, refused with a message naming `tower.rs`). Since patch 25 the case "the
   Extensions block before InputRequest refused" (formerly "the two blocks in the other order
   refused") moves the block with two edits, as the committed template holds the blocks of
   `prim::Notifier`, `ToolRoute` and, since patch 26, `PromptRoute` between them.
@@ -479,8 +481,9 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   "unchecked", "grammar" or "notation", "set up" or "create", "input/output", "follow" or "record".
   One exception: a banned word in a generated file is excused only at a line pinned, with the word
   and the line's exact text, in the trusted file `trusted/translation-pins.txt`, and only while the
-  file has the sha256 pinned there (two entries today, both the MCP method name "initialize": the
-  T06 comparison and the `VALUE` of `InitializeResultMethod` that MH32 reaches). An edit together
+  file has the sha256 pinned there (three entries today, all for the MCP method name "initialize":
+  the T06 comparison, the `VALUE` of `InitializeResultMethod` that MH32 reaches, and the message of
+  the `initialize` branch of PH11 on repeated `Mcp-Method` values, PHD4). An edit together
   with an updated pin is caught only by the byte-for-byte regeneration in `aeneas-translation.yml`
   and by review, which reads each pinned line in context;
 - a file under `trusted/` contains an `rmcp`-namespace identifier or `export` (see [`TRUSTED_BASE.md`, "Namespace rule for

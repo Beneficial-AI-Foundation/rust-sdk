@@ -603,6 +603,18 @@ SSB = ("/-- [rmcp::transport::streamable_http_server::tower::prim::SharedSession
        "axiom transport.streamable_http_server.tower.prim.SharedSessionStore : Type\n")
 tmpl_case("a SharedSessionStore block refused", [(TX, IRB, SSB + "\n" + IRB)],
           SDKX + " ('crates/rmcp/src/transport/streamable_http_server/tower.rs')")
+# Human decisions PHD2 and PHD3 (2026-12-18, the PH hunks of patch 27, in review): the prim
+# functions of the PH hunks (here prim::request_meta of hunk M, the `_meta` read through Extensions,
+# its block as in the committed functions template) exist in the patched copy only, so the functions
+# template of the unmodified source can hold no block for them: one added after `open rmcp` on both
+# sides is refused, and the refusal names tower.rs.
+RMB = ("/-- [rmcp::transport::streamable_http_server::tower::prim::request_meta]:\n    Source: "
+       "'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 373:4-378:5 -/\n"
+       "axiom transport.streamable_http_server.tower.prim.request_meta\n"
+       "  : model.ClientRequest → Result model.meta.RequestMetaObject\n")
+tmpl_case("a prim::request_meta block in the functions template refused",
+          [(FX, "open rmcp\n", "open rmcp\n\n" + RMB)],
+          FX + " of the unmodified source " + SDKX + " ('crates/rmcp/src/transport/streamable_http_server/tower.rs')")
 # Human decision PRRD2 (2026-12-15, translation patch 26): PromptRoute is an opaque SDK type
 # (SDK_OPAQUE) that the ORIGINAL targets PRR01, PRR02, PRR05, PRR06 and PRR12 reach, so its
 # abstract-type block (handler/server/router/prompt.rs lines 10:0-14:1 of the unmodified source) is

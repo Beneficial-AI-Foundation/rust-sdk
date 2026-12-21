@@ -69,8 +69,8 @@ HV09; the other bodies are upstream's.
 
 **Line citations.** A bare line number is a line of `tower.rs` at upstream `7caec76`; "patched"
 lines are those of the copy with patches 01–27. HV06 impl 336–352, `fn` 337–351, patched `fn`
-587–601; HV07 355–361, patched 607–617; HV08 363–366, patched 619–622; HV09 367–373, patched
-624–634; HV10 375–378, patched 636–639; HV11 380–384, patched 641–645.
+697–711; HV07 355–361, patched 717–727; HV08 363–366, patched 729–732; HV09 367–373, patched
+734–744; HV10 375–378, patched 746–749; HV11 380–384, patched 751–755.
 
 **Translated configuration** (the statements hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
@@ -96,7 +96,7 @@ open Defs.TransportServer (seconds)
 
 namespace rmcp.transport.streamable_http_server.tower
 
-/-! ## HV06: `Default for StreamableHttpServerConfig` (lines 336–352; patched `fn` 587–601) -/
+/-! ## HV06: `Default for StreamableHttpServerConfig` (lines 336–352; patched `fn` 697–711) -/
 
 /-- **Spec theorem for `<StreamableHttpServerConfig as Default>::default`** (HV06)
 
@@ -138,13 +138,13 @@ info: 'Theorems.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.defaul
 #guard_msgs in
 #print axioms Theorems.tower.StreamableHttpServerConfig.Insts.CoreDefaultDefault.default
 
-/-! ## HV07: `StreamableHttpServerConfig::with_allowed_hosts` (lines 355–361; patched 607–617) -/
+/-! ## HV07: `StreamableHttpServerConfig::with_allowed_hosts` (lines 355–361; patched 717–727) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::with_allowed_hosts`** (HV07)
 
 The configuration with `allowed_hosts` replaced by the entries of the argument, each converted by
 the caller's `into()`, in iteration order, repetitions and blank entries kept (line 359; patched
-611–615, hunk S1: `into_iter`, then `next`, `into` and `push` per entry until `None`). Every other
+721–725, hunk S1: `into_iter`, then `next`, `into` and `push` per entry until `None`). Every other
 field is unchanged.
 
 Recorded: O13: every text is accepted, without an error. O3: an empty argument gives the empty list,
@@ -204,7 +204,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.with_allowed_hosts' depends on 
 #print axioms Theorems.tower.StreamableHttpServerConfig.with_allowed_hosts
 
 /-- **HV07, failing `into_iter`**: a failure of the caller's `allowed_hosts.into_iter()`, which is
-called first (line 359; patched 612), is the failure of the call. The Rust-level condition is not
+called first (line 359; patched 722), is the failure of the call. The Rust-level condition is not
 needed: upstream too calls `into_iter` before anything else. Placement: top-level. -/
 theorem _root_.Theorems.tower.StreamableHttpServerConfig.with_allowed_hosts_fail_into_iter
     {T0 T1 Clause1_IntoIter : Type}
@@ -230,7 +230,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.with_allowed_hosts_fail_into_it
 /-- **HV07, failing `into`**: if the iterator yields `pre`, then `x`, then `post`, the entries of
 `pre`, at most `usize::MAX` of them (`h_len`), convert and the conversion of `x` fails with `e`, the
 call fails with `e`: the entries are converted in order, each before the next is requested (patched
-612–614). The iterator premise covers the whole list, also the entries after `x`, which Rust never
+722–724). The iterator premise covers the whole list, also the entries after `x`, which Rust never
 requests (as for Z09): if `next` fails or does not return there, this companion says nothing. The
 exceptions and the Rust-level condition of HV07 apply. Placement: top-level. -/
 theorem _root_.Theorems.tower.StreamableHttpServerConfig.with_allowed_hosts_fail_into
@@ -265,7 +265,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.with_allowed_hosts_fail_into' d
 
 /-- **HV07, too many entries (Lean only)**: after exactly `Usize.max` converted entries, one more
 that converts makes the push fail with `maximumSizeExceeded` (the bound of the Lean `Vec::push`;
-patched 613). The iterator premise covers the whole list, also the entries after `x`. No Rust run
+patched 723). The iterator premise covers the whole list, also the entries after `x`. No Rust run
 reaches this push: a `Vec<String>` has at most `isize::MAX` bytes, so the loop fails earlier
 (capacity overflow or allocation failure, not modelled). Under the Rust-level condition of HV07
 upstream's `collect` fails too; outside it `collect` may return. The exceptions of HV07 apply: under
@@ -300,7 +300,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.with_allowed_hosts_fail_size' d
 #guard_msgs in
 #print axioms Theorems.tower.StreamableHttpServerConfig.with_allowed_hosts_fail_size
 
-/-! ## HV08: `StreamableHttpServerConfig::disable_allowed_hosts` (lines 363–366; patched 619–622) -/
+/-! ## HV08: `StreamableHttpServerConfig::disable_allowed_hosts` (lines 363–366; patched 729–732) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::disable_allowed_hosts`** (HV08)
 
@@ -328,11 +328,11 @@ info: 'Theorems.tower.StreamableHttpServerConfig.disable_allowed_hosts' depends 
 #guard_msgs in
 #print axioms Theorems.tower.StreamableHttpServerConfig.disable_allowed_hosts
 
-/-! ## HV09: `StreamableHttpServerConfig::with_allowed_origins` (lines 367–373; patched 624–634) -/
+/-! ## HV09: `StreamableHttpServerConfig::with_allowed_origins` (lines 367–373; patched 734–744) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::with_allowed_origins`** (HV09)
 
-As HV07 for `allowed_origins` (line 371; patched 628–632, hunk S2): the list is replaced by the
+As HV07 for `allowed_origins` (line 371; patched 738–742, hunk S2): the list is replaced by the
 converted entries, in iteration order, repetitions and blank entries kept; every other field is
 unchanged, in particular the enforcement flag `validate_empty_origin_allowlist`.
 
@@ -372,7 +372,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.with_allowed_origins' depends o
 #guard_msgs in
 #print axioms Theorems.tower.StreamableHttpServerConfig.with_allowed_origins
 
-/-- **HV09, failing `into_iter`**: as `with_allowed_hosts_fail_into_iter` (line 371; patched 629).
+/-- **HV09, failing `into_iter`**: as `with_allowed_hosts_fail_into_iter` (line 371; patched 739).
 Placement: top-level. -/
 theorem _root_.Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_into_iter
     {T0 T1 Clause1_IntoIter : Type}
@@ -395,7 +395,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_into_
 #guard_msgs in
 #print axioms Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_into_iter
 
-/-- **HV09, failing `into`**: as `with_allowed_hosts_fail_into` (patched 629–631), the exceptions
+/-- **HV09, failing `into`**: as `with_allowed_hosts_fail_into` (patched 739–741), the exceptions
 and the Rust-level condition of HV07 included. Placement: top-level. -/
 theorem _root_.Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_into
     {T0 T1 Clause1_IntoIter : Type}
@@ -427,7 +427,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_into'
 #guard_msgs in
 #print axioms Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_into
 
-/-- **HV09, too many entries (Lean only)**: as `with_allowed_hosts_fail_size` (patched 630), the
+/-- **HV09, too many entries (Lean only)**: as `with_allowed_hosts_fail_size` (patched 740), the
 exceptions and the Rust-level condition of HV07 included. Placement: top-level. -/
 theorem _root_.Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_size
     {T0 T1 Clause1_IntoIter : Type}
@@ -460,7 +460,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_size'
 #print axioms Theorems.tower.StreamableHttpServerConfig.with_allowed_origins_fail_size
 
 /-! ## HV10: `StreamableHttpServerConfig::enforce_origin_validation` (lines 375–378; patched
-636–639) -/
+746–749) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::enforce_origin_validation`** (HV10)
 
@@ -487,7 +487,7 @@ info: 'Theorems.tower.StreamableHttpServerConfig.enforce_origin_validation' depe
 #print axioms Theorems.tower.StreamableHttpServerConfig.enforce_origin_validation
 
 /-! ## HV11: `StreamableHttpServerConfig::disable_allowed_origins` (lines 380–384; patched
-641–645) -/
+751–755) -/
 
 /-- **Spec theorem for `StreamableHttpServerConfig::disable_allowed_origins`** (HV11)
 

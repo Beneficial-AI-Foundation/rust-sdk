@@ -166,9 +166,11 @@
 # ...::handler::server::router::prompt::prim; keep PRR01, PRR02, PRR05, PRR06 and PRR12 (ORIGINAL)
 # and the opaque entry ...::handler::server::router::prompt::PromptRoute (PRRD2, SDK_OPAQUE below),
 # which they reach, so the unmodified-source types template holds its abstract-type block;
-# drop the eleven patch-27 start points of transport/streamable_http_server/tower.rs (HV01-HV11,
-# human decisions HVD1, HVD2: none is ORIGINAL; patch 27 adds its functions and the type
-# SharedSessionStore to the module prim of patch 23, whose opaque entry is already dropped);
+# drop the twenty-two patch-27 start points of transport/streamable_http_server/tower.rs
+# (HV01-HV11, human decisions HVD1, HVD2, and PH01-PH11, PHD1, PHD3: none is ORIGINAL; patch 27
+# adds its functions and the type SharedSessionStore to the module prim of patch 23, whose opaque
+# entry is already dropped, and its hunk L2 changes uses_legacy_lifecycle of service.rs, which only
+# PH08 reaches);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -499,7 +501,9 @@ if not patch26 <= set(meta["start_from"]):
 # The start points of translation patch 27 (human decision HVD1, HV01-HV11): the responses and the
 # Host and Origin checks through hunks B1, B2, H1, V1, V2 and D, the configuration Default and
 # setters through hunk D (the type of the field session_store) and, for with_allowed_hosts and
-# with_allowed_origins, S1 and S2; none is ORIGINAL.
+# with_allowed_origins, S1 and S2; none is ORIGINAL. The protocol-header checks (human decisions
+# PHD1, PHD3, PH01-PH11) through hunks J, T, W, F, M, H, K, A, N, L1 and L2 (L2 in service.rs) and
+# G (PHD5, in review; it keeps the field ne out of the PartialEq instances); none is ORIGINAL.
 patch27 = {"rmcp::transport::streamable_http_server::tower::bad_request_response",
            "rmcp::transport::streamable_http_server::tower::forbidden_response",
            "rmcp::transport::streamable_http_server::tower::parse_host_header",
@@ -510,7 +514,18 @@ patch27 = {"rmcp::transport::streamable_http_server::tower::bad_request_response
            "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::disable_allowed_hosts",
            "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::with_allowed_origins",
            "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::enforce_origin_validation",
-           "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::disable_allowed_origins"}
+           "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::disable_allowed_origins",
+           "rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body",
+           "rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta",
+           "rmcp::transport::streamable_http_server::tower::validate_required_protocol_header",
+           "rmcp::transport::streamable_http_server::tower::validate_required_protocol_meta",
+           "rmcp::transport::streamable_http_server::tower::invalid_request_jsonrpc_response",
+           "rmcp::transport::streamable_http_server::tower::invalid_params_jsonrpc_response",
+           "rmcp::transport::streamable_http_server::tower::header_mismatch_jsonrpc_response",
+           "rmcp::transport::streamable_http_server::tower::is_legacy_request",
+           "rmcp::transport::streamable_http_server::tower::message_has_per_request_protocol_version",
+           "rmcp::transport::streamable_http_server::tower::method_not_allowed_response",
+           "rmcp::transport::streamable_http_server::tower::validate_standard_headers"}
 if not patch27 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-27 start points {sorted(patch27 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]

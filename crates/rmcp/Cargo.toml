@@ -863,8 +863,9 @@ start_from = [
   # The Host and Origin checks of the Streamable HTTP server and the configuration setters that
   # decide them (HV01-HV11, human decision HVD1 of 2026-12-17); all need translation patch 27
   # (formal/trusted/patches/27-http-checks.patch). Not covered (HVD1): the protocol-version and
-  # standard-header checks, warn_on_portless_allowed_origins, the other setters, the async handle*
-  # methods (the 405 response built inline in `handle` included).
+  # standard-header checks (since PHD1 the targets PH01-PH11 below),
+  # warn_on_portless_allowed_origins, the other setters, the async handle* methods (the 405
+  # response built inline in `handle` included).
   "rmcp::transport::streamable_http_server::tower::bad_request_response",  # HV01 (patch 27)
   "rmcp::transport::streamable_http_server::tower::forbidden_response",  # HV02 (patch 27)
   "rmcp::transport::streamable_http_server::tower::parse_host_header",  # HV03 (patch 27)
@@ -876,6 +877,22 @@ start_from = [
   "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::with_allowed_origins",  # HV09 (patch 27)
   "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::enforce_origin_validation",  # HV10 (patch 27)
   "rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::disable_allowed_origins",  # HV11 (patch 27)
+  # The protocol-header checks of the Streamable HTTP server and their JSON-RPC error responses
+  # (PH01-PH11, human decision PHD1 of 2026-12-18; PH11 validate_standard_headers exact for its
+  # version gate and initialize branch only); all need translation patch 27 (hunks J, T, W, F, M,
+  # H, K, A, N, L1, L2, PHD3, in review; and G, PHD5, in review). Not covered (PHD1): the async
+  # handle* methods, mcp_headers::validate_request_headers, warn_on_portless_allowed_origins.
+  "rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body",  # PH01 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta",  # PH02 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::validate_required_protocol_header",  # PH03 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::validate_required_protocol_meta",  # PH04 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::invalid_request_jsonrpc_response",  # PH05 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::invalid_params_jsonrpc_response",  # PH06 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::header_mismatch_jsonrpc_response",  # PH07 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::is_legacy_request",  # PH08 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::message_has_per_request_protocol_version",  # PH09 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::method_not_allowed_response",  # PH10 (patch 27)
+  "rmcp::transport::streamable_http_server::tower::validate_standard_headers",  # PH11 (patch 27)
 ]
 hide_marker_traits = true
 exclude = [

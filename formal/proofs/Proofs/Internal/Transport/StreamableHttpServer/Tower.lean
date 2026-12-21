@@ -7,6 +7,7 @@ module
 public import Defs
 public import Proofs.Transport.Tower
 public import Proofs.Transport.TowerChecks
+public import Proofs.Transport.TowerProtocol
 public import Proofs.Transport.TransportServer
 public import Proofs.Transport.TransportClient
 
@@ -19,10 +20,12 @@ Guarantees about private functions of `tower.rs`, kept out of `formal/specs/`, w
 public API (human decision 2026-11-24): T07 and T08 (`ORIGINAL`, untouched by patches 01 and 23;
 line numbers refer to upstream `7caec76`), from the `transport/` cycle TR11–TR14, TR19 and TR20–TR26
 in two sections below (patch-23 targets cite upstream and patched lines, the latter those of the
-copy with translation patches 01–23; patch 27 moves those after line 266) and, from the cycle of the
+copy with translation patches 01–23; patch 27 moves those after line 266), from the cycle of the
 `Host` and `Origin` checks, HV01–HV05 with the companions C1–C6 in a third section (`patch-27`;
-decision HVD8). T07 and T08 are used by `origin_is_allowed` (TR26); the `StreamableHttpService` is
-not translated. Index of all guarantees: `formal/specs/README.md`.
+decision HVD8) and, from the cycle of the protocol-header checks, PH01–PH11 with the companions
+PHC1–PHC6 in a fourth section (`patch-27`; decision PHD24). T07 and T08 are used by
+`origin_is_allowed` (TR26); the `StreamableHttpService` is not translated. Index of all guarantees:
+`formal/specs/README.md`.
 
 | ID | Function | Guarantee | Assumptions |
 |---|---|---|---|
@@ -64,6 +67,28 @@ not translated. Index of all guarantees: `formal/specs/README.md`.
 | C4 | HV06, HV05 `validate_dns_rebinding_headers_spec_of_default` | What the default configuration lets pass. `patch-27`. | none |
 | C5 | HV11, HV04 `validate_origin_header_spec_of_disable_allowed_origins` | After `disable_allowed_origins` no request is refused for its `Origin`. `patch-27`. | none |
 | C6 | HV06, HV08, HV05 `validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts` | The default configuration after `disable_allowed_hosts` lets every request with a usable host pass. `patch-27`. | none |
+| PH09 | `message_has_per_request_protocol_version` | `hasMetaVersion`: a request whose stored `_meta` holds a JSON string under the version key. `patch-27`. | (K) |
+| PH08 | `is_legacy_request` | `legacyRequestAnswer`: TR14 with PH09 as `allow_unknown`, PH01 for the handshake request, PH02, then the lifecycle. `patch-27`. | (F), (K), (V), (H) |
+| PH10 | `method_not_allowed_response` | `methodNotAllowed`: 405, `allow: POST`, the text "Method Not Allowed". `patch-27`. | none |
+| PH05 | `invalid_request_jsonrpc_response` | `jsonRpcBadRequest` of the error -32600 with the id and the converted message. `patch-27`. | caller code; exception (I) |
+| PH05 | `…` (`_fail`) | A failing conversion fails the call. `patch-27`. | the failing case |
+| PH06 | `invalid_params_jsonrpc_response` | As PH05 with -32602. `patch-27`. | as PH05 |
+| PH06 | `…` (`_fail`) | As PH05. `patch-27`. | the failing case |
+| PH01 | `validate_header_matches_init_body` | `handshakeHeaderRefusal`: `Ok` without the header or with a text equal to the body version; else -32600. `patch-27`. | (U) |
+| PH01 | `…` (`_fail`) | Off UTF-8 and a mismatch: `undef` (Lean only). `patch-27`. | not (U) |
+| PH02 | `validate_request_protocol_version_meta` | `metaVersionRefusal`: exempt kinds, the missing keys (-32602), the missing header or the mismatch (-32020). `patch-27`. | (K), (V) |
+| PH03 | `validate_required_protocol_header` | `requiredHeaderRefusal`: with the flag, a request other than the handshake without the header gets -32020. `patch-27`. | none |
+| PH04 | `validate_required_protocol_meta` | `requiredMetaRefusal`: with the flag, a request other than the handshake and `server/discover` without a `_meta` version gets -32602. `patch-27`. | (K) |
+| PH07 | `header_mismatch_jsonrpc_response` | As PH05 with -32020. `patch-27`. | as PH05 |
+| PH07 | `…` (`_fail`) | As PH05. `patch-27`. | the failing case |
+| PH11 | `validate_standard_headers` | `standardHeadersAnswer`: the gate, the handshake branch exact, the tail relative to the opaque tool-name reader and outcome. `patch-27`. | caller code above the gate on the tail with a tool name; exceptions (I), (P) |
+| PH11 | `…` (`_fail`) | The schema closure's failure on the tail fails the call. `patch-27`. | the failing case |
+| PHC1 | PH01 `validate_header_matches_init_body_eq_ok_iff` | `Ok` exactly without the header or with a text value equal to the body version. `patch-27`. | none |
+| PHC2 | PH03 `validate_required_protocol_header_spec_of_not_required` | Flag off: `Ok`. `patch-27`. | the case |
+| PHC3 | PH04 `validate_required_protocol_meta_spec_of_not_required` | Flag off: `Ok`. `patch-27`. | the case |
+| PHC4 | PH11 `validate_standard_headers_spec_of_not_required` | Below the gate: `Ok`, the closure never called (O10). `patch-27`. | the case |
+| PHC5 | PH08 `is_legacy_request_spec_of_handshake` | Every admitted handshake request is legacy (O13). `patch-27`. | (F), (K), (H) |
+| PHC6 | PH11 `validate_standard_headers_eq` | The equation: the closure call shown, for every closure outcome. `patch-27`. | none |
 
 Each row says that the call does not panic and that its result satisfies the guarantee; a `_fail`
 row states the outcome when the premise fails. Assumptions of the TR rows: **(U)** `ExtModel.IsUtf8`
@@ -118,8 +143,16 @@ Statements here, in Rust source order (TRD23): TR12, TR12a, TR12b, TR13, TR13a, 
 TR14, TR19 (patched lines 64–946), then TR20–TR24, T07 (upstream line 1146, patched 1307), T08
 (upstream 1164, patched 1325), TR25, TR26 (patched lines 1225–1372; these patched lines are of the
 copy with patches 01–23); then, in a section of their own, HV02, HV01, HV03, HV05, HV04 (upstream
-lines 1061–1388, patched 1319–1642 in the copy with patches 01–27) and their companions C1–C6, whose
+lines 1061–1388, patched 1466–1789 in the copy with patches 01–27) and their companions C1–C6, whose
 premises are explained in the module docstring of `formal/proofs/Proofs/Transport/TowerChecks.lean`.
+Translated since 2026-12-19 (PH hunks of patch 27): PH01–PH11, the protocol-header checks
+`message_has_per_request_protocol_version`, `is_legacy_request`, `method_not_allowed_response`, the
+three JSON-RPC error responses, `validate_header_matches_init_body`,
+`validate_request_protocol_version_meta`, `validate_required_protocol_header`,
+`validate_required_protocol_meta` and `validate_standard_headers`, all private. They are stated in a
+fourth section, in Rust source order (upstream lines 469–1059), with their companions PHC1–PHC6,
+whose premises, exceptions and recorded behaviours are explained in the module docstring of
+`formal/proofs/Proofs/Transport/TowerProtocol.lean`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -824,10 +857,10 @@ end rmcp.transport.streamable_http_server.tower
 /-! ## HV01–HV05: the `Host` and `Origin` checks, with the companions C1–C6
 
 Private functions of `tower.rs`, in Rust source order (upstream lines; patched lines of the copy
-with translation patches 01–27): HV02 `forbidden_response` (1061–1066; patched 1319–1325), HV01
-`bad_request_response` (1303–1311; 1570–1579), HV03 `parse_host_header` (1313–1338; 1581–1601), HV05
-`validate_dns_rebinding_headers` (1340–1355; 1603–1616) and HV04 `validate_origin_header`
-(1357–1388; 1618–1642). In this section a bare line number is a line of `tower.rs` at upstream
+with translation patches 01–27): HV02 `forbidden_response` (1061–1066; patched 1466–1472), HV01
+`bad_request_response` (1303–1311; 1717–1726), HV03 `parse_host_header` (1313–1338; 1728–1748), HV05
+`validate_dns_rebinding_headers` (1340–1355; 1750–1763) and HV04 `validate_origin_header`
+(1357–1388; 1765–1789). In this section a bare line number is a line of `tower.rs` at upstream
 `7caec76`. Linkage: `patch-27` for all five: the statements are about the copy with translation
 patch 27, not about the unmodified source. Definitions used: `Defs.Tower` of
 `formal/proofs/Proofs/Defs/TowerChecks.lean`, `TowerAllowlist.lean` and `TowerHttp.lean`. The
@@ -858,7 +891,7 @@ open Defs.Tower
 
 namespace rmcp.transport.streamable_http_server.tower
 
-/-! ### HV02: `forbidden_response` (lines 1061–1066; patched 1319–1325) -/
+/-! ### HV02: `forbidden_response` (lines 1061–1066; patched 1466–1472) -/
 
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::forbidden_response`** (HV02)
 
@@ -900,7 +933,7 @@ info: 'Theorems.tower.forbidden_response_fail' depends on axioms: [propext, Clas
 #guard_msgs in
 #print axioms Theorems.tower.forbidden_response_fail
 
-/-! ### HV01: `bad_request_response` (lines 1303–1311; patched 1570–1579) -/
+/-! ### HV01: `bad_request_response` (lines 1303–1311; patched 1717–1726) -/
 
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::bad_request_response`**
 (HV01)
@@ -926,7 +959,7 @@ info: 'Theorems.tower.bad_request_response' depends on axioms: [propext, Classic
 #print axioms Theorems.tower.bad_request_response
 
 /-- **Failure companion of `bad_request_response`** (HV01): off UTF-8 the model of `str::to_owned`
-(line 1304, `to_string`; patched 1572) fails with `undef`. Lean only: no Rust `&str` is such a
+(line 1304, `to_string`; patched 1719) fails with `undef`. Lean only: no Rust `&str` is such a
 value. Placement: internal. -/
 theorem _root_.Theorems.tower.bad_request_response_fail
     (message : Str) (h_utf8 : ¬ ExtModel.IsUtf8 message.val) :
@@ -939,7 +972,7 @@ info: 'Theorems.tower.bad_request_response_fail' depends on axioms: [propext, Cl
 #guard_msgs in
 #print axioms Theorems.tower.bad_request_response_fail
 
-/-! ### HV03: `parse_host_header` (lines 1313–1338; patched 1581–1601) -/
+/-! ### HV03: `parse_host_header` (lines 1313–1338; patched 1728–1748) -/
 
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::parse_host_header`** (HV03)
 
@@ -978,7 +1011,7 @@ info: 'Theorems.tower.parse_host_header' depends on axioms: [propext, Classical.
 #guard_msgs in
 #print axioms Theorems.tower.parse_host_header
 
-/-! ### HV05: `validate_dns_rebinding_headers` (lines 1340–1355; patched 1603–1616) -/
+/-! ### HV05: `validate_dns_rebinding_headers` (lines 1340–1355; patched 1750–1763) -/
 
 /-- **Spec theorem for
 `rmcp::transport::streamable_http_server::tower::validate_dns_rebinding_headers`** (HV05)
@@ -1037,7 +1070,7 @@ info: 'Theorems.tower.validate_dns_rebinding_headers' depends on axioms: [propex
 #guard_msgs in
 #print axioms Theorems.tower.validate_dns_rebinding_headers
 
-/-! ### HV04: `validate_origin_header` (lines 1357–1388; patched 1618–1642) -/
+/-! ### HV04: `validate_origin_header` (lines 1357–1388; patched 1765–1789) -/
 
 /-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::validate_origin_header`**
 (HV04)
@@ -1236,6 +1269,688 @@ info: 'Theorems.tower.validate_dns_rebinding_headers_spec_of_default_disable_all
 -/
 #guard_msgs in
 #print axioms Theorems.tower.validate_dns_rebinding_headers_spec_of_default_disable_allowed_hosts
+
+end rmcp.transport.streamable_http_server.tower
+
+end
+
+/-! ## PH01–PH11: the protocol-header checks, with the companions PHC1–PHC6
+
+Private functions of `tower.rs`, in Rust source order (upstream lines; patched lines of the copy
+with translation patches 01–27): PH09 `message_has_per_request_protocol_version` (469–476; patched
+837–844), PH08 `is_legacy_request` (531–588; 899–948), PH10 `method_not_allowed_response` (590–596;
+968–975), PH05 `invalid_request_jsonrpc_response` (613–624; 992–1003), PH06
+`invalid_params_jsonrpc_response` (626–637; 1005–1016), PH01 `validate_header_matches_init_body`
+(640–669; 1029–1056), PH02 `validate_request_protocol_version_meta` (671–720; 1058–1109), PH03
+`validate_required_protocol_header` (728–752; 1117–1143), PH04 `validate_required_protocol_meta`
+(761–785; 1152–1177), PH07 `header_mismatch_jsonrpc_response` (968–979; 1360–1371) and PH11
+`validate_standard_headers` (990–1059; 1438–1464). In this section a bare line number is a line of
+`tower.rs` at upstream `7caec76`. Linkage: `patch-27` for all eleven: the statements are about the
+copy with translation patch 27, not about the unmodified source. Definitions used: `Defs.Tower` of
+`formal/proofs/Proofs/Defs/TowerProtocol.lean`, `TowerChecks.lean` and `TowerHttp.lean`. The
+translated configuration is that of the module docstring, with Charon 0.1.338 and translation
+patches 01–27.
+
+Not covered (PHD1): the async handlers that call these checks, and
+`mcp_headers::validate_request_headers` behind the opaque outcome of PH11; allocation failure and
+capacity overflow (`formal/docs/TRUSTED_BASE.md`, "Allocation failure"). O1–O22 in the docstrings
+are the observations of `formal/trusted/evidence/README.md`, "Observations for the owner (PH hunks
+of patch 27)"; a key to them, what the results are relative to, and the premises with their
+witnesses are in the module docstring of `formal/proofs/Proofs/Transport/TowerProtocol.lean`.
+
+Classification (PHD13, PHD28): O1 is the bug H97, O9 with O10 the bug H98 and O12 the bug H99 (low
+severity); the other observations are recorded behaviours (`formal/docs/FINDINGS.md`); the theorem
+docstrings keep their signed-off wording.
+
+The 22 statements were signed off by the spec owner (Hoang Le Truong) on 2026-12-20 with their
+theorem docstrings (decision PHD24; the draft `formal/specs/Drafts/ProtocolHeaders.lean` at
+`a9cb224`, removed at incorporation), which are reproduced unchanged. Each is restated as
+`Theorems.tower.<function>` (`_spec` dropped, the `_fail` companions and PHC1–PHC6 under their full
+names), proved by the spec theorem in `formal/proofs/Proofs/Transport/TowerProtocol.lean` and
+followed by the assumptions its proof depends on, checked by `#print axioms` under `#guard_msgs`.
+The restatements stay in the namespace of the function (`theorem _root_.Theorems.…`), so that the
+statement text is unchanged (checked mechanically). -/
+
+section
+
+open Defs (utf8Bytes)
+open Defs.Meta (JsonObject)
+open Defs.Tower
+
+namespace rmcp.transport.streamable_http_server.tower
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::message_has_per_request_protocol_version`** (PH09)
+
+`true` exactly for a request whose stored `_meta` holds a JSON string under
+`io.modelcontextprotocol/protocolVersion` (`hasMetaVersion`; any string, `""` included; a number is
+not a version), the handshake request included (O11); `false` for a notification (even with a
+`_meta` version, O5), a response and an error.
+
+Relative to the opaque `ExtModel.extensionsRequestMeta`: the statement holds for every stored
+`_meta` that meets (K) and says nothing about which a request has. Premise (K) (`h_keys`), only
+for a request. Linkage `patch-27` (hunk M; `prim::request_meta`). Placement: internal (private;
+called by PH08 and by the async handlers at lines 2210, 2264 and 2384, not translated). -/
+theorem _root_.Theorems.tower.message_has_per_request_protocol_version (message : ClientMessage)
+    (h_keys : MetaKeysFit message) :
+    message_has_per_request_protocol_version message ⦃ (result : Bool) =>
+      result = hasMetaVersion message ⦄ :=
+  rmcp.transport.streamable_http_server.tower.message_has_per_request_protocol_version_spec message
+    h_keys
+
+/--
+info: 'Theorems.tower.message_has_per_request_protocol_version' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.message_has_per_request_protocol_version
+
+/-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::is_legacy_request`** (PH08)
+
+The one answer `legacyRequestAnswer` for every message and header map, in the Rust order of the
+checks:
+1. TR14 with `allow_unknown` the answer of PH09 (lines 535–536): a first `MCP-Protocol-Version`
+   value that is not header text gets the 400 "Bad Request: Invalid MCP-Protocol-Version header
+   encoding", an unknown version (byte for byte, O8) the 400 "Bad Request: Unsupported
+   MCP-Protocol-Version: " with the value, unless the message has a `_meta` version (then every
+   header text passes TR14, O11, O13); both with the default head and no `Content-Type` (TR14);
+2. a handshake request: PH01 with its body version and its id (lines 538–546);
+3. PH02 for every message (line 547; it passes notifications, responses, errors and the handshake
+   request);
+4. `Ok(true)` for a handshake request that passed, whatever its version (lines 554–560; O13);
+5. else `Ok` of `legacyLifecycle`: not legacy if the stored `_meta` misses none of the keys required
+   for 2026-07-28 (a JSON string under the version key and client capabilities that decode; O16),
+   else legacy exactly when the `_meta` version, the first header text or
+   `2025-03-26`, in this order, sorts before `2026-07-28` as text (O1, O9).
+Without a message: 1 and 5 only.
+
+Relative to: the opaque `ExtModel.extensionsRequestMeta` and `ExtModel.decodeClientCapabilities`
+(through `missingRequiredKeys`), for every outcome that meets (K) and (V); the bodies
+`ExtModel.textBody` (TR14) and `ExtModel.jsonRpcErrorBody` (PH01, PH02), unopened.
+
+Premises: (F) (`h_fit`, the premise of TR14 for this `allow_unknown`; `_fail` of TR14 shows it
+exact); (K) (`h_keys`) and (V) (`h_version`) for a message; (H) (`h_handshake`) for a handshake
+request. Each is stronger than needed in the branches that do not read it.
+
+Recorded: O1, O2 (a non-text header is refused by TR14 first), O8, O9, O11, O13, O14 (TR14 and
+PH02 run here and again later on some paths; read from the source, not stated), O16, O20 (a request
+with the handshake method whose `params` do not decode is not the handshake request: no PH01,
+and step 4 does not apply). Exceptions, not premises: the `tracing` event of PH01 (lines 655–659,
+`prim::warn_init_version_mismatch`, not modelled; nor a subscriber that panics or blocks); the
+`join` overflow of the PH02 message (at most two keys, unreachable); the abort of `Arc::clone` of a
+text id above `isize::MAX` references.
+Linkage `patch-27` (hunks L1, K, M, H of `tower.rs` and L2 of `service.rs`; through PH01, PH02 and
+PH09 also W, F, G, J) and, through TR14, patch 23. Placement: internal (private; called by the async
+handlers, lines 2012, 2179 and 2511, not translated). -/
+theorem _root_.Theorems.tower.is_legacy_request (message : Option ClientMessage)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (h_fit : ∀ body, protocolVersionRejection headers (message.any hasMetaVersion) = some body →
+      body.length ≤ ExtModel.maxStringBytes)
+    (h_keys : ∀ m, message = some m → MetaKeysFit m)
+    (h_version : ∀ m, message = some m → MetaVersionFits m)
+    (h_handshake : ∀ m, message = some m → HandshakeVersionFits m) :
+    is_legacy_request message headers ⦃ (result : core.result.Result Bool ErrorResponse) =>
+      result = legacyRequestAnswer message headers ⦄ :=
+  rmcp.transport.streamable_http_server.tower.is_legacy_request_spec message headers h_fit h_keys
+    h_version h_handshake
+
+/--
+info: 'Theorems.tower.is_legacy_request' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.is_legacy_request
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::method_not_allowed_response`** (PH10)
+
+The response `methodNotAllowed`: status 405, `HTTP/1.1`, the one header `allow: POST`, no
+extension, and the opaque text body of "Method Not Allowed" (named only as the value returned). The
+`expect("valid response")` (line 595) never panics. No premise.
+
+Recorded: O12: `Allow: POST` also on the `GET` and `DELETE` paths that use it (lines 2020, 2023,
+2512) where `handle` supports those methods (lines 1967–1977; read from the source, not stated).
+Exception, not a premise: `MaxSizeReached` of `Builder::header` (HVD2), which one header on an
+empty map cannot reach. Linkage `patch-27` (hunk N; `prim::static_text_body` from patch 23).
+Placement: internal (private). -/
+theorem _root_.Theorems.tower.method_not_allowed_response :
+    method_not_allowed_response ⦃ (result : ErrorResponse) => result = methodNotAllowed ⦄ :=
+  rmcp.transport.streamable_http_server.tower.method_not_allowed_response_spec
+
+/--
+info: 'Theorems.tower.method_not_allowed_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.method_not_allowed_response
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::invalid_request_jsonrpc_response`** (PH05)
+
+The 400 response `jsonRpcBadRequest` of the JSON-RPC error with code -32600 (`INVALID_REQUEST`), the
+id `id` (none: no `id` member in the body, O15) and the converted message, kept as the `Cow` the
+conversion returns: status 400, `HTTP/1.1`, the one header `content-type: application/json`, no
+extension, and the opaque body `ExtModel.jsonRpcErrorBody` of that error (PHD8). The two
+`expect`s (lines 618, 623) never panic.
+
+Premise: caller code (`h_into`: `message.into()` returns `msg`; `_fail` is the failing case; a
+conversion that does not return is not stated); in PH01 the argument is a `&str` literal or a
+`String`, whose conversions return `Cow::Borrowed` and `Cow::Owned` of it. Exceptions, not premises:
+(I) a conversion with side effects outside its argument, or whose result depends on anything else;
+`MaxSizeReached` as PH10. Linkage `patch-27` (hunk J; `prim::jsonrpc_error_body`). Placement:
+internal (private; called by PH01 and by the async handler at line 2497, not translated). -/
+theorem _root_.Theorems.tower.invalid_request_jsonrpc_response {T0 : Type}
+    (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0 (alloc.borrow.Cow Str String))
+    (id : Option model.NumberOrString) (message : T0) (msg : alloc.borrow.Cow Str String)
+    (h_into : coreconvertIntoT0CowStaticStrStringInst.into message = ok msg) :
+    invalid_request_jsonrpc_response coreconvertIntoT0CowStaticStrStringInst id message ⦃
+      (result : ErrorResponse) =>
+      result = jsonRpcBadRequest (jsonRpcError (-32600)#i32 id msg) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.invalid_request_jsonrpc_response_spec
+    coreconvertIntoT0CowStaticStrStringInst id message msg h_into
+
+/--
+info: 'Theorems.tower.invalid_request_jsonrpc_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.invalid_request_jsonrpc_response
+
+/-- **Failure companion of `invalid_request_jsonrpc_response`** (PH05): a failure of the caller's
+`message.into()` (inside `ErrorData::new`, `model.rs` line 679) is the failure of the call.
+Placement: internal. -/
+theorem _root_.Theorems.tower.invalid_request_jsonrpc_response_fail {T0 : Type}
+    (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0 (alloc.borrow.Cow Str String))
+    (id : Option model.NumberOrString) (message : T0) (e : Error)
+    (h_into : coreconvertIntoT0CowStaticStrStringInst.into message = fail e) :
+    invalid_request_jsonrpc_response coreconvertIntoT0CowStaticStrStringInst id message =
+      fail e :=
+  rmcp.transport.streamable_http_server.tower.invalid_request_jsonrpc_response_fail
+    coreconvertIntoT0CowStaticStrStringInst id message e h_into
+
+/--
+info: 'Theorems.tower.invalid_request_jsonrpc_response_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.invalid_request_jsonrpc_response_fail
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::invalid_params_jsonrpc_response`** (PH06)
+
+As PH05 with the code -32602 (`INVALID_PARAMS`): the 400 response `jsonRpcBadRequest` of the error
+with that code, the id and the converted message. Premise, exceptions and the failing case as PH05.
+Linkage `patch-27` (hunk J). Placement: internal (private; called by PH02, PH04). -/
+theorem _root_.Theorems.tower.invalid_params_jsonrpc_response {T0 : Type}
+    (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0 (alloc.borrow.Cow Str String))
+    (id : Option model.NumberOrString) (message : T0) (msg : alloc.borrow.Cow Str String)
+    (h_into : coreconvertIntoT0CowStaticStrStringInst.into message = ok msg) :
+    invalid_params_jsonrpc_response coreconvertIntoT0CowStaticStrStringInst id message ⦃
+      (result : ErrorResponse) =>
+      result = jsonRpcBadRequest (jsonRpcError (-32602)#i32 id msg) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.invalid_params_jsonrpc_response_spec
+    coreconvertIntoT0CowStaticStrStringInst id message msg h_into
+
+/--
+info: 'Theorems.tower.invalid_params_jsonrpc_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.invalid_params_jsonrpc_response
+
+/-- **Failure companion of `invalid_params_jsonrpc_response`** (PH06): as PH05. Placement:
+internal. -/
+theorem _root_.Theorems.tower.invalid_params_jsonrpc_response_fail {T0 : Type}
+    (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0 (alloc.borrow.Cow Str String))
+    (id : Option model.NumberOrString) (message : T0) (e : Error)
+    (h_into : coreconvertIntoT0CowStaticStrStringInst.into message = fail e) :
+    invalid_params_jsonrpc_response coreconvertIntoT0CowStaticStrStringInst id message =
+      fail e :=
+  rmcp.transport.streamable_http_server.tower.invalid_params_jsonrpc_response_fail
+    coreconvertIntoT0CowStaticStrStringInst id message e h_into
+
+/--
+info: 'Theorems.tower.invalid_params_jsonrpc_response_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.invalid_params_jsonrpc_response_fail
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body`** (PH01)
+
+`Ok(())` exactly when `handshakeHeaderRefusal` finds no reason to refuse: there is no
+`MCP-Protocol-Version` header (lines 645–647; the doc comment, line 639), or its first value is
+header text equal to the body version byte for byte (line 654). Otherwise `Err` of the 400
+`jsonRpcBadRequest` of the error -32600 with the caller's `request_id`: "Invalid Request:
+MCP-Protocol-Version header is not valid UTF-8" for a value that is not header text (lines
+648–653), else "Invalid Request: MCP-Protocol-Version header (<header>) does not match
+<method> params.protocolVersion (<body>)" with the header text and the body version (lines
+660–666; <method> is `Defs.ModelRest.initializeMethod`).
+
+Premise (U) (`h_utf8`): the body version is UTF-8 (every `&str` is); only the mismatch reads it;
+`validate_header_matches_init_body_fail` shows it exact there.
+
+Recorded: O2 (a value that is not visible ASCII is refused), O3 (valid UTF-8 such as `é` gets the
+"not valid UTF-8" message), O7 (the message repeats the header text), O8 (byte comparison: case,
+leading and trailing blanks count), O9 (later values not read), O11 (a header that repeats the
+body version passes, also an unknown version; in stateless mode the only check of that version,
+read from the source, not stated). Exceptions, not premises: the `tracing` event of a mismatch
+(lines 655–659, `prim::warn_init_version_mismatch`, hunk W, not modelled; nor a subscriber that
+panics or blocks); the abort of `Arc::clone` of a text id (the `request_id.clone()` of line 650);
+`MaxSizeReached` as PH05. Linkage `patch-27` (hunks H, F, W, G; through PH05 also J). Placement:
+internal (private; called by PH08 and by the async handlers at lines 2293 and 2388, not
+translated). -/
+theorem _root_.Theorems.tower.validate_header_matches_init_body
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (body_version : Str)
+    (request_id : Option model.NumberOrString) (h_utf8 : ExtModel.IsUtf8 body_version.val) :
+    validate_header_matches_init_body headers body_version request_id ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result =
+        protocolCheckResult (handshakeHeaderRefusal headers body_version.val request_id) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_header_matches_init_body_spec headers
+    body_version request_id h_utf8
+
+/--
+info: 'Theorems.tower.validate_header_matches_init_body' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_header_matches_init_body
+
+/-- **Failure companion of `validate_header_matches_init_body`** (PH01): off UTF-8, a header text
+that differs from the body version makes the model of `str::to_owned` (patched
+`prim::init_mismatch_message`, line 416) fail with `undef`. Lean only: no Rust `&str` is such a
+value. Placement: internal. -/
+theorem _root_.Theorems.tower.validate_header_matches_init_body_fail
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (body_version : Str)
+    (request_id : Option model.NumberOrString) (v : http.header.value.HeaderValue)
+    (h_first : firstHeaderValue headers Defs.HttpHeader.protocolVersionKey = some v)
+    (h_text : isHeaderText v = true) (h_ne : v.inner.data.val ≠ body_version.val)
+    (h_utf8 : ¬ ExtModel.IsUtf8 body_version.val) :
+    validate_header_matches_init_body headers body_version request_id = fail .undef :=
+  rmcp.transport.streamable_http_server.tower.validate_header_matches_init_body_fail headers
+    body_version request_id v h_first h_text h_ne h_utf8
+
+/--
+info: 'Theorems.tower.validate_header_matches_init_body_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_header_matches_init_body_fail
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta`** (PH02)
+
+`Ok(())` exactly when `metaVersionRefusal` finds no reason to refuse; otherwise `Err` of the 400
+`jsonRpcBadRequest` of its error, with the request's own id:
+1. a notification, a response, an error or the handshake request: `Ok` (lines 675–680; O5);
+2. no `_meta` version, and the request is `server/discover` (O4) or the first header value is text
+   from 2026-07-28 on as text (O1): -32602 "Invalid params: request _meta is missing or has
+   malformed required fields: " with the missing keys of `missingRequiredKeys` for 2026-07-28,
+   joined with ", " (lines 686–700); else `Ok` (line 701);
+3. a `_meta` version and no first header value that is text: -32020 "request _meta
+   protocolVersion requires MCP-Protocol-Version header" (lines 703–709; O2);
+4. a `_meta` version and a header text that differs from it byte for byte: -32020
+   "MCP-Protocol-Version header (<header>) does not match request _meta protocolVersion
+   (<version>)" (lines 710–718; O7, O8); equal: `Ok`.
+
+Relative to the opaque `ExtModel.extensionsRequestMeta` (the stored `_meta`) and
+`ExtModel.decodeClientCapabilities` (whether the client-capabilities key counts as missing), for
+every outcome that meets (K) and (V). Premises (K) (`h_keys`) and (V) (`h_version`), only for a
+request.
+
+Recorded: O1, O2, O4, O5, O7, O8, O9, O11 (the handshake request is exempt), O20 (a request with
+the handshake method whose `params` do not decode is checked as an ordinary request); the version
+is not checked against the known ones. Read from the source, not stated: O14 (in stateless mode
+this check runs after `get_service`; in legacy session mode it may run twice), O17 (in stateless
+mode PH11 runs before this check). Exceptions, not premises: the `join` overflow of
+`prim::missing_meta_message` (at most two keys, unreachable); the abort of `Arc::clone` of a text
+id. Linkage `patch-27` (hunks K, M, H, F, G; through PH06 and PH07 also J). Placement: internal
+(private; called by PH08 and the async handlers, not translated). -/
+theorem _root_.Theorems.tower.validate_request_protocol_version_meta
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (message : ClientMessage)
+    (h_keys : MetaKeysFit message) (h_version : MetaVersionFits message) :
+    validate_request_protocol_version_meta headers message ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result = protocolCheckResult (metaVersionRefusal headers message) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_request_protocol_version_meta_spec headers
+    message h_keys h_version
+
+/--
+info: 'Theorems.tower.validate_request_protocol_version_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_request_protocol_version_meta
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::validate_required_protocol_header`** (PH03)
+
+`Ok(())` exactly when `requiredHeaderRefusal` finds no reason to refuse: the flag
+`stateless_protocol_metadata_required` is off (lines 733–735), the message is not a request (lines
+736–739; exempt as O5 records for PH02 and PH04), it is the handshake request (lines 740–743), or
+the map has an `MCP-Protocol-Version` value of any kind (line 744: also one that is not text or is
+empty, O2; the name in any case, O8).
+Otherwise `Err` of the 400 `jsonRpcBadRequest` of the error -32020 "Missing MCP-Protocol-Version
+header for request requiring per-request protocol metadata" with the request's own id (lines
+747–751), `server/discover` included (O4). No premise.
+
+Recorded: O2, O4, O8, O11 (the handshake request is exempt), O20 (a request with the handshake
+method whose `params` do not decode is checked as an ordinary request).
+
+Exceptions, not premises: the abort of `Arc::clone` of a text id; `MaxSizeReached` as PH05.
+Linkage `patch-27` (hunks K, H; through PH07 also J). Placement: internal (private; called by the
+async handlers, not translated). -/
+theorem _root_.Theorems.tower.validate_required_protocol_header
+    (config : StreamableHttpServerConfig)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (message : ClientMessage) :
+    validate_required_protocol_header config headers message ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result = protocolCheckResult (requiredHeaderRefusal config headers message) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_required_protocol_header_spec config headers
+    message
+
+/--
+info: 'Theorems.tower.validate_required_protocol_header' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_required_protocol_header
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::validate_required_protocol_meta`** (PH04)
+
+`Ok(())` exactly when `requiredMetaRefusal` finds no reason to refuse: the flag is off (lines
+765–767), the message is not a request (lines 768–770; O5), it is the handshake request or
+`server/discover` (lines 771–776; O4), or its stored `_meta` holds a JSON string under the version
+key (line 777; `""` counts, a number does not). Otherwise `Err` of the 400 `jsonRpcBadRequest` of
+the error -32602 "Invalid params: request requires protocolVersion in request _meta" with the
+request's own id (lines 780–784).
+
+Relative to the opaque `ExtModel.extensionsRequestMeta`, for every outcome that meets (K). Premise
+(K) (`h_keys`), only for a request (it is not read with the flag off or for an exempt request).
+
+Recorded: O4, O5, O11 (the handshake request is exempt), O14 (in stateless mode this check runs
+after `get_service`; read from the source, not stated), O20 (a request with the handshake method
+whose `params` do not decode is checked as an ordinary request).
+
+Exceptions, not premises: the abort of `Arc::clone` of a text id; `MaxSizeReached` as PH05.
+Linkage `patch-27` (hunks K, M; through PH06 also J). Placement: internal (private; called by the
+async handlers, not translated). -/
+theorem _root_.Theorems.tower.validate_required_protocol_meta (config : StreamableHttpServerConfig)
+    (message : ClientMessage) (h_keys : MetaKeysFit message) :
+    validate_required_protocol_meta config message ⦃
+      (result : core.result.Result Unit ErrorResponse) =>
+      result = protocolCheckResult (requiredMetaRefusal config message) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_required_protocol_meta_spec config message
+    h_keys
+
+/--
+info: 'Theorems.tower.validate_required_protocol_meta' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_required_protocol_meta
+
+/-- **Spec theorem for
+`rmcp::transport::streamable_http_server::tower::header_mismatch_jsonrpc_response`** (PH07)
+
+As PH05 with the code -32020 (`HEADER_MISMATCH`): the 400 response `jsonRpcBadRequest` of the
+error with that code, the id and the converted message. Premise, exceptions and the failing case as
+PH05. Linkage `patch-27` (hunk J). Placement: internal (private; called by PH02, PH03, PH11). -/
+theorem _root_.Theorems.tower.header_mismatch_jsonrpc_response {T0 : Type}
+    (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0 (alloc.borrow.Cow Str String))
+    (id : Option model.NumberOrString) (message : T0) (msg : alloc.borrow.Cow Str String)
+    (h_into : coreconvertIntoT0CowStaticStrStringInst.into message = ok msg) :
+    header_mismatch_jsonrpc_response coreconvertIntoT0CowStaticStrStringInst id message ⦃
+      (result : ErrorResponse) =>
+      result = jsonRpcBadRequest (jsonRpcError (-32020)#i32 id msg) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.header_mismatch_jsonrpc_response_spec
+    coreconvertIntoT0CowStaticStrStringInst id message msg h_into
+
+/--
+info: 'Theorems.tower.header_mismatch_jsonrpc_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.header_mismatch_jsonrpc_response
+
+/-- **Failure companion of `header_mismatch_jsonrpc_response`** (PH07): as PH05. Placement:
+internal. -/
+theorem _root_.Theorems.tower.header_mismatch_jsonrpc_response_fail {T0 : Type}
+    (coreconvertIntoT0CowStaticStrStringInst : core.convert.Into T0 (alloc.borrow.Cow Str String))
+    (id : Option model.NumberOrString) (message : T0) (e : Error)
+    (h_into : coreconvertIntoT0CowStaticStrStringInst.into message = fail e) :
+    header_mismatch_jsonrpc_response coreconvertIntoT0CowStaticStrStringInst id message =
+      fail e :=
+  rmcp.transport.streamable_http_server.tower.header_mismatch_jsonrpc_response_fail
+    coreconvertIntoT0CowStaticStrStringInst id message e h_into
+
+/--
+info: 'Theorems.tower.header_mismatch_jsonrpc_response_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.header_mismatch_jsonrpc_response_fail
+
+/-- **Spec theorem for `rmcp::transport::streamable_http_server::tower::validate_standard_headers`**
+(PH11)
+
+The answer `standardHeadersAnswer` for the schema the closure returns:
+1. the gate (lines 995–1001): unless the first `MCP-Protocol-Version` value is header text from
+   2026-07-28 on as text, `Ok(())` for every message (O1, O9, O10);
+2. a handshake request (lines 1004–1035): `Ok` without `Mcp-Method` value; -32020 "multiple
+   Mcp-Method header values supplied; <method> requires exactly one" for two or more, even
+   identical; for one value, `Ok` if it is the method name byte for byte, else -32020 "Mcp-Method
+   header `<value>` does not match body method `<method>`" with the value decoded lossily; the
+   request's own id; <method> is `Defs.ModelRest.initializeMethod`;
+3. a response or an error: `Ok` (line 1040);
+4. another request (its id) or a notification (no id): the opaque outcome
+   `ExtModel.standardHeadersOutcome` of the headers, the message and, if `ExtModel.toolsCallName`
+   gives a tool name, the schema of the closure (lines 1043–1058): `Ok` for `none`, else -32020
+   with the reason as message.
+Every refusal is the 400 `jsonRpcBadRequest` of its error.
+
+The closure `tool_schema` is called only above the gate, on the tail (case 4), and there only when
+`ExtModel.toolsCallName` gives a name, with that name (line 1054; hunk T,
+`prim::body_headers_check`): the premise `h_schema` (caller code) is required only there, so the
+statement rules out a call anywhere else (PHD17). That the call happens once is a property of the
+model of hunk T, not stated. The failing case is `validate_standard_headers_fail`; a closure that
+does not return is covered only by the equation `validate_standard_headers_eq` (PHC6).
+
+Relative to the opaque `ExtModel.toolsCallName` and `ExtModel.standardHeadersOutcome` (PHD1: the
+checks of `mcp_headers::validate_request_headers` are not covered), for every outcome; no statement
+says which messages are `tools/call` or which headers pass.
+
+Recorded: O1, O2 (a first version value that is not visible ASCII counts as absent), O5
+(notifications checked, no id), O7 (the mismatch message repeats the `Mcp-Method` value, lossily),
+O8, O9 (only the first version value; repeated `Mcp-Method` values refused), O10 (everything
+skipped below the gate), O11 (the handshake branch checks only `Mcp-Method`), O14 (in stateless
+mode this check runs after `get_service`; not stated), O17 (the order with PH02 depends on the
+mode; not stated), O18 (a `tools/call` notification gets the schema lookup), O19, O20 (a request
+with the handshake method whose `params` do not decode goes to the tail, not the handshake branch),
+O21 (above the gate a response or an error passes unchecked, case 3).
+Exceptions, not premises: (I) a closure with side effects outside its argument or state, or whose
+result depends on anything else; (P) a closure whose `Drop` panics; the stack overflow of the
+serialization of a deeply nested message or of the checks on a deeply nested schema (stated
+exception of `prim::body_headers_check`); the abort of `Arc::clone` of a text id; `MaxSizeReached`
+as PH05. Linkage `patch-27` (hunks H, K, A, T; through PH07 also J). Placement: internal (private;
+called by the async handlers, not translated). -/
+theorem _root_.Theorems.tower.validate_standard_headers {T0 : Type}
+    (coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst :
+      core.ops.function.Fn T0 Str (Option (alloc.rcs.arc.Arc JsonObject)))
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (message : ClientMessage)
+    (tool_schema : T0) (schema : Option (alloc.rcs.arc.Arc JsonObject))
+    (h_schema : standardHeadersRequired headers = true → reachesStandardHeadersTail message = true →
+      ∀ toolName, ExtModel.toolsCallName message = some toolName →
+        coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst.FnMutInst.FnOnceInst.call_once
+          tool_schema toolName = ok schema) :
+    validate_standard_headers coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+      headers message tool_schema ⦃ (result : core.result.Result Unit ErrorResponse) =>
+      result = standardHeadersAnswer headers message
+        ((ExtModel.toolsCallName message).bind fun _ => schema.map (·.data)) ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_standard_headers_spec
+    coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst headers message tool_schema schema
+    h_schema
+
+/--
+info: 'Theorems.tower.validate_standard_headers' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_standard_headers
+
+/-- **Failure companion of `validate_standard_headers`** (PH11): above the gate, on the tail, with
+a tool name, a failure of the closure's call on that name is the failure of the call (hunk T,
+`prim::body_headers_check`). Placement: internal.
+
+Witnesses of the premises: `h_gate`, the header `2026-07-28`; `h_tail`, a notification or a
+request other than the handshake request; `h_call`, a closure that panics. `h_name` has no Lean
+witness, as `ExtModel.toolsCallName` is opaque; in Rust a `tools/call` request or notification
+whose `params.name` is text meets it (lines 1047–1054; `ph_standard_headers`). A case premise
+allowed by the PHD20 clause of the rule "Protocol-header values" (`formal/docs/TRUSTED_BASE.md`).
+-/
+theorem _root_.Theorems.tower.validate_standard_headers_fail {T0 : Type}
+    (coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst :
+      core.ops.function.Fn T0 Str (Option (alloc.rcs.arc.Arc JsonObject)))
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (message : ClientMessage)
+    (tool_schema : T0) (toolName : Str) (e : Error)
+    (h_gate : standardHeadersRequired headers = true)
+    (h_tail : reachesStandardHeadersTail message = true)
+    (h_name : ExtModel.toolsCallName message = some toolName)
+    (h_call :
+      coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst.FnMutInst.FnOnceInst.call_once
+        tool_schema toolName = fail e) :
+    validate_standard_headers coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+      headers message tool_schema = fail e :=
+  rmcp.transport.streamable_http_server.tower.validate_standard_headers_fail
+    coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst headers message tool_schema
+    toolName e h_gate h_tail h_name h_call
+
+/--
+info: 'Theorems.tower.validate_standard_headers_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_standard_headers_fail
+
+/-- **PHC1: when PH01 passes**: `Ok(())` exactly when there is no `MCP-Protocol-Version` header or
+its first value is header text equal to the body version byte for byte (lines 645–668). The doc
+comment's "Absent header is allowed" (line 639). No premise; proved from the model: an absent first
+value passes and a value that is not header text is refused before the body version is read (lines
+645–653), a text one passes exactly when it equals the body version (line 654; off UTF-8 a mismatch
+fails, `validate_header_matches_init_body_fail`, which is not `Ok` either).
+Linkage `patch-27`, as PH01. -/
+theorem _root_.Theorems.tower.validate_header_matches_init_body_eq_ok_iff
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (body_version : Str)
+    (request_id : Option model.NumberOrString) :
+    validate_header_matches_init_body headers body_version request_id = ok (.Ok ()) ↔
+      ∀ v, firstHeaderValue headers Defs.HttpHeader.protocolVersionKey = some v →
+        isHeaderText v = true ∧ v.inner.data.val = body_version.val :=
+  rmcp.transport.streamable_http_server.tower.validate_header_matches_init_body_eq_ok_iff headers
+    body_version request_id
+
+/--
+info: 'Theorems.tower.validate_header_matches_init_body_eq_ok_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_header_matches_init_body_eq_ok_iff
+
+/-- **PHC2: PH03 does nothing with the flag off** (lines 733–735; the default configuration, HV06):
+`Ok(())` for every header map and message. Linkage `patch-27`, as PH03. -/
+theorem _root_.Theorems.tower.validate_required_protocol_header_spec_of_not_required
+    (config : StreamableHttpServerConfig)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (message : ClientMessage)
+    (h_flag : config.stateless_protocol_metadata_required = false) :
+    validate_required_protocol_header config headers message ⦃
+      (result : core.result.Result Unit ErrorResponse) => result = .Ok () ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_required_protocol_header_spec_of_not_required
+    config headers message h_flag
+
+/--
+info: 'Theorems.tower.validate_required_protocol_header_spec_of_not_required' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_required_protocol_header_spec_of_not_required
+
+/-- **PHC3: PH04 does nothing with the flag off** (lines 765–767): `Ok(())` for every message; no
+premise, as no `_meta` is read. Linkage `patch-27`, as PH04. -/
+theorem _root_.Theorems.tower.validate_required_protocol_meta_spec_of_not_required
+    (config : StreamableHttpServerConfig)
+    (message : ClientMessage) (h_flag : config.stateless_protocol_metadata_required = false) :
+    validate_required_protocol_meta config message ⦃
+      (result : core.result.Result Unit ErrorResponse) => result = .Ok () ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_required_protocol_meta_spec_of_not_required
+    config message h_flag
+
+/--
+info: 'Theorems.tower.validate_required_protocol_meta_spec_of_not_required' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_required_protocol_meta_spec_of_not_required
+
+/-- **PHC4: PH11 checks nothing below the gate** (lines 995–1001; O10, with O9 and O1): unless the
+first `MCP-Protocol-Version` value is header text from 2026-07-28 on as text, `Ok(())` for every
+message and every closure, which is not called (no premise about it). (O9: only the first value
+is read.) Follows from PH11 (its premise is vacuous here); kept as the direct statement of O10.
+Linkage `patch-27`, as PH11. -/
+theorem _root_.Theorems.tower.validate_standard_headers_spec_of_not_required {T0 : Type}
+    (coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst :
+      core.ops.function.Fn T0 Str (Option (alloc.rcs.arc.Arc JsonObject)))
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (message : ClientMessage)
+    (tool_schema : T0) (h_gate : standardHeadersRequired headers = false) :
+    validate_standard_headers coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst
+      headers message tool_schema ⦃
+      (result : core.result.Result Unit ErrorResponse) => result = .Ok () ⦄ :=
+  rmcp.transport.streamable_http_server.tower.validate_standard_headers_spec_of_not_required
+    coreopsfunctionFnT0TupleShared0StrOptionArcMapStringValueInst headers message tool_schema h_gate
+
+/--
+info: 'Theorems.tower.validate_standard_headers_spec_of_not_required' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_standard_headers_spec_of_not_required
+
+/-- **PHC5: every admitted handshake request is legacy** (from PH08; lines 554–560; O13): for a
+handshake request, an `Ok` answer is `Ok(true)`, whatever its body, `_meta` or header version.
+Premises (F), (K) and (H) as PH08; (V) is not needed, as PH02 passes the handshake request at its
+first check (lines 675–680) and the lifecycle is not reached. Linkage `patch-27`, as PH08. -/
+theorem _root_.Theorems.tower.is_legacy_request_spec_of_handshake
+    (jrr : model.JsonRpcRequest model.ClientRequest)
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue)
+    (h_handshake_request : isHandshakeRequest jrr.request = true)
+    (h_fit : ∀ body,
+      protocolVersionRejection headers (hasMetaVersion (.Request jrr)) = some body →
+        body.length ≤ ExtModel.maxStringBytes)
+    (h_keys : MetaKeysFit (.Request jrr)) (h_handshake : HandshakeVersionFits (.Request jrr)) :
+    is_legacy_request (some (.Request jrr)) headers ⦃
+      (result : core.result.Result Bool ErrorResponse) => ∀ b, result = .Ok b → b = true ⦄ :=
+  rmcp.transport.streamable_http_server.tower.is_legacy_request_spec_of_handshake jrr headers
+    h_handshake_request h_fit h_keys h_handshake
+
+/--
+info: 'Theorems.tower.is_legacy_request_spec_of_handshake' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.is_legacy_request_spec_of_handshake
+
+/-- **PHC6: the equation of `validate_standard_headers`** (PH11, lines 990–1059; patched 1438–1464
+with `prim::body_headers_check`, hunk T): below the gate or off the tail, `ok` of the answer for no
+schema; above the gate on the tail, `ok` of the answer for no schema without a tool name, else the
+closure's call on that name followed by the answer for the schema it returns. No premise: it covers
+every outcome of the closure (`ok`, `fail`, a call that does not return). Exceptions as PH11.
+Linkage `patch-27`, as PH11. -/
+theorem _root_.Theorems.tower.validate_standard_headers_eq {T0 : Type}
+    (inst : core.ops.function.Fn T0 Str (Option (alloc.rcs.arc.Arc JsonObject)))
+    (headers : http.header.map.HeaderMap http.header.value.HeaderValue) (message : ClientMessage)
+    (tool_schema : T0) :
+    validate_standard_headers inst headers message tool_schema =
+      if standardHeadersRequired headers && reachesStandardHeadersTail message then
+        match ExtModel.toolsCallName message with
+        | none => ok (standardHeadersAnswer headers message none)
+        | some toolName => do
+          let schema ← inst.FnMutInst.FnOnceInst.call_once tool_schema toolName
+          ok (standardHeadersAnswer headers message (schema.map (·.data)))
+      else ok (standardHeadersAnswer headers message none) :=
+  rmcp.transport.streamable_http_server.tower.validate_standard_headers_eq inst headers message
+    tool_schema
+
+/--
+info: 'Theorems.tower.validate_standard_headers_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.tower.validate_standard_headers_eq
 
 end rmcp.transport.streamable_http_server.tower
 

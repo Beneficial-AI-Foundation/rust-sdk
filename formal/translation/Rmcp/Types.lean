@@ -2711,6 +2711,11 @@ def model.ServerResult.strip_result_type_for_legacy_peer.closure := Unit
 @[reducible]
 def model.ServerResult.fill_missing_cache_hints.closure := Unit
 
+/-- [rmcp::service::uses_legacy_lifecycle::{closure}]
+    Source: 'crates/rmcp/src/service.rs', lines 206:60-206:94 -/
+@[reducible]
+def service.uses_legacy_lifecycle.closure := Unit
+
 /-- [rmcp::transport::auth::metadata_resolver::AddressClass]
     Source: 'crates/rmcp/src/transport/auth/metadata_resolver.rs', lines 34:0-39:1 -/
 @[discriminant isize]
@@ -2933,13 +2938,13 @@ def transport.streamable_http_server.tower.quality_is_acceptable.closure :=
 Unit
 
 /-- [rmcp::transport::streamable_http_server::tower::NormalizedAuthority]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1333:0-1336:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1480:0-1483:1 -/
 structure transport.streamable_http_server.tower.NormalizedAuthority where
   host : String
   port : Option Std.U16
 
 /-- [rmcp::transport::streamable_http_server::tower::NormalizedOrigin]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1380:0-1387:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1527:0-1534:1 -/
 @[discriminant isize]
 inductive transport.streamable_http_server.tower.NormalizedOrigin where
 | Null : transport.streamable_http_server.tower.NormalizedOrigin
@@ -2950,14 +2955,14 @@ inductive transport.streamable_http_server.tower.NormalizedOrigin where
   transport.streamable_http_server.tower.NormalizedOrigin
 
 /-- [rmcp::transport::streamable_http_server::tower::ErrorResponse]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 448:0-448:39 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 558:0-558:39 -/
 @[reducible]
 def transport.streamable_http_server.tower.ErrorResponse :=
   http.response.Response (http_body_util.combinators.box_body.BoxBody
   bytes.bytes.Bytes Never)
 
 /-- [rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 468:0-578:1
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 578:0-688:1
     Visibility: public -/
 structure transport.streamable_http_server.tower.StreamableHttpServerConfig
   where
@@ -2975,27 +2980,74 @@ structure transport.streamable_http_server.tower.StreamableHttpServerConfig
   stateless_protocol_metadata_required : Bool
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure#1}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 712:17-712:46 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 822:17-822:46 -/
 @[reducible]
 def transport.streamable_http_server.tower.validate_protocol_version_header.closure_1
   :=
   Str
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_protocol_version_header::{closure}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 701:49-709:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 811:49-819:9 -/
 @[reducible]
 def transport.streamable_http_server.tower.validate_protocol_version_header.closure
   :=
 Unit
 
+/-- [rmcp::transport::streamable_http_server::tower::validate_request_protocol_version_meta::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1080:29-1080:88 -/
+@[reducible]
+def transport.streamable_http_server.tower.validate_request_protocol_version_meta.closure
+  :=
+Unit
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_header_matches_init_body::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1038:51-1043:5 -/
+@[reducible]
+def transport.streamable_http_server.tower.validate_header_matches_init_body.closure
+  :=
+  Option model.NumberOrString
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#4}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 942:17-942:58 -/
+@[reducible]
+def transport.streamable_http_server.tower.is_legacy_request.closure_4 :=
+  http.header.map.HeaderMap http.header.value.HeaderValue
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#3}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 939:37-939:93 -/
+@[reducible]
+def transport.streamable_http_server.tower.is_legacy_request.closure_3 := Unit
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#2}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 933:54-937:5 -/
+@[reducible]
+def transport.streamable_http_server.tower.is_legacy_request.closure_2 := Unit
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure#1}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 928:44-928:84 -/
+@[reducible]
+def transport.streamable_http_server.tower.is_legacy_request.closure_1 := Unit
+
+/-- [rmcp::transport::streamable_http_server::tower::is_legacy_request::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 909:28-909:87 -/
+@[reducible]
+def transport.streamable_http_server.tower.is_legacy_request.closure := Unit
+
+/-- [rmcp::transport::streamable_http_server::tower::validate_standard_headers::{closure}]
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1449:33-1449:96 -/
+@[reducible]
+def transport.streamable_http_server.tower.validate_standard_headers.closure
+  (T0 : Type _) :=
+Unit
+
 /-- [rmcp::transport::streamable_http_server::tower::host_is_allowed::{closure}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1367:13-1376:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1514:13-1523:9 -/
 @[reducible]
 def transport.streamable_http_server.tower.host_is_allowed.closure :=
   transport.streamable_http_server.tower.NormalizedAuthority
 
 /-- [rmcp::transport::streamable_http_server::tower::AllowedPort]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1418:0-1424:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1565:0-1571:1 -/
 @[discriminant isize]
 inductive transport.streamable_http_server.tower.AllowedPort where
 | Any : transport.streamable_http_server.tower.AllowedPort
@@ -3003,12 +3055,12 @@ inductive transport.streamable_http_server.tower.AllowedPort where
 | Exact : Std.U16 → transport.streamable_http_server.tower.AllowedPort
 
 /-- [rmcp::transport::streamable_http_server::tower::{rmcp::transport::streamable_http_server::tower::AllowedPort}::matches::{closure}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1431:56-1431:79 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1578:56-1578:79 -/
 @[reducible]
 def transport.streamable_http_server.tower.AllowedPort.matches.closure := Str
 
 /-- [rmcp::transport::streamable_http_server::tower::AllowedOrigin]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1437:0-1444:1 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1584:0-1591:1 -/
 @[discriminant isize]
 inductive transport.streamable_http_server.tower.AllowedOrigin where
 | Null : transport.streamable_http_server.tower.AllowedOrigin
@@ -3019,51 +3071,51 @@ inductive transport.streamable_http_server.tower.AllowedOrigin where
   transport.streamable_http_server.tower.AllowedOrigin
 
 /-- [rmcp::transport::streamable_http_server::tower::origin_is_allowed::{closure}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1478:13-1496:9 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1625:13-1643:9 -/
 @[reducible]
 def transport.streamable_http_server.tower.origin_is_allowed.closure :=
   transport.streamable_http_server.tower.NormalizedOrigin
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#4}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1596:47-1599:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1743:47-1746:5 -/
 @[reducible]
 def transport.streamable_http_server.tower.parse_host_header.closure_4 := Unit
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#3}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1591:21-1591:81 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1738:21-1738:81 -/
 @[reducible]
 def transport.streamable_http_server.tower.parse_host_header.closure_3 := Unit
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#2}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1590:25-1590:64 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1737:25-1737:64 -/
 @[reducible]
 def transport.streamable_http_server.tower.parse_host_header.closure_2 := Str
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{closure#1}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1588:21-1588:90 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1735:21-1735:90 -/
 @[reducible]
 def transport.streamable_http_server.tower.parse_host_header.closure_1 := Unit
 
 /-- [rmcp::transport::streamable_http_server::tower::parse_host_header::{closure}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1587:25-1587:59 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1734:25-1734:59 -/
 @[reducible]
 def transport.streamable_http_server.tower.parse_host_header.closure :=
   http.header.value.HeaderValue
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#2}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1633:59-1636:5 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1780:59-1783:5 -/
 @[reducible]
 def transport.streamable_http_server.tower.validate_origin_header.closure_2 :=
   Str
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure#1}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1632:17-1632:84 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1779:17-1779:84 -/
 @[reducible]
 def transport.streamable_http_server.tower.validate_origin_header.closure_1 :=
 Unit
 
 /-- [rmcp::transport::streamable_http_server::tower::validate_origin_header::{closure}]
-    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1631:21-1631:66 -/
+    Source: 'crates/rmcp/src/transport/streamable_http_server/tower.rs', lines 1778:21-1778:66 -/
 @[reducible]
 def transport.streamable_http_server.tower.validate_origin_header.closure :=
   http.header.value.HeaderValue
