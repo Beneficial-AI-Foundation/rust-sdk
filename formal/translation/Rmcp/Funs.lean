@@ -492,6 +492,16 @@ def alloc.string.String.Insts.CoreCmpPartialEqStr : core.cmp.PartialEq String
   eq := alloc.string.String.Insts.CoreCmpPartialEqStr.eq
 }
 
+/-- Trait implementation: [alloc::string::{impl core::cmp::PartialEq<&'_0 str> for alloc::string::String}]
+    Source: '/rustc/library/alloc/src/string.rs', lines 2788:8-2788:37; this code is generated from a macro invocation at: '/rustc/library/alloc/src/string.rs', lines 2814:0-2814:25
+    Name pattern: [core::cmp::PartialEq<alloc::string::String, &'0 str>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::PartialEq<alloc::string::String, &'0 str>"]
+def alloc.string.String.Insts.CoreCmpPartialEqShared0Str : core.cmp.PartialEq
+  String Str := {
+  eq := alloc.string.String.Insts.CoreCmpPartialEqShared0Str.eq
+}
+
 /-- Trait implementation: [alloc::string::{impl core::hash::Hash for alloc::string::String}]
     Source: '/rustc/library/alloc/src/string.rs', lines 2849:0-2849:26
     Name pattern: [core::hash::Hash<alloc::string::String>] -/
@@ -15970,6 +15980,235 @@ def transport.async_rw.is_standard_method (method : Str) : Result Bool := do
   if b1
   then ok true
   else transport.async_rw.is_standard_notification method
+
+/-- [rmcp::transport::auth::enterprise::validate_endpoint::{impl core::ops::function::FnOnce<(url::parser::ParseError,), rmcp::transport::auth::enterprise::EmaError> for rmcp::transport::auth::enterprise::validate_endpoint::{closure}<'_0>}::call_once]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 566:40-566:92 -/
+def
+  transport.auth.enterprise.validate_endpoint.closure.Insts.CoreOpsFunctionFnOnceTupleParseErrorEmaError.call_once
+  (c : transport.auth.enterprise.validate_endpoint.closure)
+  (tupled_args : url.parser.ParseError) :
+  Result transport.auth.enterprise.EmaError
+  := do
+  ok (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+    "invalid endpoint URL"))
+
+/-- Trait implementation: [rmcp::transport::auth::enterprise::validate_endpoint::{impl core::ops::function::FnOnce<(url::parser::ParseError,), rmcp::transport::auth::enterprise::EmaError> for rmcp::transport::auth::enterprise::validate_endpoint::{closure}<'_0>}]
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 566:40-566:92 -/
+@[reducible]
+def
+  transport.auth.enterprise.validate_endpoint.closure.Insts.CoreOpsFunctionFnOnceTupleParseErrorEmaError
+  : core.ops.function.FnOnce
+  transport.auth.enterprise.validate_endpoint.closure url.parser.ParseError
+  transport.auth.enterprise.EmaError := {
+  call_once :=
+    transport.auth.enterprise.validate_endpoint.closure.Insts.CoreOpsFunctionFnOnceTupleParseErrorEmaError.call_once
+}
+
+/-- [rmcp::transport::auth::enterprise::validate_endpoint]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 565:0-585:1 -/
+def transport.auth.enterprise.validate_endpoint
+  (value : Str) :
+  Result (core.result.Result Unit transport.auth.enterprise.EmaError)
+  := do
+  let r ← url.Url.parse value
+  let r1 ←
+    core.result.Result.map_err
+      transport.auth.enterprise.validate_endpoint.closure.Insts.CoreOpsFunctionFnOnceTupleParseErrorEmaError
+      r ()
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let o ← url.Url.host val
+    let loopback ←
+      match o with
+      | none => ok false
+      | some host =>
+        match host with
+        | url.host.Host.Domain host1 =>
+          core.str.Str.eq_ignore_ascii_case host1 (toStr "localhost")
+        | url.host.Host.Ipv4 ip => core.net.ip_addr.Ipv4Addr.is_loopback ip
+        | url.host.Host.Ipv6 ip => core.net.ip_addr.Ipv6Addr.is_loopback ip
+    let s ← url.Url.scheme val
+    let b ← Str.Insts.CoreCmpPartialEqStr.eq s (toStr "https")
+    if b
+    then
+      let s1 ← url.Url.username val
+      let b1 ← core.str.Str.is_empty s1
+      if b1
+      then
+        let o1 ← url.Url.password val
+        let b2 := core.option.Option.is_some o1
+        if b2
+        then
+          ok (core.result.Result.Err
+            (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+            "endpoint must use HTTPS or HTTP loopback without userinfo or fragments")))
+        else
+          let o2 ← url.Url.fragment val
+          let b3 := core.option.Option.is_some o2
+          if b3
+          then
+            ok (core.result.Result.Err
+              (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+              "endpoint must use HTTPS or HTTP loopback without userinfo or fragments")))
+          else ok (core.result.Result.Ok ())
+      else
+        ok (core.result.Result.Err
+          (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+          "endpoint must use HTTPS or HTTP loopback without userinfo or fragments")))
+    else
+      let b1 ← Str.Insts.CoreCmpPartialEqStr.eq s (toStr "http")
+      if b1
+      then
+        if loopback
+        then
+          let s1 ← url.Url.username val
+          let b2 ← core.str.Str.is_empty s1
+          if b2
+          then
+            let o1 ← url.Url.password val
+            let b3 := core.option.Option.is_some o1
+            if b3
+            then
+              ok (core.result.Result.Err
+                (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+                "endpoint must use HTTPS or HTTP loopback without userinfo or fragments")))
+            else
+              let o2 ← url.Url.fragment val
+              let b4 := core.option.Option.is_some o2
+              if b4
+              then
+                ok (core.result.Result.Err
+                  (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+                  "endpoint must use HTTPS or HTTP loopback without userinfo or fragments")))
+              else ok (core.result.Result.Ok ())
+          else
+            ok (core.result.Result.Err
+              (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+              "endpoint must use HTTPS or HTTP loopback without userinfo or fragments")))
+        else
+          ok (core.result.Result.Err
+            (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+            "endpoint must use HTTPS or HTTP loopback without userinfo or fragments")))
+      else
+        ok (core.result.Result.Err
+          (transport.auth.enterprise.EmaError.InvalidRequest (toStr
+          "endpoint must use HTTPS or HTTP loopback without userinfo or fragments")))
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+      Unit (core.convert.FromSame transport.auth.enterprise.EmaError) residual
+
+/-- [rmcp::transport::auth::enterprise::{rmcp::transport::auth::enterprise::Resource}::is_exact]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 595:4-600:5 -/
+def transport.auth.enterprise.Resource.is_exact
+  (self : transport.auth.enterprise.Resource) (expected : Str) :
+  Result Bool
+  := do
+  match self with
+  | transport.auth.enterprise.Resource.Single value =>
+    alloc.string.String.Insts.CoreCmpPartialEqStr.eq value expected
+  | transport.auth.enterprise.Resource.Multiple values =>
+    let s ← alloc.vec.Vec.as_slice alloc.alloc.Global values
+    Shared0Slice.Insts.CoreCmpPartialEqArray.eq
+      alloc.string.String.Insts.CoreCmpPartialEqShared0Str s
+      (Array.make 1#usize [ expected ])
+
+/-- [rmcp::transport::auth::enterprise::parse_scope]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 738:0-742:1 -/
+def transport.auth.enterprise.parse_scope
+  (scope : Str) :
+  Result (Option (std.collections.hash.set.HashSet Str
+    std.hash.random.RandomState alloc.alloc.Global))
+  := do
+  let scopes ← transport.auth.enterprise.prim.split_space_set scope
+  let b ← transport.auth.enterprise.prim.all_scope_tokens scopes
+  let b1 ←
+    if b
+    then
+      do
+      let i ← std.collections.hash.set.HashSet.len scopes
+      let i1 ← transport.auth.enterprise.prim.split_space_count scope
+      ok (i = i1)
+    else ok false
+  core.bool.Bool.then_some b1 scopes
+
+/-- [rmcp::transport::auth::enterprise::is_scope_token::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::transport::auth::enterprise::is_scope_token::{closure}<'_0>}::call_mut]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 748:17-748:66 -/
+def
+  transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+  (c : transport.auth.enterprise.is_scope_token.closure) (tupled_args : Std.U8)
+  :
+  Result (Bool × transport.auth.enterprise.is_scope_token.closure)
+  := do
+  match tupled_args with
+  | 33#uscalar => ok (true, ())
+  | _ =>
+    if 35#u8 <= tupled_args
+    then
+      if tupled_args <= 91#u8
+      then ok (true, ())
+      else
+        if 93#u8 <= tupled_args
+        then if tupled_args <= 126#u8
+             then ok (true, ())
+             else ok (false, ())
+        else ok (false, ())
+    else
+      if 93#u8 <= tupled_args
+      then if tupled_args <= 126#u8
+           then ok (true, ())
+           else ok (false, ())
+      else ok (false, ())
+
+/-- [rmcp::transport::auth::enterprise::is_scope_token::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::transport::auth::enterprise::is_scope_token::{closure}<'_0>}::call_once]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 748:17-748:66 -/
+def
+  transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once
+  (c : transport.auth.enterprise.is_scope_token.closure) (i : Std.U8) :
+  Result Bool
+  := do
+  let (b, _) ←
+    transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+      () i
+  ok b
+
+/-- Trait implementation: [rmcp::transport::auth::enterprise::is_scope_token::{impl core::ops::function::FnOnce<(u8,), bool> for rmcp::transport::auth::enterprise::is_scope_token::{closure}<'_0>}]
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 748:17-748:66 -/
+@[reducible]
+def
+  transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool
+  : core.ops.function.FnOnce transport.auth.enterprise.is_scope_token.closure
+  Std.U8 Bool := {
+  call_once :=
+    transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool.call_once
+}
+
+/-- Trait implementation: [rmcp::transport::auth::enterprise::is_scope_token::{impl core::ops::function::FnMut<(u8,), bool> for rmcp::transport::auth::enterprise::is_scope_token::{closure}<'_0>}]
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 748:17-748:66 -/
+@[reducible]
+def
+  transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool
+  : core.ops.function.FnMut transport.auth.enterprise.is_scope_token.closure
+  Std.U8 Bool := {
+  FnOnceInst :=
+    transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnOnceTupleU8Bool
+  call_mut :=
+    transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool.call_mut
+}
+
+/-- [rmcp::transport::auth::enterprise::is_scope_token]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 744:0-749:1 -/
+def transport.auth.enterprise.is_scope_token (scope : Str) : Result Bool := do
+  let b ← core.str.Str.is_empty scope
+  if b
+  then ok false
+  else
+    let b1 ← core.str.Str.bytes scope
+    let (b2, _) ←
+      core.str.iter.Bytes.Insts.CoreIterTraitsIteratorIteratorU8.all
+        transport.auth.enterprise.is_scope_token.closure.Insts.CoreOpsFunctionFnMutTupleU8Bool
+        b1 ()
+    ok b2
 
 /-- [rmcp::transport::auth::metadata_resolver::{impl core::clone::Clone for rmcp::transport::auth::metadata_resolver::AddressClass}::clone]:
     Source: 'crates/rmcp/src/transport/auth/metadata_resolver.rs', lines 33:16-33:21

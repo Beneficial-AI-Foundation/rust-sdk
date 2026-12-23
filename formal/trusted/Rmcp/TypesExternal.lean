@@ -415,15 +415,18 @@ the model is the `HashMap` model (`std.collections.hash.map.HashMap`) with unit 
 The order of `elements` carries no meaning: the iteration order of a Rust `HashSet` is
 unspecified (it depends on the random `RandomState` keys), and the translated code only calls
 `HashSet::with_capacity`, `HashSet::insert` and, since translation patch 25, `HashSet::new`,
-`contains` and `remove` (and the opaque `prim::visible_tools` and `prim::extend_names`, whose
-models read and extend `elements` without depending on their order), whose results do not reveal
-the table order.
+`contains` and `remove`, since translation patch 28 `HashSet::len` (and the opaque
+`prim::visible_tools` and `prim::extend_names`, and since patch 28 `prim::split_space_set` and
+`prim::all_scope_tokens`, whose models build, read and extend `elements` without depending on their
+order), whose results do not reveal the table order.
 Review rule (lead decision 2026-11-25): no statement may depend on the order of `elements`;
 statements about a set speak only of membership (`x ∈ s.elements`), of the `bool` that `insert`
 returns, and of quantities that do not depend on the order (such as the length). The Rust
 invariant "no two elements are equal" is not part of the type (as for `HashMap`);
 `HashSet::insert` adds an element only if no equal element is present, so every set built from
-`with_capacity` by `insert` satisfies it. -/
+`with_capacity` by `insert`, or by `prim::split_space_set`, which keeps each part once, satisfies
+it. A statement about EM03 states its `some` result only up to order (membership with `Nodup`, or
+`Perm`), never as an equality of `elements` (human decision EMD8). -/
 @[rust_type "std::collections::hash::set::HashSet"]
 structure std.collections.hash.set.HashSet (T : Type) (S : Type) (A : Type) : Type where
   /-- The `BuildHasher` value of the set (`hash_builder` in hashbrown). -/

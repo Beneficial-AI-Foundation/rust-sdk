@@ -15,6 +15,7 @@ public import Proofs.External.IntParse
 public import Proofs.External.Net
 public import Proofs.External.Auth
 public import Proofs.External.Http
+public import Proofs.External.Enterprise
 
 @[expose] public section
 
@@ -41,12 +42,13 @@ spec proofs use them. Index of all guarantees: `formal/specs/README.md`.
 | Net, Phase 2 (15) | `Ipv4Addr`/`Ipv6Addr` octets, segments and range predicates |
 | Auth, A04–A10 (1) | `str::trim` on UTF-8 bytes is the char-level trim |
 | Http, `Authority` (2) | `Authority::try_from` on UTF-8 text; an accepted text has a host |
+| Enterprise, EMD6 (1) | the translated `is_scope_token` is the restated `ExtModel.isScopeToken` |
 
 Premises: many laws have none; others name the parts of a value (the octets of an address), require
 that a Lean `String` or `Vec` is no larger than a Rust one can be (`Usize.max` or `isize::MAX`
 bytes), or that an instance decides equality; the `_fail` laws state where the model fails (where
 Rust panics, or for Lean values that no Rust value has). Counts are of the theorems in each section
-below (119 in all).
+below (120 in all).
 
 Statements about the Lean models of the externals in `trusted/Rmcp/{Types,Funs}External.lean`
 (plan Section 4), restated as theorems `Theorems.External.<original name>` proved by the laws in
@@ -1990,3 +1992,28 @@ info: 'Theorems.External.Http.afterLast_ne_nil_and_mem_of_authorityTryFrom_eq_ok
 #print axioms Theorems.External.Http.afterLast_ne_nil_and_mem_of_authorityTryFrom_eq_ok
 
 end Proofs.External.Http
+
+/-! ## `Proofs/External/Enterprise.lean`: the predicate of `prim::all_scope_tokens` (EMD6)
+
+The model of `prim::all_scope_tokens` (translation patch 28, hunk S1) uses `ExtModel.isScopeToken`,
+a restatement of `is_scope_token` (EM02), because a model cannot call a translated function. This
+law states that the two agree on every input (human decision EMD6, 2026-12-22: proved at the
+translation stage as a model law; signed off with it, EMD12). -/
+
+namespace Proofs.External.Enterprise
+
+/-- **The translated `is_scope_token` (EM02) is `ExtModel.isScopeToken`**: for every `&str`, the
+translation of `is_scope_token` (`enterprise.rs` lines 738–743 of upstream `7caec76`) returns
+`ok` of the restated predicate on its bytes (non-empty, every byte `!`, `#`–`[` or `]`–`~`). No
+premise. Placement: model law. -/
+theorem _root_.Theorems.External.Enterprise.is_scope_token_eq_isScopeToken (s : Str) :
+    rmcp.transport.auth.enterprise.is_scope_token s = ok (ExtModel.isScopeToken s.val) :=
+  _root_.Proofs.External.Enterprise.is_scope_token_eq_isScopeToken s
+
+/--
+info: 'Theorems.External.Enterprise.is_scope_token_eq_isScopeToken' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.External.Enterprise.is_scope_token_eq_isScopeToken
+
+end Proofs.External.Enterprise

@@ -46,6 +46,7 @@ public import Proofs.External.Json
 public import Proofs.External.Chrono
 public import Proofs.External.CharUtf8
 public import Proofs.External.Http
+public import Proofs.External.Enterprise
 public import Proofs.Model.RequestState.Common
 public import Proofs.Model.RequestState.OpenAuthenticatedBody
 public import Proofs.Model.RequestState.ValidateKeyLength
@@ -122,6 +123,7 @@ public import Proofs.Transport.TransportServer
 public import Proofs.Transport.TransportClient
 public import Proofs.Transport.TowerChecks
 public import Proofs.Transport.TowerProtocol
+public import Proofs.Transport.Enterprise
 public import Proofs.Defs.Sse
 public import Proofs.Defs.Net
 public import Proofs.Defs.MetadataResolver
@@ -135,6 +137,7 @@ public import Proofs.Defs.TowerHttp
 public import Proofs.Defs.TowerAllowlist
 public import Proofs.Defs.TowerChecks
 public import Proofs.Defs.TowerProtocol
+public import Proofs.Defs.Enterprise
 public import Proofs.Defs.TransportClient
 public import Proofs.Defs.ElicitationSchema
 public import Proofs.Defs.Meta
@@ -165,6 +168,7 @@ public import Proofs.Internal.Transport.StreamableHttpServer.Tower
 public import Proofs.Internal.Transport.Auth
 public import Proofs.Internal.Transport.Auth.MetadataResolver
 public import Proofs.Internal.Transport.Auth.AuthMetadata
+public import Proofs.Internal.Transport.Auth.Enterprise
 public import Proofs.Internal.Transport.Common.McpHeaders
 public import Proofs.Internal.Transport.Common.HttpHeader
 public import Proofs.Internal.Transport.StreamableHttpClient
@@ -370,6 +374,18 @@ them (AL1, AL2) are in `Proofs.External.Http`; the definitions are in `Proofs.De
 12 top-level statements (HV06–HV11) are restated in `Specs.Transport.StreamableHttpServer.Tower`,
 the 13 others in `Proofs.Internal.Transport.StreamableHttpServer.Tower`, the laws in
 `Proofs.Internal.External`.
+
+Enterprise-managed authorization (2026-12-22, translation stage, decision EMD6; signed off, EMD12):
+`Proofs.External.Enterprise` proves that the restated predicate `ExtModel.isScopeToken` of the
+model of `prim::all_scope_tokens` (patch 28) agrees with the translated `is_scope_token` (EM02),
+restated in `Proofs.Internal.External`.
+
+Enterprise-managed authorization checks (2026-12-23): `Proofs.Transport.Enterprise` proves EM01–EM04
+of `transport/auth/enterprise.rs`, the private `validate_endpoint`, `Resource::is_exact`,
+`parse_scope` and `is_scope_token` (EM01 and EM03 through translation patch 28, EM02 and EM04
+`ORIGINAL`), with the companions EMC1–EMC6: 10 statements, signed off 2026-12-23 (decision EMD16).
+The definitions are in `Proofs.Defs.Enterprise`; all 10 statements are internal, restated in
+`Proofs.Internal.Transport.Auth.Enterprise`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

@@ -9,7 +9,10 @@ not be COPY or lie inside it; the script creates it, copies COPY into it once pe
 symbolic links resolved) lies outside SCRATCH. Both tests compare directories by device and inode,
 so a path that differs only in case on a case-insensitive volume is caught too.
 Each mutant replaces its `old` text (exactly once, outside the `#[cfg(test)] mod` blocks) in the
-copy, runs the cargo test line of formal/CONTRIBUTING.md filtered to
+copy, runs the cargo test line of formal/CONTRIBUTING.md as it was at the PH cycle (FEATURES
+below: the translated features before human decision EMD2 of 2026-12-21, without
+`auth-enterprise-managed`, kept so that a run reproduces the recorded PH evidence; that feature
+only adds `transport/auth/enterprise.rs`, which no PH mutant changes) filtered to
 `protocol_header_boundary_tests`, and restores the file. Outcomes: killed (tests listed),
 survived, invalid (does not compile), bad-pattern, refused (the file resolves outside SCRATCH).
 Exit status 0 if and only if every mutant has its expected outcome (killed, or survived for an

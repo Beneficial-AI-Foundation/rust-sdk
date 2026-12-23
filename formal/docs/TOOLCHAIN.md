@@ -89,13 +89,16 @@ the `Arc` `From` model (`AllocatorNightly`) and the generated names of nine clos
 
 ```
 --target x86_64-unknown-linux-gnu --no-default-features
---features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth --lib
+--features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed --lib
 --config profile.dev.overflow-checks=true --config profile.dev.debug-assertions=true
 ```
 
-The feature list is human decision **H1** (one configuration for all targets). Local runs on
-macOS with the bundle's binaries need `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib` (the bundle links
-`libiconv` from a Nix store path); CI on Linux does not.
+The feature list is human decision **H1** (one configuration for all targets);
+`auth-enterprise-managed` was added by human decision **EMD2** (2026-12-21; signed off with the
+translation stage on 2026-12-22, EMD12) for EM01–EM04 (it adds no crate; the effect on the
+translation of the earlier targets is in the evidence README, "Enterprise-managed checks"). Local
+runs on macOS with the bundle's binaries need `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib` (the bundle
+links `libiconv` from a Nix store path); CI on Linux does not.
 
 The two `--config` options are passed to every cargo call (also through Charon; command-line
 `--config` has the highest precedence). Arithmetic is checked and panics on overflow, which is
@@ -223,33 +226,37 @@ PRRD1, PRRD3; PRR01 `new`, PRR02 `Default`, PRR05 `remove_route`, PRR06 `has_rou
 identity `IntoPromptRoute` of `PromptRoute` are `ORIGINAL` and kept); HV01–HV11 and PH01–PH11,
 the twenty-two patch-27 targets of `transport/streamable_http_server/tower.rs` (the `patch27` set,
 the same as `PATCH27_TARGETS`; none is `ORIGINAL`; decisions HVD1, HVD2, HVD6, PHD1, PHD3, PHD15);
-the `IMPL_MULTI` start point of B28–B30 (decision BD2) and the four
-typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and
-the opaque entries that exist only in the patched copy (`…::request_state_wire::prim`,
-`…::request_state::_::now_ms`, `rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`,
-`rmcp::model::meta::prim`, `rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim`
-(patch 15; since patch 17 it also holds the serde wrappers `implementation_from_value` and
-`implementation_to_value`, since patch 18 the error texts `unmatched_tool_result_message` and
-`unbalanced_tool_use_message`, since patch 19 the wrappers `value_to_string` and `null_value`, since
-patch 20 the wrappers `request_id_to_value` and `request_id_from_value`, since patch 22 the wrapper
+EM01 `validate_endpoint` and EM03 `parse_scope`, the two patch-28 targets of
+`transport/auth/enterprise.rs` (the `patch28` set, the same as `PATCH28_TARGETS`; decisions EMD1,
+EMD3, EMD12; EM02 `is_scope_token` and EM04 `Resource::is_exact` are `ORIGINAL` and kept); the
+`IMPL_MULTI` start point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of
+V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and the opaque entries that exist
+only in the patched copy (`…::request_state_wire::prim`, `…::request_state::_::now_ms`,
+`rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`,
+`rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17
+it also holds the serde wrappers `implementation_from_value` and `implementation_to_value`, since
+patch 18 the error texts `unmatched_tool_result_message` and `unbalanced_tool_use_message`, since
+patch 19 the wrappers `value_to_string` and `null_value`, since patch 20 the wrappers
+`request_id_to_value` and `request_id_from_value`, since patch 22 the wrapper
 `unsupported_protocol_version_data`), `rmcp::service::server::prim`,
 `rmcp::handler::server::tool_name_validation::prim`, `rmcp::handler::server::router::tool::prim`
 (patch 22), `rmcp::handler::server::router::prompt::prim` (patch 26),
-`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`,
-`rmcp::transport::auth::prim`, `rmcp::transport::common::mcp_headers::prim`, and the four of patch
-23, `rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
+`rmcp::transport::auth::metadata_resolver::{Lookup, prim}`, `rmcp::transport::auth::prim`,
+`rmcp::transport::common::mcp_headers::prim`, and the four of patch 23,
+`rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
 `rmcp::transport::streamable_http_server::tower::prim` and
-`rmcp::transport::streamable_http_server::session::local::prim`; patches 16, 17, 18, 19, 20, 21, 24,
-25 and 27 add none (patch 27 extends the `prim` of `tower.rs`); the Charon `opaque` entries
-`ToolRoute` of the patch-25 cycle and `PromptRoute` of the patch-26 cycle are SDK types, kept, see
-(a)), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
+`rmcp::transport::streamable_http_server::session::local::prim`; the module
+`rmcp::transport::auth::enterprise::prim` of patch 28 (EMD3, EMD4, EMD12); patches 16, 17, 18, 19,
+20, 21, 24, 25 and 27 add none (patch 27 extends the `prim` of `tower.rs`); the Charon `opaque`
+entries `ToolRoute` of the patch-25 cycle and `PromptRoute` of the patch-26 cycle are SDK types,
+kept, see (a)), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
 fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
 `PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`,
 `PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS`, `PATCH24_TARGETS`,
-`PATCH25_TARGETS`, `PATCH26_TARGETS` or `PATCH27_TARGETS` translates from the unmodified source,
-which would mean the patch list disagrees
+`PATCH25_TARGETS`, `PATCH26_TARGETS`, `PATCH27_TARGETS` or `PATCH28_TARGETS` translates from the
+unmodified source, which would mean the patch list disagrees
 with the call graph). These switches are refused unless the output goes to a scratch directory
 outside the repository. Then:
 
@@ -332,7 +339,7 @@ outside the repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (105 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (106 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
@@ -354,7 +361,10 @@ outside the repository. Then:
   HVD2 (signed off, HVD6): a block of the patch-27 type `prim::SharedSessionStore` in the
   unmodified-source template, refused; and one in group D for decisions PHD2 and PHD3 (signed off,
   PHD15): a block of the patch-27 function `prim::request_meta` in the unmodified-source functions
-  template, refused with a message naming `tower.rs`). Since patch 25 the case "the
+  template, refused with a message naming `tower.rs`; and one in group D for decisions EMD3 and EMD4
+  (signed off, EMD12): a block of the patch-28 function `prim::split_space_set` in the
+  unmodified-source functions template, refused with a message naming `enterprise.rs`). Since
+  patch 25 the case "the
   Extensions block before InputRequest refused" (formerly "the two blocks in the other order
   refused") moves the block with two edits, as the committed template holds the blocks of
   `prim::Notifier`, `ToolRoute` and, since patch 26, `PromptRoute` between them.

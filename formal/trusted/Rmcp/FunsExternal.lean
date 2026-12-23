@@ -8836,3 +8836,193 @@ where
   outcome : Option String → core.result.Result Unit String
     | none => .Ok ()
     | some reason => .Err reason
+
+/-! ## Synchronous checks of `transport/auth/enterprise.rs` (EM01–EM04, translation patch 28)
+
+Models of the library functions that EM01 `validate_endpoint` and EM04 `Resource::is_exact` reach
+beyond those of earlier sections (`Url::parse`, `Url::host`, `Url::scheme`, `Url::fragment`, the
+loopback tests of `Ipv4Addr` and `Ipv6Addr`, `str::eq_ignore_ascii_case`, string equality), and of
+the three functions of the module `prim` that hunk S1 of translation patch 28 adds to
+`transport/auth/enterprise.rs` for EM03 `parse_scope` (human decisions EMD1–EMD4 of 2026-12-21:
+EMD1 the scope EM01–EM04, EMD3 the patch and EMD4 this trust base, accepted for translation
+review; signed off on 2026-12-22, EMD12). Two opaque constants (EMD4), `ExtModel.urlUsername` and
+`ExtModel.urlPassword`, as `urlScheme` and `urlFragment` of patch 06 (AD4): `url.Url` is abstract.
+EM02 `is_scope_token` needs no model. The source lines of std are those of the toolchain
+nightly-2026-11-25, of `url` those of 2.5.9, of `hashbrown` (the `HashSet` of std) those of
+0.17.1; the lines of the `prim` functions are those of the patched copy. The models are backed by
+the `em_*` tests of patch 02 (module `enterprise_boundary_tests` of `enterprise.rs`). -/
+
+namespace ExtModel
+
+/-- **Username of a URL** (opaque, human decision EMD4 2026-12-21): `urlUsername u` is the value of
+`url::Url::username` on `u` (`url-2.5.9/src/lib.rs` lines 1053–1060: the slice of the
+serialization from the end of the scheme plus `://` up to `username_end` when the URL has an
+authority and that range is not empty, otherwise `""`). Opaque because `url.Url` is abstract; its
+relation to `urlSerialization` and the other components is not stated. Placeholder for compiled
+evaluation: the empty string (see `urlParse`). -/
+opaque urlUsername : url.Url → Str :=
+  fun _ => Slice.new Std.U8
+
+/-- **Password of a URL** (opaque, human decision EMD4 2026-12-21): `urlPassword u` is the value of
+`url::Url::password` on `u` (`url-2.5.9/src/lib.rs` lines 1086–1098: `Some` of the slice from just
+after `username_end` up to the `@` before the host when the URL has an authority, `username_end` is
+not the end of the serialization and the byte at `username_end` is `:`, otherwise `None`; the
+`debug_assert!` of line 1093, that the byte before the host is `@`, holds for every URL the parser
+builds, `src/parser.rs` lines 904–930). The parser writes no `:` for an empty password
+(`src/parser.rs` lines 908–914), so for a parsed URL the value is never `some ""`; the model does
+not state this. Opaque because `url.Url` is abstract. Placeholder for compiled evaluation: `None`
+(see `urlParse`). -/
+opaque urlPassword : url.Url → Option Str :=
+  fun _ => none
+
+/-- A byte of a scope token: the bytes that `is_scope_token` accepts (`enterprise.rs` line 742 of
+upstream `7caec76`: `b'!' | b'#'..=b'[' | b']'..=b'~'`, i.e. 0x21, 0x23–0x5B and 0x5D–0x7E, the
+`NQCHAR` of RFC 6749 section 3.3). -/
+def isScopeTokenByte (b : Std.U8) : Bool :=
+  b.val = 33 || (35 ≤ b.val && b.val ≤ 91) || (93 ≤ b.val && b.val ≤ 126)
+
+/-- A scope token: non-empty, every byte a scope-token byte: the predicate of `is_scope_token`
+(`enterprise.rs` lines 738–743 of upstream `7caec76`), restated on bytes for the model of
+`prim::all_scope_tokens`, which calls the translated `is_scope_token` (EM02) in Rust. A model
+cannot call a translated function (`FunsExternal` comes before `Funs`), so the restatement is part
+of this model; its agreement with the translation of `is_scope_token` is proved
+(`Proofs.External.Enterprise.is_scope_token_eq_isScopeToken`, no premise; human decision EMD6), so
+it adds no trust. -/
+def isScopeToken (l : List Std.U8) : Bool :=
+  !l.isEmpty && l.all isScopeTokenByte
+
+/-- The parts as `Str` slices, in order; `fail undef` for a part longer than `Usize.max` bytes,
+which no part of a Rust `&str` is (the size convention). -/
+def strsOfParts : List (List Std.U8) → Result (List Str)
+  | [] => ok []
+  | p :: ps =>
+    if h : p.length ≤ Usize.max then do
+      let rest ← strsOfParts ps
+      ok (Slice.from p h :: rest)
+    else fail .undef
+
+end ExtModel
+
+/-- [core::array::equality::{impl core::cmp::PartialEq<[U; N]> for &'_0 [T]}::eq]:
+    Source: '/rustc/library/core/src/array/equality.rs', lines 86:4-86:40
+    Name pattern: [core::array::equality::{core::cmp::PartialEq<&'0 [@T], [@U; @N]>}::eq]
+    Visibility: public
+
+**Model:** `**self == *other` (lines 81–88), the impl for `[T]`
+(`Slice.Insts.CoreCmpPartialEqArray.eq`, the `eq` of lines 43–53 of the same file). Exact.
+Reached by EM04 `Resource::is_exact` (`values.as_slice() == [expected]`, `enterprise.rs` line 593
+of upstream `7caec76`); backed by `em_resource_is_exact`. -/
+@[rust_fun "core::array::equality::{core::cmp::PartialEq<&'0 [@T], [@U; @N]>}::eq"]
+def Shared0Slice.Insts.CoreCmpPartialEqArray.eq {T : Type} {U : Type} {N : Std.Usize}
+    (cmpPartialEqInst : core.cmp.PartialEq T U) (self : Slice T) (other : Array U N) :
+    Result Bool :=
+  Slice.Insts.CoreCmpPartialEqArray.eq cmpPartialEqInst self other
+
+/-- [alloc::vec::{alloc::vec::Vec<T>}::as_slice]:
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 1773:4-1773:40
+    Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::as_slice]
+    Visibility: public
+
+**Model:** the same elements (lines 1773–1792: the slice of `self.len` elements from
+`self.as_ptr()`; `alloc.vec.Vec.deref` of the Aeneas library). Exact. Reached by EM04; backed by
+`em_resource_is_exact`. -/
+@[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_slice"]
+def alloc.vec.Vec.as_slice {T : Type} (_A : Type) (self : alloc.vec.Vec T) : Result (Slice T) :=
+  ok (alloc.vec.Vec.deref self)
+
+/-- [std::collections::hash::set::{std::collections::hash::set::HashSet<T, S, A>}::len]:
+    Source: '/rustc/library/std/src/collections/hash/set.rs', lines 406:4-406:30
+    Name pattern: [std::collections::hash::set::{std::collections::hash::set::HashSet<@T, @S, @A>}::len]
+    Visibility: public
+
+**Model:** the number of elements (`self.base.len()`, lines 406–408; hashbrown counts the stored
+keys). Exact for a set without two equal elements, which every set that the models build is
+(`HashSet::insert` adds only a new element; `prim::split_space_set` removes repeated parts); the
+model does not check it. `fail undef` above `Usize.max` elements, which no Rust set has (the size
+convention). Reached by EM03 `parse_scope`; backed by `em_parse_scope`. -/
+@[rust_fun
+  "std::collections::hash::set::{std::collections::hash::set::HashSet<@T, @S, @A>}::len"]
+def std.collections.hash.set.HashSet.len {T : Type} {S : Type} {A : Type}
+    (self : std.collections.hash.set.HashSet T S A) : Result Std.Usize :=
+  if h : self.elements.length ≤ Usize.max then ok (Slice.from self.elements h).len
+  else fail .undef
+
+/-- [url::{url::Url}::username]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/url-2.5.9/src/lib.rs', lines 1053:4-1053:34
+    Name pattern: [url::{url::Url}::username]
+    Visibility: public
+
+**Model:** `ok (urlUsername self)`, an opaque value (lines 1053–1060; the function does not
+panic: `slice` of a range within the serialization). Reached by EM01; backed by
+`em_endpoint_userinfo_and_fragment`. -/
+@[rust_fun "url::{url::Url}::username"]
+def url.Url.username (self : url.Url) : Result Str :=
+  ok (ExtModel.urlUsername self)
+
+/-- [url::{url::Url}::password]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/url-2.5.9/src/lib.rs', lines 1086:4-1086:42
+    Name pattern: [url::{url::Url}::password]
+    Visibility: public
+
+**Model:** `ok (urlPassword self)`, an opaque value (lines 1086–1098; the `debug_assert!` of line
+1093 holds for every `Url` the parser builds, so the function does not panic). Reached by EM01;
+backed by `em_endpoint_userinfo_and_fragment`. -/
+@[rust_fun "url::{url::Url}::password"]
+def url.Url.password (self : url.Url) : Result (Option Str) :=
+  ok (ExtModel.urlPassword self)
+
+/-- [rmcp::transport::auth::enterprise::prim::split_space_set]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 829:4-831:5
+    (the module `prim` added by patch 28, hunk S1; lines of the patched copy)
+
+**Model:** the set of the parts of `scope` between the space bytes (32) (`ExtModel.splitBytes`, the
+`str::split` model with a one-byte ASCII pattern), each kept once, at its first position
+(`List.eraseDups`), with hash builder `ExtModel.randomState` and the `Global` allocator. The Rust
+body is the original expression of `parse_scope` (upstream line 733 at `7caec76`):
+`scope.split(' ').collect()` into a `HashSet<&str>`; `FromIterator for HashSet`
+(`std/src/collections/hash/set.rs` lines 1182–1193) builds
+`HashSet::with_hasher(Default::default())` and extends it (lines 1232–1241), and hashbrown's
+`extend` inserts each part in order (`hashbrown-0.17.1/src/map.rs` lines 4867–4882, `src/set.rs`
+lines 1291–1293), keeping the stored key of an equal one, as the model of `HashSet::insert`.
+Each part is a slice of `scope`. Stated exceptions, as for `HashSet::new`: the `RandomState` keys
+are random in Rust and an unknown constant here, and the panic of the operating system's random
+source is not modelled (review rule of `ExtModel.randomState`); the table growth is not modelled
+(memory convention). Exact up to the order of `elements`, which in Rust is the table order
+(unspecified); the callers use only the length, `all` and the set as a whole. Backed by
+`em_parse_scope`. -/
+def transport.auth.enterprise.prim.split_space_set (scope : Str) :
+    Result
+      (std.collections.hash.set.HashSet Str std.hash.random.RandomState alloc.alloc.Global) := do
+  let parts ← ExtModel.strsOfParts (ExtModel.splitBytes (ExtModel.byte 32) scope.val)
+  ok { hash_builder := ExtModel.randomState, alloc := alloc.alloc.Global.mk,
+       elements := parts.eraseDups }
+
+/-- [rmcp::transport::auth::enterprise::prim::all_scope_tokens]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 834:4-836:5
+    (the module `prim` added by patch 28, hunk S1; lines of the patched copy)
+
+**Model:** whether every element is a scope token (`ExtModel.isScopeToken`). The Rust body is the
+original expression of `parse_scope` (upstream line 734 at `7caec76`):
+`scopes.iter().all(|s| is_scope_token(s))`, which calls the translated `is_scope_token` (EM02) on
+each element until one is not a token; `is_scope_token` returns for every input and has no side
+effect, so the result does not depend on the order of the elements or on where `all` stops. Exact:
+`ExtModel.isScopeToken` agrees with the translated `is_scope_token`
+(`Proofs.External.Enterprise.is_scope_token_eq_isScopeToken`, EMD6). Backed by
+`em_parse_scope` and `em_scope_token_bytes`. -/
+def transport.auth.enterprise.prim.all_scope_tokens
+    (scopes : std.collections.hash.set.HashSet Str std.hash.random.RandomState alloc.alloc.Global) :
+    Result Bool :=
+  ok (scopes.elements.all (fun s => ExtModel.isScopeToken s.val))
+
+/-- [rmcp::transport::auth::enterprise::prim::split_space_count]:
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 839:4-841:5
+    (the module `prim` added by patch 28, hunk S1; lines of the patched copy)
+
+**Model:** the number of parts of `scope` between the space bytes (`ExtModel.splitBytes`), one
+more than the number of spaces. The Rust body is the original expression of `parse_scope`
+(upstream line 734 at `7caec76`): `scope.split(' ').count()`. The count is at most the length of
+`scope` plus one; the `fail undef` branch above `Usize.max` parts is the size convention (a
+`&str` has at most `isize::MAX` bytes). Exact. Backed by `em_parse_scope`. -/
+def transport.auth.enterprise.prim.split_space_count (scope : Str) : Result Std.Usize := do
+  let parts := ExtModel.splitBytes (ExtModel.byte 32) scope.val
+  if h : parts.length ≤ Usize.max then ok (Slice.from parts h).len else fail .undef
