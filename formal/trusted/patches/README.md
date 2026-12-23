@@ -890,7 +890,7 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   select inputs, EMD13). Backed by the 7 `em_*` tests of patch 02 (EMD10), which pass with and
   without the patch; 70 mutants ([`../evidence/em-mutants/`](../evidence/em-mutants/README.md)), 64
   killed, 6 equivalent. EM01 and EM03 have linkage `patch-28`, EM02 and EM04 `ORIGINAL` (certified
-  by `scripts/check-original-linkage.sh` locally, not yet on GitHub CI). Observations O1–O25,
+  by `scripts/check-original-linkage.sh`, locally and on GitHub CI). Observations O1–O25,
   `../evidence/README.md`, "Enterprise-managed checks" (classified, EMD17: O1–O5, O8–O15 and O25
   recorded behaviours, O6, O7 and O16–O24 neutral facts, no bug; EMD9, EMD11). Draft issues in
   [`../issues/aeneas-enterprise.md`](../issues/aeneas-enterprise.md).

@@ -599,7 +599,8 @@ checks PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, t
 `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`,
 2026-12-21). The enterprise-managed checks EM01–EM04 (translation patch 28 and the feature
 `auth-enterprise-managed`, their 10 statements and 1 law, the 7 `em_*`, 2 `patch-28` and 2
-`ORIGINAL` linkages) have been checked locally only, not yet on GitHub CI.
+`ORIGINAL` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #61 (`a0e03db`,
+2026-12-23).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -981,7 +982,7 @@ of `lakefile.toml` by the lead; nothing blocks it.
   the set of scopes; the observations); after the follow-up review of the round-2 fixes, EMD10 and
   EMD11 of 2026-12-22 (the 7 `em_*` tests in the test-only patch 02; O5 unchanged); signed off as a
   translation at `6bc3e13` (EMD12). EM02 and EM04 are `ORIGINAL` (certified by
-  `scripts/check-original-linkage.sh` locally, not yet on GitHub CI); EM01 and EM03 `patch-28`. New
+  `scripts/check-original-linkage.sh`, locally and on GitHub CI); EM01 and EM03 `patch-28`. New
   trust (EMD4, EMD12): the `opaque` constants `urlUsername` and `urlPassword` (62 in all), the exact
   models of `PartialEq<[U; N]>` for `&[T]`, `Vec::as_slice`, `HashSet::len` and the three `prim`
   functions; backed by the 7 `em_*` tests of patch 02 (EMD10;
@@ -993,12 +994,8 @@ of `lakefile.toml` by the lead; nothing blocks it.
   the spec owner (EMD17): O1–O5, O8–O15 and O25 recorded behaviours
   ([`docs/FINDINGS.md`](docs/FINDINGS.md)), O6, O7 and O16–O24 neutral facts outside the covered
   targets; no bug. Open: the three draft issues in `trusted/issues/aeneas-enterprise.md` are not
-  filed; the translation with the new feature, the Lean build, the linkage check and the patched
-  tests of the EM targets have not yet run on GitHub CI; when they have, the qualifier "locally, not
-  yet on GitHub CI" is also dropped from the module docstrings of
-  `proofs/Proofs/Transport/Enterprise.lean` and
-  `proofs/Proofs/Internal/Transport/Auth/Enterprise.lean`, from `trusted/patches/README.md` and
-  from `trusted/evidence/README.md` ("Enterprise-managed checks").
+  filed; the workflows "Lean build", "Aeneas translation" (with the linkage check) and "Patched
+  tests" passed on BAIF `main` at the merge of BAIF PR #61 (`a0e03db`, 2026-12-23).
 - **Protocol-header checks of `transport/streamable_http_server/tower.rs` (PH01–PH11)**: translated
   on 2026-12-19 under decisions PHD1–PHD4 (scope, trust base, the PH hunks J, T, W, F, M, H, K, A,
   N, L1, L2 of patch 27, pins and tests; all `patch-27`, PH11 in part), PHD5 (hunk G), PHD7 (more
@@ -1286,10 +1283,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `PromptRouter` PRR01–PRR12: translation patch 26, the Lean build and guards of their 15
   statements, the 19 `prr_*` tests), BAIF PR #59 (`bb4681b`, 2026-12-18; the `Host` and `Origin`
   checks HV01–HV11: translation patch 27, the Lean build and guards of their 25 statements and 2
-  laws, the 13 `hv_*` tests), and BAIF PR #60 (`9dd877f`, 2026-12-21; the protocol-header checks
+  laws, the 13 `hv_*` tests), BAIF PR #60 (`9dd877f`, 2026-12-21; the protocol-header checks
   PH01–PH11: the PH hunks of translation patch 27, the Lean build and guards of their 22
-  statements, the 7 `ph_*` tests). Still to do: show each CI check failing once on a throwaway
-  branch, and reproduce the results from a fresh clone.
+  statements, the 7 `ph_*` tests), and BAIF PR #61 (`a0e03db`, 2026-12-23; the enterprise-managed
+  checks EM01–EM04: translation patch 28 and the feature `auth-enterprise-managed`, the Lean build
+  and guards of their 10 statements and 1 law, the 7 `em_*` tests). Still to do: show each CI check
+  failing once on a throwaway branch, and reproduce the results from a fresh clone.
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires
   without a new model or dropping proved targets), and confirmed the reason for 07 M1's `.copied()`

@@ -2856,8 +2856,8 @@ EM03 738–742, EM02 744–749). All four are private; called by: EM02 by EM03 (
 `prim::all_scope_tokens`) and by `exchange_id_jag`; EM01 by `exchange_id_jag`; EM03 and EM04 by
 `IdJagResponse::validate` and `ResourceTokenResponse::validate` (none of these callers translated,
 EMD1). With the companions EMC1–EMC6 (EMD15): 10 theorems, EM01, EM03, EMC1–EMC4 and EMC6
-`patch-28`, EM02, EM04 and EMC5 `ORIGINAL` (certified by `scripts/check-original-linkage.sh`
-locally, not yet on GitHub CI). The translation was signed off on 2026-12-22 (decision EMD12); the
+`patch-28`, EM02, EM04 and EMC5 `ORIGINAL` (certified by `scripts/check-original-linkage.sh`,
+locally and on GitHub CI). The translation was signed off on 2026-12-22 (decision EMD12); the
 statements were signed off by the spec owner on 2026-12-23 (decision EMD16; the draft
 `specs/Drafts/Enterprise.lean` at `382b783`, removed at incorporation) and proved on 2026-12-23.
 Definitions: `Defs.Enterprise` in `Proofs/Defs/Enterprise.lean` (`endpointCheck`,
@@ -3061,21 +3061,21 @@ proofs of all statements above.
 >   EMC2 and EMC5 select inputs, EMD13), and its models are exact up to the order of the elements of
 >   the set and its hash builder (EMD8). Phase 2 and every other `ORIGINAL` target use none (checked
 >   by `scripts/check-original-linkage.sh`: passes locally and in CI, in the translation workflow,
->   on `main` at the merge of BAIF PR #41, 2026-12-05; for EM02 and EM04 locally only, not yet on
->   GitHub CI). The second half of `model.rs` (its translation, patch 21 and the `Extensions` opaque
->   entry, the Lean build and guards of its 82 statements, the 14 `mh21_*`, its linkage of 37
->   `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`), `model/annotated.rs` (AN01–AN05: translation,
->   build and guards, the 6 `an_*`, 5 `ORIGINAL`) and the `handler/server` targets HS01–HS15
->   (translation patch 22, the Lean build and guards of its 32 statements, the 15 `hs_*`, 10
->   `ORIGINAL`, 5 `patch-22`) ran on GitHub CI on BAIF `main`, the workflows "Lean build", "Aeneas
->   translation" (with the linkage check) and "Patched tests" passing at the merges of BAIF PR #43
->   (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46 (`e9415e5`,
->   2026-12-08). The `transport/` targets TR01–TR44 (their translation with patch 23, the Lean build
->   and guards of their 48 statements, the 51 `tr_*` tests, 18 `ORIGINAL` and 15 `patch-23`
->   linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11),
->   with Aeneas `nightly-2026.11.28-b434e6e`. With Aeneas `nightly-2026.12.08-0a8562f` (AU5), the
->   `Router` helpers RT01–RT03 (translation patch 24, the Lean build and guards of their 3
->   statements, the 4 `rt_*` tests, the `patch-24` linkages) and the `ToolRouter` targets
+>   on `main` at the merge of BAIF PR #41, 2026-12-05; for EM02 and EM04 on BAIF `main` at the merge
+>   of BAIF PR #61 (`a0e03db`, 2026-12-23)). The second half of `model.rs` (its translation, patch
+>   21 and the `Extensions` opaque entry, the Lean build and guards of its 82 statements, the 14
+>   `mh21_*`, its linkage of 37 `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`), `model/annotated.rs`
+>   (AN01–AN05: translation, build and guards, the 6 `an_*`, 5 `ORIGINAL`) and the `handler/server`
+>   targets HS01–HS15 (translation patch 22, the Lean build and guards of its 32 statements, the 15
+>   `hs_*`, 10 `ORIGINAL`, 5 `patch-22`) ran on GitHub CI on BAIF `main`, the workflows "Lean
+>   build", "Aeneas translation" (with the linkage check) and "Patched tests" passing at the merges
+>   of BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46
+>   (`e9415e5`, 2026-12-08). The `transport/` targets TR01–TR44 (their translation with patch 23,
+>   the Lean build and guards of their 48 statements, the 51 `tr_*` tests, 18 `ORIGINAL` and 15
+>   `patch-23` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #48 (`ea6468a`,
+>   2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. With Aeneas `nightly-2026.12.08-0a8562f`
+>   (AU5), the `Router` helpers RT01–RT03 (translation patch 24, the Lean build and guards of their
+>   3 statements, the 4 `rt_*` tests, the `patch-24` linkages) and the `ToolRouter` targets
 >   TRR01–TRR17, TRR07a (translation patch 25, the Lean build and guards of their 21 statements, the
 >   21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF `main` at the merges of BAIF
 >   PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15). The `PromptRouter`
@@ -3088,7 +3088,8 @@ proofs of all statements above.
 >   `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`,
 >   2026-12-21). The enterprise-managed checks EM01–EM04 (translation patch 28 and the feature
 >   `auth-enterprise-managed`, their 10 statements and 1 law, the 7 `em_*` tests, 2 `patch-28` and 2
->   `ORIGINAL` linkages) have been checked locally only, not yet on GitHub CI.
+>   `ORIGINAL` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #61 (`a0e03db`,
+>   2026-12-23).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 62 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
 >   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, signed off with it,

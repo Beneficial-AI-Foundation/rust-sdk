@@ -49,7 +49,7 @@ panic and, under the stated premises, returns exactly what its specification say
   (EM01–EM04: the endpoint check, HTTPS or HTTP to a loopback host with no userinfo or fragment,
   scope tokens, the scope text and exact resource claims, relative to the opaque `url` parser, the
   scope set up to order; not their callers, among them the validation of the token responses; EM01
-  and EM03 proved about the copy with translation patch 28; linkage CI pending). Each guarantee is a
+  and EM03 proved about the copy with translation patch 28). Each guarantee is a
   Lean theorem, indexed in [`formal/specs/README.md`](formal/specs/README.md) next to the Rust
   function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in

@@ -1099,30 +1099,31 @@ summary).
 >   no patch; this rests on `scripts/check-original-linkage.sh` (the committed translation,
 >   generated from the patched copy, equals block for block the translation of unmodified `7caec76`
 >   for the Phase 2 targets, and likewise for every other `ORIGINAL` target): passes locally and in
->   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05; for EM02 and EM04 locally only, not
->   yet on GitHub CI); likewise in CI on BAIF `main` for the 37 `ORIGINAL` targets
->   of the second half of `model.rs` (BAIF PR #43, merge `704db6c`, 2026-12-05), the 5 `ORIGINAL`
->   targets of `model/annotated.rs` (AN01–AN05; BAIF PR #44, merge `12d9dc2`, 2026-12-06) and the 10
->   `ORIGINAL` targets of `handler/server` (HS03, HS06–HS14) with the `patch-22` linkage of HS01,
->   HS02, HS04, HS05 and HS15 (BAIF PR #46, merge `e9415e5`, 2026-12-08); the 18 `ORIGINAL` and 15
->   `patch-23` linkages of `transport/` (TR01–TR44, translated, patch 23 signed off on 2026-12-10;
->   48 statements signed off and proved on 2026-12-10, TRD16) on GitHub CI on BAIF `main` at the
->   merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. With
->   Aeneas `nightly-2026.12.08-0a8562f` (AU5), the `Router` helpers RT01–RT03 (translation patch 24,
->   the Lean build and guards of their 3 statements, the 4 `rt_*` tests, the `patch-24` linkages)
->   and the `ToolRouter` targets TRR01–TRR17, TRR07a (translation patch 25, the Lean build and
->   guards of their 21 statements, the 21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI
->   on BAIF `main` at the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`,
->   2026-12-15). The `PromptRouter` targets PRR01–PRR12 (translation patch 26, their 15 statements,
->   the 19 `prr_*` tests, 5 `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at
->   the merge of BAIF PR #57 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks HV01–HV11
->   (translation patch 27, their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27`
->   linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18).
->   The protocol-header checks PH01–PH11 (the PH hunks of translation patch 27, their 22 statements,
->   the 7 `ph_*` tests, 11 `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF
->   PR #60 (`9dd877f`, 2026-12-21). The enterprise-managed checks EM01–EM04 (translation patch 28,
->   their 10 statements and 1 law, the 7 `em_*` tests, 2 `ORIGINAL` and 2 `patch-28` linkages) are
->   checked locally only, not yet on GitHub CI.
+>   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05; for EM02 and EM04 on BAIF `main` at
+>   the merge of BAIF PR #61 (`a0e03db`, 2026-12-23)); likewise in CI on BAIF `main` for the 37
+>   `ORIGINAL` targets of the second half of `model.rs` (BAIF PR #43, merge `704db6c`, 2026-12-05),
+>   the 5 `ORIGINAL` targets of `model/annotated.rs` (AN01–AN05; BAIF PR #44, merge `12d9dc2`,
+>   2026-12-06) and the 10 `ORIGINAL` targets of `handler/server` (HS03, HS06–HS14) with the
+>   `patch-22` linkage of HS01, HS02, HS04, HS05 and HS15 (BAIF PR #46, merge `e9415e5`,
+>   2026-12-08); the 18 `ORIGINAL` and 15 `patch-23` linkages of `transport/` (TR01–TR44,
+>   translated, patch 23 signed off on 2026-12-10; 48 statements signed off and proved on
+>   2026-12-10, TRD16) on GitHub CI on BAIF `main` at the merge of BAIF PR #48 (`ea6468a`,
+>   2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. With Aeneas `nightly-2026.12.08-0a8562f`
+>   (AU5), the `Router` helpers RT01–RT03 (translation patch 24, the Lean build and guards of their
+>   3 statements, the 4 `rt_*` tests, the `patch-24` linkages) and the `ToolRouter` targets
+>   TRR01–TRR17, TRR07a (translation patch 25, the Lean build and guards of their 21 statements, the
+>   21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF `main` at the merges of BAIF
+>   PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15). The `PromptRouter`
+>   targets PRR01–PRR12 (translation patch 26, their 15 statements, the 19 `prr_*` tests, 5
+>   `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR
+>   #57 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks HV01–HV11 (translation patch 27,
+>   their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27` linkages) ran on GitHub CI on
+>   BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18). The protocol-header checks
+>   PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, the 7 `ph_*` tests, 11
+>   `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`,
+>   2026-12-21). The enterprise-managed checks EM01–EM04 (translation patch 28, their 10 statements
+>   and 1 law, the 7 `em_*` tests, 2 `ORIGINAL` and 2 `patch-28` linkages) ran on GitHub CI on BAIF
+>   `main` at the merge of BAIF PR #61 (`a0e03db`, 2026-12-23).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

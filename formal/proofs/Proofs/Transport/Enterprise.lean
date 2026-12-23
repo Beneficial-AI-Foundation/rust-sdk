@@ -32,8 +32,8 @@ prover of a statement was not its drafter. All ten are internal and restated in
 summary table, the line convention, the translated configuration, what the results are relative to,
 the premises, the exceptions and the observations. The definitions are in
 `formal/proofs/Proofs/Defs/Enterprise.lean`. Linkage: `patch-28` for EM01 (hunk E1) and EM03 (hunk
-S1, the module `prim`), `ORIGINAL` (certified by `scripts/check-original-linkage.sh` locally, not
-yet on GitHub CI) for EM02 and EM04.
+S1, the module `prim`), `ORIGINAL` (certified by `scripts/check-original-linkage.sh`, locally and on
+GitHub CI) for EM02 and EM04.
 
 Source: "crates/rmcp/src/transport/auth/enterprise.rs", lines 562–580 (EM01), 590–595 (EM04),
 732–736 (EM03) and 738–743 (EM02) at upstream `7caec76`; patched 565–585, 595–600, 738–742 and

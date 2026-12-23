@@ -6419,15 +6419,14 @@ of EM01–EM04 and EMC1–EMC6 on 2026-12-23 (EMD16).** Targets, in
 `crates/rmcp/src/transport/auth/enterprise.rs` (upstream lines at `7caec76`, blob `a212e6a`): EM01 `validate_endpoint` (562–580), EM02 `is_scope_token` (738–743),
 EM03 `parse_scope` (732–736) and EM04 `Resource::is_exact` (590–595). EM01 and EM03 translate
 through `28-enterprise.patch` (linkage `patch-28`); EM02 and EM04 translate from the unmodified
-source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh` locally, not yet on
-GitHub CI; runs below). Not covered (EMD1):
-`EmaClientAuthentication::validate` (a trait object in the variant `JwtAssertion`, not
-translatable), `IdJagResponse::validate`, `ResourceTokenResponse::validate`, `unix_time`,
-`Resource::deserialize_present`, `EmaSubjectToken::{secret, token_type}`, the builders and
-accessors, the `Debug` impls, the derived `Clone` impls (`EmaClientAuthentication`,
-`EmaAuthorizationServer`, `EmaAccessToken`, `EmaExchangeStage` with its `Copy`), the derived
-`Deserialize`, `PartialEq` and `Eq` impls, the `Display` and `std::error::Error` impls of
-`EmaError` (`thiserror`) and all async code.
+source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh`, locally and on GitHub
+CI; runs below). Not covered (EMD1): `EmaClientAuthentication::validate` (a trait object in the
+variant `JwtAssertion`, not translatable), `IdJagResponse::validate`,
+`ResourceTokenResponse::validate`, `unix_time`, `Resource::deserialize_present`,
+`EmaSubjectToken::{secret, token_type}`, the builders and accessors, the `Debug` impls, the derived
+`Clone` impls (`EmaClientAuthentication`, `EmaAuthorizationServer`, `EmaAccessToken`,
+`EmaExchangeStage` with its `Copy`), the derived `Deserialize`, `PartialEq` and `Eq` impls, the
+`Display` and `std::error::Error` impls of `EmaError` (`thiserror`) and all async code.
 
 Feature set (EMD2): the module is behind `#[cfg(feature = "auth-enterprise-managed")]`
 (`transport/auth.rs` lines 32–33), a feature of `crates/rmcp/Cargo.toml` (`auth-enterprise-managed
