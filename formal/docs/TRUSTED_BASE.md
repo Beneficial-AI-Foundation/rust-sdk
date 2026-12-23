@@ -9,14 +9,15 @@ spec statement means (see [`TOOLCHAIN.md`, "What CI checks"](TOOLCHAIN.md#what-c
 
 Summary: Charon, Aeneas and Lean (see "Tools"); the translated configuration; the translation
 patches; the external models; the codec-state premises; the statements in `specs/` and
-`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 60 `opaque`
+`proofs/Proofs/Internal/`; the exclusions. **0 trusted axioms, 0 native-code axioms, 62 `opaque`
 constants** (two of them, `ToolRouteCarrier` and `toolAttr`, from patch 25, signed off on
 2026-12-14, TRRD9; two, `PromptRouteCarrier` and `promptAttr`, from patch 26, signed off on
 2026-12-16, PRRD4, PRRD5; three, `CancellationTokenCarrier`, `SharedSessionStoreCarrier` and
 `newCancellationToken`, from patch 27, signed off on 2026-12-17, HVD2, HVD6; four fewer since the
 exact model of `http`'s `Authority`, HVD3, HVD6; four, `extensionsRequestMeta`, `jsonRpcErrorBody`,
 `toolsCallName` and `standardHeadersOutcome`, from the PH hunks of patch 27, signed off on
-2026-12-19, PHD2, PHD15).
+2026-12-19, PHD2, PHD15; two, `urlUsername` and `urlPassword`, from patch 28, signed off on
+2026-12-22, EMD4, EMD12).
 
 **Patches** (`trusted/patches/`, applied by `scripts/apply-patches.sh` with `patch -p1 -F 0` in
 file-name order to the copy in `.llbc/work/` only; the repository's SDK `*.rs` files stay
@@ -26,7 +27,7 @@ around, its boundary tests, when it can be retired and what it changes, is the
 changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
 
 - `01-request-state-wire.patch` (rule D2): the `request_state_wire` refactor (Phase 1, R01–R08).
-- `02-phase2-tests.patch` (test only, **H3**): 320 `#[cfg(test)]` boundary tests; no linkage effect,
+- `02-phase2-tests.patch` (test only, **H3**): 327 `#[cfg(test)]` boundary tests; no linkage effect,
   the re-translation is byte-identical.
 - `03-request-state-public.patch` (R09–R15), `04-skill-public.patch` (K05–K07, K13–K16; two
   patch-induced premises, `NfkcFits` and `hlen`), `05-metadata-resolver.patch` (the resolver),
@@ -94,31 +95,36 @@ changes"](../trusted/patches/README.md#what-each-patch-changes). In short:
   `format!` (F), the `_meta` read through `Extensions` (M), the header reads (H, A), helper
   functions for variant tests and the message analysis (K), the boxed 405 body (N) and two function
   items as closures (L1, and L2 in `service.rs`); human decisions PHD1–PHD4 of 2026-12-18, PHD5,
-  PHD7, signed off by PHD15 on 2026-12-19; statements signed off on 2026-12-20, PHD24): Aeneas
-  workarounds, mostly a private opaque module `prim` holding the original expressions, and one
-  extraction (patch 24).
+  PHD7, signed off by PHD15 on 2026-12-19; statements signed off on 2026-12-20, PHD24),
+  `28-enterprise.patch` (EM01 `validate_endpoint` and EM03 `parse_scope` of
+  `transport/auth/enterprise.rs`: the nested patterns of a `match` on `url.host()` as a nested
+  `match` and `!=` written `!a.eq(b)` with no `allow` attribute (E1, EMD5), the `split` and `all`
+  expressions of `parse_scope` moved unchanged into a new opaque module `prim` (S1); EM02, EM04
+  `ORIGINAL`; human decisions EMD1–EMD4 of 2026-12-21 and EMD5 of 2026-12-22, signed off by EMD12 on
+  2026-12-22; statements signed off on 2026-12-23, EMD16): Aeneas workarounds, mostly a private
+  opaque module `prim` holding the original expressions, and one extraction (patch 24).
 
 Each patch header explains every hunk: the error it avoids and why the computed values are
-unchanged. Patches 03–27 add and change no test; patch 02 holds the boundary tests of patches 03
+unchanged. Patches 03–28 add and change no test; patch 02 holds the boundary tests of patches 03
 (R09–R12, R15), 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 (with the
 tests of decision RTD2), 25 (the `trr_` tests, 12 of which count the notifier's calls, decision
-TRRD3), 26 (the 19 `prr_` tests, decision PRRD3) and 27 (the 13 `hv_` tests, decisions HVD2, HVD6;
+TRRD3), 26 (the 19 `prr_` tests, decision PRRD3), 27 (the 13 `hv_` tests, decisions HVD2, HVD6;
 the 7 `ph_` tests, decisions PHD4, PHD7, signed off by PHD15, three vectors changed afterwards by
-PHD29), and of the `resource.rs` builders and their model (decision UD1) and the
-`model/annotated.rs` builders and their chrono models (decisions AND3–AND5), which need no
-translation patch. Each patch is tested, not proved, to preserve behaviour. Hunk S3 of patch 16 and
-hunks S1 and S2 of patch 27 agree with upstream only under a Rust-level condition on the caller's
-iterator (human decisions ZD5–ZD5c, for patch 27 stated in HV07 and HV09, HVD8; "Stated exceptions
-of the external models", "Subscription filter API of `model.rs`"). The start point of B30 (the
-`IntoContents` impl for `()`, which Charon cannot name) is the impl glob `{impl
-rmcp::model::content::IntoContents for _}::into_contents`, which `scripts/aeneas-translate.sh`
-accepts only through its `IMPL_MULTI` list, naming exactly B28–B30 (a script setting, not a patch;
-decision BD2; [`TOOLCHAIN.md`, "Translated configuration"](TOOLCHAIN.md#translated-configuration),
-and its 6 controls under "The linkage check"). Likewise the ten `From` impls of `mrtr.rs` (V01–V10),
-all `ORIGINAL`, start from four typed `IMPL_MULTI` entries `{impl core::convert::From for T}::from`,
-each naming exactly its listed impls (decision VD1, 5 controls); the `ServerResult` entry also
-translates the 20 `From` impls generated by `ts_union!` in `model.rs`, which are not targets
-(decision VD2).
+PHD29) and 28 (the 7 `em_` tests, decisions EMD3, EMD10, signed off by EMD12), and of the
+`resource.rs` builders and their model (decision UD1) and the `model/annotated.rs` builders and
+their chrono models (decisions AND3–AND5), which need no translation patch. Each patch is tested,
+not proved, to preserve behaviour. Hunk S3 of patch 16 and hunks S1 and S2 of patch 27 agree with
+upstream only under a Rust-level condition on the caller's iterator (human decisions ZD5–ZD5c, for
+patch 27 stated in HV07 and HV09, HVD8; "Stated exceptions of the external models", "Subscription
+filter API of `model.rs`"). The start point of B30 (the `IntoContents` impl for `()`, which Charon
+cannot name) is the impl glob `{impl rmcp::model::content::IntoContents for _}::into_contents`,
+which `scripts/aeneas-translate.sh` accepts only through its `IMPL_MULTI` list, naming exactly
+B28–B30 (a script setting, not a patch; decision BD2; [`TOOLCHAIN.md`, "Translated
+configuration"](TOOLCHAIN.md#translated-configuration), and its 6 controls under "The linkage
+check"). Likewise the ten `From` impls of `mrtr.rs` (V01–V10), all `ORIGINAL`, start from four typed
+`IMPL_MULTI` entries `{impl core::convert::From for T}::from`, each naming exactly its listed impls
+(decision VD1, 5 controls); the `ServerResult` entry also translates the 20 `From` impls generated
+by `ts_union!` in `model.rs`, which are not targets (decision VD2).
 
 **Charon settings** (`[package.metadata.charon]` of `crates/rmcp/Cargo.toml`). Opaque (signature
 kept, contract given by a model): `rmcp::model::request_state_wire::prim` (HMAC and base64 `Engine`
@@ -136,13 +142,15 @@ field `attr` read through `prim::tool_attr` of patch 25), the module
 `rmcp::handler::server::router::prompt::PromptRoute` (decisions PRRD2, PRRD5; its
 field `get` is a trait object whose type reaches the async service layer; the type only, its field
 `attr` read through `prim::prompt_attr` and `prim::all_prompts` of patch 26), the module
-`rmcp::handler::server::router::prompt::prim` (patch 26), and the external crates `zeroize`,
-`base64`, `hmac`, `sha2`, `thiserror`, `chrono`, `serde_json`, `serde_core` (signatures and trait
-declarations), `http`, `tokio`, `tokio_util`, `tracing`, `tracing_core`, `futures`, `futures_util`,
-`futures_core`, `bytes`, `sse_stream`, `hyper`, `tower_service`, `uuid`, `schemars`,
-`pin_project_lite`, `tokio_stream`, `http_body`, `http_body_util`, `rand`, `async_trait`, `pastey`,
-`oauth2`, `reqwest` and the type `url::Url`. Excluded: crate `serde` and the functions under
-[`../README.md`, "Not covered"](../README.md#not-covered).
+`rmcp::handler::server::router::prompt::prim` (patch 26), the module
+`rmcp::transport::auth::enterprise::prim` (patch 28, hunk S1, human decision EMD4, signed off by
+EMD12), and the external crates `zeroize`, `base64`, `hmac`, `sha2`, `thiserror`, `chrono`,
+`serde_json`, `serde_core` (signatures and trait declarations), `http`, `tokio`, `tokio_util`,
+`tracing`, `tracing_core`, `futures`, `futures_util`, `futures_core`, `bytes`, `sse_stream`,
+`hyper`, `tower_service`, `uuid`, `schemars`, `pin_project_lite`, `tokio_stream`, `http_body`,
+`http_body_util`, `rand`, `async_trait`, `pastey`, `oauth2`, `reqwest` and the type `url::Url`.
+Excluded: crate `serde` and the functions under [`../README.md`, "Not
+covered"](../README.md#not-covered).
 
 **Translation pin.** `trusted/translation-pins.txt` records the sha256 of
 `translation/Rmcp/Funs.lean` and the lines where `lean-guard.sh sources` excuses a metaprogramming
@@ -163,7 +171,7 @@ per model in [`trusted/evidence/README.md`](../trusted/evidence/README.md)). Eac
 `structure` (or an abstract type over an `opaque` carrier), each external function a definition
 with the generated name and signature (keeping the template's `@[rust_type]`/`@[rust_fun]`
 attribute where it has one). They declare **no axiom** (human decision 2026-11-23). What a model
-cannot compute is one of 60 `opaque` constants, which add no axiom:
+cannot compute is one of 62 `opaque` constants, which add no axiom:
 
 | Area | Models | `opaque` constants |
 |---|---|---|
@@ -196,13 +204,14 @@ cannot compute is one of 60 `opaque` constants, which add no axiom:
 | Patch 26 (`PromptRouter` registration PRR01–PRR12, PRRD1–PRRD11; signed off on 2026-12-16, PRRD4, PRRD5, the statements PRRD8) | Type `PromptRoute`: an abstract type over the `opaque` carrier `ExtModel.PromptRouteCarrier : Type → NonemptyType` (PRRD2, as `ToolRoute`; no target builds, calls or clones a route), its field `attr` the opaque projection `ExtModel.promptAttr` (`prim::prompt_attr`, `&route.attr`, is `ok (promptAttr route)`). Exact: `From<String> for Cow<str>` (`Cow::Owned`); `prim::all_prompts` (the `attr` of every entry, in entry order; exact up to the order of entries and the derived clone). The other externals (the callees of the PRR blocks: `HashMap::new`, `insert`, `remove`, `contains_key`, `into_values`, `IntoValues::next`, `slice::sort_by`, the `Cow` instances `Borrow`, `Hash`, `Eq`, the `Clone`, `Deref` and `Ord::cmp` of `String`, the `Eq`, `Hash` and `ToOwned` of `str`, the `BuildHasher` of `RandomState`) are the models of earlier patches; `Vec::deref_mut` and `Into` through `From` are in the Aeneas library; `HashMap::get` is reached only by the uncovered async `get_prompt`. Backed by the 19 `prr_*` tests of patch 02. Adds two `opaque` constants (57 in all), no axiom | `PromptRouteCarrier : Type → NonemptyType`, `promptAttr : PromptRoute S → Prompt` (the field `attr` of a route; PRRD2) |
 | Patch 27 (HTTP `Host`/`Origin` checks HV01–HV11, HVD1, HVD2; signed off on 2026-12-17, HVD6, the statements HVD8) | Types `tokio_util::sync::CancellationToken` and `tower::prim::SharedSessionStore` (hunk D, the newtype of `Arc<dyn SessionStore>`): abstract types over `opaque` carriers; no target clones, cancels or tests a token or calls a store. `CancellationToken::new`: `ok` of one opaque value (Rust's tokens are independent of each other). Exact: `Result::inspect_err`, `Vec::clear` (content), `From<InvalidHeaderValue> for http::Error`, `CONTENT_TYPE`, `StatusCode::FORBIDDEN`, `TryFrom<&str> for HeaderValue` (the headers are read through `prim::get_header` of patch 23, its model unchanged); `http::response::Builder::header` exact but for `MaxSizeReached` (stated exception). The seven `prim::warn_*` are `ok ()` (the `tracing` events not modelled). Backed by the 13 `hv_*` tests of patch 02. Adds three `opaque` constants, no axiom | `CancellationTokenCarrier`, `SharedSessionStoreCarrier : NonemptyType`, `newCancellationToken` |
 | Patch 27, PH hunks (protocol-header checks PH01–PH11, PHD1–PHD5, PHD7; signed off on 2026-12-19, PHD15, the statements PHD24) | Exact: `Arc::clone` (up to the reference count), `ALLOW`, `StatusCode::METHOD_NOT_ALLOWED`; the `prim` functions `contains_header`, `header_protocol_version` (through the decoder of patch 09), `header_values` (at most two values, `take(2)`), `is_initialize_value`, `method_mismatch_message`, `init_mismatch_message`, `meta_mismatch_message` and `missing_meta_message` (but for the overflow panic of `join`, unreachable). Relative to opaque values: `prim::request_meta` (the stored `_meta` or the empty map; `extensionsRequestMeta`), `prim::jsonrpc_error_body` (`jsonRpcErrorBody`, TRD2 extended), `prim::body_headers_check` (the schema closure called once on `toolsCallName` if it is `some`; the outcome `standardHeadersOutcome`; stated exception: a stack overflow on a deeply nested message, in `serde_json::to_value(message)` or the drop of its value, or on a deeply nested tool schema). `prim::warn_init_version_mismatch` is `ok ()` (the event not modelled). Backed by the 7 `ph_*` tests of patch 02. Adds four `opaque` constants, no axiom | `extensionsRequestMeta`, `jsonRpcErrorBody`, `toolsCallName`, `standardHeadersOutcome` |
+| Patch 28 (`transport/auth/enterprise.rs` EM01–EM04, EMD1–EMD4; signed off on 2026-12-22, EMD12, the statements EMD16) | Exact: `PartialEq<[U; N]>` for `&[T]` (the impl for `[T]`), `Vec::as_slice`, `HashSet::len` (for a set without equal elements, which every modelled set is); the `prim` functions of hunk S1: `split_space_set` (the parts of `str::split(' ')`, each once, hash builder `randomState`; exact up to the table order), `all_scope_tokens` (through the restated predicate `ExtModel.isScopeToken`, whose agreement with the translated `is_scope_token` is proved, model law `is_scope_token_eq_isScopeToken`, EMD6) and `split_space_count`. Relative to opaque values: `Url::username` (`urlUsername`) and `Url::password` (`urlPassword`), as `Url::scheme` and `Url::fragment` of patch 06. Backed by the 7 `em_*` tests of patch 02. Adds two `opaque` constants, no axiom | `urlUsername`, `urlPassword` |
 
 `Borrow::borrow` (blanket), `Option::ok_or`, `Result::map_err` and `Vec::is_empty` are defined in
 the Aeneas library and belong to the Aeneas trust item (lead decision **N8**). The model citations
 of `core`/`alloc` were re-checked against nightly-2026-09-17 (lead decision **N9**) and, in the
 Aeneas upgrade of 2026-11-29, all of them against nightly-2026-11-25 (human decision **AU2**; no
 behaviour change; record in `trusted/evidence/README.md`). The laws of the models are proved in
-`proofs/Proofs/External/`; 119 of them are restated in `proofs/Proofs/Internal/External.lean`; the
+`proofs/Proofs/External/`; 120 of them are restated in `proofs/Proofs/Internal/External.lean`; the
 others are not (e.g. `model.request_state.RequestStateCodec.now_ms_spec`,
 `core.option.Option.get_or_insert_eq` (MHD12) and the ten chrono model lemmas of `annotated.rs`
 (AND7b, ANSD2), of which the proofs use only `to_rfc3339_spec` and `now_spec`; see
@@ -607,6 +616,23 @@ may promise a result where Rust panics or behaves otherwise.
   (TRD2 extended): the response head is exact, the bytes of the body are not modelled. New `opaque`
   constants: `extensionsRequestMeta`, `jsonRpcErrorBody`, `toolsCallName`, `standardHeadersOutcome`
   (60 in all).
+- **Enterprise-managed authorization checks** (patch 28, human decisions EMD1–EMD4 of 2026-12-21 and
+  EMD6–EMD8 of 2026-12-22, signed off by EMD12; statements signed off on 2026-12-23, EMD16): (1)
+  `prim::split_space_set` stores `ExtModel.randomState` as the hash builder of the set of scopes and
+  the order of its elements is not the table order of Rust (bullets "`HashSet`" and "Random source
+  of `RandomState::new`"; review rules "`randomState`" and "`HashSet` order", EMD8); (2)
+  `Url::username` and `Url::password` are the opaque `urlUsername` and `urlPassword` (`url.Url` is
+  abstract; that the parser never writes an empty password, so that `password` is never `Some("")`
+  on a parsed URL, is not stated; their no-panic assumption: bullet "`url::Url::{username,
+  password}`"; review rule of the seven opaque `url` values, EMD7). The restated predicate
+  `ExtModel.isScopeToken` of `prim::all_scope_tokens` adds no trust: its agreement with the
+  translated `is_scope_token` (EM02) is proved (EMD6). (3) The EM statements take as stated
+  exceptions, not premises (EMD14): (N), the panic of `RandomState::new` when the random source
+  fails, for the set of EM03 (bullet "Random source of `RandomState::new`"), and the key "`url`
+  parser", a panic inside `Url::parse` or the five component readers that EM01 calls (`host`,
+  `scheme`, `username`, `password`, `fragment`; bullets "`url::Url::{username, password}`" and
+  "`url::Url::{parse, host, host_str}`"), for EM01, EMC2 and EMC6. New `opaque` constants:
+  `urlUsername`, `urlPassword` (62 in all).
 - **`InputRequest` drops** (patch 10, decision QD1): dropping an `InputRequest` (in an
   `InputRequests` map that Q09 drops) runs the destructors of the values in its `Extensions` (boxed
   trait objects, possibly caller code), which the abstract type does not model.
@@ -625,15 +651,26 @@ may promise a result where Rust panics or behaves otherwise.
 - **`HashSet`** stores `randomState`; its iteration order (and so the random source) is not
   modelled, and statements do not depend on element order (K13, K16).
 - **`serde_json::Map`** is the `BTreeMap` without the `preserve_order` feature (K09 order clauses).
+- **`url::Url::{username, password}`** (patch 28, EMD4, signed off by EMD12) are assumed to return
+  and not to panic: `password` has a `debug_assert!` (url-2.5.9 `src/lib.rs` line 1093, in lines
+  1086–1098), which holds for every URL the parser builds (`src/parser.rs` lines 904–930 write the
+  `@` after a username or password); `username` slices within the serialization (lines 1053–1060).
+  For EM01, EMC2 and EMC6 this is part of the stated exception "`url` parser" of `specs/README.md`
+  (EMD14).
 - **`url::Url::{parse, host, host_str}`** are assumed to return and not to panic; so are
-  `Url::join` and the setters inside `auth::prim::issuer_url` (patch 06). Exception for the setters of
-  `issuer_url`: for a discovery URL of more than `u32::MAX` bytes with no query and no fragment
-  (which `Url::parse` accepts), they can panic (`to_u32(..).unwrap()`, url-2.5.9 `src/lib.rs`
-  1768); A09 statements take a premise bounding the URL (decision AD7). Exception for
-  `Url::join`: with debug assertions on (the translated configuration), it can panic at
-  url-2.5.9 `src/parser.rs` 1304 for a `file:` base whose last path segment is a normalized
-  Windows drive letter, joined with an input whose first segment is `..` or a percent-encoded
-  double dot; A07 statements assume the base URL's scheme is `http` or `https` (decision AD8).
+  `Url::scheme` and `Url::fragment` (the patch-06 models `url.Url.scheme` and `url.Url.fragment`,
+  over the opaque `urlScheme` and `urlFragment`; url-2.5.9 `src/lib.rs` lines 902–904 and 1544–1549,
+  with the `debug_assert!` at line 1546), and `Url::join` and the setters inside
+  `auth::prim::issuer_url` (patch 06). For EM01, EMC2 and EMC6 a panic inside `Url::parse` or the
+  readers `host`, `scheme` and `fragment` is part of the stated exception "`url` parser" of
+  `specs/README.md` (EMD14). Exception for the setters of `issuer_url`: for a discovery URL of more
+  than `u32::MAX` bytes with no query and no fragment (which `Url::parse` accepts), they can panic
+  (`to_u32(..).unwrap()`, url-2.5.9 `src/lib.rs` 1768); A09 statements take a premise bounding the
+  URL (decision AD7). Exception for `Url::join`: with debug assertions on (the translated
+  configuration), it can panic at url-2.5.9 `src/parser.rs` 1304 for a `file:` base whose last path
+  segment is a normalized Windows drive letter, joined with an input whose first segment is `..` or
+  a percent-encoded double dot; A07 statements assume the base URL's scheme is `http` or `https`
+  (decision AD8).
 - **Tracing events** (`auth::prim` log functions, patch 06; the three event functions of patch 22;
   the seven `warn_*` functions of patch 27 and its `warn_init_version_mismatch`, PHD2, PHD15;
   through it PH01 and PH08) are `ok ()`: the logging side effect is not modelled (a subscriber that
@@ -660,7 +697,9 @@ may promise a result where Rust panics or behaves otherwise.
   (N) by the human on 2026-12-08; through HS01 also TRR03, TRR04, TRR15, TRR16, accepted on
   2026-12-14, TRRD12) and `HashSet::new` (patch 25, TRR01, TRR02; accepted as
   exception (N) by the human on 2026-12-14, TRRD11); `HashMap::new` reached by PRR01, PRR02
-  (accepted as exception (N) by the human on 2026-12-16, PRRD9).
+  (accepted as exception (N) by the human on 2026-12-16, PRRD9); `enterprise::prim::split_space_set`
+  (patch 28, EM03 `parse_scope` and its companions EMC3, EMC4; accepted as exception (N) by the
+  human on 2026-12-23, EMD14).
 - **Caller `Drop`**: drops are not translated; a caller `Drop` impl that panics is not covered (key
   (P) of `specs/README.md`, R11, R12, R15; since patch 25 also TRR03–TRR05, TRR11, TRR12, TRR15,
   TRR16; since patch 26 also PRR03, PRR04, PRR05, PRR08, PRR09, PRR11, accepted on 2026-12-16,
@@ -715,9 +754,10 @@ review; other files cite them by name.
   concludes only that the result is `self` with `last_modified := some (rfc3339 …)` of the
   timestamp (directly or through the `to_rfc3339` model; AND7c).
 - **`randomState`.** No statement has a premise or conclusion about its value or about the
-  `hash_builder` of a map built by `HashMap::new`, and none states or relies on the equality (or
-  inequality) of maps, or codecs containing them, built by distinct `HashMap::new` calls (e.g. two
-  results of `new_with_keyring`): in Rust their keys differ (`std/src/hash/random.rs` lines
+  `hash_builder` of a map built by `HashMap::new`, or of a set built by `HashSet::new` or
+  `prim::split_space_set` (human decision EMD8, 2026-12-22), and none states or relies on the
+  equality (or inequality) of maps or sets, or codecs containing them, built by distinct calls of
+  these functions (e.g. two results of `new_with_keyring`): in Rust their keys differ (`std/src/hash/random.rs` lines
   71–75), and the `hash_builder` is unobservable through the modelled API. A conclusion that a
   result's `hash_builder` equals that of an argument map (the same map, changed in place or moved
   through, as TR43's insert branch) names no value and is allowed (TRD13).
@@ -811,7 +851,9 @@ review; other files cite them by name.
   also cites evidence that the pinned crate conforms on those inputs (NormalizationTest
   conformance of `unicode-normalization 0.1.26`, or a Rust vector of the pinned crate).
 - **`HashSet` order.** No statement depends on the order of the `elements` list; `serde_json::Map`
-  entries are sorted by key, and statements may rely on that. Extended to `HashMap` (human decision
+  entries are sorted by key, and statements may rely on that. A statement about EM03 `parse_scope`
+  states its `some` result only up to order (membership with `Nodup`, or `Perm`), never as an
+  equality of `elements`, and nothing about the hash builder (human decision EMD8, 2026-12-22). Extended to `HashMap` (human decision
   of 2026-12-09, transport cycle): no statement depends on the order of a `HashMap`'s `entries`,
   whose model order is insertion order where Rust's is unspecified.
 - **Notifier counter** (from human decision TRRD3 of 2026-12-14; narrowed by TRRD5, clarified by
@@ -863,9 +905,13 @@ review; other files cite them by name.
     (Defs.MetadataResolver.proxyHost ∘ Defs.utf8Bytes)` (the host is a configured proxy host; used
     by `MetadataAddressResolver.allowed_addresses_eq_ok_some_of_new_eq_ok_of_mem_proxyHosts`) also
     count as restatements of P1.
-- **`urlParse`, `urlHost`, `urlHostStr`.** They appear in conclusions only unopened; a fact about
-  them (such as the agreement of `host` and `host_str`, or the host of a given URL string) enters a
-  statement only as an explicit premise true of `url 2.5.9` on the inputs it quantifies over.
+- **`urlParse`, `urlHost`, `urlHostStr`, `urlScheme`, `urlFragment`, `urlUsername`,
+  `urlPassword`.** They appear in conclusions only unopened; a fact about them (such as the
+  agreement of `host` and `host_str`, or the host of a given URL string) enters a statement only as
+  an explicit premise true of `url 2.5.9` on the inputs it quantifies over. (Extended from the first
+  three to all seven by human decision EMD7, 2026-12-22: `urlScheme` and `urlFragment` of patch 06,
+  `urlUsername` and `urlPassword` of patch 28; url-2.5.9 `src/lib.rs` lines 1053–1060 and
+  1086–1098, `src/parser.rs` lines 904–930.)
 - **UTF-8 premise.** A statement may assume that a `Str` is valid UTF-8 (the Rust `&str` invariant)
   (i) only as the premise `ExtModel.IsUtf8 s.val` (`ExtModel.IsUtf8 l := ∃ t : String, l =
   ExtModel.utf8 t`, a definition in `formal/trusted/Rmcp/FunsExternal.lean`; no axiom asserts it,
@@ -1021,56 +1067,62 @@ summary).
 >   the spec owner 2026-11-24); the prebuilt Aeneas Lean library (archive digest checked) and
 >   Mathlib oleans (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`,
->   `--no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth`,
->   `overflow-checks=true` and `debug-assertions=true` (overflow panics), Rust
+>   `--no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed`
+>   (`auth-enterprise-managed` since human decision EMD2, 2026-12-21, signed off with the
+>   translation, EMD12), `overflow-checks=true` and `debug-assertions=true` (overflow panics), Rust
 >   `nightly-2026-11-25` (until 2026-11-29 `nightly-2026-09-17`), the Charon settings in
 >   `crates/rmcp/Cargo.toml`. Other targets, features or release builds without overflow checks
 >   are not covered.
-> - **Translation patches 01 and 03–27** (02 is test only and changes no translation; patch 24,
+> - **Translation patches 01 and 03–28** (02 is test only and changes no translation; patch 24,
 >   `Router`, reviewed and signed off on 2026-12-13, RTD4; patch 25, `ToolRouter`, reviewed and
 >   signed off on 2026-12-14, TRRD9; patch 26, `PromptRouter`, reviewed and signed off on
 >   2026-12-16, PRRD4; patch 27, the `Host` and `Origin` checks, reviewed and signed off on
 >   2026-12-17, HVD6; its PH hunks for the protocol-header checks PH01–PH11, PHD3, PHD5, PHD7,
->   reviewed and signed off on 2026-12-19, PHD15): small rewrites on `7caec76`, all reviewed and
->   signed off; their equivalence with the unpatched code is tested, not proved (patch 01:
->   regression tests and about 2.9M differential `open` calls; the others: the existing tests, the
->   patch-02 boundary tests (decisions AD5, GD3, XD8, QD2, LD2, UD1, BD2, PD1, JD1, FD1, ZD1, ID1,
->   OD1, DD1, RPD1, MHD1, HSD2, TRD1–TRD4, RTD2, TRRD3, PRRD3, HVD2, PHD4), differential tests and,
->   for patch 09, the translated-configuration probe (YD6)). Patch 04 adds one behavioural
->   difference that the statements take as a premise (NFKC fits, above); patch 23 adds two, from one
->   bound (premise (F) of TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice;
->   TRD12, above); the recursion of hunk S3 of patch 22 can overflow the Rust stack on a very long
->   supported-version list, where upstream uses constant stack, a stated exception ((W), HSD5a,
->   above); hunk S3 of patch 16 and hunks S1 and S2 of patch 27 agree with upstream only under the
->   Rust-level iterator condition of Z09 (ZD5–ZD5c; HV07, HV09; a stated exception, above). Per
->   patch: the targets, the sign-off, what it changes, the tests that back it and its linkage are in
->   the [patch registry](../trusted/patches/README.md#registry) and ["What each patch
+>   reviewed and signed off on 2026-12-19, PHD15; patch 28, the synchronous checks of
+>   `transport/auth/enterprise.rs` EM01–EM04, human decisions EMD1–EMD5, reviewed and signed off on
+>   2026-12-22, EMD12): small rewrites on `7caec76`, all reviewed and signed off; their equivalence
+>   with the unpatched code is tested, not proved (patch 01: regression tests and about 2.9M
+>   differential `open` calls; the others: the existing tests, the patch-02 boundary tests
+>   (decisions AD5, GD3, XD8, QD2, LD2, UD1, BD2, PD1, JD1, FD1, ZD1, ID1, OD1, DD1, RPD1, MHD1,
+>   HSD2, TRD1–TRD4, RTD2, TRRD3, PRRD3, HVD2, PHD4, EMD3), differential tests and, for patch 09,
+>   the translated-configuration probe (YD6)). Patch 04 adds one behavioural difference that the
+>   statements take as a premise (NFKC fits, above); patch 23 adds two, from one bound (premise (F)
+>   of TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice; TRD12, above); the
+>   recursion of hunk S3 of patch 22 can overflow the Rust stack on a very long supported-version
+>   list, where upstream uses constant stack, a stated exception ((W), HSD5a, above); hunk S3 of
+>   patch 16 and hunks S1 and S2 of patch 27 agree with upstream only under the Rust-level iterator
+>   condition of Z09 (ZD5–ZD5c; HV07, HV09; a stated exception, above). Per patch: the targets, the
+>   sign-off, what it changes, the tests that back it and its linkage are in the [patch
+>   registry](../trusted/patches/README.md#registry) and ["What each patch
 >   changes"](../trusted/patches/README.md#what-each-patch-changes). The patch-08 targets are
 >   specified (109 statements X01–X75, signed off and proved 2026-11-28, decision XS6). Phase 2 uses
 >   no patch; this rests on `scripts/check-original-linkage.sh` (the committed translation,
 >   generated from the patched copy, equals block for block the translation of unmodified `7caec76`
 >   for the Phase 2 targets, and likewise for every other `ORIGINAL` target): passes locally and in
->   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05); likewise in CI on BAIF `main` for
->   the 37 `ORIGINAL` targets of the second half of `model.rs` (BAIF PR #43, merge `704db6c`,
->   2026-12-05), the 5 `ORIGINAL` targets of `model/annotated.rs` (AN01–AN05; BAIF PR #44, merge
->   `12d9dc2`, 2026-12-06) and the 10 `ORIGINAL` targets of `handler/server` (HS03, HS06–HS14) with
->   the `patch-22` linkage of HS01, HS02, HS04, HS05 and HS15 (BAIF PR #46, merge `e9415e5`,
->   2026-12-08); the 18 `ORIGINAL` and 15 `patch-23` linkages of `transport/` (TR01–TR44,
->   translated, patch 23 signed off on 2026-12-10; 48 statements signed off and proved on
->   2026-12-10, TRD16) on GitHub CI on BAIF `main` at the merge of BAIF PR #48 (`ea6468a`,
->   2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. With Aeneas `nightly-2026.12.08-0a8562f`
->   (AU5), the `Router` helpers RT01–RT03 (translation patch 24, the Lean build and guards of their
->   3 statements, the 4 `rt_*` tests, the `patch-24` linkages) and the `ToolRouter` targets
->   TRR01–TRR17, TRR07a (translation patch 25, the Lean build and guards of their 21 statements, the
->   21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF `main` at the merges of BAIF
->   PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15). The `PromptRouter`
->   targets PRR01–PRR12 (translation patch 26, their 15 statements, the 19 `prr_*` tests, 5
->   `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR
->   #57 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks HV01–HV11 (translation patch 27,
->   their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27` linkages) ran on GitHub CI on
->   BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18). The protocol-header checks
->   PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, the 7 `ph_*` tests, 11
->   `patch-27` linkages) have been checked locally only, not yet on GitHub CI.
+>   CI (S22; on `main` at the merge of BAIF PR #41, 2026-12-05; for EM02 and EM04 locally only, not
+>   yet on GitHub CI); likewise in CI on BAIF `main` for the 37 `ORIGINAL` targets
+>   of the second half of `model.rs` (BAIF PR #43, merge `704db6c`, 2026-12-05), the 5 `ORIGINAL`
+>   targets of `model/annotated.rs` (AN01–AN05; BAIF PR #44, merge `12d9dc2`, 2026-12-06) and the 10
+>   `ORIGINAL` targets of `handler/server` (HS03, HS06–HS14) with the `patch-22` linkage of HS01,
+>   HS02, HS04, HS05 and HS15 (BAIF PR #46, merge `e9415e5`, 2026-12-08); the 18 `ORIGINAL` and 15
+>   `patch-23` linkages of `transport/` (TR01–TR44, translated, patch 23 signed off on 2026-12-10;
+>   48 statements signed off and proved on 2026-12-10, TRD16) on GitHub CI on BAIF `main` at the
+>   merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`. With
+>   Aeneas `nightly-2026.12.08-0a8562f` (AU5), the `Router` helpers RT01–RT03 (translation patch 24,
+>   the Lean build and guards of their 3 statements, the 4 `rt_*` tests, the `patch-24` linkages)
+>   and the `ToolRouter` targets TRR01–TRR17, TRR07a (translation patch 25, the Lean build and
+>   guards of their 21 statements, the 21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI
+>   on BAIF `main` at the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`,
+>   2026-12-15). The `PromptRouter` targets PRR01–PRR12 (translation patch 26, their 15 statements,
+>   the 19 `prr_*` tests, 5 `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at
+>   the merge of BAIF PR #57 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks HV01–HV11
+>   (translation patch 27, their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27`
+>   linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18).
+>   The protocol-header checks PH01–PH11 (the PH hunks of translation patch 27, their 22 statements,
+>   the 7 `ph_*` tests, 11 `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF
+>   PR #60 (`9dd877f`, 2026-12-21). The enterprise-managed checks EM01–EM04 (translation patch 28,
+>   their 10 statements and 1 law, the 7 `em_*` tests, 2 `ORIGINAL` and 2 `patch-28` linkages) are
+>   checked locally only, not yet on GitHub CI.
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
@@ -1115,11 +1167,13 @@ summary).
 >   `SharedSessionStore`, the opaque `newCancellationToken`, `Result::inspect_err`, `Vec::clear`,
 >   the `http` constants, conversions and `Builder::header` (but for `MaxSizeReached`), and the
 >   seven `tracing` events as `ok ()`; for the protocol-header checks of patch 27, PHD2, PHD15,
->   `Arc::clone`, `ALLOW`, `METHOD_NOT_ALLOWED`, the PH `prim` functions and their event as `ok
->   ()`): definitions, structures and 60 `opaque` constants (patch 04 adds SHA-256, NFKC and the
->   Unicode General_Category, whose laws enter statements only as premises; patches 05 and 06 the
->   abstract `url::Url` and its accessors, the DNS lookup, the proxy settings and the issuer-URL
->   rewrite; patch 10 the carrier `InputRequestCarrier`; patch 17 the owned-value decoder
+>   `Arc::clone`, `ALLOW`, `METHOD_NOT_ALLOWED`, the PH `prim` functions and their event as `ok ()`;
+>   for the enterprise-managed checks of patch 28 (EMD4, EMD12) `PartialEq<[U; N]>` for `&[T]`,
+>   `Vec::as_slice`, `HashSet::len`, `Url::{username, password}` and the three `prim` functions):
+>   definitions, structures and 62 `opaque` constants (patch 04 adds SHA-256, NFKC and the Unicode
+>   General_Category, whose laws enter statements only as premises; patches 05 and 06 the abstract
+>   `url::Url` and its accessors, the DNS lookup, the proxy settings and the issuer-URL rewrite;
+>   patch 10 the carrier `InputRequestCarrier`; patch 17 the owned-value decoder
 >   `decodeImplementationOwned`; patch 18 the predicate `nonAsciiDebugEscaped`; patch 19
 >   `f64JsonText`, `serdeJsonFromValue`, `serdeJsonFromStr`; the second half of `model.rs` the
 >   carrier `ExtensionsCarrier`; `annotated.rs` `nowSubmilliNanos` and `rfc3339`; patch 22
@@ -1129,28 +1183,28 @@ summary).
 >   the projection `promptAttr`; patch 27 the carriers `CancellationTokenCarrier` and
 >   `SharedSessionStoreCarrier` and the value `newCancellationToken`, and, signed off with the PH
 >   hunks, the stored `_meta` `extensionsRequestMeta`, the error body `jsonRpcErrorBody`,
->   `toolsCallName` and `standardHeadersOutcome`; list in "External models" above), no trusted axiom
->   (`axioms.lock` is empty). They do not appear in `#print axioms`; their fidelity rests on review
->   and their cited sources. Stated exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module
->   docstring, "Memory" and "Size convention"): the models make no claim about inputs of `2^61`
->   bytes or more, which cannot exist on `x86_64` (address space at most `2^57` bytes); in
->   particular HMAC's bit-length counter overflow (a message of at least `2^61 − 64` bytes or a key
->   of at least `2^61` bytes, equally impossible) and a `Vec` above `isize::MAX` bytes are not
->   modelled; allocation failure is not modelled. For such inputs a statement may promise a result
->   where Rust panics. The models also state representation choices that change no result of the
->   targets (`Arc` equality checks pointer equality first; `Ipv6Addr` as eight segments;
->   `MaybeUninit` partial initialisation; non-UTF-8 `Str` bytes; `HashMap::get` and `insert` assume
->   `Hash`/`Eq` agree; for `serde_json` (patches 09–11, `resource.rs`, `content.rs`, `prompt.rs`,
->   `mrtr.rs`, `capabilities.rs`, the subscription filter API, the initialization and discovery API,
->   the tool-call API and the request/notification parameter builders): `to_value` of
->   `Implementation`/`ClientCapabilities` assumed `Ok`, `Map::get` a first-match lookup); other
->   stated exceptions can change a result, among them the clock (one opaque reading), stack overflow
->   on deeply nested `serde_json` values and in the recursion of patch 22 (HSD5a), the
->   invalid-characters warning of `validate_tool_name` (one text per name), the `RandomState::new`
->   panics (exception (N) of `specs/README.md` for `HashMap::new` and `invalid_chars_message`; the
->   "`HashSet` random source" of K13/K16 for `HashSet::with_capacity`) and a panicking caller `Drop`
->   (P) or `Deserialize` impl: complete list in ["Stated exceptions of the external
->   models"](#stated-exceptions-of-the-external-models).
+>   `toolsCallName` and `standardHeadersOutcome`; patch 28 (EMD4, EMD12) `urlUsername` and
+>   `urlPassword`; list in "External models" above), no trusted axiom (`axioms.lock` is empty). They
+>   do not appear in `#print axioms`; their fidelity rests on review and their cited sources. Stated
+>   exceptions (`formal/trusted/Rmcp/FunsExternal.lean`, module docstring, "Memory" and "Size
+>   convention"): the models make no claim about inputs of `2^61` bytes or more, which cannot exist
+>   on `x86_64` (address space at most `2^57` bytes); in particular HMAC's bit-length counter
+>   overflow (a message of at least `2^61 − 64` bytes or a key of at least `2^61` bytes, equally
+>   impossible) and a `Vec` above `isize::MAX` bytes are not modelled; allocation failure is not
+>   modelled. For such inputs a statement may promise a result where Rust panics. The models also
+>   state representation choices that change no result of the targets (`Arc` equality checks pointer
+>   equality first; `Ipv6Addr` as eight segments; `MaybeUninit` partial initialisation; non-UTF-8
+>   `Str` bytes; `HashMap::get` and `insert` assume `Hash`/`Eq` agree; for `serde_json` (patches
+>   09–11, `resource.rs`, `content.rs`, `prompt.rs`, `mrtr.rs`, `capabilities.rs`, the subscription
+>   filter API, the initialization and discovery API, the tool-call API and the request/notification
+>   parameter builders): `to_value` of `Implementation`/`ClientCapabilities` assumed `Ok`,
+>   `Map::get` a first-match lookup); other stated exceptions can change a result, among them the
+>   clock (one opaque reading), stack overflow on deeply nested `serde_json` values and in the
+>   recursion of patch 22 (HSD5a), the invalid-characters warning of `validate_tool_name` (one text
+>   per name), the `RandomState::new` panics (exception (N) of `specs/README.md` for `HashMap::new`
+>   and `invalid_chars_message`; the "`HashSet` random source" of K13/K16 for
+>   `HashSet::with_capacity`) and a panicking caller `Drop` (P) or `Deserialize` impl: complete list
+>   in ["Stated exceptions of the external models"](#stated-exceptions-of-the-external-models).
 > - **The clock** (human decisions 2026-11-24, extended 2026-11-25; ["Review rules"](#review-rules)
 >   above): the clock is one opaque reading `ExtModel.nowMs`, which makes `open`,
 >   `open_with`, `open_json`, `open_json_with`, `seal` and `seal_with` pure in the model. Only

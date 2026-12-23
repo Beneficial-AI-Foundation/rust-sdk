@@ -171,6 +171,10 @@
 # adds its functions and the type SharedSessionStore to the module prim of patch 23, whose opaque
 # entry is already dropped, and its hunk L2 changes uses_legacy_lifecycle of service.rs, which only
 # PH08 reaches);
+# drop the two patch-28 start points of transport/auth/enterprise.rs (EM01 validate_endpoint, EM03
+# parse_scope; human decisions EMD1, EMD3) and the opaque entry
+# ...::transport::auth::enterprise::prim; keep EM02 is_scope_token and EM04 Resource::is_exact
+# (ORIGINAL);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -528,6 +532,13 @@ patch27 = {"rmcp::transport::streamable_http_server::tower::bad_request_response
            "rmcp::transport::streamable_http_server::tower::validate_standard_headers"}
 if not patch27 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-27 start points {sorted(patch27 - set(meta['start_from']))}")
+# The start points of translation patch 28 (human decisions EMD1 and EMD3, 2026-12-21, in
+# review): EM01 validate_endpoint (hunk E1) and EM03 parse_scope (hunk S1); EM02 and EM04 are
+# ORIGINAL.
+patch28 = {"rmcp::transport::auth::enterprise::validate_endpoint",
+           "rmcp::transport::auth::enterprise::parse_scope"}
+if not patch28 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-28 start points {sorted(patch28 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
@@ -535,7 +546,8 @@ start = [s for s in meta["start_from"]
          and s not in patch15 and s not in patch16 and s not in patch17
          and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21
          and s not in patch22 and s not in patch23 and s not in patch24
-         and s not in patch25 and s not in patch26 and s not in patch27]
+         and s not in patch25 and s not in patch26 and s not in patch27
+         and s not in patch28]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -544,6 +556,7 @@ opaque = [o for o in meta["opaque"] if o not in (
     "rmcp::transport::auth::metadata_resolver::prim", "rmcp::transport::auth::prim",
     "rmcp::transport::common::mcp_headers::prim", "rmcp::model::elicitation_schema::prim",
     "rmcp::model::meta::prim", "rmcp::model::task::prim", "rmcp::model::tool::prim",
+    "rmcp::transport::auth::enterprise::prim",
     "rmcp::model::prim", "rmcp::service::server::prim",
     "rmcp::handler::server::tool_name_validation::prim",
     "rmcp::handler::server::router::tool::prim",

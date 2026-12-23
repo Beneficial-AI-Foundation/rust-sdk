@@ -50,7 +50,10 @@ boundary cases of the PromptRouter registration API PRR01-PRR12 and of the paths
 HV01-HV11 and of the paths that 27-http-checks.patch rewrites (human decisions HVD1 and HVD2 of
 2026-12-17; signed off on 2026-12-17, HVD6), and boundary cases of the protocol-header checks of the
 Streamable HTTP server PH01-PH11 and of the paths that the PH hunks of 27-http-checks.patch rewrite
-(human decisions PHD1-PHD4 of 2026-12-18; signed off on 2026-12-19, PHD15)
+(human decisions PHD1-PHD4 of 2026-12-18; signed off on 2026-12-19, PHD15), and boundary cases of
+the synchronous checks of the enterprise-managed authorization EM01-EM04 and of the paths that
+28-enterprise.patch rewrites (human decisions EMD1-EMD4 of 2026-12-21; signed off on 2026-12-22,
+EMD12)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -67,7 +70,8 @@ crates/rmcp/src/model/meta.rs, crates/rmcp/src/model/prompt.rs,
 crates/rmcp/src/model/request_state.rs, crates/rmcp/src/model/resource.rs,
 crates/rmcp/src/model/task.rs, crates/rmcp/src/model/tool.rs,
 crates/rmcp/src/transport/async_rw.rs,
-crates/rmcp/src/transport/auth.rs, crates/rmcp/src/transport/common/client_side_sse.rs,
+crates/rmcp/src/transport/auth.rs, crates/rmcp/src/transport/auth/enterprise.rs,
+crates/rmcp/src/transport/common/client_side_sse.rs,
 crates/rmcp/src/transport/common/mcp_headers.rs,
 crates/rmcp/src/transport/streamable_http_server/tower.rs. Generated with git diff in a scratch
 git repository holding the patch-01 copy (one hunk per file, at its end; the mcp_headers.rs hunk
@@ -185,6 +189,13 @@ before them), a3f4e7d after patches 01-26 and 07a1397 after patch 27. With the P
 http_checks_boundary_tests, in the same diff hunk), tower.rs is blob c4a5743 after this patch,
 ad37e31 after patches 01-26 and 1158614 after patch 27; the hunks of patches 23 and 27 lie before
 this hunk, so both apply at their recorded lines with or without the new modules.
+With the EM tests (a new #[cfg(test)] mod enterprise_boundary_tests at the end of
+transport/auth/enterprise.rs, after line 818, the last line of the upstream file, `mod tests;`),
+enterprise.rs (upstream blob a212e6a, touched by no other patch but 28-enterprise.patch) is blob
+9ccb770 after this patch (and so after patches 01-27) and f7c3176 after patch 28; the three hunks of
+patch 28 (lines 559-573, 729-737 and 813-818 of the upstream file) lie before this hunk (its context
+is the three lines 816-818), so patch 28 applies at its recorded lines with or without the new
+module (its `index` line names 9ccb770 and f7c3176).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -214,7 +225,9 @@ tool_argument_error_boundary_tests, and a new #[cfg(test)] mod prompt_router_bou
 end of handler/server/router/prompt.rs, which has no upstream test module, and a new #[cfg(test)]
 mod http_checks_boundary_tests at the end of tower.rs, after mod tr_boundary_tests, and a new
 #[cfg(test)] mod protocol_header_boundary_tests at the end of tower.rs, after mod
-http_checks_boundary_tests (the
+http_checks_boundary_tests, and a new #[cfg(test)] mod enterprise_boundary_tests at the end of
+transport/auth/enterprise.rs, after its upstream mod tests (declared there, in
+enterprise_tests.rs) (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -2299,6 +2312,82 @@ service.rs.
 Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
 change in tower.rs with this patch, and with this patch and patch 27.
 
+EM tests (7, human decisions EMD1-EMD4 of 2026-12-21: EMD1 scope EM01-EM04; EMD3 the hunks E1 and
+S1 of translation patch 28; EMD4 the models; signed off on 2026-12-22, EMD12; AI-drafted at the
+translation stage; transport/auth/enterprise.rs, in the new mod enterprise_boundary_tests at the end
+of the file):
+named em_<subject>; they back each hunk of 28-enterprise.patch and the EM external models
+(Url::parse, host, scheme, username, password, fragment, the loopback tests of Ipv4Addr and
+Ipv6Addr, str::eq_ignore_ascii_case, the three prim functions of hunk S1, HashSet::len,
+Vec::as_slice and slice-array equality). The targets are private functions of the same file,
+called directly (Resource is built with its two variants). The module uses nothing that patch 28
+adds, so it compiles and runs with and without patch 28, and its passing on both copies checks on
+these inputs that each rewritten path computes what the original did. Expected values from the
+upstream source at 7caec76 (enterprise.rs lines 562-595 and 732-743), RFC 6749 section 3.3 for
+the token bytes, and the url 2.5.9 parser (scheme and domain lowercased, the empty userinfo
+dropped, leading and trailing C0 control or space removed, other IPv4 notations), not from a Lean
+model. Tests:
+- em_endpoint_parse_failure (EM01, line 563: the parse error for an empty, relative, host-less,
+  bad-port, bad-IPv6, space-containing or userinfo-only value and for a value led by a no-break
+  space, which the parser does not remove).
+- em_endpoint_schemes (EM01, hunk E1, line 570: https to any host, also loopback ones, with a
+  query, a port and the parser's repairs (upper case, missing slashes, surrounding spaces); http
+  to a non-loopback host and every other scheme refused, also to localhost and also schemes that
+  start or end with http or https (httpx, httpsx, xhttp, xhttps); http to localhost in upper case
+  and without slashes accepted).
+- em_endpoint_loopback_hosts (EM01, hunk E1, lines 564-569: the domain localhost in any case and in
+  fullwidth letters, which the parser maps to localhost; all of 127.0.0.0/8, also as 0x7f.1,
+  2130706433 and 127.1; ::1 in two notations; refused: localhost with a trailing dot (also
+  percent-encoded), subdomains and other names, 0.0.0.0, 126.255.255.255, 128.0.0.0, 10.0.0.1, ::,
+  ::2, the IPv4-mapped and IPv4-compatible forms of 127.0.0.1, fe80::1).
+- em_endpoint_userinfo_and_fragment (EM01, lines 571-573: a username, a password, also with an empty
+  username, a fragment, also an empty one, refused with https and with http to a loopback host; an
+  empty userinfo, which the parser drops, accepted).
+- em_scope_token_bytes (EM02, lines 738-743: the empty string; every ASCII byte alone, after and
+  before a token byte, against 0x21, 0x23-0x5B, 0x5D-0x7E; non-ASCII characters; a 10,000-byte
+  token and the same with a trailing space).
+- em_parse_scope (EM03, hunk S1, lines 732-736: one, two and three parts in any order; empty parts
+  (the empty string, leading, trailing and doubled spaces); repeated parts; a part that is not a
+  token, also other white space, which does not separate: a tab between two tokens, also two equal
+  ones, after a token and before a token, a newline between two tokens, after and before a token,
+  a no-break space between two tokens, also two equal ones, after and before a token; 1001 distinct
+  parts and the same with one repeated; a 200-byte token alone, and 200 token bytes followed by a
+  non-token byte; the set holds slices of the input).
+- em_resource_is_exact (EM04, lines 590-595: Single equal byte for byte, also empty, not equal with
+  another case, a trailing slash on either side, a space at either end of the expected or of the
+  stored value; Multiple with exactly the one value, also empty text; with none, another value, two
+  equal values, or the value with another before or after it, or with a space at either end of the
+  one value).
+They pass on the copy with patches 01-27 (enterprise.rs blob 9ccb770) and with patches 01-28 (blob
+f7c3176, the E1 form of human decision EMD5, with the long parts of em_parse_scope added after
+translation review round 1, finding T1-4, the cases added after translation review round 2,
+findings T2-1 and T2-2, and those added after the follow-up review of the round-2 fixes, finding
+T3-f1); recorded runs (2026-12-21, and 2026-12-22 for the EMD5 form, again for the long parts,
+again for the round-2 cases and again for the T3-f1 cases), the cargo test command of the GD3
+paragraph with the feature auth-enterprise-managed added (EMD2) and
+RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1151 passed, 0 failed on both copies.
+Mutation check (2026-12-21, and 2026-12-22 for the EMD5 form, again with the long parts, again with
+the round-2 cases and again with the T3-f1 cases; copy with patches 01-28, filtered to
+enterprise_boundary_tests, 7 tests; each mutant alone, non-test code only; the exact replacements
+and the runner are committed in formal/trusted/evidence/em-mutants/): 70 mutants, 64 killed, 6
+survive, all recorded as equivalent (listed in the header of patch 28). The mutant S1-16
+(prim::all_scope_tokens not checking a part longer than 100 bytes), added in translation review
+round 1, survived the tests before the long parts were added and is killed by em_parse_scope since.
+The six mutants of translation review round 2 (E1-28 and E1-29, a scheme that ends in https or http
+accepted; S1-17, a no-break space removed at the ends of each part; S1-18, only the first 1000 parts
+kept; R-7 and R-8, the stored value of Single or of a one-element Multiple trimmed) survived the
+tests of round 1 (run alone on that test module, enterprise.rs blob e945433, 2026-12-22) and are
+killed by the cases added for them. The four mutants of the follow-up review of the round-2 fixes
+(finding T3-f1: S1-19, S1-20 and S1-21, prim::split_space_set splitting at any white space, removing
+newlines at both ends or tabs at the start of each part; R-9, Single compared with the expected text
+without white space at its end) survived the tests of round 2 (run alone on that test module,
+enterprise.rs blob a7b6c46, 2026-12-22) and are killed by em_parse_scope and em_resource_is_exact
+since.
+clippy (same toolchain and features, --lib and --lib --tests): the same warnings as on the copy of
+26d3145, none in enterprise.rs.
+Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
+change in enterprise.rs with this patch, and with this patch and patch 28.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -2528,6 +2617,10 @@ The HV tests are a new module at the end of tower.rs, after tr_boundary_tests (i
 hunk); with all thirteen of them the check was run on 2026-12-17 (scripts/aeneas-translate.sh in a
 scratch clone with patches 01-27, exit 0): formal/translation/ is byte-identical to the translation
 of the same tree without the module.
+The EM tests are a new module at the end of transport/auth/enterprise.rs, after its upstream mod
+tests; with all seven of them the check was run on 2026-12-21 (scripts/aeneas-translate.sh in a
+scratch clone with patches 01-28, exit 0): formal/translation/ and the two templates are
+byte-identical to the translation of the same tree without the module.
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
 tests. Delete this patch if the tests land in the SDK source.
@@ -17231,6 +17324,307 @@ index 509fb42..a3eb085 100644
 +            let mut expected: Vec<Prompt> = router.map.values().map(|r| r.attr.clone()).collect();
 +            expected.sort_by(|a, b| a.name.cmp(&b.name));
 +            assert_eq!(router.list_all(), expected);
++        }
++    }
++}
+diff --git a/crates/rmcp/src/transport/auth/enterprise.rs b/crates/rmcp/src/transport/auth/enterprise.rs
+index a212e6a..9ccb770 100644
+--- a/crates/rmcp/src/transport/auth/enterprise.rs
++++ b/crates/rmcp/src/transport/auth/enterprise.rs
+@@ -816,3 +816,296 @@ impl ResourceTokenResponse {
+ #[cfg(test)]
+ #[path = "enterprise_tests.rs"]
+ mod tests;
++
++#[cfg(test)]
++mod enterprise_boundary_tests {
++    //! Boundary tests of EM01-EM04 (translation patch 02): EM01 validate_endpoint, EM02
++    //! is_scope_token, EM03 parse_scope and EM04 Resource::is_exact. They back the hunks of
++    //! 28-enterprise.patch and the external models that these functions reach; they use nothing
++    //! that patch 28 adds, so they compile and run with and without it.
++    use std::collections::HashSet;
++
++    use super::{EmaError, Resource, is_scope_token, parse_scope, validate_endpoint};
++
++    const BAD_URL: &str = "invalid endpoint URL";
++    const BAD_ENDPOINT: &str =
++        "endpoint must use HTTPS or HTTP loopback without userinfo or fragments";
++
++    fn accepted(values: &[&str]) {
++        for value in values {
++            assert_eq!(validate_endpoint(value), Ok(()), "{value:?}");
++        }
++    }
++
++    fn refused(values: &[&str], message: &'static str) {
++        for value in values {
++            assert_eq!(
++                validate_endpoint(value),
++                Err(EmaError::InvalidRequest(message)),
++                "{value:?}"
++            );
++        }
++    }
++
++    fn set(items: &[&'static str]) -> Option<HashSet<&'static str>> {
++        Some(items.iter().copied().collect())
++    }
++
++    #[test]
++    fn em_endpoint_parse_failure() {
++        // Line 563: a value the url parser refuses gives the parse error, before any other check.
++        refused(
++            &[
++                "",
++                " ",
++                "idp.example",
++                "/token",
++                "https://",
++                "http://",
++                "https://h:99999/",
++                "http://[::1",
++                "https://exa mple/",
++                "http://u@",
++                "\u{a0}https://idp.example/",
++            ],
++            BAD_URL,
++        );
++    }
++
++    #[test]
++    fn em_endpoint_schemes() {
++        // Line 570: `https` with any host, also loopback ones, a query, a port, or the parser's
++        // own repairs (upper case, missing slashes, surrounding spaces).
++        accepted(&[
++            "https://idp.example",
++            "https://idp.example/token?x=1",
++            "HTTPS://IDP.EXAMPLE/token",
++            "https:idp.example",
++            "https:/idp.example",
++            "https:///idp.example",
++            "  https://idp.example/  ",
++            "https://idp.example:0/",
++            "https://127.0.0.1/",
++            "https://[::1]/",
++            "https://localhost/",
++            "https://203.0.113.9:8443/token",
++        ]);
++        // Line 570: `http` only to a loopback host; every other scheme refused, also to
++        // localhost, also schemes that start or end with `http` or `https`.
++        refused(
++            &[
++                "http://idp.example/",
++                "http://203.0.113.9/",
++                "ftp://localhost/",
++                "ws://localhost/",
++                "wss://localhost/",
++                "httpx://localhost/",
++                "httpsx://idp.example/",
++                "xhttp://localhost/",
++                "xhttps://idp.example/",
++                "file:///token",
++                "file://localhost/token",
++                "data:text/plain,x",
++                "mailto:a@idp.example",
++                "urn:ietf:params:oauth",
++                "localhost:8080",
++            ],
++            BAD_ENDPOINT,
++        );
++        accepted(&["HTTP://LOCALHOST/", "http:localhost", "http://localhost"]);
++    }
++
++    #[test]
++    fn em_endpoint_loopback_hosts() {
++        // Lines 564-569: the host kinds of `http`.
++        accepted(&[
++            // Host::Domain: `localhost` in any case (the parser lowercases), with a port.
++            "http://localhost/x",
++            "http://LocalHost:8080/token",
++            "http://\u{ff4c}\u{ff4f}\u{ff43}\u{ff41}\u{ff4c}\u{ff48}\u{ff4f}\u{ff53}\u{ff54}/",
++            // Host::Ipv4: all of 127.0.0.0/8, also in the parser's other notations.
++            "http://127.0.0.1/",
++            "http://127.0.0.0/",
++            "http://127.255.255.255/",
++            "http://0x7f.1/",
++            "http://2130706433/",
++            "http://127.1/",
++            // Host::Ipv6: ::1 only, in any notation.
++            "http://[::1]/",
++            "http://[0:0:0:0:0:0:0:1]:8080/",
++        ]);
++        refused(
++            &[
++                // Host::Domain other than localhost.
++                "http://localhost./x",
++                "http://localhost%2e/x",
++                "http://a.localhost/x",
++                "http://localhost.example/x",
++                "http://localhos/x",
++                "http://xlocalhost/x",
++                "http://loopback/x",
++                // Host::Ipv4 outside 127.0.0.0/8.
++                "http://0.0.0.0/",
++                "http://126.255.255.255/",
++                "http://128.0.0.0/",
++                "http://10.0.0.1/",
++                // Host::Ipv6 other than ::1, also the IPv4-mapped and compatible forms of a
++                // 127.0.0.0/8 address.
++                "http://[::]/",
++                "http://[::2]/",
++                "http://[::ffff:127.0.0.1]/",
++                "http://[::127.0.0.1]/",
++                "http://[fe80::1]/",
++            ],
++            BAD_ENDPOINT,
++        );
++    }
++
++    #[test]
++    fn em_endpoint_userinfo_and_fragment() {
++        // Lines 571-573: a username, a password (also with an empty username) or a fragment (also
++        // an empty one) is refused, with https and with http to a loopback host.
++        refused(
++            &[
++                "https://u@idp.example/",
++                "https://u:p@idp.example/",
++                "https://:p@idp.example/",
++                "https://u:@idp.example/",
++                "http://u@localhost/",
++                "http://:p@127.0.0.1/",
++                "https://idp.example/#",
++                "https://idp.example/#f",
++                "https://idp.example/?q#",
++                "http://localhost/#f",
++                "http://[::1]/#",
++            ],
++            BAD_ENDPOINT,
++        );
++        // An empty userinfo is dropped by the parser: no username, no password.
++        accepted(&["https://@idp.example/", "https://:@idp.example/"]);
++    }
++
++    #[test]
++    fn em_scope_token_bytes() {
++        // Lines 738-743: the empty string is not a token; a token's bytes are 0x21, 0x23-0x5B
++        // and 0x5D-0x7E (RFC 6749 NQCHAR).
++        assert!(!is_scope_token(""));
++        for b in 0u8..=0x7f {
++            let s = (b as char).to_string();
++            let expected = b == 0x21 || (0x23..=0x5b).contains(&b) || (0x5d..=0x7e).contains(&b);
++            assert_eq!(is_scope_token(&s), expected, "{b:#04x}");
++            assert_eq!(is_scope_token(&format!("a{s}")), expected, "a{b:#04x}");
++            assert_eq!(is_scope_token(&format!("{s}a")), expected, "{b:#04x}a");
++        }
++        for s in [
++            "\u{80}",
++            "\u{e9}",
++            "a\u{e9}",
++            "\u{8bfb}",
++            "\u{1f600}",
++            "\u{a0}",
++        ] {
++            assert!(!is_scope_token(s), "{s:?}");
++        }
++        assert!(is_scope_token("!#[]~"));
++        assert!(is_scope_token("files.read"));
++        assert!(is_scope_token(&"x".repeat(10_000)));
++        assert!(!is_scope_token(&format!("{} ", "x".repeat(10_000))));
++    }
++
++    #[test]
++    fn em_parse_scope() {
++        // Lines 732-736: split at each space, every part a token, no part repeated.
++        assert_eq!(parse_scope("a"), set(&["a"]));
++        assert_eq!(parse_scope("a b"), set(&["a", "b"]));
++        assert_eq!(parse_scope("b a"), set(&["a", "b"]));
++        assert_eq!(
++            parse_scope("a~ !#[]~ files.read"),
++            set(&["a~", "!#[]~", "files.read"])
++        );
++        // An empty part: the empty string, leading, trailing or doubled spaces.
++        for s in ["", " ", "  ", " a", "a ", "a  b", "a b "] {
++            assert_eq!(parse_scope(s), None, "{s:?}");
++        }
++        // A repeated part.
++        for s in ["a a", "a b a", "b a b", "a a a"] {
++            assert_eq!(parse_scope(s), None, "{s:?}");
++        }
++        // A part that is not a token; other white space does not separate.
++        for s in [
++            "a\tb", "a b\t", "a\ta", "\ta", "a\nb", "a\n", "\na", "a\u{a0}b", "a\u{a0}a",
++            "a\u{a0}", "\u{a0}a", "a\"", "a b\"", "a\\", "\u{8bfb}", "a \u{7f}",
++        ] {
++            assert_eq!(parse_scope(s), None, "{s:?}");
++        }
++        // Many distinct parts.
++        let parts: Vec<String> = (0..1001).map(|i| format!("s{i}")).collect();
++        let joined = parts.join(" ");
++        let parsed = parse_scope(&joined).expect("1001 distinct tokens");
++        assert_eq!(parsed.len(), 1001);
++        assert!(parts.iter().all(|p| parsed.contains(p.as_str())));
++        let repeated = format!("{joined} s999");
++        assert_eq!(parse_scope(&repeated), None);
++        // A long part: 200 token bytes alone, or followed by a non-token byte.
++        let long = "x".repeat(200);
++        assert_eq!(parse_scope(&long), Some(HashSet::from([long.as_str()])));
++        for s in [
++            format!("{long}\""),
++            format!("a {long}\\"),
++            format!("{long}\u{7f} a"),
++        ] {
++            assert_eq!(parse_scope(&s), None, "{s:?}");
++        }
++        // The set borrows the parts of its input.
++        let input = String::from("x y");
++        let parsed = parse_scope(&input).expect("two tokens");
++        let range = input.as_ptr() as usize..input.as_ptr() as usize + input.len();
++        assert!(
++            parsed
++                .iter()
++                .all(|s| range.contains(&(s.as_ptr() as usize)))
++        );
++    }
++
++    #[test]
++    fn em_resource_is_exact() {
++        // Lines 590-595: Single compares the text byte for byte; Multiple holds exactly the one
++        // expected value.
++        let single = |v: &str| Resource::Single(v.to_owned());
++        let multiple = |vs: &[&str]| Resource::Multiple(vs.iter().map(|v| v.to_string()).collect());
++        assert!(single("https://mcp.example").is_exact("https://mcp.example"));
++        assert!(single("").is_exact(""));
++        for other in [
++            "https://MCP.example",
++            "https://mcp.example/",
++            " https://mcp.example",
++            "https://mcp.example ",
++            "",
++        ] {
++            assert!(!single("https://mcp.example").is_exact(other), "{other:?}");
++        }
++        assert!(!single("https://mcp.example/").is_exact("https://mcp.example"));
++        assert!(!single("https://MCP.example").is_exact("https://mcp.example"));
++        // White space on the stored side is not removed either.
++        assert!(!single(" https://mcp.example").is_exact("https://mcp.example"));
++        assert!(!single("https://mcp.example ").is_exact("https://mcp.example"));
++        assert!(multiple(&["https://mcp.example"]).is_exact("https://mcp.example"));
++        assert!(multiple(&[""]).is_exact(""));
++        assert!(!multiple(&[]).is_exact("https://mcp.example"));
++        assert!(!multiple(&[]).is_exact(""));
++        assert!(!multiple(&["https://other.example"]).is_exact("https://mcp.example"));
++        assert!(!multiple(&["https://mcp.example/"]).is_exact("https://mcp.example"));
++        assert!(!multiple(&[" https://mcp.example"]).is_exact("https://mcp.example"));
++        assert!(!multiple(&["https://mcp.example "]).is_exact("https://mcp.example"));
++        for values in [
++            &["https://mcp.example", "https://mcp.example"][..],
++            &["https://mcp.example", "https://other.example"][..],
++            &["https://other.example", "https://mcp.example"][..],
++        ] {
++            assert!(
++                !multiple(values).is_exact("https://mcp.example"),
++                "{values:?}"
++            );
 +        }
 +    }
 +}

@@ -6400,6 +6400,328 @@ unmodified copy, "from reading" otherwise. Upstream lines of `tower.rs` at `7cae
   `ExtModel.standardHeadersOutcome`, whose docstrings say so. Probably unreachable for a message
   parsed from JSON (not measured). From reading.
 
+
+## Enterprise-managed checks (translation patch 28, targets EM01–EM04)
+
+Measured and drafted at the translation stage (2026-12-21, with Aeneas `nightly-2026.12.08-0a8562f`,
+Charon `0.1.338`, Rust `nightly-2026-11-25`) under the human decisions EMD1–EMD4 of 2026-12-21
+(EMD1 the scope; EMD2 the feature `auth-enterprise-managed` in the translated feature set; EMD3
+translation patch 28, hunks E1 and S1 with the module `prim`, to translation review; EMD4 the two
+`opaque` constants and the models, to translation review) and EMD5 of 2026-12-22 (E1 writes the
+scheme test `!url.scheme().eq("https")`, as patch 27 hunk G, with no `allow` attribute; the
+records of E1 below were re-measured for that form on 2026-12-22), and EMD6–EMD9 of 2026-12-22
+(translation review round 1: EMD6 the agreement of `ExtModel.isScopeToken` with EM02 proved as a
+model law; EMD7 and EMD8 the review rules of the opaque `url` values and of the set of scopes;
+EMD9 the observations), and EMD10 and EMD11 of 2026-12-22 (follow-up review of the round-2 fixes:
+EMD10 the `em_*` tests in the test-only patch 02; EMD11 O5 unchanged). **The hunks, their tests and
+the models of this section were signed off by the spec owner on 2026-12-22 (EMD12); the statements
+of EM01–EM04 and EMC1–EMC6 on 2026-12-23 (EMD16).** Targets, in
+`crates/rmcp/src/transport/auth/enterprise.rs` (upstream lines at `7caec76`, blob `a212e6a`): EM01 `validate_endpoint` (562–580), EM02 `is_scope_token` (738–743),
+EM03 `parse_scope` (732–736) and EM04 `Resource::is_exact` (590–595). EM01 and EM03 translate
+through `28-enterprise.patch` (linkage `patch-28`); EM02 and EM04 translate from the unmodified
+source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh` locally, not yet on
+GitHub CI; runs below). Not covered (EMD1):
+`EmaClientAuthentication::validate` (a trait object in the variant `JwtAssertion`, not
+translatable), `IdJagResponse::validate`, `ResourceTokenResponse::validate`, `unix_time`,
+`Resource::deserialize_present`, `EmaSubjectToken::{secret, token_type}`, the builders and
+accessors, the `Debug` impls, the derived `Clone` impls (`EmaClientAuthentication`,
+`EmaAuthorizationServer`, `EmaAccessToken`, `EmaExchangeStage` with its `Copy`), the derived
+`Deserialize`, `PartialEq` and `Eq` impls, the `Display` and `std::error::Error` impls of
+`EmaError` (`thiserror`) and all async code.
+
+Feature set (EMD2): the module is behind `#[cfg(feature = "auth-enterprise-managed")]`
+(`transport/auth.rs` lines 32–33), a feature of `crates/rmcp/Cargo.toml` (`auth-enterprise-managed
+= ["auth", "base64"]`). The feature adds no crate: in the patched copy, `cargo tree --locked -e
+normal --target x86_64-unknown-linux-gnu --no-default-features --features <set> --prefix none`,
+with the ` (*)` marks removed and the lines sorted and made unique, lists the same 138 packages
+for the translated feature set with and without `auth-enterprise-managed` (2026-12-22,
+`RUSTUP_TOOLCHAIN=nightly-2026-11-25`; the two lists are byte-identical); `base64` is already
+enabled by `request-state` and `auth` is in the set.
+Against the committed translation of `26d3145`, `Funs.lean` and `Types.lean` only gain lines (239
+and 50; no line removed or changed): the bodies of EM01–EM04, the types `EmaError`,
+`EmaExchangeStage` and `Resource` with two closure units, and the instance
+`PartialEq<&str> for String` that EM04 reaches; `translation.json` renumbers `def_id`s and adds the
+new entries. So the translation of every earlier target is unchanged (measured with the feature,
+the four targets and patch 28 together; the feature alone was not translated separately).
+
+Models, in `formal/trusted/Rmcp/FunsExternal.lean` (section "Synchronous checks of
+`transport/auth/enterprise.rs`"), with their sources (`rust-src` of `nightly-2026-11-25`,
+`url-2.5.9`, `hashbrown-0.17.1`, `rmcp` at `7caec76` and the patched copy; each cited range was read
+for this table) and the tests that back them (patch 02, mod `enterprise_boundary_tests`):
+
+| Model | Source | Exact? | Backed by |
+|---|---|---|---|
+| `url::Url::username` = `ok (ExtModel.urlUsername self)` (opaque, EMD4) | `url-2.5.9/src/lib.rs` lines 1053–1060 | exact relative to the opaque value; no panic | `em_endpoint_userinfo_and_fragment` |
+| `url::Url::password` = `ok (ExtModel.urlPassword self)` (opaque, EMD4) | `url-2.5.9/src/lib.rs` lines 1086–1098 (the `debug_assert!` of line 1093 holds for every parsed URL; `src/parser.rs` lines 904–930, no `:` for an empty password, lines 908–914) | exact relative to the opaque value; no panic | `em_endpoint_userinfo_and_fragment` |
+| `PartialEq<[U; N]> for &[T]` = the impl for `[T]` | `core/src/array/equality.rs` lines 81–88 (`**self == *other`); the `[T]` impl, lines 43–53 | exact | `em_resource_is_exact` |
+| `Vec::as_slice` = the same elements | `alloc/src/vec/mod.rs` lines 1773–1792 | exact | `em_resource_is_exact` |
+| `HashSet::len` = the number of elements | `std/src/collections/hash/set.rs` lines 406–408 | exact for a set without equal elements (every set the models build); `fail undef` above `Usize.max` (size convention) | `em_parse_scope` |
+| `prim::split_space_set` (hunk S1) = the parts between spaces (`splitBytes`), each once, at its first position, hash builder `randomState` | the original `scope.split(' ').collect()` (line 733); `FromIterator for HashSet`, `set.rs` lines 1182–1193; `Extend`, lines 1232–1241; hashbrown `src/set.rs` lines 1291–1293, `src/map.rs` lines 4867–4882 | exact up to the table order of the elements; stated exceptions of `HashSet::new` (random keys, the random source's panic; review rule of `ExtModel.randomState`) | `em_parse_scope` (also 1001 distinct parts and slices of the input) |
+| `prim::all_scope_tokens` (hunk S1) = every element `ExtModel.isScopeToken` | the original `scopes.iter().all(\|s\| is_scope_token(s))` (line 734) | exact: the restated predicate `ExtModel.isScopeToken` agrees with the translated `is_scope_token` (model law `is_scope_token_eq_isScopeToken`, EMD6, below); independent of the order | `em_parse_scope`, `em_scope_token_bytes` |
+| `prim::split_space_count` (hunk S1) = the number of parts between spaces | the original `scope.split(' ').count()` (line 734); `str::split` as `splitBytes` | exact; `fail undef` above `Usize.max` parts (size convention) | `em_parse_scope` |
+
+The other externals the targets reach are earlier models, unchanged: `Url::parse` over the opaque
+`ExtModel.urlParse` (patch 05), `Url::host` over `ExtModel.urlHost` (patch 05), `Url::scheme` and
+`Url::fragment` over `urlScheme` and `urlFragment` (patch 06, AD4), `str::eq_ignore_ascii_case`
+(patch 06), the loopback tests of `Ipv4Addr` and `Ipv6Addr` (Phase 2, transcribed from
+`core/src/net/ip_addr.rs`), `str::is_empty`, `str::bytes` with `Iterator::all` of `Bytes`, the
+equality of `String` and `&str`, `Option::is_some`, `Result::map_err`, `bool::then_some`. Two new
+`opaque` constants (`urlUsername`, `urlPassword`; 62 in all), no axiom; one new Charon `opaque`
+entry (`rmcp::transport::auth::enterprise::prim`).
+
+Model law (human decision EMD6, 2026-12-22, translation review round 1, finding T1-1): the
+restated predicate `ExtModel.isScopeToken` of the model of `prim::all_scope_tokens` agrees with
+the translated `is_scope_token` (EM02) on every input:
+`Proofs.External.Enterprise.is_scope_token_eq_isScopeToken`
+(`formal/proofs/Proofs/External/Enterprise.lean`; `∀ s : Str, transport.auth.enterprise.is_scope_token s = ok (ExtModel.isScopeToken s.val)`, no
+premise), restated as `Theorems.External.Enterprise.is_scope_token_eq_isScopeToken` in
+`formal/proofs/Proofs/Internal/External.lean`, whose `#print axioms` check lists `propext`,
+`Classical.choice` and `Quot.sound` only. So the model of `all_scope_tokens` is exact with no
+condition, and the restatement adds no trust. Signed off with the translation stage (EMD12).
+
+Need of each hunk: the patch header, "Why each hunk is needed", and
+[`../issues/aeneas-enterprise.md`](../issues/aeneas-enterprise.md). In a scratch copy of the work
+tree with patches 01–28 and the translated features, each target was translated with its own start
+point alone and with each hunk or part reverted alone (2026-12-21, 12 runs; for the EMD5 form of
+E1 and the `all` part of S1 again on 2026-12-22, 7 runs): without E1, and with only its `.eq` part,
+Aeneas stops on the nested patterns (internal error, `sorry`); with E1 the body translates and is
+the same as with the earlier form `!(url.scheme() == "https")` (both call the `eq` of `str`); with
+the nested `match` and `!=` kept, the full translation gains 20 `ne` fields, and 16 `PartialEq`
+instance records change from `def` to `impl_def` (among them
+`transport.auth.metadata_resolver.AddressClass.Insts.CoreCmpPartialEqAddressClass`; recounted on
+2026-12-22 in the full translations of the two forms; not run through the linkage check); without
+either `split` move, the `Pattern` gap (exit 2);
+without the `all` move, an internal error (`sorry`); two other forms of `all` (a `while let` loop,
+`.copied().all(fn item)`) fail too. EM02 and EM04 translate unmodified.
+
+Translation (2026-12-21, `scripts/aeneas-translate.sh`, twice, exit 0 both): 2132 translated
+items, 631 `start_from` patterns, 463 `Type::method` patterns, 47 `_` globs; "all 693 targets
+defined in Funs.lean; no sorry"; the bodies of `validate_endpoint`, `is_scope_token`,
+`parse_scope` and `Resource::is_exact` are in `Funs.lean`; the five outputs (`Funs.lean`,
+`Types.lean`, `translation.json` and the two templates) byte-identical between the runs
+(`Funs.lean` sha256 `a70fdda8…`, the pin of that run, since superseded). The pinned lines of
+`translation-pins.txt` move to 10835, 15877 and 20402 (the same texts). Again for the EMD5 form of E1 (2026-12-22, twice, exit 0
+both, the same counts and messages, the five outputs byte-identical between the runs): against the
+translation of the earlier form, only `Source:` comments of `enterprise.rs` move (by 4 lines, the
+`allow` attribute removed; 10 lines of `Funs.lean`, 3 of `Types.lean`, and the spans in
+`translation.json`, where also 184 `def_id`s decrease by 1; every entry is otherwise the same);
+the body of `validate_endpoint` is unchanged. `Funs.lean` sha256
+`84171ec5…`, the new pin; the pinned lines and texts are unchanged.
+
+Linkage (2026-12-21, the committed tree `9c38221` in a scratch clone, after a translation there that
+reproduced the committed files): `scripts/check-original-linkage.sh` exit 0 ("OK"; `Funs.lean` 722
+blocks from the unmodified source, 714 identical and 8 std trait instances equal up to
+committed-only fields; `Types.lean` 252 of 252; the templates 126 and 30 of theirs); the
+unmodified-source translation defines EM02 `is_scope_token` and EM04 `Resource::is_exact` and
+neither EM01 nor EM03. `python3 -I scripts/linkage/controls.py`: 106 of 106 cases have their
+expected outcome (exit 0), among them the new case of group D, a `prim::split_space_set` block in
+the functions template of the unmodified source, refused with a message naming `enterprise.rs`.
+The test module `enterprise_boundary_tests` changes no generated file: the translation of the same
+tree without it (patch 02 without its hunk of `enterprise.rs`) is byte-identical (`Funs.lean`,
+`Types.lean`, `translation.json`, the two templates; exit 0). Again for the EMD5 form of E1
+(2026-12-22, the committed tree `b78506b` in a scratch clone, after a translation there that
+reproduced the committed files): `scripts/check-original-linkage.sh` exit 0 with the same counts
+(`Funs.lean` 722 blocks, 714 identical and 8 std trait instances equal up to committed-only fields;
+`Types.lean` 252; the templates 126 and 30), EM02 and EM04 defined and EM01 and EM03 not defined by
+the unmodified-source translation; `controls.py` 106 of 106 (exit 0). Again after translation
+review round 1 (2026-12-22, the committed tree `1e65952` in a scratch clone, after a translation
+there that reproduced the committed files; the control block of group D now cites lines
+829:4–831:5 of the committed functions template, finding T1-10): `check-original-linkage.sh` exit 0
+with the same counts, EM02 and EM04 defined and EM01 and EM03 not; `controls.py` 106 of 106 (exit
+0), among them the `prim::split_space_set` case refused with a message naming `enterprise.rs`. Again
+after translation review round 2 (2026-12-22, the committed tree `3d13d00` in a scratch clone, after
+a translation there that reproduced the committed files; the round-2 test cases change no generated
+file, the translation of `3d13d00` in the working clone is byte-identical to the committed one):
+`check-original-linkage.sh` exit 0 with the same counts (`Funs.lean` 722 blocks, 714 identical and 8
+std trait instances equal up to committed-only fields; `Types.lean` 252; the templates 126 and 30);
+`controls.py` 106 of 106 (exit 0).
+
+Tests (7 `em_*` tests, listed in the patch 02 header; AI-drafted at the translation stage; the
+expected values from the upstream source, RFC 6749 section 3.3 and the behaviour of the url 2.5.9
+parser, not from a Lean model): the 7 tests pass on the copy with patches 01–27 and on the copy with
+patches 01–28; the cargo test line of `formal/CONTRIBUTING.md` (with `auth-enterprise-managed`,
+EMD2; `RUSTUP_TOOLCHAIN=nightly-2026-11-25`) reports 1151 passed, 0 failed on both copies (exit 0;
+2026-12-21, and again on 2026-12-22 with the EMD5 form of E1, `enterprise.rs` blob `cced803`).
+After translation review round 1 (finding T1-4), `em_parse_scope` gained long parts (a 200-byte
+token alone gives a one-element set; 200 token bytes followed by `"`, `\` or 0x7F give `None`);
+again 1151 passed, 0 failed on both copies (2026-12-22; `enterprise.rs` blobs `87884f9` with
+patches 01–27 and `e945433` with patches 01–28), and `rustfmt` of `nightly-2026-09-17` with the
+repository `rustfmt.toml` reports no change in `enterprise.rs` on either copy. After translation
+review round 2 (findings T2-1, T2-2), `em_endpoint_schemes` refuses also `xhttp://localhost/` and
+`xhttps://idp.example/` (schemes that end in `http` or `https`; both parse), `em_parse_scope` has a
+no-break space after and before a token among its non-tokens and 1001 distinct parts instead of
+1000, and `em_resource_is_exact` a space at either end of the stored value of `Single` and of a
+one-element `Multiple`; again 1151 passed, 0 failed on both copies (2026-12-22; `enterprise.rs`
+blobs `68f38ed` with patches 01–27 and `a7b6c46` with patches 01–28), and `rustfmt` reports no
+change on either copy. After the follow-up review of the round-2 fixes (finding T3-f1),
+`em_parse_scope` has also a tab between two equal letters and before a token, a newline after and
+before a token and a no-break space between two equal letters among its non-tokens (`"a\ta"`,
+`"\ta"`, `"a\n"`, `"\na"`, `"a\u{a0}a"`), and `em_resource_is_exact` an expected text with a
+trailing space (`"https://mcp.example "`) among the texts that a `Single` does not match; again
+1151 passed, 0 failed on both copies (2026-12-22; `enterprise.rs` blobs `9ccb770` with patches
+01–27 and `f7c3176` with patches 01–28), and `rustfmt` of `nightly-2026-09-17` reports no change on
+either copy.
+
+Mutation check (2026-12-21; each mutant alone, non-test code of the copy with patches 01–28, the 7
+tests): [`em-mutants/`](em-mutants/README.md) holds every mutant as its exact replacement (file, old
+text, new text, expected outcome) and the runner, which applies each replacement outside the test
+modules and runs the cargo test line filtered to `enterprise_boundary_tests`. 70 mutants: 59 of the
+translation stage (18 of hunk E1, 5 of hunk S1, 10 of the `prim` functions and 26 of lines no hunk
+changes: EM02, EM04 and the rest of EM01), `S1-16` of translation review round 1 (finding T1-4:
+`prim::all_scope_tokens` does not check a part longer than 100 bytes; it survived the tests before
+the long parts of `em_parse_scope`, run alone on the earlier copy on 2026-12-22, and is killed by
+them), six of translation review round 2 (findings T2-1, T2-2): `E1-28` and `E1-29` (hunk E1: a
+scheme that ends in `https` accepted to any host, one that ends in `http` to a loopback host),
+`S1-17` and `S1-18` (`prim::split_space_set`: a no-break space removed at both ends of each part;
+only the first 1000 parts kept) and `R-7` and `R-8` (EM04: the stored value of `Single`, or of a
+one-element `Multiple`, compared after `trim`; all six survived the tests of round 1, run alone on
+that test module, `enterprise.rs` blob `e945433`, on 2026-12-22, and are killed by the cases added
+for them) and four of the follow-up review of the round-2 fixes (finding T3-f1): `S1-19`, `S1-20`
+and `S1-21` (`prim::split_space_set`: parts split at any white space; newlines removed at both ends
+of each part; tabs removed at its start) and `R-9` (EM04: `Single` compared with the expected text
+without white space at its end); all four survived the tests of round 2, run alone on that test
+module, `enterprise.rs` blob `a7b6c46`, on 2026-12-22, and are killed by the cases added for them
+(`em_parse_scope` the three of `prim::split_space_set`, `em_resource_is_exact` `R-9`); for the EMD5
+form of E1 the four mutants of the scheme test (`E1-12`, `E1-13`, `E1-14`, `E1-18`) replace the
+`.eq` form, with the same meaning. Result of the run on the final copy (`python3 -I -B
+formal/trusted/evidence/em-mutants/run.py`, `--jobs 4`, exit 0; 2026-12-21, again on 2026-12-22 on
+the copy with the EMD5 form, again on 2026-12-22 with the long parts, again on 2026-12-22 with the
+round-2 cases and again on 2026-12-22 with the T3-f1 cases): 64 killed (53 before `S1-16`, 54 before
+round 2, 60 before the T3-f1 cases), 6 survive, all equivalent, no unexpected outcome: `E1-6` and
+`E1-14` (`localhost` compared case-sensitively, the scheme compared case-insensitively: the `url`
+parser lowercases the domain and the scheme of `http` and `https`), `E1-11` (a URL without a host
+treated as loopback: an `http` URL always has a host), `E1-21` (an empty password accepted: the
+parser writes no `:` for an empty password, `src/parser.rs` lines 908–914), `S1-7` (empty parts
+dropped from the set) and `S1-15` (the count split at any white space): an empty part, or a part
+with other white space, is not a token, so the result is `None` either way. In a first run two other
+mutants survived: `E1-21`, then expected to be killed and recorded as equivalent after reading the
+parser, and `R-2` (`Resource::Single` ignoring a trailing slash), killed since two vectors were
+added to `em_resource_is_exact`.
+
+Clippy (2026-12-21, nightly-2026-11-25, the translated features and `macros`): the same warnings
+(28 for `--lib`; 65 for `--lib --tests`, whose two integration tests that need `transport-io` do
+not build on any copy, exit 101) on the copies with patches 01–28, 01–27 and of `26d3145`, none in
+`enterprise.rs`. For the EMD5 form of E1 (2026-12-22, the `--tests` run with `--keep-going` on both
+copies so that they check the same targets): the same 28 and 65 warnings on the copy with patches
+01–28 and on that of `26d3145`, none in `enterprise.rs`; the patch has no `allow` attribute. With
+the long parts of `em_parse_scope` (2026-12-22, `--lib --tests --keep-going` on the copy with
+patches 01–28): the same 65 warnings (compared by message and file), none in `enterprise.rs`.
+
+### Observations for the owner (patch 28)
+
+Classified by the spec owner on 2026-12-23 (EMD17;
+[`../../docs/FINDINGS.md`](../../docs/FINDINGS.md)): O1–O5, O8–O15 and O25, about the covered
+targets, are recorded behaviours, with no bug number; O16–O24 stay neutral facts outside the covered
+targets, as O6, O7, O17, O20 and O21 were kept by human decision EMD9 of 2026-12-22, which added
+O25; O5 was kept as it is by EMD11. The item texts below are those of the translation stage, each
+re-checked at the translation stage, "from a test" when an `em_*` test shows it on the patched and
+the unmodified copy, "from reading" otherwise. Upstream lines of `enterprise.rs` at `7caec76`.
+
+- **O1** EM01 checks the URL after parsing, so the scheme is compared after the parser lowercased
+  it: `HTTPS://IDP.EXAMPLE/token` and `HTTP://LOCALHOST/` are accepted (line 570). From a test
+  (`em_endpoint_schemes`).
+- **O2** The only loopback domain is `localhost`, in any letter case (the parser lowercases it) and
+  also written in fullwidth letters, which the parser maps to `localhost`; `localhost.` (a trailing
+  dot, also percent-encoded as `localhost%2e`), subdomains such as `a.localhost` and other names are
+  not loopback, so `http` to them is refused (line 565). From a test
+  (`em_endpoint_loopback_hosts`).
+- **O3** Every IPv4 address of 127.0.0.0/8 is loopback (line 566, `Ipv4Addr::is_loopback`), also
+  in the parser's other notations (`0x7f.1`, `2130706433`, `127.1`); `0.0.0.0` is not. From a test
+  (`em_endpoint_loopback_hosts`).
+- **O4** The only loopback IPv6 address is `::1` (line 567, `Ipv6Addr::is_loopback`); the
+  IPv4-mapped `::ffff:127.0.0.1` and the IPv4-compatible `::127.0.0.1` forms are not, so `http` to
+  them is refused. From a test (`em_endpoint_loopback_hosts`).
+- **O5** Among the parser's repairs, these are accepted: `https:idp.example`, `https:/idp.example`,
+  `https:///idp.example`, a value with leading and trailing spaces, `http:localhost`; a value led by
+  a no-break space (U+00A0) is a parse error (line 563). From a test (`em_endpoint_parse_failure`,
+  `em_endpoint_schemes`).
+- **O6** `exchange_id_jag` requires the IdP issuer and the resource authorization server's issuer
+  to differ by comparing the two `String`s as text (line 259, `self.idp.issuer ==
+  self.resource_as.issuer`), not as parsed URLs, after both passed `validate_endpoint` (lines
+  250–258). From reading.
+- **O7** The issuer, audience and resource claims of an ID-JAG are compared with the configured
+  values as text: `claims.iss != request.idp.issuer` (line 684), `claims.aud.is_exact(..issuer)`
+  (line 685), `resource.is_exact(request.resource)` (line 704), and in the resource token response
+  `r.is_exact(resource)` (line 793); `Resource::is_exact` (EM04) compares bytes. From reading (the
+  call sites); EM04's byte comparison from a test (`em_resource_is_exact`).
+- **O8** Any username, any password (also with an empty username, `https://:p@..`) and any fragment
+  (also the empty one, a bare `#`) are refused, with `https` and with `http` to a loopback host
+  (lines 571–573); an empty userinfo (`https://@..`, `https://:@..`) is dropped by the parser and
+  accepted. From a test (`em_endpoint_userinfo_and_fragment`).
+- **O9** A query and any port, also port 0, are accepted (line 570 checks neither). From a test
+  (`em_endpoint_schemes`).
+- **O10** `is_scope_token` accepts exactly the non-empty strings of the bytes 0x21, 0x23–0x5B and
+  0x5D–0x7E, the `NQCHAR` of RFC 6749 section 3.3: no space, `"`, `\`, control or non-ASCII byte
+  (lines 738–743). From a test (`em_scope_token_bytes`).
+- **O11** `parse_scope` returns `None` for the empty string and for leading, trailing or doubled
+  spaces (an empty part is not a token, line 734), so an empty `scope` value is malformed rather
+  than an empty set; at its call sites (lines 710–712, 720, 799–800) that gives the error "malformed
+  or duplicate scopes". From a test for `parse_scope` (`em_parse_scope`); from reading for the call
+  sites.
+- **O12** `parse_scope` returns `None` when a part repeats (`scopes.len() == scope.split('
+  ').count()`, line 734). From a test (`em_parse_scope`).
+- **O13** A scope text with a tab, a newline or a no-break space between two token characters, at
+  its start or at its end gives `None`; for the tab and the no-break space also between two equal
+  letters (`"a\ta"`, `"a\u{a0}a"`; lines 733–734). From a test (`em_parse_scope`). From reading:
+  only the space (0x20) separates parts (`split(' ')`, also for the count), so such a character
+  stays in its part, which then is not a token.
+- **O14** `Resource::is_exact` of `Multiple` holds only for a list of exactly one element equal to
+  the expected text (line 593): an empty list, a list with the value twice, or the value with
+  another before or after it, are not exact. From a test (`em_resource_is_exact`).
+- **O15** `Resource::is_exact` of `Single` finds two texts different when they differ in letter
+  case, by a trailing slash on either side or by a space at either end of either side; of a
+  one-element `Multiple`, when the stored value has a trailing slash or a space at either end
+  (lines 592–593). From a test (`em_resource_is_exact`). From reading: both arms compare the bytes
+  (`String == str`, `[String] == [&str; 1]`) and nothing is trimmed or case-folded.
+- **O16** Outside the covered targets (EMD1): `IdJagResponse::validate` refuses `exp <= now` and
+  `iat > now.saturating_add(60)` (line 695, a 60-second allowance for the issue time, with the
+  addition saturating at `u64::MAX`); `ResourceTokenResponse::validate` refuses `expires_in ==
+  Some(0)` (line 783); `exchange_id_jag` passes the resource and the four configured URLs through
+  `validate_endpoint` before any request (lines 250–258), and `EmaIdJag::exchange` (line 367) does
+  not call it again. From reading.
+- **O17** Outside the covered targets (EMD1): `IdJagResponse::validate` (lines 641–729) returns at
+  the first failing check, in this order: the token types and no refresh token (lines 650–655);
+  exactly three `.`-separated segments (656–661), none empty (662–664); the signature segment
+  base64url-decoded only (line 670; the type `EmaIdJag` is documented as checked "not its
+  signature", line 327); the header and the claims decoded and deserialized (671–674); a non-empty
+  `authorization_details` in the response or in the claims (675–680); `alg` blank or `none`, `typ`,
+  `iss`, `aud`, `client_id`, a blank `sub` or `jti` (the `if` of lines 681–693); the time (694–697);
+  the resource of the claims and of the response (699–708); the scope (from line 709 to 727). From
+  reading.
+- **O18** `typ` must be present and equal to `oauth-id-jag+jwt` byte for byte (line 683,
+  `header.typ.as_deref() != Some("oauth-id-jag+jwt")`), so another letter case is refused. From
+  reading.
+- **O19** `aud` is a `Resource` (`#[serde(untagged)]`, one string or an array of strings, lines
+  583–587 and 616) and passes only as one string equal to the resource authorization server's
+  issuer or as an array of exactly that one string (line 685, EM04; O14, O15). From reading for the
+  call site; EM04 from a test (`em_resource_is_exact`).
+- **O20** The time check refuses only `exp <= now` and `iat > now.saturating_add(60)` (line 695):
+  `IdJagClaims` has no `nbf` field (lines 612–627), `exp` is not compared with `iat`, and no maximum
+  lifetime is checked. From reading.
+- **O21** The scope of an ID-JAG: when no scope was requested, a missing `scope` claim gives the
+  empty set (line 713) and the subset check `!requested.is_empty() && !granted.is_subset(requested)`
+  (line 716) is skipped; when scopes were requested, the claim is required (line 714) and must be a
+  subset of them (line 716). A `scope` in the response must parse and equal the granted set (lines
+  719–722); without it, the granted set must equal the requested set when scopes were requested
+  (lines 723–725). From reading.
+- **O22** `ResourceTokenResponse::validate` (lines 764–813) returns at the first failing check, in
+  this order: a non-empty `authorization_details` (lines 773–778); the token type `bearer` in any
+  ASCII letter case, a non-blank access token, no refresh token and `expires_in` not `Some(0)`
+  (780–788); the `resource`, when present, exact (790–796); the `scope`, when present, parsed and
+  each element in the granted set (798–804), otherwise the granted set is kept (805–807). From
+  reading.
+- **O23** `EmaClientAuthentication::validate` (lines 91–98) refuses only a `ClientSecretBasic` or
+  `ClientSecretPost` secret that is blank after `trim` (line 93); `None` and `JwtAssertion` pass
+  unchecked. From reading.
+- **O24** `exchange_id_jag` builds the `EmaIdJag` only after `IdJagResponse::validate` succeeded
+  (lines 304–311), with the granted scopes and `expires_at` = the `exp` claim (line 728). From
+  reading.
+- **O25** EM01 does not restrict the host of an `https` URL: any domain or address is accepted
+  (lines 563–577; with the scheme `https` the first operand of the condition at line 570 is false
+  whatever `loopback` is, and the other three operands do not read the host). From reading; a test
+  shows it for a domain, `localhost`, `127.0.0.1`, `[::1]` and `203.0.113.9`
+  (`em_endpoint_schemes`).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes

@@ -96,8 +96,10 @@ TARGET_TRIPLE="x86_64-unknown-linux-gnu"
 # Fixed profile settings, passed to every cargo call (also through Charon).
 CONFIG_ARGS=(--config 'profile.dev.overflow-checks=true' --config 'profile.dev.debug-assertions=true')
 # Phase 2 widened the feature list (plan Section 15, human decision H1); the Phase 1 output is
-# byte-identical under it.
-FEATURES="request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth"
+# byte-identical under it. auth-enterprise-managed added by human decision EMD2 (2026-12-21; the
+# EM targets of transport/auth/enterprise.rs): no new crate, the translation of every earlier
+# target unchanged.
+FEATURES="request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed"
 FEATURE_ARGS=(--target "$TARGET_TRIPLE" --no-default-features --features "$FEATURES")
 CARGO_ARGS=("${CONFIG_ARGS[@]}" "${FEATURE_ARGS[@]}" --lib)
 
@@ -907,6 +909,10 @@ TARGETS=(
   transport.streamable_http_server.tower.message_has_per_request_protocol_version  # PH09 (patch 27)
   transport.streamable_http_server.tower.method_not_allowed_response  # PH10 (patch 27)
   transport.streamable_http_server.tower.validate_standard_headers  # PH11 (patch 27)
+  transport.auth.enterprise.validate_endpoint  # EM01 (patch 28)
+  transport.auth.enterprise.is_scope_token  # EM02
+  transport.auth.enterprise.parse_scope  # EM03 (patch 28)
+  transport.auth.enterprise.Resource.is_exact  # EM04
 )
 
 
@@ -1101,12 +1107,16 @@ PATCH27_TARGETS=" transport.streamable_http_server.tower.bad_request_response
   transport.streamable_http_server.tower.message_has_per_request_protocol_version
   transport.streamable_http_server.tower.method_not_allowed_response
   transport.streamable_http_server.tower.validate_standard_headers "
+# The synchronous checks of transport/auth/enterprise.rs that need translation patch 28 (human
+# decisions EMD1 and EMD3, 2026-12-21, in review): EM01 (hunk E1) and EM03 (hunk S1).
+PATCH28_TARGETS=" transport.auth.enterprise.validate_endpoint
+  transport.auth.enterprise.parse_scope "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS$PATCH26_TARGETS$PATCH27_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS$PATCH26_TARGETS$PATCH27_TARGETS$PATCH28_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -1138,9 +1148,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS $PATCH26_TARGETS $PATCH27_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS $PATCH26_TARGETS $PATCH27_TARGETS $PATCH28_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25/26/27 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS/PATCH26_TARGETS/PATCH27_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25/26/27/28 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS/PATCH26_TARGETS/PATCH27_TARGETS/PATCH28_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan

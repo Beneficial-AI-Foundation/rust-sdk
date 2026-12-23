@@ -1,0 +1,240 @@
+Translation patch: two functions of the enterprise-managed authorization in
+crates/rmcp/src/transport/auth/enterprise.rs, so that EM01 validate_endpoint (hunk E1) and EM03
+parse_scope (hunk S1, with the new private module prim) translate and build with external models
+(human decisions EMD1-EMD4 of 2026-12-21: EMD1 the scope EM01-EM04; EMD2 the cargo feature
+auth-enterprise-managed in the translated feature set; EMD3 this patch, hunks E1 and S1 with the
+module prim, amended by EMD5 of 2026-12-22: E1 writes the scheme test with `.eq` and has no `allow`
+attribute; EMD4 the models and the two opaque constants ExtModel.urlUsername and
+ExtModel.urlPassword; signed off on 2026-12-22, EMD12; the statements of EM01-EM04 and EMC1-EMC6 on
+2026-12-23, EMD16). Linkage patch-28 for EM01 and EM03. EM02
+is_scope_token and EM04 Resource::is_exact are not touched and translate from the unmodified source
+(linkage ORIGINAL, certified by scripts/check-original-linkage.sh). Not covered (EMD1):
+EmaClientAuthentication::validate (a trait object in a variant), IdJagResponse::validate,
+ResourceTokenResponse::validate, unix_time, the builders and accessors, the Debug impls and all
+async code (exchange_id_jag, exchange, exchange_with_clock, post_form).
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-27 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the real
+source is never patched). File: crates/rmcp/src/transport/auth/enterprise.rs only (blob a212e6a
+upstream, touched by no earlier patch but 02-phase2-tests.patch, which appends the test module
+enterprise_boundary_tests after line 818, the last line of the upstream file: 9ccb770 after patch
+02 and so after patches 01-27; f7c3176 after this patch; 4763fd0 for this patch without patch 02;
+the `index` line names 9ccb770 and f7c3176). The diff has three hunks, at lines 559-573, 729-737
+and 813-818 of the upstream file; every one lies before the test code of patch 02, so they apply at
+their recorded lines with or without patch 02's hunk of enterprise.rs. Generated with git diff from
+the patch-01..27 copy; the patched file is formatted with rustfmt of nightly-2026-09-17 and the
+repository rustfmt.toml (`--check`: no change).
+Toolchain measured: Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338, Rust nightly-2026-11-25.
+Upstream line numbers below are those of the unmodified file at 7caec76.
+
+Not part of this patch (they stay in the repository): the feature auth-enterprise-managed in
+FEATURES of scripts/aeneas-translate.sh (the module is behind it: `#[cfg(feature =
+"auth-enterprise-managed")] pub mod enterprise;`, transport/auth.rs lines 32-33; EMD2); the
+Charon settings in crates/rmcp/Cargo.toml (four start_from entries EM01-EM04 and the opaque entry
+rmcp::transport::auth::enterprise::prim); TARGETS and PATCH28_TARGETS of
+scripts/aeneas-translate.sh (no new PINNED_DEPS entry); the patch28 set and the dropped prim entry
+of scripts/check-original-linkage.sh; the negative control of the new prim entry in
+scripts/linkage/controls.py; the translation pin; and the external models of
+formal/trusted/Rmcp/FunsExternal.lean (url::Url::username and url::Url::password over the two
+opaque constants, HashSet::len, Vec::as_slice, PartialEq<[U; N]> for &[T], and the three prim
+functions; EMD4).
+
+Change (non-test lines only; no test is added or changed; the boundary tests are in
+02-phase2-tests.patch, mod enterprise_boundary_tests):
+ prim  New private module `prim` before `mod tests` (after line 815), opaque in the translation and
+       modelled in Lean; each function holds an original expression of parse_scope and has a doc
+       comment naming hunk S1: split_space_set (`scope.split(' ').collect()` into a
+       `HashSet<&str>`), all_scope_tokens (`scopes.iter().all(|s| is_scope_token(s))`, written
+       `super::is_scope_token` in the module) and split_space_count (`scope.split(' ').count()`).
+ E1  validate_endpoint (lines 562-580): the arms `Some(Host::Domain(host))`, `Some(Host::Ipv4(ip))`
+     and `Some(Host::Ipv6(ip))` of the `match` on `url.host()` (lines 565-567) become one arm
+     `Some(host) => match host { Host::Domain(host) => .., Host::Ipv4(ip) => .., Host::Ipv6(ip) =>
+     .. }` with the same three bodies; the `None` arm is unchanged. `url.scheme() != "https"` (line
+     570) becomes `!url.scheme().eq("https")` (EMD5, as patch 27 hunk G; no `allow` attribute:
+     clippy reports nothing on this form). The function gets a comment "Translation patch 28, hunk
+     E1". The local
+     name `url` is kept: unlike patches 05 (H7) and 06 (H3), the parsed URL is bound after `?` and
+     does not shadow the namespace `url` in the translation (measured: it builds).
+ S1  parse_scope (lines 732-736): `scope.split(' ').collect()` (line 733) becomes
+     `prim::split_space_set(scope)`, `scopes.iter().all(|s| is_scope_token(s))` (line 734)
+     `prim::all_scope_tokens(&scopes)` and `scope.split(' ').count()` (line 734)
+     `prim::split_space_count(scope)`; the `let` with its type `HashSet<_>`, the `&&`, the `==` and
+     `then_some(scopes)` stay. A comment "Translation patch 28, hunk S1" above the function.
+
+Why each hunk is needed (measured 2026-12-21, and for E1 in its EMD5 form and S1 again on
+2026-12-22, in a scratch copy of the patched work tree, with the translated features and the
+options of scripts/aeneas-translate.sh, the one target as the only start_from entry, each hunk or
+part reverted alone; the issues and their reproducers are recorded in
+formal/trusted/issues/aeneas-enterprise.md):
+ E1  With the unmodified validate_endpoint (E1 reverted alone), Aeneas reports "Internal error,
+     please file an issue" at enterprise.rs 564:19-567:48 (compiler source interp/Interp.ml line
+     686), generates the body as `sorry` and exits 1: Issue 1 (enterprise-1); the same with only
+     the `.eq` part of E1 applied (the flat arms kept; at 567:19-570:48 of that variant, which has
+     the comment of E1). With the nested `match` the body translates (exit 0, no `sorry`), and the
+     body is the same as with the earlier form `!(url.scheme() == "https")`: both call the `eq` of
+     `str` (`Str.Insts.CoreCmpPartialEqStr.eq s (toStr "https")`). With the nested `match` and `!=`
+     kept, Charon and Aeneas exit 0, but in the full translation every
+     `PartialEq` instance record gains the field `ne` (20 fields; 16 records change from `def` to
+     `impl_def`, among them those of NumberOrString, ProtocolVersion, String, str and Url, which
+     ORIGINAL targets use, and transport.auth.metadata_resolver.AddressClass), the reason of patch 06 hunk H9 (AD3), patch 16 hunk S2 and patch 27 hunk
+     G: the unmodified source translates those instances without the field, so the ORIGINAL linkage
+     check would differ on them (not run on that variant), and the `ne` of the instances would need
+     models. Not an Aeneas issue; no reproducer.
+ S1  `str::split` with a char pattern, in either of its two uses kept inline (the other moved):
+     Aeneas "Unimplemented" at core/src/str/pattern.rs 103:0-103:31 (the Pattern trait), fatal
+     CFailure, exit 2: the known gap B2 (as patches 04, 06, 07, 22 and 23); no new reproducer. With
+     both `split` expressions moved and `scopes.iter().all(|s| is_scope_token(s))` kept inline:
+     "Internal error, please file an issue" at enterprise.rs 740:4-740:96 of that variant (the whole
+     condition; interp/Interp.ml line 686) and the warning "could not find the information for item
+     'all'" (the library gap subscriptions-2); the body is generated as `sorry`, exit 1: Issue 2
+     (enterprise-2). Not adopted: an explicit `while let Some(s) = iter.next()` loop over
+     `scopes.iter()` gives "Nested borrows are not supported yet" (the items are `&&str`; exit 1;
+     Issue 3, enterprise-3); `scopes.iter().copied().all(is_scope_token)` gives "Unimplemented:
+     found an occurrence of a lifetime constraint relating .." on the FnMut and FnOnce instances of
+     the function item, then "Internal error" and a fatal exception (exit 2; the function-item
+     limitation of subscriptions-5 and http-checks-12). With all three expressions in prim,
+     parse_scope translates (exit 0, no `sorry`).
+ EM02 and EM04 translate from the unmodified source (exit 0, no `sorry`).
+No upstream Aeneas or Charon issue has been filed.
+
+Why the behaviour is unchanged:
+ E1  `url.host()` is called once, as before, and its value is matched once. The flat patterns are
+     disjoint and exhaustive, so the arm taken does not depend on their order; the nested form
+     takes `Some(host)` exactly when the flat form takes one of its three `Some` arms, and then the
+     inner arm of the same variant, which binds the same field and evaluates the same expression
+     (`host.eq_ignore_ascii_case("localhost")`, `ip.is_loopback()` of Ipv4Addr or of Ipv6Addr);
+     `None` gives `false` in both. For two `&str`, `a != b` is `PartialEq::ne` of `&str`
+     (core/src/cmp.rs lines 2426-2438: `PartialEq::ne(*self, *other)`), the `ne` of `str`, which
+     `str` does not define (core/src/str/traits.rs lines 28-33 define only `eq`, the byte
+     comparison), so it is the default `!self.eq(other)` (core/src/cmp.rs lines 278-280). In
+     `a.eq(b)` the receiver `a: &str` is the `&self` of the `eq` of `str` and `b` its `other: &str`
+     (as patch 27 hunk G; the translation calls that `eq`), so `!a.eq(b)` is the same value. The
+     operands of `&&` and `||` are the same and in the same order, so the same calls are made, in
+     the same order, short-circuited in the same places; no allocation is added; both error values
+     (`EmaError::InvalidRequest` with the literals of lines 563 and 576) are unchanged.
+ S1  Each prim function holds the original expression with the same argument (`scope`, or a
+     borrow of `scopes`), and its signature keeps the lifetime of the parts: `split_space_set(scope:
+     &str) -> HashSet<&str>` returns slices of `scope`, as the original `HashSet<_>` did, built by
+     the same `FromIterator` with `RandomState::default()` (the same random-key source, called at
+     the same point). The order of evaluation is the same: the set, then `all`, then, only if `all`
+     is true, `len` and the second `split(...).count()` (the `&&` short-circuits as before); then
+     `then_some(scopes)` moves the same set. `all` and `count` allocate nothing; the set allocates
+     as before. A call to a private function adds no observable effect.
+Patch-induced premises: none (the statements EM01-EM04 and EMC1-EMC6, EMD16, have none; the case
+hypotheses of EMC1, EMC2 and EMC5 select inputs, EMD13; the models of the prim functions are exact
+up to the stated exceptions of `RandomState` and the table order; `HashSet::len` fails only above
+`Usize.max` elements, which no Rust set has).
+Limits: the rewritten functions are not proved equal to the unmodified code. They are compared by
+the EM tests of patch 02 (mod enterprise_boundary_tests, 7 tests, which use only the private
+functions of the file and the Resource enum and pass with and without this patch: recorded runs
+2026-12-21 and, for the EMD5 form of E1, again with the long parts that em_parse_scope gained
+after translation review round 1 (finding T1-4) and again with the cases added after translation
+review round 2 (findings T2-1, T2-2), 2026-12-22, and again with the cases added after the
+follow-up review of the round-2 fixes (finding T3-f1), 2026-12-22, the cargo test line of
+formal/CONTRIBUTING.md with RUSTUP_TOOLCHAIN=nightly-2026-11-25, 1151 passed, 0 failed on the copy
+with patches 01-27 and on the copy with patches 01-28).
+Mutation check (each mutant alone, non-test code only; the exact replacements and the runner are in
+formal/trusted/evidence/em-mutants/): 70 mutants (20 of E1, 5 of S1, 16 of the prim functions, 29 of
+lines no hunk changes: EM02, EM04 and the rest of EM01; E1-12, E1-13, E1-14 and E1-18 written
+against the `.eq` form of EMD5; S1-16, a part longer than 100 bytes not checked by
+prim::all_scope_tokens, added in translation review round 1, finding T1-4: it survived the tests
+before em_parse_scope gained its long parts; E1-28, E1-29, S1-17, S1-18, R-7 and R-8, added in
+translation review round 2, findings T2-1 and T2-2: a scheme ending in https or http accepted, a
+no-break space removed at the ends of each part, only the first 1000 parts kept, the stored value of
+Resource::Single or of a one-element Multiple trimmed: all six survived the tests of round 1, run
+alone on 2026-12-22; S1-19, S1-20, S1-21 and R-9, added after the follow-up review of the round-2
+fixes, finding T3-f1: prim::split_space_set splitting at any white space, removing newlines at both
+ends or tabs at the start of each part, Resource::Single comparing with the expected text without
+white space at its end: all four survived the tests of round 2, run alone on 2026-12-22), run on the
+final copy (2026-12-21, again 2026-12-22 on the copy with the EMD5 form, again 2026-12-22 with the
+long parts, again 2026-12-22 with the round-2 cases and again 2026-12-22 with the T3-f1 cases;
+run.py --jobs 4, exit 0, no unexpected outcome): 64 killed, 6 survive, all recorded as equivalent:
+E1-6 (`localhost` compared case-sensitively) and E1-14 (the scheme compared case-insensitively), as
+the url parser lowercases the domain and the scheme of http and https; E1-11 (a URL without a host
+is loopback), as an http URL always has a host; E1-21 (an empty password accepted), as the parser
+writes no `:` for an empty password (url-2.5.9 src/parser.rs lines 908-914); S1-7 (empty parts
+dropped from the set) and S1-15 (the count split at any white space), as an empty part, or a part
+with other white space, is not a token, so the result is None either way. In a first run two other
+mutants survived: E1-21, then expected killed and recorded as equivalent after reading the parser,
+and R-2 (a trailing slash ignored by Resource::Single), killed since two vectors were added to
+em_resource_is_exact.
+
+Warnings: clippy of nightly-2026-11-25 with the translated features and macros reports the same
+warnings (28 for --lib; 65 for --lib --tests, whose two integration tests that need the feature
+transport-io fail to build on every copy, exit 101) on the copy with patches 01-28, on the copy with
+patches 01-27 and on that of 26d3145, none in enterprise.rs (2026-12-21; for the EMD5 form of E1
+re-run on 2026-12-22 against the copy of 26d3145, the --tests run with --keep-going so that both
+copies check the same targets: the same 28 and 65 warnings, none in enterprise.rs). The patch has
+no `allow` attribute (EMD5).
+
+diff --git a/crates/rmcp/src/transport/auth/enterprise.rs b/crates/rmcp/src/transport/auth/enterprise.rs
+index 9ccb770..f7c3176 100644
+--- a/crates/rmcp/src/transport/auth/enterprise.rs
++++ b/crates/rmcp/src/transport/auth/enterprise.rs
+@@ -559,15 +559,20 @@ async fn post_form<T: DeserializeOwned>(
+     serde_json::from_slice(response.body()).map_err(|_| invalid("malformed token response"))
+ }
+ 
++// Translation patch 28, hunk E1: the `Some(Host::..)` arms as a nested `match` (Aeneas reports an
++// internal error on the nested patterns) and `!a.eq(b)` for `a != b` (no `ne` field in the
++// `PartialEq` instances; as patch 27, hunk G).
+ fn validate_endpoint(value: &str) -> Result<(), EmaError> {
+     let url = Url::parse(value).map_err(|_| EmaError::InvalidRequest("invalid endpoint URL"))?;
+     let loopback = match url.host() {
+-        Some(Host::Domain(host)) => host.eq_ignore_ascii_case("localhost"),
+-        Some(Host::Ipv4(ip)) => ip.is_loopback(),
+-        Some(Host::Ipv6(ip)) => ip.is_loopback(),
++        Some(host) => match host {
++            Host::Domain(host) => host.eq_ignore_ascii_case("localhost"),
++            Host::Ipv4(ip) => ip.is_loopback(),
++            Host::Ipv6(ip) => ip.is_loopback(),
++        },
+         None => false,
+     };
+-    if (url.scheme() != "https" && !(url.scheme() == "http" && loopback))
++    if (!url.scheme().eq("https") && !(url.scheme() == "http" && loopback))
+         || !url.username().is_empty()
+         || url.password().is_some()
+         || url.fragment().is_some()
+@@ -729,9 +734,10 @@ impl IdJagResponse {
+     }
+ }
+ 
++// Translation patch 28, hunk S1: the three original expressions in the opaque module `prim`.
+ fn parse_scope(scope: &str) -> Option<HashSet<&str>> {
+-    let scopes: HashSet<_> = scope.split(' ').collect();
+-    (scopes.iter().all(|s| is_scope_token(s)) && scopes.len() == scope.split(' ').count())
++    let scopes: HashSet<_> = prim::split_space_set(scope);
++    (prim::all_scope_tokens(&scopes) && scopes.len() == prim::split_space_count(scope))
+         .then_some(scopes)
+ }
+ 
+@@ -813,6 +819,28 @@ impl ResourceTokenResponse {
+     }
+ }
+ 
++/// Translation patch 28, hunk S1: the original expressions of `parse_scope` that Aeneas does not
++/// translate (the `str` pattern API; `all` over a `HashSet<&str>`), opaque in the translation and
++/// modelled in Lean (formal/trusted/Rmcp/FunsExternal.lean).
++mod prim {
++    use std::collections::HashSet;
++
++    /// `scope.split(' ').collect()` of `parse_scope` (hunk S1).
++    pub(super) fn split_space_set(scope: &str) -> HashSet<&str> {
++        scope.split(' ').collect()
++    }
++
++    /// `scopes.iter().all(|s| is_scope_token(s))` of `parse_scope` (hunk S1).
++    pub(super) fn all_scope_tokens(scopes: &HashSet<&str>) -> bool {
++        scopes.iter().all(|s| super::is_scope_token(s))
++    }
++
++    /// `scope.split(' ').count()` of `parse_scope` (hunk S1).
++    pub(super) fn split_space_count(scope: &str) -> usize {
++        scope.split(' ').count()
++    }
++}
++
+ #[cfg(test)]
+ #[path = "enterprise_tests.rs"]
+ mod tests;

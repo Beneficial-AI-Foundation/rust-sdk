@@ -2716,6 +2716,56 @@ def model.ServerResult.fill_missing_cache_hints.closure := Unit
 @[reducible]
 def service.uses_legacy_lifecycle.closure := Unit
 
+/-- [rmcp::transport::auth::enterprise::EmaExchangeStage]
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 416:0-419:1
+    Visibility: public -/
+@[discriminant isize]
+inductive transport.auth.enterprise.EmaExchangeStage where
+| IdentityProvider : transport.auth.enterprise.EmaExchangeStage
+| ResourceAuthorizationServer : transport.auth.enterprise.EmaExchangeStage
+
+/-- [rmcp::transport::auth::enterprise::EmaError]
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 424:0-444:1
+    Visibility: public -/
+@[discriminant isize]
+inductive transport.auth.enterprise.EmaError where
+| InvalidRequest : Str → transport.auth.enterprise.EmaError
+| InvalidResponse :
+  transport.auth.enterprise.EmaExchangeStage →
+  Str →
+  transport.auth.enterprise.EmaError
+| RequestFailed :
+  transport.auth.enterprise.EmaExchangeStage →
+  transport.auth.enterprise.EmaError
+| InvalidGrant :
+  transport.auth.enterprise.EmaExchangeStage →
+  transport.auth.enterprise.EmaError
+| InsufficientUserAuthentication :
+  transport.auth.enterprise.EmaExchangeStage →
+  transport.auth.enterprise.EmaError
+| OAuthRejected :
+  transport.auth.enterprise.EmaExchangeStage →
+  Std.U16 →
+  Str →
+  transport.auth.enterprise.EmaError
+
+/-- [rmcp::transport::auth::enterprise::validate_endpoint::{closure}]
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 566:40-566:92 -/
+@[reducible]
+def transport.auth.enterprise.validate_endpoint.closure := Unit
+
+/-- [rmcp::transport::auth::enterprise::Resource]
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 589:0-592:1 -/
+@[discriminant isize]
+inductive transport.auth.enterprise.Resource where
+| Single : String → transport.auth.enterprise.Resource
+| Multiple : alloc.vec.Vec String → transport.auth.enterprise.Resource
+
+/-- [rmcp::transport::auth::enterprise::is_scope_token::{closure}]
+    Source: 'crates/rmcp/src/transport/auth/enterprise.rs', lines 748:17-748:66 -/
+@[reducible]
+def transport.auth.enterprise.is_scope_token.closure := Unit
+
 /-- [rmcp::transport::auth::metadata_resolver::AddressClass]
     Source: 'crates/rmcp/src/transport/auth/metadata_resolver.rs', lines 34:0-39:1 -/
 @[discriminant isize]

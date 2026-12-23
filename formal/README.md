@@ -23,7 +23,7 @@ uses [`docs/REVIEW_CHECKLIST.md`](docs/REVIEW_CHECKLIST.md).
 
 ## Headline guarantees
 
-Lean proves, for thirty-one areas of `rmcp` (the request-state codec, the JSON-RPC model, transports
+Lean proves, for thirty-two areas of `rmcp` (the request-state codec, the JSON-RPC model, transports
 and SSRF address checks, the `request_state.rs` and `skill.rs` APIs, the OAuth metadata resolver and
 issuer checks, the SEP-2243 header encoding, the elicitation schema builders, the `_meta` helpers,
 the task model, the tool model, the resource model, the content model, the prompt model, the MRTR
@@ -46,17 +46,21 @@ session and event ids, SSE messages and retry policies, the `Accept` parsing, th
 check, and the `Host` and `Origin` allowlist matching of the HTTP server, client error values and
 version headers), the `Host` and `Origin` checks of the Streamable HTTP server with the default
 configuration and its setters (HV01–HV11; proved about the copy with translation patch 27; relative
-to the opaque URI parser; not the async `handle` that calls them) and the protocol-header checks of
-the same file (PH01–PH11, with the companions PHC1–PHC6; proved about the copy with translation
-patch 27; relative to the opaque stored `_meta` of a request, the opaque error bodies and, for the
-tail of `validate_standard_headers`, the opaque tool-name reader and the opaque outcome of the
-`mcp_headers` checks, so that function is exact only for its version gate and its `initialize`
-branch; not the async handlers that call them)), that under the premises its statement states each
-translated call returns without panicking and with exactly the result the statement gives; for many
-functions a companion statement (`f x = fail …`) also states inputs on which the code fails or
-panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are excluded by premises or
-listed as stated exceptions. In all: 1451 restated theorems. The project declares no trusted axiom
-and no native-code axiom; what it trusts is listed in
+to the opaque URI parser; not the async `handle` that calls them), the protocol-header checks of the
+same file (PH01–PH11, with the companions PHC1–PHC6; proved about the copy with translation patch
+27; relative to the opaque stored `_meta` of a request, the opaque error bodies and, for the tail of
+`validate_standard_headers`, the opaque tool-name reader and the opaque outcome of the `mcp_headers`
+checks, so that function is exact only for its version gate and its `initialize` branch; not the
+async handlers that call them) and four synchronous helper checks of `transport/auth/enterprise.rs`
+(EM01–EM04, with the companions EMC1–EMC6: the endpoint check, scope tokens, the scope text and
+exact resource claims; EM01 and EM03 proved about the copy with translation patch 28; EM01 relative
+to the opaque `url` parser, EM03 up to the order of the set; not their callers, among them the
+validation of the token responses, none of them translated)), that under the premises its statement
+states each translated call returns without panicking and with exactly the result the statement
+gives; for many functions a companion statement (`f x = fail …`) also states inputs on which the
+code fails or panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are excluded by
+premises or listed as stated exceptions. In all: 1462 restated theorems. The project declares no
+trusted axiom and no native-code axiom; what it trusts is listed in
 [`docs/TRUSTED_BASE.md`](docs/TRUSTED_BASE.md). Ninety-two upstream bugs were found on the way
 (below).
 
@@ -106,11 +110,12 @@ check. Each statement is indexed in plain English in [`specs/README.md`](specs/R
 | Targeted `transport/` helpers (`http_header.rs`, `server_side_http.rs`, `session/`, `tower.rs`, `client_side_sse.rs`, `streamable_http_client.rs`) | TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44 (internal TR12a, TR12b, TR13a–TR13c) | 48 | TR01–TR03, TR08, TR11–TR14, TR20–TR26 `patch-23` (with TR12a, TR12b, TR13a–TR13c, patch-only); 18 `ORIGINAL` | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | `Host` and `Origin` checks of the Streamable HTTP server, with the default configuration and its setters (`streamable_http_server/tower.rs`; proved about the copy with translation patch 27; not the async `handle`) | HV01–HV11 (companions C1–C6) | 25 | `patch-27` (all eleven) | [public](specs/README.md#public-guarantees), [internal](specs/README.md#internal-guarantees) |
 | Protocol-header checks of the Streamable HTTP server (`streamable_http_server/tower.rs`; proved about the copy with translation patch 27; `validate_standard_headers` exact for its version gate and `initialize` branch, its tail relative to an opaque tool-name reader and outcome; not the async handlers) | PH01–PH11 (companions PHC1–PHC6) | 22 | `patch-27` (all eleven) | [internal](specs/README.md#internal-guarantees) |
-| Laws of the trusted models | `Theorems.External.*` | 119 | — | [internal](specs/README.md#internal-guarantees) |
+| Four synchronous helper checks of the enterprise-managed authorization (`transport/auth/enterprise.rs`; EM01 and EM03 proved about the copy with translation patch 28; EM01 relative to the opaque `url` parser, EM03 up to the order of the set; not their callers, among them the validation of the token responses) | EM01–EM04 (companions EMC1–EMC6) | 10 | EM01, EM03 `patch-28`; EM02, EM04 `ORIGINAL` | [internal](specs/README.md#internal-guarantees) |
+| Laws of the trusted models | `Theorems.External.*` | 120 | — | [internal](specs/README.md#internal-guarantees) |
 
-The statement counts are restated theorems (1451 in all: 785 about the top-level public API, 195
-about intermediate public functions and the skills and elicitation models, 352 about private,
-crate-internal or patch-only functions, 119 laws of the trusted models; `specs/README.md`, "At a
+The statement counts are restated theorems (1462 in all: 785 about the top-level public API, 195
+about intermediate public functions and the skills and elicitation models, 362 about private,
+crate-internal or patch-only functions, 120 laws of the trusted models; `specs/README.md`, "At a
 glance"). The Rust functions of each group, and which statements are in `specs/Specs/` and which in
 `proofs/Proofs/Internal/`: [`specs/README.md`, "Functions by
 group"](specs/README.md#functions-by-group).
@@ -536,6 +541,16 @@ Recorded behaviours, not bugs (details in
   known method whose `params` deserialize only as a `CustomRequest` is not that request for the
   checks (O19, O20); above the gate of PH11 a response or error passes unchecked (O21), and so does
   a message whose serialization fails, probably unreachable (O22).
+- Enterprise-managed checks (decision EMD17): the scheme compared after the parser lowercased it
+  (O1); `localhost` the only loopback domain, in any letter case (O2); all of 127.0.0.0/8 loopback,
+  also in the parser's other notations (O3); `::1` the only loopback IPv6 address (O4); some of the
+  parser's repairs accepted (O5); any username, password or fragment refused, an empty userinfo
+  dropped by the parser (O8); any query and port accepted (O9); scope tokens are the non-empty
+  strings of `NQCHAR` bytes (O10); `parse_scope` gives `None` for an empty part (O11), a repeated
+  part (O12) or a part with a byte outside `NQCHAR`, such as a tab, a newline or a no-break space
+  (only the space separates) (O13); `Resource::is_exact` holds only for exactly one value equal to
+  the expected text (O14), compared byte for byte (O15); the host of an `https` endpoint not
+  restricted (O25).
 
 ## Quick start
 
@@ -581,7 +596,10 @@ the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 20
 statements and the 2 laws of the `Authority` model, the 13 `hv_*`, 11 `patch-27` linkages) ran on
 GitHub CI on BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18). The protocol-header
 checks PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, the 7 `ph_*`, 11
-`patch-27` linkages) have been checked locally only, not yet on GitHub CI.
+`patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`,
+2026-12-21). The enterprise-managed checks EM01–EM04 (translation patch 28 and the feature
+`auth-enterprise-managed`, their 10 statements and 1 law, the 7 `em_*`, 2 `patch-28` and 2
+`ORIGINAL` linkages) have been checked locally only, not yet on GitHub CI.
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -629,8 +647,15 @@ the analysis of the message in `is_legacy_request` and `validate_standard_header
 helpers, and pass two function items as closures; hunk G (PHD5) writes two `!=` as `!a.eq(b)`; they
 add no patch-induced premise (the statements PH01–PH11 and PHC1–PHC6, signed off on 2026-12-20,
 PHD24, have none), and they are backed by the 7 `ph_*` patch-02 tests and 136 mutants (133 killed, 3
-equivalent). Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the patched copy
-builds only on a nightly toolchain (`nightly-2026-11-25`).
+equivalent). Patch 28 (hunks E1 and S1; decisions EMD1–EMD5, signed off on 2026-12-22, EMD12) writes
+the nested patterns of the `match` on `url.host()` in `validate_endpoint` (EM01) as a nested `match`
+and its `!=` as `!a.eq(b)`, and moves the `split` and `all` expressions of `parse_scope` (EM03)
+unchanged into the new opaque module `prim`; it adds no patch-induced premise (the statements
+EM01–EM04 and EMC1–EMC6, signed off on 2026-12-23, EMD16, have none; the case hypotheses of EMC1,
+EMC2 and EMC5 select inputs, EMD13), its models are exact up to the order of the elements of the set
+and its hash builder (EMD8), and it is backed by the 7 `em_*` patch-02 tests and 70 mutants (64
+killed, 6 equivalent). Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the
+patched copy builds only on a nightly toolchain (`nightly-2026-11-25`).
 
 **Toolchain.** Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`,
 Lean `v4.36.0` (since 2026-12-11, human decisions AU5–AU8; on GitHub CI on BAIF `main` since the
@@ -653,7 +678,7 @@ are empty: the project declares no trusted axiom, and no constant depends on a n
 | `CONTRIBUTING.md` | — | how to contribute: workflow, style, PR format |
 | `docs/` | — | `TRUSTED_BASE.md`, `FINDINGS.md`, `TOOLCHAIN.md`, `REVIEW_CHECKLIST.md`, `DECISIONS.md` |
 | `translation/` | `Rmcp` | generated by Aeneas, never edited by hand |
-| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–27 (24 signed off on 2026-12-13, RTD4; 25 signed off on 2026-12-14, TRRD9; 26 signed off on 2026-12-16, PRRD4; 27 signed off on 2026-12-17, HVD6; its PH hunks for PH01–PH11 signed off on 2026-12-19, PHD15) and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
+| `trusted/` | `RmcpExternal` | `patches/` (translation patches 01, 03–28 (24 signed off on 2026-12-13, RTD4; 25 signed off on 2026-12-14, TRRD9; 26 signed off on 2026-12-16, PRRD4; 27 signed off on 2026-12-17, HVD6; its PH hunks for PH01–PH11 signed off on 2026-12-19, PHD15; 28 signed off on 2026-12-22, EMD12) and the test-only patch 02; `README.md`: rules, registry, lifecycle); `issues/` (the drafted Aeneas/Charon issues with their standalone reproducers, run by `scripts/aeneas-issues.sh`); `Rmcp/` (hand-written external models: definitions, structures and `opaque` constants, no axiom); `evidence/README.md` (justification of each external model, its Rust sources and tests, and the map of upstream tests); `aeneas-bundle.sha256` (expected digests of the Aeneas release assets); `axioms.lock`, `native-axioms.lock` (both empty); `translation-pins.txt` |
 | `specs/` | `Defs`, `Specs` | the top-level public API only (public functions called by no other verified function): `README.md` (index of every guarantee), the definitions used by public statements (`Defs/`), the public spec files (`Specs/`); `Drafts/` is in no library |
 | `proofs/` | `Proofs` | proofs; laws of the external models (`Proofs/External/`); internal spec files for intermediate public functions (called by another verified function), private, crate-internal and patch-only functions and the model laws (`Proofs/Internal/`, same format as `specs/Specs/`); definitions used only by them (`Proofs/Defs/`) |
 
@@ -682,6 +707,15 @@ of `lakefile.toml` by the lead; nothing blocks it.
   their random bits vary is tested in Rust only), the panic of `Uuid::new_v4` when the random source
   fails, the bytes of response bodies and the URI parser (opaque, TRD2, TRD3; the authority parser
   `Authority::try_from` is exact since 2026-12-17, HVD3, HVD6).
+- In `transport/auth/enterprise.rs` (decision EMD1 of 2026-12-21: only the four synchronous helper
+  checks EM01–EM04 are targets; not their callers, among them the validation of the token
+  responses): `EmaClientAuthentication::validate`, `IdJagResponse::validate`,
+  `ResourceTokenResponse::validate`, `unix_time`, `Resource::deserialize_present`,
+  `EmaSubjectToken::{secret, token_type}`, the builders and accessors, the `Debug` impls, the
+  derived `Clone` impls (`EmaClientAuthentication`, `EmaAuthorizationServer`, `EmaAccessToken`,
+  `EmaExchangeStage` with its `Copy`), the derived `Deserialize`, `PartialEq` and `Eq` impls, the
+  `Display` and `std::error::Error` impls of `EmaError` (`thiserror`) and all asynchronous code (the
+  token exchanges and their HTTP requests).
 - In `handler/server` and `service/server.rs` (decision HSD1, scope B: only HS01–HS15 are targets;
   for `Router`, decision RTD1 adds only the helpers RT01–RT03 of patch 24; for `ToolRouter`,
   decision TRRD1 adds its registration and visibility API, TRR01–TRR17 and TRR07a, since 2026-12-14;
@@ -753,6 +787,13 @@ of `lakefile.toml` by the lead; nothing blocks it.
   (exception (P); PH11), a stack overflow in the serialization of a deeply nested message or in the
   checks of a deeply nested tool schema, and the async handlers: nothing says in which order or on
   which paths the checks run (O14, O17 rest on reading).
+- In the enterprise-managed statements (EM01–EM04, EMC1–EMC6; decisions EMD7, EMD8, EMD13, EMD14):
+  which strings the `url` parser accepts and to which components (the opaque `ExtModel.urlParse`,
+  `urlHost`, `urlScheme`, `urlUsername`, `urlPassword` and `urlFragment`; the case hypotheses of
+  EMC1 and EMC2 have Rust witnesses only), a panic inside the parser or its five component readers
+  (exception "`url` parser"), the order of the elements of the set of EM03 and its hash builder, the
+  panic of `RandomState::new` when the random source fails (exception (N)), and the callers of
+  EM01–EM04, none of them translated (EMD1).
 - The content of the `data` of the unsupported-protocol-version error (HS04, HS05): the opaque
   `ExtModel.unsupportedProtocolVersionData` (HSD3); in Rust it is the object `{"requested": ..,
   "supported": [..]}`, which echoes the client's requested version string.
@@ -929,6 +970,35 @@ of `lakefile.toml` by the lead; nothing blocks it.
 
 ## Open items
 
+- **Four synchronous helper checks of `transport/auth/enterprise.rs` (EM01–EM04)**: translated on
+  2026-12-21 under human decisions EMD1–EMD4 (scope EM01 `validate_endpoint`, EM02 `is_scope_token`,
+  EM03 `parse_scope`, EM04 `Resource::is_exact`; the feature `auth-enterprise-managed` in the
+  translated configuration; translation patch 28, hunks E1 and S1 and the new opaque module `prim`;
+  the trust base) and EMD5 of 2026-12-22 (the scheme test of E1 written `!url.scheme().eq("https")`,
+  with no `allow` attribute); after translation review round 1, EMD6–EMD9 of 2026-12-22 (the
+  agreement of the restated scope-token predicate `ExtModel.isScopeToken` with the translated
+  `is_scope_token` proved as a model law; the review rules of the seven opaque `url` values and of
+  the set of scopes; the observations); after the follow-up review of the round-2 fixes, EMD10 and
+  EMD11 of 2026-12-22 (the 7 `em_*` tests in the test-only patch 02; O5 unchanged); signed off as a
+  translation at `6bc3e13` (EMD12). EM02 and EM04 are `ORIGINAL` (certified by
+  `scripts/check-original-linkage.sh` locally, not yet on GitHub CI); EM01 and EM03 `patch-28`. New
+  trust (EMD4, EMD12): the `opaque` constants `urlUsername` and `urlPassword` (62 in all), the exact
+  models of `PartialEq<[U; N]>` for `&[T]`, `Vec::as_slice`, `HashSet::len` and the three `prim`
+  functions; backed by the 7 `em_*` tests of patch 02 (EMD10;
+  [`trusted/evidence/README.md`](trusted/evidence/README.md), "Enterprise-managed checks"). The 10
+  statements, EM01–EM04 with the companions EMC1–EMC6 (EMD13–EMD15), were signed off on 2026-12-23
+  after five spec review rounds and a follow-up review (EMD16) and proved and restated on
+  2026-12-23, all internal, EM01 and EM03 about the copy with patch 28; they take the stated
+  exceptions (N) for EM03 and "`url` parser" for EM01 (EMD14). The observations were classified by
+  the spec owner (EMD17): O1–O5, O8–O15 and O25 recorded behaviours
+  ([`docs/FINDINGS.md`](docs/FINDINGS.md)), O6, O7 and O16–O24 neutral facts outside the covered
+  targets; no bug. Open: the three draft issues in `trusted/issues/aeneas-enterprise.md` are not
+  filed; the translation with the new feature, the Lean build, the linkage check and the patched
+  tests of the EM targets have not yet run on GitHub CI; when they have, the qualifier "locally, not
+  yet on GitHub CI" is also dropped from the module docstrings of
+  `proofs/Proofs/Transport/Enterprise.lean` and
+  `proofs/Proofs/Internal/Transport/Auth/Enterprise.lean`, from `trusted/patches/README.md` and
+  from `trusted/evidence/README.md` ("Enterprise-managed checks").
 - **Protocol-header checks of `transport/streamable_http_server/tower.rs` (PH01–PH11)**: translated
   on 2026-12-19 under decisions PHD1–PHD4 (scope, trust base, the PH hunks J, T, W, F, M, H, K, A,
   N, L1, L2 of patch 27, pins and tests; all `patch-27`, PH11 in part), PHD5 (hunk G), PHD7 (more
@@ -954,8 +1024,8 @@ of `lakefile.toml` by the lead; nothing blocks it.
   ([`docs/FINDINGS.md`](docs/FINDINGS.md)); O20–O22 are recorded from reading (PHD23, PHD25, PHD27).
   Open: the eight new draft issues in `trusted/issues/aeneas-http-checks.md` (5–12) are not filed;
   the two forms of hunk K without a standalone reproducer are re-checked at the next upgrade (PHD7);
-  the translation, the Lean build, the linkage check and the patched tests of the PH targets have
-  not yet run on GitHub CI.
+  the workflows "Lean build", "Aeneas translation" (with the linkage check) and "Patched tests"
+  passed on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`, 2026-12-21).
 - **HTTP `Host` and `Origin` checks of `transport/streamable_http_server/tower.rs` (HV01–HV11)**:
   translated on 2026-12-17 (patch 27, hunks D, B1, B2, H1, V1, V2, S1, S2; all `patch-27`) and
   signed off as a translation (HVD6); the 25 statements and the 2 laws of the `Authority` model
@@ -1214,9 +1284,11 @@ of `lakefile.toml` by the lead; nothing blocks it.
   (`2acda29`, 2026-12-15; `ToolRouter` TRR01–TRR17, TRR07a: translation patch 25, the Lean build and
   guards of their 21 statements, the 21 `trr_*` tests), BAIF PR #57 (`56aa015`, 2026-12-16;
   `PromptRouter` PRR01–PRR12: translation patch 26, the Lean build and guards of their 15
-  statements, the 19 `prr_*` tests), and BAIF PR #59 (`bb4681b`, 2026-12-18; the `Host` and
-  `Origin` checks HV01–HV11: translation patch 27, the Lean build and guards of their 25 statements
-  and 2 laws, the 13 `hv_*` tests). Still to do: show each CI check failing once on a throwaway
+  statements, the 19 `prr_*` tests), BAIF PR #59 (`bb4681b`, 2026-12-18; the `Host` and `Origin`
+  checks HV01–HV11: translation patch 27, the Lean build and guards of their 25 statements and 2
+  laws, the 13 `hv_*` tests), and BAIF PR #60 (`9dd877f`, 2026-12-21; the protocol-header checks
+  PH01–PH11: the PH hunks of translation patch 27, the Lean build and guards of their 22
+  statements, the 7 `ph_*` tests). Still to do: show each CI check failing once on a throwaway
   branch, and reproduce the results from a fresh clone.
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires

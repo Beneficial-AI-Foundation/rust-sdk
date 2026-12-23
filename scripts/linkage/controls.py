@@ -615,6 +615,19 @@ RMB = ("/-- [rmcp::transport::streamable_http_server::tower::prim::request_meta]
 tmpl_case("a prim::request_meta block in the functions template refused",
           [(FX, "open rmcp\n", "open rmcp\n\n" + RMB)],
           FX + " of the unmodified source " + SDKX + " ('crates/rmcp/src/transport/streamable_http_server/tower.rs')")
+# Human decisions EMD3 and EMD4 (2026-12-21, translation patch 28, in review): the module prim of
+# enterprise.rs (hunk S1; here prim::split_space_set, its block as in the committed functions
+# template) exists in the patched copy only, so the functions template of the unmodified source can
+# hold no block for it: one added after `open rmcp` on both sides is refused, and the refusal names
+# enterprise.rs.
+EPB = ("/-- [rmcp::transport::auth::enterprise::prim::split_space_set]:\n    Source: "
+       "'crates/rmcp/src/transport/auth/enterprise.rs', lines 829:4-831:5 -/\n"
+       "axiom transport.auth.enterprise.prim.split_space_set\n  :\n"
+       "  Str → Result (std.collections.hash.set.HashSet Str\n"
+       "    std.hash.random.RandomState alloc.alloc.Global)\n")
+tmpl_case("a prim::split_space_set block of enterprise.rs in the functions template refused",
+          [(FX, "open rmcp\n", "open rmcp\n\n" + EPB)],
+          FX + " of the unmodified source " + SDKX + " ('crates/rmcp/src/transport/auth/enterprise.rs')")
 # Human decision PRRD2 (2026-12-15, translation patch 26): PromptRoute is an opaque SDK type
 # (SDK_OPAQUE) that the ORIGINAL targets PRR01, PRR02, PRR05, PRR06 and PRR12 reach, so its
 # abstract-type block (handler/server/router/prompt.rs lines 10:0-14:1 of the unmodified source) is

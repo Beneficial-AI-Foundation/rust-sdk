@@ -1801,6 +1801,31 @@ fails, which fails open but is probably unreachable for a message parsed from JS
 reading, not measured, decision PHD27; in the statements the `none` outcome of the opaque
 `ExtModel.toolsCallName` and `ExtModel.standardHeadersOutcome`).
 
+In the enterprise-managed checks of `transport/auth/enterprise.rs` (decision EMD17, 2026-12-23; no
+bug was found: the spec owner classified the observations O1–O5, O8–O15 and O25 of translation patch
+28 as recorded behaviours, and O6, O7 and O16–O24, which concern code outside the covered targets,
+stay neutral facts, EMD9, EMD17; the observations with their sources are in
+`trusted/evidence/README.md`, "Observations for the owner (patch 28)"; the statements are internal,
+`Theorems.enterprise.…`): EM01 checks the URL after parsing, so the scheme is compared after the
+parser lowercased it (O1; EM01, the lowercasing from a test); the only loopback domain is
+`localhost`, in any letter case and also in the fullwidth letters that the parser maps to it, while
+`localhost.`, subdomains and other names are not loopback (O2; EM01, EMC1, `isEndpointLoopback`, the
+parser's mapping from a test); every IPv4 address of 127.0.0.0/8 is loopback, also in the parser's
+other notations, and `0.0.0.0` is not (O3; EM01, EMC1, the parser's notations from a test); the only
+loopback IPv6 address is `::1`; the IPv4-mapped and IPv4-compatible forms of the IPv4 loopback
+address are not loopback (O4; EM01, EMC1, the parser's part from a test); some repairs of the `url`
+parser are accepted (O5; from a test, the parser being opaque); any username, any password and any
+fragment, also an empty fragment, are refused, while an empty userinfo is dropped by the parser and
+accepted (O8; EM01, the parser's part from a test); a query and any port are accepted (O9; EM01);
+`is_scope_token` accepts exactly the non-empty strings of the bytes 0x21, 0x23–0x5B and 0x5D–0x7E,
+the `NQCHAR` of RFC 6749 section 3.3 (O10; EM02); `parse_scope` returns `None` for the empty string
+and for leading, trailing or doubled spaces, so an empty `scope` value is malformed rather than an
+empty set (O11; EM03, EMC4), when a part repeats (O12; EM03), and for a part with a byte outside
+`NQCHAR`, such as a tab, a newline or a no-break space (only the space separates) (O13; EM03);
+`Resource::is_exact` of `Multiple` holds only for a list of exactly one element equal to the
+expected text (O14; EM04, EMC5), and both arms compare bytes, nothing trimmed or case-folded (O15;
+EM04); and EM01 does not restrict the host of an `https` URL (O25; EM01, EMC2).
+
 Agent-safety notes on the `transport/` cycle (notes from the reviews, not findings, and not
 classified): server-chosen text reaches the client's error values, a `Retry-After` text of up to 128
 bytes (TR35, TRSR-B4) and up to 256 bytes of a non-JSON body (TR38, TRSR-B6), where a host may show

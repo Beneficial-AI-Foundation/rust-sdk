@@ -19,73 +19,76 @@
 > `handler/server/router/tool.rs` (TRR01–TRR17, TRR07a), the registration API of `PromptRouter` in
 > `handler/server/router/prompt.rs` (PRR01–PRR12), the targeted `transport/` helpers (TR01–TR14,
 > TR19–TR26, TR30–TR38, TR43, TR44, TR12a, TR12b, TR13a–TR13c), the `Host` and `Origin` checks of
-> `streamable_http_server/tower.rs` with the default configuration and its setters (HV01–HV11) and
-> the protocol-header checks of the same file (PH01–PH11, PHC1–PHC6), that under the premises a
-> statement states the translated call does not panic and returns what the statement says; for many
-> functions a companion statement (`f x = fail …`) also states inputs on which the code fails or
-> panics (e.g. `build_unchecked`, bug H20), and the other failing inputs are excluded by premises or
-> are stated exceptions ("Not covered"; `../docs/TRUSTED_BASE.md`). Phase 2, 13 of the `skill.rs`
-> functions, N01, N08, 65 of the elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17
-> tool-model targets, 19 resource-model targets, 29 content-model targets, 12 prompt-model targets,
-> the 14 MRTR-model targets, 45 capability-builder targets, 17 completion targets, 10 subscription
-> targets, 29 initialization targets, 39 sampling targets, 8 tool-call targets, 37
-> request/notification parameter targets, 37 targets of the second half of `model.rs`, the 5
-> `Annotations` targets, the 10 `handler/server` targets HS03, HS06–HS14, the 5 `PromptRouter`
-> targets PRR01, PRR02, PRR05, PRR06, PRR12 and the 18 `transport/` targets TR04–TR07, TR09, TR10,
-> TR19, TR30–TR38, TR43, TR44 are upstream `7caec76` unmodified; the others are about a copy with
-> translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07 and K13–K16, 05
-> for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38, X40, X74, X75, 09
-> for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for P01, P02, 14 for J30,
-> J44, 15 for F07–F09, F12, 16 for Z03, Z04, Z09 and the patch-only Z03a, 17 for I04, I16–I19, I22,
-> I16a, I17a and the patch-only I04a, I04b, and RP26, RP27, 18 for O05, O34, O42–O45, O34a and the
-> patch-only O34b–O34f, and MH33, 19 for D04, D05, D07, 20 for RP23–RP25, RP29, 21 for MH36, 22 for
-> HS01, HS02, HS04, HS04a–HS04d, HS05, HS15, 23 for TR01–TR03, TR08, TR11–TR14, TR20–TR26 and the
-> patch-only TR12a, TR12b, TR13a–TR13c, 24 for the patch-only RT01–RT03, 25 for TRR01–TRR17, TRR07a,
-> 26 for PRR03, PRR04, PRR07–PRR11, 27 for HV01–HV11 and PH01–PH11). 785 guarantees are about the
-> top-level public API (`Specs/`: 31 before the skills API, 21 for it, 86 for the elicitation
-> builders, 27 for the `_meta` helpers, 15 for the task model, 34 for the tool model, 36 for the
-> resource model, 30 for the content model, 27 for the prompt model, 13 for the MRTR model, 45 for
-> the capability builders, 43 for the completion API, 26 for the subscription filter API, 47 for the
-> initialization and discovery API, 71 for the sampling API, 24 for the tool-call API, 59 for the
-> request/notification parameter builders, 70 for the second half of `model.rs`, 9 for the
-> `Annotations` builders, 12 for the `handler/server` code, 19 for the targeted `transport/`
-> helpers, 16 for the `ToolRouter` registration API, 12 for the `PromptRouter` registration API, 12
-> for the configuration of the `Host` and `Origin` checks; public functions that no other verified
-> function calls), 195 about the intermediate public functions that another verified function calls
-> (with their corollaries and compositions) and the skills and elicitation models, 352 about
-> private, crate-internal or patch-only functions and 119 are laws of the trusted models (these
-> three in `../proofs/Proofs/Internal/`): 1451 restated theorems (the lemmas about the external
-> models in `../proofs/Proofs/External/` are proved but not all restated). The public
-> `request_state.rs` API is covered except 2 of its 17 public functions (R16–R17 `seal_json*`,
-> excluded, blocked upstream); R09–R15 were signed off by the spec owner on 2026-11-25; the
-> `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation targets X01–X75
-> completely, signed off and proved on 2026-11-28 (not translated: the float `NumberSchema` methods,
-> the small enum constructors and setters, `from_json_schema`, `from_type`; see "Not covered"); the
-> `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29 (not translated:
-> `insert_extension`, the `pub(crate)` `static_empty`); the task model Q01–Q16, signed off and
-> proved on 2026-11-29 (not covered: the serde and derived impls); the tool model L01–L18, signed
-> off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema, with_input_schema}` and the
-> derived impls); the resource model U01–U19, signed off and proved on 2026-11-30 (not covered: the
-> derived impls and upstream's serde tests); the content model B01–B30, signed off and proved on
-> 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde and derived impls, and
-> that the `as_*` accessors return references); the prompt model P01–P14, signed off and proved on
-> 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the serde and derived impls);
-> the MRTR model V01–V14, signed off and proved on 2026-12-01 (not covered: `PartialEq for
-> InputRequest`, `Deserialize for InputRequiredResult`, the derived impls and the 20 `ts_union!`
-> `From` impls of `ServerResult`); the capability builders J01–J47, signed off and proved on
-> 2026-12-01 (not covered: the skills functions, `enable_elicitation_schema_validation`, the serde
-> and derived impls); the completion API F01–F21, signed off and proved on 2026-12-01 (not covered:
-> `CompletionContext::argument_names`, the `RequestParamsMeta` impl of `CompleteRequestParams`, the
-> derived impls); the subscription filter API Z01–Z13, signed off and proved on 2026-12-02 (not
-> covered: the `RequestParamsMeta` impl of `SubscriptionsListenRequestParams`, the derived impls,
-> and Z09 for caller iterators outside the Rust-level condition of decisions ZD5–ZD5c); the
-> initialization and discovery API I01–I35, signed off and proved on 2026-12-02 (not covered: the
-> `RequestParamsMeta` impl of `InitializeRequestParams`, `Display for ProtocolVersion`, the derived,
-> serde and `schemars` impls); the sampling API O01–O45, signed off and proved on 2026-12-03 (not
-> covered: the `RequestParamsMeta` impl of `CreateMessageRequestParams`, the derived, serde and
-> `schemars` impls, the `STOP_REASON_*` constants and the float values of the `f32` setters); the
-> tool-call API D01–D11, signed off and proved on 2026-12-04 (not covered: the custom `Deserialize`
-> of `CallToolResult`, the `RequestParamsMeta` impl and the derived `Default` of
+> `streamable_http_server/tower.rs` with the default configuration and its setters (HV01–HV11),
+> the protocol-header checks of the same file (PH01–PH11, PHC1–PHC6) and four synchronous helper
+> checks of `transport/auth/enterprise.rs` (EM01–EM04, EMC1–EMC6; not their callers, among them the
+> validation of the token responses), that under the premises a statement states the translated call
+> does not panic and returns what the statement says; for many functions a companion statement
+> (`f x = fail …`) also states inputs on which the code fails or panics (e.g. `build_unchecked`, bug
+> H20), and the other failing inputs are excluded by premises or are stated exceptions ("Not
+> covered"; `../docs/TRUSTED_BASE.md`). Phase 2, 13 of the `skill.rs` functions, N01, N08, 65 of the
+> elicitation builders, Y01, Y09, Y24, 15 task-model targets, 17 tool-model targets, 19
+> resource-model targets, 29 content-model targets, 12 prompt-model targets, the 14 MRTR-model
+> targets, 45 capability-builder targets, 17 completion targets, 10 subscription targets, 29
+> initialization targets, 39 sampling targets, 8 tool-call targets, 37 request/notification
+> parameter targets, 37 targets of the second half of `model.rs`, the 5 `Annotations` targets, the
+> 10 `handler/server` targets HS03, HS06–HS14, the 5 `PromptRouter` targets PRR01, PRR02, PRR05,
+> PRR06, PRR12, the 18 `transport/` targets TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44 and
+> the 2 enterprise-managed targets EM02, EM04 are upstream `7caec76` unmodified; the others are
+> about a copy with translation patches (01 for Phase 1 and R01–R08, 03 for R09–R15, 04 for K05–K07
+> and K13–K16, 05 for the resolver, 06 for A04–A10, 07 for G01–G04, 08 for X29, X32, X33, X35–X38,
+> X40, X74, X75, 09 for the other 24 `_meta` helpers, 10 for Q09, 11 for L18, 12 for B21, 13 for
+> P01, P02, 14 for J30, J44, 15 for F07–F09, F12, 16 for Z03, Z04, Z09 and the patch-only Z03a, 17
+> for I04, I16–I19, I22, I16a, I17a and the patch-only I04a, I04b, and RP26, RP27, 18 for O05, O34,
+> O42–O45, O34a and the patch-only O34b–O34f, and MH33, 19 for D04, D05, D07, 20 for RP23–RP25,
+> RP29, 21 for MH36, 22 for HS01, HS02, HS04, HS04a–HS04d, HS05, HS15, 23 for TR01–TR03, TR08,
+> TR11–TR14, TR20–TR26 and the patch-only TR12a, TR12b, TR13a–TR13c, 24 for the patch-only
+> RT01–RT03, 25 for TRR01–TRR17, TRR07a, 26 for PRR03, PRR04, PRR07–PRR11, 27 for HV01–HV11 and
+> PH01–PH11, 28 for EM01, EM03). 785 guarantees are about the top-level public API (`Specs/`: 31
+> before the skills API, 21 for it, 86 for the elicitation builders, 27 for the `_meta` helpers, 15
+> for the task model, 34 for the tool model, 36 for the resource model, 30 for the content model, 27
+> for the prompt model, 13 for the MRTR model, 45 for the capability builders, 43 for the completion
+> API, 26 for the subscription filter API, 47 for the initialization and discovery API, 71 for the
+> sampling API, 24 for the tool-call API, 59 for the request/notification parameter builders, 70 for
+> the second half of `model.rs`, 9 for the `Annotations` builders, 12 for the `handler/server` code,
+> 19 for the targeted `transport/` helpers, 16 for the `ToolRouter` registration API, 12 for the
+> `PromptRouter` registration API, 12 for the configuration of the `Host` and `Origin` checks;
+> public functions that no other verified function calls), 195 about the intermediate public
+> functions that another verified function calls (with their corollaries and compositions) and the
+> skills and elicitation models, 362 about private, crate-internal or patch-only functions and 120
+> are laws of the trusted models (these three in `../proofs/Proofs/Internal/`): 1462 restated
+> theorems (the lemmas about the external models in `../proofs/Proofs/External/` are proved but not
+> all restated). The public `request_state.rs` API is covered except 2 of its 17 public functions
+> (R16–R17 `seal_json*`, excluded, blocked upstream); R09–R15 were signed off by the spec owner on
+> 2026-11-25; the `skill.rs` API is covered completely, signed off on 2026-11-25; the 75 elicitation
+> targets X01–X75 completely, signed off and proved on 2026-11-28 (not translated: the float
+> `NumberSchema` methods, the small enum constructors and setters, `from_json_schema`, `from_type`;
+> see "Not covered"); the `_meta` helpers Y01–Y27 completely, signed off and proved on 2026-11-29
+> (not translated: `insert_extension`, the `pub(crate)` `static_empty`); the task model Q01–Q16,
+> signed off and proved on 2026-11-29 (not covered: the serde and derived impls); the tool model
+> L01–L18, signed off and proved on 2026-11-30 (not covered: `Tool::{with_output_schema,
+> with_input_schema}` and the derived impls); the resource model U01–U19, signed off and proved on
+> 2026-11-30 (not covered: the derived impls and upstream's serde tests); the content model B01–B30,
+> signed off and proved on 2026-11-30 (not covered: `ContentBlock::json`, `JsonContent`, the serde
+> and derived impls, and that the `as_*` accessors return references); the prompt model P01–P14,
+> signed off and proved on 2026-11-30 (not covered: `PromptMessage::{new_image, new_audio}`, the
+> serde and derived impls); the MRTR model V01–V14, signed off and proved on 2026-12-01 (not
+> covered: `PartialEq for InputRequest`, `Deserialize for InputRequiredResult`, the derived impls
+> and the 20 `ts_union!` `From` impls of `ServerResult`); the capability builders J01–J47, signed
+> off and proved on 2026-12-01 (not covered: the skills functions,
+> `enable_elicitation_schema_validation`, the serde and derived impls); the completion API F01–F21,
+> signed off and proved on 2026-12-01 (not covered: `CompletionContext::argument_names`, the
+> `RequestParamsMeta` impl of `CompleteRequestParams`, the derived impls); the subscription filter
+> API Z01–Z13, signed off and proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of
+> `SubscriptionsListenRequestParams`, the derived impls, and Z09 for caller iterators outside the
+> Rust-level condition of decisions ZD5–ZD5c); the initialization and discovery API I01–I35, signed
+> off and proved on 2026-12-02 (not covered: the `RequestParamsMeta` impl of
+> `InitializeRequestParams`, `Display for ProtocolVersion`, the derived, serde and `schemars`
+> impls); the sampling API O01–O45, signed off and proved on 2026-12-03 (not covered: the
+> `RequestParamsMeta` impl of `CreateMessageRequestParams`, the derived, serde and `schemars` impls,
+> the `STOP_REASON_*` constants and the float values of the `f32` setters); the tool-call API
+> D01–D11, signed off and proved on 2026-12-04 (not covered: the custom `Deserialize` of
+> `CallToolResult`, the `RequestParamsMeta` impl and the derived `Default` of
 > `CallToolRequestParams`, the derived, serde and `schemars` impls, what the opaque `serde_json`
 > decoders return and the text of a float); the request/notification parameter builders RP01–RP43,
 > signed off and proved on 2026-12-04 (not covered: the six `RequestParamsMeta` impls, the custom
@@ -123,26 +126,30 @@
 > `#[prompt]` adapter, `IntoIterator`, `Clone` and `Debug`, the async `get_prompt`, and the order of
 > a `HashMap`, so results are stated up to order); the targeted `transport/` helpers TR01–TR44 with
 > TR12a, TR12b, TR13a–TR13c, signed off and proved on 2026-12-10, the `Host` and `Origin` checks
-> HV01–HV11, about the copy with translation patch 27, signed off and proved on 2026-12-18, and the
+> HV01–HV11, about the copy with translation patch 27, signed off and proved on 2026-12-18, the
 > protocol-header checks PH01–PH11 with the companions PHC1–PHC6, about the copy with translation
 > patch 27, signed off and proved on 2026-12-20 (PH11 exact for its version gate and its
-> `initialize` branch, its tail relative to an opaque tool-name reader and outcome) (not covered:
-> the other `transport/` functions, among them the client worker and the async `handle*` methods of
-> the `tower` service, `mcp_headers::validate_request_headers`, request `_meta` through `Extensions`
-> (opaque; the protocol-header statements hold for every stored `_meta`), the bytes of response
-> bodies, the URI parser, HV07 and HV09 for caller iterators outside the Rust-level condition of
-> decisions ZD5–ZD5c, and the freshness and unpredictability of session ids). Main trust items:
-> Charon/Aeneas/Lean, the translated configuration, patches 01 and 03–27 (27 signed off by HVD6, its
-> PH hunks by PHD15), the hand-written models (including the one clock reading of `open`,
-> `open_json`, `seal` and `with_timestamp_now`, and the opaque SHA-256, NFKC and General_Category
-> functions); no native-code assumption remains (35 were locked until the Aeneas upgrade of
-> 2026-11-24, which is reviewed and re-signed by the spec owner 2026-11-24). Ninety-two bugs found
-> (H7–H20, H22–H99; `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the
-> elicitation builders, two (H24, H25) in the task model, one (H26) in the tool model, five
-> (H27–H31) in the resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt
-> model, three (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46,
-> H47) in the completion API, three (H48–H50) found with the initialization and discovery API (H50
-> in `negotiate_protocol_version` of `service/server.rs`, a target since the `handler/server` cycle,
+> `initialize` branch, its tail relative to an opaque tool-name reader and outcome) and the
+> synchronous checks EM01–EM04 of `transport/auth/enterprise.rs` with the companions EMC1–EMC6, EM01
+> and EM03 about the copy with translation patch 28, signed off and proved on 2026-12-23 (EM01
+> relative to the opaque `url` parser, EM03 up to the order of the set) (not covered: the other
+> `transport/` functions, among them the rest of `transport/auth/enterprise.rs` (EMD1), the client
+> worker and the async `handle*` methods of the `tower` service,
+> `mcp_headers::validate_request_headers`, request `_meta` through `Extensions` (opaque; the
+> protocol-header statements hold for every stored `_meta`), the bytes of response bodies, the URI
+> parser, HV07 and HV09 for caller iterators outside the Rust-level condition of decisions ZD5–ZD5c,
+> and the freshness and unpredictability of session ids). Main trust items: Charon/Aeneas/Lean, the
+> translated configuration, patches 01 and 03–28 (27 signed off by HVD6, its PH hunks by PHD15, 28
+> by EMD12), the hand-written models (including the one clock reading of `open`, `open_json`, `seal`
+> and `with_timestamp_now`, and the opaque SHA-256, NFKC and General_Category functions); no
+> native-code assumption remains (35 were locked until the Aeneas upgrade of 2026-11-24, which is
+> reviewed and re-signed by the spec owner 2026-11-24). Ninety-two bugs found (H7–H20, H22–H99;
+> `../docs/FINDINGS.md`, "Bugs found"), four of them (H19, H20, H22, H23) in the elicitation
+> builders, two (H24, H25) in the task model, one (H26) in the tool model, five (H27–H31) in the
+> resource model, six (H32–H37) in the content model, two (H38, H39) in the prompt model, three
+> (H40–H42) in the MRTR model, three (H43–H45) in the capability builders, two (H46, H47) in the
+> completion API, three (H48–H50) found with the initialization and discovery API (H50 in
+> `negotiate_protocol_version` of `service/server.rs`, a target since the `handler/server` cycle,
 > HS04), three (H51–H53) found with the sampling API (H53 in the SDK callers of the two `validate`
 > functions, not targets), four (H54–H57) in the tool-call API, four (H58–H61) in the
 > request/notification parameter builders (H61 in the `DerefMut` of `SubscriptionsListenResultMeta`,
@@ -156,8 +163,8 @@
 > `ServerHandler`'s `handle_request`, not a target); two (H87, H88) in the `ToolRouter` registration
 > code; two (H89, H90) in the `PromptRouter` registration code; six (H91–H96) in the `Host` and
 > `Origin` checks of the HTTP server; three (H97–H99) in its protocol-header checks; none in the
-> request-state codec, `skill.rs`, `meta.rs` or the subscription filter API. H21 is a recorded
-> behaviour, not a bug (decision XS7).
+> request-state codec, `skill.rs`, `meta.rs`, the subscription filter API or the enterprise-managed
+> checks. H21 is a recorded behaviour, not a bug (decision XS7).
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
@@ -242,6 +249,7 @@ area (IDs, statement counts, linkage). The Rust functions of each group:
 | Targeted `transport/` helpers | TR01–TR14, TR19–TR26, TR30–TR38, TR43, TR44, TR12a, TR12b, TR13a–TR13c (48 statements) | `common::http_header::{validate_custom_header, extract_scope_from_header}`; `common::server_side_http::{session_id, ServerSseMessage::{new, from_message, priming, retry}}`; `session::local::{EventId::from_str, Default for SessionConfig}`; `session::store::SessionState::new`; `streamable_http_server::tower::{quality_is_acceptable, split_unquoted, accepted_media_types, validate_protocol_version_header, jsonrpc_http_status, normalize_host, normalize_authority, parse_allowed_authority, host_is_allowed, parse_origin_value, parse_allowed_origin, origin_is_allowed}` with the patch-only `split_unquoted_ranges`, `unquoted_step`, `push_accepted_essences`, `accepted_essence_range`, `parameter_is_acceptable`; `common::client_side_sse::{SseRetryPolicy::retry for FixedInterval, ExponentialBackoff, NeverRetry; Default for ExponentialBackoff, FixedInterval}`; `streamable_http_client::{HttpStatusError::new, InsufficientScopeError::{can_upgrade, get_required_scope}, json_rpc_body_preview, negotiate_version_headers, Default for StreamableHttpResponseLimits}`; with the `Into` equations of `ServerSseMessage::{new, priming}` and the `_fail` companions | `patch-23` (TR01–TR03, TR08, TR11–TR14, TR12a, TR12b, TR13a–TR13c, TR20–TR26), `ORIGINAL` (TR04–TR07, TR09, TR10, TR19, TR30–TR38, TR43, TR44) |
 | `Host` and `Origin` checks of the Streamable HTTP server | HV01–HV11 (25 statements with the companions C1–C6) | `streamable_http_server::tower::{bad_request_response, forbidden_response, parse_host_header, validate_origin_header, validate_dns_rebinding_headers}`, `Default for StreamableHttpServerConfig` and `StreamableHttpServerConfig::{with_allowed_hosts, disable_allowed_hosts, with_allowed_origins, enforce_origin_validation, disable_allowed_origins}`, with the `_fail` companions (proved about the copy with translation patch 27) | `patch-27` (all eleven) |
 | Protocol-header checks of the Streamable HTTP server | PH01–PH11 (22 statements with the companions PHC1–PHC6) | `streamable_http_server::tower::{message_has_per_request_protocol_version, is_legacy_request, method_not_allowed_response, invalid_request_jsonrpc_response, invalid_params_jsonrpc_response, validate_header_matches_init_body, validate_request_protocol_version_meta, validate_required_protocol_header, validate_required_protocol_meta, header_mismatch_jsonrpc_response, validate_standard_headers}` (all private), with the `_fail` companions (proved about the copy with translation patch 27; `validate_standard_headers` exact for its version gate and `initialize` branch, its tail relative to an opaque tool-name reader and outcome) | `patch-27` (all eleven) |
+| Enterprise-managed authorization checks | EM01–EM04 (10 statements with the companions EMC1–EMC6) | `auth::enterprise::{validate_endpoint, Resource::is_exact, parse_scope, is_scope_token}` (all private), with the companions (EM01 and EM03 proved about the copy with translation patch 28; EM01 relative to the opaque `url` parser, EM03 up to the order of the set) | `patch-28` (EM01, EM03), `ORIGINAL` (EM02, EM04) |
 
 Statements about top-level public functions (`pub` and called by no other verified function; human
 decision 2026-11-28) are in `specs/Specs/`; the statements about intermediate public functions (R05,
@@ -260,7 +268,7 @@ of `router/tool.rs`, and PRR03 `PromptRouter::add_route`, PRR04 `PromptRouter::m
 private, crate-internal and patch-only functions (including M06, M07, T01–T08, A01–A10, G01–G04, the
 N group, Z03a, I04a, I04b, I16a, I17a, O34a–O34f, MH06, HS02–HS04, HS04a–HS04d, HS15, RT01–RT03,
 TRR07a and the `transport/` targets TR01, TR02, TR11–TR14, TR12a, TR12b, TR13a–TR13c, TR19–TR26,
-TR38, TR43, HV01–HV05 and PH01–PH11) and the laws of the external models are in
+TR38, TR43, HV01–HV05, PH01–PH11 and EM01–EM04) and the laws of the external models are in
 `proofs/Proofs/Internal/` (see [`../README.md`, "Layout"](../README.md#layout)). E05 and E06 are
 unassigned IDs (they belonged to `mac_v1`/`mac_v2`, which patch 01 deletes).
 
@@ -331,8 +339,10 @@ conversion or iterator (`Into`, `AsRef`, `IntoIterator`) with side effects outsi
 state (global or thread-local state, input/output), which the premises do not describe; **(P)** a
 caller `Drop` impl that panics (R11, R12, R15); **(N)** `HashMap::new` panics if the operating
 system's random source fails (R15; likewise the `HashSet`s of `validate_tool_name`,
-`invalid_chars_message`, HS01, HS02). Which of (I), (P) and (N) the `ToolRouter`, `PromptRouter`,
-`StreamableHttpServerConfig` and protocol-header statements inherit is said in their sections.
+`invalid_chars_message`, HS01, HS02, and the set that EM03 `parse_scope` builds with
+`prim::split_space_set`, accepted on 2026-12-23, EMD14). Which of (I), (P) and (N) the `ToolRouter`,
+`PromptRouter`, `StreamableHttpServerConfig`, protocol-header and enterprise-managed statements
+inherit is said in their sections.
 
 | ID | Rust function | Guarantee | Assumptions | Lean theorem |
 |---|---|---|---|---|
@@ -2838,6 +2848,58 @@ bugs H97 (O1), H98 (O9 with O10), H99 (O12) and recorded behaviours,
 | PHC5 | PH08 (handshake request) | Every `Ok` answer is `Ok(true)`, whatever the body, `_meta` or header version (O13). `patch-27`. | (F), (K), (H) | [`Theorems.tower.is_legacy_request_spec_of_handshake`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
 | PHC6 | PH11 (equation) | Above the gate on the tail with a tool name, the closure's call on that name followed by the answer for its schema; otherwise the answer without a schema; for every outcome of the closure. `patch-27`. | none | [`Theorems.tower.validate_standard_headers_eq`](../proofs/Proofs/Internal/Transport/StreamableHttpServer/Tower.lean) | — |
 
+**Enterprise-managed authorization checks, private (patch 28)** —
+[`Internal/Transport/Auth/Enterprise.lean`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean)
+(`transport/auth/enterprise.rs`; upstream lines at `7caec76`: EM01 562–580, EM04 590–595, EM03
+732–736, EM02 738–743; patched lines, of the copy with patches 01–28: EM01 565–585, EM04 595–600,
+EM03 738–742, EM02 744–749). All four are private; called by: EM02 by EM03 (through
+`prim::all_scope_tokens`) and by `exchange_id_jag`; EM01 by `exchange_id_jag`; EM03 and EM04 by
+`IdJagResponse::validate` and `ResourceTokenResponse::validate` (none of these callers translated,
+EMD1). With the companions EMC1–EMC6 (EMD15): 10 theorems, EM01, EM03, EMC1–EMC4 and EMC6
+`patch-28`, EM02, EM04 and EMC5 `ORIGINAL` (certified by `scripts/check-original-linkage.sh`
+locally, not yet on GitHub CI). The translation was signed off on 2026-12-22 (decision EMD12); the
+statements were signed off by the spec owner on 2026-12-23 (decision EMD16; the draft
+`specs/Drafts/Enterprise.lean` at `382b783`, removed at incorporation) and proved on 2026-12-23.
+Definitions: `Defs.Enterprise` in `Proofs/Defs/Enterprise.lean` (`endpointCheck`,
+`isAllowedEndpoint`, `isEndpointLoopback`, `isExactResource`, `isScopeToken`, `scopeParts`,
+`isWellFormedScope`), reusing `Defs.Net`, `Defs.MetadataResolver.ipv4LoopbackPrefix` and
+`Defs.Text.eqIgnoreAsciiCase` (EMD15). **What the answers are relative to**: EM01 to the opaque
+values of `url 2.5.9`, `ExtModel.urlParse`, `urlHost`, `urlScheme`, `urlUsername`, `urlPassword` and
+`urlFragment`, unopened (review rule of the seven opaque `url` values of
+[`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md), EMD7): which strings parse, and to which
+components, is not stated; EM03 to the order of the elements of the set and its hash builder
+`ExtModel.randomState` (rules "`randomState`" and "`HashSet` order", EMD8): the `Some` result is
+stated up to order (`List.Perm`), and nothing about the hash builder; EM02 and EM04 to nothing
+opaque. **Premises**: none for EM01–EM04, EMC3, EMC4 and EMC6; **the case** for EMC1, EMC2 and EMC5,
+hypotheses on their own arguments (for EMC1 and EMC2 on the opaque `url` values) that select inputs
+and assert no fact of the parser; the cases of EMC1 and EMC2 have Rust witnesses only (values of the
+`em_*` tests of patch 02), that of EMC5 also a Lean witness, the empty `Vec` (EMD13, EMD19); EMC1
+also a call that returns `Ok(())`. Exceptions, **not premises** (keys of "Request-state codec,
+top-level public API" above, and one key defined here; EMD14): **allocation** (EM01, EMC2, EMC6: the
+parser builds the serialization of the URL; EM03, EMC3, EMC4: the table of the set); **(N)** EM03,
+EMC3, EMC4 (the set of `prim::split_space_set`, whose `RandomState::new` panics if the operating
+system's random source fails; accepted on 2026-12-23, EMD14, as for TRR01 and PRR01); **`url`
+parser** (defined for this section, EMD14): a panic inside `Url::parse` or the five component
+readers that EM01 calls (`host`, `scheme`, `username`, `password`, `fragment`) is not covered (EM01,
+EMC2, EMC6; EMC1 covers only calls that return `Ok(())`). EM02, EM04, EMC1 and EMC5 have none. The
+marks O1–O25 are the observations of patch 28 (evidence file, "Observations for the owner (patch
+28)"; classified by the spec owner, EMD17: O1–O5, O8–O15 and O25 recorded behaviours,
+[`../docs/FINDINGS.md`](../docs/FINDINGS.md); O6, O7 and O16–O24 neutral facts outside the covered
+targets, EMD9, EMD17).
+
+| ID | Rust function | Guarantee | Assumptions | Lean theorem | Used by |
+| --- | --- | --- | --- | --- | --- |
+| EM01 | `validate_endpoint` | `endpointCheck`: the parse error "invalid endpoint URL" exactly when `Url::parse` refuses the value; else `Ok(())` exactly when the scheme is `https`, or `http` with a loopback host (`localhost` in any ASCII letter case, `127.0.0.0/8`, `::1`), and the username is empty and there is no password and no fragment; else the refusal "endpoint must use HTTPS or HTTP loopback without userinfo or fragments" (O1–O5, O8, O9, O25). `patch-28`. | none; exceptions allocation, `url` parser | [`Theorems.enterprise.validate_endpoint`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | `exchange_id_jag` (async, not translated) |
+| EM04 | `Resource::is_exact` | `isExactResource`: for `Single v`, `true` exactly when `v` equals the expected text byte for byte; for `Multiple vs`, exactly when `vs` is that one text (O14, O15). `ORIGINAL`. | none | [`Theorems.enterprise.Resource.is_exact`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | `IdJagResponse::validate`, `ResourceTokenResponse::validate` (not translated) |
+| EM03 | `parse_scope` | `Some` exactly when every part between the spaces is a scope token (EM02) and no part repeats (`isWellFormedScope`); then the elements are the parts, each once, up to order (`List.Perm`; EMD8); so `None` for an empty part, a repeated part or a part with a byte outside `NQCHAR`, such as a tab, a newline or a no-break space (only the space separates) (O11–O13). `patch-28`. | none; exceptions allocation, (N) | [`Theorems.enterprise.parse_scope`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | `IdJagResponse::validate`, `ResourceTokenResponse::validate` (not translated) |
+| EM02 | `is_scope_token` | `isScopeToken`: `true` exactly for a non-empty text whose every byte is 0x21, in 0x23–0x5B or in 0x5D–0x7E (`NQCHAR` of RFC 6749 section 3.3; O10). `ORIGINAL`. | none | [`Theorems.enterprise.is_scope_token`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | EM03 (through `prim::all_scope_tokens`); `exchange_id_jag` (async, not translated) |
+| EMC1 | EM01 (`http` accepted) | If the value parses to `u` with the scheme `http` and EM01 returns `Ok(())`, the host of `u` is loopback (O2–O4). `patch-28`. | the case; a call that returns `Ok(())` | [`Theorems.enterprise.validate_endpoint_isEndpointLoopback_of_eq_ok`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | — |
+| EMC2 | EM01 (`https`) | A value that parses to an `https` URL with an empty username, no password and no fragment gets `Ok(())`, whatever its host (O25). `patch-28`. | the case; exceptions as EM01 | [`Theorems.enterprise.validate_endpoint_eq_ok_of_https`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | — |
+| EMC3 | EM03 (membership) | On `Some`, a text is an element exactly when it is a part, no two elements are equal, and each is a scope token. `patch-28`. | none; exceptions as EM03 | [`Theorems.enterprise.parse_scope_mem_iff`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | — |
+| EMC4 | EM03 (empty text) | The empty text gives `None` (O11). `patch-28`. | none; exceptions as EM03 | [`Theorems.enterprise.parse_scope_empty`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | — |
+| EMC5 | EM04 (empty `Multiple`) | An empty `Multiple` is never exact (O14). `ORIGINAL`. | the case | [`Theorems.enterprise.Resource.is_exact_multiple_nil`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | — |
+| EMC6 | EM01 (three equivalences) | `Ok(())` exactly when the value parses to a URL that `isAllowedEndpoint` accepts; the parse error exactly when it does not parse; the refusal exactly when it parses to a URL that is not accepted. `patch-28`. | none; exceptions as EM01 | [`Theorems.enterprise.validate_endpoint_eq_ok_iff`](../proofs/Proofs/Internal/Transport/Auth/Enterprise.lean) | — |
+
 **SSRF address guard** — [`Internal/Transport/Auth.lean`](../proofs/Proofs/Internal/Transport/Auth.lean)
 (private associated functions of `AuthorizationManager`). Used by (all rows): the OAuth
 metadata-URL SSRF check `is_allowed_metadata_url` (A06 below) and the resolved-address filter
@@ -2953,11 +3015,13 @@ open of request-state tokens. Theorem names are `Theorems.request_state_wire.<fu
 | — | `frame_roundtrip` | `open_frame(frame(expiry, payload), now_ms)` is `Ok(payload)`. | frame fits in `usize::MAX` bytes; `expiry` is 0 or `now_ms ≤ expiry` | [`Theorems.request_state_wire.frame_roundtrip`](../proofs/Proofs/Internal/Model/RequestStateWire.lean) | `seal_at` then `open_authenticated_body` (patched copy) |
 
 **Laws of the trusted models** — [`Internal/External.lean`](../proofs/Proofs/Internal/External.lean)
-(119 theorems `Theorems.External.*`). They state what the models in `formal/trusted/` compute
+(120 theorems `Theorems.External.*`). They state what the models in `formal/trusted/` compute
 (Base64url round trip and canonicity, UTF-8, the HMAC/Base64 `prim` functions, `Option`, `Result`,
 `str`, `String`, `HashMap`, `zeroize`, slices and ranges, `i64::from_str` equal to `Defs.parseI64`,
 `Ipv4Addr`/`Ipv6Addr` predicates, `http`'s `Authority::try_from` on UTF-8 text and that an accepted
-text has a host), so that a reviewer can compare them with the Rust documentation. Used by: the
+text has a host, and that the translated `is_scope_token` (EM02) is the predicate
+`ExtModel.isScopeToken` of the model of `prim::all_scope_tokens`, EMD6, signed off with the
+translation, EMD12), so that a reviewer can compare them with the Rust documentation. Used by: the
 proofs of all statements above.
 
 ## What you must trust
@@ -2971,18 +3035,20 @@ proofs of all statements above.
 >   BAIF PR #50 (`6135bab`, 2026-12-12)); the prebuilt Aeneas Lean library (archive digest checked)
 >   and Mathlib oleans (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
->   decision H1, overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the Charon
->   settings in `crates/rmcp/Cargo.toml`.
-> - **Translation patches** 01 and 03–27 (24 signed off on 2026-12-13, decision RTD4; 25 signed off
+>   decision H1 (with `auth-enterprise-managed` since decision EMD2, 2026-12-21, signed off with the
+>   translation, EMD12), overflow checks and debug assertions on, Rust `nightly-2026-11-25`, the
+>   Charon settings in `crates/rmcp/Cargo.toml`.
+> - **Translation patches** 01 and 03–28 (24 signed off on 2026-12-13, decision RTD4; 25 signed off
 >   on 2026-12-14, decision TRRD9; 26, `PromptRouter` PRR01–PRR12, signed off on 2026-12-16,
 >   decision PRRD4; 27, the HTTP `Host`/`Origin` checks HV01–HV11, signed off on 2026-12-17,
 >   decision HVD6; its PH hunks for the protocol-header checks PH01–PH11, decisions PHD1–PHD5 and
->   PHD7, signed off on 2026-12-19, decision PHD15) (registry:
->   [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not proved, to
->   preserve behaviour; hunk S3 of patch 16 and hunks S1 and S2 of patch 27 agree with upstream only
->   under the Rust-level iterator condition of Z09 (decisions ZD5–ZD5c; HV07, HV09; a stated
->   exception), and the recursion of hunk S3 of patch 22 needs a stack frame per element, where
->   upstream uses constant stack: a stated exception ((W)), with no length premise in the HS04
+>   PHD7, signed off on 2026-12-19, decision PHD15; 28, EM01 and EM03 of
+>   `transport/auth/enterprise.rs`, decisions EMD1–EMD5, signed off on 2026-12-22, decision EMD12)
+>   (registry: [`../trusted/patches/README.md`](../trusted/patches/README.md)); each is tested, not
+>   proved, to preserve behaviour; hunk S3 of patch 16 and hunks S1 and S2 of patch 27 agree with
+>   upstream only under the Rust-level iterator condition of Z09 (decisions ZD5–ZD5c; HV07, HV09; a
+>   stated exception), and the recursion of hunk S3 of patch 22 needs a stack frame per element,
+>   where upstream uses constant stack: a stated exception ((W)), with no length premise in the HS04
 >   statements and those of HS04a–HS04c (decision HSD5a); patch 23 adds two patch-induced premises
 >   from one bound, (F) of TR12 and clause (1) of `AcceptFits` of TR13, unreachable in practice
 >   (decision TRD12); patch 25 adds no patch-induced premise, but its notifier is a ghost call
@@ -2990,40 +3056,47 @@ proofs of all statements above.
 >   decisions TRRD3, TRRD14); patch 26 adds no patch-induced premise; its models are exact up to the
 >   order of the `HashMap` entries and the clone of each `Prompt`; patch 27 adds no patch-induced
 >   premise (nor do its PH hunks: the statements PH01–PH11 and PHC1–PHC6, PHD24, have none); its
->   hunks S1 and S2 are under the iterator condition named above. Phase 2 and every other `ORIGINAL`
->   target use none (checked by `scripts/check-original-linkage.sh`: passes locally and in CI, in
->   the translation workflow, on `main` at the merge of BAIF PR #41, 2026-12-05). The second half of
->   `model.rs` (its translation, patch 21 and the `Extensions` opaque entry, the Lean build and
->   guards of its 82 statements, the 14 `mh21_*`, its linkage of 37 `ORIGINAL`, MH33 `patch-18`,
->   MH36 `patch-21`), `model/annotated.rs` (AN01–AN05: translation, build and guards, the 6 `an_*`,
->   5 `ORIGINAL`) and the `handler/server` targets HS01–HS15 (translation patch 22, the Lean build
->   and guards of its 32 statements, the 15 `hs_*`, 10 `ORIGINAL`, 5 `patch-22`) ran on GitHub CI on
->   BAIF `main`, the workflows "Lean build", "Aeneas translation" (with the linkage check) and
->   "Patched tests" passing at the merges of BAIF PR #43 (`704db6c`, 2026-12-05), BAIF PR #44
->   (`12d9dc2`, 2026-12-06) and BAIF PR #46 (`e9415e5`, 2026-12-08). The `transport/` targets
->   TR01–TR44 (their translation with patch 23, the Lean build and guards of their 48 statements,
->   the 51 `tr_*` tests, 18 `ORIGINAL` and 15 `patch-23` linkages) ran on GitHub CI on BAIF `main`
->   at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11), with Aeneas `nightly-2026.11.28-b434e6e`.
->   With Aeneas `nightly-2026.12.08-0a8562f` (AU5), the `Router` helpers RT01–RT03 (translation
->   patch 24, the Lean build and guards of their 3 statements, the 4 `rt_*` tests, the `patch-24`
->   linkages) and the `ToolRouter` targets TRR01–TRR17, TRR07a (translation patch 25, the Lean build
->   and guards of their 21 statements, the 21 `trr_*` tests, the `patch-25` linkages) ran on GitHub
->   CI on BAIF `main` at the merges of BAIF PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55
->   (`2acda29`, 2026-12-15). The `PromptRouter` targets PRR01–PRR12 (translation patch 26, their 15
->   statements, the 19 `prr_*` tests, 5 `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on
->   BAIF `main` at the merge of BAIF PR #57 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks
->   HV01–HV11 (translation patch 27, their 25 statements and 2 laws, the 13 `hv_*` tests, 11
->   `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #59 (`bb4681b`,
->   2026-12-18). The protocol-header checks PH01–PH11 (the PH hunks of translation patch 27, their
->   22 statements, the 7 `ph_*` tests, 11 `patch-27` linkages) have been checked locally only, not
->   yet on GitHub CI.
-> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 60 `opaque`
+>   hunks S1 and S2 are under the iterator condition named above; patch 28 adds no patch-induced
+>   premise (the statements EM01–EM04 and EMC1–EMC6, EMD16, have none; the case hypotheses of EMC1,
+>   EMC2 and EMC5 select inputs, EMD13), and its models are exact up to the order of the elements of
+>   the set and its hash builder (EMD8). Phase 2 and every other `ORIGINAL` target use none (checked
+>   by `scripts/check-original-linkage.sh`: passes locally and in CI, in the translation workflow,
+>   on `main` at the merge of BAIF PR #41, 2026-12-05; for EM02 and EM04 locally only, not yet on
+>   GitHub CI). The second half of `model.rs` (its translation, patch 21 and the `Extensions` opaque
+>   entry, the Lean build and guards of its 82 statements, the 14 `mh21_*`, its linkage of 37
+>   `ORIGINAL`, MH33 `patch-18`, MH36 `patch-21`), `model/annotated.rs` (AN01–AN05: translation,
+>   build and guards, the 6 `an_*`, 5 `ORIGINAL`) and the `handler/server` targets HS01–HS15
+>   (translation patch 22, the Lean build and guards of its 32 statements, the 15 `hs_*`, 10
+>   `ORIGINAL`, 5 `patch-22`) ran on GitHub CI on BAIF `main`, the workflows "Lean build", "Aeneas
+>   translation" (with the linkage check) and "Patched tests" passing at the merges of BAIF PR #43
+>   (`704db6c`, 2026-12-05), BAIF PR #44 (`12d9dc2`, 2026-12-06) and BAIF PR #46 (`e9415e5`,
+>   2026-12-08). The `transport/` targets TR01–TR44 (their translation with patch 23, the Lean build
+>   and guards of their 48 statements, the 51 `tr_*` tests, 18 `ORIGINAL` and 15 `patch-23`
+>   linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #48 (`ea6468a`, 2026-12-11),
+>   with Aeneas `nightly-2026.11.28-b434e6e`. With Aeneas `nightly-2026.12.08-0a8562f` (AU5), the
+>   `Router` helpers RT01–RT03 (translation patch 24, the Lean build and guards of their 3
+>   statements, the 4 `rt_*` tests, the `patch-24` linkages) and the `ToolRouter` targets
+>   TRR01–TRR17, TRR07a (translation patch 25, the Lean build and guards of their 21 statements, the
+>   21 `trr_*` tests, the `patch-25` linkages) ran on GitHub CI on BAIF `main` at the merges of BAIF
+>   PR #52 (`3b2bddd`, 2026-12-13) and BAIF PR #55 (`2acda29`, 2026-12-15). The `PromptRouter`
+>   targets PRR01–PRR12 (translation patch 26, their 15 statements, the 19 `prr_*` tests, 5
+>   `ORIGINAL` and 7 `patch-26` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR
+>   #57 (`56aa015`, 2026-12-16). The `Host` and `Origin` checks HV01–HV11 (translation patch 27,
+>   their 25 statements and 2 laws, the 13 `hv_*` tests, 11 `patch-27` linkages) ran on GitHub CI on
+>   BAIF `main` at the merge of BAIF PR #59 (`bb4681b`, 2026-12-18). The protocol-header checks
+>   PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, the 7 `ph_*` tests, 11
+>   `patch-27` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #60 (`9dd877f`,
+>   2026-12-21). The enterprise-managed checks EM01–EM04 (translation patch 28 and the feature
+>   `auth-enterprise-managed`, their 10 statements and 1 law, the 7 `em_*` tests, 2 `patch-28` and 2
+>   `ORIGINAL` linkages) have been checked locally only, not yet on GitHub CI.
+> - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 62 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
 >   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, signed off with it,
 >   HVD2, HVD6; four fewer since the exact `Authority` model, HVD3, HVD6; four from the PH hunks of
->   patch 27, signed off with them, PHD2, PHD15), no trusted axiom (`axioms.lock` is empty); they do
->   not appear in `#print axioms`, and their fidelity rests on review, their cited sources and the
->   stated exceptions.
+>   patch 27, signed off with them, PHD2, PHD15; two from patch 28, `urlUsername` and `urlPassword`,
+>   signed off with it, EMD4, EMD12), no trusted axiom (`axioms.lock` is empty); they do not appear
+>   in `#print axioms`, and their fidelity rests on review, their cited sources and the stated
+>   exceptions.
 > - **The clock:** one opaque reading `ExtModel.nowMs` (with its sub-millisecond part
 >   `ExtModel.nowSubmilliNanos` for `Annotations::with_timestamp_now`,
 >   decisions AND4, AND7–AND7c); no statement constrains its value or relates two readings.
@@ -3104,6 +3177,14 @@ proofs of all statements above.
   TRD2, TRD3; the authority parser is exact since 2026-12-17, HVD3, HVD6), the freshness and
   unpredictability of session ids (one opaque value; tested in Rust only) and the panic of
   `Uuid::new_v4` on a failing random source.
+- For the enterprise-managed checks (decision EMD1): the rest of `transport/auth/enterprise.rs`
+  (`EmaClientAuthentication::validate`, `IdJagResponse::validate`,
+  `ResourceTokenResponse::validate`, `unix_time`, the builders, accessors and derived impls, and all
+  async code, among them the callers of EM01–EM04; so O6, O7 and O16–O24 rest on reading); within
+  the targets, which strings the `url` parser accepts and to which components (opaque, EMD7: O1–O5
+  and O8 join a fact of EM01 to facts of the parser from the tests; the case hypotheses of EMC1 and
+  EMC2 have Rust witnesses only, EMD13), the order of the set of EM03 and its hash builder (EMD8),
+  and the stated exceptions (N) and "`url` parser" (EMD14).
 - Allocation failure, and inputs covered by the stated exceptions above (for those a statement
   may promise a result where Rust panics).
 - The full MCP protocol: the method lists are core protocol only (extensions are out of scope),

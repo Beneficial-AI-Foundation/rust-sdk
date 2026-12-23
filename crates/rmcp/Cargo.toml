@@ -893,6 +893,13 @@ start_from = [
   "rmcp::transport::streamable_http_server::tower::message_has_per_request_protocol_version",  # PH09 (patch 27)
   "rmcp::transport::streamable_http_server::tower::method_not_allowed_response",  # PH10 (patch 27)
   "rmcp::transport::streamable_http_server::tower::validate_standard_headers",  # PH11 (patch 27)
+  # Human decisions EMD1-EMD3 (2026-12-21, in review): the synchronous checks of
+  # transport/auth/enterprise.rs, behind the feature auth-enterprise-managed (EMD2). EM02 and EM04
+  # ORIGINAL; EM01 and EM03 need translation patch 28 (hunks E1 and S1).
+  "rmcp::transport::auth::enterprise::validate_endpoint",  # EM01 (patch 28)
+  "rmcp::transport::auth::enterprise::is_scope_token",  # EM02
+  "rmcp::transport::auth::enterprise::parse_scope",  # EM03 (patch 28)
+  "rmcp::transport::auth::enterprise::Resource::is_exact",  # EM04
 ]
 hide_marker_traits = true
 exclude = [
@@ -973,6 +980,11 @@ opaque = [
   # `TryFrom<DetailedTaskWire> for DetailedTask` (Aeneas prints a `"` of a string literal
   # unescaped into Lean); Lean models: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::model::task::prim",
+  # Created by translation patch 28, hunk S1 (human decisions EMD3, EMD4, 2026-12-21, in review):
+  # the original expressions scope.split(' ').collect(), .count() (str Pattern API, B2) and
+  # scopes.iter().all(..) over a HashSet<&str> (Aeneas internal error, issue enterprise-2); Lean
+  # models: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::transport::auth::enterprise::prim",
   # Human decision QD1 (2026-11-29): the type only. The request envelopes of the enum InputRequest
   # carry `Extensions` (`Box<dyn ..>` trait objects, extension.rs 43-47: Aeneas "Dynamic trait types
   # are not supported yet"). Q06, Q08, Q09 and Q12 move InputRequests maps, Q05 and Q07 only
