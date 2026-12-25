@@ -40,12 +40,12 @@
 #     global that matches an opaque pattern but has a body, a local (rmcp) item without a body that
 #     matches no opaque pattern, a start_from pattern that matches no translated item, or a
 #     `Type::method` start_from pattern naming other than exactly one local function (or the
-#     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged count,
-#     303 or 252 in the phase2 set, is a consistency check; these per-pattern checks are what
-#     enforce it), or an impl pattern `{impl Trait for Type}::method` naming other than exactly one
-#     local function (decision QD2) or, for an IMPL_MULTI pattern `{impl Trait for _}::method` (B30,
-#     decision BD2) or `{impl Trait for Type}::method` (V01-V10 of mrtr.rs), other than exactly its
-#     listed local functions (widening options cannot be set: the metadata keys are restricted as
+#     functions of its TYPE_MULTI entry) or also matching an item by its own path (the logged count
+#     is a consistency check; these per-pattern checks are what enforce it), or an impl pattern
+#     `{impl Trait for Type}::method` naming other than exactly one local function (decision QD2)
+#     or, for an IMPL_MULTI pattern `{impl Trait for _}::method` (B30, decision BD2) or
+#     `{impl Trait for Type}::method` (V01-V10 of mrtr.rs), other than exactly its listed local
+#     functions (widening options cannot be set: the metadata keys are restricted as
 #     above, the command line is fixed here and CHARON_* variables are refused),
 #   - a nonzero Aeneas exit,
 #   - a target missing from Funs.lean, a Phase 2 `_` glob matching other than exactly one
@@ -98,8 +98,11 @@ CONFIG_ARGS=(--config 'profile.dev.overflow-checks=true' --config 'profile.dev.d
 # Phase 2 widened the feature list (plan Section 15, human decision H1); the Phase 1 output is
 # byte-identical under it. auth-enterprise-managed added by human decision EMD2 (2026-12-21; the
 # EM targets of transport/auth/enterprise.rs): no new crate, the translation of every earlier
-# target unchanged.
-FEATURES="request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed"
+# target unchanged. skills-fs added by human decision SCD2 (2026-12-23, in review; the SC targets
+# of handler/server/skill_catalog.rs, which the feature compiles): 16 new crates in the build, none
+# of them translated, and the earlier translation byte-identical up to the position of five items
+# in Funs.lean.
+FEATURES="request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed,skills-fs"
 FEATURE_ARGS=(--target "$TARGET_TRIPLE" --no-default-features --features "$FEATURES")
 CARGO_ARGS=("${CONFIG_ARGS[@]}" "${FEATURE_ARGS[@]}" --lib)
 
@@ -913,6 +916,14 @@ TARGETS=(
   transport.auth.enterprise.is_scope_token  # EM02
   transport.auth.enterprise.parse_scope  # EM03 (patch 28)
   transport.auth.enterprise.Resource.is_exact  # EM04
+  handler.server.skill_catalog.parent  # SC01 (patch 29)
+  handler.server.skill_catalog.file_name  # SC02 (patch 29)
+  handler.server.skill_catalog.uri_of  # SC03 (patch 29)
+  handler.server.skill_catalog.is_textual  # SC04 (patch 29)
+  handler.server.skill_catalog.mime_type_of  # SC05 (patch 29)
+  handler.server.skill_catalog.is_manifest  # SC06 (patch 29)
+  handler.server.skill_catalog.check_walked  # SC07 (patch 29)
+  handler.server.skill_catalog.directory_child  # SC08 (patch 29)
 )
 
 
@@ -1111,12 +1122,22 @@ PATCH27_TARGETS=" transport.streamable_http_server.tower.bad_request_response
 # decisions EMD1 and EMD3, 2026-12-21, in review): EM01 (hunk E1) and EM03 (hunk S1).
 PATCH28_TARGETS=" transport.auth.enterprise.validate_endpoint
   transport.auth.enterprise.parse_scope "
+# The synchronous helpers of handler/server/skill_catalog.rs that need translation patch 29 (human
+# decisions SCD1 and SCD4, 2026-12-23, in review): SC01-SC08, none of them ORIGINAL.
+PATCH29_TARGETS=" handler.server.skill_catalog.parent
+  handler.server.skill_catalog.file_name
+  handler.server.skill_catalog.uri_of
+  handler.server.skill_catalog.is_textual
+  handler.server.skill_catalog.mime_type_of
+  handler.server.skill_catalog.is_manifest
+  handler.server.skill_catalog.check_walked
+  handler.server.skill_catalog.directory_child "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS$PATCH26_TARGETS$PATCH27_TARGETS$PATCH28_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS$PATCH26_TARGETS$PATCH27_TARGETS$PATCH28_TARGETS$PATCH29_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -1148,9 +1169,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS $PATCH26_TARGETS $PATCH27_TARGETS $PATCH28_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS $PATCH26_TARGETS $PATCH27_TARGETS $PATCH28_TARGETS $PATCH29_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25/26/27/28 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS/PATCH26_TARGETS/PATCH27_TARGETS/PATCH28_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25/26/27/28/29 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS/PATCH26_TARGETS/PATCH27_TARGETS/PATCH28_TARGETS/PATCH29_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan
@@ -1543,7 +1564,21 @@ set +e
 rc=$?
 set -e
 [[ $rc -eq 0 ]] || die "charon exited with $rc"
-[[ "$(jq -r '.has_errors' "$LLBC_FILE")" == "false" ]] || die "charon reported errors in $LLBC_FILE"
+# jq refuses JSON nested deeper than its parsing limit (256 levels in jq 1.7.1 as shipped with
+# macOS; an object counts twice), which the LLBC of a long `match` on string literals exceeds
+# (mime_type_of of handler/server/skill_catalog.rs: 182 levels). The top-level fields checked
+# below are read once with Python into a small JSON document; jq reads only that (human decision
+# SCD3, 2026-12-23, in review). A missing field becomes null there, so the checks below fail on it
+# as they did when jq read the LLBC. The file is read as bytes (json.load detects the UTF
+# encoding, so the locale does not matter); a file that is not JSON, or whose top level or
+# `translated` is not an object, stops the script here.
+LLBC_HEAD="$(python3 -I -c 'import json, sys
+with open(sys.argv[1], "rb") as f:
+    d = json.load(f)
+t = d.get("translated", {})
+print(json.dumps({"has_errors": d.get("has_errors"), "translated": {k: t.get(k) for k in ("preset", "runtime_checks", "target_information")}}))' "$LLBC_FILE")" \
+  || die "cannot read the top-level fields of $LLBC_FILE"
+[[ "$(jq -r '.has_errors' <<<"$LLBC_HEAD")" == "false" ]] || die "charon reported errors in $LLBC_FILE"
 # The build script ran for the target and printed nothing (no cfg, flag or env directive).
 # Old cargo layout: build/rmcp-<hash>/output; the build-dir layout of cargo 1.100
 # (since nightly-2026-09-17): build/rmcp/<hash>/run/stdout.
@@ -1563,12 +1598,12 @@ done
 # refused). That Charon applied the three lists is checked on the translated items after Aeneas
 # (step 6, check_charon_settings, lead decision N1 of the Aeneas upgrade). Here: the preset and
 # the overflow checks recorded in the LLBC ...
-[[ "$(jq -r '.translated.preset' "$LLBC_FILE")" == "Aeneas" ]] \
-  || die "LLBC preset is $(jq -c '.translated.preset' "$LLBC_FILE"), expected \"Aeneas\""
-jq -e '.translated.runtime_checks.overflow_checks == true' "$LLBC_FILE" >/dev/null \
-  || die "LLBC runtime_checks: overflow_checks is not true ($(jq -c '.translated.runtime_checks' "$LLBC_FILE"))"
+[[ "$(jq -r '.translated.preset' <<<"$LLBC_HEAD")" == "Aeneas" ]] \
+  || die "LLBC preset is $(jq -c '.translated.preset' <<<"$LLBC_HEAD"), expected \"Aeneas\""
+jq -e '.translated.runtime_checks.overflow_checks == true' <<<"$LLBC_HEAD" >/dev/null \
+  || die "LLBC runtime_checks: overflow_checks is not true ($(jq -c '.translated.runtime_checks' <<<"$LLBC_HEAD"))"
 # ... and for the fixed target only.
-targets="$(jq -c '[.translated.target_information[].key]' "$LLBC_FILE")"
+targets="$(jq -c '[.translated.target_information[].key]' <<<"$LLBC_HEAD")"
 [[ "$targets" == "[\"$TARGET_TRIPLE\"]" ]] || die "LLBC target information is $targets, expected [\"$TARGET_TRIPLE\"]"
 log "LLBC: preset Aeneas, overflow checks on, target $TARGET_TRIPLE"
 
@@ -1796,7 +1831,7 @@ TYPE_MULTI = {
 # (a Rust type; modules are lower case). Each must reach items only through typepath: a pattern
 # that also matches an item name directly (e.g. a new upstream item of that path) is an error, not
 # silently skipped, and so is a pattern that reaches items through typepath only without having
-# this form. The count is logged (303 for the full set, 252 for the phase2 set).
+# this form. The count is logged.
 def is_type_method(pat):
     e = elems(pat)
     return "_" not in e and len(e) >= 3 and e[-2][:1].isascii() and e[-2][:1].isupper()

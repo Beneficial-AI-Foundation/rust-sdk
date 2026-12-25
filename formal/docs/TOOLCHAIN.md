@@ -89,16 +89,23 @@ the `Arc` `From` model (`AllocatorNightly`) and the generated names of nine clos
 
 ```
 --target x86_64-unknown-linux-gnu --no-default-features
---features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed --lib
+--features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed,skills-fs --lib
 --config profile.dev.overflow-checks=true --config profile.dev.debug-assertions=true
 ```
 
 The feature list is human decision **H1** (one configuration for all targets);
 `auth-enterprise-managed` was added by human decision **EMD2** (2026-12-21; signed off with the
 translation stage on 2026-12-22, EMD12) for EM01–EM04 (it adds no crate; the effect on the
-translation of the earlier targets is in the evidence README, "Enterprise-managed checks"). Local
-runs on macOS with the bundle's binaries need `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib` (the bundle
-links `libiconv` from a Nix store path); CI on Linux does not.
+translation of the earlier targets is in the evidence README, "Enterprise-managed checks");
+`skills-fs` was added by human decision **SCD2** (2026-12-23; signed off with the translation stage
+on 2026-12-24, SCD9) for SC01–SC08 (it adds 16 crates to the build, none of them translated; the
+earlier translation is byte-identical up to the position of five items in `Funs.lean`: evidence
+README, "Skill-catalog helpers"). The module docstrings of the proof and spec files of earlier
+cycles name the configuration of their own cycle (for example without `skills-fs`) and are kept as
+written (SCD2, the lead's part); the build checks every statement against the current translation,
+made with the configuration above. Local runs on macOS with the bundle's binaries need
+`DYLD_FALLBACK_LIBRARY_PATH=/usr/lib` (the bundle links `libiconv` from a Nix store path); CI on
+Linux does not.
 
 The two `--config` options are passed to every cargo call (also through Charon; command-line
 `--config` has the highest precedence). Arithmetic is checked and panics on overflow, which is
@@ -134,33 +141,42 @@ The Charon settings (`start_from`, `exclude`, `opaque`) are in `[package.metadat
 `crates/rmcp/Cargo.toml`, each entry with its reason; the pinned Charon reads them itself. The
 script fails if that table has any other key (Charon ignores a misspelt key and accepts keys such as
 `include` or `rustc.flags` that widen the translation) or an empty list, or if the LLBC was produced
-for another target. Since Charon `0.1.324` (pinned: `0.1.338`) the LLBC no longer records Charon's
-options (lead decision **N1**), so the script requires the preset `Aeneas` and
-`runtime_checks.overflow_checks = true` in the LLBC and checks `translation.json` against the lists:
-no item matches an `exclude` pattern; every function matching an `opaque` pattern has no body and
-every local function without a body matches one; every type or global matching an `opaque` pattern
-is emitted into an `*External_Template.lean` file and every local one emitted there matches one;
-every `start_from` pattern matches an item. Since patch 10 (decision QD2), a trait-impl method is a
-start point of the form `{impl Trait for Type}::method` (Charon accepts an impl only as the first
-path element, without the trait's generic arguments); the script checks that each such pattern names
-exactly one local function. Since patch 12 (decision BD2), an impl glob `{impl Trait for _}::method`
-is allowed only when listed in `IMPL_MULTI` of `scripts/aeneas-translate.sh`, and must name exactly
-the methods listed there: the one entry, `{impl rmcp::model::content::IntoContents for
-_}::into_contents`, reaches B28–B30, as Charon cannot name the impl for `()` (B30) otherwise. Since
-decision VD1, an `IMPL_MULTI` entry may also be a typed pattern `{impl Trait for Type}::method`,
-which must name exactly the listed impls of the trait for that type: Charon's `--start-from` refuses
-trait arguments ("does not support trait generics"), so the ten `From` impls of `mrtr.rs` (V01–V10)
-are reached through four entries `{impl core::convert::From for T}::from`, for `CallToolResponse`,
-`GetPromptResponse`, `ReadResourceResponse` and `ServerResult`. The `ServerResult` entry also lists
-the 20 `From` impls that `ts_union!` generates in `model.rs`; they are translated but are not
-targets (decision VD2). Since decision OD6 (patch 18), the self type of an impl pattern may spell
-its type arguments, as Charon accepts and the settings check compares: O04 and O09/O10 start from
-`SamplingContent<T>`, O24 from `SamplingContent<rmcp::model::SamplingMessageContentBlock>`; two
-typed `IMPL_MULTI` entries reach O09/O10 and O20–O22. `rmcp::model::extension::Extensions` is
-opaque, the type only (MHD2; dynamic trait types). It is the third SDK item in `SDK_OPAQUE` of
-`scripts/check-original-linkage.sh`, and its template block is the last entry of `SDK_EXTERNAL`
-(the first until the HS start points changed Aeneas's order, decision HSD4; the second until the
-PRR start points put the block of `PromptRoute`, decision PRRD2, before it).
+for another target. These top-level fields of the LLBC (`has_errors`, and `preset`, `runtime_checks`
+and `target_information` of `translated`) are read once by `python3 -I` into a small JSON document,
+which `jq` then checks (human decision **SCD3**, 2026-12-23; signed off with the translation stage
+on 2026-12-24, SCD9): `jq` refuses a document nested deeper than its parsing limit (256 levels in jq
+1.7.1 as shipped with macOS; an object counts twice), and the LLBC of a long `match` on string
+literals exceeds it (`mime_type_of` of `handler/server/skill_catalog.rs`, SC05: 182 levels); a
+missing field becomes `null` and fails its check as before. Python reads the file as bytes
+(`json.load` detects the UTF encoding, so the locale does not matter); a file that is not JSON, or
+whose top level or `translated` is not an object, stops the script with an error. Since Charon
+`0.1.324` (pinned: `0.1.338`) the LLBC no longer records Charon's options (lead decision **N1**), so
+the script requires the preset `Aeneas` and `runtime_checks.overflow_checks = true` in the LLBC and
+checks `translation.json` against the lists: no item matches an `exclude` pattern; every function
+matching an `opaque` pattern has no body and every local function without a body matches one; every
+type or global matching an `opaque` pattern is emitted into an `*External_Template.lean` file and
+every local one emitted there matches one; every `start_from` pattern matches an item. Since patch
+10 (decision QD2), a trait-impl method is a start point of the form `{impl Trait for Type}::method`
+(Charon accepts an impl only as the first path element, without the trait's generic arguments); the
+script checks that each such pattern names exactly one local function. Since patch 12 (decision
+BD2), an impl glob `{impl Trait for _}::method` is allowed only when listed in `IMPL_MULTI` of
+`scripts/aeneas-translate.sh`, and must name exactly the methods listed there: the one entry,
+`{impl rmcp::model::content::IntoContents for _}::into_contents`, reaches B28–B30, as Charon cannot
+name the impl for `()` (B30) otherwise. Since decision VD1, an `IMPL_MULTI` entry may also be a
+typed pattern `{impl Trait for Type}::method`, which must name exactly the listed impls of the trait
+for that type: Charon's `--start-from` refuses trait arguments ("does not support trait generics"),
+so the ten `From` impls of `mrtr.rs` (V01–V10) are reached through four entries
+`{impl core::convert::From for T}::from`, for `CallToolResponse`, `GetPromptResponse`,
+`ReadResourceResponse` and `ServerResult`. The `ServerResult` entry also lists the 20 `From` impls
+that `ts_union!` generates in `model.rs`; they are translated but are not targets (decision VD2).
+Since decision OD6 (patch 18), the self type of an impl pattern may spell its type arguments, as
+Charon accepts and the settings check compares: O04 and O09/O10 start from `SamplingContent<T>`, O24
+from `SamplingContent<rmcp::model::SamplingMessageContentBlock>`; two typed `IMPL_MULTI` entries
+reach O09/O10 and O20–O22. `rmcp::model::extension::Extensions` is opaque, the type only (MHD2;
+dynamic trait types). It is the third SDK item in `SDK_OPAQUE` of
+`scripts/check-original-linkage.sh`, and its template block is the last entry of `SDK_EXTERNAL` (the
+first until the HS start points changed Aeneas's order, decision HSD4; the second until the PRR
+start points put the block of `PromptRoute`, decision PRRD2, before it).
 
 ## Commands
 
@@ -228,35 +244,41 @@ the twenty-two patch-27 targets of `transport/streamable_http_server/tower.rs` (
 the same as `PATCH27_TARGETS`; none is `ORIGINAL`; decisions HVD1, HVD2, HVD6, PHD1, PHD3, PHD15);
 EM01 `validate_endpoint` and EM03 `parse_scope`, the two patch-28 targets of
 `transport/auth/enterprise.rs` (the `patch28` set, the same as `PATCH28_TARGETS`; decisions EMD1,
-EMD3, EMD12; EM02 `is_scope_token` and EM04 `Resource::is_exact` are `ORIGINAL` and kept); the
-`IMPL_MULTI` start point of B28–B30 (decision BD2) and the four typed `IMPL_MULTI` entries of
-V01–V10 (decision VD1) are kept, as these targets are `ORIGINAL`) and the opaque entries that exist
-only in the patched copy (`…::request_state_wire::prim`, `…::request_state::_::now_ms`,
-`rmcp::model::skill::prim`, `rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`,
-`rmcp::model::task::prim`, `rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17
-it also holds the serde wrappers `implementation_from_value` and `implementation_to_value`, since
-patch 18 the error texts `unmatched_tool_result_message` and `unbalanced_tool_use_message`, since
-patch 19 the wrappers `value_to_string` and `null_value`, since patch 20 the wrappers
-`request_id_to_value` and `request_id_from_value`, since patch 22 the wrapper
-`unsupported_protocol_version_data`), `rmcp::service::server::prim`,
-`rmcp::handler::server::tool_name_validation::prim`, `rmcp::handler::server::router::tool::prim`
-(patch 22), `rmcp::handler::server::router::prompt::prim` (patch 26),
+EMD3, EMD12; EM02 `is_scope_token` and EM04 `Resource::is_exact` are `ORIGINAL` and kept); SC01
+`parent`, SC02 `file_name`, SC03 `uri_of`, SC04 `is_textual`, SC05 `mime_type_of`, SC06
+`is_manifest`, SC07 `check_walked` and SC08 `directory_child`, the eight patch-29 targets of
+`handler/server/skill_catalog.rs` (the `patch29` set, the same as `PATCH29_TARGETS`; none is
+`ORIGINAL`; decisions SCD1, SCD4, SCD9); the `IMPL_MULTI` start point of B28–B30 (decision BD2) and
+the four typed `IMPL_MULTI` entries of V01–V10 (decision VD1) are kept, as these targets are
+`ORIGINAL`) and the opaque entries that exist only in the patched copy
+(`…::request_state_wire::prim`, `…::request_state::_::now_ms`, `rmcp::model::skill::prim`,
+`rmcp::model::elicitation_schema::prim`, `rmcp::model::meta::prim`, `rmcp::model::task::prim`,
+`rmcp::model::tool::prim`, `rmcp::model::prim` (patch 15; since patch 17 it also holds the serde
+wrappers `implementation_from_value` and `implementation_to_value`, since patch 18 the error texts
+`unmatched_tool_result_message` and `unbalanced_tool_use_message`, since patch 19 the wrappers
+`value_to_string` and `null_value`, since patch 20 the wrappers `request_id_to_value` and
+`request_id_from_value`, since patch 22 the wrapper `unsupported_protocol_version_data`),
+`rmcp::service::server::prim`, `rmcp::handler::server::tool_name_validation::prim`,
+`rmcp::handler::server::router::tool::prim` (patch 22),
+`rmcp::handler::server::router::prompt::prim` (patch 26),
 `rmcp::transport::auth::metadata_resolver::{Lookup, prim}`, `rmcp::transport::auth::prim`,
 `rmcp::transport::common::mcp_headers::prim`, and the four of patch 23,
 `rmcp::transport::common::http_header::prim`, `rmcp::transport::common::server_side_http::prim`,
 `rmcp::transport::streamable_http_server::tower::prim` and
 `rmcp::transport::streamable_http_server::session::local::prim`; the module
-`rmcp::transport::auth::enterprise::prim` of patch 28 (EMD3, EMD4, EMD12); patches 16, 17, 18, 19,
-20, 21, 24, 25 and 27 add none (patch 27 extends the `prim` of `tower.rs`); the Charon `opaque`
+`rmcp::transport::auth::enterprise::prim` of patch 28 (EMD3, EMD4, EMD12); the module
+`rmcp::handler::server::skill_catalog::prim` of patch 29 (SCD4, SCD9); patches 16, 17, 18, 19, 20,
+21, 24, 25 and 27 add none (patch 27 extends the `prim` of `tower.rs`); the Charon `opaque`
 entries `ToolRoute` of the patch-25 cycle and `PromptRoute` of the patch-26 cycle are SDK types,
 kept, see (a)), and translates it with `aeneas-translate.sh` under `RMCP_NO_PATCHES=1` and
 `RMCP_TARGET_SET=phase2` (no patch; only ORIGINAL targets checked; the translate script then also
-fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH08_TARGETS`, `PATCH09_TARGETS`,
+fails if a target in `PATCH04_TARGETS`, `PATCH05_TARGETS`, `PATCH06_TARGETS`, `PATCH07_TARGETS`,
+`PATCH08_TARGETS`, `PATCH09_TARGETS`,
 `PATCH10_TARGETS`, `PATCH11_TARGETS`, `PATCH12_TARGETS`, `PATCH13_TARGETS`, `PATCH14_TARGETS`,
 `PATCH15_TARGETS`, `PATCH16_TARGETS`, `PATCH17_TARGETS`, `PATCH18_TARGETS`, `PATCH19_TARGETS`,
 `PATCH20_TARGETS`, `PATCH21_TARGETS`, `PATCH22_TARGETS`, `PATCH23_TARGETS`, `PATCH24_TARGETS`,
-`PATCH25_TARGETS`, `PATCH26_TARGETS`, `PATCH27_TARGETS` or `PATCH28_TARGETS` translates from the
-unmodified source, which would mean the patch list disagrees
+`PATCH25_TARGETS`, `PATCH26_TARGETS`, `PATCH27_TARGETS`, `PATCH28_TARGETS` or `PATCH29_TARGETS`
+translates from the unmodified source, which would mean the patch list disagrees
 with the call graph). These switches are refused unless the output goes to a scratch directory
 outside the repository. Then:
 
@@ -339,7 +361,7 @@ outside the repository. Then:
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (106 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (107 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
@@ -363,26 +385,24 @@ outside the repository. Then:
   PHD15): a block of the patch-27 function `prim::request_meta` in the unmodified-source functions
   template, refused with a message naming `tower.rs`; and one in group D for decisions EMD3 and EMD4
   (signed off, EMD12): a block of the patch-28 function `prim::split_space_set` in the
-  unmodified-source functions template, refused with a message naming `enterprise.rs`). Since
-  patch 25 the case "the
-  Extensions block before InputRequest refused" (formerly "the two blocks in the other order
-  refused") moves the block with two edits, as the committed template holds the blocks of
-  `prim::Notifier`, `ToolRoute` and, since patch 26, `PromptRoute` between them.
-  Since decision MHD2 the
-  cases "InputRequest block accepted" and "a second SDK block refused" are named "the Extensions and
-  InputRequest blocks accepted" and "a third SDK block refused"; since decision PRRD2 the first is
-  named "the Extensions, PromptRoute and InputRequest blocks accepted", and (fix round of its
-  translation review round 1) "a third SDK block refused", "the Extensions block alone refused" and
-  "the InputRequest block alone refused" are named "a fourth SDK block refused", "the blocks without
-  InputRequest refused" and "the blocks without Extensions refused", and (round 2) "the two blocks
-  in the other order refused" is named "the Extensions block before InputRequest refused" (no
-  change of the cases). Since
-  decision ZD4 the case
-  "b
-  committed-only instance field naming another function" is rebuilt, as the ORIGINAL Z05 makes the
-  `Clone` instance of `String` translated on both sides: the unmodified side drops that instance
-  block, both sides drop the instance from the Z05 block, and a positive twin ("… naming the same
-  function") is added. Since decision ID2 the two MR1 cases "b comment moved across a token
+  unmodified-source functions template, refused with a message naming `enterprise.rs`; and one in
+  group D for decision SCD4 (signed off, SCD9): a block of the patch-29 function
+  `prim::percent_byte` in the unmodified-source functions template, refused with a message naming
+  `skill_catalog.rs`). Since patch 25 the case "the Extensions block before InputRequest refused"
+  (formerly "the two blocks in the other order refused") moves the block with two edits, as the
+  committed template holds the blocks of `prim::Notifier`, `ToolRoute` and, since patch 26,
+  `PromptRoute` between them. Since decision MHD2 the cases "InputRequest block accepted" and "a
+  second SDK block refused" are named "the Extensions and InputRequest blocks accepted" and "a third
+  SDK block refused"; since decision PRRD2 the first is named "the Extensions, PromptRoute and
+  InputRequest blocks accepted", and (fix round of its translation review round 1) "a third SDK
+  block refused", "the Extensions block alone refused" and "the InputRequest block alone refused"
+  are named "a fourth SDK block refused", "the blocks without InputRequest refused" and "the blocks
+  without Extensions refused", and (round 2) "the two blocks in the other order refused" is named
+  "the Extensions block before InputRequest refused" (no change of the cases). Since decision ZD4
+  the case "b committed-only instance field naming another function" is rebuilt, as the ORIGINAL Z05
+  makes the `Clone` instance of `String` translated on both sides: the unmodified side drops that
+  instance block, both sides drop the instance from the Z05 block, and a positive twin ("… naming
+  the same function") is added. Since decision ID2 the two MR1 cases "b comment moved across a token
   boundary" and "b comment kept at its token boundary" use the `Ord` instance of `String`, as the
   ORIGINAL I03 `has_initialize` adds `lt` to the `PartialOrd` instances and makes that of `String`
   `impl_def` on both sides. Since decision JD4 the positive control (the run itself) expects 5

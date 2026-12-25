@@ -47,7 +47,7 @@ EM03 (732–736) and EM02 (738–743); the statements below follow it.
 **Targets** (human decision EMD1) of `crates/rmcp/src/transport/auth/enterprise.rs` at upstream
 `7caec76`, all private (`fn` without `pub`; `Resource` is a private `enum`). Linkage: `patch-28` for
 EM01 (hunk E1) and EM03 (hunk S1, the module `prim`); `ORIGINAL` (certified by
-`scripts/check-original-linkage.sh` locally, not yet on GitHub CI) for EM02 and EM04 (the statements
+`scripts/check-original-linkage.sh`, locally and on GitHub CI) for EM02 and EM04 (the statements
 of EM01 and EM03 are about the copy with translation patch 28, not about the unmodified source).
 
 **Line citations.** A bare line number is a line of `enterprise.rs` at upstream `7caec76`. "Patched"

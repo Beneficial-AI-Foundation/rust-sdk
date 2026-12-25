@@ -900,6 +900,17 @@ start_from = [
   "rmcp::transport::auth::enterprise::is_scope_token",  # EM02
   "rmcp::transport::auth::enterprise::parse_scope",  # EM03 (patch 28)
   "rmcp::transport::auth::enterprise::Resource::is_exact",  # EM04
+  # Human decisions SCD1, SCD2 and SCD4 (2026-12-23, in review): the synchronous helpers of
+  # handler/server/skill_catalog.rs, behind the feature skills-fs (SCD2); all eight need translation
+  # patch 29 (hunks P1, U1, T1, M1, I1, C1, D1).
+  "rmcp::handler::server::skill_catalog::parent",  # SC01 (patch 29)
+  "rmcp::handler::server::skill_catalog::file_name",  # SC02 (patch 29)
+  "rmcp::handler::server::skill_catalog::uri_of",  # SC03 (patch 29)
+  "rmcp::handler::server::skill_catalog::is_textual",  # SC04 (patch 29)
+  "rmcp::handler::server::skill_catalog::mime_type_of",  # SC05 (patch 29)
+  "rmcp::handler::server::skill_catalog::is_manifest",  # SC06 (patch 29)
+  "rmcp::handler::server::skill_catalog::check_walked",  # SC07 (patch 29)
+  "rmcp::handler::server::skill_catalog::directory_child",  # SC08 (patch 29)
 ]
 hide_marker_traits = true
 exclude = [
@@ -985,6 +996,11 @@ opaque = [
   # scopes.iter().all(..) over a HashSet<&str> (Aeneas internal error, issue enterprise-2); Lean
   # models: formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::transport::auth::enterprise::prim",
+  # Created by translation patch 29 (human decisions SCD4, SCD5 and SCD6, 2026-12-23/24, in
+  # review): nine functions holding the original expressions str::rsplit_once and str::starts_with
+  # (str Pattern API, B2), format!, String::from(URI_SCHEME) and the iterator chains of check_walked
+  # (find, filter, count, map, sum); Lean models: formal/trusted/Rmcp/FunsExternal.lean.
+  "rmcp::handler::server::skill_catalog::prim",
   # Human decision QD1 (2026-11-29): the type only. The request envelopes of the enum InputRequest
   # carry `Extensions` (`Box<dyn ..>` trait objects, extension.rs 43-47: Aeneas "Dynamic trait types
   # are not supported yet"). Q06, Q08, Q09 and Q12 move InputRequests maps, Q05 and Q07 only

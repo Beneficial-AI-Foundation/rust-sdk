@@ -6419,15 +6419,14 @@ of EM01–EM04 and EMC1–EMC6 on 2026-12-23 (EMD16).** Targets, in
 `crates/rmcp/src/transport/auth/enterprise.rs` (upstream lines at `7caec76`, blob `a212e6a`): EM01 `validate_endpoint` (562–580), EM02 `is_scope_token` (738–743),
 EM03 `parse_scope` (732–736) and EM04 `Resource::is_exact` (590–595). EM01 and EM03 translate
 through `28-enterprise.patch` (linkage `patch-28`); EM02 and EM04 translate from the unmodified
-source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh` locally, not yet on
-GitHub CI; runs below). Not covered (EMD1):
-`EmaClientAuthentication::validate` (a trait object in the variant `JwtAssertion`, not
-translatable), `IdJagResponse::validate`, `ResourceTokenResponse::validate`, `unix_time`,
-`Resource::deserialize_present`, `EmaSubjectToken::{secret, token_type}`, the builders and
-accessors, the `Debug` impls, the derived `Clone` impls (`EmaClientAuthentication`,
-`EmaAuthorizationServer`, `EmaAccessToken`, `EmaExchangeStage` with its `Copy`), the derived
-`Deserialize`, `PartialEq` and `Eq` impls, the `Display` and `std::error::Error` impls of
-`EmaError` (`thiserror`) and all async code.
+source (linkage `ORIGINAL`, certified by `scripts/check-original-linkage.sh`, locally and on GitHub
+CI; runs below). Not covered (EMD1): `EmaClientAuthentication::validate` (a trait object in the
+variant `JwtAssertion`, not translatable), `IdJagResponse::validate`,
+`ResourceTokenResponse::validate`, `unix_time`, `Resource::deserialize_present`,
+`EmaSubjectToken::{secret, token_type}`, the builders and accessors, the `Debug` impls, the derived
+`Clone` impls (`EmaClientAuthentication`, `EmaAuthorizationServer`, `EmaAccessToken`,
+`EmaExchangeStage` with its `Copy`), the derived `Deserialize`, `PartialEq` and `Eq` impls, the
+`Display` and `std::error::Error` impls of `EmaError` (`thiserror`) and all async code.
 
 Feature set (EMD2): the module is behind `#[cfg(feature = "auth-enterprise-managed")]`
 (`transport/auth.rs` lines 32–33), a feature of `crates/rmcp/Cargo.toml` (`auth-enterprise-managed
@@ -6721,6 +6720,272 @@ the unmodified copy, "from reading" otherwise. Upstream lines of `enterprise.rs`
   whatever `loopback` is, and the other three operands do not read the host). From reading; a test
   shows it for a domain, `localhost`, `127.0.0.1`, `[::1]` and `203.0.113.9`
   (`em_endpoint_schemes`).
+
+## Skill-catalog helpers (translation patch 29, targets SC01–SC08)
+
+Measured and drafted at the translation stage (2026-12-24, with Aeneas `nightly-2026.12.08-0a8562f`,
+Charon `0.1.338`, Rust `nightly-2026-11-25`) under the human decisions SCD1–SCD4 of 2026-12-23
+(SCD1 the scope; SCD2 the feature `skills-fs` in the translated feature set; SCD3 the `jq` depth
+workaround of `scripts/aeneas-translate.sh`; SCD4 translation patch 29, hunks P1, U1, T1, M1, I1, C1
+and D1 with the module `prim`, the Charon `opaque` entry of that module and the models, to
+translation review) and SCD5–SCD7 of 2026-12-24 after translation review round 1 (SCD5 hunk D1 as
+the closure `map(|m| m.into())`, without a `prim` function; SCD6 the form of U1 and the nine `prim`
+functions confirmed; SCD7 the wording of O9 and O15) and SCD8 of 2026-12-24 after translation review
+round 2 (the root clause of O15). **The hunks, their tests and the models of this section were
+signed off by the spec owner on 2026-12-24 (SCD9); the statements of SC01–SC08 and SCC1–SCC5 on
+2026-12-25 (SCD14).** Targets, in `crates/rmcp/src/handler/server/skill_catalog.rs` (upstream lines
+at `7caec76`, blob `914026a`): SC01 `parent` (710–712), SC02 `file_name` (714–716), SC03 `uri_of`
+(718–728), SC04 `is_textual` (731–742), SC05 `mime_type_of` (745–774), SC06 `is_manifest` (706–708),
+SC07 `check_walked` (420–439) and SC08 `directory_child` (404–417). All eight translate through
+`29-skill-catalog.patch` (linkage `patch-29`); none translates from the unmodified source. Not
+covered (SCD1): every method of `SkillCatalog`, `Snapshot::{load, from_walk}`, `walk` and `visit`,
+`read_within_limit`, `read_regular_file`, `entry_changed`, `build_skill`, `parse_frontmatter` and
+the file system; nor the derived impls of the file (`Debug` of `SkillCatalog`, `SkillCatalogError`,
+`Snapshot`, `CatalogFile`, `Kind`, `Entry` and `SkillRead`; `Default` of `Snapshot` and `FileCache`;
+`Clone`, `Copy` and `Eq` of `Kind`; `PartialEq` and `Eq` of `SkillRead`) and the `Display` and
+`std::error::Error` impls of `SkillCatalogError` (`thiserror`). The derived `PartialEq` of `Kind`
+is translated, as a callee of SC06, and is not a target.
+
+Feature set (SCD2): the module is behind `#[cfg(feature = "skills-fs")]` (`handler/server.rs`
+lines 18–19), a feature of `crates/rmcp/Cargo.toml` (`skills-fs = ["server", "base64",
+"dep:cap-std", "dep:cap-fs-ext", "dep:yaml_serde", "dep:windows-sys"]`, line 1196). `cargo tree
+--locked -e normal --target x86_64-unknown-linux-gnu --no-default-features --features <set> --prefix
+none` (the ` (*)` marks removed, the lines sorted and made unique) lists 138 packages for the
+translated feature set without `skills-fs` and 154 with it (2026-12-24, the patched copy): the 16
+added are `ambient-authority`, `cap-fs-ext`, `cap-primitives`, `cap-std`, `fs-set-times`,
+`io-extras`, `io-lifetimes` 2.0.4 and 3.0.2, `libyaml-rs`, `linux-raw-sys`, `maybe-owned`,
+`once_cell`, `rustix`, `rustix-linux-procfs`, `ryu` and `yaml_serde`. None of them is translated:
+no item of these crates is in `translation.json`, `Funs.lean`, `Types.lean` or the two templates,
+and the Charon settings need no `opaque` or `exclude` entry for them. Feature unification turns on
+one more feature of a crate that was already in the build: `std` of `bitflags` 2.13.2 (through
+`rustix`; `cargo tree -e features,normal -i bitflags`, same options; no other feature of an earlier
+package changes), and no item of `bitflags` is translated. Against the committed translation of
+`edbb2ed`, `Funs.lean` gains 18 blocks (the eight targets, the closures of `mime_type_of` and
+`directory_child` with their `FnOnce` instances, the loop of `uri_of`, the constants and the
+`PartialEq` of `Kind` they reach) and loses none; every earlier block is byte-identical, and five of
+them move before their new callers (`model.resource.Resource.{new, with_mime_type, with_size}`,
+`model.skill.DIRECTORY_MIME_TYPE`, `model.skill.SKILL_MD`; +506/−55 lines, the 55 removed lines
+reappear at the new positions); `Types.lean` gains 5 blocks (`CatalogFile`, `Kind`, `Entry` and the
+closures of `mime_type_of` and `directory_child`; 31 lines, none removed); `translation.json` renumbers `def_id`s and adds
+the new entries. So the translation of every earlier target is unchanged (measured with the feature,
+the eight targets and patch 29 together).
+
+Translation script (SCD3): with `mime_type_of` in the translation the LLBC nests 182 levels (its
+26-arm `match` on string literals), above the parsing limit of `jq` 1.7.1 as shipped with macOS
+(256, an object counting twice), so `jq` refused the LLBC and the script stopped. Since SCD3 the
+script reads the four top-level fields it checks (`has_errors`, `translated.preset`,
+`translated.runtime_checks`, `translated.target_information`) once with `python3 -I` and runs `jq`
+on that small document only ([`../../docs/TOOLCHAIN.md`, "Translated
+configuration"](../../docs/TOOLCHAIN.md#translated-configuration)).
+
+Models, in `formal/trusted/Rmcp/FunsExternal.lean` (section "Synchronous helpers of
+`handler/server/skill_catalog.rs`"), with their sources (`rust-src` of `nightly-2026-11-25`, `rmcp`
+at `7caec76` and the patched copy with patches 01–29; each cited range was read for this table) and
+the tests that back them (patch 02, mod `skill_catalog_boundary_tests`). Each `prim` function holds
+an original expression of the file (patched lines 786–839):
+
+| Model | Source | Exact? | Backed by |
+|---|---|---|---|
+| `prim::rsplit_once_slash` (P1) = `ExtModel.rsplitOnceByte` at `/`: the bytes before and after the last `/`, `none` without one | the original `path.rsplit_once('/')` (lines 711, 715); `core/src/str/mod.rs` lines 2024–2031; `Pattern for char`, `core/src/str/pattern.rs` lines 609–629; `CharSearcher::next_match_back`, lines 548–595 (for an ASCII char the last byte of its encoding is the char) | exact | `sc_parent_and_file_name` |
+| `prim::rsplit_once_dot` (M1) = `ExtModel.rsplitOnceByte` at `.` | the original `file_name(path).rsplit_once('.')` (lines 746–747), the file name as the argument; same sources | exact | `sc_mime_type_of` |
+| `prim::starts_with` (T1) = whether the bytes of the prefix are a prefix of the bytes of the value | the original `mime_type.starts_with("text/")` (line 732); `core/src/str/mod.rs` lines 1440–1442; `&str` pattern `is_prefix_of`, `core/src/str/pattern.rs` lines 1030–1032; `<[T]>::starts_with`, `core/src/slice/mod.rs` lines 2650–2656; as `router::tool::prim::starts_with` (patch 22) | exact | `sc_is_textual` |
+| `prim::uri_scheme` (U1) = the `String` `skill://` | the original `String::from(URI_SCHEME)` (line 719; `URI_SCHEME`, line 118) | exact | `sc_uri_of_bytes` |
+| `prim::percent_byte` (U1) = `%` and the two upper-case hexadecimal digits of the byte (`ExtModel.percentEncodeByte`) | the original `format!("%{byte:02X}")` (line 724); `UpperHex for u8`, `core/src/fmt/num.rs` lines 8–75; `Formatter::pad_integral`, `core/src/fmt/mod.rs` from line 1893 (zero padding to width 2) | exact | `sc_uri_of_bytes` (every ASCII byte, UTF-8 sequences up to U+10FFFF) |
+| `prim::first_unsupported` (C1) = the first entry of kind `Unsupported` | the original `entries.iter().find(\|entry\| entry.kind == Kind::Unsupported)` (line 421) and `.copied()`; `slice::Iter::find`, `core/src/slice/iter/macros.rs` lines 338–349; derived `PartialEq` of `Kind` (line 271); `Option::copied`, `core/src/option.rs` lines 2135–2145 | exact | `sc_check_walked_unsupported` |
+| `prim::file_count_and_bytes` (C1) = the number of `File` entries and the sum of their sizes; `fail integerOverflow` when the sum exceeds `u64::MAX` | the original filter, `count` and `sum::<u64>()` (lines 427–431); `Filter::count`, `core/src/iter/adapters/filter.rs` lines 135–148; `Sum for u64` under `#[rustc_inherit_overflow_checks]`, `core/src/iter/traits/accum.rs` lines 47–60 (checked in the translated configuration) | exact; `fail undef` above `Usize.max` entries (size convention) | `sc_check_walked_limits`, `sc_check_walked_byte_sum_overflow` |
+| `prim::unsupported_message` (C1) = the path followed by ` is unavailable, is a symlink or special file, or has a non-UTF-8 name` | the first `format!` of `check_walked` (lines 422–425) | exact; `fail undef` off UTF-8 (the `Str` convention); the capacity panic above `isize::MAX` bytes (`ExtModel.growString`) | `sc_check_walked_unsupported` |
+| `prim::over_limit_message` (C1) = the text with both counts and both limits (512, 16777216) in decimal | the second `format!` of `check_walked` (lines 433–436; the limits, lines 113 and 116); `Display` of `usize` and `u64`, `core/src/fmt/num.rs` lines 121–170 | exact | `sc_check_walked_limits` |
+
+The other externals the targets reach are unchanged. Earlier project models: `HashMap::get` with
+a `String` key (the `Hash` and `Eq` of `String`) and its `RandomState` hasher, `Arc::deref`,
+`Deref for String`, `Option::as_deref` (in `mime_type_of`), the `Try` of `Option` (`branch` and
+`from_residual`, the `?` of `directory_child`), `str::to_ascii_lowercase`, `str::as_bytes`,
+`u8::is_ascii_alphanumeric`, `char::from(u8)`, `String::push`, `String::push_str`, the
+`From<&str> for String` model through which `Into` goes (D1, SCD5; `Resource::new`) and the `str`
+equality. From the Aeneas library: the slice iterator of `for &byte in path.as_bytes()`
+(`into_iter`, `next`), `Option::map` (in `mime_type_of` and with the closure `|m| m.into()` of D1),
+`Into` through `From`, `From<String> for String` (`core.convert.FromSame`, for the `String` URI that
+`directory_child` passes to `Resource::new`, lines 408 and 411), the `Borrow` blanket of
+`HashMap::get`, `[T]::len` and the `as u64` cast of line 411 (`UScalar.cast`); `Resource::new`,
+`with_mime_type` and `with_size` (`model/resource.rs`) are translated, not modelled (decision UD1).
+No new `opaque` constant (62 in all), no axiom; one new Charon `opaque` entry
+(`rmcp::handler::server::skill_catalog::prim`).
+
+Need of each hunk: the patch header, "Why each hunk is needed", and
+[`../issues/aeneas-skill-catalog.md`](../issues/aeneas-skill-catalog.md). In scratch copies of the
+work tree with patches 01–28, the translated features and the full `start_from` list, each hunk or
+part was reverted alone or replaced by another form (2026-12-24, 20 runs; the four variants of U1
+below and the one of I1 run again in translation review round 1 on the adopted form, U1 as
+`for &byte in path.as_bytes()` and D1 as the closure, with the same results): without P1, T1 or M1, the
+`Pattern` gap B2 (exit 2); P1 with `map_or` and the closures kept, non-endable closure abstractions
+(`skill-catalog-1`); without U1, or with only `String::from(URI_SCHEME)` kept, "Joining region
+abstractions" (`skill-catalog-2`); with only `byte as char` kept, "Unreachable" (`skill-catalog-3`);
+with only `for byte in path.bytes()` kept, exit 0 but one new external, `Bytes::next`, without a
+model;
+without C1, or with only its `find` kept, a lifetime-constraint error (`skill-catalog-4`); with only
+its `filter`, `count`, `map`, `sum` kept, exit 0 but the library gap `subscriptions-2` and eleven
+new externals; with a `format!` kept (U1 or C1), exit 0 but `alloc.fmt.format` over the `Unit`
+`core.fmt.Arguments`, with no exact model (in U1 four new externals: `alloc::fmt::format`,
+`UpperHex::fmt` for `u8`, `Argument::new_upper_hex`, `core::hint::must_use`); without D1, the
+function item `Into::into` ("Unimplemented"; `map(String::from)` fails too), while the adopted
+closure `map(|m| m.into())` translates with no new external (SCD5); without I1, exit 0 but 21 `ne`
+fields in 17 `PartialEq` instance records, which would break the `ORIGINAL` linkage of earlier
+targets, and five new externals without a model (the `ne` of `PartialEq` for `Arc<T>`, for `String`
+with `str` and with `&str`, for `bool` and for `char`). One smaller form translates and was not
+adopted: the literal `String::from("skill://")` (it copies the constant's value into the patch).
+
+Translation (2026-12-24, after translation review rounds 1 and 2, `scripts/aeneas-translate.sh`,
+twice after each round, exit 0 every time; after round 2 the outputs are byte-identical to those
+of round 1, as only test code and text changed): 2164 translated items,
+639 `start_from` patterns, 463 `Type::method` patterns, 47 `_` globs; "all 701 targets defined in
+Funs.lean; no sorry"; the bodies of `parent`, `file_name`, `uri_of`, `is_textual`, `mime_type_of`,
+`is_manifest`, `check_walked` and `directory_child` are in `Funs.lean`; the five outputs
+(`Funs.lean`, `Types.lean`, `translation.json` and the two templates) byte-identical between the
+runs (`Funs.lean` sha256 `47a632a6…`, the new pin). The pinned lines of `translation-pins.txt` move
+to 11286, 16328 and 20853 (the same texts). Without the module `skill_catalog_boundary_tests` of
+patch 02 (a scratch clone of `04c93a2` with patches 01–29, the two vectors of round 1 included in
+the module removed, exit 0) `formal/translation/` and the two templates are byte-identical.
+
+Linkage (2026-12-24, after translation review rounds 1 and 2: the committed trees `04c93a2` and
+`4207e42`, each in a scratch clone, after a translation there that reproduced the committed files,
+with the same results): `scripts/check-original-linkage.sh` exit 0 ("OK"; `Funs.lean` 722
+blocks from the unmodified source, 714 identical and 8 std trait instances equal up to
+committed-only fields; `Types.lean` 252 of 252; the templates 126 and 30 of theirs); the
+unmodified-source translation defines none of SC01–SC08 (no `skill_catalog` item). `python3 -I
+scripts/linkage/controls.py`: 107 of 107 cases have their expected outcome (exit 0), among them the
+new case of group D, a `prim::percent_byte` block in the functions template of the unmodified
+source, refused with a message naming `skill_catalog.rs`. Not yet run on GitHub CI.
+
+Tests (9 `sc_*` tests, listed in the patch 02 header; AI-drafted at the translation stage, with
+two vectors added in translation review round 1: the Kelvin sign inside `markdown` in
+`sc_mime_type_of` (finding T1-2) and an `Unsupported` entry with sizes whose `u64` sum exceeds
+`u64::MAX` in `sc_check_walked_unsupported` (finding T1-3), and one in translation review round 2: a
+file whose stored MIME text is in mixed case in `sc_directory_child`, copied as it is (finding
+T2-1); the expected values from the upstream
+source and the documentation of the std functions called, not from a Lean model; no file system):
+the 9 tests pass on the copy with patches 01–28 and on the copy with patches 01–29; the cargo test
+line of `formal/CONTRIBUTING.md` (with `skills-fs`, SCD2; `RUSTUP_TOOLCHAIN=nightly-2026-11-25`)
+reports 1166 passed, 0 failed on both copies (exit 0; 2026-12-24, re-run after rounds 1 and 2; 1151
+before SCD2, plus the 6 upstream tests of the module and the 9 `sc_*` tests). The
+upstream integration test `tests/test_skill_catalog.rs` (same features, `--test test_skill_catalog`)
+passes on both copies: 30 passed, 0 failed (exit 0).
+
+Mutation check (2026-12-24; each mutant alone, non-test code of the copy with patches 01–29, the 9
+tests): [`sc-mutants/`](sc-mutants/README.md) holds every mutant as its exact replacement (file, old
+text, new text, expected outcome) and the runner, which applies each replacement outside the test
+modules and runs the cargo test line filtered to `skill_catalog_boundary_tests`. 53 mutants: 4 of
+hunk P1, 8 of U1, 1 of T1, 2 of M1, 3 of I1, 5 of C1, 2 of D1, 16 of the `prim` functions and 12 of
+code that no hunk rewrites (the literals of `is_textual`, the table of `mime_type_of` and its
+closure, whose line hunk M1 only re-wraps, the comparison with `SKILL.md` of `is_manifest` and the
+other arms of `directory_child`). Translation review round 1 added `M1-7` (`to_lowercase` in place
+of `to_ascii_lowercase`) and `C1-13` (the count and the sum computed before the search for an
+`Unsupported` entry), which survived the tests of the translation stage and are killed by the two
+new vectors, and dropped `D1-2`, a mutant of the `prim` function that SCD5 removed. Translation
+review round 2 added `D1-8` (the MIME text of a file lower-cased), which survived the earlier
+tests and is killed by the mixed-case vector of `sc_directory_child`. Result of the
+run on the final copy (`python3 -I -B formal/trusted/evidence/sc-mutants/run.py`, `--jobs 3`,
+exit 0): 52 killed, 1 survives, equivalent: `M1-1` (the extension of the whole path instead of the
+file name): the last `.` of the path lies in the file name when the file name has one; otherwise
+the text after it contains `/`, which no extension of the table does, so the result is `None`
+either way.
+
+Clippy (2026-12-24, nightly-2026-11-25, the translated features with `skills-fs` and `macros`): the
+same warnings (28 for `--lib`; 65 for `--lib --tests --keep-going`, whose two integration tests that
+need `transport-io` do not build on any copy, exit 101) on the copies with patches 01–29, 01–28 and
+of `edbb2ed`, compared by message and file, none in `skill_catalog.rs`. Formatting: the rustfmt of
+`nightly-2026-09-17` with the repository `rustfmt.toml` (`--check`) reports no change in
+`skill_catalog.rs` with patch 02, and with patches 02 and 29.
+
+### Observations for the owner (patch 29)
+
+Classified by the spec owner on 2026-12-25 (SCD15;
+[`../../docs/FINDINGS.md`](../../docs/FINDINGS.md)): O1–O3, O5–O9 and O11, about the covered
+targets, are recorded behaviours, with no bug number; O4, O10 and O12–O15 stay neutral facts outside
+the covered targets; O9 and O15 keep the wording of human decisions SCD7 and SCD8. The item texts
+below are those of the translation stage, each re-checked at the translation stage, "from a test"
+when an `sc_*` test shows it on the patched and the unmodified copy, "from reading" otherwise.
+Upstream lines of `skill_catalog.rs` at `7caec76`.
+
+- **O1** `parent` and `file_name` split at the last `/` only: `a//b` has the parent `a/`, `a/` the
+  file name `` (empty) and the parent `a`, `/` and `//` the file name `` (empty); a path without `/`
+  has the parent `` (empty) and is its own file name; `\` and the fullwidth solidus U+FF0F do not
+  separate (lines 710–716). From a test (`sc_parent_and_file_name`).
+- **O2** `uri_of` keeps the ASCII letters and digits and `-`, `.`, `_`, `~`, `/` and writes every
+  other byte as `%` and two upper-case hexadecimal digits, each byte of a multi-byte UTF-8 character
+  separately; `%` itself becomes `%25`, so `a%20b` gives `skill://a%2520b`; `.`, `..` and repeated
+  `/` are kept as they are (lines 718–728). From a test (`sc_uri_of_bytes`).
+- **O3** `uri_of` is injective: a kept byte is never `%`, so the URI determines the path byte by
+  byte; the keys of `files` and `directories` built from distinct walked paths are distinct (lines
+  372 and 398). From reading (the byte mapping from a test, `sc_uri_of_bytes`).
+- **O4** The walk orders the entries of a directory by file name (`sort_by_key(file_name)`, line
+  643, the byte order of the names), while `skills`, `listed` (lines 384–385) and the files of a
+  skill (line 595) are ordered by URI, the percent-encoded text; the two orders can differ (the
+  names `a b`, `a-b`, `a~`, `aä` are in byte order, their URIs order `a%20b`, `a%C3%A4`, `a-b`,
+  `a~`). A directory listing keeps the walk order (lines 387–398). From reading (the URIs from a
+  test, `sc_uri_of_bytes`).
+- **O5** `mime_type_of` uses only the text after the last `.` of the file name, lowered in ASCII
+  only: `a.json.txt` is `text/plain`, `a.tar.gz` has no type, a name that starts with `.` such as
+  `.md` is `text/markdown`, a `.` in a directory name is not used, and non-ASCII letters (fullwidth
+  `ＭＤ`, the Kelvin sign, also inside `markdown`) are not folded (lines 745–774). From a test
+  (`sc_mime_type_of`). The catalog calls it only on walked paths (line 375), and the walk skips
+  every name that starts with `.` (lines 650–652), so a name such as `.md` does not reach it there;
+  from reading.
+- **O6** `is_textual` compares case-sensitively and without parameters: `Text/plain`,
+  `application/JSON` and `application/json;charset=utf-8` are not textual; `text/` alone is (lines
+  731–742). The catalog calls it only with the values of the `mime_type_of` table (line 221). From a
+  test (`sc_is_textual`); the call site from reading.
+- **O7** `is_manifest` holds for any entry that is not a directory, also an `Unsupported` one, whose
+  file name is exactly `SKILL.md` (case-sensitive; `skill.md` is not a manifest) (lines 706–708);
+  so an unsupported `SKILL.md` makes its directory a skill directory, which `check_walked` then
+  refuses (line 421), and a `SKILL.md` at the root is skipped with a warning (lines 326–328). From a
+  test (`sc_is_manifest`); the consequences from reading.
+- **O8** Both limits of `check_walked` are inclusive: 512 files and 16777216 bytes are accepted,
+  513 files or 16777217 bytes refused, with one message giving both values; directories are neither
+  counted nor summed; an `Unsupported` entry is refused before the limits (lines 420–439). The sizes
+  are those the walk recorded (`m.len()`, line 660). From a test (`sc_check_walked_limits`,
+  `sc_check_walked_unsupported`).
+- **O9** The byte total of `check_walked` is a `u64` sum (line 430); in the translated
+  configuration (overflow checks on) sizes whose total exceeds `u64::MAX` make it panic ("attempt to
+  add with overflow"); a single size of `u64::MAX` is refused with the limit message; an
+  `Unsupported` entry is refused before the sum is computed. From a test
+  (`sc_check_walked_byte_sum_overflow`, `sc_check_walked_limits`, `sc_check_walked_unsupported`;
+  in memory). Stated as a fact by human decision SCD7.
+- **O10** `read_within_limit` checks the byte limit again on the bytes read, with a budget of
+  16777217 bytes per skill (line 462): a skill is `OverLimit` exactly when its files read more than
+  16777216 bytes in all, the same bound as the walked sizes in `check_walked`; a file shared by
+  nested skills is charged to each, and its bytes are kept for the later skills only when the read
+  stopped below the budget of the skill that read it (line 485), otherwise it is read again
+  (lines 455–497). From reading (the over-limit case
+  also in the upstream test
+  `read_within_limit_should_stop_at_the_budget_and_not_cache_the_truncated_file`).
+- **O11** `directory_child` gives a file the size of the bytes held in the snapshot
+  (`file.bytes.len()`, line 411), not the size the walk recorded; a directory has the MIME type
+  `inode/directory` and no size; a file whose URI is not in `files` (for example of a skipped skill)
+  and an `Unsupported` entry are left out (lines 404–417). From a test (`sc_directory_child`).
+- **O12** `reload` returns `true` only when the list of skills changed (`current.skills !=
+  snapshot.skills`, line 184); `listed`, `files` and `directories` are not compared, so a change
+  that alters only a directory listing (for example an empty directory added inside a skill) gives
+  `false`. A skill holds the URI, size and digest of each of its files, so a change of a file's
+  content changes the skills. From reading.
+- **O13** The walk gives an entry whose name is not UTF-8 the lossy UTF-8 form of the name and,
+  when its metadata is read, the kind `Unsupported` (lines 646–662); a name whose lossy form starts
+  with `.` is skipped like every such name (lines 650–652). Every skill that contains such an
+  `Unsupported` entry is skipped by `check_walked`, whose message names the first `Unsupported`
+  entry of the skill in walk order (line 421), which need not be this one. From reading.
+- **O14** On Linux (the translated target) `entry_changed` counts `NotFound`, `NotADirectory`,
+  `IsADirectory` and `ELOOP` (the error of a no-follow open of a symbolic link) as a changed entry
+  (lines 501–521); the `EMLINK`, `EFTYPE` and Windows arms apply to other systems. From reading
+  (upstream tests in the same file exercise it on Unix).
+- **O15** `entry_changed` counts the `io::Error` kinds `NotFound`, `NotADirectory` and
+  `IsADirectory` and, by OS error code, those of O14 as a change (lines 501–521): the walk then
+  records the entry as `Unsupported` (lines 663 and 686–690) and a read reports the skill as changed
+  (lines 473–476). Any other error of the walk (lines 664–669 and 691) or of a read (lines 477–482)
+  is returned as `SkillCatalogError::Io` by `Snapshot::load`, so `from_dir` and `reload` return it
+  (`?`, lines 162 and 179), and `reload` then keeps the snapshot it holds (the assignment at line
+  185 is not reached). This split does not apply to the root directory itself: an error of
+  opening it (lines 290–295) or of listing its entries (lines 638–642, returned through line 701)
+  is returned whatever its kind. From reading. Worded as a neutral code fact by human decisions
+  SCD7 and SCD8.
 
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 

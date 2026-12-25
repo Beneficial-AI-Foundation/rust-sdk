@@ -1826,6 +1826,28 @@ empty set (O11; EM03, EMC4), when a part repeats (O12; EM03), and for a part wit
 expected text (O14; EM04, EMC5), and both arms compare bytes, nothing trimmed or case-folded (O15;
 EM04); and EM01 does not restrict the host of an `https` URL (O25; EM01, EMC2).
 
+In the synchronous helpers of `handler/server/skill_catalog.rs` (decision SCD15, 2026-12-25; no bug
+was found: the spec owner classified the observations O1–O3, O5–O9 and O11 of translation patch 29
+as recorded behaviours, and O4, O10 and O12–O15, which concern code outside the covered targets (but
+for the clause of O13 that SC07 states: the message of `check_walked` names the first `Unsupported`
+entry; the walk part of O13 rests on reading, SCD18), stay neutral facts, SCD7, SCD8, SCD15; the
+observations with their sources are in `trusted/evidence/README.md`, "Observations for the owner
+(patch 29)"; the statements are internal, `Theorems.skill_catalog.…`): `parent` and `file_name`
+split at the last `/` only, and a path without `/` is its own file name (O1; SC01, SC02, SCC1);
+`uri_of` keeps the ASCII letters and digits and `-`, `.`, `_`, `~`, `/` and writes every other byte
+as `%` and two upper-case hexadecimal digits, each byte of a multi-byte UTF-8 character separately
+(O2; SC03, SCC3); `uri_of` is injective: a kept byte is never `%`, so the URI determines the path
+byte by byte (O3; SCC2, SCC3); `mime_type_of` uses only the text after the last `.` of the file
+name, lowered in ASCII only (O5; SC05); `is_textual` compares case-sensitively and without
+parameters, so `application/json;charset=utf-8` is not textual (O6; SC04); `is_manifest` holds for
+any entry that is not a directory, also an `Unsupported` one, whose file name is exactly `SKILL.md`
+(O7; SC06); both limits of `check_walked` are inclusive (512 files and 16777216 bytes are accepted),
+directories are neither counted nor summed, and an `Unsupported` entry is refused before the limits
+(O8; SC07); the byte total of `check_walked` is a `u64` sum, and in the translated configuration
+(overflow checks on) sizes whose total exceeds `u64::MAX` make it panic (O9; SCC4 and the premise
+`h_sum` of SC07, decisions SCD10, SCD13); and `directory_child` gives a file the size of the bytes
+held in the snapshot, not the size the walk recorded (O11; SC08, SCC5).
+
 Agent-safety notes on the `transport/` cycle (notes from the reviews, not findings, and not
 classified): server-chosen text reaches the client's error values, a `Retry-After` text of up to 128
 bytes (TR35, TRSR-B4) and up to 256 bytes of a non-JSON body (TR38, TRSR-B6), where a host may show

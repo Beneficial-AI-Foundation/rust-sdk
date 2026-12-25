@@ -45,13 +45,17 @@ panic and, under the stated premises, returns exactly what its specification say
   and 405 responses, and the `Mcp-Method` check of `initialize`, relative to the opaque stored
   `_meta` and the opaque JSON-RPC error bodies; the rest of the standard-header check relative to an
   opaque tool-name reader and outcome; not the async handlers that call them; proved about the copy
-  with translation patch 27) and four synchronous helper checks of `transport/auth/enterprise.rs`
+  with translation patch 27), four synchronous helper checks of `transport/auth/enterprise.rs`
   (EM01–EM04: the endpoint check, HTTPS or HTTP to a loopback host with no userinfo or fragment,
   scope tokens, the scope text and exact resource claims, relative to the opaque `url` parser, the
   scope set up to order; not their callers, among them the validation of the token responses; EM01
-  and EM03 proved about the copy with translation patch 28; linkage CI pending). Each guarantee is a
-  Lean theorem, indexed in [`formal/specs/README.md`](formal/specs/README.md) next to the Rust
-  function it is about.
+  and EM03 proved about the copy with translation patch 28) and eight synchronous helpers of
+  `handler/server/skill_catalog.rs` (SC01–SC08: the parent and file name of a path, the resource
+  URI, the textual and manifest checks, the MIME type of a file name, the limits of a walked skill
+  and the resource of a directory entry; not their callers, among them the walk of the skill
+  directory and the file reads; all eight proved about the copy with translation patch 29; linkage
+  CI pending). Each guarantee is a Lean theorem, indexed in
+  [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
 - **What you have to trust**: Lean's kernel, Charon and Aeneas, the translated configuration, a few

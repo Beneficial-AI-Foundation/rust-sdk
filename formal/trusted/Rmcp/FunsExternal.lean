@@ -9026,3 +9026,176 @@ more than the number of spaces. The Rust body is the original expression of `par
 def transport.auth.enterprise.prim.split_space_count (scope : Str) : Result Std.Usize := do
   let parts := ExtModel.splitBytes (ExtModel.byte 32) scope.val
   if h : parts.length ≤ Usize.max then ok (Slice.from parts h).len else fail .undef
+
+/-! ## Synchronous helpers of `handler/server/skill_catalog.rs` (SC01–SC08, translation patch 29)
+
+Models of the nine functions of the module `prim` that translation patch 29 adds to
+`crates/rmcp/src/handler/server/skill_catalog.rs` (behind the cargo feature `skills-fs`) for SC01
+`parent`, SC02 `file_name`, SC03 `uri_of`, SC04 `is_textual`, SC05 `mime_type_of`, SC06
+`is_manifest`, SC07 `check_walked` and SC08 `directory_child` (human decisions SCD1–SCD4 of
+2026-12-23: SCD1 the scope, SCD2 the feature `skills-fs` in the translated feature set, SCD4 the
+patch, the Charon `opaque` entry `rmcp::handler::server::skill_catalog::prim` and these models,
+accepted for translation review; SCD5 and SCD6 of 2026-12-24: hunk D1 is a closure with no `prim`
+function, and the module has nine functions; signed off on 2026-12-24, SCD9). Each `prim` function
+holds an original expression of the file; every model is exact, with no `opaque` constant and no
+axiom. The models of `rsplit_once_slash` and `rsplit_once_dot` are written over the helper
+`ExtModel.rsplitOnceByte` below. The other externals the targets reach are earlier models of this
+file or definitions of the Aeneas library (`trusted/evidence/README.md`, "Skill-catalog helpers").
+The source lines of std are those of the toolchain nightly-2026-11-25; the lines of the `prim`
+functions are those of the patched copy (patches 01–29), the lines of the original expressions those
+of upstream `7caec76`. The models are backed by the `sc_*` tests of patch 02 (module
+`skill_catalog_boundary_tests` of `skill_catalog.rs`). -/
+
+namespace ExtModel
+
+/-- `Some` of the bytes before and after the last occurrence of the byte `sep`, `none` if there is
+none: `str::rsplit_once` with an ASCII `char` pattern (`core/src/str/mod.rs` lines 2024–2031:
+`next_match_back` of the searcher, then `(&self[..start], &self[end..])`; `Pattern for char`,
+`core/src/str/pattern.rs` lines 609–629, a `CharSearcher` over the whole haystack; its
+`next_match_back`, lines 548–595, finds with `memrchr` the last byte equal to the last byte of the
+UTF-8 encoding of the char, which for an ASCII char is the char itself, so `start` is the index of
+the last `sep` and `end = start + 1`). `ExtModel.lastSegmentStart` is that `end`. -/
+def rsplitOnceByte (sep : Std.U8) (s : Str) : Option (Str × Str) :=
+  if sep ∈ s.val then
+    let i := lastSegmentStart sep s.val
+    some (Slice.from (s.val.take (i - 1)) (length_take_le_max s _),
+      Slice.from (s.val.drop i) (length_drop_le_max s _))
+  else none
+
+end ExtModel
+
+/-- [rmcp::handler::server::skill_catalog::prim::rsplit_once_slash]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 786:4-788:5
+    (the module `prim` added by patch 29, hunk P1; lines of the patched copy)
+
+**Model:** `ExtModel.rsplitOnceByte` at `/` (47). The Rust body is the original expression
+`path.rsplit_once('/')` of `parent` and `file_name` (upstream lines 711 and 715 at `7caec76`).
+Defined on every `Str`; exact. Backed by `sc_parent_and_file_name`. -/
+def handler.server.skill_catalog.prim.rsplit_once_slash (path : Str) :
+    Result (Option (Str × Str)) :=
+  ok (ExtModel.rsplitOnceByte (ExtModel.byte 47) path)
+
+/-- [rmcp::handler::server::skill_catalog::prim::rsplit_once_dot]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 791:4-793:5
+    (the module `prim` added by patch 29, hunk M1; lines of the patched copy)
+
+**Model:** `ExtModel.rsplitOnceByte` at `.` (46). The Rust body is the original expression
+`file_name(path).rsplit_once('.')` of `mime_type_of` (upstream lines 746–747 at `7caec76`), with
+the file name as the argument. Defined on every `Str`; exact. Backed by `sc_mime_type_of`. -/
+def handler.server.skill_catalog.prim.rsplit_once_dot (fileName : Str) :
+    Result (Option (Str × Str)) :=
+  ok (ExtModel.rsplitOnceByte (ExtModel.byte 46) fileName)
+
+/-- [rmcp::handler::server::skill_catalog::prim::starts_with]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 796:4-798:5
+    (the module `prim` added by patch 29, hunk T1; lines of the patched copy)
+
+**Model:** whether the bytes of `pre` are a prefix of the bytes of `value`. The Rust body is the
+original `mime_type.starts_with("text/")` of `is_textual` (upstream line 732 at `7caec76`) with
+the prefix as an argument: `str::starts_with` (`core/src/str/mod.rs` lines 1440–1442,
+`pat.is_prefix_of(self)`), for a `&str` pattern `haystack.as_bytes().starts_with(self.as_bytes())`
+(`core/src/str/pattern.rs` lines 1030–1032), and `<[T]>::starts_with` (`core/src/slice/mod.rs`
+lines 2650–2656: `self.len() >= n && needle == &self[..n]`); as
+`handler.server.router.tool.prim.starts_with` (patch 22). Defined on every `Str`; exact. Backed
+by `sc_is_textual`. -/
+def handler.server.skill_catalog.prim.starts_with (value : Str) (pre : Str) : Result Bool :=
+  ok (decide (pre.val <+: value.val))
+
+/-- [rmcp::handler::server::skill_catalog::prim::uri_scheme]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 801:4-803:5
+    (the module `prim` added by patch 29, hunk U1; lines of the patched copy)
+
+**Model:** the `String` `skill://`. The Rust body is the original `String::from(URI_SCHEME)` of
+`uri_of` (upstream line 719 at `7caec76`; `URI_SCHEME` is `"skill://"`, line 118;
+`From<&str> for String`, `alloc/src/string.rs` lines 3350–3358). Exact. Backed by
+`sc_uri_of_bytes`. -/
+def handler.server.skill_catalog.prim.uri_scheme : Result String :=
+  ok "skill://"
+
+/-- [rmcp::handler::server::skill_catalog::prim::percent_byte]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 806:4-808:5
+    (the module `prim` added by patch 29, hunk U1; lines of the patched copy)
+
+**Model:** `%` and the two upper-case hexadecimal digits of the byte (`ExtModel.percentEncodeByte`),
+as a `String`. The Rust body is the original `format!("%{byte:02X}")` of `uri_of` (upstream line
+724 at `7caec76`): `UpperHex for u8` writes the digits of the byte from the table
+`0123456789ABCDEF` without a prefix (`core/src/fmt/num.rs` lines 8–75, `radix_integer!`), and
+`Formatter::pad_integral` (`core/src/fmt/mod.rs`, from line 1893) pads them with `0` to the width
+2 of the `0` flag; a byte has at most two digits, so the result is always three ASCII characters.
+Exact. Backed by `sc_uri_of_bytes`. -/
+def handler.server.skill_catalog.prim.percent_byte (byte : Std.U8) : Result String :=
+  ok (String.ofList ((ExtModel.percentEncodeByte byte).map (fun b => Char.ofNat b.val)))
+
+/-- [rmcp::handler::server::skill_catalog::prim::first_unsupported]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 812:4-817:5
+    (the module `prim` added by patch 29, hunk C1; lines of the patched copy)
+
+**Model:** the first entry of kind `Unsupported`, `none` if there is none. The Rust body is the
+original `entries.iter().find(|entry| entry.kind == Kind::Unsupported)` of `check_walked`
+(upstream line 421 at `7caec76`), followed by `.copied()`: the `find` of `slice::Iter`
+(`core/src/slice/iter/macros.rs` lines 338–349, the items in order, the first for which the
+predicate holds), the derived `PartialEq` of `Kind` (line 271), `Option::copied`
+(`core/src/option.rs` lines 2135–2145). Exact. Backed by `sc_check_walked_unsupported`. -/
+def handler.server.skill_catalog.prim.first_unsupported
+    (entries : Slice handler.server.skill_catalog.Entry) :
+    Result (Option handler.server.skill_catalog.Entry) :=
+  ok (entries.val.find? (fun e => match e.kind with
+    | .Unsupported => true
+    | _ => false))
+
+/-- [rmcp::handler::server::skill_catalog::prim::file_count_and_bytes]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 820:4-826:5
+    (the module `prim` added by patch 29, hunk C1; lines of the patched copy)
+
+**Model:** the number of `File` entries and the sum of their sizes; `fail integerOverflow` when
+the sum exceeds `u64::MAX`. The Rust body is the original pair `(files.clone().count(),
+files.map(|entry| entry.size).sum::<u64>())` of `check_walked` (upstream lines 427–431 at
+`7caec76`), `files` the entries of kind `File` (`Filter`): `Filter::count` sums `1` for each
+item the predicate keeps (`core/src/iter/adapters/filter.rs` lines 135–148), at most the length
+of the slice, so it never overflows; `Sum for u64` is a `fold` with `a + b` under
+`#[rustc_inherit_overflow_checks]` (`core/src/iter/traits/accum.rs` lines 47–60), checked in the
+translated configuration (overflow checks on), and as the sizes are not negative some partial sum
+overflows exactly when the total does. The count is computed before the sum, as in the original;
+it cannot fail. The `fail undef` branch above `Usize.max` entries is the size convention (a slice
+has at most `isize::MAX` elements). Exact. Backed by `sc_check_walked_limits` and
+`sc_check_walked_byte_sum_overflow`. -/
+def handler.server.skill_catalog.prim.file_count_and_bytes
+    (entries : Slice handler.server.skill_catalog.Entry) : Result (Std.Usize × Std.U64) :=
+  let files := entries.val.filter (fun e => match e.kind with
+    | .File => true
+    | _ => false)
+  let total := (files.map (fun e => e.size.val)).sum
+  if total ≤ U64.max then
+    if files.length ≤ Usize.max then
+      ok (⟨BitVec.ofNat _ files.length⟩, ⟨BitVec.ofNat _ total⟩)
+    else fail .undef
+  else fail .integerOverflow
+
+/-- [rmcp::handler::server::skill_catalog::prim::unsupported_message]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 829:4-831:5
+    (the module `prim` added by patch 29, hunk C1; lines of the patched copy)
+
+**Model:** the path followed by the literal text ` is unavailable, is a symlink or special file,
+or has a non-UTF-8 name`; `fail undef` off UTF-8 (the `Str` convention), the "capacity overflow"
+panic above `isize::MAX` bytes (`ExtModel.growString`). The Rust body is the first `format!` of
+`check_walked` (upstream lines 422–425 at `7caec76`) with the path as an inline argument (the
+`Display` of `str` writes it as it is). Exact. Backed by `sc_check_walked_unsupported`. -/
+def handler.server.skill_catalog.prim.unsupported_message (path : Str) : Result String :=
+  match ExtModel.strOfBytes? path.val with
+  | some p => ExtModel.growString
+      (p ++ " is unavailable, is a symlink or special file, or has a non-UTF-8 name")
+  | none => fail undef
+
+/-- [rmcp::handler::server::skill_catalog::prim::over_limit_message]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 834:4-839:5
+    (the module `prim` added by patch 29, hunk C1; lines of the patched copy)
+
+**Model:** the literal text with both counts and both limits (512 and 16777216) in decimal. The Rust
+body is the second `format!` of `check_walked` (upstream lines 433–436 at `7caec76`; the limits
+are `SKILL_FILE_LIMIT` and `SKILL_BYTE_LIMIT`, lines 113 and 116; `Display` of `usize` and `u64`,
+`core/src/fmt/num.rs` lines 121–170, the decimal digits without padding). Exact. Backed by
+`sc_check_walked_limits`. -/
+def handler.server.skill_catalog.prim.over_limit_message (files : Std.Usize) (bytes : Std.U64) :
+    Result String :=
+  ok (toString files.val ++ " files and " ++ toString bytes.val ++
+    " bytes exceed the limit of 512 files or 16777216 bytes, so hosts need not load it")

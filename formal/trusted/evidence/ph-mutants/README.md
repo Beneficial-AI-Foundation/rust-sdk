@@ -11,8 +11,9 @@ The mutation check of the `ph_*` tests of patch 02 (module `protocol_header_boun
   the `#[cfg(test)]` modules), the new text, a description and the expected outcome (`killed`, or
   `equivalent` with the reason).
 - `run.py`: applies each mutant alone to a copy of the patched source, runs the cargo test line of
-  `formal/CONTRIBUTING.md` as it was at the PH cycle (without the feature `auth-enterprise-managed`
-  that EMD2 added later, so that a run reproduces the recorded evidence) filtered to
+  `formal/CONTRIBUTING.md` as it was at the PH cycle (without the features `auth-enterprise-managed`
+  and `skills-fs` that EMD2 and SCD2 added later, so that a run reproduces the recorded evidence)
+  filtered to
   `protocol_header_boundary_tests`, restores the file and
   compares the outcome with the expected one. It writes only into the scratch directory it is given,
   which must not exist yet and must not be the copy or lie inside it; it refuses to run when a file

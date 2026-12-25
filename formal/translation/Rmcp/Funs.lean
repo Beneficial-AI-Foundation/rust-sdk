@@ -2068,6 +2068,512 @@ def handler.server.router.mark_tools_list_changed
   let o := get_or_insert_with_back { list_changed := (some true) }
   ok { info with capabilities := { info.capabilities with tools := o } }
 
+/-- [rmcp::handler::server::skill_catalog::SKILL_FILE_LIMIT]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 113:0-113:40
+    Visibility: public -/
+@[global_simps, irreducible]
+def handler.server.skill_catalog.SKILL_FILE_LIMIT : Std.Usize := 512#usize
+
+/-- [rmcp::handler::server::skill_catalog::SKILL_BYTE_LIMIT]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 116:0-116:51
+    Visibility: public -/
+@[global_simps, irreducible]
+def handler.server.skill_catalog.SKILL_BYTE_LIMIT : Result Std.U64 := do
+  let i ← 16#u64 * 1024#u64
+  i * 1024#u64
+
+/-- [rmcp::handler::server::skill_catalog::MARKDOWN_MIME_TYPE]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 119:0-119:49 -/
+@[global_simps, irreducible]
+def handler.server.skill_catalog.MARKDOWN_MIME_TYPE : Str :=
+  toStr "text/markdown"
+
+/-- [rmcp::handler::server::skill_catalog::{impl core::cmp::PartialEq<rmcp::handler::server::skill_catalog::Kind> for rmcp::handler::server::skill_catalog::Kind}::eq]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 271:29-271:38
+    Visibility: public -/
+def handler.server.skill_catalog.Kind.Insts.CoreCmpPartialEqKind.eq
+  (self : handler.server.skill_catalog.Kind)
+  (other : handler.server.skill_catalog.Kind) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- [rmcp::model::skill::DIRECTORY_MIME_TYPE]
+    Source: 'crates/rmcp/src/model/skill.rs', lines 24:0-24:56
+    Visibility: public -/
+@[global_simps, irreducible]
+def model.skill.DIRECTORY_MIME_TYPE : Str := toStr "inode/directory"
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_size]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 70:4-73:5
+    Visibility: public -/
+def model.resource.Resource.with_size
+  (self : model.resource.Resource) (size : Std.U64) :
+  Result model.resource.Resource
+  := do
+  ok { self with size := (some size) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_mime_type]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 65:4-68:5
+    Visibility: public -/
+def model.resource.Resource.with_mime_type
+  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
+  (self : model.resource.Resource) (mime_type : T0) :
+  Result model.resource.Resource
+  := do
+  let s ← coreconvertIntoT0StringInst.into mime_type
+  ok { self with mime_type := (some s) }
+
+/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::new]:
+    Source: 'crates/rmcp/src/model/resource.rs', lines 41:4-53:5
+    Visibility: public -/
+def model.resource.Resource.new
+  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
+  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
+  (uri : T0) («name» : T1) :
+  Result model.resource.Resource
+  := do
+  let s ← coreconvertIntoT0StringInst.into uri
+  let s1 ← coreconvertIntoT1StringInst.into «name»
+  ok
+    {
+      uri := s,
+      «name» := s1,
+      title := none,
+      description := none,
+      mime_type := none,
+      size := none,
+      icons := none,
+      «meta» := none,
+      annotations := none
+    }
+
+/-- [rmcp::handler::server::skill_catalog::uri_of]: loop body 0:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 722:4-728:5 -/
+@[rust_loop_body]
+def handler.server.skill_catalog.uri_of_loop.body
+  (iter : core.slice.iter.Iter Std.U8) (uri : String) :
+  Result (ControlFlow ((core.slice.iter.Iter Std.U8) × String) String)
+  := do
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
+  match o with
+  | none => ok (done uri)
+  | some byte =>
+    let b ← core.num.U8.is_ascii_alphanumeric byte
+    if b
+    then
+      let c ← Char.Insts.CoreConvertFromU8.from byte
+      let uri1 ← alloc.string.String.push uri c
+      ok (cont (iter1, uri1))
+    else
+      let b1 ←
+        match byte with
+        | 45#uscalar => ok true
+        | 46#uscalar => ok true
+        | 95#uscalar => ok true
+        | 126#uscalar => ok true
+        | 47#uscalar => ok true
+        | _ => ok false
+      if b1
+      then
+        let c ← Char.Insts.CoreConvertFromU8.from byte
+        let uri1 ← alloc.string.String.push uri c
+        ok (cont (iter1, uri1))
+      else
+        let s ← handler.server.skill_catalog.prim.percent_byte byte
+        let s1 ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref s
+        let uri1 ← alloc.string.String.push_str uri s1
+        ok (cont (iter1, uri1))
+
+/-- [rmcp::handler::server::skill_catalog::uri_of]: loop 0:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 722:4-728:5 -/
+@[rust_loop]
+def handler.server.skill_catalog.uri_of_loop
+  (iter : core.slice.iter.Iter Std.U8) (uri : String) : Result String := do
+  loop
+    (fun (iter1, uri1) => handler.server.skill_catalog.uri_of_loop.body iter1
+      uri1)
+    (iter, uri)
+
+/-- [rmcp::handler::server::skill_catalog::uri_of]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 720:0-730:1 -/
+def handler.server.skill_catalog.uri_of (path : Str) : Result String := do
+  let uri ← handler.server.skill_catalog.prim.uri_scheme
+  let s ← core.str.Str.as_bytes path
+  let iter ←
+    SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter s
+  handler.server.skill_catalog.uri_of_loop iter uri
+
+/-- [rmcp::handler::server::skill_catalog::file_name]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 712:0-717:1 -/
+def handler.server.skill_catalog.file_name (path : Str) : Result Str := do
+  let o ← handler.server.skill_catalog.prim.rsplit_once_slash path
+  match o with
+  | none => ok path
+  | some p => let (_, «name») := p
+              ok «name»
+
+/-- [rmcp::handler::server::skill_catalog::directory_child::{impl core::ops::function::FnOnce<(&'_2 str,), alloc::string::String> for rmcp::handler::server::skill_catalog::directory_child::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 413:52-413:64 -/
+def
+  handler.server.skill_catalog.directory_child.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString.call_once
+  (c : handler.server.skill_catalog.directory_child.closure)
+  (tupled_args : Str) :
+  Result String
+  := do
+  core.convert.IntoFrom.into
+    alloc.string.String.Insts.CoreConvertFromShared0Str tupled_args
+
+/-- Trait implementation: [rmcp::handler::server::skill_catalog::directory_child::{impl core::ops::function::FnOnce<(&'_2 str,), alloc::string::String> for rmcp::handler::server::skill_catalog::directory_child::{closure}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 413:52-413:64 -/
+@[reducible]
+def
+  handler.server.skill_catalog.directory_child.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString
+  : core.ops.function.FnOnce
+  handler.server.skill_catalog.directory_child.closure Str String := {
+  call_once :=
+    handler.server.skill_catalog.directory_child.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString.call_once
+}
+
+/-- [rmcp::handler::server::skill_catalog::directory_child]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 405:0-418:1 -/
+def handler.server.skill_catalog.directory_child
+  (entry : handler.server.skill_catalog.Entry)
+  (files : std.collections.hash.map.HashMap String
+  handler.server.skill_catalog.CatalogFile std.hash.random.RandomState
+  alloc.alloc.Global) :
+  Result (Option model.resource.Resource)
+  := do
+  let s ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref entry.path
+  let uri ← handler.server.skill_catalog.uri_of s
+  let «name» ← handler.server.skill_catalog.file_name s
+  match entry.kind with
+  | handler.server.skill_catalog.Kind.File =>
+    let o ←
+      std.collections.hash.map.HashMap.get alloc.string.String.Insts.CoreCmpEq
+        alloc.string.String.Insts.CoreHashHash
+        std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+        (core.borrow.Borrow.Blanket String)
+        alloc.string.String.Insts.CoreHashHash
+        alloc.string.String.Insts.CoreCmpEq files uri
+    let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue cf1 =>
+      let r ←
+        model.resource.Resource.new (core.convert.IntoFrom
+          (core.convert.FromSame String)) (core.convert.IntoFrom
+          alloc.string.String.Insts.CoreConvertFromShared0Str) uri «name»
+      let s1 ←
+        alloc.rcs.arc.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global
+          cf1.bytes
+      let i := Slice.len s1
+      let i1 ← lift (UScalar.cast .U64 i)
+      let resource ← model.resource.Resource.with_size r i1
+      let o1 ←
+        core.option.Option.map
+          handler.server.skill_catalog.directory_child.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString
+          cf1.mime_type ()
+      ok (some { resource with mime_type := o1 })
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+        model.resource.Resource residual
+  | handler.server.skill_catalog.Kind.Directory =>
+    let r ←
+      model.resource.Resource.new (core.convert.IntoFrom (core.convert.FromSame
+        String)) (core.convert.IntoFrom
+        alloc.string.String.Insts.CoreConvertFromShared0Str) uri «name»
+    let r1 ←
+      model.resource.Resource.with_mime_type (core.convert.IntoFrom
+        alloc.string.String.Insts.CoreConvertFromShared0Str) r
+        model.skill.DIRECTORY_MIME_TYPE
+    ok (some r1)
+  | handler.server.skill_catalog.Kind.Unsupported => ok none
+
+/-- [rmcp::handler::server::skill_catalog::check_walked]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 422:0-431:1 -/
+def handler.server.skill_catalog.check_walked
+  (entries : Slice handler.server.skill_catalog.Entry) :
+  Result (core.result.Result Unit String)
+  := do
+  let o ← handler.server.skill_catalog.prim.first_unsupported entries
+  match o with
+  | none =>
+    let (files, bytes) ←
+      handler.server.skill_catalog.prim.file_count_and_bytes entries
+    if files > handler.server.skill_catalog.SKILL_FILE_LIMIT
+    then
+      let s ←
+        handler.server.skill_catalog.prim.over_limit_message files bytes
+      ok (core.result.Result.Err s)
+    else
+      let i ← handler.server.skill_catalog.SKILL_BYTE_LIMIT
+      if bytes > i
+      then
+        let s ←
+          handler.server.skill_catalog.prim.over_limit_message files bytes
+        ok (core.result.Result.Err s)
+      else ok (core.result.Result.Ok ())
+  | some entry =>
+    let s ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref entry.path
+    let s1 ← handler.server.skill_catalog.prim.unsupported_message s
+    ok (core.result.Result.Err s1)
+
+/-- [rmcp::model::skill::SKILL_MD]
+    Source: 'crates/rmcp/src/model/skill.rs', lines 342:0-342:38
+    Visibility: public -/
+@[global_simps, irreducible] def model.skill.SKILL_MD : Str := toStr "SKILL.md"
+
+/-- [rmcp::handler::server::skill_catalog::is_manifest]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 699:0-701:1 -/
+def handler.server.skill_catalog.is_manifest
+  (entry : handler.server.skill_catalog.Entry) : Result Bool := do
+  let b ←
+    handler.server.skill_catalog.Kind.Insts.CoreCmpPartialEqKind.eq entry.kind
+      handler.server.skill_catalog.Kind.Directory
+  if b
+  then ok false
+  else
+    let s ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref entry.path
+    let s1 ← handler.server.skill_catalog.file_name s
+    Str.Insts.CoreCmpPartialEqStr.eq s1 model.skill.SKILL_MD
+
+/-- [rmcp::handler::server::skill_catalog::parent]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 704:0-709:1 -/
+def handler.server.skill_catalog.parent (path : Str) : Result Str := do
+  let o ← handler.server.skill_catalog.prim.rsplit_once_slash path
+  match o with
+  | none => ok (toStr "")
+  | some p => let (parent, _) := p
+              ok parent
+
+/-- [rmcp::handler::server::skill_catalog::is_textual]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 734:0-745:1 -/
+def handler.server.skill_catalog.is_textual
+  (mime_type : Str) : Result Bool := do
+  let b ←
+    handler.server.skill_catalog.prim.starts_with mime_type (toStr "text/")
+  if b
+  then ok true
+  else
+    let b1 ←
+      Str.Insts.CoreCmpPartialEqStr.eq mime_type (toStr "application/json")
+    if b1
+    then ok true
+    else
+      let b2 ←
+        Str.Insts.CoreCmpPartialEqStr.eq mime_type (toStr "application/xml")
+      if b2
+      then ok true
+      else
+        let b3 ←
+          Str.Insts.CoreCmpPartialEqStr.eq mime_type (toStr "application/yaml")
+        if b3
+        then ok true
+        else
+          let b4 ←
+            Str.Insts.CoreCmpPartialEqStr.eq mime_type (toStr
+              "application/toml")
+          if b4
+          then ok true
+          else
+            let b5 ←
+              Str.Insts.CoreCmpPartialEqStr.eq mime_type (toStr
+                "application/x-sh")
+            if b5
+            then ok true
+            else
+              let b6 ←
+                Str.Insts.CoreCmpPartialEqStr.eq mime_type (toStr
+                  "image/svg+xml")
+              if b6
+              then ok true
+              else ok false
+
+/-- [rmcp::handler::server::skill_catalog::mime_type_of::{impl core::ops::function::FnOnce<((&'_1 str, &'_2 str),), alloc::string::String> for rmcp::handler::server::skill_catalog::mime_type_of::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 751:51-751:98 -/
+def
+  handler.server.skill_catalog.mime_type_of.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared1StrShared2StrString.call_once
+  (c : handler.server.skill_catalog.mime_type_of.closure)
+  (tupled_args : (Str × Str)) :
+  Result String
+  := do
+  let (_, extension) := tupled_args
+  alloc.str.Str.to_ascii_lowercase extension
+
+/-- Trait implementation: [rmcp::handler::server::skill_catalog::mime_type_of::{impl core::ops::function::FnOnce<((&'_1 str, &'_2 str),), alloc::string::String> for rmcp::handler::server::skill_catalog::mime_type_of::{closure}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 751:51-751:98 -/
+@[reducible]
+def
+  handler.server.skill_catalog.mime_type_of.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared1StrShared2StrString
+  : core.ops.function.FnOnce handler.server.skill_catalog.mime_type_of.closure
+  (Str × Str) String := {
+  call_once :=
+    handler.server.skill_catalog.mime_type_of.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared1StrShared2StrString.call_once
+}
+
+/-- [rmcp::handler::server::skill_catalog::mime_type_of]:
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 749:0-777:1 -/
+def handler.server.skill_catalog.mime_type_of
+  (path : Str) : Result (Option Str) := do
+  let s ← handler.server.skill_catalog.file_name path
+  let o ← handler.server.skill_catalog.prim.rsplit_once_dot s
+  let extension ←
+    core.option.Option.map
+      handler.server.skill_catalog.mime_type_of.closure.Insts.CoreOpsFunctionFnOnceTuplePairShared1StrShared2StrString
+      o ()
+  let o1 ←
+    core.option.Option.as_deref alloc.string.String.Insts.CoreOpsDerefDerefStr
+      extension
+  match o1 with
+  | none => ok none
+  | some s1 =>
+    let b ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "md")
+    if b
+    then ok (some handler.server.skill_catalog.MARKDOWN_MIME_TYPE)
+    else
+      let b1 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "markdown")
+      if b1
+      then ok (some handler.server.skill_catalog.MARKDOWN_MIME_TYPE)
+      else
+        let b2 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "txt")
+        if b2
+        then ok (some (toStr "text/plain"))
+        else
+          let b3 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "html")
+          if b3
+          then ok (some (toStr "text/html"))
+          else
+            let b4 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "htm")
+            if b4
+            then ok (some (toStr "text/html"))
+            else
+              let b5 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "css")
+              if b5
+              then ok (some (toStr "text/css"))
+              else
+                let b6 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "csv")
+                if b6
+                then ok (some (toStr "text/csv"))
+                else
+                  let b7 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "xml")
+                  if b7
+                  then ok (some (toStr "application/xml"))
+                  else
+                    let b8 ←
+                      Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "json")
+                    if b8
+                    then ok (some (toStr "application/json"))
+                    else
+                      let b9 ←
+                        Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "yaml")
+                      if b9
+                      then ok (some (toStr "application/yaml"))
+                      else
+                        let b10 ←
+                          Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "yml")
+                        if b10
+                        then ok (some (toStr "application/yaml"))
+                        else
+                          let b11 ←
+                            Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "toml")
+                          if b11
+                          then ok (some (toStr "application/toml"))
+                          else
+                            let b12 ←
+                              Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "js")
+                            if b12
+                            then ok (some (toStr "text/javascript"))
+                            else
+                              let b13 ←
+                                Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr
+                                  "mjs")
+                              if b13
+                              then ok (some (toStr "text/javascript"))
+                              else
+                                let b14 ←
+                                  Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr
+                                    "ts")
+                                if b14
+                                then ok (some (toStr "text/x-typescript"))
+                                else
+                                  let b15 ←
+                                    Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr
+                                      "py")
+                                  if b15
+                                  then ok (some (toStr "text/x-python"))
+                                  else
+                                    let b16 ←
+                                      Str.Insts.CoreCmpPartialEqStr.eq s1
+                                        (toStr "rs")
+                                    if b16
+                                    then ok (some (toStr "text/x-rust"))
+                                    else
+                                      let b17 ←
+                                        Str.Insts.CoreCmpPartialEqStr.eq s1
+                                          (toStr "sh")
+                                      if b17
+                                      then ok (some (toStr "application/x-sh"))
+                                      else
+                                        let b18 ←
+                                          Str.Insts.CoreCmpPartialEqStr.eq s1
+                                            (toStr "png")
+                                        if b18
+                                        then ok (some (toStr "image/png"))
+                                        else
+                                          let b19 ←
+                                            Str.Insts.CoreCmpPartialEqStr.eq s1
+                                              (toStr "jpg")
+                                          if b19
+                                          then ok (some (toStr "image/jpeg"))
+                                          else
+                                            let b20 ←
+                                              Str.Insts.CoreCmpPartialEqStr.eq
+                                                s1 (toStr "jpeg")
+                                            if b20
+                                            then ok (some (toStr "image/jpeg"))
+                                            else
+                                              let b21 ←
+                                                Str.Insts.CoreCmpPartialEqStr.eq
+                                                  s1 (toStr "gif")
+                                              if b21
+                                              then
+                                                ok (some (toStr "image/gif"))
+                                              else
+                                                let b22 ←
+                                                  Str.Insts.CoreCmpPartialEqStr.eq
+                                                    s1 (toStr "svg")
+                                                if b22
+                                                then
+                                                  ok (some (toStr
+                                                    "image/svg+xml"))
+                                                else
+                                                  let b23 ←
+                                                    Str.Insts.CoreCmpPartialEqStr.eq
+                                                      s1 (toStr "webp")
+                                                  if b23
+                                                  then
+                                                    ok (some (toStr
+                                                      "image/webp"))
+                                                  else
+                                                    let b24 ←
+                                                      Str.Insts.CoreCmpPartialEqStr.eq
+                                                        s1 (toStr "pdf")
+                                                    if b24
+                                                    then
+                                                      ok (some (toStr
+                                                        "application/pdf"))
+                                                    else
+                                                      let b25 ←
+                                                        Str.Insts.CoreCmpPartialEqStr.eq
+                                                          s1 (toStr "zip")
+                                                      if b25
+                                                      then
+                                                        ok (some (toStr
+                                                          "application/zip"))
+                                                      else ok none
+
 /-- [rmcp::handler::server::tool::{impl rmcp::handler::server::tool::IntoCallToolResult for rmcp::model::CallToolResult}::into_call_tool_result]:
     Source: 'crates/rmcp/src/handler/server/tool.rs', lines 102:4-104:5
     Visibility: public -/
@@ -8488,30 +8994,6 @@ impl_def model.request_state_wire.FrameError.Insts.CoreCmpEq : core.cmp.Eq
     model.request_state_wire.FrameError.Insts.CoreCmpEq
 }
 
-/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::new]:
-    Source: 'crates/rmcp/src/model/resource.rs', lines 41:4-53:5
-    Visibility: public -/
-def model.resource.Resource.new
-  {T0 : Type _} {T1 : Type _} (coreconvertIntoT0StringInst : core.convert.Into
-  T0 String) (coreconvertIntoT1StringInst : core.convert.Into T1 String)
-  (uri : T0) («name» : T1) :
-  Result model.resource.Resource
-  := do
-  let s ← coreconvertIntoT0StringInst.into uri
-  let s1 ← coreconvertIntoT1StringInst.into «name»
-  ok
-    {
-      uri := s,
-      «name» := s1,
-      title := none,
-      description := none,
-      mime_type := none,
-      size := none,
-      icons := none,
-      «meta» := none,
-      annotations := none
-    }
-
 /-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_title]:
     Source: 'crates/rmcp/src/model/resource.rs', lines 55:4-58:5
     Visibility: public -/
@@ -8533,26 +9015,6 @@ def model.resource.Resource.with_description
   := do
   let s ← coreconvertIntoT0StringInst.into description
   ok { self with description := (some s) }
-
-/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_mime_type]:
-    Source: 'crates/rmcp/src/model/resource.rs', lines 65:4-68:5
-    Visibility: public -/
-def model.resource.Resource.with_mime_type
-  {T0 : Type _} (coreconvertIntoT0StringInst : core.convert.Into T0 String)
-  (self : model.resource.Resource) (mime_type : T0) :
-  Result model.resource.Resource
-  := do
-  let s ← coreconvertIntoT0StringInst.into mime_type
-  ok { self with mime_type := (some s) }
-
-/-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_size]:
-    Source: 'crates/rmcp/src/model/resource.rs', lines 70:4-73:5
-    Visibility: public -/
-def model.resource.Resource.with_size
-  (self : model.resource.Resource) (size : Std.U64) :
-  Result model.resource.Resource
-  := do
-  ok { self with size := (some size) }
 
 /-- [rmcp::model::resource::{rmcp::model::resource::Resource}::with_icons]:
     Source: 'crates/rmcp/src/model/resource.rs', lines 75:4-78:5
@@ -8725,12 +9187,6 @@ def model.resource.ResourceContents.with_meta
   | model.resource.ResourceContents.BlobResourceContents s o s1 _ =>
     ok (model.resource.ResourceContents.BlobResourceContents s o s1 (some
       «meta»))
-
-/-- [rmcp::model::skill::DIRECTORY_MIME_TYPE]
-    Source: 'crates/rmcp/src/model/skill.rs', lines 24:0-24:56
-    Visibility: public -/
-@[global_simps, irreducible]
-def model.skill.DIRECTORY_MIME_TYPE : Str := toStr "inode/directory"
 
 /-- [rmcp::model::skill::{rmcp::model::resource::Resource}::is_directory]:
     Source: 'crates/rmcp/src/model/skill.rs', lines 28:4-30:5
@@ -9236,11 +9692,6 @@ def model.skill.resolve_segments
   (segments : Slice String) : Result (Option (alloc.vec.Vec String)) := do
   model.skill.resolve_segments_loop segments (some (alloc.vec.Vec.new String))
     0#usize
-
-/-- [rmcp::model::skill::SKILL_MD]
-    Source: 'crates/rmcp/src/model/skill.rs', lines 342:0-342:38
-    Visibility: public -/
-@[global_simps, irreducible] def model.skill.SKILL_MD : Str := toStr "SKILL.md"
 
 /-- [rmcp::model::skill::manifest_resource_key]:
     Source: 'crates/rmcp/src/model/skill.rs', lines 381:0-399:1 -/

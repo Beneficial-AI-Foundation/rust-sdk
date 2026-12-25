@@ -8,10 +8,11 @@
 # cargo-features, every dependency from crates.io, PINNED_DEPS versions, build.rs sha256), leaving
 # the checked resolution in .llbc/work/Cargo.lock. It then runs the crate's library tests in the
 # translated feature configuration on the copy, on exactly that resolution:
-#   cargo test --locked --no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed,macros --lib
+#   cargo test --locked --no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed,skills-fs,macros --lib
 #   (in .llbc/work/crates/rmcp). The feature list is FEATURES of scripts/aeneas-translate.sh (widened
 #   for Phase 2, plan Section 15, human decision H1; auth-enterprise-managed since human decision
-#   EMD2, 2026-12-21) plus `macros`: upstream tests in
+#   EMD2, 2026-12-21; skills-fs since human decision SCD2, 2026-12-23, in review) plus `macros`:
+#   upstream tests in
 #   handler/server/router/tool/tool_traits.rs need it (human decision 2026-11-23, S21). `macros`
 #   pulls the workspace path crate rmcp-macros (a proc macro, not translated); a step below checks
 #   that it is the only dependency of the test build not from crates.io.

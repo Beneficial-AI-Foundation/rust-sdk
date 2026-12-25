@@ -9,7 +9,10 @@ not be COPY or lie inside it; the script creates it, copies COPY into it once pe
 symbolic links resolved) lies outside SCRATCH. Both tests compare directories by device and inode,
 so a path that differs only in case on a case-insensitive volume is caught too.
 Each mutant replaces its `old` text (exactly once, outside the `#[cfg(test)] mod` blocks) in the
-copy, runs the cargo test line of formal/CONTRIBUTING.md filtered to
+copy, runs the cargo test line of formal/CONTRIBUTING.md as it was at the EM cycle (FEATURES
+below: the translated features before human decision SCD2 of 2026-12-23, without `skills-fs`,
+kept so that a run reproduces the recorded EM evidence; that feature only adds
+`handler/server/skill_catalog.rs`, which no EM mutant changes) filtered to
 `enterprise_boundary_tests`, and restores the file. Outcomes: killed (tests listed),
 survived, invalid (does not compile), bad-pattern, refused (the file resolves outside SCRATCH).
 Exit status 0 if and only if every mutant has its expected outcome (killed, or survived for an

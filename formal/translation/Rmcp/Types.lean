@@ -1037,6 +1037,37 @@ inductive model.ServerResult where
 @[reducible]
 def handler.server.router.mark_tools_list_changed.closure := Unit
 
+/-- [rmcp::handler::server::skill_catalog::CatalogFile]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 266:0-269:1 -/
+structure handler.server.skill_catalog.CatalogFile where
+  bytes : alloc.rcs.arc.Arc (Slice Std.U8)
+  mime_type : Option Str
+
+/-- [rmcp::handler::server::skill_catalog::Kind]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 272:0-277:1 -/
+@[discriminant isize]
+inductive handler.server.skill_catalog.Kind where
+| File : handler.server.skill_catalog.Kind
+| Directory : handler.server.skill_catalog.Kind
+| Unsupported : handler.server.skill_catalog.Kind
+
+/-- [rmcp::handler::server::skill_catalog::Entry]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 280:0-286:1 -/
+structure handler.server.skill_catalog.Entry where
+  path : String
+  kind : handler.server.skill_catalog.Kind
+  size : Std.U64
+
+/-- [rmcp::handler::server::skill_catalog::directory_child::{closure}]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 413:52-413:64 -/
+@[reducible]
+def handler.server.skill_catalog.directory_child.closure := Unit
+
+/-- [rmcp::handler::server::skill_catalog::mime_type_of::{closure}]
+    Source: 'crates/rmcp/src/handler/server/skill_catalog.rs', lines 751:51-751:98 -/
+@[reducible]
+def handler.server.skill_catalog.mime_type_of.closure := Unit
+
 /-- Trait declaration: [rmcp::handler::server::tool::IntoCallToolResult]
     Source: 'crates/rmcp/src/handler/server/tool.rs', lines 91:0-93:1
     Visibility: public -/

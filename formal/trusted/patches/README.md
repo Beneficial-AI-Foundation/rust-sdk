@@ -98,10 +98,11 @@ To write a patch, follow [Adding a patch](#adding-a-patch) below.
   registration and visibility API of `handler/server/router/tool.rs`, 26 the `PromptRouter`
   registration API of `handler/server/router/prompt.rs`, 27 the `Host` and `Origin` checks and the
   protocol-header checks of `transport/streamable_http_server/tower.rs`, 28 the four synchronous
-  helper checks of `transport/auth/enterprise.rs` (EM01–EM04)). Boundary tests never go
+  helper checks of `transport/auth/enterprise.rs` (EM01–EM04), 29 the synchronous helpers of
+  `handler/server/skill_catalog.rs` (SC01–SC08)). Boundary tests never go
   into the patch that rewrites the code: they go into the test-only `02-phase2-tests.patch` (human
   decision H3; AD5, GD3, XD8, YD2, QD2, LD1, UD1, BD2; PD1; JD1; FD1; ZD1; ID1; OD1; DD1; RPD1;
-  MHD1; HSD2; the transport decisions of 2026-12-08; RTD2; TRRD3; PRRD3; HVD2; PHD4; EMD10).
+  MHD1; HSD2; the transport decisions of 2026-12-08; RTD2; TRRD3; PRRD3; HVD2; PHD4; EMD10; SCD4).
 - **Header fields.** The first line `Translation patch: <what>` with the targets and the human
   decisions that adopted it; `Applies to:` (the upstream commit, the patches before it, the
   files with their blob ids before and after, and how it was generated, formatted with rustfmt of
@@ -136,7 +137,8 @@ To write a patch, follow [Adding a patch](#adding-a-patch) below.
 - **Clippy.** A patch keeps the patched copy free of new clippy warnings. When the only
   translatable form trips a lint, the patch adds a narrow `#[allow(clippy::…)]` with a comment,
   as a recorded lead or human decision: `nonminimal_bool` for `!(a == b)` (AD3; the form `!a.eq(b)`
-  of patch 27 hunk G and patch 28 hunk E1 trips no lint and has no `allow`, EMD5),
+  of patch 27 hunk G, patch 28 hunk E1 and patch 29 hunk I1 trips no lint and has no `allow`,
+  EMD5),
   `enum_variant_names` on `IssuerError` (AD6), `redundant_closure` where a function item breaks
   Aeneas (AU4 in patch 05, QD2 in patch 10, JD1 in patch 14 (two), ID1 in patch 17, RPD1 in patch
   20, RTD1 in patch 24).
@@ -198,7 +200,7 @@ I/O that stays opaque).
 | Patch | Rust files | Targets (linkage) | Kind | Works around | Tests in 02 | Retire when |
 |---|---|---|---|---|---|---|
 | [`01-request-state-wire.patch`](01-request-state-wire.patch) | `model.rs`, `model/request_state.rs`, `model/request_state_wire.rs` (new) | W01–W15, E01–E04, E07–E11, E09a, R01–R08 (`patch-01`; base of R09–R15) | refactor (rule D2) | nothing: the reviewed `request_state_wire` refactor did not land in the SDK source | none (its own byte-identity regression tests are in the patch) | the refactor lands upstream (D2): delete the patch, the targets become `ORIGINAL` |
-| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 327 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
+| [`02-phase2-tests.patch`](02-phase2-tests.patch) | `#[cfg(test)]` code only | none (no linkage effect, H3) | test only | — | holds the 336 boundary tests | trim a patch's tests when that patch is retired; keep the Phase 2 ones |
 | [`03-request-state-public.patch`](03-request-state-public.patch) | `model/request_state.rs` | R09–R15 (`patch-03`) | Aeneas workaround | hunk 1: "Unreachable" on a `match` of a field read through a shared reference; hunk 2: "Arrow types are not supported yet" for a variant constructor used as a function. No issue file (reproducers kept outside the repository) | 12 (R09–R12, R15) | Aeneas translates both forms: delete the hunk, re-translate, check the targets |
 | [`04-skill-public.patch`](04-skill-public.patch) | `model/skill.rs` | K05–K07, K13–K16 (`patch-04`) | `prim` wrappers + Aeneas workarounds | per hunk (header, "Why each hunk is needed"): H1 Charon "GATs cannot work with the `--lift-associated-types` option" on hybrid-array (`Sha256::digest`, iterating the hash); H2 early return inside a loop (`Skill::validate`); H3, H5–H7 "Unimplemented" on the `Pattern` trait (generic associated type: `strip_suffix`, `rsplit`, `next_back` of `Split`, `split_once`, `split`, `strip_prefix`); H8 a loan and its borrow in one region abstraction (`validate_skills`); H4, H9 not needed to translate, kept by human decision (2026-11-25) to keep the models small (no streaming NFKC iterator `Recompositions`; no `ne` externals). No issue file | none (upstream tests; differential review) | H1: Charon handles those GATs; H2: early returns in loops translate; H3, H5–H7: the `Pattern` trait translates; H8: that loan pattern translates. H4, H9 never retire by an upstream fix (kept by decision; only a new human decision removes them). The `prim` wrappers of SHA-256, NFKC and percent-encoding stay while those crates are modelled, not translated |
 | [`05-metadata-resolver.patch`](05-metadata-resolver.patch) | `transport/auth/metadata_resolver.rs`, `transport/auth.rs` | N03–N07, N09–N11 and the helpers `with_base_url`, `proxy_host`, `allowed_addresses` (`patch-05`) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): H1–H3, H6 dynamic trait types (`Arc<dyn Resolve>`, reqwest's `Resolving`); H2 also an internal error on a match guard and the unsized cast `Arc<[String; 0]> -> Arc<[String]>`; H3 also the environment read `std::env::var` (I/O); H6 also the async block and the unmodelled `Iterator::filter`; H4 the `Iterator::chain` internal error, `str::contains` (`Pattern`), `FnOnce` of the fn item `normalize_host`, and `format!` (replaced to keep the models small); H5 `chain`; H7 a local `url` shadowing the namespace in the Lean output (a build error); H8, H9 `Pattern` (`trim_end_matches`, `ends_with`); the closure of AU4 (a fn item breaks Aeneas). No issue file | none (differential tests) | H7: Aeneas qualifies names shadowed by locals (`_root_.url…`); H1, H2, H6: `dyn` trait types translate (and the H2 guard and cast, the H6 `filter`); H4, H5: `chain`, `Pattern` and fn items as closures translate; H8, H9: `Pattern` translates. H3 never retires: the environment read and the DNS lookup are I/O and stay in the opaque `prim::proxy_env_values`/`system_lookup` |
@@ -225,6 +227,7 @@ I/O that stays opaque).
 | [`26-prompt-router.patch`](26-prompt-router.patch) | `handler/server/router/prompt.rs` | PRR03 `add_route` (A), PRR04 `merge` (through `add_route`), PRR07 `list_all` (L), PRR08 `Add::add`, PRR09 `AddAssign::add_assign` (through `merge`), PRR10 `PromptRoute::name` (A), PRR11 `with_route` (through `add_route`) (`patch-26`; PRR01 `new`, PRR02 `Default::default`, PRR05 `remove_route`, PRR06 `has_route`, PRR12 the identity `IntoPromptRoute` of `PromptRoute` `ORIGINAL`) | `prim` wrappers (the field read of the opaque `PromptRoute`, an iterator chain) | [`aeneas-prompt-router.md`](../issues/aeneas-prompt-router.md): A Issue 1 ("Unexpected error" on a field of the opaque `PromptRoute`, `prompt-router-1`, as `tool-router-3`); L Issue 2 (the `Iterator` instances of `hash_map::Values` and `iter::Map` with fields the library lacks, `prompt-router-2`, the symptom of `subscriptions-2`); the `opaque` entry of `PromptRoute` (Charon setting, not a hunk) Issue 3 (coroutines, GATs, `prompt-router-3`, `patch=none`). Not adopted: hunk C (`Clone` through a `prim` function), which builds but makes the linkage check fail (the shadowing of `alloc.borrow.Cow.Insts.CoreCloneClone`; a limit of the check, no reproducer) | 19 | A: never by an Aeneas fix alone: an opaque type has no fields; it goes when `PromptRoute` is no longer opaque (Charon translates the type of `get`, Issue 3). L: `prompt-router-2` and `subscriptions-2` FIXED, with models of `hash_map::Values` and `HashMap::values` (none today; A still needed for the closure's read of `attr`). The hunks lie before patch 02's hunk of `router/prompt.rs` and apply with or without it (human decisions PRRD1–PRRD3, 2026-12-15: PRRD1 scope PRR01–PRR12 (`PromptRoute::new`, `new_dyn`, the `(P, H)` and `#[prompt]` adapter impls, `IntoIterator`, `Clone`, `get_prompt` and `Debug` not covered); PRRD2 `PromptRoute` opaque and the models `From<String> for Cow<str>`, `prim::prompt_attr`, `prim::all_prompts`; PRRD3 the patch, the `prr_*` tests and the linkage-script entries to translation review; the patch and its tests signed off on 2026-12-16, PRRD4, the trust base accepted, PRRD5; the statements PRR01–PRR12 signed off on 2026-12-16, PRRD8, and proved, those of the `patch-26` targets on the patched copy, which is not proved equal to the unmodified code; header text changed after PRRD4, hunks byte-identical: its status lines with the sign-off record and with the records of the proofs on 2026-12-16) |
 | [`27-http-checks.patch`](27-http-checks.patch) | `transport/streamable_http_server/tower.rs`; `service.rs` (hunk L2 only) | HV01 `bad_request_response` (B1), HV02 `forbidden_response` (B2), HV03 `parse_host_header` (H1), HV04 `validate_origin_header` (V2, D), HV05 `validate_dns_rebinding_headers` (V1, D), HV06 `Default` of `StreamableHttpServerConfig` (D), HV07 `with_allowed_hosts` (S1, D), HV08 `disable_allowed_hosts` (D), HV09 `with_allowed_origins` (S2, D), HV10 `enforce_origin_validation` (D), HV11 `disable_allowed_origins` (D) (`patch-27`; none `ORIGINAL`); signed off on 2026-12-19, PHD15 (PHD1–PHD5, PHD7): PH01 `validate_header_matches_init_body` (H, W, F, G, J), PH02 `validate_request_protocol_version_meta` (K, M, H, F, G, J), PH03 `validate_required_protocol_header` (K, H, J), PH04 `validate_required_protocol_meta` (K, M, J), PH05 `invalid_request_jsonrpc_response` (J), PH06 `invalid_params_jsonrpc_response` (J), PH07 `header_mismatch_jsonrpc_response` (J), PH08 `is_legacy_request` (L1, K, H, M, L2), PH09 `message_has_per_request_protocol_version` (M), PH10 `method_not_allowed_response` (N), PH11 `validate_standard_headers` (H, K, A, T, J) (`patch-27`; none `ORIGINAL`) | newtype of a trait object + `prim` wrappers (header reads, boxed bodies, `tracing` events) + Aeneas workaround (loops); PH: `prim` wrappers (serialized error body, body checks after serialization, a `tracing` event, `format!`, the `_meta` read, header reads, the 405 body) + Aeneas workarounds (helper functions, closures for function items) + `!=` written as `!eq` (G, for the linkage check) | [`aeneas-http-checks.md`](../issues/aeneas-http-checks.md): D Issue 1 (Charon panics on the vtable of an `async_trait` trait, `http-checks-1`) and Issue 2 ("Dynamic trait types are not supported yet", `http-checks-2`, as `tool-router-1`); H1, V1, V2 Issue 3 (the callsite statics of a `tracing` event, `http-checks-3`); S1, S2 Issue 4 (`Into::into` as a function value, `http-checks-4`, as `subscriptions-5`); the header reads of H1 and V2, and B1, B2: no error, but externals without a model (no reproducer); PH: J Issue 5 (`http-checks-5`), T Issue 6 (Charon, `http-checks-6`), W Issue 3, M Issue 7 (`http-checks-7`), H Issues 8 and 9 (`http-checks-8`, `http-checks-9`), K Issues 10 and 11 (`http-checks-10`, `http-checks-11`; two PH08 forms without a reproducer), L1, L2 Issue 12 (`http-checks-12`); F, A, N: no error, but externals without a model (no reproducer); G: the `ne` field that `!=` adds to every `PartialEq` instance breaks the linkage check (not an Aeneas issue, as 06 H9 and 16 S2; no reproducer) | 13 + 7 (`ph_*`) | D: `http-checks-1` and `http-checks-2` FIXED, with a model of the trait object type. H1, V1, V2: `http-checks-3` FIXED and models for what an inline event then reaches; the header reads need models of `HeaderMap::get` and its sealed trait. S1, S2: `http-checks-4`, `subscriptions-5` and `subscriptions-2` FIXED. B1, B2: with models of `Full`, `BodyExt::boxed` and the body trait. The hunks lie before patch 02's hunk of `tower.rs` and apply with or without it. **Signed off** on 2026-12-17, HVD6 (human decisions HVD1 and HVD2, 2026-12-17: HVD1 the scope; HVD2 the patch, with the changed public type of hunk D in the translated copy only, the models, the pin `tokio-util 0.7.20` and the `hv_*` tests to translation review); the statements HV01–HV11 signed off on 2026-12-18, HVD8, and proved, about the patched copy, which is not proved equal to the unmodified code; header text changed after HVD6, hunks byte-identical (its sentence on patch-induced premises). PH hunks (**signed off** on 2026-12-19, PHD15; the statements PH01–PH11 and PHC1–PHC6 signed off on 2026-12-20, PHD24, and proved, about the patched copy; header text changed after PHD15, hunks byte-identical): J, T never by an Aeneas fix alone while `serde_json`/`serde_core` are opaque (and T while `mcp_headers` is not covered); W as H1; M with `http-checks-7` and `http-checks-2` FIXED and a model of `Extensions`; H with `http-checks-8`, `http-checks-9` FIXED; K with `http-checks-10`, `http-checks-11` FIXED and the two unreproduced PH08 forms measured; L1, L2 with `http-checks-12` FIXED; F, A, N with models of `format!`, the `HeaderMap` iterators and the body types; G not before the `ne` fields are accepted (as 16 S2) |
 | [`28-enterprise.patch`](28-enterprise.patch) | `transport/auth/enterprise.rs` | signed off on 2026-12-22, EMD12 (EMD1, EMD3, 2026-12-21; EMD5, 2026-12-22): EM01 `validate_endpoint` (E1), EM03 `parse_scope` (S1, with the new module `prim`) (`patch-28`; EM02 `is_scope_token` and EM04 `Resource::is_exact` `ORIGINAL`) | Aeneas workaround (nested `match` for nested patterns) + `!=` written as `!a.eq(b)` (E1, for the linkage check, as 27 G; EMD5) + `prim` wrappers (S1: the two `str::split` expressions and the `all` of `parse_scope`) | [`aeneas-enterprise.md`](../issues/aeneas-enterprise.md): E1 Issue 1 (the nested patterns, internal error, `enterprise-1`); S1 the `Pattern` trait gap B2 (no new reproducer) and Issue 2 (the `all` closure, internal error, `enterprise-2`); Issue 3 (`enterprise-3`, `patch=none`) the `while let` form of `all`, not adopted; the `!=` part of E1: the `ne` field that `!=` adds to every `PartialEq` instance breaks the linkage check (not an Aeneas issue, as 06 H9, 16 S2 and 27 G; no reproducer) | 7 (`em_*`) | E1: `enterprise-1` FIXED, and `!=` not before the `ne` fields are accepted (as 16 S2). S1: `split` with models of the `Pattern` trait (B2); `all` with `enterprise-2` FIXED and a model of `Iterator::all` over `hash_set::Iter` (`subscriptions-2`). The hunks lie before patch 02's hunk of `enterprise.rs` and apply with or without it. **Signed off** on 2026-12-22, EMD12 (human decisions EMD1–EMD4 of 2026-12-21, accepted for review, and EMD5 of 2026-12-22); the statements EM01–EM04 and EMC1–EMC6 signed off on 2026-12-23, EMD16, and proved, EM01 and EM03 about the patched copy, which is not proved equal to the unmodified code; header text changed after EMD12, hunks byte-identical (its status and its sentence on patch-induced premises) |
+| [`29-skill-catalog.patch`](29-skill-catalog.patch) | `handler/server/skill_catalog.rs` | signed off on 2026-12-24, SCD9 (SCD1, SCD4, 2026-12-23; SCD5, SCD6, 2026-12-24): SC01 `parent` and SC02 `file_name` (P1), SC03 `uri_of` (U1), SC04 `is_textual` (T1), SC05 `mime_type_of` (M1), SC06 `is_manifest` (I1), SC07 `check_walked` (C1), SC08 `directory_child` (D1), with the new module `prim` in P1, U1, T1, M1 and C1 (`patch-29`; none `ORIGINAL`) | `prim` wrappers (P1, M1, T1: the `str` Pattern API; U1: `String::from(URI_SCHEME)` and `format!`; C1: the iterator chains and the two `format!`) + Aeneas workarounds (U1: the byte loop as `for &byte in path.as_bytes()` with `char::from(byte)`; D1: the function item of `Option::map(Into::into)` as the closure `\|m\| m.into()`, as 13 P1, SCD5) + `!=` written as `!a.eq(b)` (I1, for the linkage check, as 27 G and 28 E1) | [`aeneas-skill-catalog.md`](../issues/aeneas-skill-catalog.md): P1, M1, T1 the `Pattern` trait gap B2 (no new reproducer) and, for the `map_or` form of P1, Issue 1 (non-endable closure abstractions, `skill-catalog-1`); U1 Issue 2 (a `String` built from a constant before the loop, "Joining region abstractions", `skill-catalog-2`) and Issue 3 (`byte as char` in the loop, "Unreachable", `skill-catalog-3`); C1 Issue 4 (`find` over `slice::Iter`, a lifetime constraint, `skill-catalog-4`) and the library gap `subscriptions-2` for `filter`, `count`, `map`, `sum`; D1 the function item `Into::into` (as `subscriptions-5`, no new reproducer); the two `format!` of C1 and the one of U1: no error, but externals without a model (no reproducer); I1: the `ne` field that `!=` adds to every `PartialEq` instance breaks the linkage check (not an Aeneas issue, as 06 H9, 16 S2, 27 G and 28 E1; no reproducer) | 9 (`sc_*`) | P1, M1, T1: with models of the `Pattern` trait (B2; P1's `map_or` form also `skill-catalog-1` FIXED). U1: `skill-catalog-2` and `skill-catalog-3` FIXED, a model of `Iterator::next` of `core::str::iter::Bytes` for the loop `for byte in path.bytes()`, and `format!` with a model of `alloc::fmt::format` and `UpperHex`. C1: `skill-catalog-4` and `subscriptions-2` FIXED with models of `Filter`, `count`, `Map`, `sum`, and `format!` as U1. D1: `subscriptions-5` FIXED. I1 not before the `ne` fields are accepted (as 16 S2). The hunks lie before patch 02's hunk of `skill_catalog.rs` and apply with or without it. **Signed off** on 2026-12-24, SCD9 (human decisions SCD1–SCD4 of 2026-12-23, accepted for review, and SCD5, SCD6 of 2026-12-24); the statements SC01–SC08 and SCC1–SCC5 signed off on 2026-12-25, SCD14, and proved, all eight about the patched copy, which is not proved equal to the unmodified code; header text changed after SCD9, hunks byte-identical (its status and its sentence on patch-induced premises) |
 
 **Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.12.08-0a8562f`
 (Charon `0.1.338`, Rust `nightly-2026-11-25`), 2026-12-11, for the Aeneas upgrade of 2026-12-11
@@ -320,16 +323,21 @@ error), nor G (the linkage check), nor are two PH08 forms of K (no standalone re
 (2026-12-21, same toolchain): `scripts/aeneas-issues.sh enterprise-1 enterprise-2 enterprise-3`
 (exit 0) all three STILL PRESENT (`enterprise-3` the `while let` form of `all`, not adopted,
 `patch=none`); keep 28 E1, S1; the `!=` part of E1 is named by no reproducer (the linkage check),
-nor are the two `split` moves of S1 (the known `Pattern` gap B2).
+nor are the two `split` moves of S1 (the known `Pattern` gap B2). Patch 29 (2026-12-24, same
+toolchain): `scripts/aeneas-issues.sh skill-catalog-1 skill-catalog-2 skill-catalog-3
+skill-catalog-4` (exit 0) all four STILL PRESENT (`skill-catalog-1` the `map_or` form of P1, not
+adopted); keep 29 P1, U1, C1; the `Pattern` moves of P1, T1 and M1 (B2), D1 (a function item, as
+`subscriptions-5`), the `format!` of U1 and C1 (externals without a model) and I1 (the linkage
+check) are named by no new reproducer.
 
 ### What each patch changes
 
 Moved here from [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md) ("Patches" and
 "Trust items by area"), which keep a summary. Each patch header explains every hunk: the error
 it avoids and why the computed values are unchanged. None is proved equivalent to the unpatched
-code. Patches 03–28 add and change no test; patch 02 holds the boundary tests of patches 03, 06, 07,
-08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27 and 28 (those of patch
-03: the 12
+code. Patches 03–29 add and change no test; patch 02 holds the boundary tests of patches 03, 06, 07,
+08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28 and 29 (those of
+patch 03: the 12
 tests of R09–R12 and R15), and of the `resource.rs` builders and their model (decision UD1) and the
 `model/annotated.rs` builders and their chrono models (decisions AND3–AND5).
 
@@ -337,7 +345,7 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   byte-identity regression tests (non-test lines equal those of the original refactor commit
   `f8fb6a7`), reviewed and signed off; its equivalence with the unpatched code is tested
   (regression tests, about 2.9M differential `open` calls).
-- **02** (test only, H3): 327 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
+- **02** (test only, H3): 336 `#[cfg(test)]` boundary tests (34 for Phase 2 boundary cases no
   upstream test covers, 12 for R09–R12 and R15, 13 for the paths of patch 06, 5 for patch 07, 7 for
   patch 08, 10 for patch 09, 7 for patch 10, 3 for patch 11, 4 for the `resource.rs` builders
   U01–U19 and their model, decision UD1, 7 for patch 12 and the `content.rs` targets B01–B30 and
@@ -361,9 +369,11 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   and the `Host` and `Origin` checks HV01–HV11, decisions HVD1, HVD2, HV tests, signed off with
   patch 27, HVD6, and 7 for the PH hunks of patch 27 and the protocol-header checks PH01–PH11,
   decisions PHD1–PHD5, PHD7, PH tests, and 7 for patch 28 and the enterprise-managed checks
-  EM01–EM04, decisions EMD1–EMD4, EM tests, signed off with patch 28, EMD12). It changes no
-  translated item (the re-translation is byte-identical); 1151 library tests pass on the patched
-  copy (with the feature `auth-enterprise-managed`, EMD2).
+  EM01–EM04, decisions EMD1–EMD4, EM tests, signed off with patch 28, EMD12, and 9 for patch 29 and
+  the skill-catalog helpers SC01–SC08, decisions SCD1, SCD4, SC tests, signed off with patch 29,
+  SCD9). It changes no translated item (the re-translation is byte-identical); 1166 library tests
+  pass on the patched copy (with the features `auth-enterprise-managed`, EMD2, and `skills-fs`,
+  SCD2).
 - **03** (+6/−2 lines of `request_state.rs`; reviewed and signed off 2026-11-24): `let ttl =
   options.ttl;` before the `match` in `seal_at` (matching on a field read through a shared
   reference stops Aeneas with "Unreachable"; the value is `Copy`), and an explicit `match` in
@@ -890,10 +900,34 @@ tests of R09–R12 and R15), and of the `resource.rs` builders and their model (
   select inputs, EMD13). Backed by the 7 `em_*` tests of patch 02 (EMD10), which pass with and
   without the patch; 70 mutants ([`../evidence/em-mutants/`](../evidence/em-mutants/README.md)), 64
   killed, 6 equivalent. EM01 and EM03 have linkage `patch-28`, EM02 and EM04 `ORIGINAL` (certified
-  by `scripts/check-original-linkage.sh` locally, not yet on GitHub CI). Observations O1–O25,
+  by `scripts/check-original-linkage.sh`, locally and on GitHub CI). Observations O1–O25,
   `../evidence/README.md`, "Enterprise-managed checks" (classified, EMD17: O1–O5, O8–O15 and O25
   recorded behaviours, O6, O7 and O16–O24 neutral facts, no bug; EMD9, EMD11). Draft issues in
   [`../issues/aeneas-enterprise.md`](../issues/aeneas-enterprise.md).
+- **29** (hunks P1, U1, T1, M1, I1, C1 and D1 on `handler/server/skill_catalog.rs`; human decisions
+  SCD1–SCD4 of 2026-12-23, accepted for translation review, and SCD5, SCD6 of 2026-12-24; signed off
+  on 2026-12-24, SCD9): a new private module `prim` holds original expressions of the file
+  unchanged: `path.rsplit_once('/')` of `parent` and `file_name` (P1, the `map_or` written as a
+  `match` with the same arms), `rsplit_once('.')` of `mime_type_of` (M1), `starts_with("text/")` of
+  `is_textual` (T1), `String::from(URI_SCHEME)` and `format!("%{byte:02X}")` of `uri_of` (U1),
+  and the `find`, the count and `u64` sum of the `File` entries and the two `format!` of
+  `check_walked` (C1), nine functions (`rsplit_once_slash`, `rsplit_once_dot`, `starts_with`,
+  `uri_scheme`, `percent_byte`, `first_unsupported`, `file_count_and_bytes`,
+  `unsupported_message`, `over_limit_message`; a new Charon `opaque` entry, SCD4, SCD6); U1 also
+  writes the loop `for byte in path.bytes()` as `for &byte in path.as_bytes()` and `byte as char`
+  as `char::from(byte)`; I1 writes `entry.kind != Kind::Directory` in `is_manifest` as
+  `!entry.kind.eq(&Kind::Directory)`, as patch 27 hunk G, with no `allow` attribute; D1 writes
+  `file.mime_type.map(Into::into)` of `directory_child` as `file.mime_type.map(|m| m.into())`
+  (SCD5, as patch 13 hunk P1). Models (SCD4, SCD6): nine exact models of the `prim` functions
+  (`FunsExternal.lean`; those of `rsplit_once_slash` and `rsplit_once_dot` over the helper
+  `ExtModel.rsplitOnceByte`), no `opaque` constant, no axiom. No patch-induced premise (the
+  statements SC01–SC08 and SCC1–SCC5, signed off on 2026-12-25, SCD14, have none). Backed by the 9
+  `sc_*` tests of patch 02, which pass with and without the patch; 53 mutants
+  ([`../evidence/sc-mutants/`](../evidence/sc-mutants/README.md)), 52 killed, 1 equivalent. All
+  eight targets SC01–SC08 have linkage `patch-29`. Observations O1–O15, `../evidence/README.md`,
+  "Skill-catalog helpers" (classified, SCD15: O1–O3, O5–O9 and O11 recorded behaviours, O4, O10 and
+  O12–O15 neutral facts, no bug; SCD7, SCD8). Draft issues in
+  [`../issues/aeneas-skill-catalog.md`](../issues/aeneas-skill-catalog.md).
 
 ## Adding a patch
 
