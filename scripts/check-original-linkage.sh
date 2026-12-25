@@ -175,6 +175,10 @@
 # parse_scope; human decisions EMD1, EMD3) and the opaque entry
 # ...::transport::auth::enterprise::prim; keep EM02 is_scope_token and EM04 Resource::is_exact
 # (ORIGINAL);
+# drop the eight patch-29 start points of handler/server/skill_catalog.rs (SC01 parent, SC02
+# file_name, SC03 uri_of, SC04 is_textual, SC05 mime_type_of, SC06 is_manifest, SC07 check_walked,
+# SC08 directory_child; human decisions SCD1, SCD4: none is ORIGINAL) and the opaque entry
+# ...::handler::server::skill_catalog::prim;
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -539,6 +543,18 @@ patch28 = {"rmcp::transport::auth::enterprise::validate_endpoint",
            "rmcp::transport::auth::enterprise::parse_scope"}
 if not patch28 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-28 start points {sorted(patch28 - set(meta['start_from']))}")
+# The start points of translation patch 29 (human decisions SCD1 and SCD4, 2026-12-23, in
+# review): SC01-SC08 of handler/server/skill_catalog.rs; none is ORIGINAL.
+patch29 = {"rmcp::handler::server::skill_catalog::parent",
+           "rmcp::handler::server::skill_catalog::file_name",
+           "rmcp::handler::server::skill_catalog::uri_of",
+           "rmcp::handler::server::skill_catalog::is_textual",
+           "rmcp::handler::server::skill_catalog::mime_type_of",
+           "rmcp::handler::server::skill_catalog::is_manifest",
+           "rmcp::handler::server::skill_catalog::check_walked",
+           "rmcp::handler::server::skill_catalog::directory_child"}
+if not patch29 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-29 start points {sorted(patch29 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
@@ -547,7 +563,7 @@ start = [s for s in meta["start_from"]
          and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21
          and s not in patch22 and s not in patch23 and s not in patch24
          and s not in patch25 and s not in patch26 and s not in patch27
-         and s not in patch28]
+         and s not in patch28 and s not in patch29]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -557,6 +573,7 @@ opaque = [o for o in meta["opaque"] if o not in (
     "rmcp::transport::common::mcp_headers::prim", "rmcp::model::elicitation_schema::prim",
     "rmcp::model::meta::prim", "rmcp::model::task::prim", "rmcp::model::tool::prim",
     "rmcp::transport::auth::enterprise::prim",
+    "rmcp::handler::server::skill_catalog::prim",
     "rmcp::model::prim", "rmcp::service::server::prim",
     "rmcp::handler::server::tool_name_validation::prim",
     "rmcp::handler::server::router::tool::prim",

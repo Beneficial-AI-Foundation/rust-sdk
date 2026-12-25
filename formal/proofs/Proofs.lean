@@ -108,6 +108,7 @@ public import Proofs.Handler.Server.Prompt
 public import Proofs.Handler.Server.Router.Tool
 public import Proofs.Handler.Server.Router.Prompt
 public import Proofs.Handler.Server.Router
+public import Proofs.Handler.Server.SkillCatalog
 public import Proofs.Service.Server
 public import Proofs.Transport.ClientSideSse
 public import Proofs.Transport.AsyncRw
@@ -144,6 +145,7 @@ public import Proofs.Defs.Meta
 public import Proofs.Defs.Task
 public import Proofs.Defs.Handler
 public import Proofs.Defs.ToolRouter
+public import Proofs.Defs.SkillCatalog
 public import Proofs.Internal.External
 public import Proofs.Internal.Model
 public import Proofs.Internal.Model.RequestState
@@ -162,6 +164,7 @@ public import Proofs.Internal.Service.Server
 public import Proofs.Internal.Handler.Server.Router.Tool
 public import Proofs.Internal.Handler.Server.Router.Prompt
 public import Proofs.Internal.Handler.Server.Router
+public import Proofs.Internal.Handler.Server.SkillCatalog
 public import Proofs.Internal.Transport.Common.ClientSideSse
 public import Proofs.Internal.Transport.AsyncRw
 public import Proofs.Internal.Transport.StreamableHttpServer.Tower
@@ -386,6 +389,13 @@ of `transport/auth/enterprise.rs`, the private `validate_endpoint`, `Resource::i
 `ORIGINAL`), with the companions EMC1–EMC6: 10 statements, signed off 2026-12-23 (decision EMD16).
 The definitions are in `Proofs.Defs.Enterprise`; all 10 statements are internal, restated in
 `Proofs.Internal.Transport.Auth.Enterprise`.
+
+Skill-catalog helpers (2026-12-25): `Proofs.Handler.Server.SkillCatalog` proves SC01–SC08 of
+`handler/server/skill_catalog.rs`, the private `parent`, `file_name`, `uri_of`, `is_textual`,
+`mime_type_of`, `is_manifest`, `check_walked` and `directory_child` (all eight through translation
+patch 29), with the companions SCC1–SCC5: 13 statements, signed off 2026-12-25 (decision SCD14).
+The definitions are in `Proofs.Defs.SkillCatalog`; all 13 statements are internal, restated in
+`Proofs.Internal.Handler.Server.SkillCatalog`.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

@@ -53,7 +53,9 @@ Streamable HTTP server PH01-PH11 and of the paths that the PH hunks of 27-http-c
 (human decisions PHD1-PHD4 of 2026-12-18; signed off on 2026-12-19, PHD15), and boundary cases of
 the synchronous checks of the enterprise-managed authorization EM01-EM04 and of the paths that
 28-enterprise.patch rewrites (human decisions EMD1-EMD4 of 2026-12-21; signed off on 2026-12-22,
-EMD12)
+EMD12), and boundary cases of the synchronous helpers of handler/server/skill_catalog.rs SC01-SC08
+and of the paths that 29-skill-catalog.patch rewrites (human decisions SCD1-SCD4 of 2026-12-23;
+signed off on 2026-12-24, SCD9)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -61,6 +63,7 @@ file-name order, patch -p1 -F 0, only to the copy in .llbc/work/; the real sourc
 patched). Files: crates/rmcp/src/handler/server/router.rs,
 crates/rmcp/src/handler/server/router/prompt.rs,
 crates/rmcp/src/handler/server/router/tool.rs,
+crates/rmcp/src/handler/server/skill_catalog.rs,
 crates/rmcp/src/handler/server/tool_name_validation.rs,
 crates/rmcp/src/model.rs, crates/rmcp/src/model/annotated.rs,
 crates/rmcp/src/model/capabilities.rs,
@@ -196,6 +199,13 @@ enterprise.rs (upstream blob a212e6a, touched by no other patch but 28-enterpris
 patch 28 (lines 559-573, 729-737 and 813-818 of the upstream file) lie before this hunk (its context
 is the three lines 816-818), so patch 28 applies at its recorded lines with or without the new
 module (its `index` line names 9ccb770 and f7c3176).
+With the SC tests (a new #[cfg(test)] mod skill_catalog_boundary_tests at the end of
+handler/server/skill_catalog.rs, after line 944, the last line of the upstream file, the end of its
+mod tests), skill_catalog.rs (upstream blob 914026a, touched by no other patch but
+29-skill-catalog.patch) is blob 4aea3c5 after this patch (and so after patches 01-28) and 1ff9e5e
+after patch 29; the six hunks of patch 29 (lines 401-778 of the upstream file) lie before this hunk
+(its context is the three lines 942-944), so patch 29 applies at its recorded lines with or without
+the new module (its `index` line names 4aea3c5 and 1ff9e5e).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -227,7 +237,8 @@ mod http_checks_boundary_tests at the end of tower.rs, after mod tr_boundary_tes
 #[cfg(test)] mod protocol_header_boundary_tests at the end of tower.rs, after mod
 http_checks_boundary_tests, and a new #[cfg(test)] mod enterprise_boundary_tests at the end of
 transport/auth/enterprise.rs, after its upstream mod tests (declared there, in
-enterprise_tests.rs) (the
+enterprise_tests.rs), and a new #[cfg(test)] mod skill_catalog_boundary_tests at the end of
+handler/server/skill_catalog.rs, after its upstream mod tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -2388,6 +2399,64 @@ clippy (same toolchain and features, --lib and --lib --tests): the same warnings
 Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
 change in enterprise.rs with this patch, and with this patch and patch 28.
 
+SC tests (9, human decisions SCD1-SCD4 of 2026-12-23 and SCD5-SCD7 of 2026-12-24: SCD1 scope
+SC01-SC08; SCD4 the hunks P1, U1, T1, M1, I1, C1 and D1 of translation patch 29 and the models; SCD5
+hunk D1 as a closure; SCD7 the O9 test public; signed off on 2026-12-24, SCD9; AI-drafted at the
+translation stage; handler/server/skill_catalog.rs, in the new mod skill_catalog_boundary_tests at
+the end of the file):
+named sc_<subject>; they back each hunk of 29-skill-catalog.patch and the nine models of its
+module prim (str::rsplit_once at `/` and at `.`, str::starts_with, String::from of the scheme,
+format! of a percent-encoded byte, the find, count and u64 sum over the entries, and the two
+messages). The targets are private functions of the same file, called
+directly with Entry, Kind and CatalogFile values built field by field (no file system). The module
+uses nothing that patch 29 adds, so it compiles and runs with and without patch 29, and its passing
+on both copies checks on these inputs that each rewritten path computes what the original did.
+Expected values from the upstream source at 7caec76 (skill_catalog.rs lines 113-118, 404-439 and
+706-774) and the std documentation of the functions called, not from a Lean model. Tests:
+- sc_parent_and_file_name (SC01, SC02, hunk P1, lines 710-716: paths without `/`, with one or two
+  `/`, a trailing, a leading and a doubled `/`, `/` alone and `//`, non-ASCII parts, a backslash
+  and a fullwidth solidus, which do not separate).
+- sc_uri_of_bytes (SC03, hunk U1, lines 718-728: the empty path; every ASCII byte alone, kept
+  exactly when it is a letter, a digit or one of `-`, `.`, `_`, `~`, `/`, otherwise `%` and two
+  upper-case hexadecimal digits; the neighbours of each kept range; control bytes, space, `%` and
+  `%25`; two- to four-byte UTF-8 characters up to U+10FFFF, each byte encoded; `/`, `..` and `.`
+  kept; a 4000-byte path).
+- sc_is_textual (SC04, hunk T1, lines 731-742: `text/` and longer prefixed values; each of the six
+  literals; values that differ in case, by a space, a parameter, a missing or an extra character).
+- sc_mime_type_of (SC05, hunk M1, lines 745-774: each row of the table with each extension; ASCII
+  upper and mixed case; only the last extension, of the file name only; names that start with `.`;
+  no extension, an empty extension, unknown extensions, a space, fullwidth letters, the Kelvin sign
+  alone and inside `markdown`, which ASCII lowering does not fold, and a NUL byte).
+- sc_is_manifest (SC06, hunk I1, lines 706-708: a File or Unsupported entry named SKILL.md at the
+  root and below; a Directory named SKILL.md; other case, a trailing `/`, more path after it,
+  spaces, a prefix, a longer name, the empty path).
+- sc_check_walked_unsupported (SC07, hunk C1, lines 421-426: the first Unsupported entry, wherever
+  it is, refused with its path, also before the limits, before the sizes are summed (sizes whose
+  u64 sum exceeds u64::MAX) and for the empty path; the two limits are 512 and 16777216).
+- sc_check_walked_limits (SC07, hunk C1, lines 427-438: no entry; 512 files accepted, 513 refused
+  with both counts in the message; 1024 directories, also with a size of u64::MAX, not counted;
+  513 empty files refused; 16777216 bytes accepted, one byte more refused, in either order; a file
+  of u64::MAX bytes; both limits exceeded).
+- sc_check_walked_byte_sum_overflow (SC07, line 430: sizes u64::MAX and 1 panic with "attempt to
+  add with overflow", the checked u64 sum of the translated configuration; should_panic).
+- sc_directory_child (SC08, hunk D1, lines 404-417: a directory with the directory MIME type and no
+  size, also one named like a file; a file present under its URI with and without a MIME type, its
+  size the byte count, its stored MIME text copied as it is (also one in mixed case; translation
+  review round 2, finding T2-1); a file absent, or present only under its raw path; Unsupported
+  never listed).
+They pass on the copy with patches 01-28 (skill_catalog.rs blob 4aea3c5) and with patches 01-29
+(blob 1ff9e5e); recorded runs (2026-12-24), the cargo test command of the GD3 paragraph with the
+feature skills-fs added (SCD2) and RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1166 passed, 0 failed on
+both copies (1151 before SCD2, 6 upstream skill_catalog tests and these 9).
+Mutation check (2026-12-24; copy with patches 01-29, filtered to skill_catalog_boundary_tests, 9
+tests; each mutant alone, non-test code only; the exact replacements and the runner are committed
+in formal/trusted/evidence/sc-mutants/): 53 mutants, 52 killed, 1 survives, recorded as equivalent
+(M1-1, listed in the header of patch 29).
+clippy (same toolchain and features, --lib and --lib --tests --keep-going): the same warnings as
+on the copy of edbb2ed with the same features, none in skill_catalog.rs.
+Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
+change in skill_catalog.rs with this patch, and with this patch and patch 29.
+
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
 byte-identical to upstream. The S34 upstream-test map (formal/trusted/evidence/README.md) found
@@ -2620,6 +2689,10 @@ of the same tree without the module.
 The EM tests are a new module at the end of transport/auth/enterprise.rs, after its upstream mod
 tests; with all seven of them the check was run on 2026-12-21 (scripts/aeneas-translate.sh in a
 scratch clone with patches 01-28, exit 0): formal/translation/ and the two templates are
+byte-identical to the translation of the same tree without the module.
+The SC tests are a new module at the end of handler/server/skill_catalog.rs, after its upstream mod
+tests; with all nine of them the check was run on 2026-12-24 (scripts/aeneas-translate.sh in a
+scratch clone with patches 01-29, exit 0): formal/translation/ and the two templates are
 byte-identical to the translation of the same tree without the module.
 Evidence in CI: patched-tests.yml runs cargo test --locked --lib on the copy with all patches
 (translated features plus macros, overflow checks and debug assertions on), which runs these
@@ -17626,5 +17699,454 @@ index a212e6a..9ccb770 100644
 +                "{values:?}"
 +            );
 +        }
++    }
++}
+diff --git a/crates/rmcp/src/handler/server/skill_catalog.rs b/crates/rmcp/src/handler/server/skill_catalog.rs
+index 914026a..4aea3c5 100644
+--- a/crates/rmcp/src/handler/server/skill_catalog.rs
++++ b/crates/rmcp/src/handler/server/skill_catalog.rs
+@@ -942,3 +942,444 @@ mod tests {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod skill_catalog_boundary_tests {
++    //! Boundary tests of SC01-SC08 (translation patch 02): SC01 parent, SC02 file_name, SC03
++    //! uri_of, SC04 is_textual, SC05 mime_type_of, SC06 is_manifest, SC07 check_walked and SC08
++    //! directory_child. They back the hunks of 29-skill-catalog.patch and the external models
++    //! that these functions reach; they use nothing that patch 29 adds, so they compile and run
++    //! with and without it. Expected values come from the upstream source, not from a Lean model.
++    use std::{collections::HashMap, sync::Arc};
++
++    use super::{
++        CatalogFile, DIRECTORY_MIME_TYPE, Entry, Kind, Resource, SKILL_BYTE_LIMIT,
++        SKILL_FILE_LIMIT, check_walked, directory_child, file_name, is_manifest, is_textual,
++        mime_type_of, parent, uri_of,
++    };
++
++    fn entry(path: &str, kind: Kind, size: u64) -> Entry {
++        Entry {
++            path: path.to_owned(),
++            kind,
++            size,
++        }
++    }
++
++    fn file(bytes: &[u8], mime_type: Option<&'static str>) -> CatalogFile {
++        CatalogFile {
++            bytes: Arc::from(bytes),
++            mime_type,
++        }
++    }
++
++    fn resource(uri: &str, name: &str, mime_type: Option<&str>, size: Option<u64>) -> Resource {
++        Resource {
++            uri: uri.to_owned(),
++            name: name.to_owned(),
++            title: None,
++            description: None,
++            mime_type: mime_type.map(str::to_owned),
++            size,
++            icons: None,
++            meta: None,
++            annotations: None,
++        }
++    }
++
++    #[test]
++    fn sc_parent_and_file_name() {
++        // Lines 710-716: split at the last `/`; without one, the parent is empty and the name is
++        // the whole path.
++        for (path, want_parent, want_name) in [
++            ("", "", ""),
++            ("a", "", "a"),
++            ("SKILL.md", "", "SKILL.md"),
++            ("a/b", "a", "b"),
++            ("a/b/c", "a/b", "c"),
++            ("a/b.c/d.e", "a/b.c", "d.e"),
++            ("a/", "a", ""),
++            ("/a", "", "a"),
++            ("/", "", ""),
++            ("a//b", "a/", "b"),
++            ("//", "/", ""),
++            ("a/b/", "a/b", ""),
++            ("\u{e9}/\u{fc}", "\u{e9}", "\u{fc}"),
++            ("a\\b", "", "a\\b"),
++            ("\u{ff0f}a", "", "\u{ff0f}a"),
++        ] {
++            assert_eq!(parent(path), want_parent, "{path:?}");
++            assert_eq!(file_name(path), want_name, "{path:?}");
++        }
++    }
++
++    #[test]
++    fn sc_uri_of_bytes() {
++        // Lines 718-728: the scheme, then each byte of the path in order: ASCII letters and
++        // digits and `-`, `.`, `_`, `~`, `/` as they are, every other byte as `%` and two
++        // upper-case hexadecimal digits.
++        const KEPT: &str = "-./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz~";
++        const HEX: &[u8; 16] = b"0123456789ABCDEF";
++        assert_eq!(uri_of(""), "skill://");
++        for byte in 0u8..=0x7f {
++            let path = char::from(byte).to_string();
++            let want = if KEPT.as_bytes().contains(&byte) {
++                format!("skill://{path}")
++            } else {
++                let hex = [
++                    b'%',
++                    HEX[usize::from(byte >> 4)],
++                    HEX[usize::from(byte & 15)],
++                ];
++                format!("skill://{}", std::str::from_utf8(&hex).unwrap())
++            };
++            assert_eq!(uri_of(&path), want, "byte {byte:#04x}");
++        }
++        for (path, want) in [
++            // The neighbours of each kept range.
++            (",-./0", "skill://%2C-./0"),
++            ("9:@AZ[", "skill://9%3A%40AZ%5B"),
++            ("^_`az{", "skill://%5E_%60az%7B"),
++            ("}~\u{7f}", "skill://%7D~%7F"),
++            ("\u{0}\t\n\u{1f} ", "skill://%00%09%0A%1F%20"),
++            ("%", "skill://%25"),
++            ("%25", "skill://%2525"),
++            ("a b/c?d#e", "skill://a%20b/c%3Fd%23e"),
++            // Non-ASCII: each UTF-8 byte encoded.
++            ("\u{e9}", "skill://%C3%A9"),
++            ("\u{80}", "skill://%C2%80"),
++            ("\u{7ff}\u{800}", "skill://%DF%BF%E0%A0%80"),
++            ("\u{ff0f}", "skill://%EF%BC%8F"),
++            ("\u{10ffff}", "skill://%F4%8F%BF%BF"),
++            // `/` kept wherever it is.
++            ("/", "skill:///"),
++            ("a//b/", "skill://a//b/"),
++            ("../a/./SKILL.md", "skill://../a/./SKILL.md"),
++        ] {
++            assert_eq!(uri_of(path), want, "{path:?}");
++        }
++        let long = "a\u{e9} ".repeat(1000);
++        assert_eq!(
++            uri_of(&long),
++            format!("skill://{}", "a%C3%A9%20".repeat(1000))
++        );
++    }
++
++    #[test]
++    fn sc_is_textual() {
++        // Lines 731-742: a `text/` prefix, or one of six exact values; case-sensitive.
++        for mime_type in [
++            "text/",
++            "text/plain",
++            "text/markdown",
++            "text/x-rust",
++            "text/anything at all",
++            "application/json",
++            "application/xml",
++            "application/yaml",
++            "application/toml",
++            "application/x-sh",
++            "image/svg+xml",
++        ] {
++            assert!(is_textual(mime_type), "{mime_type:?}");
++        }
++        for mime_type in [
++            "",
++            "text",
++            "tex/",
++            "Text/plain",
++            "TEXT/",
++            " text/plain",
++            "text\\plain",
++            "application/JSON",
++            "application/json ",
++            " application/json",
++            "application/json;charset=utf-8",
++            "application/jso",
++            "application/x-shell",
++            "application/pdf",
++            "application/zip",
++            "image/svg",
++            "image/svg+xml+",
++            "image/png",
++            "inode/directory",
++        ] {
++            assert!(!is_textual(mime_type), "{mime_type:?}");
++        }
++    }
++
++    #[test]
++    fn sc_mime_type_of() {
++        // Lines 745-774: the text after the last `.` of the file name, lower-cased in ASCII,
++        // looked up in the table; no `.` in the file name, or an unknown extension, is None.
++        for (path, want) in [
++            ("a.md", "text/markdown"),
++            ("a.markdown", "text/markdown"),
++            ("a.txt", "text/plain"),
++            ("a.html", "text/html"),
++            ("a.htm", "text/html"),
++            ("a.css", "text/css"),
++            ("a.csv", "text/csv"),
++            ("a.xml", "application/xml"),
++            ("a.json", "application/json"),
++            ("a.yaml", "application/yaml"),
++            ("a.yml", "application/yaml"),
++            ("a.toml", "application/toml"),
++            ("a.js", "text/javascript"),
++            ("a.mjs", "text/javascript"),
++            ("a.ts", "text/x-typescript"),
++            ("a.py", "text/x-python"),
++            ("a.rs", "text/x-rust"),
++            ("a.sh", "application/x-sh"),
++            ("a.png", "image/png"),
++            ("a.jpg", "image/jpeg"),
++            ("a.jpeg", "image/jpeg"),
++            ("a.gif", "image/gif"),
++            ("a.svg", "image/svg+xml"),
++            ("a.webp", "image/webp"),
++            ("a.pdf", "application/pdf"),
++            ("a.zip", "application/zip"),
++            // ASCII case is ignored.
++            ("SKILL.MD", "text/markdown"),
++            ("a.Json", "application/json"),
++            ("a.YmL", "application/yaml"),
++            ("a.JPEG", "image/jpeg"),
++            // Only the last extension, of the file name only.
++            ("a.json.txt", "text/plain"),
++            ("a.txt.json", "application/json"),
++            ("dir.json/a.md", "text/markdown"),
++            ("d/e/f.png", "image/png"),
++            // A name that starts with `.`.
++            (".md", "text/markdown"),
++            ("dir/.json", "application/json"),
++            ("..md", "text/markdown"),
++        ] {
++            assert_eq!(mime_type_of(path), Some(want), "{path:?}");
++        }
++        for path in [
++            "",
++            "Makefile",
++            "SKILL",
++            "a.",
++            "a.md.",
++            ".",
++            "dir.md/file",
++            "dir.md/",
++            "a.tar.gz",
++            "a.exe",
++            "a.m d",
++            "a.md ",
++            "a. md",
++            "a.mdx",
++            "a.m",
++            "a.text",
++            "a.jsonl",
++            "a.\u{ff2d}\u{ff24}",
++            "a.\u{212a}",
++            "a.mar\u{212a}down",
++            "a.htmL\u{0}",
++        ] {
++            assert_eq!(mime_type_of(path), None, "{path:?}");
++        }
++    }
++
++    #[test]
++    fn sc_is_manifest() {
++        // Lines 706-708: any kind but a directory, whose file name is exactly `SKILL.md`.
++        for (path, kind) in [
++            ("SKILL.md", Kind::File),
++            ("SKILL.md", Kind::Unsupported),
++            ("a/SKILL.md", Kind::File),
++            ("a/b/SKILL.md", Kind::Unsupported),
++            ("/SKILL.md", Kind::File),
++        ] {
++            assert!(is_manifest(&entry(path, kind, 0)), "{path:?} {kind:?}");
++        }
++        for (path, kind) in [
++            ("SKILL.md", Kind::Directory),
++            ("a/SKILL.md", Kind::Directory),
++            ("skill.md", Kind::File),
++            ("SKILL.MD", Kind::File),
++            ("Skill.md", Kind::Unsupported),
++            ("SKILL.md/", Kind::File),
++            ("SKILL.md/a", Kind::File),
++            ("SKILL.md ", Kind::File),
++            (" SKILL.md", Kind::File),
++            ("xSKILL.md", Kind::File),
++            ("a/xSKILL.md", Kind::File),
++            ("SKILL.mdx", Kind::File),
++            ("SKILL", Kind::File),
++            ("", Kind::File),
++        ] {
++            assert!(!is_manifest(&entry(path, kind, 0)), "{path:?} {kind:?}");
++        }
++    }
++
++    fn over(files: usize, bytes: u64) -> Result<(), String> {
++        Err(format!(
++            "{files} files and {bytes} bytes exceed the limit of 512 files or 16777216 bytes, so \
++             hosts need not load it"
++        ))
++    }
++
++    #[test]
++    fn sc_check_walked_unsupported() {
++        // Lines 421-426: the first entry of kind Unsupported, wherever it is, is refused with its
++        // path, before the limits are checked.
++        assert_eq!(SKILL_FILE_LIMIT, 512);
++        assert_eq!(SKILL_BYTE_LIMIT, 16_777_216);
++        let message = |p: &str| {
++            format!("{p} is unavailable, is a symlink or special file, or has a non-UTF-8 name")
++        };
++        let a = entry("s/a", Kind::Unsupported, 0);
++        let b = entry("s/b \u{e9}", Kind::Unsupported, 7);
++        let f = entry("s/f", Kind::File, 1);
++        let d = entry("s/d", Kind::Directory, 0);
++        let big = entry("s/big", Kind::File, SKILL_BYTE_LIMIT + 1);
++        assert_eq!(check_walked(&[&a]), Err(message("s/a")));
++        assert_eq!(check_walked(&[&f, &d, &a]), Err(message("s/a")));
++        assert_eq!(check_walked(&[&f, &b, &a]), Err(message("s/b \u{e9}")));
++        assert_eq!(check_walked(&[&a, &b]), Err(message("s/a")));
++        assert_eq!(check_walked(&[&b, &a]), Err(message("s/b \u{e9}")));
++        assert_eq!(check_walked(&[&big, &a]), Err(message("s/a")));
++        // Refused before the sizes are summed: here their `u64` sum would exceed `u64::MAX`.
++        let max = entry("s/m", Kind::File, u64::MAX);
++        assert_eq!(check_walked(&[&max, &f, &a]), Err(message("s/a")));
++        let e = entry("", Kind::Unsupported, 0);
++        assert_eq!(check_walked(&[&e]), Err(message("")));
++    }
++
++    #[test]
++    fn sc_check_walked_limits() {
++        // Lines 427-438: the number of File entries above 512, or the sum of their sizes above
++        // 16 MiB, is refused; both limits are inclusive; directories are neither counted nor
++        // summed.
++        assert_eq!(check_walked(&[]), Ok(()));
++        let one = entry("s/f", Kind::File, 1);
++        let zero = entry("s/z", Kind::File, 0);
++        let dir = entry("s/d", Kind::Directory, 0);
++        let big_dir = entry("s/D", Kind::Directory, u64::MAX);
++        let files = |n: usize, e: &'static str| -> Vec<Entry> {
++            (0..n)
++                .map(|i| entry(&format!("{e}/{i}"), Kind::File, 1))
++                .collect()
++        };
++        let at = files(SKILL_FILE_LIMIT, "s");
++        let above = files(SKILL_FILE_LIMIT + 1, "s");
++        fn refs(v: &[Entry]) -> Vec<&Entry> {
++            v.iter().collect()
++        }
++        assert_eq!(check_walked(&refs(&at)), Ok(()));
++        assert_eq!(check_walked(&refs(&above)), over(513, 513));
++        let dirs: Vec<Entry> = (0..2 * SKILL_FILE_LIMIT)
++            .map(|i| entry(&format!("s/{i}"), Kind::Directory, 0))
++            .collect();
++        let mut mixed = refs(&at);
++        mixed.extend(refs(&dirs));
++        assert_eq!(check_walked(&mixed), Ok(()));
++        mixed.push(&one);
++        assert_eq!(check_walked(&mixed), over(513, 513));
++        let zeros: Vec<Entry> = (0..SKILL_FILE_LIMIT + 1)
++            .map(|i| entry(&format!("z/{i}"), Kind::File, 0))
++            .collect();
++        assert_eq!(check_walked(&refs(&zeros)), over(513, 0));
++        assert_eq!(check_walked(&refs(&zeros[..512])), Ok(()));
++        let exact = entry("s/x", Kind::File, SKILL_BYTE_LIMIT);
++        let less = entry("s/y", Kind::File, SKILL_BYTE_LIMIT - 1);
++        let above_bytes = entry("s/w", Kind::File, SKILL_BYTE_LIMIT + 1);
++        assert_eq!(check_walked(&[&exact]), Ok(()));
++        assert_eq!(check_walked(&[&exact, &zero, &dir]), Ok(()));
++        assert_eq!(check_walked(&[&less, &one]), Ok(()));
++        assert_eq!(check_walked(&[&exact, &one]), over(2, 16_777_217));
++        assert_eq!(check_walked(&[&one, &exact]), over(2, 16_777_217));
++        assert_eq!(check_walked(&[&above_bytes]), over(1, 16_777_217));
++        assert_eq!(check_walked(&[&exact, &big_dir]), Ok(()));
++        assert_eq!(check_walked(&[&big_dir, &dir]), Ok(()));
++        let max = entry("s/m", Kind::File, u64::MAX);
++        assert_eq!(check_walked(&[&max]), over(1, u64::MAX));
++        // Both limits exceeded: one message with both values.
++        let mut both = refs(&above);
++        both.push(&exact);
++        assert_eq!(check_walked(&both), over(514, 16_777_729));
++    }
++
++    #[test]
++    #[should_panic(expected = "attempt to add with overflow")]
++    fn sc_check_walked_byte_sum_overflow() {
++        // Line 430: the sum of the sizes is a `u64` sum, checked in this configuration (overflow
++        // checks on).
++        let max = entry("s/m", Kind::File, u64::MAX);
++        let one = entry("s/f", Kind::File, 1);
++        let _ = check_walked(&[&max, &one]);
++    }
++
++    #[test]
++    fn sc_directory_child() {
++        // Lines 404-417: a directory is listed with the directory MIME type and no size; a file
++        // only if `files` has its URI, with its byte count and its MIME type; Unsupported never.
++        let mut files = HashMap::new();
++        files.insert(
++            "skill://s/a.md".to_owned(),
++            file(b"hello", Some("text/markdown")),
++        );
++        files.insert("skill://s/b%20c".to_owned(), file(b"", None));
++        files.insert("skill://s/u".to_owned(), file(b"x", Some("text/plain")));
++        files.insert("s/raw".to_owned(), file(b"x", None));
++        let child = |path: &str, kind: Kind| directory_child(&entry(path, kind, 99), &files);
++        assert_eq!(DIRECTORY_MIME_TYPE, "inode/directory");
++        assert_eq!(
++            child("s/d", Kind::Directory),
++            Some(resource("skill://s/d", "d", Some("inode/directory"), None))
++        );
++        assert_eq!(
++            child("s/a.md", Kind::Directory),
++            Some(resource(
++                "skill://s/a.md",
++                "a.md",
++                Some("inode/directory"),
++                None
++            ))
++        );
++        assert_eq!(
++            child("d", Kind::Directory),
++            Some(resource("skill://d", "d", Some("inode/directory"), None))
++        );
++        assert_eq!(
++            child("s/a.md", Kind::File),
++            Some(resource(
++                "skill://s/a.md",
++                "a.md",
++                Some("text/markdown"),
++                Some(5)
++            ))
++        );
++        assert_eq!(
++            child("s/b c", Kind::File),
++            Some(resource("skill://s/b%20c", "b c", None, Some(0)))
++        );
++        assert_eq!(child("s/missing", Kind::File), None);
++        assert_eq!(child("s/raw", Kind::File), None);
++        assert_eq!(child("s/u", Kind::Unsupported), None);
++        assert_eq!(child("s/missing", Kind::Unsupported), None);
++        let mut one = HashMap::new();
++        one.insert(
++            "skill://e/f.bin".to_owned(),
++            file(&[0, 255, 1], Some("image/png")),
++        );
++        assert_eq!(
++            directory_child(&entry("e/f.bin", Kind::File, 0), &one),
++            Some(resource(
++                "skill://e/f.bin",
++                "f.bin",
++                Some("image/png"),
++                Some(3)
++            ))
++        );
++        // The stored MIME text is copied as it is.
++        one.insert("skill://e/G".to_owned(), file(b"ab", Some("Text/X-Mixed")));
++        assert_eq!(
++            directory_child(&entry("e/G", Kind::File, 0), &one),
++            Some(resource("skill://e/G", "G", Some("Text/X-Mixed"), Some(2)))
++        );
 +    }
 +}

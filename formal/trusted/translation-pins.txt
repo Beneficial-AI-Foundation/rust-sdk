@@ -20,7 +20,7 @@
 # its initialize branch (patch 27 hunk K, helper validate_initialize_method_header), the message
 # "multiple Mcp-Method header values supplied; initialize requires exactly one", a string literal
 # opened and closed on its line (its `toStr` ends the line before).
-file translation/Rmcp/Funs.lean sha256 84171ec5a589f807dd01ec21bf22783654e896d0c6f522dbe0520a1cae83a1c8
-line 10835 initialize   toStr "initialize"
-line 15877 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")
-line 20402 initialize           "multiple Mcp-Method header values supplied; initialize requires exactly one")
+file translation/Rmcp/Funs.lean sha256 47a632a6bdeb25eada2922c278711affb6c1da8ef3edc19193ce807e044b41f8
+line 11286 initialize   toStr "initialize"
+line 16328 initialize   let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "initialize")
+line 20853 initialize           "multiple Mcp-Method header values supplied; initialize requires exactly one")

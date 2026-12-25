@@ -628,6 +628,17 @@ EPB = ("/-- [rmcp::transport::auth::enterprise::prim::split_space_set]:\n    Sou
 tmpl_case("a prim::split_space_set block of enterprise.rs in the functions template refused",
           [(FX, "open rmcp\n", "open rmcp\n\n" + EPB)],
           FX + " of the unmodified source " + SDKX + " ('crates/rmcp/src/transport/auth/enterprise.rs')")
+# Human decision SCD4 (2026-12-23, translation patch 29, in review; nine functions, SCD6): the
+# module prim of skill_catalog.rs (called by hunks P1, U1, T1, M1 and C1; here prim::percent_byte
+# of hunk U1, its block as in the functions template of the patched translation) exists in the
+# patched copy only, so the functions template of the unmodified source can hold no block for it:
+# one added after `open rmcp` on both sides is refused, and the refusal names skill_catalog.rs.
+SCB = ("/-- [rmcp::handler::server::skill_catalog::prim::percent_byte]:\n    Source: "
+       "'crates/rmcp/src/handler/server/skill_catalog.rs', lines 806:4-808:5 -/\n"
+       "axiom handler.server.skill_catalog.prim.percent_byte : Std.U8 → Result String\n")
+tmpl_case("a prim::percent_byte block of skill_catalog.rs in the functions template refused",
+          [(FX, "open rmcp\n", "open rmcp\n\n" + SCB)],
+          FX + " of the unmodified source " + SDKX + " ('crates/rmcp/src/handler/server/skill_catalog.rs')")
 # Human decision PRRD2 (2026-12-15, translation patch 26): PromptRoute is an opaque SDK type
 # (SDK_OPAQUE) that the ORIGINAL targets PRR01, PRR02, PRR05, PRR06 and PRR12 reach, so its
 # abstract-type block (handler/server/router/prompt.rs lines 10:0-14:1 of the unmodified source) is
