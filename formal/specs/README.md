@@ -3165,8 +3165,8 @@ proofs of all statements above.
 >   `auth-enterprise-managed`, their 10 statements and 1 law, the 7 `em_*` tests, 2 `patch-28` and 2
 >   `ORIGINAL` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #61 (`a0e03db`,
 >   2026-12-23). The skill-catalog helpers SC01–SC08 (translation patch 29 and the feature
->   `skills-fs`, their 13 statements, the 9 `sc_*` tests, 8 `patch-29` linkages) have been checked
->   locally only, not yet on GitHub CI.
+>   `skills-fs`, their 13 statements, the 9 `sc_*` tests, 8 `patch-29` linkages) ran on GitHub CI on
+>   BAIF `main` at the merge of BAIF PR #62 (`f11f4c8`, 2026-12-25).
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 62 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
 >   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, signed off with it,

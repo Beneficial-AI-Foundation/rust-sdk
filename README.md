@@ -53,9 +53,9 @@ panic and, under the stated premises, returns exactly what its specification say
   `handler/server/skill_catalog.rs` (SC01–SC08: the parent and file name of a path, the resource
   URI, the textual and manifest checks, the MIME type of a file name, the limits of a walked skill
   and the resource of a directory entry; not their callers, among them the walk of the skill
-  directory and the file reads; all eight proved about the copy with translation patch 29; linkage
-  CI pending). Each guarantee is a Lean theorem, indexed in
-  [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
+  directory and the file reads; all eight proved about the copy with translation patch 29). Each
+  guarantee is a Lean theorem, indexed in [`formal/specs/README.md`](formal/specs/README.md) next to
+  the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).
 - **What you have to trust**: Lean's kernel, Charon and Aeneas, the translated configuration, a few

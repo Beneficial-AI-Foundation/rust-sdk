@@ -1148,7 +1148,8 @@ summary).
 >   and 1 law, the 7 `em_*` tests, 2 `ORIGINAL` and 2 `patch-28` linkages) ran on GitHub CI on BAIF
 >   `main` at the merge of BAIF PR #61 (`a0e03db`, 2026-12-23). The skill-catalog helpers
 >   SC01–SC08 (translation patch 29 and the feature `skills-fs`, their 13 statements, the 9 `sc_*`
->   tests, 8 `patch-29` linkages) are checked locally only, not yet on GitHub CI.
+>   tests, 8 `patch-29` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #62
+>   (`f11f4c8`, 2026-12-25).
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

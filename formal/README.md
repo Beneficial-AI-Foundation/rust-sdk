@@ -617,8 +617,8 @@ checks PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, t
 `auth-enterprise-managed`, their 10 statements and 1 law, the 7 `em_*`, 2 `patch-28` and 2
 `ORIGINAL` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #61 (`a0e03db`,
 2026-12-23). The skill-catalog helpers SC01–SC08 (translation patch 29 and the feature `skills-fs`,
-their 13 statements, the 9 `sc_*`, 8 `patch-29` linkages) have been checked locally only, not yet on
-GitHub CI.
+their 13 statements, the 9 `sc_*`, 8 `patch-29` linkages) ran on GitHub CI on BAIF `main` at the
+merge of BAIF PR #62 (`f11f4c8`, 2026-12-25).
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -1033,12 +1033,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   exception is allocation. The observations were classified by the spec owner (SCD15): O1–O3, O5–O9
   and O11 recorded behaviours ([`docs/FINDINGS.md`](docs/FINDINGS.md)), O4, O10 and O12–O15 neutral
   facts outside the covered targets; no bug. Open: the four draft issues in
-  `trusted/issues/aeneas-skill-catalog.md` are not filed; the translation with the new feature, the
-  Lean build, the linkage check and the patched tests of the SC targets have not yet run on GitHub
-  CI; when they have, the qualifier "locally only, not yet on GitHub CI" is dropped from this file,
-  `specs/README.md` and `docs/TRUSTED_BASE.md`, the mark "linkage CI pending" from the root
-  `README.md`, and "Not yet run on GitHub CI" from `trusted/evidence/README.md`, "Skill-catalog
-  helpers".
+  `trusted/issues/aeneas-skill-catalog.md` are not filed; the workflows "Lean build", "Aeneas
+  translation" (with the linkage check) and "Patched tests" passed on BAIF `main` at the merge of
+  BAIF PR #62 (`f11f4c8`, 2026-12-25).
 - **Four synchronous helper checks of `transport/auth/enterprise.rs` (EM01–EM04)**: translated on
   2026-12-21 under human decisions EMD1–EMD4 (scope EM01 `validate_endpoint`, EM02 `is_scope_token`,
   EM03 `parse_scope`, EM04 `Resource::is_exact`; the feature `auth-enterprise-managed` in the
@@ -1353,10 +1350,12 @@ of `lakefile.toml` by the lead; nothing blocks it.
   checks HV01–HV11: translation patch 27, the Lean build and guards of their 25 statements and 2
   laws, the 13 `hv_*` tests), BAIF PR #60 (`9dd877f`, 2026-12-21; the protocol-header checks
   PH01–PH11: the PH hunks of translation patch 27, the Lean build and guards of their 22
-  statements, the 7 `ph_*` tests), and BAIF PR #61 (`a0e03db`, 2026-12-23; the enterprise-managed
+  statements, the 7 `ph_*` tests), BAIF PR #61 (`a0e03db`, 2026-12-23; the enterprise-managed
   checks EM01–EM04: translation patch 28 and the feature `auth-enterprise-managed`, the Lean build
-  and guards of their 10 statements and 1 law, the 7 `em_*` tests). Still to do: show each CI check
-  failing once on a throwaway branch, and reproduce the results from a fresh clone.
+  and guards of their 10 statements and 1 law, the 7 `em_*` tests), and BAIF PR #62 (`f11f4c8`,
+  2026-12-25; the skill-catalog helpers SC01–SC08: translation patch 29 and the feature `skills-fs`,
+  the Lean build and guards of their 13 statements, the 9 `sc_*` tests). Still to do: show each CI
+  check failing once on a throwaway branch, and reproduce the results from a fresh clone.
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires
   without a new model or dropping proved targets), and confirmed the reason for 07 M1's `.copied()`

@@ -6854,7 +6854,8 @@ committed-only fields; `Types.lean` 252 of 252; the templates 126 and 30 of thei
 unmodified-source translation defines none of SC01–SC08 (no `skill_catalog` item). `python3 -I
 scripts/linkage/controls.py`: 107 of 107 cases have their expected outcome (exit 0), among them the
 new case of group D, a `prim::percent_byte` block in the functions template of the unmodified
-source, refused with a message naming `skill_catalog.rs`. Not yet run on GitHub CI.
+source, refused with a message naming `skill_catalog.rs`. The linkage check also passed on GitHub CI
+(workflow "Aeneas translation") on BAIF `main` at the merge of BAIF PR #62 (`f11f4c8`, 2026-12-25).
 
 Tests (9 `sc_*` tests, listed in the patch 02 header; AI-drafted at the translation stage, with
 two vectors added in translation review round 1: the Kelvin sign inside `markdown` in
