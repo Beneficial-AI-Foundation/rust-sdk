@@ -143,9 +143,13 @@ GROW_OK = {   # per module (review a7-3): an extension may grow only where it gr
         "_private.Lean.Util.CollectAxioms.0.Lean.exportedAxiomsExt", "reducibilityCore",
         "rustTraitImplsArray", "rust_loop", "rust_loop_body"},
 }
-# Bounded growth (review HST1-a-5): one approved `partial_fixpoint` (HSD2, HS04c), so each of its
-# two extensions may grow by at most 1; a further `partial_fixpoint` needs its own decision.
-GROW_MAX = {("Rmcp.Funs", "Lean.Elab.PartialFixpoint.eqnInfoExt"): 1, ("Rmcp.Funs", "recExt"): 1}
+# Bounded growth (review HST1-a-5): the approved `partial_fixpoint` definitions, each needing its
+# own decision: one of HSD2 (HS04c) and ten of translation patch 30 (human decision PAD3,
+# 2026-12-25, signed off by PAD12: value_at_keys, push_param_header_annotations, the group
+# collect_property_annotations and collect_property_entries, and the group of the six off-chain
+# functions). eqnInfoExt holds one entry per definition (11); recExt one per definition and one
+# per mutual group (11 + 2, measured 2026-12-25).
+GROW_MAX = {("Rmcp.Funs", "Lean.Elab.PartialFixpoint.eqnInfoExt"): 11, ("Rmcp.Funs", "recExt"): 13}
 for key in sorted(set(x0) | set(x1)):
     a, b = x0.get(key, 0), x1.get(key, 0)
     if a != b and (b < a or key[1] not in GROW_OK.get(key[0], set())

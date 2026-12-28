@@ -8,11 +8,12 @@ public import Rmcp.Funs
 public import Proofs.External.String
 public import Proofs.External.WP
 public import Proofs.External.Base64
+public import Proofs.Defs.McpHeaders
 
 @[expose] public section
 
 /-!
-# Specs of the externals of the `mcp_headers.rs` header-value encoding (G01–G04, patch 07)
+# `mcp_headers.rs` header-value encoding (G01–G04, patch 07) and the token law of patch 30 (PAD5)
 
 Spec theorems for the models of `formal/trusted/Rmcp/FunsExternal.lean`, section "`mcp_headers.rs`
 header-value encoding": the eight `mcp_headers::prim` functions that translation patch 07 adds
@@ -50,6 +51,14 @@ Section "Control and non-ASCII bytes" proves that the byte-level model of
 (`any_isControlOrNonAsciiByte_utf8`, GD2): a char below `U+0020` or equal to `U+007F` is one
 byte with that value, a char above `U+007F` has only bytes of at least `0x80`, and a char in
 `U+0020`–`U+007E` is one byte in `0x20`–`0x7E`.
+
+Section "Token bytes" proves the model law of `prim::all_tchar`, which translation patch 30 adds to
+the same module `prim` (human decision PAD5, 2026-12-25, as EMD6): on valid UTF-8 the byte-level
+model (`ExtModel.isHeaderTchar` on every byte) is the char-level test of upstream
+(`header.chars().all(is_tchar)`, the signed-off G02 definition `Defs.McpHeaders.isTchar` on every
+char), `all_tchar_eq_all_isTchar`: an ASCII char is one byte, on which the two tests agree (decided
+for the 128 code points), and a non-ASCII char is no `tchar` and has only bytes of at least `0x80`,
+none of them a `tchar` byte.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -289,6 +298,87 @@ theorem any_isControlOrNonAsciiByte_utf8 (t : String) :
   | cons c cs ih =>
     rw [utf8_ofList_cons, List.any_append, any_isControlOrNonAsciiByte_utf8_singleton, ih,
       List.any_cons]
+
+/-! ### Token bytes (decision PAD5) -/
+
+/-- On the 128 ASCII code points the byte test `ExtModel.isHeaderTchar` is the char test
+`Defs.McpHeaders.isTchar`. -/
+theorem isHeaderTchar_byte_eq_isTchar_ofNat :
+    ∀ n < 128, isHeaderTchar (byte n) = Defs.McpHeaders.isTchar (Char.ofNat n) := by
+  decide +kernel
+
+/-- A `tchar` is ASCII. -/
+theorem toNat_lt_of_isTchar {c : Char} (h : Defs.McpHeaders.isTchar c = true) :
+    c.toNat < 128 := by
+  have hl : "!#$%&'*+-.^_`|~".toList = ['!', '#', '$', '%', '&', '\'', '*', '+', '-', '.', '^',
+      '_', '`', '|', '~'] := by decide +kernel
+  unfold Defs.McpHeaders.isTchar at h
+  rw [hl] at h
+  simp only [Char.isDigit, Char.isAlpha, Char.isUpper, Char.isLower, Bool.or_eq_true,
+    Bool.and_eq_true, decide_eq_true_eq, List.mem_cons, List.not_mem_nil, or_false] at h
+  have e : c.toNat = c.val.toNat := rfl
+  rcases h with ((h | h | h) | h)
+  · have := UInt32.le_iff_toNat_le.1 h.2
+    have : ('9' : Char).val.toNat = 57 := rfl
+    omega
+  · have := UInt32.le_iff_toNat_le.1 h.2
+    have : ('Z' : Char).val.toNat = 90 := rfl
+    omega
+  · have := UInt32.le_iff_toNat_le.1 h.2
+    have : ('z' : Char).val.toNat = 122 := rfl
+    omega
+  · rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+
+/-- One char: every byte of its UTF-8 encoding is a `tchar` byte exactly when it is a `tchar`. -/
+theorem all_isHeaderTchar_utf8_singleton (c : Char) :
+    (utf8 (String.ofList [c])).all isHeaderTchar = Defs.McpHeaders.isTchar c := by
+  by_cases hc : c.toNat < 128
+  · rw [utf8_ofList_singleton_ascii c hc, List.all_cons, List.all_nil, Bool.and_true,
+      isHeaderTchar_byte_eq_isTchar_ofNat c.toNat hc, Char.ofNat_toNat]
+  · have hge := le_val_of_mem_utf8_ofList_singleton (Nat.le_of_not_lt hc)
+    have hne : utf8 (String.ofList [c]) ≠ [] := by
+      rw [utf8_ofList, List.flatMap_cons, List.flatMap_nil, List.append_nil, ne_eq,
+        List.map_eq_nil_iff]
+      intro h
+      have := congrArg List.length h
+      rw [String.length_utf8EncodeChar, List.length_nil] at this
+      exact absurd this (Nat.ne_of_gt (Char.utf8Size_pos c))
+    obtain ⟨b, hb⟩ := List.exists_mem_of_ne_nil _ hne
+    have h1 : (utf8 (String.ofList [c])).all isHeaderTchar = false :=
+      List.all_eq_false.2 ⟨b, hb, by
+        have := hge b hb
+        unfold isHeaderTchar
+        simp only [List.mem_cons, List.not_mem_nil, or_false, decide_eq_true_eq]
+        omega⟩
+    rw [h1]
+    cases h : Defs.McpHeaders.isTchar c
+    · rfl
+    · exact absurd (toNat_lt_of_isTchar h) hc
+
+/-- **Byte test = char test on UTF-8**: on the UTF-8 bytes of a string, every byte is a `tchar`
+byte exactly when every char is a `tchar`. -/
+theorem all_isHeaderTchar_utf8 (t : String) :
+    (utf8 t).all isHeaderTchar = t.toList.all Defs.McpHeaders.isTchar := by
+  conv => lhs; rw [← String.ofList_toList (s := t)]
+  induction t.toList with
+  | nil => simp only [utf8_ofList, List.flatMap_nil, List.all_nil]
+  | cons c cs ih =>
+    rw [utf8_ofList_cons, List.all_append, all_isHeaderTchar_utf8_singleton, ih, List.all_cons]
+
+/-- **The model of `prim::all_tchar` is the G02 token test on every `&str`** (human decision
+PAD5): for header bytes that are the UTF-8 encoding of a string `t`, the model of
+`prim::all_tchar` (translation patch 30, `mcp_headers.rs` lines 598–600 of the copy with patches
+01–30, the original `header.chars().all(is_tchar)` of upstream line 179 at `7caec76`) returns `ok`
+of whether every char of `t` satisfies `Defs.McpHeaders.isTchar` (signed off 2026-11-28 with G02,
+whose statement `Theorems.mcp_headers.is_tchar` says that the translated `is_tchar` returns
+`isTchar c`). Premise
+`ht`: the bytes are the UTF-8 encoding of `t`, as those of every Rust `&str` are; `isTchar` is
+defined on chars, so the law needs the chars the bytes encode, while the model is defined on every
+byte list. Placement: model law. -/
+theorem all_tchar_eq_all_isTchar (header : Str) (t : String) (ht : header.val = utf8 t) :
+    transport.common.mcp_headers.prim.all_tchar header =
+      ok (t.toList.all Defs.McpHeaders.isTchar) := by
+  rw [transport.common.mcp_headers.prim.all_tchar, ht, all_isHeaderTchar_utf8]
 
 /-! ### Bounds -/
 

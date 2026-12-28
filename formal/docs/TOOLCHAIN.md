@@ -303,11 +303,16 @@ outside the repository. Then:
   `casesOn`, `noConfusion`, projections, …), shadows an identifier of an ORIGINAL block. The scan
   reads only the layout Aeneas emits and stops with "cannot be scanned" on anything else (unknown
   header commands, `where`/`let rec`, `extends`, interpolated strings, unusual structure layouts,
-  non-ASCII letters, …). It does not read names resolved through the type of a term (field notation,
-  leading dot) or other generated names; step 5 covers them. Since patch 08 (decisions XD2, XD5): an
-  identifier directly before `:=` that is a binder (`let`, `have`, a named argument) or a
-  structure-instance field is not read as a lookup; a standard-library trait-instance block (e.g.
-  `String`'s `Eq`, `Ord`, `Clone`; a `Source:` under `/rustc/`, `STD_SRC`) may differ from the
+  non-ASCII letters, …). Since patch 30 (human decision PAD3, 2026-12-25, signed off by PAD12) the
+  committed translation may also hold the header blocks `mutual` and `end` of its mutually recursive
+  groups (each block exactly that word, alternating `mutual`, `end` and closed), which open no
+  namespace; each declaration inside a group is scanned as a block of its own. Only `Funs.lean` may
+  hold them (human decision PAD6, 2026-12-25, signed off by PAD12); in `Types.lean` and the
+  templates they are refused. It does not read names resolved through the type of a term (field
+  notation, leading dot) or other generated names; step 5 covers them. Since patch 08 (decisions
+  XD2, XD5): an identifier directly before `:=` that is a binder (`let`, `have`, a named argument)
+  or a structure-instance field is not read as a lookup; a standard-library trait-instance block
+  (e.g. `String`'s `Eq`, `Ord`, `Clone`; a `Source:` under `/rustc/`, `STD_SRC`) may differ from the
   committed one only by fields that only the committed block sets, because other committed code uses
   more of that trait. Since patch 23 (human decision TRD6, 2026-12-09) the same holds for exactly
   three blocks of a dependency, by exact name and source: three of the instances that
@@ -346,34 +351,39 @@ outside the repository. Then:
   committed-only inductive, default priority, global, in `Rmcp.Types`); no persistent environment
   extension grows except those measured to grow with new declarations (`GROW_OK`, per module; since
   patch 22 also `Lean.Elab.PartialFixpoint.eqnInfoExt` and `recExt` of `Rmcp.Funs`, for the
-  `partial_fixpoint` of HS04c that only the committed translation has, decision HSD2, each capped at
-  one more entry than the unmodified side by `GROW_MAX`, so a further `partial_fixpoint` fails the
-  check until it has its own decision), so notation, macros, syntax, `export` and unification hints
-  may not; every constant only env1 declares is under `rmcp.` or is such an instance. Step 5 first
-  runs `scripts/lean-guard.sh sources` and stops if it fails (it runs Lean on committed code); the
-  CI stale-translation check is its other gate. Stated limits: (1) the hand-written
-  `trusted/Rmcp/*.lean` (both sides use the templates); (2) attributes that committed code attaches
-  to existing constants (`simp`, `inline`, `grind`, `elab_as_elim`; `implemented_by` is banned),
-  which change proof automation or compilation hints, not what any constant is. Dependency
-  resolution beyond `PINNED_DEPS` is shared by both sides, not pinned by the check. A widened
-  standard-library instance (step 4) passes step 5 only if each committed-only field is
+  `partial_fixpoint` of HS04c that only the committed translation has, decision HSD2, and since
+  patch 30 for its ten, decision PAD3 (signed off by PAD12), capped by `GROW_MAX` at 11 more
+  `eqnInfoExt` entries (one per definition) and 13 more `recExt` entries (one per definition and one
+  per mutual group, measured 2026-12-25) than the unmodified side, so a further `partial_fixpoint`
+  fails the check until it has its own decision), so notation, macros, syntax, `export` and
+  unification hints may not; every constant only env1 declares is under `rmcp.` or is such an
+  instance. Step 5 first runs `scripts/lean-guard.sh sources` and stops if it fails (it runs Lean on
+  committed code); the CI stale-translation check is its other gate. Stated limits: (1) the
+  hand-written `trusted/Rmcp/*.lean` (both sides use the templates); (2) attributes that committed
+  code attaches to existing constants (`simp`, `inline`, `grind`, `elab_as_elim`; `implemented_by`
+  is banned), which change proof automation or compilation hints, not what any constant is.
+  Dependency resolution beyond `PINNED_DEPS` is shared by both sides, not pinned by the check. A
+  widened standard-library instance (step 4) passes step 5 only if each committed-only field is
   definitionally equal, with the hand-written models, to the value the unmodified side gets, or is
   projected by no definition reachable from the unmodified-source translation or the models
   (`scripts/linkage/Widen.lean`); code outside both environments (`specs/`, `proofs/`, downstream
   users) is not inspected. The controls of the elicitation-stage rules run with
-  `scripts/linkage/controls.py` (107 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
+  `scripts/linkage/controls.py` (111 cases: 59 before decision BD2, six for `IMPL_MULTI` (BD2), five
   for its typed entries (VD1), one for decision ZD4, eight negative cases of the SDK
   forwarding-instance rule of decision ID2, two for the linkage environment of decision OD3 and six
   negative cases for the `Extensions` block of decision MHD2: either block alone, the `Extensions`
   block with other source lines or another type, the two blocks in the other order, and the
   `Extensions` block in the functions template, and four in group B for the extension counts of
-  decision HSD2, each refused: a second `partial_fixpoint` (`eqnInfoExt` at 2), a second `recExt`
-  entry, a well-founded recursion (`Lean.Elab.WF.eqnInfoExt`) and a `partial_fixpoint` in
-  `Rmcp.Types`; patches 13, 14 and 15 add none, decisions PD1, JD1 and FD1; and six in group A
-  for the `http` instances of patch 23: a changed shared field of the `Eq` of `HeaderName`, that
-  block from another version of `http` and from another line of `name.rs` (decision TRD6; review
-  TT2-a-6), each refused, and the
-  `Debug` of `http::Error`, its `fmt` and the type `http::Error` copied from the committed side to
+  decision HSD2, each refused: a further `partial_fixpoint` (since decision PAD3, a
+  twelfth: `eqnInfoExt` at 12; before it a second), a further `recExt` entry (a fourteenth; before
+  PAD3 a second), a well-founded recursion (`Lean.Elab.WF.eqnInfoExt`) and a `partial_fixpoint` in
+  `Rmcp.Types`; and four in group A for decisions PAD3 and PAD6 (signed off by PAD12), on the
+  `mutual`/`end` frame of the committed groups: a group left open, a doubled `mutual`, an `end` with
+  no `mutual` and a closed pair in `Types.lean`, each refused; patches 13, 14 and 15 add none,
+  decisions PD1, JD1 and FD1; and six in group A for the `http` instances of patch 23: a changed
+  shared field of the `Eq` of `HeaderName`, that block from another version of `http` and from
+  another line of `name.rs` (decision TRD6; review TT2-a-6), each refused, and the `Debug` of
+  `http::Error`, its `fmt` and the type `http::Error` copied from the committed side to
   the unmodified side (they are committed-only), accepted as such, refused with a field only the
   committed side sets, and refused so with its `Source:` moved to the derive line of `HeaderName`;
   and one in group D for decision TRRD2: a block of the opaque SDK type `ToolRoute` in the

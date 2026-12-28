@@ -62,6 +62,12 @@ version of `http` or from another line of `name.rs` (refused; review TT2-a-6), a
 `http::Error`, copied to both sides (accepted), with
 a committed-only field (refused: only the three derived `HeaderName` instances are std-like) and so
 with its Source on the derive line of `HeaderName` (refused by the name rule).
+Since translation patch 30 (human decision PAD3, 2026-12-25, signed off by PAD12), group A also
+holds the `mutual`/`end` frame of the committed mutually recursive groups: a group left open, a
+doubled `mutual` and an `end` with no `mutual` (each refused), and, since human decision PAD6
+(2026-12-25, signed off by PAD12), a closed `mutual`/`end` pair in Types.lean (refused: only
+Funs.lean may have the frame); group B caps the `partial_fixpoint` entries at eleven and the recExt
+entries at thirteen.
 Exit 0 iff every case has its expected outcome."""
 import json, os, re, shutil, subprocess, sys
 
@@ -357,6 +363,27 @@ text_case("b SDK instance docstring closed inside its last line", ("comm",), MDO
           MDOC.replace(" -/\n@[reducible]\n", " -/ -- x -/\n@[reducible]\n"), MSHADOW)
 text_case("b SDK instance docstring with a nested comment", ("comm",), MDOC,
           MDOC.replace("MetaObject}]\n", "MetaObject}] /- x\n"), MSHADOW)
+# The `mutual` and `end` blocks of the mutually recursive groups of translation patch 30 (human
+# decision PAD3, 2026-12-25, signed off by PAD12): the unedited run is the positive case; a group
+# left open, a doubled `mutual` and an `end` with no `mutual` are refused.
+MFRAME = "do not alternate and close"
+MEND = "partial_fixpoint\n\nend\n\n/-- [rmcp::transport::common::mcp_headers::property_annotations]"
+MOPEN = "\n\nmutual\n\n/-- [rmcp::transport::common::mcp_headers::has_off_chain_annotation]"
+MVAL = "\n\n/-- [rmcp::transport::common::mcp_headers::value_at]"
+text_case("a mutual group left open", ("comm",), MEND,
+          MEND.replace("partial_fixpoint\n\nend\n\n", "partial_fixpoint\n\n"), MFRAME)
+text_case("a doubled mutual", ("comm",), MOPEN, MOPEN.replace("\n\nmutual\n\n", "\n\nmutual\n\nmutual\n\n"),
+          MFRAME)
+text_case("an end with no mutual", ("comm",), MVAL, "\n\nend" + MVAL, MFRAME)
+# Only Funs.lean may have the frame (human decision PAD6, 2026-12-25, signed off by PAD12; review
+# finding T1-a5 of the patch-30 translation round 1): a closed `mutual`/`end` pair around a block of
+# Types.lean is a header block the unmodified source does not have.
+MPHANTOM = "def core.marker.PhantomData (T : Type _) := Unit\n\n"
+MPDOC = "\n\n/-- [core::marker::PhantomData]"
+text_case("a mutual group in Types.lean", {"comm": [
+          ("Types.lean", MPDOC, "\n\nmutual" + MPDOC), ("Types.lean", MPHANTOM, MPHANTOM + "end\n\n")]},
+          None, None,
+          "has a header block the unmodified source does not have: 'mutual'")
 
 # ---------------------------------------------------------------------------------------------
 # B. compare_env.py on the run's dumps and Widen.lean results.
@@ -431,8 +458,10 @@ cmp_case("TR4 defeq, projected (accepted)", lines1, W,
          with_e("le", env0_projectors={"count": 1, "first": ["rmcp.control"]}),
          with_c("le", defeq=True, reason=""), None, "definitionally equal to the default")
 cmp_case("TR4 index differs", lines1, W, with_e("le", index=4), C, "structure or field index differs")
-# Extension counts (review HST2-a-2, HST2-b-1): GROW_OK and the GROW_MAX cap of the one approved
-# `partial_fixpoint` (decision HSD2); a second one, a well-founded recursion, or one in Types fails.
+# Extension counts (review HST2-a-2, HST2-b-1): GROW_OK and the GROW_MAX caps of the approved
+# `partial_fixpoint` definitions (decision HSD2; ten of translation patch 30, human decision PAD3,
+# signed off by PAD12); a twelfth one, a fourteenth recExt entry, a well-founded recursion, or one
+# in Types fails.
 def ext_edit(module, ext, n):
     out, hit = [], False
     for l in lines1:
@@ -442,8 +471,8 @@ def ext_edit(module, ext, n):
         out.append(l)
     return out if hit else out + [json.dumps({"ext": ext, "module": module, "n": n})]
 PF, FM = "Lean.Elab.PartialFixpoint.eqnInfoExt", "Rmcp.Funs"
-cmp_case("a second partial_fixpoint", ext_edit(FM, PF, 2), W, E, C, f"exports 2 entries of {PF}")
-cmp_case("a second recExt entry", ext_edit(FM, "recExt", 2), W, E, C, "exports 2 entries of recExt")
+cmp_case("a twelfth partial_fixpoint", ext_edit(FM, PF, 12), W, E, C, f"exports 12 entries of {PF}")
+cmp_case("a fourteenth recExt entry", ext_edit(FM, "recExt", 14), W, E, C, "exports 14 entries of recExt")
 cmp_case("a WF recursion", ext_edit(FM, "Lean.Elab.WF.eqnInfoExt", 1), W, E, C,
          "exports 1 entries of Lean.Elab.WF.eqnInfoExt")
 cmp_case("a partial_fixpoint in Types", ext_edit("Rmcp.Types", PF, 1), W, E, C,

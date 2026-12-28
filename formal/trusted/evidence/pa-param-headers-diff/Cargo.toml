@@ -1,0 +1,19 @@
+[package]
+name = "pa_difftest"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["client-side-sse", "server-side-http"]
+client-side-sse = []
+server-side-http = []
+
+[dependencies]
+# The serde_json features of the translated configuration: alloc, default and std (no
+# arbitrary_precision, float_roundtrip or preserve_order).
+serde_json = { version = "=1.0.157", features = ["alloc"] }
+http = "=1.6.0"
+base64 = "0.23"
+
+[workspace]

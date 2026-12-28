@@ -120,6 +120,7 @@ public import Proofs.Transport.AuthMetadata.Common
 public import Proofs.Transport.AuthMetadata
 public import Proofs.Transport.McpHeaders.Common
 public import Proofs.Transport.McpHeaders
+public import Proofs.Transport.McpHeaders.ParamHeaders
 public import Proofs.Transport.TransportServer
 public import Proofs.Transport.TransportClient
 public import Proofs.Transport.TowerChecks
@@ -146,6 +147,7 @@ public import Proofs.Defs.Task
 public import Proofs.Defs.Handler
 public import Proofs.Defs.ToolRouter
 public import Proofs.Defs.SkillCatalog
+public import Proofs.Defs.ParamHeaders
 public import Proofs.Internal.External
 public import Proofs.Internal.Model
 public import Proofs.Internal.Model.RequestState
@@ -396,6 +398,15 @@ Skill-catalog helpers (2026-12-25): `Proofs.Handler.Server.SkillCatalog` proves 
 patch 29), with the companions SCC1–SCC5: 13 statements, signed off 2026-12-25 (decision SCD14).
 The definitions are in `Proofs.Defs.SkillCatalog`; all 13 statements are internal, restated in
 `Proofs.Internal.Handler.Server.SkillCatalog`.
+
+x-mcp-header annotation checks (2026-12-28): `Proofs.Transport.McpHeaders.ParamHeaders` proves
+PA01–PA10 of `transport/common/mcp_headers.rs`, the private `extract_name`, `primitive_to_string`,
+`property_annotations`, `collect_property_annotations`, `param_header_annotations`, `value_at`,
+`has_off_chain_annotation`, `schema_map_has_off_chain_annotation` and
+`subschema_has_off_chain_annotation` and the `pub(crate)` `validate_param_header_annotations` (all
+ten through translation patch 30), with the companions PAC1–PAC5: 15 statements, signed off
+2026-12-28 (decision PAD18). The definitions are in `Proofs.Defs.ParamHeaders`; all 15 statements
+are internal, restated in `Proofs.Internal.Transport.Common.McpHeaders` after G01–G04.
 
 Since 2026-11-24 it also imports the definitions used only by internal statements
 (`Proofs.Defs.*`) and the internal spec files (`Proofs.Internal.*`: statements about intermediate

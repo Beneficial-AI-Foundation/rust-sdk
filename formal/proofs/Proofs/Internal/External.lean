@@ -16,6 +16,7 @@ public import Proofs.External.Net
 public import Proofs.External.Auth
 public import Proofs.External.Http
 public import Proofs.External.Enterprise
+public import Proofs.External.Base64Std
 
 @[expose] public section
 
@@ -43,12 +44,13 @@ spec proofs use them. Index of all guarantees: `formal/specs/README.md`.
 | Auth, A04–A10 (1) | `str::trim` on UTF-8 bytes is the char-level trim |
 | Http, `Authority` (2) | `Authority::try_from` on UTF-8 text; an accepted text has a host |
 | Enterprise, EMD6 (1) | the translated `is_scope_token` is the restated `ExtModel.isScopeToken` |
+| Base64Std, PAD5 (1) | the model of `prim::all_tchar` is the G02 token test `isTchar` on UTF-8 |
 
 Premises: many laws have none; others name the parts of a value (the octets of an address), require
 that a Lean `String` or `Vec` is no larger than a Rust one can be (`Usize.max` or `isize::MAX`
 bytes), or that an instance decides equality; the `_fail` laws state where the model fails (where
 Rust panics, or for Lean values that no Rust value has). Counts are of the theorems in each section
-below (120 in all).
+below (121 in all).
 
 Statements about the Lean models of the externals in `trusted/Rmcp/{Types,Funs}External.lean`
 (plan Section 4), restated as theorems `Theorems.External.<original name>` proved by the laws in
@@ -2017,3 +2019,35 @@ info: 'Theorems.External.Enterprise.is_scope_token_eq_isScopeToken' depends on a
 #print axioms Theorems.External.Enterprise.is_scope_token_eq_isScopeToken
 
 end Proofs.External.Enterprise
+
+/-! ## `Proofs/External/Base64Std.lean`: the token test of `prim::all_tchar` (PAD5)
+
+The model of `prim::all_tchar` (translation patch 30, hunk A) tests every byte with
+`ExtModel.isHeaderTchar`, where the original `header.chars().all(is_tchar)` tests every char. This
+law states that on valid UTF-8 the two agree, with the signed-off G02 definition
+`Defs.McpHeaders.isTchar` as the char test (human decision PAD5, 2026-12-25: proved at the
+translation stage as a model law, as EMD6; signed off with it, PAD12). -/
+
+namespace Proofs.External.Base64Std
+
+/-- **The model of `prim::all_tchar` is the G02 token test on every `&str`**: for header bytes that
+are the UTF-8 encoding of a string `t`, the model of `prim::all_tchar` (`mcp_headers.rs` lines
+598–600 of the copy with patches 01–30, the original `header.chars().all(is_tchar)` of upstream
+line 179 at `7caec76`) returns `ok` of whether every char of `t` satisfies
+`Defs.McpHeaders.isTchar` (signed off with G02, `Theorems.mcp_headers.is_tchar`). Premise `ht`:
+the bytes are the UTF-8 encoding of `t`, as those of every Rust `&str` are; `isTchar` is defined on
+chars, so the law needs the chars the bytes encode, while the model is defined on every byte list.
+Placement: model law. -/
+theorem _root_.Theorems.External.Base64Std.all_tchar_eq_all_isTchar (header : Str) (t : String)
+    (ht : header.val = ExtModel.utf8 t) :
+    transport.common.mcp_headers.prim.all_tchar header =
+      ok (t.toList.all Defs.McpHeaders.isTchar) :=
+  _root_.Proofs.External.Base64Std.all_tchar_eq_all_isTchar header t ht
+
+/--
+info: 'Theorems.External.Base64Std.all_tchar_eq_all_isTchar' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Theorems.External.Base64Std.all_tchar_eq_all_isTchar
+
+end Proofs.External.Base64Std

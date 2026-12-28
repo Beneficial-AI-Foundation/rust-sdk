@@ -134,6 +134,20 @@ start_from = [
   "rmcp::transport::common::mcp_headers::is_tchar",  # G02 (patch 07)
   "rmcp::transport::common::mcp_headers::encode_header_value",  # G03 (patch 07)
   "rmcp::transport::common::mcp_headers::decode_header_value",  # G04 (patch 07)
+  # Human decisions PAD1 and PAD2 (2026-12-25, signed off by PAD12): the SEP-2243 x-mcp-header
+  # annotation checks and the request name and argument helpers of mcp_headers.rs (PA01-PA10); all
+  # ten need translation patch 30 (hunks N, G, P, C, H, V, A, O); PA02 property_annotations only
+  # through its callee PA03.
+  "rmcp::transport::common::mcp_headers::validate_param_header_annotations",  # PA01 (patch 30)
+  "rmcp::transport::common::mcp_headers::property_annotations",  # PA02 (patch 30)
+  "rmcp::transport::common::mcp_headers::collect_property_annotations",  # PA03 (patch 30)
+  "rmcp::transport::common::mcp_headers::param_header_annotations",  # PA04 (patch 30)
+  "rmcp::transport::common::mcp_headers::has_off_chain_annotation",  # PA05 (patch 30)
+  "rmcp::transport::common::mcp_headers::schema_map_has_off_chain_annotation",  # PA06 (patch 30)
+  "rmcp::transport::common::mcp_headers::subschema_has_off_chain_annotation",  # PA07 (patch 30)
+  "rmcp::transport::common::mcp_headers::extract_name",  # PA08 (patch 30)
+  "rmcp::transport::common::mcp_headers::primitive_to_string",  # PA09 (patch 30)
+  "rmcp::transport::common::mcp_headers::value_at",  # PA10 (patch 30)
   # transport/ helpers (TR01-TR44, scope M, human decision of 2026-12-08; IDs of the scout, gaps
   # are candidates left out of scope). TR01-TR03, TR08, TR11-TR14 and TR20-TR26 need translation
   # patch 23 (formal/trusted/patches/23-transport.patch; TR12 and TR13 reach its new helpers
@@ -968,7 +982,9 @@ opaque = [
   # the four tracing events of resolve_resource_metadata_url; Lean models: FunsExternal.lean.
   "rmcp::transport::auth::prim",
   # Created by translation patch 07: one-line wrappers of the str Pattern APIs (B2), of
-  # str::chars().any, of format! and of the base64 engine BASE64_STANDARD (B3); Lean models:
+  # str::chars().any, of format! and of the base64 engine BASE64_STANDARD (B3); extended by
+  # translation patch 30 (human decision PAD2, 2026-12-25, signed off by PAD12) with ToString of
+  # bool and Number, [&str]::join, str::chars().all and five format! messages; Lean models:
   # formal/trusted/Rmcp/FunsExternal.lean.
   "rmcp::transport::common::mcp_headers::prim",
   # Created by translation patch 08: one-line wrappers of a format! (core::fmt::Arguments is Unit

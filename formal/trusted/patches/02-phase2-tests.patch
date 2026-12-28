@@ -55,7 +55,10 @@ the synchronous checks of the enterprise-managed authorization EM01-EM04 and of 
 28-enterprise.patch rewrites (human decisions EMD1-EMD4 of 2026-12-21; signed off on 2026-12-22,
 EMD12), and boundary cases of the synchronous helpers of handler/server/skill_catalog.rs SC01-SC08
 and of the paths that 29-skill-catalog.patch rewrites (human decisions SCD1-SCD4 of 2026-12-23;
-signed off on 2026-12-24, SCD9)
+signed off on 2026-12-24, SCD9), and boundary cases of the x-mcp-header annotation checks and the
+request name and argument helpers of transport/common/mcp_headers.rs PA01-PA10 and of the paths
+that 30-mcp-param-headers.patch rewrites (human decisions PAD1 and PAD2 of 2026-12-25;
+signed off on 2026-12-28, PAD12)
 
 Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
 01-request-state-wire.patch (scripts/apply-patches.sh applies formal/trusted/patches/*.patch in
@@ -84,10 +87,11 @@ the patch-01 copy). The patch body below is the authoritative content.
 patch-01 copy) lie before the request_state.rs hunk of this patch, so they apply at their
 recorded lines. Likewise every hunk of 07-mcp-headers.patch lies before the mcp_headers.rs hunk
 of this patch (which starts at line 1138), so patch 07, which applies after this patch, applies
-at its recorded lines. mcp_headers.rs is blob 4ee60aa after this patch (patches 01-06) and blob
-a8f6185 after patch 07 (patches 01-07). Every hunk of 08-elicitation-schema.patch lies before
-the elicitation_schema.rs hunk of this patch (which starts at line 2535 of the upstream blob
-929b446), so patch 08 applies at its recorded lines; elicitation_schema.rs is blob ca78a8d after
+at its recorded lines. mcp_headers.rs was blob 4ee60aa after this patch (patches 01-06) and blob
+a8f6185 after patch 07 (patches 01-07) before the PA tests (see below). Every hunk of
+08-elicitation-schema.patch lies before the elicitation_schema.rs hunk of this patch (which
+starts at line 2535 of the upstream blob 929b446), so patch 08 applies at its recorded lines;
+elicitation_schema.rs is blob ca78a8d after
 this patch (patches 01-07) and 3c55487 after patch 08. Every hunk of 09-meta.patch lies before
 the meta.rs hunk of this patch (which starts at line 859 of the upstream blob 6a63784), so patch
 09 applies at its recorded lines; meta.rs is blob 99a1733 after this patch (patches 01-08) and
@@ -206,6 +210,15 @@ mod tests), skill_catalog.rs (upstream blob 914026a, touched by no other patch b
 after patch 29; the six hunks of patch 29 (lines 401-778 of the upstream file) lie before this hunk
 (its context is the three lines 942-944), so patch 29 applies at its recorded lines with or without
 the new module (its `index` line names 4aea3c5 and 1ff9e5e).
+With the PA tests (a new #[cfg(all(test, feature = "client-side-sse"))] mod
+param_header_boundary_tests at the end of transport/common/mcp_headers.rs, after its mod tests, in
+the same diff hunk), mcp_headers.rs (upstream blob 9882884, touched by no other patch but
+07-mcp-headers.patch and 30-mcp-param-headers.patch) is blob b30e6f0 after this patch (patches
+01-06), 29b0e77 after patch 07 (and so after patches 01-29) and 2aca670 after patch 30; the hunks of
+patch 07 (lines 64-415 of the upstream file) and of patch 30 (lines 33-450 of the patch-01..29
+copy) lie before this hunk (which starts at line 1138), so both apply at their recorded lines with
+or without the new module (patch 30's `index` line names 29b0e77 and 2aca670; patch 07's still
+names 4ee60aa and a8f6185, which `patch` ignores).
 
 Change: #[cfg(test)] code only. Every added line lies inside a #[cfg(test)] module: at the end
 of the existing test module of model.rs, model/elicitation_schema.rs (mod tests), model/meta.rs
@@ -238,7 +251,9 @@ mod http_checks_boundary_tests at the end of tower.rs, after mod tr_boundary_tes
 http_checks_boundary_tests, and a new #[cfg(test)] mod enterprise_boundary_tests at the end of
 transport/auth/enterprise.rs, after its upstream mod tests (declared there, in
 enterprise_tests.rs), and a new #[cfg(test)] mod skill_catalog_boundary_tests at the end of
-handler/server/skill_catalog.rs, after its upstream mod tests (the
+handler/server/skill_catalog.rs, after its upstream mod tests, and a new #[cfg(all(test, feature =
+"client-side-sse"))] mod param_header_boundary_tests at the end of
+transport/common/mcp_headers.rs, after its mod tests (the
 added lines of each are one blank separator line, the #[cfg(test)] and mod lines, and the module
 body, comments included).
 No non-test line, no dependency, no Cargo.toml change; no existing line is removed or changed.
@@ -2456,6 +2471,107 @@ clippy (same toolchain and features, --lib and --lib --tests --keep-going): the 
 on the copy of edbb2ed with the same features, none in skill_catalog.rs.
 Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
 change in skill_catalog.rs with this patch, and with this patch and patch 29.
+
+PA tests (13, human decisions PAD1 and PAD2 of 2026-12-25: PAD1 scope PA01-PA10; PAD2 the hunks N,
+G, P, C, H, V, A and O of translation patch 30, the models and these tests; PAD8 of 2026-12-27 the
+boundary vectors of fix round 3; PAD10 of 2026-12-27 the vectors `"aB"` of pa_extract_name and
+pa_primitive_to_string; PAD11 of 2026-12-28 the vectors `"Ab"` and `" n "` of pa_extract_name and
+`"Ab"` and `" a "` of pa_primitive_to_string; signed off on 2026-12-28, PAD12; AI-drafted at the
+translation stage, one test and further vectors added in translation fix rounds 1 to 3 for review
+findings T1-1 to T1-3, T2-1, T2-2, T3-1 and T3-2, after the translation follow-up review for finding
+TF-1 and after the second translation follow-up review for finding TG-1;
+transport/common/mcp_headers.rs, in the new mod param_header_boundary_tests at the end of the
+file, gated by all(test, feature = "client-side-sse") as PA01 is by client-side-sse):
+named pa_<subject>; they back each hunk of 30-mcp-param-headers.patch and its external models
+(Value::as_object, as_array, as_number, as_bool, Map::contains_key, iter and values, the next of
+map::Iter and map::Values, and the nine functions it adds to the module prim: bool and Number
+to_string, the path join, the token test of the characters and the five messages). The targets are
+private functions of the same file, called directly with schemas, parameters and arguments built
+with serde_json's json! (numbers from Rust integers and floats, never parsed from text). The module
+uses nothing that patch 30 adds, so it compiles and runs with and without patch 30, and its passing
+on both copies checks on these inputs that each rewritten path computes what the original did.
+Expected values from the upstream source at 7caec76 (mcp_headers.rs lines 20-56 and 102-238), the
+serde_json 1.0.157 source (Map is a BTreeMap here, so entries come in ascending key order) and the
+std documentation, not from a Lean model. Tests:
+- pa_validate_root_annotation (PA01, lines 164-166: a root x-mcp-header refused first, whatever its
+  value and whatever else the schema holds; a property named x-mcp-header is no annotation; the
+  empty schema accepted).
+- pa_off_chain_keyword_classes (PA01, PA05-PA07, hunk O, lines 167-169 and 207-238: each of the
+  five name-to-schema keywords with an annotated member (refused), an annotation as its own member
+  name or a non-object value (not scanned); each of the five instance-data keywords (skipped, also
+  with annotated members and array items); other keys, among them `items`, `not`, an unknown key,
+  the upper-case key name and the annotation keywords `$comment`, `description`, `title`, `type`,
+  `required` and `$ref` (refused; review round 1, T1-3); arrays scanned item by item, nested
+  arrays included; a properties chain under an off-chain key, and off-chain keys under a property;
+  a `$ref`, which is not followed; the scan before the property checks).
+- pa_off_chain_flags (PA05-PA07 called directly, hunk O: `properties` keeps the flag, every other
+  subschema and every array item clears it; null, a boolean, a number, a string and the empty array
+  hold no annotation under either flag).
+- pa_validate_annotation_values (PA01, hunk A and the prim messages, lines 172-197: every non-string
+  JSON value; the empty string; nine values with a character outside the RFC 9110 token set, among
+  them a space at either end and a space alone (the value is not trimmed); the 15 token punctuation
+  characters, digits and letters accepted; the three accepted types; other type texts, among them
+  `null` and `array`, also with a quote and a non-ASCII letter, shown with their Debug form, and
+  non-string or absent types shown as None).
+- pa_validate_duplicates (PA01, hunk A, line 184: one set for the whole schema in pre-order, the
+  ASCII lowering, the message naming the later annotation with its own case and full path, also
+  three levels deep; three distinct tokens that differ only in punctuation accepted).
+- pa_validate_check_order (PA01, hunk A, lines 171-198: within one annotation string, empty, token,
+  duplicate, then type, also three levels deep; across annotations the first failing one in
+  pre-order).
+- pa_property_annotations_paths (PA02, PA03, hunk C, lines 102-138: every annotation on a properties
+  chain, in pre-order, with its path, its property schema and its value, both by address, also
+  three and four levels deep; the root annotation, a non-object properties value or property schema
+  and a differently cased key hold none).
+- pa_param_header_annotations (PA04, hunk H, lines 141-149: the annotations with a nonempty string
+  value, a single space included (not trimmed), in the order of PA02, with their paths, also three
+  levels deep; the token, duplicate and type checks of PA01 not applied).
+- pa_extract_name (PA08, hunks N and G, lines 34-46: the key of each method family; methods outside
+  them, compared exactly; absent params, params that are not an object, a missing key and a value
+  that is not a string; the name returned as it is (line 45): the empty name, the name `" N "`, an
+  upper-case letter with spaces at both ends (review findings T2-2 and T3-1, the latter under PAD8),
+  the name `"aB"`, upper- and lower-case letters (finding TF-1 of the translation follow-up review,
+  PAD10), the name `"Ab"`, an upper-case first letter, and the name `" n "`, a lower-case letter
+  with spaces at both ends (finding TG-1 of the second translation follow-up review, PAD11; `" n "`
+  is the vector of fix round 2, finding T2-2, that fix round 3 had replaced)).
+- pa_extract_name_tables (PA08, hunk N, lines 20-41: pins the three constants NAME_FROM_NAME,
+  NAME_FROM_URI and NAME_FROM_TASK_ID and checks the key read for each of their elements, so that
+  the `matches!` patterns of hunk N name the same methods; for each element, its ASCII upper-case
+  form and its forms with a leading or a trailing space give no name, as `contains` compares the
+  `&str` exactly, lines 36-41; review finding T3-2).
+- pa_extract_name_methods (PA08, hunk N, lines 20-46; review findings T1-1 and T2-1: every method
+  constant of model.rs at 7caec76, the 36 `const_string!` methods, 24 requests and 12
+  notifications, has a name exactly when it is an element of one of the three constants, 8 of
+  them, so that the patterns of hunk N name no further method constant of model.rs; with the
+  variants of pa_extract_name_tables and the methods of pa_extract_name, these are the method
+  texts the tests check; that the patterns name no other method text rests on reading hunk N).
+- pa_primitive_to_string (PA09, hunk P and its prim functions, lines 49-56: each Value kind; a
+  string returned as it is (line 51): `" A "`, an upper-case letter with spaces at both ends (review
+  findings T1-3 and T3-1, the latter under PAD8), `"aB"`, upper- and lower-case letters (finding
+  TF-1, PAD10), `"Ab"`, an upper-case first letter, and `" a "`, a lower-case letter with spaces at
+  both ends (finding TG-1, PAD11; `" a "` is the vector of fix round 1, finding T1-3, that fix round
+  3 had replaced); integers at the ends of their ranges; floats in the shortest text that reads
+  back as the same f64, `-0.0`, `100.0` and `1e+300`).
+- pa_value_at (PA10, hunks V and G, lines 152-154: the empty path, steps through objects, each by
+  address; a missing key, a differently cased key, a key with a space at either end (compared
+  exactly, not trimmed), the empty key, and a step into a value that is not an object, arrays
+  included).
+They pass on the copy with patches 01-29 (mcp_headers.rs blob 29b0e77) and with patches 01-30 (blob
+2aca670); recorded runs (2026-12-28, after the second follow-up review), the cargo test command of
+the GD3 paragraph with the feature skills-fs (SCD2) and RUSTUP_TOOLCHAIN=nightly-2026-11-25: 1179
+passed, 0 failed on both copies (1166 before and these 13).
+Mutation check (2026-12-28; copy with patches 01-30, filtered to param_header_boundary_tests, 13
+tests; each mutant alone, non-test code only; the exact replacements and the runner are committed
+in formal/trusted/evidence/pa-mutants/): 92 mutants (63 of the translation stage, 12 that the
+reviewers of round 1, 3 that the reviewers of round 2 and 6 that the reviewers of round 3 proposed,
+PAD8, 3 that the follow-up reviewer proposed, finding TF-1, PAD10, and 5 that the second follow-up
+reviewer proposed, finding TG-1, PAD11), all 92 killed; without the vectors `"aB"` (2026-12-27),
+each of the 3 of TF-1 survives the 13 tests and the whole cargo test line (1179 passed); without
+the vectors `"Ab"`, `" n "` and `" a "` (2026-12-28), each of the 5 of TG-1 survives them too.
+clippy (same toolchain and features, --lib and --lib --tests --keep-going): the same warnings as
+on the copy of e2e2c82 with the same features, none in mcp_headers.rs.
+Formatting: the rustfmt of nightly-2026-09-17 with the repository rustfmt.toml (--check) reports no
+change in mcp_headers.rs with this patch, and with this patch and patch 30.
 
 Why (plan Section 19, "Tests (human decision H3)"; Section 21, H3; human decision
 2026-11-25): new Rust tests of these functions must live in SDK *.rs files, which stay
@@ -13168,10 +13284,10 @@ index 26d2f77..b1e3c2b 100644
 +    }
  }
 diff --git a/crates/rmcp/src/transport/common/mcp_headers.rs b/crates/rmcp/src/transport/common/mcp_headers.rs
-index 9882884..4ee60aa 100644
+index 9882884..b30e6f0 100644
 --- a/crates/rmcp/src/transport/common/mcp_headers.rs
 +++ b/crates/rmcp/src/transport/common/mcp_headers.rs
-@@ -1138,4 +1138,229 @@ mod tests {
+@@ -1138,4 +1138,943 @@ mod tests {
              );
          }
      }
@@ -13399,6 +13515,720 @@ index 9882884..4ee60aa 100644
 +            Some("=?BASE64?YQ==?=")
 +        );
 +        assert_eq!(decode_header_value("=?base64?YQ\n==?="), None);
++    }
++}
++
++#[cfg(all(test, feature = "client-side-sse"))]
++mod param_header_boundary_tests {
++    // ---- Patch 02 (human decision PAD2, 2026-12-25): the x-mcp-header annotation checks and the
++    // request name and argument helpers PA01-PA10 that 30-mcp-param-headers.patch rewrites.
++    // Expected values are computed from the upstream source at 7caec76 (lines 20-56 and
++    // 102-238), the serde_json 1.0.157 source and the std documentation, not from a Lean model.
++    // serde_json's `Map` is a `BTreeMap` here (no `preserve_order`), so its entries come in
++    // ascending byte order of their keys, whatever the order of the `json!` literal. The numbers
++    // are built from Rust integers and floats, never parsed from text.
++
++    use serde_json::json;
++
++    use super::*;
++
++    const ROOT: &str = "x-mcp-header must annotate a property, not the schema root";
++    const OFF_CHAIN: &str = "x-mcp-header must sit on a `properties`-only path from the root";
++
++    fn schema(value: Value) -> JsonObject {
++        value.as_object().unwrap().clone()
++    }
++
++    fn validate(value: Value) -> Result<(), String> {
++        validate_param_header_annotations(&schema(value))
++    }
++
++    fn one_property(property: Value) -> Result<(), String> {
++        validate(json!({ "properties": { "a": property } }))
++    }
++
++    // PA01: the root annotation is refused first, whatever its value and whatever else the
++    // schema holds; a property named `x-mcp-header` is not an annotation.
++    #[test]
++    fn pa_validate_root_annotation() {
++        for s in [
++            json!({ "x-mcp-header": "Region" }),
++            json!({ "x-mcp-header": 1 }),
++            json!({
++                "x-mcp-header": null,
++                "items": { "x-mcp-header": "A" },
++                "properties": { "a": { "x-mcp-header": 1 } }
++            }),
++        ] {
++            assert_eq!(validate(s.clone()), Err(ROOT.to_owned()), "{s}");
++        }
++        let s = schema(json!({ "x-mcp-header": "R" }));
++        assert!(!has_off_chain_annotation(&s, true));
++        assert!(has_off_chain_annotation(&s, false));
++        assert_eq!(
++            validate(json!({ "properties": { "x-mcp-header": { "type": "string" } } })),
++            Ok(())
++        );
++        assert_eq!(validate(json!({})), Ok(()));
++    }
++
++    // PA01, PA05-PA07: the five name-to-schema maps (every value a subschema off the chain, the
++    // member names not scanned, a non-object value not scanned), the five keys whose values are
++    // skipped, and every other key (its value a subschema off the chain, also for annotation
++    // keywords such as `$comment`, `description`, `title`, `type`, `required` and `$ref`;
++    // arrays scanned item by item, nested arrays included).
++    #[test]
++    fn pa_off_chain_keyword_classes() {
++        let annotated = json!({ "type": "string", "x-mcp-header": "A" });
++        for key in [
++            "$defs",
++            "definitions",
++            "dependencies",
++            "dependentSchemas",
++            "patternProperties",
++        ] {
++            let s = json!({ key: { "d": annotated.clone() } });
++            assert!(has_off_chain_annotation(&schema(s.clone()), true), "{key}");
++            assert_eq!(validate(s), Err(OFF_CHAIN.to_owned()), "{key}");
++            let s = json!({ key: { "x-mcp-header": "A" } });
++            assert!(
++                !has_off_chain_annotation(&schema(s.clone()), false),
++                "{key}"
++            );
++            assert_eq!(validate(s), Ok(()), "{key}");
++            let s = json!({ key: [annotated.clone()] });
++            assert!(!has_off_chain_annotation(&schema(s), false), "{key}");
++        }
++        for key in ["default", "const", "enum", "examples", "dependentRequired"] {
++            let s = json!({ key: { "d": annotated.clone(), "x-mcp-header": "B" } });
++            assert!(
++                !has_off_chain_annotation(&schema(s.clone()), false),
++                "{key}"
++            );
++            assert_eq!(validate(s), Ok(()), "{key}");
++            let s = json!({ key: [annotated.clone()] });
++            assert_eq!(validate(s), Ok(()), "{key}");
++        }
++        for key in [
++            "items",
++            "not",
++            "additionalProperties",
++            "if",
++            "a",
++            "X-MCP-HEADER",
++            "$comment",
++            "description",
++            "title",
++            "type",
++            "required",
++            "$ref",
++        ] {
++            let s = json!({ key: annotated.clone() });
++            assert!(has_off_chain_annotation(&schema(s.clone()), true), "{key}");
++            assert_eq!(validate(s), Err(OFF_CHAIN.to_owned()), "{key}");
++        }
++        for s in [
++            json!({ "anyOf": [1, annotated.clone()] }),
++            json!({ "prefixItems": [[annotated.clone()]] }),
++            json!({ "items": { "properties": { "p": annotated.clone() } } }),
++            json!({ "properties": { "p": { "items": annotated.clone() } } }),
++            json!({ "properties": { "p": { "anyOf": [annotated.clone()] } } }),
++            json!({ "properties": { "p": { "$defs": { "d": annotated.clone() } } } }),
++        ] {
++            assert_eq!(validate(s.clone()), Err(OFF_CHAIN.to_owned()), "{s}");
++        }
++        for s in [
++            json!({ "anyOf": [1, "x-mcp-header", [], {}] }),
++            json!({ "items": { "properties": { "p": { "type": "string" } } } }),
++            json!({ "properties": [annotated.clone()] }),
++            json!({ "properties": "x-mcp-header" }),
++        ] {
++            assert_eq!(validate(s.clone()), Ok(()), "{s}");
++        }
++        // A `$ref` is a string: it is not followed, and the definitions it would name are
++        // scanned as definitions.
++        assert_eq!(
++            validate(json!({ "properties": { "p": { "$ref": "#/$defs/d", "type": "string" } } })),
++            Ok(())
++        );
++        assert_eq!(
++            validate(json!({
++                "$defs": { "d": annotated.clone() },
++                "properties": { "p": { "$ref": "#/$defs/d" } }
++            })),
++            Err(OFF_CHAIN.to_owned())
++        );
++        // The off-chain scan comes before the property checks.
++        assert_eq!(
++            validate(json!({
++                "properties": { "a": { "x-mcp-header": 1 } },
++                "items": annotated.clone()
++            })),
++            Err(OFF_CHAIN.to_owned())
++        );
++    }
++
++    // PA05-PA07 called directly: `properties` keeps the flag, every other subschema and every
++    // array item clears it; a non-object, non-array value holds no annotation.
++    #[test]
++    fn pa_off_chain_flags() {
++        let annotated = json!({ "x-mcp-header": 1 });
++        let chain = schema(json!({ "properties": { "a": annotated.clone() } }));
++        assert!(!has_off_chain_annotation(&chain, true));
++        assert!(has_off_chain_annotation(&chain, false));
++        let nested = schema(json!({
++            "properties": { "a": { "properties": { "b": annotated.clone() } } }
++        }));
++        assert!(!has_off_chain_annotation(&nested, true));
++        for value in [
++            json!(null),
++            json!(true),
++            json!(1),
++            json!("x-mcp-header"),
++            json!([]),
++        ] {
++            for on_chain in [true, false] {
++                assert!(
++                    !subschema_has_off_chain_annotation(&value, on_chain),
++                    "{value}"
++                );
++                assert!(
++                    !schema_map_has_off_chain_annotation(&value, on_chain),
++                    "{value}"
++                );
++            }
++        }
++        assert!(subschema_has_off_chain_annotation(&annotated, false));
++        assert!(!subschema_has_off_chain_annotation(&annotated, true));
++        let items = json!([1, annotated.clone()]);
++        assert!(subschema_has_off_chain_annotation(&items, true));
++        assert!(!schema_map_has_off_chain_annotation(&items, false));
++        let map = json!({ "k": 1, "m": annotated.clone() });
++        assert!(schema_map_has_off_chain_annotation(&map, false));
++        assert!(!schema_map_has_off_chain_annotation(&map, true));
++        assert!(!schema_map_has_off_chain_annotation(&json!({}), false));
++    }
++
++    // PA01: the checks of one annotation, each message byte for byte: a non-string value, the
++    // empty string, a value with a character outside the RFC 9110 token set (a space at either
++    // end, or a space alone, included: the value is not trimmed), and the type (`null` and
++    // `array` refused like every type text but the three).
++    #[test]
++    fn pa_validate_annotation_values() {
++        for header in [
++            json!(1),
++            json!(1.5),
++            json!(true),
++            json!(null),
++            json!([]),
++            json!(["A"]),
++            json!({}),
++        ] {
++            assert_eq!(
++                one_property(json!({ "type": "string", "x-mcp-header": header })),
++                Err("property `a`: x-mcp-header must be a string".to_owned())
++            );
++        }
++        assert_eq!(
++            one_property(json!({ "type": "string", "x-mcp-header": "" })),
++            Err("property `a`: x-mcp-header must not be empty".to_owned())
++        );
++        for header in [
++            "a b",
++            "a/b",
++            "caf\u{e9}",
++            "a\"b",
++            "(a)",
++            "a,b",
++            " a",
++            "a ",
++            " ",
++        ] {
++            assert_eq!(
++                one_property(json!({ "type": "string", "x-mcp-header": header })),
++                Err(format!(
++                    "property `a`: x-mcp-header `{header}` is not a valid HTTP token"
++                ))
++            );
++        }
++        for header in [
++            "!#$%&'*+-.^_`|~",
++            "09",
++            "AZ",
++            "az",
++            "Region",
++            "X-Trace_Id.1",
++        ] {
++            assert_eq!(
++                one_property(json!({ "type": "integer", "x-mcp-header": header })),
++                Ok(()),
++                "{header}"
++            );
++        }
++        for ty in ["string", "integer", "boolean"] {
++            assert_eq!(
++                one_property(json!({ "type": ty, "x-mcp-header": "H" })),
++                Ok(())
++            );
++        }
++        let prefix = "property `a`: x-mcp-header requires a primitive type \
++                      (string/integer/boolean), got ";
++        for (ty, shown) in [
++            (json!("number"), "Some(\"number\")"),
++            (json!("String"), "Some(\"String\")"),
++            (json!("object"), "Some(\"object\")"),
++            (json!("null"), "Some(\"null\")"),
++            (json!("array"), "Some(\"array\")"),
++            (json!(""), "Some(\"\")"),
++            (json!("str\"ing"), "Some(\"str\\\"ing\")"),
++            (json!("caf\u{e9}"), "Some(\"caf\u{e9}\")"),
++            (json!(["string"]), "None"),
++            (json!(1), "None"),
++            (json!(null), "None"),
++        ] {
++            assert_eq!(
++                one_property(json!({ "type": ty, "x-mcp-header": "H" })),
++                Err(format!("{prefix}{shown}"))
++            );
++        }
++        assert_eq!(
++            one_property(json!({ "x-mcp-header": "H" })),
++            Err(format!("{prefix}None"))
++        );
++    }
++
++    // PA01: one `seen` set for the whole schema, in the pre-order of the properties (each
++    // `properties` map in ascending key order, a property before the properties nested in it,
++    // at every depth); the duplicate test lowers ASCII letters only and names the later
++    // annotation with its full path.
++    #[test]
++    fn pa_validate_duplicates() {
++        assert_eq!(
++            validate(json!({ "properties": {
++                "b": { "type": "string", "x-mcp-header": "region" },
++                "a": { "type": "string", "x-mcp-header": "Region" }
++            } })),
++            Err("property `b`: duplicate x-mcp-header `region` (case-insensitive)".to_owned())
++        );
++        assert_eq!(
++            validate(json!({ "properties": {
++                "c": { "type": "string", "x-mcp-header": "X-ID" },
++                "a": {
++                    "type": "string",
++                    "x-mcp-header": "x-id",
++                    "properties": { "b": { "type": "string", "x-mcp-header": "Other" } }
++                }
++            } })),
++            Err("property `c`: duplicate x-mcp-header `X-ID` (case-insensitive)".to_owned())
++        );
++        assert_eq!(
++            validate(json!({ "properties": {
++                "a": {
++                    "type": "string",
++                    "x-mcp-header": "Same",
++                    "properties": { "b": { "type": "string", "x-mcp-header": "Same" } }
++                }
++            } })),
++            Err("property `a.b`: duplicate x-mcp-header `Same` (case-insensitive)".to_owned())
++        );
++        assert_eq!(
++            validate(json!({ "properties": { "a": { "properties": { "b": {
++                "type": "string",
++                "x-mcp-header": "H",
++                "properties": { "c": { "type": "string", "x-mcp-header": "h" } }
++            } } } } })),
++            Err("property `a.b.c`: duplicate x-mcp-header `h` (case-insensitive)".to_owned())
++        );
++        assert_eq!(
++            validate(json!({ "properties": { "a": { "properties": { "b": {
++                "properties": { "c": { "type": "boolean", "x-mcp-header": "C" } }
++            } } } } })),
++            Ok(())
++        );
++        assert_eq!(
++            validate(json!({ "properties": {
++                "a": { "type": "string", "x-mcp-header": "A1" },
++                "b": { "type": "string", "x-mcp-header": "A-1" },
++                "c": { "type": "string", "x-mcp-header": "A_1" }
++            } })),
++            Ok(())
++        );
++    }
++
++    // PA01: the order of the checks. Within one annotation: string, empty, token, duplicate,
++    // type; across annotations the first failing one in pre-order wins, and no later
++    // annotation is checked.
++    #[test]
++    fn pa_validate_check_order() {
++        assert_eq!(
++            one_property(json!({ "type": "number", "x-mcp-header": 1 })),
++            Err("property `a`: x-mcp-header must be a string".to_owned())
++        );
++        assert_eq!(
++            one_property(json!({ "type": "number", "x-mcp-header": "" })),
++            Err("property `a`: x-mcp-header must not be empty".to_owned())
++        );
++        assert_eq!(
++            one_property(json!({ "x-mcp-header": "a b" })),
++            Err("property `a`: x-mcp-header `a b` is not a valid HTTP token".to_owned())
++        );
++        assert_eq!(
++            validate(json!({ "properties": {
++                "a": { "type": "string", "x-mcp-header": "H" },
++                "b": { "type": "number", "x-mcp-header": "h" }
++            } })),
++            Err("property `b`: duplicate x-mcp-header `h` (case-insensitive)".to_owned())
++        );
++        assert_eq!(
++            validate(json!({ "properties": {
++                "a": { "type": "number", "x-mcp-header": "H" },
++                "b": { "type": "string", "x-mcp-header": 1 },
++                "c": { "type": "string", "x-mcp-header": "" }
++            } })),
++            Err("property `a`: x-mcp-header requires a primitive type \
++                 (string/integer/boolean), got Some(\"number\")"
++                .to_owned())
++        );
++        assert_eq!(
++            validate(json!({ "properties": {
++                "z": { "type": "string", "x-mcp-header": "" },
++                "a": {
++                    "type": "string",
++                    "x-mcp-header": "A",
++                    "properties": { "b": { "type": "string", "x-mcp-header": 2 } }
++                }
++            } })),
++            Err("property `a.b`: x-mcp-header must be a string".to_owned())
++        );
++        assert_eq!(
++            validate(json!({ "properties": { "a": { "properties": { "b": {
++                "properties": { "c": { "type": "string", "x-mcp-header": 3 } }
++            } } } } })),
++            Err("property `a.b.c`: x-mcp-header must be a string".to_owned())
++        );
++    }
++
++    // PA02, PA03: every annotation on a `properties` chain, in pre-order, with its path, its
++    // property schema and its value (any JSON value; both by address), also three and four
++    // levels deep; a `properties` value that is not an object, and a property schema that is
++    // not an object, hold none.
++    #[test]
++    fn pa_property_annotations_paths() {
++        let s = schema(json!({
++            "x-mcp-header": "Root",
++            "properties": {
++                "b": {
++                    "x-mcp-header": "B",
++                    "properties": { "c": { "x-mcp-header": 7 }, "d": { "properties": [] } }
++                },
++                "a": { "properties": { "z": { "x-mcp-header": "Z" }, "y": true } },
++                "e": 5
++            },
++            "items": { "properties": { "q": { "x-mcp-header": "Q" } } }
++        }));
++        let found = property_annotations(&s);
++        let paths: Vec<Vec<&str>> = found.iter().map(|a| a.path.clone()).collect();
++        assert_eq!(paths, vec![vec!["a", "z"], vec!["b"], vec!["b", "c"]]);
++        let props = &s["properties"];
++        for (annotation, property) in found.iter().zip([
++            &props["a"]["properties"]["z"],
++            &props["b"],
++            &props["b"]["properties"]["c"],
++        ]) {
++            assert!(std::ptr::eq(annotation.schema, property));
++            assert!(std::ptr::eq(annotation.header, &property["x-mcp-header"]));
++        }
++        assert_eq!(found[2].header, &json!(7));
++        let deep = schema(json!({ "properties": { "a": { "properties": { "b": {
++            "properties": {
++                "c": { "x-mcp-header": "C", "properties": { "d": { "x-mcp-header": "D" } } }
++            }
++        } } } } }));
++        let found = property_annotations(&deep);
++        let paths: Vec<Vec<&str>> = found.iter().map(|a| a.path.clone()).collect();
++        assert_eq!(paths, vec![vec!["a", "b", "c"], vec!["a", "b", "c", "d"]]);
++        let c = &deep["properties"]["a"]["properties"]["b"]["properties"]["c"];
++        for (annotation, property) in found.iter().zip([c, &c["properties"]["d"]]) {
++            assert!(std::ptr::eq(annotation.schema, property));
++            assert!(std::ptr::eq(annotation.header, &property["x-mcp-header"]));
++        }
++        for s in [
++            json!({}),
++            json!({ "properties": [{ "x-mcp-header": "A" }] }),
++            json!({ "properties": { "a": ["x-mcp-header"] } }),
++            json!({ "Properties": { "a": { "x-mcp-header": "A" } } }),
++        ] {
++            assert!(property_annotations(&schema(s.clone())).is_empty(), "{s}");
++        }
++    }
++
++    // PA04: the annotations whose value is a nonempty string (a single space included: the
++    // value is not trimmed), in the order of PA02, with their paths, also three levels deep;
++    // the token, duplicate and type checks of PA01 are not applied.
++    #[test]
++    fn pa_param_header_annotations() {
++        let s = schema(json!({ "properties": {
++            "a": { "x-mcp-header": "" },
++            "b": { "x-mcp-header": 1 },
++            "c": { "x-mcp-header": "a b", "type": "object" },
++            "d": { "x-mcp-header": "C", "properties": { "e": { "x-mcp-header": "c" } } }
++        } }));
++        let expected: Vec<(Vec<&str>, &str)> =
++            vec![(vec!["c"], "a b"), (vec!["d"], "C"), (vec!["d", "e"], "c")];
++        assert_eq!(param_header_annotations(&s), expected);
++        let s = schema(json!({ "properties": { "a": { "properties": { "b": {
++            "x-mcp-header": "B",
++            "properties": { "c": { "x-mcp-header": " " } }
++        } } } } }));
++        let expected: Vec<(Vec<&str>, &str)> =
++            vec![(vec!["a", "b"], "B"), (vec!["a", "b", "c"], " ")];
++        assert_eq!(param_header_annotations(&s), expected);
++        assert!(param_header_annotations(&schema(json!({}))).is_empty());
++    }
++
++    // PA08: the key of each method family, a method outside them (compared exactly, case and
++    // spaces included), absent params, params that are not an object, a missing key and a
++    // value that is not a string; the name returned as it is (its letter case and the spaces at
++    // its ends kept, the empty name kept).
++    #[test]
++    fn pa_extract_name() {
++        let params = json!({ "name": "n", "uri": "u", "taskId": "t", "Name": "N", "id": "i" });
++        for (method, expected) in [
++            ("tools/call", Some("n")),
++            ("prompts/get", Some("n")),
++            ("resources/read", Some("u")),
++            ("resources/subscribe", Some("u")),
++            ("resources/unsubscribe", Some("u")),
++            ("tasks/get", Some("t")),
++            ("tasks/update", Some("t")),
++            ("tasks/cancel", Some("t")),
++            ("tools/list", None),
++            ("Tools/call", None),
++            ("tools/call ", None),
++            ("tasks/list", None),
++            ("resources/list", None),
++            ("initialize", None),
++            ("", None),
++        ] {
++            assert_eq!(
++                extract_name(method, Some(&params)).as_deref(),
++                expected,
++                "{method}"
++            );
++        }
++        assert_eq!(extract_name("tools/call", None), None);
++        for params in [json!(["name"]), json!("name"), json!(null), json!(1)] {
++            assert_eq!(extract_name("tools/call", Some(&params)), None, "{params}");
++        }
++        for value in [
++            json!(1),
++            json!(null),
++            json!(true),
++            json!(["n"]),
++            json!({ "name": "n" }),
++        ] {
++            let params = json!({ "name": value });
++            assert_eq!(extract_name("tools/call", Some(&params)), None, "{params}");
++        }
++        let params = json!({ "uri": "u" });
++        assert_eq!(extract_name("tools/call", Some(&params)), None);
++        let params = json!({ "taskId": "" });
++        assert_eq!(
++            extract_name("tasks/get", Some(&params)).as_deref(),
++            Some("")
++        );
++        let params = json!({ "name": "aB" });
++        assert_eq!(
++            extract_name("tools/call", Some(&params)).as_deref(),
++            Some("aB")
++        );
++        let params = json!({ "name": "Ab" });
++        assert_eq!(
++            extract_name("tools/call", Some(&params)).as_deref(),
++            Some("Ab")
++        );
++        let params = json!({ "name": " n " });
++        assert_eq!(
++            extract_name("tools/call", Some(&params)).as_deref(),
++            Some(" n ")
++        );
++        let params = json!({ "name": " N " });
++        assert_eq!(
++            extract_name("tools/call", Some(&params)).as_deref(),
++            Some(" N ")
++        );
++    }
++
++    // Translation patch 30 hunk N writes the elements of NAME_FROM_NAME, NAME_FROM_URI and
++    // NAME_FROM_TASK_ID as `matches!` patterns: this test pins the three constants and checks
++    // the key that PA08 reads for each of their elements, and that each element is compared
++    // exactly: its upper-case form and its forms with a leading or a trailing space give no
++    // name.
++    #[test]
++    fn pa_extract_name_tables() {
++        assert_eq!(NAME_FROM_NAME, ["tools/call", "prompts/get"]);
++        assert_eq!(
++            NAME_FROM_URI,
++            [
++                "resources/read",
++                "resources/subscribe",
++                "resources/unsubscribe"
++            ]
++        );
++        assert_eq!(
++            NAME_FROM_TASK_ID,
++            ["tasks/get", "tasks/update", "tasks/cancel"]
++        );
++        let params = json!({ "name": "n", "uri": "u", "taskId": "t" });
++        for (table, expected) in [
++            (NAME_FROM_NAME, "n"),
++            (NAME_FROM_URI, "u"),
++            (NAME_FROM_TASK_ID, "t"),
++        ] {
++            for method in table {
++                assert_eq!(
++                    extract_name(method, Some(&params)).as_deref(),
++                    Some(expected),
++                    "{method}"
++                );
++                for other in [
++                    method.to_ascii_uppercase(),
++                    format!(" {method}"),
++                    format!("{method} "),
++                ] {
++                    assert_eq!(extract_name(&other, Some(&params)), None, "{other}");
++                }
++            }
++        }
++    }
++
++    // PA08: every method constant of `model.rs` (the 36 `const_string!` methods at 7caec76, 24
++    // requests and 12 notifications) has a name exactly when it is an element of
++    // NAME_FROM_NAME, NAME_FROM_URI or NAME_FROM_TASK_ID, so that the `matches!` patterns of
++    // translation patch 30 hunk N name no further method constant of `model.rs` (that they name
++    // no other method text rests on reading the hunk).
++    #[test]
++    fn pa_extract_name_methods() {
++        use crate::model::{self, ConstString};
++
++        let methods = [
++            model::CancelledNotificationMethod::VALUE,
++            model::InitializeResultMethod::VALUE,
++            model::InitializedNotificationMethod::VALUE,
++            model::DiscoverRequestMethod::VALUE,
++            model::PingRequestMethod::VALUE,
++            model::ProgressNotificationMethod::VALUE,
++            model::ListResourcesRequestMethod::VALUE,
++            model::ListResourceTemplatesRequestMethod::VALUE,
++            model::ReadResourceRequestMethod::VALUE,
++            model::ResourceListChangedNotificationMethod::VALUE,
++            model::SubscribeRequestMethod::VALUE,
++            model::UnsubscribeRequestMethod::VALUE,
++            model::ResourceUpdatedNotificationMethod::VALUE,
++            model::SubscriptionsListenRequestMethod::VALUE,
++            model::SubscriptionsAcknowledgedNotificationMethod::VALUE,
++            model::ListPromptsRequestMethod::VALUE,
++            model::GetPromptRequestMethod::VALUE,
++            model::PromptListChangedNotificationMethod::VALUE,
++            model::ToolListChangedNotificationMethod::VALUE,
++            model::SetLevelRequestMethod::VALUE,
++            model::LoggingMessageNotificationMethod::VALUE,
++            model::CreateMessageRequestMethod::VALUE,
++            model::CompleteRequestMethod::VALUE,
++            model::ListRootsRequestMethod::VALUE,
++            model::RootsListChangedNotificationMethod::VALUE,
++            model::ElicitationCreateRequestMethod::VALUE,
++            model::ElicitationResponseNotificationMethod::VALUE,
++            model::ListToolsRequestMethod::VALUE,
++            model::CallToolRequestMethod::VALUE,
++            model::GetTaskMethod::VALUE,
++            model::UpdateTaskMethod::VALUE,
++            model::CancelTaskMethod::VALUE,
++            model::TaskStatusNotificationMethod::VALUE,
++            model::ListSkillsRequestMethod::VALUE,
++            model::GetSkillRequestMethod::VALUE,
++            model::ReadResourceDirectoryRequestMethod::VALUE,
++        ];
++        let distinct: std::collections::HashSet<&str> = methods.iter().copied().collect();
++        assert_eq!(distinct.len(), 36);
++        let notifications = methods
++            .iter()
++            .filter(|method| method.starts_with("notifications/"))
++            .count();
++        assert_eq!(notifications, 12);
++        let params = json!({ "name": "n", "uri": "u", "taskId": "t" });
++        let mut named = 0;
++        for method in methods {
++            let listed = NAME_FROM_NAME.contains(&method)
++                || NAME_FROM_URI.contains(&method)
++                || NAME_FROM_TASK_ID.contains(&method);
++            let name = extract_name(method, Some(&params));
++            assert_eq!(name.is_some(), listed, "{method}");
++            named += usize::from(listed);
++        }
++        assert_eq!(named, 8);
++    }
++
++    // PA09: each `Value` kind; strings as they are (letter case and spaces at the ends kept),
++    // integers in decimal, floats in the shortest text that reads back as the same `f64` (zmij's
++    // `format_finite`, with a signed exponent for large magnitudes).
++    #[test]
++    fn pa_primitive_to_string() {
++        for (value, expected) in [
++            (json!("a b"), Some("a b")),
++            (json!(" A "), Some(" A ")),
++            (json!("aB"), Some("aB")),
++            (json!("Ab"), Some("Ab")),
++            (json!(" a "), Some(" a ")),
++            (json!(""), Some("")),
++            (json!("caf\u{e9}"), Some("caf\u{e9}")),
++            (json!(true), Some("true")),
++            (json!(false), Some("false")),
++            (json!(0), Some("0")),
++            (json!(-1), Some("-1")),
++            (json!(u64::MAX), Some("18446744073709551615")),
++            (json!(i64::MIN), Some("-9223372036854775808")),
++            (json!(1.5), Some("1.5")),
++            (json!(-0.0), Some("-0.0")),
++            (json!(100.0), Some("100.0")),
++            (json!(0.1), Some("0.1")),
++            (json!(1e300), Some("1e+300")),
++            (json!(null), None),
++            (json!([]), None),
++            (json!(["a"]), None),
++            (json!({}), None),
++        ] {
++            assert_eq!(primitive_to_string(&value).as_deref(), expected, "{value}");
++        }
++    }
++
++    // PA10: the empty path (the arguments themselves), steps through objects (each by address),
++    // each key compared exactly (case and spaces at the ends included), a missing key, and a
++    // step into a value that is not an object (arrays included, also with an index).
++    #[test]
++    fn pa_value_at() {
++        let args = json!({ "a": { "b": { "c": 1 }, "s": "x", "l": [{ "c": 2 }] }, "": 3, " b": 4 });
++        assert!(std::ptr::eq(value_at(&args, &[]).unwrap(), &args));
++        assert!(std::ptr::eq(value_at(&args, &["a"]).unwrap(), &args["a"]));
++        assert!(std::ptr::eq(
++            value_at(&args, &["a", "b", "c"]).unwrap(),
++            &args["a"]["b"]["c"]
++        ));
++        assert_eq!(value_at(&args, &[""]), Some(&json!(3)));
++        assert_eq!(value_at(&args, &["a", "x"]), None);
++        assert_eq!(value_at(&args, &["x", "b"]), None);
++        assert_eq!(value_at(&args, &["a", "s", "c"]), None);
++        assert_eq!(value_at(&args, &["a", "l", "0"]), None);
++        assert_eq!(value_at(&args, &["a", "b", "c", "d"]), None);
++        assert_eq!(value_at(&args, &["A"]), None);
++        assert_eq!(value_at(&args, &[" a"]), None);
++        assert_eq!(value_at(&args, &["a "]), None);
++        assert_eq!(value_at(&args, &[" b"]), Some(&json!(4)));
++        assert_eq!(value_at(&args, &["b"]), None);
++        assert_eq!(value_at(&json!("a"), &["a"]), None);
++        let null = json!(null);
++        assert!(std::ptr::eq(value_at(&null, &[]).unwrap(), &null));
++        assert_eq!(value_at(&null, &["a"]), None);
 +    }
  }
 diff --git a/crates/rmcp/src/transport/streamable_http_server/tower.rs b/crates/rmcp/src/transport/streamable_http_server/tower.rs

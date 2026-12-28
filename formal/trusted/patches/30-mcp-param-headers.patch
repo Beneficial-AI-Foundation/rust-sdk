@@ -1,0 +1,734 @@
+Translation patch: the SEP-2243 x-mcp-header annotation checks and the request name and argument
+helpers of crates/rmcp/src/transport/common/mcp_headers.rs, so that PA01
+validate_param_header_annotations (hunk A), PA02 property_annotations (body unchanged; its callee
+PA03 needs the patch), PA03 collect_property_annotations (hunk C), PA04 param_header_annotations
+(hunk H), PA05 has_off_chain_annotation, PA06 schema_map_has_off_chain_annotation and PA07
+subschema_has_off_chain_annotation (hunk O), PA08 extract_name (hunk N), PA09 primitive_to_string
+(hunk P) and PA10 value_at (hunk V) translate and build with exact external models (human
+decisions PAD1-PAD7 of 2026-12-25, PAD8-PAD10 of 2026-12-27 and PAD11 of 2026-12-28: PAD1 the
+scope PA01-PA10; PAD2 this patch, hunks N, G, P, C, H, V, A, O and the nine functions it adds to
+the module prim of patch 07, whose Charon opaque entry covers them, and the models, accepted for
+translation review;
+PAD3 the ten Lean `partial_fixpoint` definitions of the recursions of hunks C, H, V and O, the
+changes of the linkage check and the stated stack-depth exception; PAD4 no premise on the number of
+entries, annotations, path keys or scanned items in the statements, with the exception of premise
+(C), PAD13; PAD5 the model law of prim::all_tchar; PAD6 the `mutual`/`end` frame of the linkage
+check in Funs.lean only; PAD7 the forms of hunks C, P and A below, in the differential test the
+vector `a/b` in place of one vector of the scout's draft (the worker's item 4; wording PAD9) and the
+blank context lines of this diff; PAD8 the boundary tests of fix round 3 in patch 02 with their
+review mutants; PAD10 the vectors `"aB"` of PA08 and PA09 in patch 02 with their review mutants;
+PAD11 the vectors `"Ab"` of PA08 and PA09, `" n "` of PA08 and `" a "` of PA09 in patch 02 with
+their review mutants; signed off on 2026-12-28, PAD12).
+Linkage patch-30 for all ten: none
+translates from the unmodified source. Not covered (PAD1): standard_request_headers,
+validate_request_headers and header_str (the PH11 outcome stays opaque, PHD1, PHD2), the callers
+in streamable_http_client.rs and tower.rs, and the http types.
+
+Applies to: the copy of upstream origin/main 7caec762799bece6fba38e4298b8ca7db8bac12c after
+patches 01-29 (scripts/apply-patches.sh, patch -p1 -F 0, only to the copy in .llbc/work/; the real
+source is never patched). File: crates/rmcp/src/transport/common/mcp_headers.rs only (blob 9882884
+upstream; b30e6f0 after patch 02, which appends test code from line 1138 on; 29b0e77 after patch
+07 and so after patches 01-29; 2aca670 after this patch; the `index` line names 29b0e77 and
+2aca670). The diff has four hunks, at lines 33-57, 118-154, 166-237 and 445-450 of the
+patch-01..29 copy (upstream lines 33-57, 120-156 and 168-239: patch 07 shortens upstream lines
+64-102 by two lines; the last hunk is the end of the module prim of patch 07); every one lies
+before the test code of patch 02, so they apply at their recorded lines with or without patch 02's
+hunk of mcp_headers.rs. Generated with git diff from the patch-01..29 copy; the patched file is
+formatted with rustfmt of nightly-2026-09-17 and the repository rustfmt.toml (`--check`: no
+change).
+Toolchain measured: Aeneas nightly-2026.12.08-0a8562f, Charon 0.1.338, Rust nightly-2026-11-25.
+Upstream line numbers below are those of the unmodified file at 7caec76.
+
+Not part of this patch (they stay in the repository): the Charon settings in
+crates/rmcp/Cargo.toml (ten start_from entries PA01-PA10; the opaque entry
+rmcp::transport::common::mcp_headers::prim of patch 07 covers the nine new prim functions, only
+its comment changes); TARGETS and PATCH30_TARGETS of scripts/aeneas-translate.sh (no new
+PINNED_DEPS entry); the patch30 set of scripts/check-original-linkage.sh, its rule for the
+`mutual` and `end` blocks of the mutually recursive groups and `mutual` among its header commands
+(PAD3; in Funs.lean only, PAD6); the GROW_MAX caps of scripts/linkage/compare_env.py (eqnInfoExt
+11, recExt 13) and the four new controls and two changed caps of scripts/linkage/controls.py (PAD3,
+PAD6); the translation pin;
+the external models of formal/trusted/Rmcp/FunsExternal.lean (section "mcp_headers.rs
+x-mcp-header annotation checks": Value::as_object, as_array, as_number, as_bool; Map::contains_key,
+iter, values; the next of map::Iter and map::Values; the nine prim functions with the helper
+ExtModel.optionStrDebug?) and of TypesExternal.lean (the types serde_json::map::Iter and
+serde_json::map::Values).
+
+Change (non-test lines only; no test is added or changed; the boundary tests are in
+02-phase2-tests.patch, mod param_header_boundary_tests):
+ N  extract_name (lines 36-45): the three constants NAME_FROM_NAME, NAME_FROM_URI and
+    NAME_FROM_TASK_ID (lines 21-31, unchanged and now unused by the translated code) become
+    `matches!` patterns with the same elements in the same order; `params.get(key)` becomes
+    `value_get(params, key)`; `.map(str::to_owned)` becomes `.map(|name| name.to_owned())`.
+ G  New private function value_get(value, key) after extract_name: `match value.as_object() {
+    Some(map) => map.get(key), None => None }`, called where the original calls `Value::get`
+    with a `&str` key (hunks N, C, V, A).
+ P  primitive_to_string (lines 50-55): the `match value` on the variants becomes an `if let`
+    chain on `value.as_str()` and `as_bool()` whose last arm is `let n = value.as_number()?;` and
+    `Some(..)`; `s.clone()` of the `&String` becomes `s.to_owned()` of the `&str`;
+    `b.to_string()` and `n.to_string()` become `prim::bool_to_string(b)` and
+    `prim::number_to_string(n)`.
+ C  collect_property_annotations (lines 123-137): `let Some(Value::Object(properties)) =
+    properties else` becomes a `match` to `Option<&Map>` through `as_object()` and a `let
+    Some(properties) = properties else`; the `for` loop over the entries becomes the call
+    `collect_property_entries(properties.iter(), path, out)`, a new private function that takes
+    the next entry, runs the loop body (with the `if let` and its push in the new private function
+    push_property_annotation(path, schema, out), which takes the path as a `&[&str]` and copies it
+    with `path.to_vec()` where the original wrote `path.clone()` of the `&mut Vec<&str>`) and calls
+    itself on the rest of the iterator.
+ H  param_header_annotations (lines 142-148): `into_iter().filter_map(..).collect()` becomes a
+    new empty Vec filled by the new private function push_param_header_annotations(annotations,
+    out), which takes the next annotation, pushes `(annotation.path, header)` when its header is a
+    nonempty string (the `filter_map` arm, read through `as_str()`), and calls itself on the rest
+    of the iterator.
+ V  value_at (line 153): `path.iter().try_fold(arguments, |value, key| value.get(key))` becomes
+    `value_at_keys(arguments, path.iter())`, a new private function: `None` of the iterator gives
+    `Some(value)`, a key gives `value_get(value, key)` and, if that is `Some`, the call on the
+    rest.
+ A  validate_param_header_annotations (lines 171-198): the loop body moves into the new private
+    function check_annotation(&annotation, &mut seen) -> Result<(), String>, with the same checks
+    in the same order; `annotation.path.join(".")` becomes `prim::join_dot(&annotation.path)`, `let
+    Value::String(header) = annotation.header else` becomes `let Some(header) =
+    annotation.header.as_str() else`, `header.chars().all(is_tchar)` becomes
+    `prim::all_tchar(header)`, the five `format!` become prim::not_string_message, empty_message,
+    not_token_message, duplicate_message and type_message, `.and_then(Value::as_str)` becomes a
+    `match`, and the final `match` returns `Ok(())` or the error. The loop becomes `for annotation
+    in property_annotations(input_schema) { check_annotation(&annotation, &mut seen)?; }` before
+    the unchanged `Ok(())`. The root and off-chain checks before the loop are unchanged.
+ O  has_off_chain_annotation, schema_map_has_off_chain_annotation and
+    subschema_has_off_chain_annotation (lines 207-238): each `any` becomes a call of a new private
+    function (entries_have_off_chain_annotation over `schema.iter()`,
+    schemas_have_off_chain_annotation over `map.values()`, items_have_off_chain_annotation over
+    `items.iter()`) that returns `false` at the end of the iterator and otherwise `(the closure
+    body on the next item) || (itself on the rest)`; the `match` on the key is unchanged; the
+    `match value` of subschema_has_off_chain_annotation becomes an `if let` chain on
+    `as_object()` and `as_array()`; `is_some_and` becomes a `match`.
+ prim  Nine functions appended to the module prim of patch 07 (after base64_decode), each holding
+    an original expression: bool_to_string (`b.to_string()`, P), number_to_string
+    (`n.to_string()`, P), join_dot (`path.join(".")`, A), all_tchar
+    (`header.chars().all(super::is_tchar)`, A; under `#[cfg(feature = "client-side-sse")]` as
+    is_tchar) and the five `format!` of lines 174, 177, 180-182, 185-187 and 192-195 (A) with
+    their format strings unchanged.
+ A comment "Translation patch 30, hunk X" in each changed function.
+
+Why each hunk is needed (measured 2026-12-25 in scratch copies of the work tree, with the
+translated features, the options of scripts/aeneas-translate.sh and the full start_from list,
+each hunk or part reverted alone or replaced by the form named, and a variant that translates
+built with `lake build Rmcp RmcpExternal`; the issues and their reproducers are recorded in
+formal/trusted/issues/aeneas-param-headers.md; line:column spans are those of each variant):
+ P, C, H, A, O  a `match` or `let .. else` on a variant of `serde_json::Value` (upstream lines 50,
+    123, 144, 173 and 231): Charon warns "reading the discriminant of an opaque enum. Add
+    `--include serde_json::value::Value` to the `charon` arguments to translate this enum." and
+    flags the LLBC, so scripts/aeneas-translate.sh stops ("charon reported errors"); Aeneas run by
+    hand on that LLBC: "Unexpected error" at the `match` (P: 69:4-75:1; C: 143:8-158:1), exit 1:
+    Issue 1 (param-headers-1; the Charon behaviour of reqparams-1). serde_json stays opaque (plan
+    Section 4).
+ N  With the unmodified extract_name: "Unimplemented" at the constant NAME_FROM_NAME (40:17-40:31),
+    and "Unimplemented" and "Internal error: please file an issue" on the FnOnce instance of
+    `str::to_owned` (alloc/src/str.rs 260:4-260:32), exit 1. With only the `contains` calls kept:
+    the constant, exit 1: Issue 2 (param-headers-2). With only `map(str::to_owned)` kept: the
+    function item, and "Unimplemented" for extract_name (52:4-52:55), exit 1: Issue 3
+    (param-headers-3; the class of subscriptions-5 and http-checks-12). With local array literals
+    (`["tools/call", "prompts/get"].contains(&method)` and so on): Charon, Aeneas and the build
+    exit 0, but the `Array.make` of `toStr` literals in Rmcp.Funs declares the congruence lemma
+    `Aeneas.Std.toStr.congr_simp` (an entry of Lean.Meta.congrKindsExt and a new name outside
+    `rmcp.`), which the ORIGINAL linkage check refuses (the PA scout's linkage run on that form;
+    re-measured: with that form an environment importing Rmcp.Funs contains the lemma, with the
+    adopted form it does not). `matches!` translates to `str` equality tests and declares
+    neither.
+ G  Not needed by Charon or Aeneas: with `Value::get` kept at its four uses (N, C, V, A), both exit
+    0, but the build fails: `Value::get` brings the sealed trait serde_json::value::Index and its
+    instances for `str` and `&T` ("fail to show termination", "`Serde_jsonValueIndexIndex` is not
+    a definition", the fields `index_into`, `index_into_mut` and `index_or_insert` unknown) and
+    `serde_json.value.Value.get` has no model ("Unknown constant"). Modelling `Index` and its
+    instances would add more externals than value_get, which needs only `as_object` and the
+    existing model of `Map::get`.
+ P  The `match` (Issue 1). With the `if let` chain but `b.to_string()` and `n.to_string()` inline:
+    Charon and Aeneas exit 0, but the build fails: the `Display` instances of `bool` and `Number`
+    ("fail to show termination", "`CoreFmtDisplay` is not a definition") and
+    `alloc.string.ToString.Blanket.to_string` unknown (the blanket `ToString` through
+    `core::fmt`, which the Aeneas library does not model); hence the two prim functions, as patch 07
+    did for `format!`. The last arm written `else if let Some(n) = value.as_number() { Some(..) }
+    else { None }` translates and builds too, but clippy's manual_map then flags it, so the `?`
+    form (which needs no `allow`) is used (PAD7).
+ C  With the unmodified function: the `let .. else` (Issue 1). With `as_object` and the `for` loop
+    kept: "Found a case of unsupported nested borrows" at the `if let` and its push (153:8-159:9),
+    exit 1: Issue 4 (param-headers-4). With the `if let` and its push in push_property_annotation
+    but the `for` loop kept: the same error at the loop (151:4-156:5), exit 1. With the recursion
+    but the `if let` and its push inline: the same error at the `if let` (164:8-170:9), exit 1. The
+    adopted form translates and builds. push_property_annotation with the path as a `&Vec<&str>` and
+    `path.clone()` translates and builds too, but clippy's ptr_arg then flags the parameter, so the
+    slice parameter with `to_vec()` (which needs no `allow`) is used (PAD7).
+ H  With the unmodified function: the `match annotation.header` in the closure (Issue 1;
+    Aeneas: "Unexpected error" at 191:33-193:21). With the variant read through `as_str()` and the
+    closure kept: "Can't end abstraction 73 as it is set as non-endable" at the closure
+    (191:20-194:9), exit 1: Issue 5 (param-headers-5; the class of completion-2 and
+    http-checks-8). With a `for` loop that pushes the pairs: "Internal error, please file an
+    issue. Found an already registered mapping" at the loop (190:4-195:5), exit 1 (the class of
+    transport-3). The recursion over `vec::IntoIter::next` translates.
+ V  With the unmodified function: "Internal error, please file an issue" on the signatures of
+    `Iterator::try_fold` (core/src/iter/traits/iterator.rs 2500:4-2504:35) and of the `try_fold`
+    of `vec::IntoIter` (alloc/src/vec/into_iter.rs 401:4-405:38), then a fatal CFailure at the
+    `Iterator` trait (42:0-42:24), exit 2: Issue 6 (param-headers-6). A `for` loop carrying the
+    current `&Value`: "Nested borrows are not supported yet" at the loop (216:4-223:1), exit 1:
+    Issue 7 (param-headers-7, not adopted). The recursion over `slice::Iter::next` translates.
+ A  With the unmodified function: the `let .. else` (Issue 1; Aeneas: "Unexpected error" at
+    248:12-249:83, and the function item below). With the loop body kept inline (every other
+    change of the hunk applied): "Unimplemented: found a loan and its corresponding borrow in the
+    same region abstraction (this can happen in some situations involving the 'static lifetime)"
+    at the `match` on the schema's `type` (260:17-262:24), exit 1: Issue 8 (param-headers-8).
+    `.and_then(Value::as_str)`: "Unimplemented" and "Internal error: please file an issue" on the
+    FnOnce instance of `Value::as_str` (serde_json value/mod.rs 519:4-519:40), and "Unimplemented"
+    for check_annotation (278:13-278:73), exit 1: Issue 9 (param-headers-9). `.and_then(|ty|
+    ty.as_str())`: "Can't end abstraction 25 as it is set as non-endable" at the closure
+    (278:59-278:75), exit 1: Issue 10 (param-headers-10, not adopted). `annotation.path.join(".")`
+    inline: Charon and Aeneas exit 0, but the build fails: `alloc.slice.Slice.join` unknown and
+    the `Join` instance without its fields (no library model of `Join`).
+    `header.chars().all(is_tchar)` inline: "Arrow types are not supported yet" at check_annotation
+    (261:0-286:1), with the library warning "could not find the information for item 'all'", exit
+    1. The first `format!` inline: Charon and Aeneas exit 0, but the build fails: `alloc.fmt.format`
+    and `core.hint.must_use` unknown and the `Display` instance of `String` "fail to show
+    termination" (`core.fmt.Arguments` is `Unit` in the Aeneas library, Aeneas/Std/Core/Fmt.lean
+    line 50; as patches 07, 08 and 29). With the body in check_annotation, both
+    `check_annotation(..)?;` (adopted, PAD7: the smallest change of the loop, and the early return
+    of the original) and `if let Err(e) = check_annotation(..) { return Err(e); }` translate and
+    build; the loop is an Aeneas `loop`, not a `partial_fixpoint`.
+ O  With the unmodified functions: the `match value` (Issue 1), and Aeneas by hand: "Detected
+    groups of mixed mutually recursive definitions". With the variants read through
+    `as_object`/`as_array` and the three `any` calls kept: "Detected groups of mixed mutually
+    recursive definitions" (the three functions with the FnMut/FnOnce instances of their
+    closures), "Mixed declaration groups .. are not supported yet", then 428 errors, mostly
+    "Internal error: please file an issue", on items of tower.rs, session/local.rs,
+    streamable_http_client.rs, server_side_http.rs and mcp_headers.rs, exit 1: Issue 11
+    (param-headers-11). With `for` loops in place of `any`, with or without an early `return
+    true`: Charon and Aeneas exit 0, but Lean rejects the group: "Could not prove
+    '..has_off_chain_annotation_loop' to be monotone in its recursive calls" (an Aeneas `loop`
+    inside a `partial_fixpoint` group), then "Cannot add `simp` attribute" for the loops. The
+    recursion over `Iterator::next` of map::Iter, map::Values and slice::Iter translates and
+    builds.
+ With all hunks the ten targets translate (exit 0, no `sorry`) and build with the models; the
+ recursions translate as ten `partial_fixpoint` definitions: value_at_keys,
+ push_param_header_annotations, the mutual group collect_property_annotations and
+ collect_property_entries, and the mutual group has_off_chain_annotation,
+ entries_have_off_chain_annotation, schema_map_has_off_chain_annotation,
+ schemas_have_off_chain_annotation, subschema_has_off_chain_annotation and
+ items_have_off_chain_annotation (PAD3).
+No upstream Aeneas or Charon issue has been filed.
+
+Why the behaviour is unchanged:
+ G  `Value::get(&self, index: I)` is `index.index_into(self)` (serde_json value/mod.rs lines
+    332-334); for `I = &str` and `I = &&str` the instance for `&T` forwards to that for `str`
+    (value/index.rs lines 119-132), which is `match v { Value::Object(map) => map.get(self), _ =>
+    None }` (lines 83-89); `as_object` is `match self { Value::Object(map) => Some(map), _ => None
+    }` (value/mod.rs lines 393-398). value_get makes the same `Map::get` call with the same key, on
+    objects only.
+ N  `<[T]>::contains` (core/src/slice/mod.rs lines 2620-2625) is, for `&str` elements,
+    `x.iter().any(|y| *y == *self)` (core/src/slice/cmp.rs lines 355-363): true exactly when an
+    element equals `method` (`str` equality); each `matches!` tests `method` against the same
+    literals with the same `str` equality, in the same `if`/`else if` order, so the same key is
+    chosen or `None` returned. `Option::map` (core/src/option.rs lines 1160-1168) with the
+    function item and with the closure calls `<str as ToOwned>::to_owned` on the same `&str`, once,
+    on `Some` only.
+ P  Each `as_*` is `Some` exactly for its variant (value/mod.rs lines 519-524, 735-740, 560-565),
+    so the `if let` chain and its last arm give the result of the arm the `match` took (`?` on
+    `None` returns `None`, on `Some(n)` goes on with `n`: `branch` and `from_residual` of `Option`,
+    core/src/option.rs lines 2875-2880 and 2889-2893); `String::clone` of the stored string and
+    `str::to_owned` of the same text give equal Strings (one allocation each); `b.to_string()` of
+    the `&bool` resolves to `<bool as ToString>::to_string` as `prim::bool_to_string(b)` does on
+    the copied `bool`; prim::number_to_string holds `n.to_string()` on the same `&Number`.
+ C  `for (name, schema) in properties` iterates `IntoIterator for &Map` (serde_json map.rs lines
+    1055-1063), `Iter { iter: self.map.iter() }`, the iterator that `properties.iter()` returns
+    (lines 313-317); the `for` loop calls `next` until `None`, and collect_property_entries calls it
+    on the same iterator, runs the same body on each entry in the same order (push the name, the
+    `if let` with its push, the call on `schema.get("properties")`, pop) and stops at the first
+    `None`. So `path` and `out` see the same pushes and pops in the same order: `out` holds the
+    same annotations, in pre-order, entries in ascending key order (`Map` is a `BTreeMap`;
+    `preserve_order` is not enabled). The path of each annotation is the same copy: `Vec::clone` is
+    `<[T]>::to_vec_in(self, alloc)` with the vector's allocator, here `Global` (alloc/src/vec/mod.rs
+    lines 4116-4119), and `<[T]>::to_vec` is `self.to_vec_in(Global)` (alloc/src/slice.rs lines
+    372-377), called on the same elements (the `&mut Vec<&str>` argument coerces to the slice of its
+    elements).
+ H  `filter_map(f).collect::<Vec<_>>()` keeps, in iterator order, the values of `f` that are
+    `Some`; push_param_header_annotations calls `next` on the same `vec::IntoIter` and pushes the
+    same pairs in the same order (`header.as_str()` of the `&String` and `Value::as_str` give the
+    same `&str`), so the result has the same length and elements. The allocation differs.
+    Upstream collects in place: `FromIterator for Vec` (alloc/src/vec/mod.rs lines 4235-4237)
+    takes the in-place specialization of `SpecFromIter` (alloc/src/vec/in_place_collect.rs lines
+    227-247), as `FilterMap` over `vec::IntoIter` is `SourceIter` and `InPlaceIterable`
+    (core/src/iter/adapters/filter_map.rs lines 196-213; alloc/src/vec/into_iter.rs lines 633-647),
+    and `PropertyAnnotation` and `(Vec<&str>, &str)` have the same size and alignment (40 and 8
+    bytes on the 64-bit target; `in_place_collectible`, lines 168-190, and `needs_realloc`, lines
+    192-212), so `from_iter_in_place` (lines 249-337) writes the pairs into the buffer of the
+    vector of annotations and returns that buffer, allocating nothing. H starts from `Vec::new()`
+    (no allocation) and grows a new vector by `push` (alloc/src/vec/mod.rs lines 965-967 and
+    997-1013; `RawVec::grow_amortized`, alloc/src/raw_vec/mod.rs lines 524-555, at least doubles
+    the capacity), while the buffer of the annotations is freed only when the exhausted iterator
+    is dropped, at the end of the last recursive call. An annotation that is not kept (with its
+    path vector) is dropped at once by the closure of `filter_map` upstream; in H it lives until
+    the recursive call of its frame returns. None of this is observable: no caller reads the
+    capacity, the drops only free memory, and allocation (with an allocation failure, an abort)
+    is not modelled.
+ V  The default `try_fold` (core/src/iter/traits/iterator.rs lines 2500-2511) is `while let Some(x)
+    = self.next() { accum = f(accum, x)?; } try { accum }`: with `Option` it calls `get` on each
+    key in order while the value is `Some` and returns `None` at the first `None`, `Some(value)`
+    after the last key; value_at_keys does the same on the same `slice::Iter` (the `&&str` key
+    coerced to `&str`, as `Index for &T` forwards it).
+ A  check_annotation runs the checks of the loop body in the same order with the same messages
+    (each prim function holds the original `format!` with the same arguments; `{header}` of a
+    `&str` and of the `&String` write the same text): the string check, the empty check, the token
+    check, then `seen.insert(header.to_ascii_lowercase())`, so the header is recorded in `seen`
+    exactly when the original recorded it (also when the type check then fails), then the type
+    check. `?` on `Result<(), String>` is `branch` and, on `Err(e)`, `from_residual`, which returns
+    `Err(From::from(e))` = `Err(e)` (core/src/result.rs lines 2171-2198; `From<T> for T`,
+    core/src/convert/mod.rs lines 787-793): the loop returns the first error and checks no later
+    annotation, as the original's `return`s did, and `Ok(())` after the last annotation. `seen` is
+    the same set, passed by `&mut`. The values dropped on the early return (the annotation, the
+    rest of the vector iterator, `seen`, the path text) are the same; their drops have no
+    observable effect.
+ O  `any` stops at the first item for which the closure returns `true` (the default
+    core/src/iter/traits/iterator.rs lines 2906-2919 over `try_fold`, for map::Iter and
+    map::Values; the override of `slice::Iter`, core/src/slice/iter/macros.rs lines 321-332); `a
+    || rest` evaluates `rest`, and so calls `next` again, only when `a` is `false`, so the same
+    items are visited in the same order and the same result returned. `is_some_and` is `match self
+    { None => false, Some(x) => f(x) }` (core/src/option.rs lines 659-664). The `if let` chain of
+    subschema_has_off_chain_annotation takes the arm the `match` took (`as_object`, `as_array`;
+    `on_chain` is `false` for array items, as before).
+ Every new function is private to the file (the prim functions are `pub(super)` in the private
+ module prim); they add no observable effect. No allocation is added beyond those of the
+ original expressions, except the result vector of H, which upstream does not allocate (see H
+ above); the other recursions allocate nothing.
+Stack: the recursions of hunks C, H, V and O use one stack frame per entry of a properties map
+(collect_property_entries), per annotation (push_param_header_annotations), per path key
+(value_at_keys) and per entry, value or item scanned (entries_have_, schemas_have_ and
+items_have_off_chain_annotation), where the loops and adaptors of the original use one frame for
+the whole iteration. Stack depth is not modelled: a stated exception of the patched copy
+(TRUSTED_BASE.md, "Stated exceptions of the external models"; PAD3), not a premise: the PA
+statements take no premise on the stack depth, nor on the number of entries, annotations, path
+keys or scanned items (PAD4), but for the Lean-only bound (C) of the Aeneas Vec::push (every path
+at most usize::MAX names, at most usize::MAX annotations), which every Rust value meets (PAD13).
+Patch-induced premises: none (PAD4; the statements PA01-PA10 and PAC1-PAC5, PAD18, take only
+Lean-only size premises that every Rust value meets; (C), PAD13, bounds the pushes of upstream
+lines 127 and 129).
+Limits: the rewritten functions are not proved equal to the unmodified code. They are compared by
+(1) the PA tests of patch 02 (mod param_header_boundary_tests, 13 tests, which use only private
+items of the file and pass with and without this patch: recorded runs 2026-12-28, the cargo test
+line of formal/CONTRIBUTING.md with RUSTUP_TOOLCHAIN=nightly-2026-11-25, 1179 passed, 0 failed on
+the copy with patches 01-29 and on the copy with patches 01-30; the thirteen pa_* tests and the 64
+tests of the file's mod tests, 59 upstream and 5 of patch 02, among them) and (2) the differential
+test formal/trusted/evidence/pa-param-headers-diff/, which runs upstream, the patch-01..29 copy and
+the patched copy side by side on 650 000 generated schemas, requests and header maps and on four
+numbers parsed from JSON text (results compared exactly, borrowed results by address) for the ten
+targets, standard_request_headers and validate_request_headers: no difference; its 14 mutants of
+this patch are all detected (2026-12-28).
+Mutation check (each mutant alone, non-test code only; the exact replacements and the runner are in
+formal/trusted/evidence/pa-mutants/): 92 mutants (22 of N, 3 of G, 9 of P, 8 of C, 6 of H, 5 of
+V, 13 of A, 15 of O, 9 of the prim functions and 2 of the root and off-chain checks that no hunk
+rewrites; 63 of the translation stage, 12 of translation review round 1, findings T1-1 to T1-3, 3
+of translation review round 2, findings T2-1 and T2-2, 6 of translation review round 3, findings
+T3-1 and T3-2, PAD8, 3 of the translation follow-up review, finding TF-1, PAD10, and 5 of the
+second translation follow-up review, finding TG-1, PAD11), run on the final copy (2026-12-28,
+run.py --jobs 3, exit 0, no unexpected outcome): all 92 killed by the pa_* tests.
+Warnings: clippy of nightly-2026-11-25 with the translated features (with skills-fs) and macros
+reports the same warnings (28 for --lib; 65 for --lib --tests --keep-going, whose two integration
+tests that need the feature transport-io fail to build on every copy, exit 101) on the copy with
+patches 01-30, on the copy with patches 01-29 (2026-12-28) and on the copy of e2e2c82 with the
+same features (2026-12-25), none in mcp_headers.rs (compared by message and file). The patch has
+no `allow` attribute.
+
+diff --git a/crates/rmcp/src/transport/common/mcp_headers.rs b/crates/rmcp/src/transport/common/mcp_headers.rs
+index 29b0e77..2aca670 100644
+--- a/crates/rmcp/src/transport/common/mcp_headers.rs
++++ b/crates/rmcp/src/transport/common/mcp_headers.rs
+@@ -33,25 +33,46 @@ const NAME_FROM_TASK_ID: &[&str] = &["tasks/get", "tasks/update", "tasks/cancel"
+ /// Returns the `Mcp-Name` value for a request, if the method carries one.
+ fn extract_name(method: &str, params: Option<&Value>) -> Option<String> {
+     let params = params?;
+-    let key = if NAME_FROM_NAME.contains(&method) {
++    // Translation patch 30, hunk N: the elements of NAME_FROM_NAME, NAME_FROM_URI and
++    // NAME_FROM_TASK_ID, in their order, as `matches!` patterns (a constant of type `&[&str]` is
++    // not translated), `Value::get` as `value_get`, and `str::to_owned` as a closure (the function
++    // item is not translated).
++    let key = if matches!(method, "tools/call" | "prompts/get") {
+         "name"
+-    } else if NAME_FROM_URI.contains(&method) {
++    } else if matches!(
++        method,
++        "resources/read" | "resources/subscribe" | "resources/unsubscribe"
++    ) {
+         "uri"
+-    } else if NAME_FROM_TASK_ID.contains(&method) {
++    } else if matches!(method, "tasks/get" | "tasks/update" | "tasks/cancel") {
+         "taskId"
+     } else {
+         return None;
+     };
+-    params.get(key)?.as_str().map(str::to_owned)
++    value_get(params, key)?.as_str().map(|name| name.to_owned())
++}
++
++/// `value.get(key)` for a `&str` key: the member `key` of an object, `None` for any other value
++/// (translation patch 30, hunk G; serde_json's `impl Index for str`, without the `Index` trait).
++fn value_get<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
++    match value.as_object() {
++        Some(map) => map.get(key),
++        None => None,
++    }
+ }
+ 
+ /// Converts a JSON primitive to its SEP-2243 string form. Non-primitives yield `None`.
+ fn primitive_to_string(value: &Value) -> Option<String> {
+-    match value {
+-        Value::String(s) => Some(s.clone()),
+-        Value::Bool(b) => Some(b.to_string()),
+-        Value::Number(n) => Some(n.to_string()),
+-        _ => None,
++    // Translation patch 30, hunk P: the variant is read through `Value::as_str`, `as_bool` and
++    // `as_number` (the translation cannot read the variant of the opaque `Value`; `?` gives the
++    // `None` of any other value), and the two `to_string` calls are in `prim`.
++    if let Some(s) = value.as_str() {
++        Some(s.to_owned())
++    } else if let Some(b) = value.as_bool() {
++        Some(prim::bool_to_string(b))
++    } else {
++        let n = value.as_number()?;
++        Some(prim::number_to_string(n))
+     }
+ }
+ 
+@@ -118,37 +139,92 @@ fn collect_property_annotations<'a>(
+     path: &mut Vec<&'a str>,
+     out: &mut Vec<PropertyAnnotation<'a>>,
+ ) {
+-    let Some(Value::Object(properties)) = properties else {
++    // Translation patch 30, hunk C: the variant is read through `Value::as_object`.
++    let properties = match properties {
++        Some(properties) => properties.as_object(),
++        None => None,
++    };
++    let Some(properties) = properties else {
+         return;
+     };
+-    for (name, schema) in properties {
++    collect_property_entries(properties.iter(), path, out);
++}
++
++/// The loop of `collect_property_annotations` over the entries of `properties`, as a recursion
++/// over the same iterator (translation patch 30, hunk C: a loop that pushes borrowed values is
++/// not translated); the push of an annotation is in `push_property_annotation`.
++fn collect_property_entries<'a>(
++    mut entries: serde_json::map::Iter<'a>,
++    path: &mut Vec<&'a str>,
++    out: &mut Vec<PropertyAnnotation<'a>>,
++) {
++    if let Some((name, schema)) = entries.next() {
+         path.push(name);
+-        if let Some(header) = schema.get("x-mcp-header") {
+-            out.push(PropertyAnnotation {
+-                path: path.clone(),
+-                schema,
+-                header,
+-            });
+-        }
+-        collect_property_annotations(schema.get("properties"), path, out);
++        push_property_annotation(path, schema, out);
++        collect_property_annotations(value_get(schema, "properties"), path, out);
+         path.pop();
++        collect_property_entries(entries, path, out);
++    }
++}
++
++/// The `if let` of the loop body of `collect_property_annotations` (translation patch 30, hunk C;
++/// `path.to_vec()` makes the copy that `Vec::clone` makes).
++fn push_property_annotation<'a>(
++    path: &[&'a str],
++    schema: &'a Value,
++    out: &mut Vec<PropertyAnnotation<'a>>,
++) {
++    if let Some(header) = value_get(schema, "x-mcp-header") {
++        out.push(PropertyAnnotation {
++            path: path.to_vec(),
++            schema,
++            header,
++        });
+     }
+ }
+ 
+ /// Well-formed annotations as `(path, header)` pairs, for header emission and checks.
+ fn param_header_annotations(input_schema: &JsonObject) -> Vec<(Vec<&str>, &str)> {
+-    property_annotations(input_schema)
+-        .into_iter()
+-        .filter_map(|annotation| match annotation.header {
+-            Value::String(header) if !header.is_empty() => Some((annotation.path, header.as_str())),
+-            _ => None,
+-        })
+-        .collect()
++    // Translation patch 30, hunk H: the `filter_map(..).collect()` as a recursion over the same
++    // iterator that pushes the same pairs in the same order; the variant is read through
++    // `Value::as_str`.
++    let mut out = Vec::new();
++    push_param_header_annotations(property_annotations(input_schema).into_iter(), &mut out);
++    out
++}
++
++/// The `filter_map` of `param_header_annotations` (translation patch 30, hunk H).
++fn push_param_header_annotations<'a>(
++    mut annotations: std::vec::IntoIter<PropertyAnnotation<'a>>,
++    out: &mut Vec<(Vec<&'a str>, &'a str)>,
++) {
++    if let Some(annotation) = annotations.next() {
++        match annotation.header.as_str() {
++            Some(header) if !header.is_empty() => {
++                out.push((annotation.path, header));
++                push_param_header_annotations(annotations, out);
++            }
++            _ => push_param_header_annotations(annotations, out),
++        }
++    }
+ }
+ 
+ /// The instance value at `path` in `arguments`, if every step is present.
+ fn value_at<'a>(arguments: &'a Value, path: &[&str]) -> Option<&'a Value> {
+-    path.iter().try_fold(arguments, |value, key| value.get(key))
++    // Translation patch 30, hunk V: the `try_fold` as a recursion over the same iterator.
++    value_at_keys(arguments, path.iter())
++}
++
++/// The `try_fold` of `value_at`: `get` on each key in order while the value is present
++/// (translation patch 30, hunk V).
++fn value_at_keys<'a>(value: &'a Value, mut keys: std::slice::Iter<'_, &str>) -> Option<&'a Value> {
++    match keys.next() {
++        None => Some(value),
++        Some(key) => match value_get(value, key) {
++            Some(value) => value_at_keys(value, keys),
++            None => None,
++        },
++    }
+ }
+ 
+ /// Validates the `x-mcp-header` annotations in a tool input schema.
+@@ -166,72 +242,128 @@ pub(crate) fn validate_param_header_annotations(input_schema: &JsonObject) -> Re
+         return Err("x-mcp-header must sit on a `properties`-only path from the root".to_owned());
+     }
+     let mut seen = std::collections::HashSet::new();
++    // Translation patch 30, hunk A: the loop body moves into `check_annotation` (inside the loop
++    // it is not translated); `?` returns its first error, as the `return`s of the body did.
+     for annotation in property_annotations(input_schema) {
+-        let prop = annotation.path.join(".");
+-        let Value::String(header) = annotation.header else {
+-            return Err(format!("property `{prop}`: x-mcp-header must be a string"));
+-        };
+-        if header.is_empty() {
+-            return Err(format!("property `{prop}`: x-mcp-header must not be empty"));
+-        }
+-        if !header.chars().all(is_tchar) {
+-            return Err(format!(
+-                "property `{prop}`: x-mcp-header `{header}` is not a valid HTTP token"
+-            ));
+-        }
+-        if !seen.insert(header.to_ascii_lowercase()) {
+-            return Err(format!(
+-                "property `{prop}`: duplicate x-mcp-header `{header}` (case-insensitive)"
+-            ));
+-        }
+-        match annotation.schema.get("type").and_then(Value::as_str) {
+-            Some("string" | "integer" | "boolean") => {}
+-            other => {
+-                return Err(format!(
+-                    "property `{prop}`: x-mcp-header requires a primitive type \
+-                     (string/integer/boolean), got {other:?}"
+-                ));
+-            }
+-        }
++        check_annotation(&annotation, &mut seen)?;
+     }
+     Ok(())
+ }
+ 
++/// The checks of one annotation, in the order of `validate_param_header_annotations`
++/// (translation patch 30, hunk A).
++#[cfg(feature = "client-side-sse")]
++fn check_annotation(
++    annotation: &PropertyAnnotation<'_>,
++    seen: &mut std::collections::HashSet<String>,
++) -> Result<(), String> {
++    let prop = prim::join_dot(&annotation.path);
++    let Some(header) = annotation.header.as_str() else {
++        return Err(prim::not_string_message(&prop));
++    };
++    if header.is_empty() {
++        return Err(prim::empty_message(&prop));
++    }
++    if !prim::all_tchar(header) {
++        return Err(prim::not_token_message(&prop, header));
++    }
++    if !seen.insert(header.to_ascii_lowercase()) {
++        return Err(prim::duplicate_message(&prop, header));
++    }
++    let ty = match value_get(annotation.schema, "type") {
++        Some(ty) => ty.as_str(),
++        None => None,
++    };
++    match ty {
++        Some("string" | "integer" | "boolean") => Ok(()),
++        other => Err(prim::type_message(&prop, other)),
++    }
++}
++
+ /// True if `schema` holds an `x-mcp-header` off the `properties` chain.
+ ///
+ /// `on_chain` says whether `schema` is the root or a property reached from it
+ /// through `properties` keys alone.
+ #[cfg(feature = "client-side-sse")]
+ fn has_off_chain_annotation(schema: &JsonObject, on_chain: bool) -> bool {
+-    schema.iter().any(|(key, value)| match key.as_str() {
+-        "x-mcp-header" => !on_chain,
+-        "properties" => schema_map_has_off_chain_annotation(value, on_chain),
+-        "$defs" | "definitions" | "dependencies" | "dependentSchemas" | "patternProperties" => {
+-            schema_map_has_off_chain_annotation(value, false)
+-        }
+-        // These contain instance data or property names, not subschemas.
+-        "default" | "const" | "enum" | "examples" | "dependentRequired" => false,
+-        _ => subschema_has_off_chain_annotation(value, false),
+-    })
++    // Translation patch 30, hunk O: `any` as a recursion over the same iterator (a closure in a
++    // recursive function, and a loop in one, are not translated).
++    entries_have_off_chain_annotation(schema.iter(), on_chain)
++}
++
++/// The `any` of `has_off_chain_annotation` over `entries`, stopping at the first `true`
++/// (translation patch 30, hunk O).
++#[cfg(feature = "client-side-sse")]
++fn entries_have_off_chain_annotation(
++    mut entries: serde_json::map::Iter<'_>,
++    on_chain: bool,
++) -> bool {
++    match entries.next() {
++        None => false,
++        Some((key, value)) => {
++            (match key.as_str() {
++                "x-mcp-header" => !on_chain,
++                "properties" => schema_map_has_off_chain_annotation(value, on_chain),
++                "$defs" | "definitions" | "dependencies" | "dependentSchemas"
++                | "patternProperties" => schema_map_has_off_chain_annotation(value, false),
++                // These contain instance data or property names, not subschemas.
++                "default" | "const" | "enum" | "examples" | "dependentRequired" => false,
++                _ => subschema_has_off_chain_annotation(value, false),
++            }) || entries_have_off_chain_annotation(entries, on_chain)
++        }
++    }
+ }
+ 
+ /// Like [`has_off_chain_annotation`] for each value of a name-to-schema map.
+ #[cfg(feature = "client-side-sse")]
+ fn schema_map_has_off_chain_annotation(map: &Value, on_chain: bool) -> bool {
+-    map.as_object().is_some_and(|map| {
+-        map.values()
+-            .any(|schema| subschema_has_off_chain_annotation(schema, on_chain))
+-    })
++    // Translation patch 30, hunk O: `is_some_and` as a `match`, `any` as a recursion over the
++    // same iterator.
++    match map.as_object() {
++        Some(map) => schemas_have_off_chain_annotation(map.values(), on_chain),
++        None => false,
++    }
++}
++
++/// The `any` of `schema_map_has_off_chain_annotation` over `schemas` (translation patch 30, hunk
++/// O).
++#[cfg(feature = "client-side-sse")]
++fn schemas_have_off_chain_annotation(
++    mut schemas: serde_json::map::Values<'_>,
++    on_chain: bool,
++) -> bool {
++    match schemas.next() {
++        None => false,
++        Some(schema) => {
++            subschema_has_off_chain_annotation(schema, on_chain)
++                || schemas_have_off_chain_annotation(schemas, on_chain)
++        }
++    }
+ }
+ 
+ #[cfg(feature = "client-side-sse")]
+ fn subschema_has_off_chain_annotation(value: &Value, on_chain: bool) -> bool {
+-    match value {
+-        Value::Object(schema) => has_off_chain_annotation(schema, on_chain),
+-        Value::Array(items) => items
+-            .iter()
+-            .any(|item| subschema_has_off_chain_annotation(item, false)),
+-        _ => false,
++    // Translation patch 30, hunk O: the variant is read through `Value::as_object` and
++    // `as_array`; `any` as a recursion over the same iterator.
++    if let Some(schema) = value.as_object() {
++        has_off_chain_annotation(schema, on_chain)
++    } else if let Some(items) = value.as_array() {
++        items_have_off_chain_annotation(items.iter())
++    } else {
++        false
++    }
++}
++
++/// The `any` of `subschema_has_off_chain_annotation` over the items of an array (translation
++/// patch 30, hunk O).
++#[cfg(feature = "client-side-sse")]
++fn items_have_off_chain_annotation(mut items: std::slice::Iter<'_, Value>) -> bool {
++    match items.next() {
++        None => false,
++        Some(item) => {
++            subschema_has_off_chain_annotation(item, false)
++                || items_have_off_chain_annotation(items)
++        }
+     }
+ }
+ 
+@@ -445,6 +577,50 @@ mod prim {
+     pub(super) fn base64_decode(value: &str) -> Option<Vec<u8>> {
+         BASE64_STANDARD.decode(value).ok()
+     }
++
++    // Translation patch 30: the original expressions of `primitive_to_string` and
++    // `validate_param_header_annotations` that the translation cannot model (`ToString` through
++    // `Display`, `[&str]::join`, `str::chars`, `format!`).
++
++    pub(super) fn bool_to_string(b: bool) -> String {
++        b.to_string()
++    }
++
++    pub(super) fn number_to_string(n: &serde_json::Number) -> String {
++        n.to_string()
++    }
++
++    pub(super) fn join_dot(path: &[&str]) -> String {
++        path.join(".")
++    }
++
++    #[cfg(feature = "client-side-sse")]
++    pub(super) fn all_tchar(header: &str) -> bool {
++        header.chars().all(super::is_tchar)
++    }
++
++    pub(super) fn not_string_message(prop: &str) -> String {
++        format!("property `{prop}`: x-mcp-header must be a string")
++    }
++
++    pub(super) fn empty_message(prop: &str) -> String {
++        format!("property `{prop}`: x-mcp-header must not be empty")
++    }
++
++    pub(super) fn not_token_message(prop: &str, header: &str) -> String {
++        format!("property `{prop}`: x-mcp-header `{header}` is not a valid HTTP token")
++    }
++
++    pub(super) fn duplicate_message(prop: &str, header: &str) -> String {
++        format!("property `{prop}`: duplicate x-mcp-header `{header}` (case-insensitive)")
++    }
++
++    pub(super) fn type_message(prop: &str, other: Option<&str>) -> String {
++        format!(
++            "property `{prop}`: x-mcp-header requires a primitive type \
++             (string/integer/boolean), got {other:?}"
++        )
++    }
+ }
+ 
+ #[cfg(all(test, feature = "client-side-sse", feature = "server-side-http"))]

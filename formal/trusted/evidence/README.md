@@ -6988,6 +6988,339 @@ Upstream lines of `skill_catalog.rs` at `7caec76`.
   is returned whatever its kind. From reading. Worded as a neutral code fact by human decisions
   SCD7 and SCD8.
 
+## `mcp_headers.rs` x-mcp-header annotation checks (translation patch 30, targets PA01–PA10)
+
+Measured and drafted at the translation stage (2026-12-25, with Aeneas `nightly-2026.12.08-0a8562f`,
+Charon `0.1.338`, Rust `nightly-2026-11-25`) under the human decisions PAD1–PAD3 of 2026-12-25 (PAD1
+the scope; PAD2 translation patch 30, hunks N, G, P, C, H, V, A and O with the nine functions it
+adds to the module `prim` of patch 07, whose Charon `opaque` entry covers them, the models and the
+`pa_*` tests, to translation review; PAD3 the ten Lean `partial_fixpoint` definitions of the
+recursions, the changes of the linkage check and the stated stack-depth exception); changed in
+translation fix round 1 (2026-12-27) under PAD4–PAD7 of 2026-12-25 (PAD4 no premise on the number of
+entries, annotations, path keys or scanned items in the statements, as HSD5a, with the exception of
+premise (C), PAD13; PAD5 the model law of `prim::all_tchar`; PAD6 the `mutual`/`end` frame rule in
+`Funs.lean` only; PAD7 the forms of hunks C, P and A, in the differential test the vector `a/b` in
+place of one vector of the scout's draft (the worker's item 4; wording PAD9 of 2026-12-27) and the
+blank context lines of patch 30), in translation fix round 2 (2026-12-27; findings T2-1 to T2-6, no
+new decision), in translation fix round 3 (2026-12-27; findings T3-1 to T3-4 under PAD8 of
+2026-12-27, the boundary tests of fix round 3 with their review mutants, and PAD9), after the
+translation follow-up review (2026-12-27; findings TF-1 to TF-3, TF-1 under PAD10 of 2026-12-27, the
+vectors `"aB"` of PA08 and PA09 with their review mutants) and after the second translation
+follow-up review (2026-12-28; finding TG-1 under PAD11 of 2026-12-28, the vectors `"Ab"` of PA08 and
+PA09, `" n "` of PA08 and `" a "` of PA09 with their review mutants). **The hunks, their tests and
+the models of this section were signed off by the spec owner on 2026-12-28 (PAD12); the statements
+of PA01–PA10 and PAC1–PAC5 on 2026-12-28 (PAD18).** Targets, in
+`crates/rmcp/src/transport/common/mcp_headers.rs` (upstream lines at `7caec76`, blob `9882884`):
+PA01 `validate_param_header_annotations` (163–200), PA02 `property_annotations` (112–116), PA03
+`collect_property_annotations` (118–138), PA04 `param_header_annotations` (141–149), PA05
+`has_off_chain_annotation` (207–218), PA06 `schema_map_has_off_chain_annotation` (222–227), PA07
+`subschema_has_off_chain_annotation` (230–238), PA08 `extract_name` (34–46), PA09
+`primitive_to_string` (49–56) and PA10 `value_at` (152–154). All ten translate through
+`30-mcp-param-headers.patch` (linkage `patch-30`); none translates from the unmodified source
+(PA02's body is unchanged, but its callee PA03 needs the patch). Not covered (PAD1):
+`standard_request_headers`, `validate_request_headers` and `header_str` (the outcome of PH11 stays
+the opaque `standardHeadersOutcome`, PHD1, PHD2), the callers in `streamable_http_client.rs` and
+`tower.rs`, and the `http` types. PA01, PA05–PA07 are behind `#[cfg(feature = "client-side-sse")]`,
+which the translated feature set has.
+
+Models, in `formal/trusted/Rmcp/FunsExternal.lean` (section "`mcp_headers.rs` x-mcp-header
+annotation checks") and `TypesExternal.lean` (section "Iterators of `serde_json::Map`"), with their
+sources (`rust-src` of `nightly-2026-11-25`, `serde_json 1.0.157`, `rmcp` at `7caec76` and the
+patched copy with patches 01–30; each cited range was read for this table) and the tests that back
+them (patch 02, mod `param_header_boundary_tests`). Each `prim` function holds an original
+expression of the file (the functions at patched lines 585–623):
+
+| Model | Source | Exact? | Backed by |
+|---|---|---|---|
+| `Value::as_object`, `as_array`, `as_number`, `as_bool` = the payload of the one variant, `none` otherwise | `serde_json` `src/value/mod.rs` lines 393–398, 452–457, 560–565, 735–740 | exact | `pa_off_chain_flags`, `pa_off_chain_keyword_classes`, `pa_value_at`, `pa_extract_name`, `pa_primitive_to_string` |
+| `Map::contains_key` = whether `ExtModel.HashMap.find` (the lookup of the `Map::get` model) finds the key | `src/map.rs` lines 96–102, `self.map.contains_key(key)` of the `BTreeMap`; for sorted entries with distinct keys and `Q = str` (byte order, byte equality) it finds the key exactly when an entry has it | exact | `pa_validate_root_annotation` |
+| `Map::iter`, `Map::values` = the entries, or their values, in key order; types `map::Iter`, `map::Values` = the entries (values) not yet returned | `src/map.rs` lines 313–317 and 337–341; the structures `Iter` and `Values`, lines 1068–1070 and 1150–1152, wrapping `btree_map::Iter` and `btree_map::Values` (lines 1072–1073 and 1154–1155) | exact | `pa_property_annotations_paths`, `pa_validate_duplicates`, `pa_off_chain_keyword_classes` |
+| `next` of `map::Iter` and `map::Values` = the first entry (value) and the rest; `none` and the same iterator at the end | `src/map.rs` lines 582–584 (`delegate_iterator!`, invoked at lines 1077 and 1159), `btree_map::Iter::next` and `Values::next` (ascending key order, fused) | exact | `pa_property_annotations_paths`, `pa_off_chain_keyword_classes` |
+| `prim::bool_to_string` (P) = `"true"` or `"false"` | the original `b.to_string()` (line 52); `SpecToString for bool`, `alloc/src/string.rs` lines 3060–3065 | exact | `pa_primitive_to_string` |
+| `prim::number_to_string` (P) = `ExtModel.jsonNumberText` (integers in decimal, a float through the opaque `ExtModel.f64JsonText`) | the original `n.to_string()` (line 53); `Display for Number` without `arbitrary_precision`, `src/number.rs` lines 356–364 (`itoa`, `zmij` `format_finite`); with it (rmcp's test builds) the stored text, the same for numbers built from `u64`, `i64` or a finite `f64` (`Number::from_f64`, lines 183–199; the integer `From` instances, lines 746–797) | exact for integers; a float's text is that opaque value | `pa_primitive_to_string` |
+| `prim::join_dot` (A) = the parts joined with `.`; `ExtModel.growString` | the original `annotation.path.join(".")` (line 172); `Join<&str> for [S]`, `alloc/src/str.rs` lines 72–80, `join_generic_copy`, lines 148–219 | exact; `fail undef` off UTF-8 (the `Str` convention) | `pa_property_annotations_paths`, `pa_validate_annotation_values` |
+| `prim::all_tchar` (A) = whether every byte is a `tchar` byte (`ExtModel.isHeaderTchar`) | the original `header.chars().all(is_tchar)` (line 179); `str::chars`, `core/src/str/mod.rs` lines 1099–1101; `Iterator::all`, `core/src/iter/traits/iterator.rs` lines 2848–2863; `is_tchar` (lines 81–100, G02) | exact on every `&str`: an ASCII character is one byte, a non-ASCII character has only bytes `≥ 0x80`, which neither accepts; proved as the model law `Proofs.External.Base64Std.all_tchar_eq_all_isTchar` (PAD5): on the UTF-8 bytes of any `String` `t` the model is `t.toList.all Defs.McpHeaders.isTchar`, the signed-off G02 definition | `pa_validate_annotation_values` |
+| `prim::not_string_message`, `empty_message`, `not_token_message`, `duplicate_message` (A) = the four texts with the property path and the header inserted | the original `format!` of lines 174, 177, 180–182 and 185–187, the same format strings | exact; `fail undef` off UTF-8; `ExtModel.growString` | `pa_validate_annotation_values`, `pa_validate_duplicates` |
+| `prim::type_message` (A) = the text with the `Debug` text of the `Option<&str>` (`ExtModel.optionStrDebug?`: `None`, or `Some(` + `ExtModel.strDebug` + `)`) | the original `format!` of lines 192–195; the derived `Debug` of `Option`, `core/src/option.rs` line 592 (`debug_tuple`) | exact up to the existing opaque predicate `ExtModel.nonAsciiDebugEscaped` of `strDebug`; `fail undef` off UTF-8 | `pa_validate_annotation_values`, `pa_validate_check_order` |
+
+The other externals the targets reach are earlier models: `Map::get` and `Value::as_str` (patch 09),
+`str::to_owned`, `str::is_empty`, the `str` equality, `str::to_ascii_lowercase`, `Deref for String`,
+`String::as_str`, `Vec::pop`, the `Try` of `Option` (`branch` and `from_residual`, the `?` of PA08
+and PA09), `HashSet::new` (patch 25; the `seen` set of PA01, with `ExtModel.randomState`) and
+`HashSet::insert` (patch 04, with the `Hash` and `Eq` of `String`). From the Aeneas library:
+`Vec::new`, `push`, `Deref`, `into_iter` and the `next` of `vec::IntoIter`, `[T]::iter` and the
+`next` of `slice::Iter`, `[T]::to_vec` (the path copy of hunk C), `Option::map`, the `Try` of
+`Result` (the `?` of hunk A) and `From<T> for T`. No new `opaque` constant (62 in all), no axiom, no
+new Charon `opaque` entry (the nine `prim` functions are under the entry
+`rmcp::transport::common::mcp_headers::prim` of patch 07).
+
+Need of each hunk: the patch header, "Why each hunk is needed", and
+[`../issues/aeneas-param-headers.md`](../issues/aeneas-param-headers.md). In scratch copies of the
+work tree with patches 01–29, the translated features and the full `start_from` list, each hunk or
+part was reverted alone or replaced by another form (2026-12-25, 30 runs, a variant that translated
+then built with `lake build Rmcp RmcpExternal`): every `match` or `let .. else` on a variant of the
+opaque `Value` (P, C, H, A, O) makes Charon flag the LLBC (`param-headers-1`); N's constants of type
+`&[&str]` and the function item `str::to_owned` are "Unimplemented" (`param-headers-2`, `-3`), and
+local array literals in their place translate and build but declare `Aeneas.Std.toStr.congr_simp`,
+which the linkage check refuses; G (`Value::get` kept) translates but does not build (the sealed
+trait `serde_json::value::Index` without models); P's two `to_string` calls inline do not build
+(`ToString` through `Display`); C's loop that pushes borrowed values, in place or with the push in a
+helper, is "unsupported nested borrows" (`param-headers-4`); H's closure is "non-endable"
+(`param-headers-5`) and its loop form an internal error (the class of `transport-3`); V's `try_fold`
+aborts Aeneas (`param-headers-6`) and its loop form is "Nested borrows" (`param-headers-7`); A's
+loop body inline is "a loan and its corresponding borrow in the same region abstraction"
+(`param-headers-8`), `.and_then(Value::as_str)` and its closure form are refused (`param-headers-9`,
+`-10`), and `join`, `chars().all` and `format!` inline do not translate or build; O's `any` calls
+make Aeneas group the three functions with their closures' instances and fail ("mixed mutually
+recursive definitions", `param-headers-11`), and `for` loops in their place translate but Lean
+cannot prove the group monotone. Three forms that translate were not adopted (the adopted forms:
+human decision PAD7): `if let Err(e) =
+check_annotation(..) { return Err(e); }` for A (the adopted `?` is smaller), a `&Vec<&str>`
+parameter with `path.clone()` for the path copy of C (clippy's `ptr_arg` flags it), and P's last
+arm as `else if let Some(n) = value.as_number() { .. } else { None }` (clippy's `manual_map` flags
+it; the patch writes `let n = value.as_number()?;`).
+
+Translation (2026-12-25, `scripts/aeneas-translate.sh` on the final tree, exit 0, two runs with
+byte-identical output): 2211 translated items, 649 `start_from` patterns, 463 `Type::method`
+patterns, 47 `_` globs; "all 711 targets defined in Funs.lean; no sorry"; the bodies of the ten
+targets are in `Funs.lean`. Against the committed translation of `e2e2c82`, `Funs.lean` gains 28
+blocks (24 declarations and the `mutual` and `end` blocks of the two mutual groups; the declarations
+are the ten targets; `value_get`, `collect_property_entries`, `push_property_annotation`,
+`push_param_header_annotations`, `value_at_keys`, `check_annotation`,
+`entries_have_off_chain_annotation`, `schemas_have_off_chain_annotation` and
+`items_have_off_chain_annotation`; the closure of `extract_name` as an `FnOnce` instance and its
+`call_once`; the loop of `validate_param_header_annotations` and its body; the instance `Clone` for
+`&T` of `core` (`core/src/clone.rs` line 780), which the `to_vec` of hunk C takes for the `&str`
+elements) and loses none; the blocks of G01–G04 (`requires_base64`, `is_tchar`,
+`encode_header_value`, `decode_header_value`) change only in their `Source` line numbers; 674 lines
+added, 4 removed. `Types.lean` gains 2 blocks (`PropertyAnnotation` and the closure of
+`extract_name`; 12 lines, none removed); `translation.json` renumbers `def_id`s and adds the new
+entries. The recursions are emitted as ten `partial_fixpoint` definitions (PAD3): `value_at_keys`,
+`push_param_header_annotations`, the mutual group of `collect_property_annotations` and
+`collect_property_entries`, and the mutual group of the six functions of the off-chain scan; Lean
+derives their unfolding equations (`eqnInfoExt`) and `recExt` entries. The pinned lines of
+`translation-pins.txt` move from 11286, 16328 and 20853 to 11294, 16336 and 21523 (the same texts).
+Translation fix rounds 1 to 3 and the fixes after the two translation follow-up reviews
+(2026-12-27 and 2026-12-28) change no hunk of patch 30 and no translated file: two runs of
+`scripts/aeneas-translate.sh` on the final tree of each give the committed files byte for byte.
+
+Linkage (2026-12-25, rerun on 2026-12-27 after translation fix rounds 1 to 3 and after the fixes
+of the translation follow-up review, and on 2026-12-28 after those of the second follow-up review,
+with the same result; the committed tree in a scratch clone
+with the two symlinks, after a translation there that reproduced the committed files byte for
+byte):
+`scripts/check-original-linkage.sh` exit 0 ("OK"; `Funs.lean` 722 blocks from the unmodified source,
+714 identical and 8 std trait instances equal up to committed-only fields; `Types.lean` 252 of 252;
+the templates 126 and 30 of theirs; step 5: 3354 constants and 152 externals of the
+unmodified-source translation compared, no difference); the unmodified-source translation defines
+none of PA01–PA10 (no `mcp_headers` item), so all ten have linkage `patch-30`. `python3 -I
+scripts/linkage/controls.py`: 111 of 111 cases have their expected outcome (exit 0), among them the
+four new cases of group A (a `mutual` group left open, a doubled `mutual`, an `end` with no
+`mutual`, each refused as "cannot be scanned", PAD3; a closed `mutual`/`end` pair in `Types.lean`,
+refused, as the frame rule holds in `Funs.lean` only, PAD6) and the two group B cases at the new
+caps (a twelfth `partial_fixpoint`, a fourteenth `recExt` entry, each refused). Not yet run on
+GitHub CI.
+
+Tests (13 `pa_*` tests, listed in the patch 02 header; AI-drafted at the translation stage, with
+`pa_extract_name_methods` and further vectors added in translation fix rounds 1 to 3 and after the
+two translation follow-up reviews: every method constant of `model.rs` (36), the upper-case form
+and the forms with a leading or a trailing space of each method of the three tables of PA08, paths
+three and four levels deep, white space at the ends of annotations, strings, names and keys, the
+name `" N "` and the string `" A "`, an upper-case letter with spaces at both ends (fix round 3,
+PAD8), the name and the string `"aB"`, upper- and lower-case letters (after the follow-up review,
+PAD10), the name and the string `"Ab"`, an upper-case first letter, and the name `" n "` and the
+string `" a "`, a lower-case letter with spaces at both ends (after the second follow-up review,
+PAD11; the vectors of fix rounds 2 and 1, findings T2-2 and T1-3, that fix round 3 had replaced),
+the types `null` and `array`, six more off-chain keys; the expected values from the upstream
+source, the `serde_json 1.0.157` source and the std documentation, not from a Lean model; numbers
+built from Rust integers and floats): the 13 tests pass on the copy with patches 01–29 and on the
+copy with patches 01–30 (2026-12-28; the cargo test line of
+`formal/CONTRIBUTING.md`: 1179 passed, 0 failed on each, 1166 before; the 77 tests of the file: 59
+upstream and 5 of patch 02 in `mod tests`, and the 13 `pa_*` tests). The upstream tests of the file
+(`mod tests`, among them `validate_param_header_annotations::*` and `standard_request_headers` and
+`validate_request_headers` cases) pass on both copies.
+
+Mutation check (2026-12-28; each mutant alone, non-test code of the copy with patches 01–30, the 13
+tests): [`pa-mutants/`](pa-mutants/README.md) holds every mutant as its exact replacement (file, old
+text, new text, expected outcome) and the runner, which applies each replacement outside the test
+modules and runs the cargo test line filtered to `param_header_boundary_tests`. 92 mutants, 63 of
+the translation stage, 12 that the reviewers of translation review round 1, 3 that the reviewers
+of round 2, 6 that the reviewers of round 3, 3 that the reviewer of the translation follow-up
+review and 5 that the reviewer of the second translation follow-up review found surviving (merged
+where two reviewers proposed the same edit; those of round 3 under PAD8, those of the follow-up
+review under PAD10, those of the second follow-up review under PAD11): 22 of hunk N, 3 of G, 9 of
+P, 8 of C, 6 of H, 5 of V, 13 of A, 15 of O, 9 of the `prim` functions and 2 of code that no hunk
+rewrites (the root and off-chain checks at the head of PA01). The 3 of the follow-up review (N-18,
+N-19 and P-9, finding TF-1: a name or a string lowered unless it has a space at an end, a
+token-like name ASCII-lowered) were first run on the copy without the vectors `"aB"`
+(`mcp_headers.rs` blob c88ab48, 2026-12-27): each survives the 13 tests (the runner reports the 3
+as unexpected, exit 1) and the whole cargo test line (1179 passed); with the vectors,
+`pa_extract_name` kills N-18 and N-19 and `pa_primitive_to_string` kills P-9. The 5 of the second
+follow-up review (N-20 to N-22, P-10 and P-11, finding TG-1: the first character of a name or a
+string lowered, a name that starts with an ASCII upper-case letter ASCII-lowered, a name or a
+string with a space at an end upper-cased) were first run on the copy without the vectors `"Ab"`,
+`" n "` and `" a "` (the copy of `fa77d18`, `mcp_headers.rs` blob bbdf5b7, 2026-12-28): each
+survives the 13 tests (the runner kills the other 87 and reports the 5 as unexpected, exit 1) and
+the whole cargo test line (1179 passed); with the vectors, `pa_extract_name` kills N-20 to N-22
+and `pa_primitive_to_string` kills P-10 and P-11. Result of the run on the final copy (`python3 -I
+-B formal/trusted/evidence/pa-mutants/run.py`, `--jobs 3`, exit 0): all 92 killed (no unexpected
+outcome). What the mutation check does not show: other case mutants of PA08 and PA09 that single
+out the shapes of the tested vectors (a change of letter case only for texts of a shape that no
+vector has) remain an open class (PAD11); the 5 of TG-1 are also killed by the differential test
+below, which is run by hand, not on CI (2026-12-28: each applied alone to the copy with patches
+01–30 in its crate makes `extract_name_and_primitive_to_string_agree` and
+`request_header_functions_agree` fail).
+
+Differential test ([`pa-param-headers-diff/`](pa-param-headers-diff/README.md)): the upstream file,
+the copy with patches 01–29 and the copy with patches 01–30 run side by side on 650 000 generated
+schemas, values, requests and header maps (without `arbitrary_precision`, with the `serde_json`
+features of the translated configuration); the results of PA01, PA02, PA04, PA05 and PA08–PA10
+(PA03, PA06 and PA07 through their callers) and of `standard_request_headers` and
+`validate_request_headers` are equal (borrowed results by address). A fifth test parses four number
+texts with `serde_json::from_str` and compares the text that `primitive_to_string` writes on the
+three copies (O9). Its 14 mutants of patch 30 are all detected. Recorded run (2026-12-28, after the
+second translation follow-up review; blobs 9882884, 29b0e77 and 2aca670; the crate that `make.sh`
+builds is byte for byte that of fix round 3, as the fixes after the two follow-up reviews change
+only test code of patch 02, which `make.sh` cuts off): the five tests pass, the 14 mutants are
+killed (exit 0); the counts, the same as in fix round 3, are in its README.
+
+Clippy (`nightly-2026-11-25`, the translated features with `skills-fs` and `macros`, `--lib` and
+`--lib --tests --keep-going`): the same warnings (28 and 65; the two integration tests that need the
+feature `transport-io` fail to build on every copy) on the copies with patches 01–30 and 01–29
+(2026-12-28) and on the copy of `e2e2c82` (2026-12-25), none in `mcp_headers.rs`; patch 30 has no
+`allow` attribute. Formatting: the rustfmt of `nightly-2026-09-17` with the repository
+`rustfmt.toml` (`--check`) reports no change in `mcp_headers.rs` with patch 02, and with patches 02
+and 30.
+
+### Observations (patch 30)
+
+Classified by the spec owner on 2026-12-28 (PAD19;
+[`../../docs/FINDINGS.md`](../../docs/FINDINGS.md)): O1–O9, O12 and O15, about the covered targets,
+are recorded behaviours, with no bug number; O10, O11, O13 and O14 stay neutral facts outside the
+covered targets; O4 gains one neutral sentence (PAD20). The item texts below are those of the
+translation stage, each checked at the translation stage (O15 and the added clauses of O1, O3, O5,
+O6, O8 and O9 in translation fix round 1, the method count and the untrimmed name of O8 in fix round
+2, the letter case of O8 and O9 and the exact comparison of the methods of O8 in fix round 3, the
+upper- and lower-case letters of O8 and O9 after the translation follow-up review, the upper-case
+first letter and the lower-case letter with spaces at both ends of O8 and O9 after the second
+follow-up review), "from a test" when a `pa_*` test shows it on the patched and the unmodified copy,
+"from reading" otherwise. Upstream lines of `mcp_headers.rs` at `7caec76` unless another file is
+named.
+
+- **O1** The off-chain scan (PA05–PA07) treats the value of `$defs`, `definitions`, `dependencies`,
+  `dependentSchemas` and `patternProperties`, when it is an object, as a map whose member values are
+  subschemas off the chain (a member value that is an array is scanned item by item; the member
+  names are not tested; a value that is not an object is not scanned); it skips the values of
+  `default`, `const`, `enum`, `examples` and `dependentRequired`; and it scans the value of every
+  other key, also of unknown keys and of keys that differ from `x-mcp-header` only in case, as a
+  subschema off the chain (an object as a schema, an array item by item, nested arrays included, any
+  other value as holding nothing); only `properties` keeps the chain (lines 207–238). `properties`
+  is read like the five map keywords: a value of it that is not an object is not scanned, so an
+  annotation inside it (an array of annotated schemas, for example) is neither refused by PA01 nor
+  collected by PA02 (lines 123 and 210, 222–223). From a test (`pa_off_chain_keyword_classes`,
+  `pa_off_chain_flags`, `pa_property_annotations_paths`).
+- **O2** An annotation inside `$defs` or `definitions` is refused with the off-chain message whether
+  or not a property refers to it; a `$ref` is a string and is not followed, so a property whose
+  `$ref` names an annotated definition is not itself annotated (lines 167–169, 207–238). From a test
+  (`pa_off_chain_keyword_classes`).
+- **O3** PA02 and PA03 collect an annotation whatever its JSON value; PA01 refuses a value that is
+  not a string ("must be a string") and the empty string ("must not be empty"); PA04 keeps only the
+  annotations whose value is a nonempty string, without the token, duplicate and type checks of PA01
+  (lines 141–149, 173–178). No value is trimmed: PA01 refuses a value with a space at either end, or
+  a single space, as not a token, and PA04 keeps it (line 145). From a test
+  (`pa_validate_annotation_values`, `pa_property_annotations_paths`,
+  `pa_param_header_annotations`).
+- **O4** The duplicate check compares the annotations after `to_ascii_lowercase` (line 184); it
+  comes after the token check, which accepts only the 77 ASCII `tchar` characters, so every compared
+  annotation is ASCII. The message names the later annotation as written, and the header name that
+  `standard_request_headers` builds and `validate_request_headers` looks up is `Mcp-Param-` followed
+  by the annotation as written (lines 312 and 364). From a test (`pa_validate_duplicates`) for the
+  check; the header names from reading. The header name `Mcp-Param-` followed by the annotation is
+  lower-cased by `http::HeaderName::from_bytes` in `standard_request_headers` (line 289; http 1.6.0,
+  `src/header/name.rs` lines 1121–1155 and `parse_hdr`, lines 1073–1107, through the table
+  `HEADER_CHARS`, lines 1009–1037), so header names compare case-insensitively (human decision
+  PAD20; from reading).
+- **O5** PA01 uses one `seen` set for the whole schema, filled in the order of PA02: each
+  `properties` map in ascending byte order of its keys (in the translated configuration `Map` is a
+  `BTreeMap`, `TRUSTED_BASE.md` bullet "`serde_json::Map`", so there the order of the JSON text does
+  not matter), a property before the properties nested in it; so of two annotations equal up to
+  ASCII case, the later one in that order is reported, with its full path (lines 170–198). The path
+  in a message is the property names joined with `.` as written (line 172), so a name that holds
+  `.` reads like two steps: a property `a.b` at the root and a property `b` under `a` are both
+  shown as `a.b`. From a test (`pa_validate_duplicates`, also three levels deep) for the order and
+  the joined path; the case of a name that holds `.` from reading.
+- **O6** The type check reads the property schema's `type` with `as_str` and accepts exactly
+  `string`, `integer` and `boolean` (case-sensitive); any other text (`number`, `String`, the empty
+  string, `null`, `array`), a list of types such as `["string"]`, another JSON value and a missing
+  `type` are
+  refused, the message showing `Some("…")` with the `Debug` text of a string `type` and `None`
+  otherwise (lines 189–197). Other keywords of the property schema (`enum`, `const`, `anyOf`, a
+  `$ref`) are not consulted. From a test (`pa_validate_annotation_values`) for the values; the other
+  keywords from reading.
+- **O7** PA01 checks in this order: the root annotation, the off-chain scan, then each annotation in
+  the order of PA02: string, nonempty, token, duplicate, type; it returns the first failure and
+  checks no later annotation (lines 163–200). From a test (`pa_validate_check_order`,
+  `pa_validate_root_annotation`, `pa_off_chain_keyword_classes`).
+- **O8** PA08 reads `params.name` for `tools/call` and `prompts/get`, `params.uri` for
+  `resources/read`, `resources/subscribe` and `resources/unsubscribe`, and `params.taskId` for
+  `tasks/get`, `tasks/update` and `tasks/cancel` (lines 20–31); the method is compared exactly (case
+  and spaces included); every other method, absent `params`, `params` that are not an object, a
+  missing key and a value that is not a string give `None`; a string, also the empty string, one
+  with upper- and lower-case letters or one with spaces at its ends, is returned as it is (its
+  letter case and spaces kept; lines 34–46; `str::to_owned`, line 45). From a test:
+  `pa_extract_name_methods` takes every method constant of `model.rs` at `7caec76` (the 36
+  `const_string!` methods, 24 requests and 12 notifications) with `params` holding `name`, `uri`
+  and `taskId` as strings, and finds a name for the 8 listed and `None` for the 28 others, so that
+  on the copy with patch 30 the `matches!` patterns of hunk N name no further method constant of
+  `model.rs` (on the unmodified copy the three constants are pinned by `pa_extract_name_tables` and
+  compared with `contains`, lines 36–41); `pa_extract_name_tables` the three constants and, for
+  each of their 8 elements, `None` for its ASCII upper-case form and for its forms with a leading
+  or a trailing space; `pa_extract_name` methods outside them (another case, a space at the end,
+  the empty method), the `params` cases, the empty string, the name `" N "` (an upper-case letter
+  with spaces at both ends; PAD8), the name `"aB"` (upper- and lower-case letters; PAD10), the name
+  `"Ab"` (an upper-case first letter; PAD11) and the name `" n "` (a lower-case letter with spaces
+  at both ends; PAD11). That the patterns of hunk N name no other method text rests on reading the
+  hunk.
+- **O9** PA09 writes a string as it is (its letter case and the spaces at its ends kept), a boolean
+  as `true` or `false` and a number by `Display` of `serde_json::Number`; `null`, arrays and objects
+  give `None` (lines 49–56). Without `arbitrary_precision` (the translated configuration) a number
+  holds a `u64`, an `i64` or an `f64` and is written from that value: integers in decimal, floats
+  in the shortest text that reads back as the same `f64` (`1.5`, `-0.0`, `100.0`, `1e+300`), so a
+  number parsed from the text `1.50`, `1E2`, `-0` or `18446744073709551616` is written `1.5`,
+  `100.0`, `-0.0` or `1.8446744073709552e+19`; with `arbitrary_precision`, which rmcp's
+  dev-dependencies enable for the test builds (`crates/rmcp/Cargo.toml` line 1301), `Display` writes
+  the number's stored text. From a test: for the strings `" A "` (an upper-case letter with spaces
+  at both ends; PAD8), `"aB"` (upper- and lower-case letters; PAD10), `"Ab"` (an upper-case first
+  letter; PAD11) and `" a "` (a lower-case letter with spaces at both ends; PAD11) and for numbers
+  built from Rust values `pa_primitive_to_string`; for the four parsed texts the differential test
+  `parsed_numbers_agree` (`pa-param-headers-diff/`, `serde_json 1.0.157` with the features of the
+  translated configuration, `alloc`, `default` and `std`), on the upstream file and on the copies
+  with patches 01–29 and 01–30.
+- **O10** Neither `standard_request_headers` nor `validate_request_headers` compares an argument
+  with the `type` of its property: any string, boolean or number at the annotated path is written or
+  expected by PA09 (for example a number for a property typed `string`), and an array or object
+  there gives no header (lines 305–312, 362–367). PA01 checks only the `type` keyword of the schema.
+  From reading.
+- **O11** `standard_request_headers` adds a header only when `HeaderName::from_bytes` accepts its
+  name and `HeaderValue::from_str` its value; otherwise the pair is left out without an error (lines
+  287–294). From reading.
+- **O12** PA01 bounds neither the number of annotations nor the length of an annotation, of a
+  property name or of a path, and `standard_request_headers` adds one header per annotation whose
+  argument is a string, boolean or number (lines 163–200, 305–312). From reading.
+- **O13** The client checks tool schemas only for protocol versions from `STANDARD_HEADERS` on:
+  `cache_tools_from_response` (`streamable_http_client.rs` lines 94–116) removes from a `tools/list`
+  result every tool whose input schema PA01 refuses and caches, by name, the schema of every tool it
+  accepts; `build_request_headers` (lines 45–71) builds the `Mcp-Param-*` headers of a `tools/call`
+  from the cached schema of the named tool, and from none when no schema is cached. From reading.
+- **O14** The server checks the headers of a `tools/call` against the input schema of its own tool
+  (`tower.rs` lines 1046–1055, `tool_schema`, lines 1738–1743), on which PA01 is not run;
+  `validate_request_headers` treats a `null` argument as an absent one (line 367). From reading.
+- **O15** PA10 follows object members only, each step by its exact key (case and spaces at the ends
+  included; the key is not trimmed): the empty path gives the arguments themselves, a missing key
+  gives `None`, and a step into an array (a step that names an index included) or into a scalar
+  gives `None` (lines 152–154; `Value::get` with a `str` key, `serde_json` `src/value/index.rs`
+  lines 83–89). From a test (`pa_value_at`).
+
 ## Citation re-check of the Aeneas upgrade of 2026-11-29 (human decision AU2)
 
 The Aeneas upgrade to `nightly-2026.11.28-b434e6e` (human decision AU1; Charon `0.1.329`) changes
