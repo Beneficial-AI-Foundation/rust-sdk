@@ -49,12 +49,18 @@ panic and, under the stated premises, returns exactly what its specification say
   (EM01–EM04: the endpoint check, HTTPS or HTTP to a loopback host with no userinfo or fragment,
   scope tokens, the scope text and exact resource claims, relative to the opaque `url` parser, the
   scope set up to order; not their callers, among them the validation of the token responses; EM01
-  and EM03 proved about the copy with translation patch 28) and eight synchronous helpers of
+  and EM03 proved about the copy with translation patch 28), eight synchronous helpers of
   `handler/server/skill_catalog.rs` (SC01–SC08: the parent and file name of a path, the resource
   URI, the textual and manifest checks, the MIME type of a file name, the limits of a walked skill
   and the resource of a directory entry; not their callers, among them the walk of the skill
-  directory and the file reads; all eight proved about the copy with translation patch 29; linkage
-  CI pending). Each guarantee is a Lean theorem, indexed in
+  directory and the file reads; all eight proved about the copy with translation patch 29) and the
+  x-mcp-header annotation checks and request helpers of `transport/common/mcp_headers.rs`
+  (PA01–PA10: the check of the `x-mcp-header` annotations of a tool's input schema, the annotations
+  with their paths, the (path, header) pairs, the off-chain scan, the name of a request and the text
+  and path lookup of an argument, relative to the opaque text of a float and, in PA01's type
+  message, to the opaque `Debug` escapes of a non-ASCII `type` text; not their callers, among them
+  `standard_request_headers` and `validate_request_headers`; all ten proved about the copy with
+  translation patch 30; linkage CI pending). Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).

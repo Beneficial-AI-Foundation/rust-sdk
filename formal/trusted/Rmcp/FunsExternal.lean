@@ -9199,3 +9199,296 @@ def handler.server.skill_catalog.prim.over_limit_message (files : Std.Usize) (by
     Result String :=
   ok (toString files.val ++ " files and " ++ toString bytes.val ++
     " bytes exceed the limit of 512 files or 16777216 bytes, so hosts need not load it")
+
+/-! ## `mcp_headers.rs` x-mcp-header annotation checks (PA01–PA10, translation patch 30)
+
+External functions reached by the targets PA01–PA10 of `crates/rmcp/src/transport/common/mcp_headers.rs`
+with translation patch 30 (human decisions PAD1, PAD2 and PAD5 of 2026-12-25: PAD1 the scope, PAD2
+the patch, its nine `prim` functions under the existing Charon `opaque` entry of the module `prim`
+of patch 07 and these models, accepted for translation review; PAD5 the model law of
+`prim::all_tchar`; signed off on 2026-12-28, PAD12): four accessors of `serde_json::Value`, three
+functions of `serde_json::Map` and the `next` of its two iterators (`serde_json 1.0.157`, opaque in
+the Charon settings; exact models over the mirror of `Value` of patch 09 and the sorted-entries
+model of `Map`), and the nine `prim` functions that patch 30 adds to the module `prim` of patch 07
+(one-line wrappers of `ToString`, `[&str]::join`, `str::chars().all` and five `format!` messages;
+exact models, the float text through the existing `ExtModel.f64JsonText` and the `Debug` text of a
+`str` through the existing `ExtModel.strDebug`). No axiom, no new `opaque` constant. The source
+lines of std are those of the toolchain nightly-2026-11-25; the lines of the `prim` functions are
+those of the patched copy (patches 01–30), the lines of the original expressions those of upstream
+`7caec76`. The models are backed by the `pa_*` tests of patch 02 (module
+`param_header_boundary_tests` of `mcp_headers.rs`). -/
+
+/-- [serde_json::value::{serde_json::value::Value}::as_object]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/mod.rs', lines 393:4-393:58
+
+**Model:** the body (lines 393–398): the map of `Value::Object`, `None` for every other variant.
+Exact. Backed by `pa_off_chain_flags`, `pa_value_at` and `pa_extract_name`. -/
+@[rust_fun "serde_json::value::{serde_json::value::Value}::as_object"]
+def serde_json.value.Value.as_object (self : serde_json.value.Value) :
+    Result (Option (serde_json.map.Map _root_.String serde_json.value.Value)) :=
+  match self with
+  | .Object m => ok (some m)
+  | _ => ok none
+
+/-- [serde_json::value::{serde_json::value::Value}::as_array]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/mod.rs', lines 452:4-452:49
+
+**Model:** the body (lines 452–457): the vector of `Value::Array`, `None` for every other variant.
+Exact. Backed by `pa_off_chain_keyword_classes` and `pa_off_chain_flags`. -/
+@[rust_fun "serde_json::value::{serde_json::value::Value}::as_array"]
+def serde_json.value.Value.as_array (self : serde_json.value.Value) :
+    Result (Option (alloc.vec.Vec serde_json.value.Value)) :=
+  match self with
+  | .Array v => ok (some v)
+  | _ => ok none
+
+/-- [serde_json::value::{serde_json::value::Value}::as_number]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/mod.rs', lines 560:4-560:46
+
+**Model:** the body (lines 560–565): the number of `Value::Number`, `None` for every other variant.
+Exact. Backed by `pa_primitive_to_string`. -/
+@[rust_fun "serde_json::value::{serde_json::value::Value}::as_number"]
+def serde_json.value.Value.as_number (self : serde_json.value.Value) :
+    Result (Option serde_json.number.Number) :=
+  match self with
+  | .Number n => ok (some n)
+  | _ => ok none
+
+/-- [serde_json::value::{serde_json::value::Value}::as_bool]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/mod.rs', lines 735:4-735:41
+
+**Model:** the body (lines 735–740): the boolean of `Value::Bool`, `None` for every other variant.
+Exact. Backed by `pa_primitive_to_string`. -/
+@[rust_fun "serde_json::value::{serde_json::value::Value}::as_bool"]
+def serde_json.value.Value.as_bool (self : serde_json.value.Value) : Result (Option _root_.Bool) :=
+  match self with
+  | .Bool b => ok (some b)
+  | _ => ok none
+
+/-- [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::contains_key]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 96:4-99:36
+
+**Model:** `true` exactly when `ExtModel.HashMap.find` (the lookup of the `Map::get` model) returns
+`some`. The Rust function is `self.map.contains_key(key)` (lines 96–102), a `BTreeMap` search by
+`Ord::cmp`; for sorted entries with distinct keys and an `Ord` that agrees with `Eq` (`Q = str`, the
+only instance: byte order and byte equality) it finds the key exactly when some entry has it. As
+for `HashMap::contains_key`, the result does not depend on which of several equal keys is found.
+Never fails for `Q = str` and keys of at most `Usize.max` bytes. Exact. Backed by
+`pa_validate_root_annotation`. -/
+@[rust_fun
+  "serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::contains_key"]
+def serde_json.map.MapStringValue.contains_key {Q : Type}
+    (coreborrowBorrowStringQInst : core.borrow.Borrow String Q)
+    (_corecmpOrdInst : core.cmp.Ord Q) (corecmpEqInst : core.cmp.Eq Q)
+    (_corehashHashInst : core.hash.Hash Q)
+    (self : serde_json.map.Map String serde_json.value.Value) (key : Q) : Result Bool := do
+  let r ← ExtModel.HashMap.find coreborrowBorrowStringQInst corecmpEqInst key self.entries
+  ok r.isSome
+
+/-- [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::iter]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 313:4-313:30
+
+**Model:** an iterator over all entries, in key order (`Iter { iter: self.map.iter() }`, lines
+313–317; the model of `serde_json.map.Iter`). Exact. Backed by `pa_property_annotations_paths`
+and `pa_validate_duplicates` (the key order). -/
+@[rust_fun
+  "serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::iter"]
+def serde_json.map.MapStringValue.iter
+    (self : serde_json.map.Map String serde_json.value.Value) : Result serde_json.map.Iter :=
+  ok { rest := self.entries }
+
+/-- [serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::values]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 337:4-337:34
+
+**Model:** an iterator over the values of all entries, in key order (`Values { iter:
+self.map.values() }`, lines 337–341; the model of `serde_json.map.Values`). Exact. Backed by
+`pa_off_chain_keyword_classes` and `pa_off_chain_flags`. -/
+@[rust_fun
+  "serde_json::map::{serde_json::map::Map<alloc::string::String, serde_json::value::Value>}::values"]
+def serde_json.map.MapStringValue.values
+    (self : serde_json.map.Map String serde_json.value.Value) : Result serde_json.map.Values :=
+  ok { rest := self.entries.map Prod.snd }
+
+/-- [serde_json::map::{impl core::iter::traits::iterator::Iterator<(&'a alloc::string::String, &'a serde_json::value::Value)> for serde_json::map::Iter<'a>}::next]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 582:12-582:52 (the `delegate_iterator!` expansion invoked at line 1077)
+
+**Model:** the first entry not yet returned and the iterator past it; `None` and the same iterator
+when none is left (`self.iter.next()`, lines 582–584, `btree_map::Iter::next`, which returns the
+entries in ascending key order and then `None`, also on every later call: it is a
+`FusedIterator`). Exact. Backed by `pa_property_annotations_paths`. -/
+@[rust_fun
+  "serde_json::map::{core::iter::traits::iterator::Iterator<serde_json::map::Iter<'a>, (&'a alloc::string::String, &'a serde_json::value::Value)>}::next"]
+def serde_json.map.Iter.Insts.CoreIterTraitsIteratorIteratorPairSharedAStringSharedAValue.next
+    (self : serde_json.map.Iter) :
+    Result ((Option (String × serde_json.value.Value)) × serde_json.map.Iter) :=
+  match self.rest with
+  | [] => ok (none, self)
+  | e :: rest => ok (some e, { rest := rest })
+
+/-- [serde_json::map::{impl core::iter::traits::iterator::Iterator<&'a serde_json::value::Value> for serde_json::map::Values<'a>}::next]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 582:12-582:52 (the `delegate_iterator!` expansion invoked at line 1159)
+
+**Model:** the first value not yet returned and the iterator past it; `None` and the same iterator
+when none is left (`self.iter.next()`, lines 582–584, `btree_map::Values::next`, a
+`FusedIterator` as well). Exact. Backed by `pa_off_chain_keyword_classes`. -/
+@[rust_fun
+  "serde_json::map::{core::iter::traits::iterator::Iterator<serde_json::map::Values<'a>, &'a serde_json::value::Value>}::next"]
+def serde_json.map.Values.Insts.CoreIterTraitsIteratorIteratorSharedAValue.next
+    (self : serde_json.map.Values) :
+    Result ((Option serde_json.value.Value) × serde_json.map.Values) :=
+  match self.rest with
+  | [] => ok (none, self)
+  | v :: rest => ok (some v, { rest := rest })
+
+/-- [rmcp::transport::common::mcp_headers::prim::bool_to_string]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 585:4-587:5
+    (the module `prim` of patch 07, function added by patch 30, hunk P; lines of the patched copy)
+
+**Model:** `"true"` or `"false"`. The Rust body is the original `b.to_string()` of
+`primitive_to_string` (upstream line 52 at `7caec76`): `SpecToString for bool`,
+`alloc/src/string.rs` lines 3060–3065, `String::from(if *self { "true" } else { "false" })`, the
+text of `Display for bool` (`core/src/fmt/mod.rs` lines 2910–2914). Exact. Backed by
+`pa_primitive_to_string`. -/
+def transport.common.mcp_headers.prim.bool_to_string (b : Bool) : Result String :=
+  ok (if b then "true" else "false")
+
+/-- [rmcp::transport::common::mcp_headers::prim::number_to_string]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 589:4-591:5
+    (the module `prim` of patch 07, function added by patch 30, hunk P; lines of the patched copy)
+
+**Model:** `ExtModel.jsonNumberText`. The Rust body is the original `n.to_string()` of
+`primitive_to_string` (upstream line 53 at `7caec76`): the blanket `ToString` through `Display
+for Number`, which without `arbitrary_precision` (`number.rs` lines 356–364) writes the `itoa`
+decimal text of `N::PosInt` and `N::NegInt` and the `zmij` `format_finite` text of `N::Float`,
+with no padding: the texts of `ExtModel.jsonNumberText` (the decimal integers, and the float text
+`ExtModel.f64JsonText`, opaque, the text that `write_f64` writes, `ser.rs` lines 1716–1723). Exact
+for the integers; a float's text is that opaque value. The test builds differ: rmcp's
+dev-dependencies enable `serde_json/arbitrary_precision`, where `Display` writes the number's
+stored text (see `serde_json.number.Number`); for a number built from a `u64`, an `i64` or a
+finite `f64`, as the tests build them, that text is the same `itoa` or `zmij` text
+(`Number::from_f64`, `number.rs` lines 183–199, and the integer `From` instances, lines
+746–797). Backed by `pa_primitive_to_string`. -/
+def transport.common.mcp_headers.prim.number_to_string (n : serde_json.number.Number) :
+    Result String :=
+  ok (ExtModel.jsonNumberText n)
+
+/-- [rmcp::transport::common::mcp_headers::prim::join_dot]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 593:4-595:5
+    (the module `prim` of patch 07, function added by patch 30, hunk A; lines of the patched copy)
+
+**Model:** the parts joined with `.`, subject to the `String` length limit (`ExtModel.growString`,
+as `model.skill.prim.join_slash`). The Rust body is the original `annotation.path.join(".")` of
+`validate_param_header_annotations` (upstream line 172 at `7caec76`) with the path as the
+argument: `Join<&str> for [S]` (`alloc/src/str.rs` lines 72–80) and `join_generic_copy` (lines
+148–219), which reserves the exact total length, panicking above `usize::MAX` ("attempt to join
+into collection with len > usize::MAX") or, through `Vec::with_capacity`, above `isize::MAX`
+bytes, then copies the parts with `.` between consecutive ones; `""` for no part. `fail undef` if
+a part is not UTF-8, which no Rust `&str` is (convention `Str` above). Exact. Backed by
+`pa_property_annotations_paths` and `pa_validate_annotation_values`. -/
+def transport.common.mcp_headers.prim.join_dot (path : Slice Str) : Result String :=
+  match path.val.mapM (fun s => ExtModel.strOfBytes? s.val) with
+  | some parts => ExtModel.growString (String.intercalate "." parts)
+  | none => fail undef
+
+/-- [rmcp::transport::common::mcp_headers::prim::all_tchar]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 598:4-600:5
+    (the module `prim` of patch 07, function added by patch 30, hunk A; lines of the patched copy)
+
+**Model:** whether every byte of `header` is a `tchar` byte (`ExtModel.isHeaderTchar`). The Rust
+body is the original `header.chars().all(is_tchar)` of `validate_param_header_annotations`
+(upstream line 179 at `7caec76`) with the header as the argument (`super::is_tchar`): `str::chars`
+(`core/src/str/mod.rs` lines 1099–1101) and `Iterator::all` (`core/src/iter/traits/iterator.rs`
+lines 2848–2863, stops at the first `false`) over `is_tchar` (upstream lines 81–100, the target
+G02). Defined on every `Str`; on valid UTF-8 (every Rust `&str`) it equals the char-level test:
+an ASCII character is one byte, and `is_tchar` and `isHeaderTchar` accept the same 77 ASCII
+characters; a non-ASCII character is rejected by `is_tchar` and has only bytes `≥ 0x80`, which
+`isHeaderTchar` rejects. Exact on every `&str`: proved as the model law
+`Proofs.External.Base64Std.all_tchar_eq_all_isTchar` (human decision PAD5; restated in
+`proofs/Proofs/Internal/External.lean`), which ties this model on the UTF-8 bytes of a string to
+the signed-off G02 definition `Defs.McpHeaders.isTchar` on its chars, as
+`Proofs.External.Base64Std.any_isControlOrNonAsciiByte_utf8` does for `has_control_or_non_ascii`.
+Backed by `pa_validate_annotation_values`. -/
+def transport.common.mcp_headers.prim.all_tchar (header : Str) : Result Bool :=
+  ok (header.val.all ExtModel.isHeaderTchar)
+
+/-- [rmcp::transport::common::mcp_headers::prim::not_string_message]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 602:4-604:5
+    (the module `prim` of patch 07, function added by patch 30, hunk A; lines of the patched copy)
+
+**Model:** the text ``property `<prop>`: x-mcp-header must be a string``, subject to the `String`
+length limit; `fail undef` off UTF-8. The Rust body is the original `format!` of upstream line 174
+at `7caec76`, with the same format string (`prop` an inline argument, written by `Display for
+str`). Exact. Backed by `pa_validate_annotation_values`. -/
+def transport.common.mcp_headers.prim.not_string_message (prop : Str) : Result String :=
+  match ExtModel.strOfBytes? prop.val with
+  | some p => ExtModel.growString ("property `" ++ p ++ "`: x-mcp-header must be a string")
+  | none => fail undef
+
+/-- [rmcp::transport::common::mcp_headers::prim::empty_message]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 606:4-608:5
+    (the module `prim` of patch 07, function added by patch 30, hunk A; lines of the patched copy)
+
+**Model:** the text ``property `<prop>`: x-mcp-header must not be empty``, subject to the `String`
+length limit; `fail undef` off UTF-8. The Rust body is the original `format!` of upstream line 177
+at `7caec76`. Exact. Backed by `pa_validate_annotation_values`. -/
+def transport.common.mcp_headers.prim.empty_message (prop : Str) : Result String :=
+  match ExtModel.strOfBytes? prop.val with
+  | some p => ExtModel.growString ("property `" ++ p ++ "`: x-mcp-header must not be empty")
+  | none => fail undef
+
+/-- [rmcp::transport::common::mcp_headers::prim::not_token_message]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 610:4-612:5
+    (the module `prim` of patch 07, function added by patch 30, hunk A; lines of the patched copy)
+
+**Model:** the text ``property `<prop>`: x-mcp-header `<header>` is not a valid HTTP token``,
+subject to the `String` length limit; `fail undef` off UTF-8. The Rust body is the original
+`format!` of upstream lines 180–182 at `7caec76`. Exact. Backed by
+`pa_validate_annotation_values`. -/
+def transport.common.mcp_headers.prim.not_token_message (prop : Str) (header : Str) :
+    Result String :=
+  match ExtModel.strOfBytes? prop.val, ExtModel.strOfBytes? header.val with
+  | some p, some h => ExtModel.growString
+      ("property `" ++ p ++ "`: x-mcp-header `" ++ h ++ "` is not a valid HTTP token")
+  | _, _ => fail undef
+
+/-- [rmcp::transport::common::mcp_headers::prim::duplicate_message]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 614:4-616:5
+    (the module `prim` of patch 07, function added by patch 30, hunk A; lines of the patched copy)
+
+**Model:** the text ``property `<prop>`: duplicate x-mcp-header `<header>` (case-insensitive)``,
+subject to the `String` length limit; `fail undef` off UTF-8. The Rust body is the original
+`format!` of upstream lines 185–187 at `7caec76`. Exact. Backed by `pa_validate_duplicates`. -/
+def transport.common.mcp_headers.prim.duplicate_message (prop : Str) (header : Str) :
+    Result String :=
+  match ExtModel.strOfBytes? prop.val, ExtModel.strOfBytes? header.val with
+  | some p, some h => ExtModel.growString
+      ("property `" ++ p ++ "`: duplicate x-mcp-header `" ++ h ++ "` (case-insensitive)")
+  | _, _ => fail undef
+
+/-- The `Debug` text of an `Option<&str>` whose `Some` holds the string `t`: `None`, or `Some(`, the
+`Debug` text of `t` (`ExtModel.strDebug`) and `)` (the derived `Debug` of `Option`,
+`core/src/option.rs` line 592, writes `debug_tuple("Some").field(..)`; without the alternate flag
+that is `Some(`, the field's `Debug` text and `)`). `none` if the string is not UTF-8. -/
+def ExtModel.optionStrDebug? : Option Str → Option String
+  | none => some "None"
+  | some s => (ExtModel.strOfBytes? s.val).map (fun t => "Some(" ++ ExtModel.strDebug t ++ ")")
+
+/-- [rmcp::transport::common::mcp_headers::prim::type_message]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 618:4-623:5
+    (the module `prim` of patch 07, function added by patch 30, hunk A; lines of the patched copy)
+
+**Model:** the text ``property `<prop>`: x-mcp-header requires a primitive type
+(string/integer/boolean), got <other:?>`` with the `Debug` text of `other`
+(`ExtModel.optionStrDebug?`: `None` or `Some("…")` with `ExtModel.strDebug`, whose non-ASCII
+escapes depend on the existing opaque predicate `ExtModel.nonAsciiDebugEscaped`), subject to the
+`String` length limit; `fail undef` off UTF-8. The Rust body is the original `format!` of upstream
+lines 192–195 at `7caec76`, with the same format string (the `\` at the end of its first line
+removes the line break and the next line's indentation). Exact up to that predicate. Backed by
+`pa_validate_annotation_values` and `pa_validate_check_order`. -/
+def transport.common.mcp_headers.prim.type_message (prop : Str) (other : Option Str) :
+    Result String :=
+  match ExtModel.strOfBytes? prop.val, ExtModel.optionStrDebug? other with
+  | some p, some o => ExtModel.growString
+      ("property `" ++ p ++
+        "`: x-mcp-header requires a primitive type (string/integer/boolean), got " ++ o)
+  | _, _ => fail undef

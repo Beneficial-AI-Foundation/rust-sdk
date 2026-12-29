@@ -1,0 +1,45 @@
+pub(crate) mod api {
+    use super::*;
+    pub fn extract_name(m: &str, p: Option<&Value>) -> Option<String> {
+        super::extract_name(m, p)
+    }
+    pub fn primitive_to_string(v: &Value) -> Option<String> {
+        super::primitive_to_string(v)
+    }
+    pub fn property_annotations(s: &JsonObject) -> Vec<(Vec<String>, *const Value, *const Value)> {
+        super::property_annotations(s)
+            .into_iter()
+            .map(|a| {
+                (
+                    a.path.iter().map(|p| p.to_string()).collect(),
+                    a.schema as *const Value,
+                    a.header as *const Value,
+                )
+            })
+            .collect()
+    }
+    pub fn param_header_annotations(s: &JsonObject) -> Vec<(Vec<String>, String)> {
+        super::param_header_annotations(s)
+            .into_iter()
+            .map(|(p, h)| (p.iter().map(|x| x.to_string()).collect(), h.to_string()))
+            .collect()
+    }
+    pub fn value_at(a: &Value, p: &[&str]) -> Option<*const Value> {
+        super::value_at(a, p).map(|v| v as *const Value)
+    }
+    pub fn validate(s: &JsonObject) -> Result<(), String> {
+        super::validate_param_header_annotations(s)
+    }
+    pub fn has_off(s: &JsonObject, on: bool) -> bool {
+        super::has_off_chain_annotation(s, on)
+    }
+    pub fn standard_request_headers(r: &Value, s: Option<&JsonObject>) -> Vec<(String, Vec<u8>)> {
+        super::standard_request_headers(r, s)
+            .into_iter()
+            .map(|(n, v)| (n.as_str().to_owned(), v.as_bytes().to_vec()))
+            .collect()
+    }
+    pub fn validate_request_headers(h: &http::HeaderMap, r: &Value, s: Option<&JsonObject>) -> Result<(), String> {
+        super::validate_request_headers(h, r, s)
+    }
+}

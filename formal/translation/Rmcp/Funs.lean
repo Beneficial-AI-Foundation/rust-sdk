@@ -25,6 +25,14 @@ noncomputable section
 
 namespace rmcp
 
+/-- Trait implementation: [core::clone::impls::{impl core::clone::Clone for &'_0 T}]
+    Source: '/rustc/library/core/src/clone.rs', lines 780:4-780:44
+    Name pattern: [core::clone::Clone<&'0 @T>] -/
+@[reducible, rust_trait_impl "core::clone::Clone<&'0 @T>"]
+def Shared0T.Insts.CoreCloneClone (T : Type _) : core.clone.Clone T := {
+  clone := core.clone.impls.CloneShared.clone
+}
+
 /-- Trait implementation: [core::cmp::impls::{impl core::cmp::PartialEq<char> for char}]
     Source: '/rustc/library/core/src/cmp.rs', lines 2161:12-2161:39; this code is generated from a macro invocation at: '/rustc/library/core/src/cmp.rs', lines 2171:4-2173:5
     Name pattern: [core::cmp::PartialEq<char, char>] -/
@@ -18492,8 +18500,169 @@ def transport.common.http_header.extract_scope_from_header
         let s2 ← Str.Insts.AllocBorrowToOwnedString.to_owned s1
         ok (some s2)
 
+/-- [rmcp::transport::common::mcp_headers::value_get]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 57:0-62:1 -/
+def transport.common.mcp_headers.value_get
+  (value : serde_json.value.Value) (key : Str) :
+  Result (Option serde_json.value.Value)
+  := do
+  let o ← serde_json.value.Value.as_object value
+  match o with
+  | none => ok none
+  | some map =>
+    serde_json.map.MapStringValue.get
+      alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpOrd
+      Str.Insts.CoreCmpEq Str.Insts.CoreHashHash map key
+
+/-- [rmcp::transport::common::mcp_headers::extract_name::{impl core::ops::function::FnOnce<(&'_2 str,), alloc::string::String> for rmcp::transport::common::mcp_headers::extract_name::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 52:41-52:63 -/
+def
+  transport.common.mcp_headers.extract_name.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString.call_once
+  (c : transport.common.mcp_headers.extract_name.closure) (tupled_args : Str) :
+  Result String
+  := do
+  Str.Insts.AllocBorrowToOwnedString.to_owned tupled_args
+
+/-- Trait implementation: [rmcp::transport::common::mcp_headers::extract_name::{impl core::ops::function::FnOnce<(&'_2 str,), alloc::string::String> for rmcp::transport::common::mcp_headers::extract_name::{closure}<'_0, '_1, '_2>}]
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 52:41-52:63 -/
+@[reducible]
+def
+  transport.common.mcp_headers.extract_name.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString
+  : core.ops.function.FnOnce transport.common.mcp_headers.extract_name.closure
+  Str String := {
+  call_once :=
+    transport.common.mcp_headers.extract_name.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString.call_once
+}
+
+/-- [rmcp::transport::common::mcp_headers::extract_name]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 34:0-53:1 -/
+def transport.common.mcp_headers.extract_name
+  (method : Str) (params : Option serde_json.value.Value) :
+  Result (Option String)
+  := do
+  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch params
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let b ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "tools/call")
+    let b1 ←
+      if b
+      then ok true
+      else
+        do
+        let b2 ←
+          Str.Insts.CoreCmpPartialEqStr.eq method (toStr "prompts/get")
+        if b2
+        then ok true
+        else ok false
+    if b1
+    then
+      let o ← transport.common.mcp_headers.value_get val (toStr "name")
+      let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let o1 ← serde_json.value.Value.as_str val1
+        core.option.Option.map
+          transport.common.mcp_headers.extract_name.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString
+          o1 ()
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+          String residual
+    else
+      let b2 ←
+        Str.Insts.CoreCmpPartialEqStr.eq method (toStr "resources/read")
+      let b3 ←
+        if b2
+        then ok true
+        else
+          do
+          let b4 ←
+            Str.Insts.CoreCmpPartialEqStr.eq method (toStr
+              "resources/subscribe")
+          if b4
+          then ok true
+          else
+            let b5 ←
+              Str.Insts.CoreCmpPartialEqStr.eq method (toStr
+                "resources/unsubscribe")
+            if b5
+            then ok true
+            else ok false
+      if b3
+      then
+        let o ← transport.common.mcp_headers.value_get val (toStr "uri")
+        let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          let o1 ← serde_json.value.Value.as_str val1
+          core.option.Option.map
+            transport.common.mcp_headers.extract_name.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString
+            o1 ()
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+            String residual
+      else
+        let b4 ← Str.Insts.CoreCmpPartialEqStr.eq method (toStr "tasks/get")
+        let b5 ←
+          if b4
+          then ok true
+          else
+            do
+            let b6 ←
+              Str.Insts.CoreCmpPartialEqStr.eq method (toStr "tasks/update")
+            if b6
+            then ok true
+            else
+              let b7 ←
+                Str.Insts.CoreCmpPartialEqStr.eq method (toStr "tasks/cancel")
+              if b7
+              then ok true
+              else ok false
+        if b5
+        then
+          let o ← transport.common.mcp_headers.value_get val (toStr "taskId")
+          let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            let o1 ← serde_json.value.Value.as_str val1
+            core.option.Option.map
+              transport.common.mcp_headers.extract_name.closure.Insts.CoreOpsFunctionFnOnceTupleShared2StrString
+              o1 ()
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+              String residual
+        else ok none
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+      String residual
+
+/-- [rmcp::transport::common::mcp_headers::primitive_to_string]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 65:0-77:1 -/
+def transport.common.mcp_headers.primitive_to_string
+  (value : serde_json.value.Value) : Result (Option String) := do
+  let o ← serde_json.value.Value.as_str value
+  match o with
+  | none =>
+    let o1 ← serde_json.value.Value.as_bool value
+    match o1 with
+    | none =>
+      let o2 ← serde_json.value.Value.as_number value
+      let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o2
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let s ← transport.common.mcp_headers.prim.number_to_string val
+        ok (some s)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+          String residual
+    | some b =>
+      let s ← transport.common.mcp_headers.prim.bool_to_string b
+      ok (some s)
+  | some s =>
+    let s1 ← Str.Insts.AllocBorrowToOwnedString.to_owned s
+    ok (some s1)
+
 /-- [rmcp::transport::common::mcp_headers::requires_base64]:
-    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 62:0-76:1 -/
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 83:0-97:1 -/
 def transport.common.mcp_headers.requires_base64
   (value : Str) : Result Bool := do
   let b ← core.str.Str.is_empty value
@@ -18542,7 +18711,7 @@ def transport.common.mcp_headers.requires_base64
           else ok false
 
 /-- [rmcp::transport::common::mcp_headers::is_tchar]:
-    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 80:0-98:1 -/
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 101:0-119:1 -/
 def transport.common.mcp_headers.is_tchar (c : Char) : Result Bool := do
   let b ← core.char.methods.Char.is_ascii_alphanumeric c
   if b
@@ -18591,8 +18760,509 @@ def transport.common.mcp_headers.is_tchar (c : Char) : Result Bool := do
                                  then ok true
                                  else ok (c = '~')
 
+/-- [rmcp::transport::common::mcp_headers::push_property_annotation]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 172:0-184:1 -/
+def transport.common.mcp_headers.push_property_annotation
+  (path : Slice Str) (schema : serde_json.value.Value)
+  (out : alloc.vec.Vec transport.common.mcp_headers.PropertyAnnotation) :
+  Result (alloc.vec.Vec transport.common.mcp_headers.PropertyAnnotation)
+  := do
+  let o ←
+    transport.common.mcp_headers.value_get schema (toStr "x-mcp-header")
+  match o with
+  | none => ok out
+  | some header =>
+    let v ← alloc.slice.Slice.to_vec (Shared0T.Insts.CoreCloneClone Str) path
+    alloc.vec.Vec.push out ({ path := v, schema, header } :
+      transport.common.mcp_headers.PropertyAnnotation)
+
+mutual
+
+/-- [rmcp::transport::common::mcp_headers::collect_property_annotations]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 137:0-151:1 -/
+def transport.common.mcp_headers.collect_property_annotations
+  (properties : Option serde_json.value.Value) (path : alloc.vec.Vec Str)
+  (out : alloc.vec.Vec transport.common.mcp_headers.PropertyAnnotation) :
+  Result ((alloc.vec.Vec Str) × (alloc.vec.Vec
+    transport.common.mcp_headers.PropertyAnnotation))
+  := do
+  let properties1 ←
+    match properties with
+    | none => ok none
+    | some properties2 => serde_json.value.Value.as_object properties2
+  match properties1 with
+  | none => ok (path, out)
+  | some properties2 =>
+    let i ← serde_json.map.MapStringValue.iter properties2
+    transport.common.mcp_headers.collect_property_entries i path out
+partial_fixpoint
+
+/-- [rmcp::transport::common::mcp_headers::collect_property_entries]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 156:0-168:1 -/
+def transport.common.mcp_headers.collect_property_entries
+  (entries : serde_json.map.Iter) (path : alloc.vec.Vec Str)
+  (out : alloc.vec.Vec transport.common.mcp_headers.PropertyAnnotation) :
+  Result ((alloc.vec.Vec Str) × (alloc.vec.Vec
+    transport.common.mcp_headers.PropertyAnnotation))
+  := do
+  let (o, entries1) ←
+    serde_json.map.Iter.Insts.CoreIterTraitsIteratorIteratorPairSharedAStringSharedAValue.next
+      entries
+  match o with
+  | none => ok (path, out)
+  | some p =>
+    let («name», schema) := p
+    let s ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref «name»
+    let path1 ← alloc.vec.Vec.push path s
+    let s1 := alloc.vec.Vec.deref path1
+    let out1 ←
+      transport.common.mcp_headers.push_property_annotation s1 schema out
+    let o1 ←
+      transport.common.mcp_headers.value_get schema (toStr "properties")
+    let (path2, out2) ←
+      transport.common.mcp_headers.collect_property_annotations o1 path1 out1
+    let (_, path3) ← alloc.vec.Vec.pop alloc.alloc.Global path2
+    transport.common.mcp_headers.collect_property_entries entries1 path3 out2
+partial_fixpoint
+
+end
+
+/-- [rmcp::transport::common::mcp_headers::property_annotations]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 131:0-135:1 -/
+def transport.common.mcp_headers.property_annotations
+  (input_schema : serde_json.map.Map String serde_json.value.Value) :
+  Result (alloc.vec.Vec transport.common.mcp_headers.PropertyAnnotation)
+  := do
+  let o ←
+    serde_json.map.MapStringValue.get
+      alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpOrd
+      Str.Insts.CoreCmpEq Str.Insts.CoreHashHash input_schema (toStr
+      "properties")
+  let (_, out) ←
+    transport.common.mcp_headers.collect_property_annotations o
+      (alloc.vec.Vec.new Str) (alloc.vec.Vec.new
+      transport.common.mcp_headers.PropertyAnnotation)
+  ok out
+
+/-- [rmcp::transport::common::mcp_headers::push_param_header_annotations]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 197:0-210:1 -/
+def transport.common.mcp_headers.push_param_header_annotations
+  (annotations : alloc.vec.into_iter.IntoIter
+  transport.common.mcp_headers.PropertyAnnotation)
+  (out : alloc.vec.Vec ((alloc.vec.Vec Str) × Str)) :
+  Result (alloc.vec.Vec ((alloc.vec.Vec Str) × Str))
+  := do
+  let (o, annotations1) ←
+    alloc.vec.into_iter.IteratorIntoIter.next annotations
+  match o with
+  | none => ok out
+  | some pa =>
+    let o1 ← serde_json.value.Value.as_str pa.header
+    match o1 with
+    | none =>
+      transport.common.mcp_headers.push_param_header_annotations annotations1
+        out
+    | some header =>
+      let b ← core.str.Str.is_empty header
+      if b
+      then
+        transport.common.mcp_headers.push_param_header_annotations annotations1
+          out
+      else
+        let out1 ← alloc.vec.Vec.push out (pa.path, header)
+        transport.common.mcp_headers.push_param_header_annotations annotations1
+          out1
+partial_fixpoint
+
+/-- [rmcp::transport::common::mcp_headers::param_header_annotations]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 187:0-194:1 -/
+def transport.common.mcp_headers.param_header_annotations
+  (input_schema : serde_json.map.Map String serde_json.value.Value) :
+  Result (alloc.vec.Vec ((alloc.vec.Vec Str) × Str))
+  := do
+  let v ← transport.common.mcp_headers.property_annotations input_schema
+  let ii ← alloc.vec.IntoIteratorVec.into_iter v
+  transport.common.mcp_headers.push_param_header_annotations ii
+    (alloc.vec.Vec.new ((alloc.vec.Vec Str) × Str))
+
+/-- [rmcp::transport::common::mcp_headers::value_at_keys]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 220:0-228:1 -/
+def transport.common.mcp_headers.value_at_keys
+  (value : serde_json.value.Value) (keys : core.slice.iter.Iter Str) :
+  Result (Option serde_json.value.Value)
+  := do
+  let (o, keys1) ← core.slice.iter.IteratorSliceIter.next keys
+  match o with
+  | none => ok (some value)
+  | some key =>
+    let o1 ← transport.common.mcp_headers.value_get value key
+    match o1 with
+    | none => ok none
+    | some value1 => transport.common.mcp_headers.value_at_keys value1 keys1
+partial_fixpoint
+
+/-- [rmcp::transport::common::mcp_headers::value_at]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 213:0-216:1 -/
+def transport.common.mcp_headers.value_at
+  (arguments : serde_json.value.Value) (path : Slice Str) :
+  Result (Option serde_json.value.Value)
+  := do
+  let i ← core.slice.Slice.iter path
+  transport.common.mcp_headers.value_at_keys arguments i
+
+mutual
+
+/-- [rmcp::transport::common::mcp_headers::has_off_chain_annotation]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 288:0-292:1 -/
+def transport.common.mcp_headers.has_off_chain_annotation
+  (schema : serde_json.map.Map String serde_json.value.Value) (on_chain : Bool)
+  :
+  Result Bool
+  := do
+  let i ← serde_json.map.MapStringValue.iter schema
+  transport.common.mcp_headers.entries_have_off_chain_annotation i on_chain
+partial_fixpoint
+
+/-- [rmcp::transport::common::mcp_headers::entries_have_off_chain_annotation]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 297:0-315:1 -/
+def transport.common.mcp_headers.entries_have_off_chain_annotation
+  (entries : serde_json.map.Iter) (on_chain : Bool) : Result Bool := do
+  let (o, entries1) ←
+    serde_json.map.Iter.Insts.CoreIterTraitsIteratorIteratorPairSharedAStringSharedAValue.next
+      entries
+  match o with
+  | none => ok false
+  | some p =>
+    let (key, value) := p
+    let s ← alloc.string.String.as_str key
+    let b ← Str.Insts.CoreCmpPartialEqStr.eq s (toStr "x-mcp-header")
+    let (entries2, b1) ←
+      if b
+      then ok (entries1, ¬ on_chain)
+      else
+        do
+        let b2 ← Str.Insts.CoreCmpPartialEqStr.eq s (toStr "properties")
+        if b2
+        then
+          let b3 ←
+            transport.common.mcp_headers.schema_map_has_off_chain_annotation
+              value on_chain
+          ok (entries1, b3)
+        else
+          let b3 ← Str.Insts.CoreCmpPartialEqStr.eq s (toStr "$defs")
+          if b3
+          then
+            let b4 ←
+              transport.common.mcp_headers.schema_map_has_off_chain_annotation
+                value false
+            ok (entries1, b4)
+          else
+            let b4 ← Str.Insts.CoreCmpPartialEqStr.eq s (toStr "definitions")
+            if b4
+            then
+              let b5 ←
+                transport.common.mcp_headers.schema_map_has_off_chain_annotation
+                  value false
+              ok (entries1, b5)
+            else
+              let b5 ←
+                Str.Insts.CoreCmpPartialEqStr.eq s (toStr "dependencies")
+              if b5
+              then
+                let b6 ←
+                  transport.common.mcp_headers.schema_map_has_off_chain_annotation
+                    value false
+                ok (entries1, b6)
+              else
+                let b6 ←
+                  Str.Insts.CoreCmpPartialEqStr.eq s (toStr "dependentSchemas")
+                if b6
+                then
+                  let b7 ←
+                    transport.common.mcp_headers.schema_map_has_off_chain_annotation
+                      value false
+                  ok (entries1, b7)
+                else
+                  let b7 ←
+                    Str.Insts.CoreCmpPartialEqStr.eq s (toStr
+                      "patternProperties")
+                  if b7
+                  then
+                    let b8 ←
+                      transport.common.mcp_headers.schema_map_has_off_chain_annotation
+                        value false
+                    ok (entries1, b8)
+                  else
+                    let b8 ←
+                      Str.Insts.CoreCmpPartialEqStr.eq s (toStr "default")
+                    if b8
+                    then ok (entries1, false)
+                    else
+                      let b9 ←
+                        Str.Insts.CoreCmpPartialEqStr.eq s (toStr "const")
+                      if b9
+                      then ok (entries1, false)
+                      else
+                        let b10 ←
+                          Str.Insts.CoreCmpPartialEqStr.eq s (toStr "enum")
+                        if b10
+                        then ok (entries1, false)
+                        else
+                          let b11 ←
+                            Str.Insts.CoreCmpPartialEqStr.eq s (toStr
+                              "examples")
+                          if b11
+                          then ok (entries1, false)
+                          else
+                            let b12 ←
+                              Str.Insts.CoreCmpPartialEqStr.eq s (toStr
+                                "dependentRequired")
+                            let b13 ←
+                              if b12
+                              then ok false
+                              else
+                                transport.common.mcp_headers.subschema_has_off_chain_annotation
+                                  value false
+                            ok (entries1, b13)
+    if b1
+    then ok true
+    else
+      transport.common.mcp_headers.entries_have_off_chain_annotation entries2
+        on_chain
+partial_fixpoint
+
+/-- [rmcp::transport::common::mcp_headers::schema_map_has_off_chain_annotation]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 319:0-326:1 -/
+def transport.common.mcp_headers.schema_map_has_off_chain_annotation
+  (map : serde_json.value.Value) (on_chain : Bool) : Result Bool := do
+  let o ← serde_json.value.Value.as_object map
+  match o with
+  | none => ok false
+  | some map1 =>
+    let v ← serde_json.map.MapStringValue.values map1
+    transport.common.mcp_headers.schemas_have_off_chain_annotation v on_chain
+partial_fixpoint
+
+/-- [rmcp::transport::common::mcp_headers::schemas_have_off_chain_annotation]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 331:0-342:1 -/
+def transport.common.mcp_headers.schemas_have_off_chain_annotation
+  (schemas : serde_json.map.Values) (on_chain : Bool) : Result Bool := do
+  let (o, schemas1) ←
+    serde_json.map.Values.Insts.CoreIterTraitsIteratorIteratorSharedAValue.next
+      schemas
+  match o with
+  | none => ok false
+  | some schema =>
+    let b ←
+      transport.common.mcp_headers.subschema_has_off_chain_annotation schema
+        on_chain
+    if b
+    then ok true
+    else
+      transport.common.mcp_headers.schemas_have_off_chain_annotation schemas1
+        on_chain
+partial_fixpoint
+
+/-- [rmcp::transport::common::mcp_headers::subschema_has_off_chain_annotation]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 345:0-355:1 -/
+def transport.common.mcp_headers.subschema_has_off_chain_annotation
+  (value : serde_json.value.Value) (on_chain : Bool) : Result Bool := do
+  let o ← serde_json.value.Value.as_object value
+  match o with
+  | none =>
+    let o1 ← serde_json.value.Value.as_array value
+    match o1 with
+    | none => ok false
+    | some items =>
+      let s := alloc.vec.Vec.deref items
+      let i ← core.slice.Slice.iter s
+      transport.common.mcp_headers.items_have_off_chain_annotation i
+  | some schema =>
+    transport.common.mcp_headers.has_off_chain_annotation schema on_chain
+partial_fixpoint
+
+/-- [rmcp::transport::common::mcp_headers::items_have_off_chain_annotation]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 360:0-368:1 -/
+def transport.common.mcp_headers.items_have_off_chain_annotation
+  (items : core.slice.iter.Iter serde_json.value.Value) : Result Bool := do
+  let (o, items1) ← core.slice.iter.IteratorSliceIter.next items
+  match o with
+  | none => ok false
+  | some item =>
+    let b ←
+      transport.common.mcp_headers.subschema_has_off_chain_annotation item
+        false
+    if b
+    then ok true
+    else transport.common.mcp_headers.items_have_off_chain_annotation items1
+partial_fixpoint
+
+end
+
+/-- [rmcp::transport::common::mcp_headers::check_annotation]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 256:0-281:1 -/
+def transport.common.mcp_headers.check_annotation
+  (annotation : transport.common.mcp_headers.PropertyAnnotation)
+  (seen : std.collections.hash.set.HashSet String std.hash.random.RandomState
+  alloc.alloc.Global) :
+  Result ((core.result.Result Unit String) × (std.collections.hash.set.HashSet
+    String std.hash.random.RandomState alloc.alloc.Global))
+  := do
+  let s := alloc.vec.Vec.deref annotation.path
+  let prop ← transport.common.mcp_headers.prim.join_dot s
+  let o ← serde_json.value.Value.as_str annotation.header
+  match o with
+  | none =>
+    let s1 ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref prop
+    let s2 ← transport.common.mcp_headers.prim.not_string_message s1
+    ok (core.result.Result.Err s2, seen)
+  | some header =>
+    let b ← core.str.Str.is_empty header
+    if b
+    then
+      let s1 ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref prop
+      let s2 ← transport.common.mcp_headers.prim.empty_message s1
+      ok (core.result.Result.Err s2, seen)
+    else
+      let b1 ← transport.common.mcp_headers.prim.all_tchar header
+      if b1
+      then
+        let s1 ← alloc.str.Str.to_ascii_lowercase header
+        let (b2, seen1) ←
+          std.collections.hash.set.HashSet.insert
+            alloc.string.String.Insts.CoreCmpEq
+            alloc.string.String.Insts.CoreHashHash
+            std.hash.random.RandomState.Insts.CoreHashBuildHasherDefaultHasher
+            seen s1
+        if b2
+        then
+          let o1 ←
+            transport.common.mcp_headers.value_get annotation.schema (toStr
+              "type")
+          match o1 with
+          | none =>
+            let s2 ←
+              alloc.string.String.Insts.CoreOpsDerefDerefStr.deref prop
+            let s3 ← transport.common.mcp_headers.prim.type_message s2 none
+            ok (core.result.Result.Err s3, seen1)
+          | some ty =>
+            let ty1 ← serde_json.value.Value.as_str ty
+            match ty1 with
+            | none =>
+              let s2 ←
+                alloc.string.String.Insts.CoreOpsDerefDerefStr.deref prop
+              let s3 ← transport.common.mcp_headers.prim.type_message s2 none
+              ok (core.result.Result.Err s3, seen1)
+            | some s2 =>
+              let b3 ← Str.Insts.CoreCmpPartialEqStr.eq s2 (toStr "string")
+              if b3
+              then ok (core.result.Result.Ok (), seen1)
+              else
+                let b4 ←
+                  Str.Insts.CoreCmpPartialEqStr.eq s2 (toStr "integer")
+                if b4
+                then ok (core.result.Result.Ok (), seen1)
+                else
+                  let b5 ←
+                    Str.Insts.CoreCmpPartialEqStr.eq s2 (toStr "boolean")
+                  if b5
+                  then ok (core.result.Result.Ok (), seen1)
+                  else
+                    let s3 ←
+                      alloc.string.String.Insts.CoreOpsDerefDerefStr.deref prop
+                    let s4 ←
+                      transport.common.mcp_headers.prim.type_message s3 ty1
+                    ok (core.result.Result.Err s4, seen1)
+        else
+          let s2 ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref prop
+          let s3 ←
+            transport.common.mcp_headers.prim.duplicate_message s2 header
+          ok (core.result.Result.Err s3, seen1)
+      else
+        let s1 ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref prop
+        let s2 ←
+          transport.common.mcp_headers.prim.not_token_message s1 header
+        ok (core.result.Result.Err s2, seen)
+
+/-- [rmcp::transport::common::mcp_headers::validate_param_header_annotations]: loop body 0:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 247:4-251:1 -/
+@[rust_loop_body]
+def transport.common.mcp_headers.validate_param_header_annotations_loop.body
+  (iter : alloc.vec.into_iter.IntoIter
+  transport.common.mcp_headers.PropertyAnnotation)
+  (seen : std.collections.hash.set.HashSet String std.hash.random.RandomState
+  alloc.alloc.Global) :
+  Result (ControlFlow ((alloc.vec.into_iter.IntoIter
+    transport.common.mcp_headers.PropertyAnnotation) ×
+    (std.collections.hash.set.HashSet String std.hash.random.RandomState
+    alloc.alloc.Global)) (core.result.Result Unit String))
+  := do
+  let (o, iter1) ← alloc.vec.into_iter.IteratorIntoIter.next iter
+  match o with
+  | none => ok (done (core.result.Result.Ok ()))
+  | some pa =>
+    let (r, seen1) ← transport.common.mcp_headers.check_annotation pa seen
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue _ => ok (cont (iter1, seen1))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r1 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Unit (core.convert.FromSame String) residual
+      ok (done r1)
+
+/-- [rmcp::transport::common::mcp_headers::validate_param_header_annotations]: loop 0:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 247:4-251:1 -/
+@[rust_loop]
+def transport.common.mcp_headers.validate_param_header_annotations_loop
+  (iter : alloc.vec.into_iter.IntoIter
+  transport.common.mcp_headers.PropertyAnnotation)
+  (seen : std.collections.hash.set.HashSet String std.hash.random.RandomState
+  alloc.alloc.Global) :
+  Result (core.result.Result Unit String)
+  := do
+  loop
+    (fun (iter1, seen1) =>
+      transport.common.mcp_headers.validate_param_header_annotations_loop.body
+      iter1 seen1)
+    (iter, seen)
+
+/-- [rmcp::transport::common::mcp_headers::validate_param_header_annotations]:
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 237:0-251:1 -/
+def transport.common.mcp_headers.validate_param_header_annotations
+  (input_schema : serde_json.map.Map String serde_json.value.Value) :
+  Result (core.result.Result Unit String)
+  := do
+  let b ←
+    serde_json.map.MapStringValue.contains_key
+      alloc.string.String.Insts.CoreBorrowBorrowStr Str.Insts.CoreCmpOrd
+      Str.Insts.CoreCmpEq Str.Insts.CoreHashHash input_schema (toStr
+      "x-mcp-header")
+  if b
+  then
+    let s ←
+      Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+        "x-mcp-header must annotate a property, not the schema root")
+    ok (core.result.Result.Err s)
+  else
+    let b1 ←
+      transport.common.mcp_headers.has_off_chain_annotation input_schema true
+    if b1
+    then
+      let s ←
+        Str.Insts.AllocBorrowToOwnedString.to_owned (toStr
+          "x-mcp-header must sit on a `properties`-only path from the root")
+      ok (core.result.Result.Err s)
+    else
+      let seen ←
+        std.collections.hash.set.HashSetTRandomStateGlobal.new String
+      let v ← transport.common.mcp_headers.property_annotations input_schema
+      let iter ← alloc.vec.IntoIteratorVec.into_iter v
+      transport.common.mcp_headers.validate_param_header_annotations_loop iter
+        seen
+
 /-- [rmcp::transport::common::mcp_headers::encode_header_value]:
-    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 240:0-246:1 -/
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 372:0-378:1 -/
 def transport.common.mcp_headers.encode_header_value
   (value : Str) : Result String := do
   let b ← transport.common.mcp_headers.requires_base64 value
@@ -18604,7 +19274,7 @@ def transport.common.mcp_headers.encode_header_value
   else Str.Insts.AllocBorrowToOwnedString.to_owned value
 
 /-- [rmcp::transport::common::mcp_headers::decode_header_value]:
-    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 250:0-261:1 -/
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 382:0-393:1 -/
 def transport.common.mcp_headers.decode_header_value
   (value : Str) : Result (Option String) := do
   let o ←

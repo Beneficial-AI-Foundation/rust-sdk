@@ -1848,6 +1848,63 @@ directories are neither counted nor summed, and an `Unsupported` entry is refuse
 `h_sum` of SC07, decisions SCD10, SCD13); and `directory_child` gives a file the size of the bytes
 held in the snapshot, not the size the walk recorded (O11; SC08, SCC5).
 
+In the x-mcp-header annotation checks and request helpers of `transport/common/mcp_headers.rs`
+(decision PAD19, 2026-12-28; no bug was found: the spec owner classified the observations O1–O9, O12
+and O15 of translation patch 30 as recorded behaviours, and O10, O11, O13 and O14, which concern
+code outside the covered targets, stay neutral facts, PAD19; O4 gained one neutral sentence, PAD20;
+the observations with their sources are in `trusted/evidence/README.md`, "Observations (patch 30)";
+the statements are internal, `Theorems.mcp_headers.…`): the off-chain scan treats the values of
+`$defs`, `definitions`, `dependencies`, `dependentSchemas` and `patternProperties`, when they are
+objects, as maps whose member values are subschemas off the chain (the member names are not tested),
+skips the values of `default`, `const`, `enum`, `examples` and `dependentRequired`, and scans the
+value of every other key, also of unknown keys and of keys that differ from `x-mcp-header` only in
+case, as a subschema off the chain; only `properties` keeps the chain, and a value of `properties`
+that is not an object is not scanned, so an annotation inside it is neither refused by PA01 nor
+collected by PA02 (O1; PA05–PA07, PAC3, PA02, PA03, PA01, PAC4, and through PA02 PA04 and PAC5); an
+annotation inside `$defs` or `definitions` is refused with the off-chain message whether or not a
+property refers to it, and a `$ref` is not followed (O2; PA05–PA07, PAC3, PA01, PAC4); PA02 and PA03
+collect an annotation whatever its JSON value, PA01 refuses a value that is not a string and the
+empty string, PA04 keeps exactly the annotations whose value is a non-empty string, without the
+token, duplicate and type checks of PA01, and no value is trimmed (O3; PA02, PA03, PA04, PA01, PAC4,
+PAC5); the duplicate check compares the annotations after `to_ascii_lowercase`, after the token
+check, so every compared annotation is ASCII, and its message names the later annotation as written
+(O4; PA01, PAC4); PA01 uses one `seen` set for the whole schema, filled in the order of PA02 (each
+`properties` map in ascending byte order of its keys, `Map` being a `BTreeMap` in the translated
+configuration, a property before the properties nested in it), so of two annotations equal up to
+ASCII case the later one is reported, with its full path, the property names joined with `.` as
+written (O5; PA02, PA03, PA01, PAC4, and through PA02 PA04 and PAC5); the type check accepts exactly
+the `type` texts `string`, `integer` and `boolean` (case-sensitive), refuses any other text, a list
+of types, another JSON value and a missing `type`, and consults no other keyword of the property
+schema (O6; PA01, PAC4); PA01 checks the root annotation, then the off-chain scan, then each
+annotation in the order of PA02 (string, non-empty, token, duplicate, type), and returns the first
+failure (O7; PA01, with PAC4 for context); PA08 reads `params.name` for `tools/call` and
+`prompts/get`, `params.uri` for `resources/read`, `resources/subscribe` and `resources/unsubscribe`
+and `params.taskId` for `tasks/get`, `tasks/update` and `tasks/cancel`, compares the method exactly
+(case and spaces included), gives `None` for every other method, for absent `params`, `params` that
+are not an object, a missing key and a value that is not a string, and returns a string as it is,
+its letter case and spaces kept (O8; PA08); PA09 writes a string as it is, a boolean as `true` or
+`false` and a number by `Display` of `serde_json::Number`, in the translated configuration (without
+`arbitrary_precision`) from the `u64`, `i64` or `f64` the number holds, and gives `None` for `null`,
+arrays and objects (O9; PA09); PA01 bounds neither the number of annotations nor the length of an
+annotation, of a property name or of a path (O12; PA01, PAC4); and PA10 follows object members only,
+each step by its exact key (case and spaces at the ends included): the empty path gives the
+arguments themselves, a missing key gives `None`, and a step into an array or into a scalar gives
+`None` (O15; PA10, PAC1, PAC2). For a schema that PA01 accepts, PAC5 states that PA04 keeps every
+annotation of PA02, in order, as its path and its header as written, and that these headers are
+pairwise distinct up to ASCII case (PAD17); the header name that `standard_request_headers` builds
+is `Mcp-Param-` followed by the annotation as written (O4), and `http::HeaderName::from_bytes` (http
+1.6.0) lower-cases it, so header names compare case-insensitively (O4, PAD20). Neutral facts outside
+the covered targets: neither `standard_request_headers` nor `validate_request_headers` compares an
+argument with the `type` of its property, and an array or object at the annotated path gives no
+header (O10); `standard_request_headers` leaves a header out without an error when
+`HeaderName::from_bytes` refuses its name or `HeaderValue::from_str` its value (O11); the client
+checks tool schemas only for protocol versions from `STANDARD_HEADERS` on: it removes from a
+`tools/list` result every tool whose input schema PA01 refuses, caches by name the schema of every
+tool it accepts, and builds the `Mcp-Param-*` headers of a `tools/call` from the cached schema of
+the named tool, and from none when no schema is cached (O13); the server checks the headers of a
+`tools/call` against the input schema of its own tool, on which PA01 is not run, and
+`validate_request_headers` treats a `null` argument as an absent one (O14).
+
 Agent-safety notes on the `transport/` cycle (notes from the reviews, not findings, and not
 classified): server-chosen text reaches the client's error values, a `Retry-After` text of up to 128
 bytes (TR35, TRSR-B4) and up to 256 bytes of a non-JSON body (TR38, TRSR-B6), where a host may show

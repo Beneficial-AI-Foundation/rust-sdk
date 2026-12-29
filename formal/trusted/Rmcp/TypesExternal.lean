@@ -664,6 +664,43 @@ inductive serde_json.value.Value : Type where
   /-- `Value::Object(m)`. -/
   | Object (m : serde_json.map.Map String serde_json.value.Value)
 
+/-! ## Iterators of `serde_json::Map` (PA01–PA10, translation patch 30)
+
+The x-mcp-header annotation checks of `mcp_headers.rs` iterate the entries and the values of a
+`serde_json::Map` from the front: the recursions of translation patch 30 (hunks C and O) call
+`Iterator::next` of `Iter` and `Values` (human decision PAD2 of 2026-12-25, signed off by PAD12). -/
+
+/-- [serde_json::map::Iter]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 1068:0-1068:19
+
+**Model: the entries not yet returned, in key order.** The Rust struct is `pub struct Iter<'a> {
+iter: IterImpl<'a> }` (lines 1068–1070) with `IterImpl<'a> = btree_map::Iter<'a, String, Value>`
+(lines 1072–1073; `preserve_order` is not enabled, see `serde_json.map.Map`). `Map::iter` creates
+it over the whole map (lines 313–317), and `Iterator::next` delegates to `btree_map::Iter::next`
+(`delegate_iterator!`, lines 577–584, invoked at line 1077), which returns each entry once, in
+ascending key order, then `None` (it is a `FusedIterator`). The front and back B-tree handles and
+the remaining length are not modelled: the translated code calls `next` only (no `next_back`,
+`len` or `size_hint`), so the entries still to come are all it can observe. Exact for front
+iteration. -/
+@[rust_type "serde_json::map::Iter"]
+structure serde_json.map.Iter : Type where
+  /-- The entries not yet returned, ascending by key. -/
+  rest : List (String × serde_json.value.Value)
+
+/-- [serde_json::map::Values]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 1150:0-1150:21
+
+**Model: the values not yet returned, in key order.** The Rust struct is `pub struct Values<'a> {
+iter: ValuesImpl<'a> }` (lines 1150–1152) with `ValuesImpl<'a> = btree_map::Values<'a, String,
+Value>` (lines 1154–1155). `Map::values` creates it over the whole map (lines 337–341), and
+`Iterator::next` delegates to `btree_map::Values::next` (`delegate_iterator!`, invoked at line
+1159), which returns the value of each entry once, in ascending key order, then `None`. As for
+`serde_json.map.Iter`, only front iteration is translated. Exact for front iteration. -/
+@[rust_type "serde_json::map::Values"]
+structure serde_json.map.Values : Type where
+  /-- The values not yet returned, in the key order of their entries. -/
+  rest : List serde_json.value.Value
+
 /-! ## Types of the `task.rs` Tasks API (Q01–Q16, translation patch 10, human decision QD1)
 
 The enum `InputRequest` of `model/mrtr.rs` is opaque in the Charon settings (the type only,

@@ -274,6 +274,18 @@ TARGETS=(
   transport.common.mcp_headers.is_tchar                     # G02
   transport.common.mcp_headers.encode_header_value          # G03
   transport.common.mcp_headers.decode_header_value          # G04
+  # mcp_headers.rs x-mcp-header annotation checks and request name and argument helpers, all
+  # through translation patch 30 (human decisions PAD1, PAD2, 2026-12-25, signed off by PAD12).
+  transport.common.mcp_headers.validate_param_header_annotations  # PA01
+  transport.common.mcp_headers.property_annotations         # PA02
+  transport.common.mcp_headers.collect_property_annotations  # PA03
+  transport.common.mcp_headers.param_header_annotations     # PA04
+  transport.common.mcp_headers.has_off_chain_annotation     # PA05
+  transport.common.mcp_headers.schema_map_has_off_chain_annotation  # PA06
+  transport.common.mcp_headers.subschema_has_off_chain_annotation  # PA07
+  transport.common.mcp_headers.extract_name                 # PA08
+  transport.common.mcp_headers.primitive_to_string          # PA09
+  transport.common.mcp_headers.value_at                     # PA10
   # elicitation_schema.rs builders (X01-X75); X29, X32, X33, X35-X38, X40, X74, X75 need patch 08.
   model.elicitation_schema.StringSchema.new  # X01
   model.elicitation_schema.StringSchema.email  # X02
@@ -1132,12 +1144,26 @@ PATCH29_TARGETS=" handler.server.skill_catalog.parent
   handler.server.skill_catalog.is_manifest
   handler.server.skill_catalog.check_walked
   handler.server.skill_catalog.directory_child "
+# The x-mcp-header annotation checks and request name and argument helpers of mcp_headers.rs that
+# need translation patch 30 (human decisions PAD1, PAD2, 2026-12-25, signed off by PAD12):
+# PA01-PA10, none of them ORIGINAL (PA02's body is unchanged, but its callee PA03 does not translate
+# unmodified).
+PATCH30_TARGETS=" transport.common.mcp_headers.validate_param_header_annotations
+  transport.common.mcp_headers.property_annotations
+  transport.common.mcp_headers.collect_property_annotations
+  transport.common.mcp_headers.param_header_annotations
+  transport.common.mcp_headers.has_off_chain_annotation
+  transport.common.mcp_headers.schema_map_has_off_chain_annotation
+  transport.common.mcp_headers.subschema_has_off_chain_annotation
+  transport.common.mcp_headers.extract_name
+  transport.common.mcp_headers.primitive_to_string
+  transport.common.mcp_headers.value_at "
 case "${RMCP_TARGET_SET:-all}" in
   all) ;;
   phase2)
     phase2=()
     for t in "${TARGETS[@]}"; do
-      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS$PATCH26_TARGETS$PATCH27_TARGETS$PATCH28_TARGETS$PATCH29_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
+      [[ "$t" == model.request_state* || "$(printf '%s' "$PATCH04_TARGETS$PATCH05_TARGETS$PATCH06_TARGETS$PATCH07_TARGETS$PATCH08_TARGETS$PATCH09_TARGETS$PATCH10_TARGETS$PATCH11_TARGETS$PATCH12_TARGETS$PATCH13_TARGETS$PATCH14_TARGETS$PATCH15_TARGETS$PATCH16_TARGETS$PATCH17_TARGETS$PATCH18_TARGETS$PATCH19_TARGETS$PATCH20_TARGETS$PATCH21_TARGETS$PATCH22_TARGETS$PATCH23_TARGETS$PATCH24_TARGETS$PATCH25_TARGETS$PATCH26_TARGETS$PATCH27_TARGETS$PATCH28_TARGETS$PATCH29_TARGETS$PATCH30_TARGETS" | tr '\n' ' ')" == *" $t "* ]] \
         || phase2+=("$t")
     done
     TARGETS=("${phase2[@]}")
@@ -1169,9 +1195,9 @@ check_output() {
   # target, i.e. PATCH04_TARGETS (here) and `patch04` (scripts/check-original-linkage.sh) disagree
   # with the call graph, and the ORIGINAL claim would silently skip checking it.
   if [[ "${RMCP_TARGET_SET:-all}" == phase2 ]]; then
-    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS $PATCH26_TARGETS $PATCH27_TARGETS $PATCH28_TARGETS $PATCH29_TARGETS; do
+    for t in $PATCH04_TARGETS $PATCH05_TARGETS $PATCH06_TARGETS $PATCH07_TARGETS $PATCH08_TARGETS $PATCH09_TARGETS $PATCH10_TARGETS $PATCH11_TARGETS $PATCH12_TARGETS $PATCH13_TARGETS $PATCH14_TARGETS $PATCH15_TARGETS $PATCH16_TARGETS $PATCH17_TARGETS $PATCH18_TARGETS $PATCH19_TARGETS $PATCH20_TARGETS $PATCH21_TARGETS $PATCH22_TARGETS $PATCH23_TARGETS $PATCH24_TARGETS $PATCH25_TARGETS $PATCH26_TARGETS $PATCH27_TARGETS $PATCH28_TARGETS $PATCH29_TARGETS $PATCH30_TARGETS; do
       pat="^(noncomputable )?(private )?def ${t//./\\.}([[:space:]]|$)"
-      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25/26/27/28/29 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS/PATCH26_TARGETS/PATCH27_TARGETS/PATCH28_TARGETS/PATCH29_TARGETS and check-original-linkage.sh"
+      ! grep -Eq "$pat" <<<"$defs" || die "patch-04/05/06/07/08/09/10/11/12/13/14/15/16/17/18/19/20/21/22/23/24/25/26/27/28/29/30 target $t is translated from the unmodified source; update PATCH04_TARGETS/PATCH05_TARGETS/PATCH06_TARGETS/PATCH07_TARGETS/PATCH08_TARGETS/PATCH09_TARGETS/PATCH10_TARGETS/PATCH11_TARGETS/PATCH12_TARGETS/PATCH13_TARGETS/PATCH14_TARGETS/PATCH15_TARGETS/PATCH16_TARGETS/PATCH17_TARGETS/PATCH18_TARGETS/PATCH19_TARGETS/PATCH20_TARGETS/PATCH21_TARGETS/PATCH22_TARGETS/PATCH23_TARGETS/PATCH24_TARGETS/PATCH25_TARGETS/PATCH26_TARGETS/PATCH27_TARGETS/PATCH28_TARGETS/PATCH29_TARGETS/PATCH30_TARGETS and check-original-linkage.sh"
     done
   fi
   # Each `_` glob in [package.metadata.charon].start_from matches exactly one Rust item (plan

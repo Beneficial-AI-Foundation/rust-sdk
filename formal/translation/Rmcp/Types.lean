@@ -2930,6 +2930,18 @@ def transport.common.client_side_sse.NeverRetry := Unit
 def transport.common.http_header.validate_custom_header.closure :=
   http.header.name.HeaderName
 
+/-- [rmcp::transport::common::mcp_headers::extract_name::{closure}]
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 52:41-52:63 -/
+@[reducible]
+def transport.common.mcp_headers.extract_name.closure := Unit
+
+/-- [rmcp::transport::common::mcp_headers::PropertyAnnotation]
+    Source: 'crates/rmcp/src/transport/common/mcp_headers.rs', lines 123:0-128:1 -/
+structure transport.common.mcp_headers.PropertyAnnotation where
+  path : alloc.vec.Vec Str
+  schema : serde_json.value.Value
+  header : serde_json.value.Value
+
 /-- [rmcp::transport::common::server_side_http::ServerSseMessage]
     Source: 'crates/rmcp/src/transport/common/server_side_http.rs', lines 91:0-101:1
     Visibility: public -/

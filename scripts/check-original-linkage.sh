@@ -43,16 +43,17 @@
 # noncomputable/private/partial/unsafe, keyword, full name) it reads and that only docstrings or
 # comments precede, or every code line of the block is exactly one header command (module,
 # import, `@[expose] public section`, `open` of plain namespaces without in/renaming/hiding,
-# set_option, namespace, end, section); a committed header block must also be one of the
-# unmodified source; no `extends`; no
-# `where` or `let rec` auxiliary declaration in a def/theorem/abbrev/opaque; structure/class
-# members `  f g : T` or `  C ::` and inductive constructors `| C : T` or `| C`, one per line after
-# a head that `where` ends; no interpolated string (`s!"…"`); no non-ASCII letter Lean does not
-# read as one. One lexer pass drops string literals (also raw r#"…"#), char literals, `--` and
-# nested `/- … -/` comments; identifiers follow Lean's rules (letter-like ranges, subscripts,
-# `«…»`) and are compared without guillemets. The block's own declared name and identifiers
-# whose first segment is a parameter of the declaration's own signature (a binder group at
-# bracket depth 0 before the type colon, only when a depth-0 `:=` follows, and only after its
+# set_option, namespace, end, section, mutual); a committed header block must also be one of the
+# unmodified source, except the blocks `mutual` and `end` of a mutually recursive group, which must
+# alternate and close (translation patch 30, human decision PAD3, signed off by PAD12); no
+# `extends`; no `where` or `let rec` auxiliary declaration in a def/theorem/abbrev/opaque;
+# structure/class members `  f g : T` or `  C ::` and inductive constructors `| C : T` or `| C`, one
+# per line after a head that `where` ends; no interpolated string (`s!"…"`); no non-ASCII letter
+# Lean does not read as one. One lexer pass drops string literals (also raw r#"…"#), char literals,
+# `--` and nested `/- … -/` comments; identifiers follow Lean's rules (letter-like ranges,
+# subscripts, `«…»`) and are compared without guillemets. The block's own declared name and
+# identifiers whose first segment is a parameter of the declaration's own signature (a binder group
+# at bracket depth 0 before the type colon, only when a depth-0 `:=` follows, and only after its
 # group closes: not in earlier binders, its own type or its default value) are no lookups (human
 # decisions 2026-11-25 and 2026-11-26, patch 05; reviews a1-2, a2-1, b2-1, a3-1, b3-1, a4-1, b4-1,
 # b4-2; negative controls formal/trusted/evidence/linkage-scan/, git history at 9047c72); nor
@@ -179,6 +180,9 @@
 # file_name, SC03 uri_of, SC04 is_textual, SC05 mime_type_of, SC06 is_manifest, SC07 check_walked,
 # SC08 directory_child; human decisions SCD1, SCD4: none is ORIGINAL) and the opaque entry
 # ...::handler::server::skill_catalog::prim;
+# drop the ten patch-30 start points of transport/common/mcp_headers.rs (PA01-PA10, human decisions
+# PAD1, PAD2: none is ORIGINAL; patch 30 adds its functions to the module prim of patch 07, whose
+# opaque entry is already dropped);
 # keep the other exclude entries outside
 # rmcp::model::request_state*; keep hide_marker_traits), then run scripts/aeneas-translate.sh on
 # that copy with RMCP_NO_PATCHES=1 and RMCP_TARGET_SET=phase2 into <scratch-dir>/out, so every
@@ -555,6 +559,16 @@ patch29 = {"rmcp::handler::server::skill_catalog::parent",
            "rmcp::handler::server::skill_catalog::directory_child"}
 if not patch29 <= set(meta["start_from"]):
     sys.exit(f"start_from lacks the patch-29 start points {sorted(patch29 - set(meta['start_from']))}")
+# The start points of translation patch 30 (human decisions PAD1 and PAD2, 2026-12-25, signed off by
+# PAD12): PA01-PA10, the x-mcp-header annotation checks and the request name and argument helpers of
+# mcp_headers.rs; none is ORIGINAL (PA02 property_annotations is unchanged but calls the rewritten
+# PA03).
+patch30 = {mh + n for n in (
+    "validate_param_header_annotations", "property_annotations", "collect_property_annotations",
+    "param_header_annotations", "has_off_chain_annotation", "schema_map_has_off_chain_annotation",
+    "subschema_has_off_chain_annotation", "extract_name", "primitive_to_string", "value_at")}
+if not patch30 <= set(meta["start_from"]):
+    sys.exit(f"start_from lacks the patch-30 start points {sorted(patch30 - set(meta['start_from']))}")
 start = [s for s in meta["start_from"]
          if s not in phase1 and s not in patch04 and s not in patch05 and s not in patch06
          and s not in patch07 and s not in patch08 and s not in patch09 and s not in patch10
@@ -563,7 +577,7 @@ start = [s for s in meta["start_from"]
          and s not in patch18 and s not in patch19 and s not in patch20 and s not in patch21
          and s not in patch22 and s not in patch23 and s not in patch24
          and s not in patch25 and s not in patch26 and s not in patch27
-         and s not in patch28 and s not in patch29]
+         and s not in patch28 and s not in patch29 and s not in patch30]
 if not start:
     sys.exit("start_from has no Phase 2 entries")
 opaque = [o for o in meta["opaque"] if o not in (
@@ -672,7 +686,7 @@ ALLOWED_SRC = ("crates/rmcp/src/", "/rustc/", "/cargo/registry/")
 # any other command is not a header (fail closed; round-4 records review, 2026-11-26).
 HEADER = re.compile(r"^(module|(?:public )?import \S+|@\[expose\] public section|"
                     r"open(?!.*\b(?:in|renaming|hiding)\b)(?: [A-Za-z_][A-Za-z0-9_.]*)+|"
-                    r"set_option \S+ \S+|namespace \S+|end(?: \S+)?|noncomputable section|section)$")
+                    r"set_option \S+ \S+|namespace \S+|end(?: \S+)?|noncomputable section|section|mutual)$")
 def blocks(path):
     raw = open(path, encoding="utf-8").read()
     # Aeneas >= nightly-2026.11.24 adds "this code is generated from a macro invocation at: '…',
@@ -1182,8 +1196,20 @@ for fname in FILES:
                      f"outside {ALLOWED_SRC}")
     _, theirs = blocks(theirs_path)
     mine_headers = {b for b in mine if not heads(b)}
+    # The `mutual` … `end` frame of a mutually recursive group that only the committed translation
+    # has (translation patch 30, human decision PAD3, 2026-12-25, signed off by PAD12): a block that
+    # is exactly `mutual` or exactly `end`, alternating `mutual`, `end`, `mutual`, … and closed,
+    # changes no name resolution (a `mutual` block opens no namespace; each of its declarations is a
+    # block of its own and is scanned as one). Only `Funs.lean` may have such a frame (human
+    # decision PAD6, 2026-12-25, signed off by PAD12): in the other three files a `mutual` or `end`
+    # block is a header block the unmodified source does not have, and is refused below.
+    framed = ("mutual", "end") if fname == "Funs.lean" else ()
+    frame = [b.strip() for b in theirs if not heads(b) and b.strip() in framed]
+    if frame != ["mutual", "end"] * (len(frame) // 2):
+        sys.exit(f"[linkage] error: cannot be scanned: the committed {fname} has `mutual`/`end` "
+                 f"blocks that do not alternate and close: {frame[:6]!r} (plan Section 19)")
     for b in theirs:
-        if not heads(b) and b not in mine_headers:
+        if not heads(b) and b not in mine_headers and b.strip() not in framed:
             sys.exit(f"[linkage] error: cannot be scanned: the committed {fname} has a header block "
                      f"the unmodified source does not have: {b.strip().splitlines()[0][:100]!r} "
                      "(an `open`/`namespace`/`set_option` changes name resolution; plan Section 19)")
