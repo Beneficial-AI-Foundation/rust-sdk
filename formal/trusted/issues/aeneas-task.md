@@ -11,6 +11,12 @@ and `aeneas -backend lean repro.llbc -dest out` (`RUSTUP_TOOLCHAIN=nightly-2026-
 bundle directory first on `PATH`); the scratch directories that held them are not kept. Each was
 re-run on 2026-11-29 with the result stated.
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `task-1` and `task-2` STILL PRESENT, the same verdict, with
+the same Charon and Aeneas exit codes, as in a run with `nightly-2026.12.08-0a8562f` the same day.
+The workaround is still needed.
+
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `task-1`, `task-2` STILL PRESENT, the same verdict as with

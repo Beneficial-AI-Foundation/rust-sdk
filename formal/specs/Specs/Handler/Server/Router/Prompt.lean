@@ -69,8 +69,9 @@ for the trait impls the impl block, then the `fn` lines): PRR10 64–66, patched
 **Translated configuration** (the statements hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan Section 15,
-human decision H1), with `overflow-checks=true` and `debug-assertions=true`; Charon 0.1.338, Aeneas
-`nightly-2026.12.08-0a8562f`; the copy with translation patches 01–26.
+human decision H1), with `overflow-checks=true` and `debug-assertions=true`; Charon 0.1.343, Aeneas
+`nightly-2026.12.24-e70d34e` (until 2026-12-29 Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`);
+the copy with translation patches 01–26.
 
 **Models relied on** (`formal/trusted/Rmcp/{TypesExternal,FunsExternal}.lean`; human decisions
 PRRD2, PRRD5; evidence `formal/trusted/evidence/README.md`, "`PromptRouter` externals"): the

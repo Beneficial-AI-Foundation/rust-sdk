@@ -13,6 +13,12 @@ dependencies `serde = "1"` and `serde_json = "1"` (1.0.154), an empty `[workspac
 `scripts/aeneas-issues.sh` with `--opaque serde_json --opaque serde_core --exclude serde`; their
 sources are below.
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `reqparams-1` and `reqparams-2` STILL PRESENT, the same
+verdict, with the same Charon and Aeneas exit codes, as in a run with `nightly-2026.12.08-0a8562f`
+the same day. The workaround is still needed.
+
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `reqparams-1`, `reqparams-2` STILL PRESENT, the same verdict
@@ -37,8 +43,9 @@ serde_json::value::Value` to the `charon` arguments to translate this enum." at 
 patch-01..19 copy of `model.rs` (upstream line 367, the `match value`) and flags the LLBC with
 `has_errors`, so `scripts/aeneas-translate.sh` stops ("charon reported errors"). The same expression
 on the same deserializer is the opaque `meta::prim::decode_request_id` of patch 09 (hunk M4,
-`meta-1`); hunk S2 moves it, unchanged, into `prim::request_id_from_value`. Making `serde_json`
-transparent is not an option (it is opaque by plan Section 4; its models cite it).
+`meta-7` of `aeneas-meta.md`; `meta-1` until 2026-12-29); hunk S2 moves it, unchanged, into
+`prim::request_id_from_value`. Making `serde_json` transparent is not an option (it is opaque by
+plan Section 4; its models cite it).
 
 <!-- repro: id=reqparams-1 patch=20 hunk=S2 crate=mini edition=2021 deps=serde=1,serde_json=1.0.154 cargo="--config profile.dev.overflow-checks=true" charon="--opaque serde_json --opaque serde_core --exclude serde" expect="reading the discriminant of an opaque enum" -->
 **Reproducer** (with `--opaque serde_json --opaque serde_core --exclude serde`):

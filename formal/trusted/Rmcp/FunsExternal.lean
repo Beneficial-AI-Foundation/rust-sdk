@@ -115,13 +115,13 @@ panics, with the exceptions stated in its docstring. Two conventions apply throu
   hides is the SHA-256 length overflow of the HMAC functions (section HMAC).
 
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
-(unchanged by the Aeneas upgrade to `nightly-2026.12.08-0a8562f`, 2026-12-11, which keeps that
-nightly; record in `formal/trusted/evidence/README.md`; Aeneas upgrade to
-`nightly-2026.11.28-b434e6e`, 2026-11-29, human decision AU2: every cited
-`rust-src` range was compared with `nightly-2026-09-17` and renumbered; no change of behaviour.
-Textual changes: `Arc` moved from `alloc/src/sync.rs` to `alloc/src/rcs/arc.rs`, and
-`From<Vec<T>> for Arc<[T]>` bounds its allocator by `AllocatorNightly`; the loop of
-`from_ascii_bytes_radix_impl` for short inputs uses `wrapping_mul` and `wrapping_add` or
+(unchanged by the Aeneas upgrades to `nightly-2026.12.24-e70d34e`, 2026-12-29, and to
+`nightly-2026.12.08-0a8562f`, 2026-12-11, which keep that nightly; record in
+`formal/trusted/evidence/README.md`; Aeneas upgrade to `nightly-2026.11.28-b434e6e`, 2026-11-29,
+human decision AU2: every cited `rust-src` range was compared with `nightly-2026-09-17` and
+renumbered; no change of behaviour. Textual changes: `Arc` moved from `alloc/src/sync.rs` to
+`alloc/src/rcs/arc.rs`, and `From<Vec<T>> for Arc<[T]>` bounds its allocator by `AllocatorNightly`;
+the loop of `from_ascii_bytes_radix_impl` for short inputs uses `wrapping_mul` and `wrapping_add` or
 `wrapping_sub` instead of plain arithmetic, which cannot overflow there (`can_not_overflow`);
 `SlicePartialEq::equal_same_length` is a `while` loop again; `RawVec::try_allocate_in` no longer
 wraps the pointer in `Unique`; the `Pattern` impls carry the safety qualifier the trait now
@@ -135,16 +135,15 @@ is now `Excluded(start)`; changed in the Aeneas upgrade, human decision 2026-11-
 2026-11-24, re-signed 2026-11-24). Textual changes without a change of behaviour then:
 `RawVec::finish_grow` uses `map_err` instead of a `match`, `SlicePartialEq::equal_same_length` a
 `for` instead of a `while` loop, `i64::from_ascii_radix` became `from_ascii_bytes_radix_impl` (same
-body, renamed panic helper), and comments);
-`/cargo/registry/…` is the crate at the version in the path. `scripts/aeneas-translate.sh`
-pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`,
-`digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.46`, `serde_json 1.0.157` (plan Section 4) and, since
-translation patch 04, `percent-encoding 2.3.2`, `unicode-normalization 0.1.26` and
-`unicode-general-category 1.1.0`, since translation patch 05 `url 2.5.9`, and since translation
-patch 23 `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0`, `http-body-util 0.1.5` and
-`uuid 1.26.1`, and since translation patch 27 `tokio-util 0.7.20`. One crate is cited without a pin:
-tokio 1.54.2, as resolved on 2026-12-14 (not pinned; cited only for a stated exception, no model
-relies on it). The Rust tests that check the models are listed in
+body, renamed panic helper), and comments); `/cargo/registry/…` is the crate at the version in the
+path. `scripts/aeneas-translate.sh` pins every crate cited here (`PINNED_DEPS`): `hmac 0.13.0`,
+`sha2 0.11.3`, `base64 0.23.1`, `digest 0.11.3`, `zeroize 1.9.2`, `chrono 0.4.46`,
+`serde_json 1.0.157` (plan Section 4) and, since translation patch 04, `percent-encoding 2.3.2`,
+`unicode-normalization 0.1.26` and `unicode-general-category 1.1.0`, since translation patch 05
+`url 2.5.9`, and since translation patch 23 `http 1.6.0`, `bytes 1.12.2`, `http-body 1.1.0`,
+`http-body-util 0.1.5` and `uuid 1.26.1`, and since translation patch 27 `tokio-util 0.7.20`. One
+crate is cited without a pin: tokio 1.54.2, as resolved on 2026-12-14 (not pinned; cited only for a
+stated exception, no model relies on it). The Rust tests that check the models are listed in
 `formal/trusted/evidence/README.md`.
 -/
 @[expose] public section

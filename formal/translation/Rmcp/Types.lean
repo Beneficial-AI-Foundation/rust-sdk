@@ -1129,6 +1129,15 @@ def model.capabilities.ClientCapabilities.supports_tasks.closure := Unit
 @[reducible]
 def model.capabilities.ServerCapabilities.supports_tasks.closure := Unit
 
+/-- [rmcp::model::capabilities::ServerCapabilitiesBuilderState]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 280:12-282:14; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
+    Visibility: public -/
+@[reducible]
+def model.capabilities.ServerCapabilitiesBuilderState (EXPERIMENTAL : Bool)
+  (EXTENSIONS : Bool) (LOGGING : Bool) (COMPLETIONS : Bool) (PROMPTS : Bool)
+  (RESOURCES : Bool) (TOOLS : Bool) :=
+Unit
+
 /-- [rmcp::model::capabilities::ServerCapabilitiesBuilder]
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 285:12-288:13; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
     Visibility: public -/
@@ -1144,20 +1153,19 @@ structure model.capabilities.ServerCapabilitiesBuilder (S : Type _) where
   tools : Option model.capabilities.ToolsCapability
   state : core.marker.PhantomData S
 
-/-- [rmcp::model::capabilities::ServerCapabilitiesBuilderState]
-    Source: 'crates/rmcp/src/model/capabilities.rs', lines 280:12-282:14; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 385:0-399:1
-    Visibility: public -/
-@[reducible]
-def model.capabilities.ServerCapabilitiesBuilderState (EXPERIMENTAL : Bool)
-  (EXTENSIONS : Bool) (LOGGING : Bool) (COMPLETIONS : Bool) (PROMPTS : Bool)
-  (RESOURCES : Bool) (TOOLS : Bool) :=
-Unit
-
 /-- [rmcp::model::capabilities::{rmcp::model::capabilities::ServerCapabilitiesBuilder<S>}::enable_tasks::{closure}]
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 454:32-454:63 -/
 @[reducible]
 def model.capabilities.ServerCapabilitiesBuilder.enable_tasks.closure (S :
   Type _) :=
+Unit
+
+/-- [rmcp::model::capabilities::ClientCapabilitiesBuilderState]
+    Source: 'crates/rmcp/src/model/capabilities.rs', lines 280:12-282:14; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
+    Visibility: public -/
+@[reducible]
+def model.capabilities.ClientCapabilitiesBuilderState (EXPERIMENTAL : Bool)
+  (EXTENSIONS : Bool) (ROOTS : Bool) (SAMPLING : Bool) (ELICITATION : Bool) :=
 Unit
 
 /-- [rmcp::model::capabilities::ClientCapabilitiesBuilder]
@@ -1172,14 +1180,6 @@ structure model.capabilities.ClientCapabilitiesBuilder (S : Type _) where
   sampling : Option model.capabilities.SamplingCapability
   elicitation : Option model.capabilities.ElicitationCapability
   state : core.marker.PhantomData S
-
-/-- [rmcp::model::capabilities::ClientCapabilitiesBuilderState]
-    Source: 'crates/rmcp/src/model/capabilities.rs', lines 280:12-282:14; this code is generated from a macro invocation at: 'crates/rmcp/src/model/capabilities.rs', lines 484:0-500:1
-    Visibility: public -/
-@[reducible]
-def model.capabilities.ClientCapabilitiesBuilderState (EXPERIMENTAL : Bool)
-  (EXTENSIONS : Bool) (ROOTS : Bool) (SAMPLING : Bool) (ELICITATION : Bool) :=
-Unit
 
 /-- [rmcp::model::capabilities::{rmcp::model::capabilities::ClientCapabilitiesBuilder<S>}::enable_tasks::{closure}]
     Source: 'crates/rmcp/src/model/capabilities.rs', lines 512:32-512:63 -/

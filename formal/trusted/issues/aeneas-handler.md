@@ -10,6 +10,20 @@ of hunk V1) reverted at a time, with the 15 start points HS01–HS15 and the opt
 "repro"`, `edition = "2024"`, no dependency, an empty `[workspace]`), translated as
 `scripts/aeneas-issues.sh` runs them; each was run on 2026-12-07 with the result stated.
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `handler-1` and `handler-2` STILL PRESENT, the same verdict,
+with the same Charon and Aeneas exit codes, as in a run with `nightly-2026.12.08-0a8562f` the same
+day. The workaround is still needed. The hunks of the patch that no reproducer names were
+re-measured on 2026-12-29 with this toolchain by re-translating without each (record only, human
+decision of 2026-12-29): J1, R1, S1 and V1 still needed, with the errors of 2026-12-12 (for S1 and
+V1 the same `tracing` groups, now in tracing 0.1.45, with more follow-on "Internal error" lines);
+without S3, Charon and Aeneas exit 0 but the script stops on the same two targets without a
+definition (the two helpers it adds, which carry proofs), so S3 is kept; the build of that output
+copied by hand, not run on 2026-12-12, fails (10 errors); no retirement candidate
+(`../evidence/README.md`, "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas
+nightly-2026.12.24-e70d34e)").
+
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `handler-1`, `handler-2` STILL PRESENT, the same verdict as

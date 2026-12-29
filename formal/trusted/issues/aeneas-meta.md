@@ -13,6 +13,39 @@ and `aeneas -backend lean -dest out mini.llbc` (`RUSTUP_TOOLCHAIN=nightly-2026-0
 `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); their sources are below (the scratch directories that held
 them are not kept). Every reproducer was re-run on 2026-11-29 with the result stated.
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `meta-2`, `meta-3`, `meta-4` and `meta-5` STILL PRESENT, the
+same verdict, with the same Charon and Aeneas exit codes, as in a run with
+`nightly-2026.12.08-0a8562f` the same day. `meta-1` FIXED: Charon 0.1.343 includes Charon PR #1721
+("Fix incorrect binder handling"), which closed Charon issue #1717 ("could not find region"); Charon
+and Aeneas exit 0, and the closure of `decode` calls `deserialize` of the `Deserialize` instance
+with the deserializer instance of `&Value`. The per-hunk summary therefore named hunk M4 a
+retirement candidate. The in-context trial (patch 09 with only M4 reverted: the generic
+`decode_value` and `insert_serialized` of upstream and their eleven callers, the module `prim` kept,
+the Charon settings unchanged) shows M4 still needed: Charon exits 0 but flags the LLBC with
+"reading the discriminant of an opaque enum" at `model.rs` 382 (the `Deserialize` of
+`NumberOrString`, as `reqparams-1`), so `scripts/aeneas-translate.sh` stops with exit 1 before
+Aeneas; Aeneas run by hand on that LLBC exits 2, with "Unimplemented", "Inconsistent projection",
+"Internal error" and "Improperly typed constant value" errors, ignores the bodies of the derived
+`Deserialize` visitors of `Implementation`, `Icon`, `ClientCapabilities`, `RootsCapabilities`,
+`SamplingCapability`, `ElicitationCapability` and `FormElicitationCapability`, and stops on "Can't
+get the list of fields of this adt" (`serde_core::de::Unexpected`): the reasons in the header of
+patch 09 other than the region error. M4 stays while `serde_json` and `serde_core` are opaque
+(record: `../evidence/README.md`, "Aeneas upgrade of 2026-12-29"). Since then (AU13b) `meta-1` is
+`patch=none`, and the new reproducer `meta-7` of Issue 7 (the generic `decode` of Issue 1 called
+with the `Deserialize` impl of `reqparams-1`, which matches on the opaque `Value`) names M4: STILL
+PRESENT with `nightly-2026.12.24-e70d34e` (Charon exit 0, Aeneas exit 1) and with
+`nightly-2026.12.08-0a8562f` (the same exit codes, with the four region warnings of Issue 1 as
+well), both run 2026-12-29, so the per-hunk summary keeps M4. Issue 6 (no standalone reproducer) was
+not re-run by the script; its hunk M3, the only hunk of the patch that no reproducer names, was
+re-measured in context on 2026-12-29 with this toolchain by re-translating without it (record only,
+human decision of 2026-12-29): Issue 6 is still present, as on 2026-12-12 (the translation succeeds,
+but the `lake build` fails with 10 errors: the type `serde_json::map::IntoIter` unknown, `collect`,
+`all`, `any` not fields of `Iterator`), so M3 is kept; no retirement candidate
+(`../evidence/README.md`, "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas
+nightly-2026.12.24-e70d34e)"). The other workarounds are still needed.
+
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `meta-1`, `meta-2`, `meta-3`, `meta-4`, `meta-5` STILL
@@ -44,7 +77,11 @@ of `serde_core::de::Unexpected`). Worked around by the opaque wrappers `prim::de
 decoder closure parameter of `decode_value` (hunk M4); the `Serialize` side likewise by
 `prim::encode_*`.
 
-<!-- repro: id=meta-1 patch=09 hunk=M4 crate=mini edition=2021 deps=serde=1,serde_json=1.0.154 cargo="--config profile.dev.overflow-checks=true" charon="--opaque serde_json --opaque serde_core --exclude serde" expect="could not find region" -->
+<!-- repro: id=meta-1 patch=none crate=mini edition=2021 deps=serde=1,serde_json=1.0.154
+     note="FIXED by Charon 0.1.343 (Charon issue #1717, PR #1721); hunk M4 depends on meta-7"
+     cargo="--config profile.dev.overflow-checks=true"
+     charon="--opaque serde_json --opaque serde_core --exclude serde"
+     expect="could not find region" -->
 **Reproducer** (with `--opaque serde_json --opaque serde_core --exclude serde`):
 
 ```rust
@@ -60,7 +97,10 @@ where
 ```
 
 Charon: `warning: Unexpected error: could not find region '2_0` (four times, once `'1_0`), the LLBC
-flagged with errors (Aeneas itself exits 0 on this small crate).
+flagged with errors (Aeneas itself exits 0 on this small crate). Fixed in Charon 0.1.343 (Charon
+PR #1721, which closed Charon issue #1717): `meta-1` FIXED with `nightly-2026.12.24-e70d34e`
+(2026-12-29). Since then its marker is `patch=none` (AU13b): hunk M4 is still needed for the reason
+of Issue 7 (`meta-7`).
 
 **Draft issue (Charon).** *Title:* "could not find region" for a higher-ranked `Deserialize` bound
 called on a reference. *Body:* the reproducer above; expected: the call `T::deserialize::<'_>(value)`
@@ -191,3 +231,62 @@ instance (Aeneas exit 0).
 
 **Draft issue (Aeneas).** As the patch-08 draft "Iterator instances of std adapters with fields the
 library structure lacks"; add `serde_json::map::IntoIter` as a further instance.
+
+## Issue 7 (Charon): `T::deserialize(&Value)` reaching a `match` on the opaque `Value`
+
+**Effect here.** The other reason of hunk M4, left once Issue 1 was fixed (Charon 0.1.343): the
+generic `decode_value` of upstream (`meta.rs` lines 319–324) instantiates `T::deserialize` on a
+`&Value` with the `Deserialize` impls of the `_meta` fields (`insert_serialized`, lines 326–333, is
+the `Serialize` side, `serde_json::to_value`); the one of `NumberOrString` (`model.rs` line 382 of
+the patched copy) deserializes a `Value` and `match`es on it, and `serde_json` is opaque in the rmcp
+settings, so Charon warns "reading the discriminant of an opaque enum" and flags the LLBC with
+errors (as `reqparams-1` of `aeneas-reqparams.md`, Issue 1), and `scripts/aeneas-translate.sh` stops
+before Aeneas. Worked around by the opaque wrappers `prim::decode_*` (hunk M4). The reproducer is
+the generic `decode` of Issue 1 called with the type and `Deserialize` impl of `reqparams-1`,
+translated from `decode_id` only (`--start-from mini::decode_id`), so that the impl is reached only
+through `decode::<Id>` and `T::deserialize`, as in upstream's path. The trigger is the `match` on
+the opaque `Value` in the impl reached through the generic decode, the same trigger as
+`reqparams-1`, so the two change verdict together; that `T::deserialize` reaches such an impl in
+rmcp is shown by the in-context trial. It does not cover M4's further failures in context, which
+come after this one (Aeneas run by hand on the flagged LLBC of the in-context trial: the derived
+`Deserialize` visitors, `visit_map`, and the fatal "Can't get the list of fields of this adt" on
+`serde_core::de::Unexpected`), so M4's retirement still needs the in-context trial even when this
+reproducer is FIXED.
+
+<!-- repro: id=meta-7 patch=09 hunk=M4 crate=mini edition=2021 deps=serde=1,serde_json=1.0.154
+     cargo="--config profile.dev.overflow-checks=true"
+     charon="--opaque serde_json --opaque serde_core --exclude serde --start-from mini::decode_id"
+     expect="reading the discriminant of an opaque enum" -->
+**Reproducer** (with `--opaque serde_json --opaque serde_core --exclude serde` and
+`--start-from mini::decode_id`):
+
+```rust
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
+
+pub enum Id {
+    Number(i64),
+    Text(String),
+}
+
+impl<'de> Deserialize<'de> for Id {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value: Value = Deserialize::deserialize(deserializer)?;
+        match value {
+            Value::String(s) => Ok(Id::Text(s)),
+            _ => Err(serde::de::Error::custom("expected a string")),
+        }
+    }
+}
+
+pub fn decode<T>(v: Option<&Value>) -> Option<T>
+where
+    T: for<'de> Deserialize<'de>,
+{
+    v.and_then(|value| T::deserialize(value).ok())
+}
+
+pub fn decode_id(v: Option<&Value>) -> Option<Id> {
+    decode::<Id>(v)
+}
+```

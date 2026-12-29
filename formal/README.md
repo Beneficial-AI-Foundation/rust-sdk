@@ -719,12 +719,13 @@ exact, and it is backed by the 13 `pa_*` patch-02 tests, 92 mutants (all killed)
 test. Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the patched copy builds
 only on a nightly toolchain (`nightly-2026-11-25`).
 
-**Toolchain.** Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25`,
-Lean `v4.36.0` (since 2026-12-11, human decisions AU5–AU8; on GitHub CI on BAIF `main` since the
-merge of BAIF PR #50 (`6135bab`, 2026-12-12); until 2026-12-11 Aeneas `nightly-2026.11.28-b434e6e`
-and Charon `0.1.329`, human decisions AU1–AU3); the history of the toolchain and what the upgrades
-of 2026-11-29 and 2026-12-11 changed are in [`docs/TOOLCHAIN.md`,
-"Toolchain"](docs/TOOLCHAIN.md#toolchain).
+**Toolchain.** Aeneas `nightly-2026.12.24-e70d34e`, Charon `0.1.343`, Rust `nightly-2026-11-25`,
+Lean `v4.36.0` (since 2026-12-29, human decisions AU11–AU14; checked locally, not yet on GitHub CI;
+until 2026-12-29 Aeneas `nightly-2026.12.08-0a8562f` and Charon `0.1.338`, since 2026-12-11, human
+decisions AU5–AU8, on GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`,
+2026-12-12); until 2026-12-11 Aeneas `nightly-2026.11.28-b434e6e` and Charon `0.1.329`, human
+decisions AU1–AU3); the history of the toolchain and what the upgrades of 2026-11-29, 2026-12-11 and
+2026-12-29 changed are in [`docs/TOOLCHAIN.md`, "Toolchain"](docs/TOOLCHAIN.md#toolchain).
 
 **Axioms.** Every `#print axioms` list is within `[propext, Classical.choice, Quot.sound]` (Lean's
 standard axioms; some lists are shorter). `trusted/axioms.lock` and `trusted/native-axioms.lock`
@@ -1446,6 +1447,14 @@ of `lakefile.toml` by the lead; nothing blocks it.
   linkage-check changes, the Lean build and guards of their 15 statements and 1 law, the 13 `pa_*`
   tests). Still to do: show each CI check failing once on a throwaway branch, and reproduce the
   results from a fresh clone.
+- **Follow-ups of the Aeneas upgrade of 2026-12-29** (open): the first run of the three GitHub
+  workflows on the upgraded tree (so far only the local runs of their checks passed). Done on
+  2026-12-29: the human decisions AU11–AU14 (`docs/DECISIONS.md`; record in
+  `trusted/evidence/README.md`, "Aeneas upgrade of 2026-12-29"); the step-8 deletion trials of the
+  76 hunks no reproducer names (as AU7; record only), which found no retirement candidate (AU12;
+  record in `trusted/evidence/README.md`, "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas
+  nightly-2026.12.24-e70d34e)"). Left for the next change of patch 27: its header names the five
+  `ne` externals only under hunk G, though hunk A's `!=` has that reason too (AU12).
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires
   without a new model or dropping proved targets), and confirmed the reason for 07 M1's `.copied()`

@@ -7720,3 +7720,438 @@ retire-when is met, and the plain deletion now fails first on `Pattern`), and H8
 these hunks is the human's call (human decision AU10). 05 H4c confirms the reason of AU4, 07 M2q the
 unescaped literal of M2, and 05 H6k shows that the async shell part of H6 changes no translated
 block apart from `Source:` line numbers (the shell is translated neither with nor without the hunk).
+
+## Aeneas upgrade of 2026-12-29 (human decisions AU11–AU14)
+
+The Aeneas upgrade to `nightly-2026.12.24-e70d34e` (commit `e70d34ee`, "fix(lean): invalid index
+check in `Vec::insert` model (#1613)"; human decision of 2026-12-29 to upgrade to this commit with
+Lean unchanged) moves Charon from `0.1.338` (commit `3f69bd9f`) to `0.1.343` (commit `bea3fcc2`) and
+keeps the Rust toolchain `nightly-2026-11-25` (`rustc 1.102.0-nightly (739adecd4 2026-11-24)`, the
+bundle's `rust-toolchain` identical to that of the previous bundle), Lean `v4.36.0`, Mathlib
+`fc4f59e5` and the eight packages Mathlib brings in (`lake update aeneas` changes only the Aeneas
+entry of `lake-manifest.json`). The commit carries two lightweight release tags,
+`nightly-2026.12.24-e70d34e` and `nightly-2026.12.25-e70d34e`; with every tag fetched into the
+package clone, `git describe --tags --exact-match` gives `nightly-2026.12.24-e70d34e`, which is
+pinned (rule of AU1). Done on 2026-12-29 in a scratch clone of the repository, steps 1–11 of the
+upgrade procedure (`../patches/README.md`, "On an Aeneas/Charon upgrade"); the deletion trials of
+step 8 for the hunks no reproducer names (as AU7) are recorded in "Hunk-deletion trials of
+2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)" below. Human decisions of 2026-12-29
+(`../../docs/DECISIONS.md`): AU11 (the pin), AU12 (no retirement candidate, record only), AU13a and
+AU13b (the marker changes below) and AU14 (the procedure text).
+
+**Translation (steps 5–7).** `scripts/aeneas-translate.sh` exit 0 twice, byte-identical output
+(`Funs.lean`, `Types.lean`, both `*External_Template.lean`, `translation.json` and the LLBC), every
+patch applying unchanged, all 711 targets defined, no `sorry`, 2211 translated items, 649
+`start_from` patterns matched; `Funs.lean` sha256 `257f49e5…` (new pin, was `4d8936d9…`; the three
+pinned lines 11294, 16336 and 21523 keep their numbers and texts, string literals). The translation
+was compared with the one before the upgrade (the committed files, which the old bundle regenerated
+byte for byte in the same clone, and the two git-ignored templates of that run), with the method of
+the record of 2026-12-11 above (blocks as multisets, byte for byte, `Source:` fields included).
+`Funs.lean`: 1399 blocks on each side, 1389 named (1357 `def`, 32 `impl_def`), the multisets equal,
+only the order changed. `Types.lean`: 367 blocks, 362 named (162 `structure`, 141 `def`, 59
+`inductive`), the multisets equal, only the order changed. `FunsExternal_Template.lean`: 408 blocks,
+405 named `axiom` blocks, the multisets equal, only the order changed (no entry added or removed).
+`TypesExternal_Template.lean`: byte-identical (58 blocks, 55 named). `translation.json`: the items
+of its five lists compared as a multiset without the fields `def_id` and `impl_trait_def_id`: 2211
+items on each side (1442 `functions`, 397 `types`, 98 `globals`, 20 `trait_decls`, 254
+`trait_impls`), all equal (`source` fields included); 2139 distinct `rust_name`s on each side; the
+top-level fields differ only in `aeneas_version` and `charon_version`. Classification (step 6):
+`Source:` line numbers only 0, renames 0, body changes 0. The translation log has the same warnings
+as before (rustc's dead-code warnings in another order; one Aeneas source line in a warning moved).
+No model, proof or specification changes (step 7: no template entry added or removed).
+
+**Library and citations (step 10).** `backends/lean` of the Aeneas package, `0a8562fa` to `e70d34ee`
+(four commits: two Charon updates, #1626 and #1651; #1617; #1613), changes two files.
+`Aeneas/Std/Alloc/Vec.lean`: the model `Vec.insert` now succeeds for an index equal to the length
+(`i.val < v.length` became `i.val ≤ v.length`, Rust's own bound) and the premise `hbound` of
+`Vec.insert_spec` is weakened the same way (lines 183 and 194); neither the translation (no
+`Vec.insert` in `Funs.lean`), nor a model, nor a proof names `Vec.insert` or `Vec.insert_spec`, and
+the lines of the file that docstrings cite (64, `Vec.eq_iff`; 166–173, `Vec.push`) are unchanged.
+`Aeneas/Extract/Extract.lean`: `getLocalFileName` now stores the file name of an extracted
+declaration relative to the package root when the file lies below it (#1617). It feeds the span that
+each of the five extraction attributes stores in its environment extension (the `.olean` data):
+`rust_type`, `rust_trait`, `rust_fun`, `rust_trait_impl` and `rust_const`, all built by
+`mkAttribute` (lines 490, 601, 657, 705 and 748). The translation uses `rust_type` and `rust_trait`
+(`Types.lean`) and `rust_trait_impl` (`Funs.lean`), the models `rust_fun`, `rust_type` and
+`rust_const`; only the stored file names change. The linkage check (`scripts/linkage/Dump.lean`,
+`compare_env.py`) compares the number of entries of these extensions per module, not their contents.
+The change is cited by no docstring and changes no definition. No other file of the library changed.
+The Rust channel is unchanged, and so are the installed `rust-src` (the component of the channel
+manifest of 2026-11-25, sha256 `00b0a9a9…0fc45`, as for AU2 and AU5), the dependency pins
+(`PINNED_DEPS`; `scripts/aeneas-translate.sh --check-deps` exit 0) and every generated `Source:`
+field, so the library diff is the only re-check: no citation and no modelled behaviour changed.
+Found by the review of this upgrade: two docstrings still cited `Aeneas/Std/Vec.lean`, which no
+longer exists since the upgrade of 2026-11-24 (Aeneas `fb44cb4`): the docstring of the signed-off
+`Defs.CodecState.resultBytes` (text only; the definition is unchanged), which also called
+`alloc.vec.Vec` a subtype (`Subtype.ext`), and the module docstring of `Specs/Model.lean`. The first
+now cites `Aeneas/Std/Alloc/Vec.lean` with `Aeneas/Std/SliceDef.lean` and `alloc.vec.Vec.ext`, the
+second `Aeneas/Std/Alloc/Slice.lean` (`into_vec`) and `Aeneas/Std/Alloc/Vec.lean` (`Vec.len`,
+`Vec.deref`).
+
+**Build and audit (step 9).** `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` exit 0, 4063
+jobs, no `warning:` or `error:` line, against the downloaded library archive of the pinned tag (no
+Aeneas module built from source); `scripts/lean-guard.sh` `sources` (223 Lean files, the two
+git-ignored templates included; manifest at Aeneas `e70d34ee`), `build-log`, `axioms` (24783
+constants in 221 project modules, only `propext`, `Classical.choice`, `Quot.sound`; 0 trusted and 0
+native-code axioms; kernel replay of 24636 constants accepted, 147 unsafe or partial skipped; the
+same figures as before the upgrade with the old bundle, in the GitHub CI run of "Lean build" on BAIF
+`main` at `420b895` (2026-12-29), whose Lean files are the base's) and `aeneas-archive` (the archive
+`lean-build-aeneas-arm64-apple-darwin24.6.0.tar.gz` of the pinned tag matches its committed digest,
+2227 installed files identical to it) exit 0. A local pitfall: after `lake update aeneas` the
+package's build directory still held the old tag's library, and the first `lake build` compiled the
+164 Aeneas modules from source instead of fetching the archive; `lake build aeneas:release` (exit 0)
+fetched the archive of the pinned tag, and the clean rebuild above used it. Statements, checked
+mechanically between the trees before and after the upgrade (comments and docstrings stripped, white
+space normalised, each `theorem`/`lemma` from its keyword to the first `:=` outside brackets, per
+file as a multiset): 4501 statements in the 219 Lean files of `formal/specs/`, `formal/proofs/` and
+`formal/trusted/Rmcp/`, all identical; the 1491 `#print axioms` commands and their `#guard_msgs`
+expectations identical; every one of the 219 files identical up to comments and docstrings.
+
+**Workarounds (step 8).** `scripts/aeneas-issues.sh` with the new bundle, exit 1: of the 90
+standalone reproducers 87 STILL PRESENT, `meta-1` FIXED, `prompt-router-3` and `tool-router-9` ERROR
+(no pattern matched); Issue 6 of `../issues/aeneas-elicitation-schema.md` and of
+`../issues/aeneas-meta.md` SKIPPED (no standalone reproducer). The same script with
+`--tag nightly-2026.12.08-0a8562f` the same day: exit 0, all 90 STILL PRESENT. Every other
+reproducer has the same verdict and the same Charon and Aeneas exit codes under both bundles. The
+two manual checks were looked at by hand: `content-2` fails in Charon on the same pattern (exit 101)
+and `elicit-1` generates byte-identical Lean with both bundles. The three changed results, looked at
+by hand: `meta-1` (the closure of a generic `decode` calling `T::deserialize` with
+`T: for<'de> Deserialize<'de>`): Charon and Aeneas exit 0, and the generated Lean calls
+`deserialize` of the `Deserialize` instance with the deserializer instance of `&Value`; Charon
+PR #1721 ("Fix incorrect binder handling") closed Charon issue #1717, the region error "could not
+find region". `prompt-router-3` and `tool-router-9` (`patch=none`, an `async fn`): Charon 0.1.343
+translates the coroutine (Charon PR #1602) but still flags the LLBC with errors (`has_errors` true,
+as with the old bundle), exit 0: instead of the two recorded warnings ("Coroutine types are not
+supported yet", "Coroutines are not supported") it gives three, "Coroutines are only supported with
+`--mir elaborated|optimized`", "Unsupported coroutine drop" and "Item
+`repro::get::{closure#0}::DestructImpl::BuiltinAssocItemImpl(…)` caused errors; ignoring."
+(`repro::call::…` for `tool-router-9`; `…` stands for `core::marker::Destruct::DropGlueMethodDef`,
+the drop glue of the `async` block), and "The extraction generated 3 warnings". Aeneas exits 1 as
+before, now with "unreachable", "Encountered an error when analyzing the following type declarations
+group" and five "Internal error: please file an issue" on the type of the `async` block ("Could not
+translate type decl 'repro::get::{async}"; 7 errors, 3 unique) instead of "Found type error in the
+output of charon" and one "Internal error: please file an issue" (2 errors). The limit behind the
+`opaque` entries of `ToolRoute` and `PromptRoute` is unchanged in effect (an `async fn` does not
+translate); the markers' `expect` patterns no longer matched (changed below, AU13a). Per hunk (65
+hunks): keep 64; 09 M4 a retirement candidate, as `meta-1` is the only reproducer naming it.
+
+**In-context trial of 09 M4.** In a scratch clone of the upgraded tree: patch 09 with only hunk M4
+reverted (the generic `decode_value` and `insert_serialized` of upstream restored, and the six
+getters and five setters calling them as upstream does; hunks M1–M3, M5, M6 and the module `prim`
+kept, the header kept; the patch body regenerated with `diff -u` against the file as the earlier
+patches leave it), every other patch, the Charon settings and the scripts unchanged. All patches
+applied with `patch -p1 -F 0`. Result in the table; the trial patch and logs are kept outside the
+repository.
+
+| Hunk | Trial | Result | Error and location, or note |
+|---|---|---|---|
+| 09 M4 | plain (the `prim` decode/encode wrappers kept, then unused) | needed | Charon exit 0, but the LLBC is flagged: "reading the discriminant of an opaque enum" at `model.rs` 382:9 (the `match value` of the `Deserialize` of `NumberOrString`, now reached through `T::deserialize`; as `reqparams-1`), so `scripts/aeneas-translate.sh` stops (exit 1) before Aeneas: no translation, so no build and no linkage run. Aeneas run by hand on that LLBC: exit 2, 12 "Unimplemented", 9 "Inconsistent projection", 7 "Internal error", 2 "Improperly typed constant value" and 1 "Unexpected error"; the bodies of the derived `Deserialize` visitors (`visit_map`) of `Implementation`, `Icon`, `ClientCapabilities`, `RootsCapabilities`, `SamplingCapability`, `ElicitationCapability` and `FormElicitationCapability` ignored; then the fatal "Can't get the list of fields of this adt" on `serde_core::de::Unexpected` |
+
+**Result of step 8.** Among the hunks a reproducer names, no retirement candidate is confirmed (the
+deletion trials of the hunks no reproducer names, as AU7, found no retirement candidate either:
+"Hunk-deletion trials of 2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)" below). M4's
+remaining reasons are those of the header of patch 09 other than the Charon region error, which is
+fixed: the `Deserialize` impls reached through `T::deserialize` read the discriminant of the opaque
+`serde_json::Value` (`reqparams-1`) and fail in Aeneas (as `initialization-4` shows for hunks D1 and
+D2 of patch 17). Retiring M4 would also need (de)serializer models for `T::deserialize` on a
+`&Value` and for `serde_json::to_value`, so that the targets Y12–Y14, Y16–Y21, Y25 and Y26 keep
+exact models; the wrappers `prim::decode_*` and `prim::encode_*` and their models would then go. M4
+stays while `serde_json` and `serde_core` are opaque. The marker of `meta-1` then still named hunk
+M4, so the per-hunk summary named M4 a candidate; the marker changes below end that (AU13b).
+
+**Marker changes (AU13a, AU13b) and re-run** (2026-12-29, after the steps above; the pattern of
+AU13a and the options of `meta-7` as changed after review round 2). AU13a: the markers of
+`prompt-router-3` and `tool-router-9` expect the symptom of the new bundle, one pattern from each
+tool and both specific to the coroutine: "Unsupported coroutine drop" (Charon) and `Could not
+translate type decl '[^'\s]*\{async\}` (Aeneas, the type of the `async` block; the class excludes
+white space, so a match cannot run across words or lines), never the generic "Internal error" alone;
+the old patterns ("Coroutine types are not supported yet", "Coroutines are not supported") are kept
+as history in the "Result" paragraphs of the two issue files. A new pattern cannot make a reproducer
+FIXED by itself: FIXED needs no pattern to match and both tools to exit 0. AU13b: `meta-1` is
+`patch=none` (its note: fixed by Charon 0.1.343, Charon issue #1717 and PR #1721), and the new
+reproducer `meta-7` (`../issues/aeneas-meta.md`, Issue 7: the generic `decode` of `meta-1` called as
+`decode::<Id>` with the type and `Deserialize` impl of `reqparams-1`, which matches on the opaque
+`Value`; the options of `meta-1` and `--start-from mini::decode_id`, so that the impl is reached
+only through `decode::<Id>` and `T::deserialize`, as in upstream's path) names hunk M4 with the
+pattern "reading the discriminant of an opaque enum". The trigger is the `match` on the opaque
+`Value` in the impl reached through the generic decode (the warning at `src/lib.rs` 12:9), the same
+trigger as `reqparams-1`, so the two change verdict together; that `T::deserialize` reaches such an
+impl in rmcp is shown by the in-context trial. A control run with `--start-from mini::decode`
+instead (the generic function alone; not committed) gives no warning and FIXED with the new bundle,
+so the warning comes from the instantiation. `meta-7` covers the first failure of the in-context
+trial only, not the later ones (the derived `Deserialize` visitors, `serde_core::de::Unexpected`),
+so a future retirement of M4 still needs the in-context trial. Measured with both bundles, the
+changed reproducers alone first and then in full runs: with `nightly-2026.12.24-e70d34e`, `meta-7`
+STILL PRESENT (Charon exit 0, Aeneas exit 1), `prompt-router-3` and `tool-router-9` STILL PRESENT
+(Charon exit 0, Aeneas exit 1; each pattern matching its tool's log), `meta-1` FIXED; with
+`nightly-2026.12.08-0a8562f`, `meta-7` STILL PRESENT (the same exit codes, and the four region
+warnings of `meta-1` as well), `meta-1` STILL PRESENT, `prompt-router-3` and `tool-router-9` ERROR
+(no pattern matched; the old bundle gives the old symptom). Full runs (91 standalone reproducers):
+exit 0, 90 STILL PRESENT (`meta-7`, `prompt-router-3` and `tool-router-9` among them) and `meta-1`
+(`patch=none`) FIXED, no ERROR; per hunk keep for all 65 hunks (09 M4 by `meta-7`), no retirement
+candidate. With `--tag nightly-2026.12.08-0a8562f`: exit 1, 89 STILL PRESENT (`meta-1` and `meta-7`
+among them) and `prompt-router-3` and `tool-router-9` ERROR (no pattern matched), as expected of
+markers that record the new bundle's symptom; per hunk keep for all 65 hunks. Every other reproducer
+has the same verdict and the same Charon and Aeneas exit codes in both runs as in the two runs of
+step 8 above, and both runs give the same verdicts and exit codes before and after the changes of
+review round 2. The two manual checks and the two issues without a standalone reproducer as above.
+
+**Changes that could touch a recorded workaround** (to guide the deletion trials of the section
+"Hunk-deletion trials of 2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)", below). Aeneas
+`0a8562fa..e70d34ee`: the two Charon updates (#1626, #1651), the file names of #1617 and the
+`Vec::insert` fix of #1613; none names a recorded Aeneas issue. Charon `3f69bd9f..bea3fcc2` (102
+commits): #1602 translates coroutines (the async parts: 05 H3, the async shell of 05 H6, the async
+methods behind 24 L1, L2 and the helper of G1, the `opaque` entries of `ToolRoute` and
+`PromptRoute`, the coroutines named in patches 25 and 26; the reproducers show that Aeneas still
+fails on them); #1708 resolves builtin impls in the front end (it could touch the workarounds for
+function items used as closures or `FnOnce`: 05 H4c (AU4), 09 M1 (`meta-2`), 10 T1 (`task-2`), 13 P1
+(`prompt-1`), 16 S3 (`subscriptions-5`), 17 D1 (`initialization-5`), 29 D1; their reproducers are
+STILL PRESENT); #1711 and #1714 change `--lift-associated-types` (the GATs of 04 H1 and of the
+service layer behind patches 24–26); #1721 fixes the binder handling (`meta-1`, above); #1704
+(`rustc_bodysnatcher`) copies the MIR that rustc steals; #1713 catches recursive type
+translation; #1715 matches closure methods with patterns that start with an impl block (the
+`{impl …}` patterns of the `opaque` and `start_from` settings; every pattern still matches as
+before, above); #1716 orders bodies more stably (the translation's block order changed, its blocks
+did not); #1725 and #1726 change the item maps (the names of untranslated items); #1695 (an option
+to extract foreign types without their functions) and #1718 (`--start-from-attribute`), not used
+here.
+
+**Checks** (2026-12-29). `scripts/aeneas-install.sh` exit 0 (bundle sha256 `3647b5d8…`, the new
+committed entry; Charon `0.1.343` at `bea3fcc2`, the Rust nightly and the Lean toolchain as before);
+`lake update aeneas` and `lake build aeneas:release` exit 0; `scripts/aeneas-translate.sh` exit 0
+twice in the working clone and once more in a second scratch clone of the committed tree
+(translation unchanged, working tree clean), figures above;
+`scripts/aeneas-translate.sh --check-deps` exit 0 in that clone; the library tests of the patched
+copy (`cargo test --locked --no-default-features --features <translated>,macros --lib` with overflow
+checks and debug assertions, `RUSTUP_TOOLCHAIN=nightly-2026-11-25`) 1179 passed, 0 failed; the meta
+probe as the `patched-tests.yml` step runs it, exit 0, 7 passed; `scripts/check-original-linkage.sh`
+on that committed tree exit 0 (Funs.lean 722 blocks from the unmodified source: 714 identical and 8
+std trait instances equal up to committed-only fields; Types.lean 252, the functions template 126
+and the types template 30 identical, with the 3 allowed SDK blocks; 3354 constants and 152 externals
+elaborated, 69 generated instances of committed-only types) and `scripts/linkage/controls.py` on
+that run, 111 of 111. Clippy (`clippy 0.1.102 (739adecd44 2026-11-24)`, the same nightly as before,
+so unchanged by this upgrade), profiles `dev` and `test`, on the patched copy and on the unpatched
+upstream copy of the linkage run (same `Cargo.lock`), each run as
+`cargo clippy --locked --no-default-features --features <translated>,macros --lib`: exit 0 on all
+four runs, 28 and 50 warnings on the patched copy, 27 and 50 on the unpatched one; the only lint of
+the patched copy outside the upstream set is patch 05's `dead_code` on `with_lookup` (`dev`), as
+before. The patches, `crates/` and the scripts (but for comment lines) are the same in every commit
+of the upgrade after the re-translation, so these runs hold for its head.
+
+## Hunk-deletion trials of 2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)
+
+The hunk-deletion trials of step 8 of the upgrade procedure (`../patches/README.md`, "On an
+Aeneas/Charon upgrade") for the Aeneas upgrade of 2026-12-29 (section above), run on 2026-12-29 with
+its toolchain (Aeneas `nightly-2026.12.24-e70d34e`, Charon `0.1.343`, Rust `nightly-2026-11-25`), as
+the trials of 2026-12-12 did for the toolchain before (section "Hunk-deletion trials of 2026-12-12
+(AU7)"). Record only (human decision of 2026-12-29, as AU7 and AU10): the retirement candidates are
+listed, no hunk is deleted from a committed patch, and each patch would be retired later in a PR of
+its own.
+
+**Scope.** 76 hunks, read from the patch headers and the `repro` markers of `../issues/*.md` (the
+markers name 65 hunks, each by a reproducer STILL PRESENT with this toolchain; 09 M4, named by
+`meta-7` since AU13b, is also trialled in context in the section above): every hunk of the five
+patches without an issue file, 03 (hunks 1, 2), 04 (H1–H9), 05 (H1–H9), 06 (H1–H10) and 07 (M1–M4),
+and the 42 hunks of the later patches that no marker names: 08 E1–E5, 09 M3, 17 D1, D2, 18 R3, 19
+H1, 22 S1, S3, V1, J1, R1, 23 H2, U1, E1, S1, S2, Q1, V1, V3, A1–A3, O1–O3, 24 L1, L2, 27 B1, B2, F,
+A, N, G, 29 T1, M1, I1, D1 and 30 G. Against the 61 hunks of the trials of 2026-12-12: the same 61,
+and 15 more, the two hunks of patch 03 (re-measured on 2026-12-11 by re-translating without them,
+outside those trials; registry, "Before 2026-12-29") and the 13 hunks that no marker names in the
+patches added after 2026-12-12 (24 L1, L2; 27 B1, B2, F, A, N, G; 29 T1, M1, I1, D1; 30 G). Not in
+scope: patch 01 (the reviewed `request_state_wire` refactor, rule D2, no workaround hunk) and patch
+02 (tests only); the 65 hunks a marker names, which stay by rule while a reproducer naming them is
+STILL PRESENT (so patches 10–16, 20, 21, 25, 26 and 28 have no hunk in scope); the parts of a named
+hunk that no reproducer covers, which stay with their hunk (for example the helper of 24 G1, or the
+`!=` of 28 E1, whose reason, the `ne` fields, 27 G and 29 I1 measure here); and the Charon settings.
+
+**Method.** That of the trials of 2026-12-12 (their Method paragraph), in scratch clones of the
+upgraded tree (commit `d58e86d`, before this record), up to six trials at a time, each in a clone of
+its own: baseline `scripts/aeneas-translate.sh` exit 0 (all 711 targets defined, no `sorry`, 2211
+translated items, 649 `start_from` patterns matched, `Funs.lean` matching its pin, the working tree
+unchanged) and `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` exit 0 (4063 jobs, no
+`warning:` or `error:` line). 96 trials: the 79 of 2026-12-12, rerun with their trial patches (74
+byte for byte, the five of patch 22 with the current header of that patch, their bodies identical;
+the bodies of patches 04–09, 17–19 and 23 are unchanged since 2026-12-12, that of 22 differs only in
+its `index` line), and 17 new: 03 1, 2; 24 L1, L2 and the variants L1k, L2k; 27 B1, B2, F (its three
+`format!` together), A, N, G (both `!=`); 29 T1, M1, I1, D1; 30 G (`value_get` removed and
+`Value::get` restored at its five calls, in hunks N, C, V and A). A new trial patch is made as on
+2026-12-12: the hunk reverted to the upstream text in the file as the earlier patches leave it, the
+body regenerated with `diff -u`, the header kept. Every trial patch applies with `patch -p1 -F 0`,
+and every later patch, 24–30 included, applies after it unchanged. As on 2026-12-12, a module `prim`
+that a patch header lists as an entry of its own was kept whole, so wrappers only the reverted hunk
+called stay, unused and not translated (the template of 19 H1, for example, loses
+`prim::value_to_string`). The plain deletions of 24 L1 and L2 remove `list_tools_result` and
+`list_prompts_result`, which Charon `start_from` entries name; L1k and L2k restore the upstream arm
+in the async `handle_request` with the helper kept, then unused (as 05 H6k). Each trial:
+`scripts/aeneas-translate.sh`; the two `*External_Template.lean` compared with the baseline's
+(declared names); on exit 0 the full `lake build` above (where only the script's target check fails,
+the build of that output copied by hand, as for 06 H8b on 2026-12-12); when the build passes,
+`scripts/check-original-linkage.sh` on a scratch commit of the trial state (the patch and the
+translation), in which the sha256 of `Funs.lean` in `trusted/translation-pins.txt` is set to the
+trial's after a check that the three pinned lines keep their numbers and texts, as a retirement PR
+would do (without it the run stops at its gate `scripts/lean-guard.sh sources`, as a first run of 24
+L2k did after its text comparison passed); then the patch and `formal/translation/` restored. Exit
+codes, line numbers and error counts as on 2026-12-12 (Aeneas or Charon as the script reports them;
+lines of the trial copy; a build's count without its final "build failed" line). The logs (trial
+patch, translation log, template names and diffs, build and linkage logs) are kept outside the
+repository.
+
+| Hunk | Trial | Stage reached | Result | First error and location, or note | 2026-12-12 |
+|---|---|---|---|---|---|
+| 03 1 | plain | Aeneas | needed | Aeneas exit 1, "Unreachable" at `request_state.rs` 534:21-536:21 (the `match options.ttl` of `seal_at`) | not in the trials; the same error on 2026-12-11 at 531:21-533:21, without either hunk (hunk 2, kept here, adds three lines above `seal_at`) |
+| 03 2 | plain | Aeneas | needed | Aeneas exit 1, "Arrow types are not supported yet" and "Internal error: please file an issue" at `request_state.rs` 137:4-137:48 (the variant constructor `RequestStateError::Deserialization` as a function), then "Arrow types" on `open_json_with` (521:4-528:5), whose body is not translated (the template gains `open_json_with`) | not in the trials; the same error on 2026-12-11 |
+| 04 H1 | plain | Charon | needed | Charon "GATs cannot work with the `--lift-associated-types` option" (24 warnings) on hybrid-array 0.4.16 (`src/traits.rs` 22:1, `src/iter.rs` 65:1, 78:5), reached from `skill.rs` 121:9, 124:17 and 586:12; the LLBC is flagged with errors and the script stops | same |
+| 04 H2 | plain | Aeneas | needed | Aeneas exit 1, "Early returns inside of loops are not supported yet" on `Skill::validate` (`skill.rs` 279:4-321:5) | same |
+| 04 H3 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `str::strip_suffix` (`str/mod.rs` 2506:4-2508:53), `str::rsplit` (1786:4-1788:53), `RSplit::next` (`str/iter.rs` 550:12-550:49), `pattern.rs` 103:0-103:31, CFailure | same |
+| 04 H4 | plain | Lean build | translates; kept (decision of 2026-11-25) | exit 0; the template gains `nfkc`, `Recompositions::next` and the type `Recompositions`; build exit 1, 10 errors (`Recompositions` unknown; `collect`, `all`, `any` not fields of `Iterator`) | same |
+| 04 H5 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), `Split::next_back` (`str/iter.rs` 589:12-589:54), `pattern.rs` 103:0-103:31, CFailure | same |
+| 04 H6 | plain | Aeneas | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure | same |
+| 04 H7 | plain | Aeneas | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure | same |
+| 04 H8 | plain | Aeneas | needed | Aeneas exit 1, "Unimplemented: found a loan and its corresponding borrow in the same region abstraction" on `validate_skills` (`skill.rs` 490:4-497:1) | same |
+| 04 H9 | plain | Lean build | translates; kept (decision of 2026-11-25) | exit 0; the template gains five `ne` (`bool`, `char`, `Arc<T>`, `String` against `str` and against `&str`); build exit 1, 7 errors ("fail to show termination" and "is not a definition" on the `PartialEq` instances of `char`, `str` and `&str`, `ne` unknown) | four `ne` (no `&str`), 5 errors |
+| 05 H1 | adjusted (as on 2026-12-12) | Aeneas | needed | Aeneas exit 2, "Dynamic trait types are not supported yet" at `metadata_resolver.rs` 93:0-98:1 and reqwest 0.13.5 `src/dns/resolve.rs` 21:0-21:30, CFailure | same |
+| 05 H2 | H2k: `with_base_url` kept, the match guard and `Arc::new([])` reverted | Aeneas | needed | Aeneas exit 1, "Internal error, please file an issue" at `metadata_resolver.rs` 116:27-124:27 | same |
+| 05 H2 | H2b: `Arc::new([])` only | Aeneas | needed | Aeneas exit 1, "Invalid inputs for unsized cast" at 132:30-132:42 | same |
+| 05 H3 | plain | Charon | needed | Charon warns "Coroutines are only supported with `--mir elaborated\|optimized`" at `metadata_resolver.rs` 83:18 (the `async move` block), its front end panics three times ("`…::resolve::{closure#0}` is not callable", Charon's `full_def.rs` 425:42), with "Unsupported coroutine drop" after the second; the LLBC is flagged with errors and the script stops | other messages: "Coroutine types are not supported yet" at 83:9; the same stage |
+| 05 H4 | plain | Charon | not translated | Charon exit 101: the `start_from` entry `proxy_host` names no item | same |
+| 05 H4 | H4k: `proxy_host` kept | Aeneas | needed | Aeneas exit 2, "Unimplemented" on the fn item `normalize_host` (262:0-264:1) and "Internal error" at `core/src/iter/traits/iterator.rs` 42:0-42:24 (`chain`), CFailure | same |
+| 05 H4 | H4c: the closure of AU4 only | Aeneas | needed | Aeneas exit 1, "Unimplemented" at 255:0-257:1 and 241:4-244:28 (the fn item as `FnOnce`) | same |
+| 05 H5 | plain | Aeneas | needed | Aeneas exit 2, "Internal error" at `iterator.rs` 42:0-42:24 (`chain`), CFailure | same |
+| 05 H6 | plain, adjusted (as on 2026-12-12) | Charon | not translated | Charon exit 101: the `start_from` entry `allowed_addresses` names no item | same |
+| 05 H6 | H6k: `allowed_addresses` kept, the async shell reverted | linkage | builds; kept | exit 0, the templates and the translation unchanged but for source line numbers (`Source:` lines, `translation.json` spans), build exit 0, linkage check exit 0 (as for the baseline); rustc warns "method `allowed_addresses` is never used" | translates and builds; linkage not run |
+| 05 H6 | H6f: `filter`/`collect` in `allowed_addresses` | Lean build | translates; kept | exit 0; the template gains `Iterator::filter`, `Filter::next` and the type `Filter`; build exit 1, 6 errors (`Filter` unknown; `filter`, `collect`, `all`, `any` not fields of `Iterator`) | same |
+| 05 H7 | plain | Lean build | translates; kept | exit 0; build exit 1, 1 error "Invalid field `Url`: The environment does not contain `ExtModel.UrlCarrier.Url`" (`Funs.lean` 17130:14) | same |
+| 05 H8 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `str::trim_end_matches` (`str/mod.rs` 2659:4-2661:53), `pattern.rs` 103:0-103:31, CFailure | same |
+| 05 H9 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `trim_end_matches` (2659:4-2661:53), `ends_with` (1465:4-1467:53), `pattern.rs` 103:0-103:31, CFailure | same |
+| 06 H1 | plain | Aeneas | needed | Aeneas exit 1, "Unimplemented" at the use of the constant (`auth.rs` 1388:15-1388:35) | same |
+| 06 H2 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `trim_end_matches`, `ends_with`, `pattern.rs` 103:0-103:31, CFailure | same |
+| 06 H3 | plain | Lean build | translates; kept | exit 0; build exit 1, 8 errors "Invalid field `Url`: … `ExtModel.UrlCarrier.Url`" (first at `Funs.lean` 17360:14) | same |
+| 06 H4 | plain | Aeneas | needed | Aeneas exit 1, "Unimplemented" on the fn item `is_loopback_metadata_host` (`auth.rs` 1399:4-1408:5) and "Internal error, please file an issue" on the let-else match (1423:20-1426:35); the template gains `From<Ipv4Addr>`, `From<Ipv6Addr>` for `IpAddr` and `Host::clone` | same |
+| 06 H5 | plain | Aeneas | needed | Aeneas exit 2, mixed recursive groups on the `tracing` callsite statics, as H5c (514 "Internal error" lines) | same (314 lines) |
+| 06 H5 | H5a: `trim` | Lean build | translates; kept | exit 0; the template gains `str::trim`; build exit 1, 1 error "Unknown identifier `core.str.Str.trim`" (`Funs.lean` 17573:15) | same |
+| 06 H5 | H5b: `or_else` | Lean build | translates; kept | exit 0; the template gains `Result::or_else`; build exit 1, 1 error "Unknown constant `Aeneas.Std.core.result.Result.or_else`" (`Funs.lean` 17605:6) | same |
+| 06 H5 | H5c: the `tracing` events | Aeneas | needed | Aeneas exit 2, "Detected groups of mixed mutually recursive definitions" on the callsite statics (tracing 0.1.45, `src/macros.rs` 871:8-882:10 and 2771:8-2780:10, from `auth.rs` 1458, 1467, 1477, 1483), then 512 "Internal error" lines | same groups (tracing 0.1.44), 312 lines |
+| 06 H6 | plain | Charon | not translated | Charon exit 101: the `start_from` entries `check_authorization_metadata_issuer` and `check_authorization_response_issuer` name no item | same |
+| 06 H6 | H6a: `IssuerError` back to `AuthError` | Aeneas | needed | Aeneas exit 2, "Dynamic trait types are not supported yet" on `AuthError` (`auth.rs` 602:0-706:1), then the fatal `Not_found` | same |
+| 06 H6 | H6b: `.map(str::to_owned)` | Aeneas | needed | Aeneas exit 1, "Unimplemented" and "Internal error" on the fn item `str::to_owned` (`alloc/src/str.rs` 260:4-260:32) used at `auth.rs` 2835:30-2836:31 | same |
+| 06 H7 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), `pattern.rs` 103:0-103:31, CFailure | same |
+| 06 H8 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), `pattern.rs` 103:0-103:31, CFailure | same |
+| 06 H8 | H8b: the closure form, `prim::strip_suffix` kept | target check | translates; kept (targets) | Aeneas exit 0, but the script stops: "2 target(s) have no definition" (`trim_root_slash`, `is_root_url`); the build of that output copied by hand exit 1, 7 errors in `proofs/Proofs/Transport/AuthMetadata/Common.lean` (the two helpers unknown, one follow-on error) | same |
+| 06 H9 | H9a: `.to_string()` | Lean build | translates; kept | exit 0; the template gains the blanket `ToString::to_string` and `Display for str`; build exit 1, 8 errors | same |
+| 06 H9 | H9b: `!=` | Lean build | translates; kept | exit 0; the template gains five `ne` (as 04 H9); build exit 1, 10 errors | four `ne`, 8 errors |
+| 06 H10 | plain | Charon | not translated | Charon exit 101: the `start_from` entry `check_resource_metadata_resource` names no item | same |
+| 06 H10 | H10a: `starts_with`, `ends_with` | Aeneas | needed | Aeneas exit 2, `Pattern`: `ends_with` (1465:4-1467:53), `pattern.rs` 103:0-103:31, CFailure | same |
+| 07 M1 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `ends_with` (1465:4-1467:53), `pattern.rs` 103:0-103:31, CFailure | same |
+| 07 M1 | M1copied: `bytes.first()`, `bytes.last()` without `.copied()` | Aeneas | needed | Aeneas exit 1, "Internal error, please file an issue" at `mcp_headers.rs` 88:7-88:50; the body of `requires_base64` is not translated | the same error at 67:7-67:50 |
+| 07 M1 | M1b: `chars().any` with the `c as u32` casts | Aeneas | needed | Aeneas exit 1, "Unreachable" at `mcp_headers.rs` 95:13-95:55 | the same error at 74:13-74:55 |
+| 07 M2 | plain | Aeneas | needed | Aeneas exit 1, "Unsupported switch scrutinee" at `mcp_headers.rs` 103:11-120:1 | the same error at 82:11-99:1 |
+| 07 M2 | M2q: `c == '\''` | Lean build | translates; kept | exit 0; build exit 1, 1 error "unexpected token '''; expected term" (`Funs.lean` 18735:20): the char literal is still printed unescaped | same |
+| 07 M3 | plain | Lean build | translates; kept | exit 0; the template gains 16 functions (`alloc::fmt::format`, `Display` instances, the base64 `Engine`) and 6 base64 types; build exit 1, 3 errors (base64 types unknown) | same |
+| 07 M4 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), `pattern.rs` 103:0-103:31, CFailure | same |
+| 07 M4 | M4s: `and_then` | Aeneas | needed | Aeneas exit 1, "Can't end abstraction 12 as it is set as non-endable" at `mcp_headers.rs` 384:18-384:73 | the same error at 252:18-252:73 |
+| 08 E1 | plain | Lean build | translates; kept (library gap) | exit 0; the template gains `alloc::fmt::format`, `core::hint::must_use`; build exit 1, 3 errors | same |
+| 08 E2 | plain | Lean build | translates; kept (library gap) | exit 0; blanket `ToString`, `Display for str`; build exit 1, 3 errors | same |
+| 08 E3 | plain | Aeneas | needed | Aeneas exit 1, "Internal error, please file an issue" at `elicitation_schema.rs` 994:8-1017:5 | same |
+| 08 E3 | E3loop: the upstream `for` loop with its early return, E3's three `.to_owned()` kept | Aeneas | needed | the same error at the same lines | same |
+| 08 E4 | plain | Lean build | translates; kept (library gap) | as E2; build exit 1, 5 errors | same |
+| 08 E5 | plain | Lean build | translates; kept (library gap) | as E2; build exit 1, 5 errors | same |
+| 09 M3 | plain | Lean build | translates; kept | exit 0; the template gains `Map::extend`, `IntoIter::next`, `Map::into_iter` and the type `serde_json::map::IntoIter`; build exit 1, 10 errors (`serde_json.map.IntoIter` unknown; `collect`, `all`, `any` not fields of `Iterator`) | same |
+| 17 D1 | plain | Aeneas | needed | Aeneas exit 2, "Internal error", "Inconsistent projection", "Unimplemented" on the derived `Deserialize` visitors (`model.rs` 1701:27, 1652:27, 1632:27), then the fatal "Can't get the list of fields of this adt" | same |
+| 17 D2 | plain | Lean build | translates; kept | exit 0; the template gains the six externals of the header; build exit 1, 8 errors (`serde_core.ser.Serializer` and others unknown) | same |
+| 18 R3 | plain | Lean build | translates; kept | exit 0; five `ne` (as 04 H9); build exit 1, 7 errors | four `ne`, 5 errors |
+| 19 H1 | plain | Lean build | translates; kept (library gap) | exit 0; blanket `ToString` and `Display for serde_json::Value`; build exit 1, 4 errors | same |
+| 22 J1 | plain | Aeneas | needed | Aeneas exit 2, the fatal "Can't get the list of fields of this adt" on `serde_json::value::Value` | same |
+| 22 R1 | plain | Aeneas | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure | same |
+| 22 S1 | plain: the two inline `tracing` events restored, S1's module `prim` kept | Aeneas | needed (library gap) | Aeneas exit 2, mixed recursive groups on the `tracing` callsite statics (from `service/server.rs` 488:8-491:9 and 499:4-503:5), then 604 "Internal error" lines | same groups (tracing 0.1.44), 378 lines |
+| 22 S3 | plain: its two helpers kept, unreached | target check | translates; kept (targets) | Charon and Aeneas exit 0, but the script stops: "2 target(s) have no definition" (`newest_index_with_initialize`, `is_newer_with_initialize`); the template gains `Iterator::filter`, `max_by`, `Filter::next`, `Option<&T>::cloned` and the type `Filter`; the build of that output copied by hand exit 1, 10 errors (`Filter` unknown; `filter`, `collect`, `all`, `any`, `max_by` not fields of `Iterator`; the two defaults and `cloned` unknown) | same; no build run then |
+| 22 V1 | plain | Aeneas | needed | Aeneas exit 2, mixed recursive groups on the `tracing` callsite statics (from `tool_name_validation.rs` 112–120) and `Pattern` (`ends_with`, `pattern.rs` 103:0-103:31), then 1247 "Internal error" lines | same (tracing 0.1.44), 1067 lines |
+| 23 H2 | plain | Aeneas | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure | same |
+| 23 U1 | plain | Lean build | translates; kept (library gap) | exit 0; the template gains `Uuid::new_v4`, `Display for Uuid`, blanket `ToString` and the type `uuid::Uuid`; build exit 1, 6 errors | same |
+| 23 E1 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`, CFailure | same |
+| 23 S1 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`, CFailure | same |
+| 23 S2 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`, CFailure | same |
+| 23 Q1 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`, CFailure | same |
+| 23 V1 | plain | Lean build | translates; kept (library gap) | exit 0; the template gains `alloc::fmt::format`, `Display` instances, `Full::new`, `poll_frame`, `BodyExt::boxed`, the `Buf` methods of `Bytes` and the types `Context`, `Frame`, `Full`; build exit 1, 7 errors | same |
+| 23 V3 | plain | Lean build | translates; kept (library gap) | exit 0; the template gains `Full::new`, `poll_frame`, `BodyExt::boxed`, the `Buf` methods and `From<&'static str>` of `Bytes` and the types `Context`, `Frame`, `Full`; build exit 1, 7 errors | same |
+| 23 A1 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `str::trim_matches` (2397:4-2399:57), `pattern.rs` 103:0-103:31, CFailure | same |
+| 23 A2 | plain | Lean build | translates; kept | exit 0; the template gains `str::trim`; build exit 1, 1 error "Unknown identifier `core.str.Str.trim`" | same |
+| 23 A3 | plain | Lean build | translates; kept | exit 0; the template gains `Iterator::filter_map`, `FilterMap::next` and the type `FilterMap`; build exit 1, 6 errors | same |
+| 23 O1 | plain | Lean build | translates; kept | as A2; build exit 1, 1 error | same |
+| 23 O2 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `strip_suffix` (2506:4-2508:53), CFailure | same |
+| 23 O3 | plain | Lean build | translates; kept | as A3; build exit 1, 6 errors | same |
+| 24 L1 | plain: the arm restored, `list_tools_result` removed | Charon | not translated | Charon exit 101: the `start_from` entry `list_tools_result` names no item | not trialled (patch added after 2026-12-12) |
+| 24 L1 | L1k: the arm restored, `list_tools_result` kept | linkage | builds; kept | exit 0, the templates and the translation unchanged but for source line numbers (`Source:` lines, `translation.json` spans), build exit 0, linkage check exit 0 (as for the baseline); rustc warns "function `list_tools_result` is never used" | not trialled |
+| 24 L2 | plain: the arm restored, `list_prompts_result` removed | Charon | not translated | Charon exit 101: the `start_from` entry `list_prompts_result` names no item | not trialled |
+| 24 L2 | L2k: the arm restored, `list_prompts_result` kept | linkage | builds; kept | exit 0, the templates and the translation unchanged but for source line numbers (`Source:` lines, `translation.json` spans), build exit 0, linkage check exit 0 (as for the baseline); rustc warns "function `list_prompts_result` is never used" | not trialled |
+| 27 B1 | plain | Lean build | translates; kept | exit 0; the template gains the nine functions of the header (`Full::from(String)`, `BodyExt::boxed`, `Full::poll_frame`, three `Buf` methods and `From<String>` of `Bytes`, the blanket `ToString`, `Display for str`) and the types `Context`, `Frame`, `Full`; build exit 1, 7 errors (`Context`, `Frame`, `Full` unknown) | not trialled (patch added after 2026-12-12) |
+| 27 B2 | plain | Lean build | translates; kept | exit 0; the template gains the seven functions of the header and the same three types; build exit 1, 7 errors | not trialled |
+| 27 F | plain: its three `format!` | Lean build | translates; kept | exit 0; the template gains `alloc::fmt::format`, `Display` of `str`, `String`, `Cow<str>` and `&T`, `Borrow` of `&T`, the `Join` of `[&str]` and `core::hint::must_use`; build exit 1, 24 errors (`borrow`, `fmt` not fields, "fail to show termination", …) | not trialled |
+| 27 A | plain: in `validate_initialize_method_header` (hunk K), the upstream `get_all`, `next`, `!=` and `format!` | Lean build | translates; kept | exit 0; the template gains `get_all`, `GetAll::iter`, `ValueIter::next`, `HeaderValue::from_static`, `as_bytes`, the `PartialEq` of `&HeaderValue`, five `ne`, `format!`, `Display` of `str`, `String`, `Cow<str>`, `must_use`, three methods of the sealed `AsHeaderName` for `&str` and the types `Entry`, `GetAll`, `ValueIter`, `TryEntryError`; build exit 1, 4 errors (`Entry`, `TryEntryError` unknown) | not trialled |
+| 27 N | plain | Lean build | translates; kept | exit 0; the template gains `Full::new`, `BodyExt::boxed`, `poll_frame`, three `Buf` methods and `From<&'static str>` of `Bytes` and the types `Context`, `Frame`, `Full`; build exit 1, 7 errors | not trialled |
+| 27 G | plain: both `!=` | Lean build | translates; kept | exit 0; five `ne` (as 04 H9); build exit 1, 7 errors | not trialled |
+| 29 T1 | plain | Aeneas | needed | Aeneas exit 2, `Pattern` (`pattern.rs` 103:0-103:31), CFailure | not trialled (patch added after 2026-12-12) |
+| 29 M1 | plain | Aeneas | needed | Aeneas exit 2, `Pattern`: `str::rsplit_once` (`str/mod.rs` 2024:4-2026:53, used at `skill_catalog.rs` 749:20-750:25), `pattern.rs` 103:0-103:31, CFailure | not trialled |
+| 29 I1 | plain | Lean build | translates; kept | exit 0; five `ne` (as 04 H9); build exit 1, 7 errors | not trialled |
+| 29 D1 | plain | Aeneas | needed | Aeneas exit 1, "Unimplemented" at `skill_catalog.rs` 412:33-412:63 (`map(Into::into)`); the body of `directory_child` is not translated | not trialled |
+| 30 G | plain | Lean build | translates; kept | exit 0; the template gains `Value::get` and the methods `index_into`, `index_into_mut`, `index_or_insert` of the sealed `serde_json::value::Index` for `str` and `&T`; build exit 1, 11 errors (five "Unknown constant `serde_json.value.Value.get`", three "Invalid field" on `index_into`, `index_into_mut`, `index_or_insert`, "fail to show termination", "`Serde_jsonValueIndexIndex` is not a definition", "unused `partial_fixpoint`") | not trialled (patch added after 2026-12-12) |
+
+**Result.** No retirement candidate: no hunk passes the translation, the build and the linkage check
+without it. Needed (the translation stops without the hunk, or without each part or variant tried):
+03 1, 2; 04 H1 (Charon), H2, H3, H5–H8; 05 H1–H5, H8, H9; 06 H1, H2, H4–H8, H10; 07 M1, M2, M4; 08
+E3; 17 D1; 22 J1, R1, S1, V1; 23 H2, E1, S1, S2, Q1, A1, O2; 29 T1, M1, D1 (most of them the
+`Pattern` trait). The translation succeeds without the hunk (or the part), but the hunk is kept, as
+the `lake build` then fails on externals without a model or on a name clash: 04 H4, H9 (decision of
+2026-11-25); 05 H7, 06 H3 (`Url`); 06 H9 (`ToString`, `ne`); 07 M3; 08 E1, E2, E4, E5; 09 M3; 17
+D2; 18 R3; 19 H1; 23 U1, V1, V3, A2, A3, O1, O3; 27 B1, B2, F, A, N (the body types, `format!`, the
+`HeaderMap` iterators, and for A also the five `ne`: the reasons in the header of patch 27); 27 G
+and 29 I1 (the five `ne`; their headers' reason, the `ne` field in every `PartialEq` instance
+record, which the ORIGINAL linkage check would see, is not reached, as the build fails first); 30 G
+(the sealed trait `Index`, as its header states); and the parts 05 H6f, 06 H5a, H5b; 07 M2q fails
+on the unescaped literal `'\''`, M2's own reason. Charon and Aeneas exit 0, but the script's target
+check fails: 06 H8b and 22 S3 (their two helper targets carry proofs). Plain deletions that stop in
+Charon because a `start_from` entry names a removed function: 05 H4, H6, 06 H6, H10 and 24 L1, L2.
+The three trials that pass the build, 05 H6k, 24 L1k and L2k, keep the function the hunk adds, which
+nothing calls then (rustc warns "never used"): the async code they restore is translated neither
+with nor without the hunk, and their translations differ from the baseline's only in source line
+numbers (the `Source:` lines and the spans of `translation.json`). Their linkage checks exit 0 with
+the baseline's figures (`Funs.lean` 722 blocks from the unmodified source, 714 identical and 8 std
+trait instances equal up to committed-only fields; 3354 constants and 152 externals elaborated).
+They are not candidates: deleting the hunk itself also deletes that function, so the plain deletion
+stops in Charon until its `start_from` entry goes, and the target with it (N09 `allowed_addresses`,
+RT01 `list_tools_result`, RT02 `list_prompts_result`, each proved); keeping the function unused
+would leave a target that is no longer the code the SDK runs. 24 L1 and L2 stay while the async
+`handle_request` is not a target (`../issues/aeneas-router.md`); whether Charon `0.1.343` and this
+Aeneas translate it as a start point was not measured here (it needs a change of the Charon
+settings, outside this method); the reproducers `prompt-router-3` and `tool-router-9` show Aeneas
+still failing on an `async` block.
+
+**Changes since 2026-12-12.** Every rerun trial reaches the same stage with the same result as on
+2026-12-12, with the same errors at the same places but for the following. 05 H3 stops in Charon
+with other messages (Charon PR #1602, which translates coroutines): the warning "Coroutines are only
+supported with `--mir elaborated|optimized`" at `metadata_resolver.rs` 83:18, then three front-end
+panics ("`…::resolve::{closure#0}` is not callable"), with "Unsupported coroutine drop" after the
+second, in place of "Coroutine types are not supported yet" at 83:9. 04 H9, 06 H9b and 18 R3 add
+five `ne` externals instead of four: the fifth, that of `PartialEq<&str> for String`, comes from an
+instance that the translation has defined since the EM translation stage of 2026-12-21 (patch 28),
+and the builds fail with two more errors each (7, 10 and 7; were 5, 8 and 5), on that instance. 22
+S3: the build of the output copied by hand, not run on 2026-12-12, fails with 10 errors. The four
+`tracing` trials (06 H5, H5c, 22 S1, V1) report the same groups from the same call sites, now in
+tracing 0.1.45 (pinned since 2026-12-15; 0.1.44 on 2026-12-12), with more follow-on "Internal error"
+lines (514, 512, 604, 1247; were 314, 312, 378, 1067), as the translation has grown from 1896 to
+2211 items. The errors of 07 M1copied, M1b, M2 and M4s are the same, at lines that patch 30 moves
+(it adds lines before them in `mcp_headers.rs`: 88, 95, 103–120 and 384; were 67, 74, 82–99 and
+252). 03 1 is "Unreachable" at `request_state.rs` 534:21-536:21, the same `match options.ttl` as at
+531:21-533:21 in the header of patch 03 and on 2026-12-11; the shift is not a toolchain change: the
+trial keeps hunk 2, which turns one line of `open_json_with`, above `seal_at`, into four (three
+lines more), while the measurement of the header and that of 2026-12-11 had neither hunk. The lines
+in `Funs.lean` of the build errors are higher, as the translation has grown. Of the Charon changes
+that the section above lists as possibly touching these workarounds, #1708 (builtin impls) leaves 05
+H4c "Unimplemented" at the same places and 29 D1 at the place its header states; #1711 and #1714
+(`--lift-associated-types`) leave the 24 GAT warnings of 04 H1 as they were; #1602 (coroutines)
+changes only the messages of 05 H3, and 05 H6k builds as before. The header reasons of the new
+trials hold: 27 B1, B2, F and N gain the externals their header lists, 27 G and 29 I1 the five `ne`,
+30 G the sealed `Index`, and 29 T1, M1 (the call at 749:20-750:25 of the trial copy; 754:20-755:25
+in the header) and D1 (412:33-412:63; 413:33-413:63 in the header, the trial copy without the hunk's
+comment line) stop in Aeneas as their headers state. 27 A gains the externals its header lists and,
+from its `!=` (`first != HeaderValue::from_static("initialize")`), also the five `ne`, which the
+header of patch 27 names only under G: A's comparison has G's reason too.
