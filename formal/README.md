@@ -641,8 +641,10 @@ checks PH01–PH11 (the PH hunks of translation patch 27, their 22 statements, t
 2026-12-23). The skill-catalog helpers SC01–SC08 (translation patch 29 and the feature `skills-fs`,
 their 13 statements, the 9 `sc_*`, 8 `patch-29` linkages) ran on GitHub CI on BAIF `main` at the
 merge of BAIF PR #62 (`f11f4c8`, 2026-12-25). The x-mcp-header annotation checks PA01–PA10
-(translation patch 30 and the linkage-check changes, PAD3, PAD6, 111 controls; their 15 statements,
-the 13 `pa_*`, 10 `patch-30` linkages) have been checked locally only, not yet on GitHub CI.
+(translation patch 30 and the linkage-check changes, PAD3, PAD6; their 15 statements, the 13 `pa_*`,
+10 `patch-30` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #63 (`420b895`,
+2026-12-29); the 111 controls of `scripts/linkage/controls.py`, which no workflow runs, passed
+locally.
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -1096,12 +1098,9 @@ of `lakefile.toml` by the lead; nothing blocks it.
   `proofs/Proofs/Transport/McpHeaders/ParamHeaders.lean` (`toStr_val_eq`, `utf8Bytes_inj`,
   `textOf_utf8Bytes`, `asciiToLower_eq_asciiLowercase`) restate lemmas of the enterprise-managed,
   metadata-resolver and skill-catalog proofs and are to be replaced by them in a later clean-up
-  (lead's decision of 2026-12-28); the translation, the Lean build, the linkage check with its
-  changes (PAD3, PAD6) and the patched tests of the PA targets have not yet run on GitHub CI; when
-  they have, the qualifier "locally only, not yet on GitHub CI" is dropped from this file,
-  `specs/README.md` and `docs/TRUSTED_BASE.md`, the mark "linkage CI pending" from the root
-  `README.md`, and "Not yet run on GitHub CI" from `trusted/evidence/README.md`, "`mcp_headers.rs`
-  x-mcp-header annotation checks".
+  (lead's decision of 2026-12-28); the workflows "Lean build", "Aeneas translation" (with the
+  linkage check and its changes, PAD3, PAD6) and "Patched tests" passed on BAIF `main` at the merge
+  of BAIF PR #63 (`420b895`, 2026-12-29).
 - **Synchronous helpers of `handler/server/skill_catalog.rs` (SC01–SC08)**: translated on 2026-12-24
   under human decisions SCD1–SCD4 of 2026-12-23 (scope SC01 `parent`, SC02 `file_name`, SC03
   `uri_of`, SC04 `is_textual`, SC05 `mime_type_of`, SC06 `is_manifest`, SC07 `check_walked`, SC08
@@ -1440,10 +1439,13 @@ of `lakefile.toml` by the lead; nothing blocks it.
   PH01–PH11: the PH hunks of translation patch 27, the Lean build and guards of their 22
   statements, the 7 `ph_*` tests), BAIF PR #61 (`a0e03db`, 2026-12-23; the enterprise-managed
   checks EM01–EM04: translation patch 28 and the feature `auth-enterprise-managed`, the Lean build
-  and guards of their 10 statements and 1 law, the 7 `em_*` tests), and BAIF PR #62 (`f11f4c8`,
+  and guards of their 10 statements and 1 law, the 7 `em_*` tests), BAIF PR #62 (`f11f4c8`,
   2026-12-25; the skill-catalog helpers SC01–SC08: translation patch 29 and the feature `skills-fs`,
-  the Lean build and guards of their 13 statements, the 9 `sc_*` tests). Still to do: show each CI
-  check failing once on a throwaway branch, and reproduce the results from a fresh clone.
+  the Lean build and guards of their 13 statements, the 9 `sc_*` tests), and BAIF PR #63 (`420b895`,
+  2026-12-29; the x-mcp-header annotation checks PA01–PA10: translation patch 30 and the
+  linkage-check changes, the Lean build and guards of their 15 statements and 1 law, the 13 `pa_*`
+  tests). Still to do: show each CI check failing once on a throwaway branch, and reproduce the
+  results from a fresh clone.
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires
   without a new model or dropping proved targets), and confirmed the reason for 07 M1's `.copied()`

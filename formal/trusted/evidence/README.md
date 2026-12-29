@@ -7118,8 +7118,9 @@ scripts/linkage/controls.py`: 111 of 111 cases have their expected outcome (exit
 four new cases of group A (a `mutual` group left open, a doubled `mutual`, an `end` with no
 `mutual`, each refused as "cannot be scanned", PAD3; a closed `mutual`/`end` pair in `Types.lean`,
 refused, as the frame rule holds in `Funs.lean` only, PAD6) and the two group B cases at the new
-caps (a twelfth `partial_fixpoint`, a fourteenth `recExt` entry, each refused). Not yet run on
-GitHub CI.
+caps (a twelfth `partial_fixpoint`, a fourteenth `recExt` entry, each refused). The linkage check
+also passed on GitHub CI (workflow "Aeneas translation") on BAIF `main` at the merge of BAIF PR #63
+(`420b895`, 2026-12-29).
 
 Tests (13 `pa_*` tests, listed in the patch 02 header; AI-drafted at the translation stage, with
 `pa_extract_name_methods` and further vectors added in translation fix rounds 1 to 3 and after the

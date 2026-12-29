@@ -1201,8 +1201,9 @@ summary).
 >   SC01–SC08 (translation patch 29 and the feature `skills-fs`, their 13 statements, the 9 `sc_*`
 >   tests, 8 `patch-29` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #62
 >   (`f11f4c8`, 2026-12-25). The x-mcp-header annotation checks PA01–PA10 (translation patch 30 and
->   the linkage-check changes, PAD3, PAD6, 111 controls; their 15 statements, the 13 `pa_*` tests,
->   10 `patch-30` linkages) are checked locally only, not yet on GitHub CI.
+>   the linkage-check changes, PAD3, PAD6; their 15 statements, the 13 `pa_*` tests, 10 `patch-30`
+>   linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #63 (`420b895`, 2026-12-29);
+>   the 111 controls of `scripts/linkage/controls.py`, which no workflow runs, passed locally.
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and

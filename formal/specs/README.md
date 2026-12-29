@@ -3254,9 +3254,10 @@ statements above.
 >   2026-12-23). The skill-catalog helpers SC01–SC08 (translation patch 29 and the feature
 >   `skills-fs`, their 13 statements, the 9 `sc_*` tests, 8 `patch-29` linkages) ran on GitHub CI on
 >   BAIF `main` at the merge of BAIF PR #62 (`f11f4c8`, 2026-12-25). The x-mcp-header annotation
->   checks PA01–PA10 (translation patch 30 and the linkage-check changes, PAD3, PAD6, 111 controls;
->   their 15 statements, the 13 `pa_*` tests, 10 `patch-30` linkages) have been checked locally
->   only, not yet on GitHub CI.
+>   checks PA01–PA10 (translation patch 30 and the linkage-check changes, PAD3, PAD6; their 15
+>   statements, the 13 `pa_*` tests, 10 `patch-30` linkages) ran on GitHub CI on BAIF `main` at the
+>   merge of BAIF PR #63 (`420b895`, 2026-12-29); the 111 controls of `scripts/linkage/controls.py`,
+>   which no workflow runs, passed locally.
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 62 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
 >   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, signed off with it,
