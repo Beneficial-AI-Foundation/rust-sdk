@@ -23,9 +23,10 @@
                                     check_native_lock).
   lean_guard.py build-log FILE      the `lake build` log has a "Build completed successfully"
                                     line and no `warning:`/`error:` line.
-  lean_guard.py selftest            self-tests of the two exact `sources` exemptions (generated
+  lean_guard.py selftest            self-tests of the three exact `sources` exemptions (generated
                                     macro-site docstrings; the dupNamespace options: zeroize,
-                                    the Cow borrow (TRRD4), bytes.bytes.Bytes), of the
+                                    the Cow borrow (TRRD4), bytes.bytes.Bytes; the claims in
+                                    SPEC/Challenge/), of the
                                     autoImplicit rules of `sources` and of the leanOptions rule
                                     of `lakefile` (the autoImplicit
                                     option of Rmcp and RmcpExternal).
@@ -699,8 +700,8 @@ def lineno(text, pos):
     return text.count("\n", 0, pos) + 1
 
 
-# Two exact exemptions (human decision 2026-11-24, Aeneas upgrade to nightly-2026.11.24-fb44cb4;
-# exercised by `lean_guard.py selftest`).
+# Three exact exemptions ((1) and (2): human decision 2026-11-24, Aeneas upgrade to
+# nightly-2026.11.24-fb44cb4; exercised by `lean_guard.py selftest`).
 # (1) Generated files: Aeneas adds to the `Source:` field of a docstring, for an item generated
 # from a Rust macro, the phrase MACRO_SITE_PHRASE. The word `macro` is excused only inside that
 # phrase, and only on a line that is exactly such a `Source:` line (MACRO_SITE_LINE). Such a
@@ -729,6 +730,29 @@ DUPNS_NEXT = {rel: [(decl, re.compile(r"\n/--(?:(?!-/|/-).)*-/\n(?:@\[(?:(?!/-)[
                                       + " " + re.escape(decl) + r"[ \n]", re.S))
                     for kw, decl in decls]
               for rel, decls in DUPNS.items()}
+
+
+# (3) SPEC/Challenge/: the claims for a VeriLib certificate (formal/SPEC/README.md). VeriLib wants each
+# as a theorem without its proof, `:= sorry`. The word is excused only there, only as this ending, and
+# only while the claim has the name and, line breaks apart, the text of a theorem restated in
+# RESTATED_DIRS. The files are in no library, so no build contains them.
+CLAIM_DIR = "SPEC/Challenge/"
+CLAIM = re.compile(r"^theorem (?:(?!^theorem ).)*? := (sorry)$", re.M | re.S)
+RESTATED_DIRS = ("specs/Specs", "proofs/Proofs/Internal")
+
+
+def claims_excused(formal, text):
+    """The positions of `sorry` in the claim file TEXT that exemption (3) excuses."""
+    restated = []
+    for d in RESTATED_DIRS:
+        for dirpath, _, filenames in os.walk(os.path.join(formal, d)):
+            for fn in sorted(filenames):
+                if fn.endswith(".lean"):
+                    with open(os.path.join(dirpath, fn), encoding="utf-8", errors="replace") as f:
+                        restated += f.read().split()
+    restated = " ".join(restated).replace("theorem _root_.", "theorem ")
+    return {m.start(1) for m in CLAIM.finditer(text)
+            if " ".join(text[m.start():m.start(1)].split()) + " " in restated}
 
 
 def macro_site_excused(text, pos):
@@ -815,10 +839,16 @@ def check_sources(formal):
                                 "the strict rule applies (update the pin in a reviewed PR)")
             used = set()
             dupns = set()
+            claims = claims_excused(formal, text) if rel.startswith(CLAIM_DIR) else set()
             for name, rx in rules:
                 for m in rx.finditer(text):
                     n = lineno(text, m.start())
                     if generated and name == "macro" and macro_site_excused(text, m.start()):
+                        continue
+                    if name == "sorry" and rel.startswith(CLAIM_DIR):
+                        if m.start() not in claims:
+                            errs.append(f"{rel}:{n}: banned: sorry (allowed only at the end of a claim that "
+                                        f"repeats a theorem of {' or '.join(RESTATED_DIRS)} word for word)")
                         continue
                     if (name, rx) == RULE_LINTER:
                         decl = dupns_excused(rel, text, m.start())
@@ -1167,7 +1197,7 @@ def check_native_lock(lock, got):
 
 
 def selftest():
-    """Positive and negative cases of the two exact exemptions of check_sources and of its
+    """Positive and negative cases of the three exact exemptions of check_sources and of its
     autoImplicit rules, run on temporary formal/ trees (each case: files to write, expected pass,
     expected message), and of the leanOptions rule of check_lakefile (lib_option_errors)."""
     import tempfile
@@ -1179,7 +1209,17 @@ def selftest():
     bytes_ty = "/-- doc -/\n@[rust_type \"bytes::bytes::Bytes\"]\nstructure bytes.bytes.Bytes : Type where\n"
     cow = ("/-- doc -/\n@[rust_fun \"alloc::borrow::{core::borrow::Borrow<alloc::borrow::Cow<'a, @B, @O>, @B>}"
            "::borrow\"]\ndef " + DUPNS_COW_DECL + " {B : Type} (b : B) : B := b\n")
+    restated = {"specs/Specs/X.lean": "theorem _root_.Theorems.x.f (n : Nat) :\n    n = n :=\n  rfl\n"}
+    claim = "/-- doc -/\ntheorem Theorems.x.f (n : Nat) : n = n := sorry\n"
+    claim_file = "SPEC/Challenge/Correctness/X.lean"
     cases = [
+        ("claim: repeats a restated theorem", restated | {claim_file: claim}, True, None),
+        ("claim: another statement", restated | {claim_file: claim.replace("n = n", "n = 0")}, False,
+         "banned: sorry"),
+        ("claim: another name", restated | {claim_file: claim.replace("x.f", "x.g")}, False, "banned: sorry"),
+        ("claim: a definition without a value", restated | {claim_file: claim + "def x : Nat := sorry\n"}, False,
+         f"{claim_file}:3: banned: sorry"),
+        ("claim: outside SPEC/Challenge/", restated | {"proofs/Proofs/X.lean": claim}, False, "banned: sorry"),
         ("macro site in generated docstring", {gen: "/-- [x]\n" + src_line + "\n"}, True, None),
         ("macro site line with extra text", {gen: "/-- [x]\n" + src_line + " macro\n"}, False, "banned: macro"),
         ("macro phrase in code position", {gen: "def f := 1 -- " + MACRO_SITE_PHRASE + "\nmacro \"x\" : term => `(1)\n"},

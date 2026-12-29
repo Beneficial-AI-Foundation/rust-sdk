@@ -1,0 +1,12 @@
+# What VeriLib needs to certify the proofs about rmcp: it checks the claims in formal/SPEC/Challenge.lean
+# against the proofs in formal/. There are no downloads, so there is no [build] section, no
+# [platform.*] section, no output and no [[source]].
+
+[app]
+slug = "mcp-formal"
+lean_toolchain = "leanprover/lean4:v4.36.0"   # must equal formal/lean-toolchain
+
+# The Lean code the certificate is about: the Lake project in formal/ and its default targets.
+[lean]
+src_dir = "formal"
+modules = ["Defs", "Proofs", "Specs"]

@@ -525,7 +525,9 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   the T06 comparison, the `VALUE` of `InitializeResultMethod` that MH32 reaches, and the message of
   the `initialize` branch of PH11 on repeated `Mcp-Method` values, PHD4). An edit together
   with an updated pin is caught only by the byte-for-byte regeneration in `aeneas-translation.yml`
-  and by review, which reads each pinned line in context;
+  and by review, which reads each pinned line in context. Another exception: `sorry` as the end of a
+  claim in `SPEC/Challenge/` that has the name and the text of a theorem restated in `specs/Specs/` or
+  `proofs/Proofs/Internal/` ([`SPEC/README.md`](../SPEC/README.md));
 - a file under `trusted/` contains an `rmcp`-namespace identifier or `export` (see [`TRUSTED_BASE.md`, "Namespace rule for
   `trusted/`"](TRUSTED_BASE.md#namespace-rule-for-trusted));
 - the `lake build` log has any line with `warning:` or `error:` (the allowlist is empty), or no

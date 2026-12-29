@@ -42,6 +42,8 @@ function).
   lists what must be trusted.
 - `formal/specs/` holds the readable `Defs` and the restated top-level public statements;
   `formal/proofs/` the proofs, the internal statements (`Proofs/Internal/`) and model laws.
+- `formal/SPEC/` holds the claims for a VeriLib certificate: some restated statements, word for word,
+  with a description for users ([`formal/SPEC/README.md`](formal/SPEC/README.md)). In no library.
 
 ## Specs, not tests
 
@@ -50,7 +52,8 @@ function).
   `Classical.choice`, `Quot.sound`. Top-level public functions go to `formal/specs/Specs/`,
   functions another verified function calls and private ones to `formal/proofs/Proofs/Internal/`.
 - No `sorry`, `admit`, `native_decide`, `bv_decide` or new `axiom`. Concrete vectors use
-  `decide +kernel` or `rfl`. All Lean names follow Mathlib conventions.
+  `decide +kernel` or `rfl`. All Lean names follow Mathlib conventions. One exception, checked by
+  `scripts/lean-guard.sh sources`: a claim in `formal/SPEC/Challenge/` ends in `:= sorry`.
 - Rust boundary tests do exist: they live in the test-only translation patch 02 (and upstream's
   `mod tests`), never in the SDK sources; they back the translation patches and the models.
 - Specifications are signed off by the human spec owner before any proof starts; a changed statement

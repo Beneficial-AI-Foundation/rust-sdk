@@ -20,10 +20,11 @@
 #       its trace is loaded and run by Lake at its first command).
 #
 #   scripts/lean-guard.sh sources
-#       First `lean_guard.py selftest` (the two exact exemptions of step 3: the Aeneas
-#       macro-site phrase in generated docstrings and the dupNamespace options in trusted/:
+#       First `lean_guard.py selftest` (the three exact exemptions of step 3: the Aeneas
+#       macro-site phrase in generated docstrings; the dupNamespace options in trusted/:
 #       zeroize and the Cow borrow (TRRD4) in FunsExternal.lean, bytes.bytes.Bytes in
-#       TypesExternal.lean;
+#       TypesExternal.lean; and `sorry` as the end of a claim in formal/SPEC/Challenge/ that
+#       repeats a restated theorem word for word (formal/SPEC/README.md);
 #       the autoImplicit rules of step 3; and the leanOptions rule of step 1).
 #       0. formal/lean-toolchain is exactly leanprover/lean4:v4.36.0 (LEAN_TOOLCHAIN in
 #          lean_guard.py, updated with the Aeneas rev); git tracks nothing under a `.lake`
