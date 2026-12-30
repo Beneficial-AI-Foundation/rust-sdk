@@ -17,7 +17,7 @@ function).
   |---|---|
   | Translate (copy + patches, Charon, Aeneas, pins) | `scripts/aeneas-translate.sh` |
   | Build every proof and spec | `cd formal && lake build --wfail Defs Proofs Specs Rmcp RmcpExternal` |
-  | Guards (banned constructs, build log, axioms, Aeneas archive) | `scripts/lean-guard.sh sources`, `build-log FILE`, `axioms`, `aeneas-archive` |
+  | Guards (banned constructs, build log, axioms, certificate claims, Aeneas archive) | `scripts/lean-guard.sh sources`, `build-log FILE`, `axioms`, `claims`, `aeneas-archive` |
   | `ORIGINAL` linkage (needs a committed tree) | `scripts/check-original-linkage.sh <scratch>` then `python3 -I scripts/linkage/controls.py <scratch> <controls-dir>` |
   | Patched copy, dependency pins | `scripts/aeneas-translate.sh --check-deps`; in `.llbc/work/crates/rmcp`: `cargo test --locked --no-default-features --features <the translated features>,macros --lib` (exact line: `formal/CONTRIBUTING.md`, "Building and checking") |
   | Are the Aeneas workarounds still needed? | `scripts/aeneas-issues.sh` |
@@ -42,6 +42,8 @@ function).
   lists what must be trusted.
 - `formal/specs/` holds the readable `Defs` and the restated top-level public statements;
   `formal/proofs/` the proofs, the internal statements (`Proofs/Internal/`) and model laws.
+- `formal/SPEC/` holds the claims for a VeriLib certificate: some restated statements, word for word,
+  with a description for users ([`formal/SPEC/README.md`](formal/SPEC/README.md)). In no library.
 
 ## Specs, not tests
 
@@ -50,7 +52,10 @@ function).
   `Classical.choice`, `Quot.sound`. Top-level public functions go to `formal/specs/Specs/`,
   functions another verified function calls and private ones to `formal/proofs/Proofs/Internal/`.
 - No `sorry`, `admit`, `native_decide`, `bv_decide` or new `axiom`. Concrete vectors use
-  `decide +kernel` or `rfl`. All Lean names follow Mathlib conventions.
+  `decide +kernel` or `rfl`. All Lean names follow Mathlib conventions. One exception, checked by
+  `scripts/lean-guard.sh sources`: a claim in `formal/SPEC/Challenge/` that repeats, word for word, a
+  theorem already proved and restated in `formal/specs/Specs/` or `formal/proofs/Proofs/Internal/`
+  ends in `:= sorry`. Only the spec owner chooses, adds or changes claims and their descriptions.
 - Rust boundary tests do exist: they live in the test-only translation patch 02 (and upstream's
   `mod tests`), never in the SDK sources; they back the translation patches and the models.
 - Specifications are signed off by the human spec owner before any proof starts; a changed statement

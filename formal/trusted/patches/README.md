@@ -1175,7 +1175,7 @@ order:
    human decision AU14.
 9. **Build and audit.** `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal`; the
    `lean-guard.sh` checks `sources`, `build-log`, `axioms` (still 0 trusted and 0 native-code
-   axioms) and `aeneas-archive`; check that no statement under `formal/specs/` and no
+   axioms), `claims` and `aeneas-archive`; check that no statement under `formal/specs/` and no
    `#print axioms` list changed, or record each change for re-sign-off.
 10. **Re-check the citations.** Every `rust-src` citation of the models, and the modelled behaviour
     behind it, against the new toolchain's `rust-src` (method and result as in the evidence record
@@ -1199,7 +1199,10 @@ order:
     section and "Trust items by area" of
     [`../../docs/TRUSTED_BASE.md`](../../docs/TRUSTED_BASE.md), the Lean docstrings that state
     the toolchain, [`../evidence/meta-probe/README.md`](../evidence/meta-probe/README.md), and
-    the comments of `formal/lakefile.toml` and `.github/workflows/lean-build.yml`. Statements
+    the comments of `formal/lakefile.toml` and `.github/workflows/lean-build.yml`. If the Lean
+    toolchain changes, `lean_toolchain` in `veriapps-build.toml` too; and read the descriptions in
+    [`../../SPEC/Challenge/`](../../SPEC/README.md) again, for each claim whose statement or
+    definitions changed. Statements
     of history stay, marked as such ("until <date>").
 13. **Pins, CI and records.** The translation pin (`../translation-pins.txt`); the toolchain
     tables of [`../../docs/TOOLCHAIN.md`](../../docs/TOOLCHAIN.md) and

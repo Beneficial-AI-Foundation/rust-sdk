@@ -12,7 +12,9 @@
 # files of the runner, including scripts/lean-guard.sh, before a later step of the same job:
 #   build: checks that the checkout holds no Lake state (scripts/lean-guard.sh fresh) and the
 #          lean-toolchain, lakefile, manifest and sources (scripts/lean-guard.sh sources)
-#          before elan is installed and before any `lean`/`lake` command, builds, and uploads formal/.lake/build and the
+#          before elan is installed and before any `lean`/`lake` command, builds, compares the claims of
+#          formal/SPEC/ with the proved theorems (scripts/lean-guard.sh claims, which compiles project
+#          code and so cannot run in job `check`), and uploads formal/.lake/build and the
 #          build log as one tar file.
 #   check: a fresh runner and a fresh checkout (the scripts come from git, not from job
 #          `build`), `fresh` and `sources` again before elan, a freshly installed pinned elan, freshly fetched Mathlib cache and Aeneas
@@ -37,6 +39,7 @@ on:
       - 'scripts/lean-guard.sh'
       - 'scripts/lean_guard.py'
       - 'scripts/lean-axiom-audit.lean'
+      - 'scripts/lean-claims.lean'
       - 'scripts/aeneas-install.sh'
       - '.github/workflows/lean-build.yml'
   pull_request:
@@ -45,6 +48,7 @@ on:
       - 'scripts/lean-guard.sh'
       - 'scripts/lean_guard.py'
       - 'scripts/lean-axiom-audit.lean'
+      - 'scripts/lean-claims.lean'
       - 'scripts/aeneas-install.sh'
       - '.github/workflows/lean-build.yml'
   workflow_dispatch:
@@ -157,6 +161,10 @@ jobs:
             echo "modules of cached packages were compiled: the selective cache fetch missed them" >&2
             exit 1
           fi
+
+      # The claims for a VeriLib certificate (formal/SPEC/README.md); writes nothing under formal/.
+      - name: Compare the claims with the proved theorems
+        run: ../scripts/lean-guard.sh claims
 
       # After the guard, so a package directory with a wrongly compiled module is never saved.
       - name: Save Lake packages (main only)
