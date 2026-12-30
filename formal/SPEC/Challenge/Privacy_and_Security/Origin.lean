@@ -38,11 +38,12 @@ theorem Theorems.tower.validate_origin_header_spec_of_enforced_nil
 when p is the port that was read from the `Origin` header or, if none was read, the default port of
 its scheme (80 for exactly `http`, 443 for exactly `https`). The rules `Any` and `Unspecified` match
 every port. An allowed origin that ends in `:*` gets the rule `Any`. One that is written without a
-port gets `Unspecified`, a use that the SDK calls deprecated. The server compares origins only if
-the list is not empty or `enforce_origin_validation()` is set; by default the check is off. How the
-header and the list are read is not covered, and neither is the comparison of scheme and host. This
-is about the SDK's own code, translated to Lean. What holds for every claim, such as what is assumed
-about other libraries, is listed in `formal/SPEC/README.md`. -/
+port gets `Unspecified`, a use that the SDK calls deprecated. So does, by finding H82 of this
+project, one whose port is not a number from 0 to 65535: it matches every port too. The server
+compares origins only if the list is not empty or `enforce_origin_validation()` is set; by default
+the check is off. How the header and the list are read is not covered, and neither is the comparison
+of scheme and host. This is about the SDK's own code, translated to Lean. What holds for every
+claim, such as what is assumed about other libraries, is listed in `formal/SPEC/README.md`. -/
 theorem Theorems.tower.AllowedPort.matches
     (self : rmcp.transport.streamable_http_server.tower.AllowedPort) (scheme : Str)
     (port : Option U16) :
