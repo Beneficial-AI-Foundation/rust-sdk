@@ -1,0 +1,83 @@
+# VeriApps / VeriLib release recipe for the formal verification of rmcp (the Rust MCP SDK).
+#
+# This repository is a Rust library with a Lean 4 verification project; VeriLib certifies the
+# Lean project (formal/) and builds no downloads: the Rust SDK is a library, and the Lean project
+# is a set of proofs, not an executable. Hence `[app]` has no `output` and there is no `[build]`
+# and no `[platform.*]` section. The recipe says WHAT is needed, never where to get it: no URLs.
+
+[app]
+slug = "mcp-formal"
+version = "3.10.0"                                 # the rmcp workspace version (Cargo.toml)
+lean_toolchain = "leanprover/lean4:v4.36.0"        # must equal formal/lean-toolchain
+reproducible = true
+
+# The Lean code the certificate is about: the Lake project in formal/ and its default targets
+# (lakefile.toml `defaultTargets`). `Specs` holds the 454 restated top-level guarantees listed in
+# specs.csv; `Proofs` the proofs and the internal statements; `Defs` the definitions they use.
+[lean]
+src_dir = "formal"
+modules = ["Defs", "Proofs", "Specs"]
+
+# Lake dependencies at the revs in formal/lake-manifest.json: one tar.gz of each repository at
+# that commit (GitHub's archive of the commit). Aeneas is used from its `backends/lean` subDir.
+# Mathlib and its dependencies come in through Aeneas.
+
+[[source]]
+name = "aeneas"
+version = "b434e6e83413c88a359dd15a2068885ccc4744c2"
+file = "aeneas-b434e6e83413c88a359dd15a2068885ccc4744c2.tar.gz"
+sha256 = "59e751cfbbe8fc601eadb5359e640568b66a6234d4f3ff3b24ec84e78416737e"
+
+[[source]]
+name = "mathlib"
+version = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+file = "mathlib-fc4f59e577feb1a4956671bc04ac18aaaf8cd842.tar.gz"
+sha256 = "0fe05bcc667f0b0dbcd7e7e10f4614a474eb6715bac250182d0281bb7c9c876f"
+
+[[source]]
+name = "plausible"
+version = "054b228ce0ac61d767c6e71ba73a24728f191b72"
+file = "plausible-054b228ce0ac61d767c6e71ba73a24728f191b72.tar.gz"
+sha256 = "b4603df64709d628172b32bfa3fe96524eeb3a62ab4042d58ffb258693c4d816"
+
+[[source]]
+name = "LeanSearchClient"
+version = "4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9"
+file = "LeanSearchClient-4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9.tar.gz"
+sha256 = "a0ab7e0b3ec259e0f218a7433097fb0a1c64729792155645eb4f7ee659d005ac"
+
+[[source]]
+name = "importGraph"
+version = "8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0"
+file = "importGraph-8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0.tar.gz"
+sha256 = "87d8eeb924c53b2bc4d35e9e706fd15608fad4da880efda9bf2267f08e8ce88b"
+
+[[source]]
+name = "proofwidgets"
+version = "2f0f3520daeac2d9310ff25b7a877a0e5cdaa203"
+file = "proofwidgets-2f0f3520daeac2d9310ff25b7a877a0e5cdaa203.tar.gz"
+sha256 = "eb4dd3d135c6f87d4525e730ec4a3c52683cbc06dbceb3166ae6be9cd963fdec"
+
+[[source]]
+name = "aesop"
+version = "66ff77cf0c4c898799e4b94d14db55f7a02d0c5a"
+file = "aesop-66ff77cf0c4c898799e4b94d14db55f7a02d0c5a.tar.gz"
+sha256 = "124d88dd049f354e09ccee1e99cf7488f42e986f1c00a40ca39e46647d26c3dd"
+
+[[source]]
+name = "Qq"
+version = "ff055a2fcc835935e0ae607339b455a5f5896b4b"
+file = "Qq-ff055a2fcc835935e0ae607339b455a5f5896b4b.tar.gz"
+sha256 = "2ff3d91e60a43bdd111f0274a1446c6e501d0a4c04d1b4636be91d1ed2cfa35f"
+
+[[source]]
+name = "batteries"
+version = "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
+file = "batteries-b4b25a3886a16daacaf6615c2eea7170a6e8f458.tar.gz"
+sha256 = "dfb91e30d8a0f7665d3b7c1ca7ffcae70e973d35a6a6cea09a913589a64fd016"
+
+[[source]]
+name = "Cli"
+version = "50810f72af7618bee62fe9800dc26e806c188703"
+file = "Cli-50810f72af7618bee62fe9800dc26e806c188703.tar.gz"
+sha256 = "b6f215885669e6dc829decb0282d9a67163a9da6c14503136fc6ec4493d412b2"
