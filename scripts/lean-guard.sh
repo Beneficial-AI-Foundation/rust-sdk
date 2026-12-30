@@ -6,11 +6,12 @@
 # nightly-2026.11.28-b434e6e, nightly-2026.12.08-0a8562f and the pinned nightly-2026.12.24-e70d34e).
 # A file could switch the option off, hide messages, add declarations without a kernel check, or run
 # code during the build, so CI also runs the subcommands below. The checks are in
-# scripts/lean_guard.py (run with `python3 -I`, Python >= 3.11) and scripts/lean-axiom-audit.lean.
+# scripts/lean_guard.py (run with `python3 -I`, Python >= 3.11), scripts/lean-axiom-audit.lean and
+# scripts/lean-claims.lean.
 # In CI (.github/workflows/lean-build.yml) both jobs run `fresh` and `sources` right after checkout,
 # before elan is installed and before any `lean` or `lake` command (Lake would load committed Lake
 # state, and elan would run the toolchain named in formal/lean-toolchain); job `build` then runs
-# `lake build`; job `check`, on a fresh runner with the scripts of a fresh checkout, fetches the
+# `lake build` and `claims`; job `check`, on a fresh runner with the scripts of a fresh checkout, fetches the
 # dependencies and runs `aeneas-archive`, then `unpack-build`, `build-log` and `axioms` on the
 # uploaded build output, so code run by the build cannot change these scripts.
 #
@@ -23,8 +24,10 @@
 #       First `lean_guard.py selftest` (the three exact exemptions of step 3: the Aeneas
 #       macro-site phrase in generated docstrings; the dupNamespace options in trusted/:
 #       zeroize and the Cow borrow (TRRD4) in FunsExternal.lean, bytes.bytes.Bytes in
-#       TypesExternal.lean; and `sorry` as the end of a claim in formal/SPEC/Challenge/ that
-#       repeats a restated theorem word for word (formal/SPEC/README.md);
+#       TypesExternal.lean; and `sorry` as the end of a claim in formal/SPEC/Challenge/, if the
+#       file has the fixed form of a claim file and the text of the claim is that of the one built
+#       theorem of the same full name restated in formal/specs/Specs/ or
+#       formal/proofs/Proofs/Internal/ (a comparison of texts, see `claims`; formal/SPEC/README.md);
 #       the autoImplicit rules of step 3; and the leanOptions rule of step 1).
 #       0. formal/lean-toolchain is exactly leanprover/lean4:v4.36.0 (LEAN_TOOLCHAIN in
 #          lean_guard.py, updated with the Aeneas rev); git tracks nothing under a `.lake`
@@ -135,6 +138,17 @@
 #       until RmcpExternal is reached), even if their .olean files exist from an explicit
 #       `lake build Rmcp RmcpExternal`.
 #
+#   scripts/lean-guard.sh claims
+#       Only after a successful `lake build`. Compiles each claim file that
+#       formal/SPEC/Challenge.lean imports into a temporary directory (nothing under formal/ is
+#       written) and fails on any message but the warning that a claim has no proof. Then
+#       scripts/lean-claims.lean compares each claim in Lean with the proved theorem of its name:
+#       the same type (names and kinds of bound variables aside), accepted by the kernel, without
+#       `sorry` in the statement, and the theorem rests only on propext, Classical.choice and
+#       Quot.sound. Compiling runs project code, so CI does this in job `build`, where
+#       code run by the build could change this script or the .olean files: against that, only review
+#       helps. It reads the .olean files as they are; that they fit the sources is checked by `axioms`.
+#
 #   scripts/lean-guard.sh aeneas-archive
 #       Checks every Aeneas Lean-library release archive that Lake downloaded
 #       (preferReleaseBuild; Lake itself checks no digest) against
@@ -166,14 +180,16 @@ guard_sources() {
   py sources "$F"
 }
 
-guard_axioms() {
-  local out trusted roots libdir sysroot lp tmp rc
+# For `axioms` and `claims`, after `lake build`: checks the build tree and sets the variables that
+# project_lean and its callers use.
+find_build() {
+  local out
   out="$(py roots "$F")"
-  trusted="$(sed -n 1p <<<"$out")"
-  roots="$(sed -n 2p <<<"$out")"
-  [[ -n "$roots" ]] || die "no default-target roots in formal/lakefile.toml"
-  libdir="$F/.lake/build/lib/lean"
-  [[ -d "$libdir" ]] || die "no $libdir; run lake build first"
+  TRUSTED="$(sed -n 1p <<<"$out")"
+  ROOTS="$(sed -n 2p <<<"$out")"
+  [[ -n "$ROOTS" ]] || die "no default-target roots in formal/lakefile.toml"
+  LIBDIR="$F/.lake/build/lib/lean"
+  [[ -d "$LIBDIR" ]] || die "no $LIBDIR; run lake build first"
   # The build output may come from an untrusted build (CI job `build`), so no Lean code of it
   # may run here, and nothing in it may stand in for the toolchain: not `lake env` (it puts
   # formal/.lake/build/bin first on PATH and formal/.lake/build/lib on the shared-library
@@ -181,16 +197,29 @@ guard_axioms() {
   # of the manifest, then the project's build (so no project .olean can shadow Init, Lean,
   # Lake or a package module), and no dynamic-loader variables.
   py buildtree "$F"
-  sysroot="$(cd "$F" && lean --print-prefix)"
-  [[ -x "$sysroot/bin/lean" && -d "$sysroot/lib/lean" ]] || die "no Lean toolchain at '$sysroot'"
-  lp="$(py leanpath "$F")"
+  SYSROOT="$(cd "$F" && lean --print-prefix)"
+  [[ -x "$SYSROOT/bin/lean" && -d "$SYSROOT/lib/lean" ]] || die "no Lean toolchain at '$SYSROOT'"
+  PROJECT_PATH="$SYSROOT/lib/lean:$(py leanpath "$F")"
+}
+
+# project_lean DIR ARG...: `lean ARG...` in formal/, with DIR after the project's build on LEAN_PATH
+# ('' for none).
+project_lean() {
+  local dir="$1"
+  shift
+  (cd "$F" && env -u LD_LIBRARY_PATH -u LD_PRELOAD -u DYLD_LIBRARY_PATH -u DYLD_INSERT_LIBRARIES \
+      -u DYLD_FALLBACK_LIBRARY_PATH LEAN_SYSROOT="$SYSROOT" LEAN_PATH="$PROJECT_PATH${dir:+:$dir}" \
+      "$SYSROOT/bin/lean" "$@")
+}
+
+guard_axioms() {
+  local tmp rc
+  find_build
   tmp="$(mktemp -d)"
   rc=0
-  # shellcheck disable=SC2086 # roots is a space-separated list of module names
-  (cd "$F" && env -u LD_LIBRARY_PATH -u LD_PRELOAD -u DYLD_LIBRARY_PATH -u DYLD_INSERT_LIBRARIES \
-      -u DYLD_FALLBACK_LIBRARY_PATH LEAN_SYSROOT="$sysroot" LEAN_PATH="$sysroot/lib/lean:$lp" \
-      "$sysroot/bin/lean" --run "$ROOT/scripts/lean-axiom-audit.lean" "$libdir" "$trusted" \
-      "$tmp/axioms.txt" "$tmp/native.txt" $roots) || rc=$?
+  # shellcheck disable=SC2086 # ROOTS is a space-separated list of module names
+  project_lean '' --run "$ROOT/scripts/lean-axiom-audit.lean" "$LIBDIR" "$TRUSTED" \
+      "$tmp/axioms.txt" "$tmp/native.txt" $ROOTS || rc=$?
   if [[ $rc -eq 0 ]]; then
     if [[ -f "$tmp/axioms.txt" && -f "$tmp/native.txt" ]]; then
       # Both locks are compared (and reported) even if the first comparison fails.
@@ -201,6 +230,30 @@ guard_axioms() {
     fi
   fi
   rm -f "$tmp/axioms.txt" "$tmp/native.txt"; rmdir "$tmp"
+  return "$rc"
+}
+
+guard_claims() {
+  local tmp m f log rc modules=()
+  find_build
+  while IFS= read -r m; do modules+=("$m"); done < <(sed -n 's/^import //p' "$F/SPEC/Challenge.lean")
+  [[ ${#modules[@]} -gt 0 ]] || die "no claim files in formal/SPEC/Challenge.lean"
+  tmp="$(mktemp -d)"
+  rc=0
+  for m in "${modules[@]}"; do
+    f="${m//.//}"
+    mkdir -p "$tmp/$(dirname "$f")"
+    # The one message allowed is the warning that a claim has no proof.
+    log="$(project_lean '' -o "$tmp/$f.olean" "SPEC/$f.lean" 2>&1)" || rc=1
+    log="$(grep -vE '^SPEC/[^ ]+: warning: declaration uses `sorry`$' <<<"$log" || true)"
+    [[ -z "$log" ]] || { printf '%s\n' "$log" >&2; rc=1; }
+  done
+  if [[ $rc -eq 0 ]]; then
+    project_lean "$tmp" --run "$ROOT/scripts/lean-claims.lean" "${ROOTS// /,}" "${modules[@]}" || rc=$?
+  else
+    log "error: the claim files do not compile as they should" >&2
+  fi
+  rm -rf "$tmp"
   return "$rc"
 }
 
@@ -242,7 +295,8 @@ case "${1:-}" in
   sources) [[ $# -eq 1 ]] || die "usage: $0 sources"; guard_sources ;;
   build-log) [[ $# -eq 2 ]] || die "usage: $0 build-log FILE"; py build-log "$2" ;;
   axioms) [[ $# -eq 1 ]] || die "usage: $0 axioms"; guard_axioms ;;
+  claims) [[ $# -eq 1 ]] || die "usage: $0 claims"; guard_claims ;;
   aeneas-archive) [[ $# -eq 1 ]] || die "usage: $0 aeneas-archive"; guard_aeneas_archive ;;
   unpack-build) [[ $# -eq 2 ]] || die "usage: $0 unpack-build TAR"; py unpack "$2" "$F" ;;
-  *) die "usage: $0 fresh | sources | build-log FILE | axioms | aeneas-archive | unpack-build TAR" ;;
+  *) die "usage: $0 fresh | sources | build-log FILE | axioms | claims | aeneas-archive | unpack-build TAR" ;;
 esac

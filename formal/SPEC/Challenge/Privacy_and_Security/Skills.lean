@@ -6,6 +6,8 @@ Authors: Hoang Le Truong
 import Rmcp.Funs
 import Defs.Skill
 
+set_option autoImplicit false
+
 open Aeneas Aeneas.Std Result
 open Defs.Skill
 open rmcp.model.skill (SkillResource SkillIntegrityError)
@@ -15,7 +17,8 @@ size and the SHA-256 hash that the entry of the file promises. If the size diffe
 promised and the actual size. If only the hash differs, it reports both hashes. SHA-256 is taken as
 given: that different files have different hashes is not proved. That the SDK checks every file is
 not part of the claim. This is about a translated copy of the SDK's code with some changes; that the
-copy behaves the same is tested, not proved. -/
+copy behaves the same is tested, not proved. What holds for every claim, such as what is assumed
+about other libraries, is listed in `formal/SPEC/README.md`. -/
 theorem Theorems.skill.SkillResource.verify (self : SkillResource) (bytes : Slice U8) :
     rmcp.model.skill.SkillResource.verify self bytes ⦃
       (result : core.result.Result Unit SkillIntegrityError) =>

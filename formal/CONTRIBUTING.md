@@ -74,7 +74,7 @@ scripts/                   aeneas-install.sh   downloads the pinned charon + aen
                            apply-patches.sh    copies the crate into .llbc/work/, applies patches
                            aeneas-translate.sh calls apply-patches.sh, then translates the copy
                            llbc-dir-guard.sh   work-directory guard
-                           lean-guard.sh, lean_guard.py, lean-axiom-audit.lean   CI guard
+                           lean-guard.sh, lean_guard.py, lean-axiom-audit.lean, lean-claims.lean   CI guard
                            check-original-linkage.sh, linkage/   ORIGINAL linkage check
                            aeneas-issues.sh    re-runs the drafted Aeneas/Charon reproducers
 .github/workflows/         aeneas-translation.yml, lean-build.yml, patched-tests.yml
@@ -196,7 +196,7 @@ accepted modules:
 Statements awaiting proofs stay in `specs/Drafts/`. A proof with `sorry` is never merged: every
 library sets `warningAsError`, and CI fails on any warning in this project's files. The claims in
 [`SPEC/`](SPEC/README.md) end in `:= sorry` because VeriLib wants them so; each repeats a statement
-that is proved here.
+that is proved here, and only the spec owner chooses, adds or changes them.
 
 ## Toolchain, translation and patches
 
@@ -660,6 +660,7 @@ lake exe cache get
 set -o pipefail; lake build --wfail 2>&1 | tee .lake/build.log    # .lake/ is git-ignored
 ../scripts/lean-guard.sh build-log .lake/build.log  # no warning or error line
 ../scripts/lean-guard.sh axioms             # only after a successful build: axioms, kernel replay
+../scripts/lean-guard.sh claims             # only after a successful build: SPEC/ against the proved theorems
 ../scripts/lean-guard.sh aeneas-archive     # Aeneas archive and installed build match the digest
 ```
 
@@ -683,10 +684,10 @@ generated translation, and `RmcpExternal`, the trusted models, also set `autoImp
 (human decisions XD3, XD9), so that an undefined name is a build error instead of a silently
 auto-bound variable. CI runs `lake build --wfail`, so any warning (including `sorry`, and warnings
 replayed from dependencies) fails the build; the `#guard_msgs` checks run as part of the build.
-`scripts/lean-guard.sh` adds the `sources`, `build-log`, `axioms` and `aeneas-archive` checks,
-because a file could switch the option off, hide messages, add declarations without a kernel check,
+`scripts/lean-guard.sh` adds the `sources`, `build-log`, `axioms`, `claims` and `aeneas-archive`
+checks, because a file could switch the option off, hide messages, add declarations without a kernel check,
 or run code during the build. What each check does, and its limits, is in [`docs/TOOLCHAIN.md`
-"Commands"](docs/TOOLCHAIN.md#commands); run `axioms` only after a successful `lake build`.
+"Commands"](docs/TOOLCHAIN.md#commands); run `axioms` and `claims` only after a successful `lake build`.
 
 ### Guard rules for hand-written Lean
 
@@ -704,7 +705,8 @@ see [Lean style](#lean-style) for the prose replacements):
   `trusted/Rmcp/TypesExternal.lean`, directly before the docstring, attribute and `structure
   bytes.bytes.Bytes` (decision
   TRD6), whose name repeats `bytes`. The exception for `sorry`: the end of a claim in
-  `SPEC/Challenge/` that repeats a restated theorem word for word.
+  `SPEC/Challenge/`, in a file of the fixed form, whose text is that of the one built and restated
+  theorem of the same full name ([`SPEC/README.md`](SPEC/README.md)).
 - `set_option autoImplicit` / `relaxedAutoImplicit` only with the value `false` (quoted or not,
   `… in` form included); in `translation/` these option names may not occur at all (human decision
   XD3: the generated `Rmcp` library sets `autoImplicit = false`, as does `RmcpExternal` (XD9), so

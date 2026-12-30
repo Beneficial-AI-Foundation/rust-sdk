@@ -6,6 +6,8 @@ Authors: Hoang Le Truong
 import Rmcp.Funs
 import Defs.CodecState
 
+set_option autoImplicit false
+
 open Aeneas Aeneas.Std Result
 open Defs.Wire
 open Defs.CodecState (CodecValid sealExpiry SealFits resultBytes)
@@ -18,7 +20,9 @@ which are told the time. For a codec with a key ring it is assumed that the key 
 different and have 1 to 255 bytes, that every key has at least 32 bytes, that the ids used for
 sealing and as fallbacks belong to keys, and that a codec which seals in the form `rs1` has this key
 among its fallbacks. The token must not be too long for a Rust string. This is about a translated
-copy of the SDK's code with some changes; that the copy behaves the same is tested, not proved. -/
+copy of the SDK's code with some changes; that the copy behaves the same is tested, not proved. What
+holds for every claim, such as what is assumed about other libraries, is listed in
+`formal/SPEC/README.md`. -/
 theorem Theorems.request_state.RequestStateCodec.seal_at_roundtrip (self : RequestStateCodec)
     (payload : Slice Std.U8)
     (options : SealOptions) (now now' : Std.I64)

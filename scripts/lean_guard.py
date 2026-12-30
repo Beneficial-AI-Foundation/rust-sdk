@@ -26,7 +26,7 @@
   lean_guard.py selftest            self-tests of the three exact `sources` exemptions (generated
                                     macro-site docstrings; the dupNamespace options: zeroize,
                                     the Cow borrow (TRRD4), bytes.bytes.Bytes; the claims in
-                                    SPEC/Challenge/), of the
+                                    SPEC/Challenge/, see claims_excused), of the
                                     autoImplicit rules of `sources` and of the leanOptions rule
                                     of `lakefile` (the autoImplicit
                                     option of Rmcp and RmcpExternal).
@@ -579,17 +579,11 @@ def line_at(text, pos):
     return text[a:] if b < 0 else text[a:b]
 
 
-def external_code(text):
-    """TEXT with comments (`--` to the end of the line; `/- -/` nested, docstrings included),
-    string literals (also raw `r"…"`, `r#"…"#`, interpolated) and character literals replaced
-    by spaces; newlines are kept, so line numbers stay."""
-    out, i, n = list(text), 0, len(text)
-
-    def blank(a, b):
-        for k in range(a, min(b, n)):
-            if out[k] != "\n":
-                out[k] = " "
-
+def comments_and_literals(text):
+    """The comments (`--` to the end of the line; `/- -/` nested, docstrings included), string
+    literals (also raw `r"…"`, `r#"…"#`, interpolated) and character literals of TEXT, as
+    (is a comment, start, end)."""
+    i, n = 0, len(text)
     idch = re.compile(r"[\w'!?]")
     while i < n:
         c = text[i]
@@ -602,12 +596,12 @@ def external_code(text):
                     depth, j = depth - 1, j + 2
                 else:
                     j += 1
-            blank(i, j)
+            yield True, i, j
             i = j
         elif text.startswith("--", i):
             j = text.find("\n", i)
             j = n if j < 0 else j
-            blank(i, j)
+            yield True, i, j
             i = j
         elif c == "r" and (i == 0 or not idch.match(text[i - 1])) and \
                 re.match(r'r#*"', text[i:i + 300]):
@@ -615,24 +609,39 @@ def external_code(text):
             close = '"' + hashes
             j = text.find(close, i + 2 + len(hashes))
             j = n if j < 0 else j + len(close)
-            blank(i, j)
+            yield False, i, j
             i = j
         elif c == '"':
             j = i + 1
             while j < n and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1
-            blank(i, j + 1)
+            yield False, i, min(j + 1, n)
             i = j + 1
         elif c == "'" and (i == 0 or not idch.match(text[i - 1])):
             m = re.match(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^\\'\n])'", text[i:])
             if m:
-                blank(i, i + m.end())
+                yield False, i, i + m.end()
                 i += m.end()
             else:
                 i += 1
         else:
             i += 1
+
+
+def blanked(text, spans):
+    """TEXT with each of the SPANS (start, end) replaced by spaces; newlines are kept, so positions
+    and line numbers stay."""
+    out = list(text)
+    for a, b in spans:
+        for k in range(a, b):
+            if out[k] != "\n":
+                out[k] = " "
     return "".join(out)
+
+
+def external_code(text):
+    """TEXT with comments, docstrings and literals replaced by spaces."""
+    return blanked(text, [(a, b) for _, a, b in comments_and_literals(text)])
 
 
 def external_ns_errors(rel, text):
@@ -701,7 +710,7 @@ def lineno(text, pos):
 
 
 # Three exact exemptions ((1) and (2): human decision 2026-11-24, Aeneas upgrade to
-# nightly-2026.11.24-fb44cb4; exercised by `lean_guard.py selftest`).
+# nightly-2026.11.24-fb44cb4; (3): below; exercised by `lean_guard.py selftest`).
 # (1) Generated files: Aeneas adds to the `Source:` field of a docstring, for an item generated
 # from a Rust macro, the phrase MACRO_SITE_PHRASE. The word `macro` is excused only inside that
 # phrase, and only on a line that is exactly such a `Source:` line (MACRO_SITE_LINE). Such a
@@ -732,27 +741,176 @@ DUPNS_NEXT = {rel: [(decl, re.compile(r"\n/--(?:(?!-/|/-).)*-/\n(?:@\[(?:(?!/-)[
               for rel, decls in DUPNS.items()}
 
 
-# (3) SPEC/Challenge/: the claims for a VeriLib certificate (formal/SPEC/README.md). VeriLib wants each
-# as a theorem without its proof, `:= sorry`. The word is excused only there, only as this ending, and
-# only while the claim has the name and, line breaks apart, the text of a theorem restated in
-# RESTATED_DIRS. The files are in no library, so no build contains them.
+# (3) SPEC/Challenge/: the claims for a VeriLib certificate (formal/SPEC/README.md; asked for in the
+# spec owner's review of 2026-12-30 on PR #64). VeriLib wants each as a theorem without its proof,
+# `:= sorry`. The word is excused only there and only as this ending, if (read_claims)
+# - the file has a fixed form: imports (CLAIM_IMPORT), CLAIM_OPTION, then only `open` lines
+#   (CLAIM_OPEN) and claims, each directly after its docstring. So nothing in the file can give the
+#   words of a claim another meaning, except an `open`;
+# - the Defs, Proofs and Specs libraries have exactly one theorem of this full name (namespaces and
+#   `_root_` counted) in RESTATED_DIRS, and up to the `:=` before its proof its statement is the same
+#   text: without comments, with any blanks and line breaks as one blank, literals as they are.
+# This compares texts. That the claim has the type of the proved theorem in Lean (an `open`, a line
+# break or a `match` can make a difference) is checked after the build by `lean-guard.sh claims`.
+# SPEC/ holds nothing but these files and Challenge.lean, which imports each of them once. They are in
+# no library, so no build contains them.
+CLAIM_ROOT = "SPEC/Challenge.lean"
 CLAIM_DIR = "SPEC/Challenge/"
-CLAIM = re.compile(r"^theorem (?:(?!^theorem ).)*? := (sorry)$", re.M | re.S)
-RESTATED_DIRS = ("specs/Specs", "proofs/Proofs/Internal")
+RESTATED_DIRS = ("specs/Specs/", "proofs/Proofs/Internal/")
+CLAIM_IMPORT = re.compile(r"import (?:Rmcp\.Funs|(?:Proofs\.)?Defs(?:\.\w+)*)")
+CLAIM_OPTION = "set_option autoImplicit false"
+# Only these namespaces: any other word could be the start of a second command on the line.
+CLAIM_OPEN = re.compile(r"open(?: (?:Aeneas|Defs|ExtModel|Result|rmcp)(?:\.\w+)*)+(?: \([\w.\s]+\))?(?: in)?")
+IMPORT = re.compile(r"^(?:(?:public|meta) +)*import +(?:all +)?([\w.]+)", re.M)
+DECL_NAME = r"(?:«[^»\n]*»|[^\s«»()\[\]{}⦃⦄:])+"
+CLAIM = re.compile(rf"theorem ({DECL_NAME})")
+# The commands that decide the full name of a theorem, at the start of a line. (Lean also reads them
+# elsewhere; then the theorem is not found here, and its claim is refused.)
+SCOPE = re.compile(rf"^(?:(?P<ns>namespace)|(?:(?:noncomputable|public|meta|@\[expose\]) +)*(?P<sec>section)"
+                   rf"|(?P<mut>mutual)|(?P<end>end))\b *(?P<name>{DECL_NAME})?"
+                   rf"|^(?:(?:public|protected) +)*theorem\s+(?P<thm>{DECL_NAME})", re.M)
+# Brackets, `:=`, `←`, and the words that take one of these two for themselves.
+STATEMENT_TOKEN = re.compile(rf":=|←|<-|[(\[{{⟨⦃]|[)\]}}⟩⦄]|(?<!{ID})(?<!\.)(?:let|have|letI|haveI)(?!{ID})")
 
 
-def claims_excused(formal, text):
-    """The positions of `sorry` in the claim file TEXT that exemption (3) excuses."""
-    restated = []
-    for d in RESTATED_DIRS:
-        for dirpath, _, filenames in os.walk(os.path.join(formal, d)):
-            for fn in sorted(filenames):
-                if fn.endswith(".lean"):
-                    with open(os.path.join(dirpath, fn), encoding="utf-8", errors="replace") as f:
-                        restated += f.read().split()
-    restated = " ".join(restated).replace("theorem _root_.", "theorem ")
-    return {m.start(1) for m in CLAIM.finditer(text)
-            if " ".join(text[m.start():m.start(1)].split()) + " " in restated}
+def code_and_shape(text):
+    """TEXT without its comments, and the same with every character of a literal replaced by `\\0`."""
+    spans = list(comments_and_literals(text))
+    code = blanked(text, [(a, b) for comment, a, b in spans if comment])
+    shape = list(code)
+    for comment, a, b in spans:
+        if not comment:
+            shape[a:b] = "\0" * (b - a)
+    return code, "".join(shape)
+
+
+def one_blank(code, shape, a, b):
+    """CODE from A to B, with any blanks and line breaks outside a literal as one blank."""
+    return " ".join(code[a + m.start():a + m.end()] for m in re.finditer(r"\S+", shape[a:b]))
+
+
+def statement_end(shape, pos):
+    """The position of the `:=` that ends the statement which starts at POS: the first one outside
+    brackets that does not belong to a `let` or `have`. None if there is none."""
+    lets = [0]  # for each open bracket, the number of `let`s and `have`s without their `:=` or `←`
+    for m in STATEMENT_TOKEN.finditer(shape, pos):
+        t = m.group(0)
+        if t in "([{⟨⦃":
+            lets.append(0)
+        elif t in ")]}⟩⦄":
+            lets.pop()
+            if not lets:
+                return None
+        elif t == ":=" and lets == [0]:
+            return m.start()
+        elif t in (":=", "←", "<-"):
+            lets[-1] = max(lets[-1] - 1, 0)
+        else:
+            lets[-1] += 1
+    return None
+
+
+def restated_theorems(formal):
+    """Full name -> the statements (as compared, one_blank) of the theorems of this name in
+    RESTATED_DIRS, in the modules that the roots of the Defs, Proofs and Specs libraries import."""
+    out, seen, todo = {}, set(), ["Defs", "Proofs", "Specs"]
+    while todo:
+        module = todo.pop()
+        if module in seen or module.split(".")[0] not in ("Defs", "Proofs", "Specs"):
+            continue
+        seen.add(module)
+        rel = f"{LIBS[module.split('.')[0]][0]}/{module.replace('.', '/')}.lean"
+        if not os.path.isfile(os.path.join(formal, rel)):
+            continue
+        with open(os.path.join(formal, rel), encoding="utf-8", errors="replace") as f:
+            code, shape = code_and_shape(f.read())
+        todo += IMPORT.findall(shape)
+        if not rel.startswith(RESTATED_DIRS):
+            continue
+        scopes = []  # the name components of the open namespaces; None for a section or `mutual`
+        for m in SCOPE.finditer(shape):
+            parts = (m["name"] or "").split(".")
+            if m["ns"]:
+                scopes += parts
+            elif m["sec"] or m["mut"]:
+                scopes += [None] * len(parts)
+            elif m["end"]:
+                del scopes[max(len(scopes) - len(parts), 0):]
+            else:
+                name, end = m["thm"], statement_end(shape, m.end())
+                full = (name.removeprefix("_root_.") if name.startswith("_root_.")
+                        else ".".join([c for c in scopes if c] + [name]))
+                out.setdefault(full, []).append(None if end is None else one_blank(code, shape, m.end(), end))
+    return out
+
+
+def read_claims(text, restated):
+    """The claim file TEXT: the claims that exemption (3) accepts, name -> position of `sorry`, and
+    the errors, (position, reason)."""
+    code, shape = code_and_shape(text)
+    docs = {b for comment, a, b in comments_and_literals(text) if comment and text.startswith("/--", a)}
+    claims, errs, header, pos = {}, [], True, 0
+    while m := re.compile(r"\S").search(shape, pos):
+        pos = m.start()
+        line = line_at(shape, pos).rstrip()
+        first = pos == 0 or shape[pos - 1] == "\n"
+        if first and header and (CLAIM_IMPORT.fullmatch(line) or line == CLAIM_OPTION):
+            header = line != CLAIM_OPTION
+            pos += len(line)
+            continue
+        if first and not header and (m := CLAIM_OPEN.match(shape, pos)) and re.match(r" *(?:\n|\Z)", shape[m.end():]):
+            pos = m.end()
+            continue
+        m = CLAIM.match(shape, pos)
+        if not first or header or m is None:
+            return claims, errs + [(pos, "not of the form of a claim file: imports of Rmcp.Funs, Defs… or "
+                                         f"Proofs.Defs…, then `{CLAIM_OPTION}`, then only `open` lines and claims")]
+        name, end = m[1], statement_end(shape, m.end())
+        last = end is not None and re.compile(r":= (sorry) *(?:\n|\Z)").match(shape, end)
+        if not last:
+            return claims, errs + [(pos, f"claim {name}: must be a whole statement that ends in `:= sorry`")]
+        statements = restated.get(name, [])
+        if pos - 1 not in docs:
+            errs.append((pos, f"claim {name}: needs its docstring directly before it"))
+        elif len(statements) != 1:
+            errs.append((pos, f"claim {name}: {len(statements) or 'no'} theorem(s) with this full name in the "
+                              f"built files of {' and '.join(RESTATED_DIRS)}, expected one"))
+        elif statements[0] != one_blank(code, shape, m.end(), end):
+            errs.append((pos, f"claim {name}: not the statement of the theorem of this name, word for word"))
+        elif name in claims:
+            errs.append((pos, f"claim {name}: stated twice"))
+        else:
+            claims[name] = last.start(1)
+        pos = last.end()
+    return claims, errs
+
+
+def claims_excused(formal):
+    """Exemption (3): the errors in the files of SPEC/, and claim file -> the positions of `sorry`
+    that are excused."""
+    errs, excused, texts, names = [], {}, {}, set()
+    for dirpath, _, filenames in os.walk(os.path.join(formal, "SPEC")):
+        for fn in filenames:
+            if fn.endswith(".lean"):
+                with open(os.path.join(dirpath, fn), encoding="utf-8", errors="replace") as f:
+                    texts[os.path.relpath(os.path.join(dirpath, fn), formal)] = f.read()
+    if not texts:
+        return errs, excused
+    files = sorted(rel for rel in texts if rel.startswith(CLAIM_DIR))
+    errs += [f"{rel}: SPEC/ holds only Challenge.lean and the claim files in Challenge/"
+             for rel in sorted(texts) if rel != CLAIM_ROOT and rel not in files]
+    imports = code_and_shape(texts.get(CLAIM_ROOT, ""))[0].split()
+    if sorted(imports) != sorted(["import"] * len(files)
+                                 + [rel[len("SPEC/"):-len(".lean")].replace("/", ".") for rel in files]):
+        errs.append(f"{CLAIM_ROOT}: must import each file in {CLAIM_DIR} once and hold nothing else")
+    restated = restated_theorems(formal)
+    for rel in files:
+        claims, bad = read_claims(texts[rel], restated)
+        errs += [f"{rel}:{lineno(texts[rel], pos)}: {why}" for pos, why in bad]
+        errs += [f"{rel}: claim {name}: stated in another file too" for name in sorted(names & claims.keys())]
+        names |= claims.keys()
+        excused[rel] = set(claims.values())
+    return errs, excused
 
 
 def macro_site_excused(text, pos):
@@ -779,6 +937,8 @@ def check_sources(formal):
     errs, nfiles = [], 0
     pins, pin_errs = load_translation_pins(formal)
     errs += pin_errs
+    claim_errs, claims = claims_excused(formal)
+    errs += claim_errs
     tracked = tracked_lake_paths(formal)
     if tracked is None:
         print("[lean-guard] note: not a git work tree; the check of tracked .lake paths is skipped")
@@ -839,16 +999,15 @@ def check_sources(formal):
                                 "the strict rule applies (update the pin in a reviewed PR)")
             used = set()
             dupns = set()
-            claims = claims_excused(formal, text) if rel.startswith(CLAIM_DIR) else set()
             for name, rx in rules:
                 for m in rx.finditer(text):
                     n = lineno(text, m.start())
                     if generated and name == "macro" and macro_site_excused(text, m.start()):
                         continue
                     if name == "sorry" and rel.startswith(CLAIM_DIR):
-                        if m.start() not in claims:
+                        if m.start() not in claims.get(rel, ()):
                             errs.append(f"{rel}:{n}: banned: sorry (allowed only at the end of a claim that "
-                                        f"repeats a theorem of {' or '.join(RESTATED_DIRS)} word for word)")
+                                        "repeats a proved theorem word for word, formal/SPEC/README.md)")
                         continue
                     if (name, rx) == RULE_LINTER:
                         decl = dupns_excused(rel, text, m.start())
@@ -1210,17 +1369,55 @@ def selftest():
     bytes_ty = "/-- doc -/\n@[rust_type \"bytes::bytes::Bytes\"]\nstructure bytes.bytes.Bytes : Type where\n"
     cow = ("/-- doc -/\n@[rust_fun \"alloc::borrow::{core::borrow::Borrow<alloc::borrow::Cow<'a, @B, @O>, @B>}"
            "::borrow\"]\ndef " + DUPNS_COW_DECL + " {B : Type} (b : B) : B := b\n")
-    restated = {"specs/Specs/X.lean": "theorem _root_.Theorems.x.f (n : Nat) :\n    n = n :=\n  rfl\n"}
+    # Exemption (3): a tree with one claim, CLAIMS, and the changes to it that must fail (or pass).
+    x, claim_file = "specs/Specs/X.lean", "SPEC/Challenge/Correctness/X.lean"
+    head = "import Rmcp.Funs\n\nset_option autoImplicit false\n\nopen Aeneas Result\n\n"
     claim = "/-- doc -/\ntheorem Theorems.x.f (n : Nat) : n = n := sorry\n"
-    claim_file = "SPEC/Challenge/Correctness/X.lean"
+    restated = "namespace Theorems.x\ntheorem f (n : Nat) : -- c\n    n = n :=\n  rfl\nend Theorems.x\n"
+    claims = {"specs/Specs.lean": "public import Specs.X\n", x: restated, claim_file: head + claim,
+              CLAIM_ROOT: "/- c -/\nimport Challenge.Correctness.X\n"}
+    with_let = "theorem _root_.Theorems.x.f (n : Nat) :\n    let m := n\n    m = n :=\n  rfl\n"
+    with_text = 'theorem Theorems.x.f : "a  b" = s :=\n  rfl\n'
+    form, differs, none = "not of the form of a claim file", "word for word", "no theorem(s) with this full name"
     cases = [
-        ("claim: repeats a restated theorem", restated | {claim_file: claim}, True, None),
-        ("claim: another statement", restated | {claim_file: claim.replace("n = n", "n = 0")}, False,
+        ("claim: repeats a restated theorem", claims, True, None),
+        ("claim: another statement", claims | {claim_file: head + claim.replace("n = n", "n = 0")}, False, differs),
+        ("claim: another name", claims | {claim_file: head + claim.replace("x.f", "x.g")}, False, none),
+        ("claim: the namespace of the theorem counts", claims | {x: "namespace A\n" + restated + "end A\n"}, False, none),
+        ("claim: two theorems of the name", claims | {"specs/Specs.lean": "import Specs.X\nimport Specs.Y\n",
+                                                      "specs/Specs/Y.lean": restated}, False, "2 theorem(s)"),
+        ("claim: the theorem only in a comment", claims | {x: "/- " + restated + " -/\n"}, False, none),
+        ("claim: the theorem only in a docstring", claims | {x: "/-- " + restated + " -/\ndef a := 1\n"}, False, none),
+        ("claim: the theorem only in a file that no library builds", claims | {"specs/Specs.lean": ""}, False, none),
+        ("claim: the theorem outside the restated files",
+         claims | {"specs/Specs.lean": "import Defs.X\n", "specs/Defs/X.lean": restated}, False, none),
+        ("claim: a statement with an inner `:=`", claims | {x: with_let, claim_file: head + claim.replace(
+            "n = n", "let m := n\n    m = n")}, True, None),
+        ("claim: cut at an inner `:=`", claims | {x: with_let, claim_file: head + claim.replace(
+            "n = n", "let m")}, False, "must be a whole statement"),
+        ("claim: blanks in a literal count", claims | {x: with_text, claim_file: head + claim.replace(
+            "(n : Nat) : n = n", ': "a b" = s')}, False, differs),
+        ("claim: the same literal", claims | {x: with_text, claim_file: head + claim.replace(
+            "(n : Nat) : n = n", ': "a  b" = s')}, True, None),
+        ("claim: without a docstring", claims | {claim_file: head + claim[len("/-- doc -/\n"):]}, False,
+         "needs its docstring"),
+        ("claim: stated twice", claims | {claim_file: head + claim + claim}, False, "stated twice"),
+        ("claim: a definition without a value", claims | {claim_file: head + claim + "def x : Nat := sorry\n"}, False,
          "banned: sorry"),
-        ("claim: another name", restated | {claim_file: claim.replace("x.f", "x.g")}, False, "banned: sorry"),
-        ("claim: a definition without a value", restated | {claim_file: claim + "def x : Nat := sorry\n"}, False,
-         f"{claim_file}:3: banned: sorry"),
-        ("claim: outside SPEC/Challenge/", restated | {"proofs/Proofs/X.lean": claim}, False, "banned: sorry"),
+        ("claim: outside SPEC/Challenge/", claims | {"proofs/Proofs/X.lean": claim}, False, "banned: sorry"),
+        ("claim: another file in SPEC/", claims | {"SPEC/X.lean": claim}, False, "SPEC/ holds only"),
+        ("claim: a file that Challenge.lean does not import", claims | {CLAIM_ROOT: ""}, False, "must import each file"),
+        ("claim: Challenge.lean with more than imports",
+         claims | {CLAIM_ROOT: claims[CLAIM_ROOT] + "axiom a : False\n"}, False, "must import each file"),
+        ("claim: import of a proof", claims | {claim_file: head.replace("Rmcp.Funs", "Proofs.X") + claim}, False, form),
+        ("claim: without autoImplicit false", claims | {claim_file: "import Rmcp.Funs\n" + claim}, False, form),
+    ] + [
+        (f"claim: after {line!r}", claims | {claim_file: head + line + "\n" + claim}, False, form)
+        for line in ("namespace A", "section", "variable (h : False)", "variable (h : False) include h", "universe u",
+                     'local notation "n" => 0', 'notation "n" => 0', "local instance : Add Nat := ⟨fun a _ => a⟩",
+                     "instance : Add Nat := ⟨fun a _ => a⟩", "def Nat := Unit", "abbrev Nat := Unit",
+                     "attribute [local simp] f", "open Aeneas namespace A", "open Aeneas include h", "open Other")
+    ] + [
         ("macro site in generated docstring", {gen: "/-- [x]\n" + src_line + "\n"}, True, None),
         ("macro site line with extra text", {gen: "/-- [x]\n" + src_line + " macro\n"}, False, "banned: macro"),
         ("macro phrase in code position", {gen: "def f := 1 -- " + MACRO_SITE_PHRASE + "\nmacro \"x\" : term => `(1)\n"},

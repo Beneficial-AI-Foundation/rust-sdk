@@ -467,6 +467,7 @@ lake exe cache get
 set -o pipefail; lake build --wfail 2>&1 | tee .lake/build.log    # .lake/ is git-ignored
 ../scripts/lean-guard.sh build-log .lake/build.log
 ../scripts/lean-guard.sh axioms            # only after a successful lake build
+../scripts/lean-guard.sh claims            # only after a successful lake build
 ../scripts/lean-guard.sh aeneas-archive
 ```
 
@@ -485,7 +486,8 @@ decision **N10**).
 
 A file could switch `warningAsError` off, hide messages (`#guard_msgs (drop all) in`) or use a
 construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; checks in
-`scripts/lean_guard.py`, Python 3.11 or later, and `scripts/lean-axiom-audit.lean`) also fails if:
+`scripts/lean_guard.py`, Python 3.11 or later, `scripts/lean-axiom-audit.lean` and
+`scripts/lean-claims.lean`) also fails if:
 
 - `lakefile.toml` is not exactly the five libraries (`Rmcp` in `translation/`, `RmcpExternal` in
   `trusted/`, `Defs` and `Specs` in `specs/`, `Proofs` in `proofs/`, fixed roots), each with
@@ -541,8 +543,12 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   the `initialize` branch of PH11 on repeated `Mcp-Method` values, PHD4). An edit together
   with an updated pin is caught only by the byte-for-byte regeneration in `aeneas-translation.yml`
   and by review, which reads each pinned line in context. Another exception: `sorry` as the end of a
-  claim in `SPEC/Challenge/` that has the name and the text of a theorem restated in `specs/Specs/` or
-  `proofs/Proofs/Internal/` ([`SPEC/README.md`](../SPEC/README.md));
+  claim in `SPEC/Challenge/` ([`SPEC/README.md`](../SPEC/README.md)). It holds only while the claim file
+  has its fixed form (imports of `Rmcp.Funs`, `Defs…` or `Proofs.Defs…`, `set_option autoImplicit
+  false`, then only `open` lines and claims with their docstrings) and the text of the claim, up to
+  the `:=` before its missing proof, is that of the one theorem with the same full name in the built
+  files of `specs/Specs/` and `proofs/Proofs/Internal/`. Comments and line breaks do not count. This
+  compares texts; `claims` compares what Lean makes of them;
 - a file under `trusted/` contains an `rmcp`-namespace identifier or `export` (see [`TRUSTED_BASE.md`, "Namespace rule for
   `trusted/`"](TRUSTED_BASE.md#namespace-rule-for-trusted));
 - the `lake build` log has any line with `warning:` or `error:` (the allowlist is empty), or no
@@ -558,6 +564,11 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   the modules they import, which catches declarations added without a kernel check and altered
   `.olean` files. The audit runs no code from the `.olean` files (`loadExts := false`) and uses the
   toolchain's own `lean`, not `lake env`;
+- (`claims`) a file of `SPEC/Challenge/` does not compile, or gives another message than that a claim
+  has no proof; a claim has another type than the proved theorem of its name (names and kinds of bound
+  variables aside), or the kernel does not accept that theorem as its proof; the theorem rests on an
+  axiom other than `propext`, `Classical.choice` and `Quot.sound`; or a claim file declares anything
+  else that the project does not have in the same form;
 - (`axioms`, `trusted/axioms.lock`) a *used* trusted axiom is not locked, an entry names no
   declared axiom (stale), or the sha256 of a declared axiom's canonical statement (a structural
   text of its `Expr`) differs from its entry. *Used* (human decision 2026-11-23): reachable from a
@@ -597,7 +608,9 @@ before a later step of the same job.
   elan is installed and before any `lean` or `lake` command; pinned elan, and the Lean toolchain
   installed by its name (`leanprover/lean4:v4.36.0`, not read from the file);
   the selective Mathlib cache fetch (below), `lake build --wfail` into `.lake/build.log`, a step
-  that fails if any module of a cache-served package was compiled, then `.lake/build` and the log
+  that fails if any module of a cache-served package was compiled, `lean-guard.sh claims` (here and
+  not in `check`, because compiling the claim files runs project code; so, unlike the checks there, it
+  does not hold against code that rewrites files during the build, for which review is the barrier), then `.lake/build` and the log
   are uploaded as one tar file. Only this job restores the `.lake/packages` cache (key prefix
   `lean-packages-imported-`; saved only by runs on `main`, so pull requests cannot evict it;
   GitHub drops a cache unused for 7 days, and a manual run (`workflow_dispatch`) on `main` refills
@@ -843,7 +856,7 @@ upstream, so it stops being an external model here.
 
 Three workflows run on every relevant PR, and a PR is ready only when all three pass:
 `aeneas-translation.yml` (the committed translation equals a fresh one, so stale translations and
-hand edits fail; then the ORIGINAL linkage check), `lean-build.yml` (build in one job, `sources`
+hand edits fail; then the ORIGINAL linkage check), `lean-build.yml` (build and `claims` in one job, `sources`
 before any project Lean code runs; `build-log`, `axioms` and `aeneas-archive` on the uploaded
 output in a second, fresh job), and `patched-tests.yml` (the crate's library tests on the patched
 copy, with `register_tool` for the patches' `#[verify::…]` attributes: evidence that the patches
