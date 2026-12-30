@@ -16,7 +16,12 @@
 #            (comma-separated, e.g. E6,E7); `none` (with a `note`) for a reproducer whose
 #            workaround is not a hunk (e.g. the F64/F32 carriers) or that shows an alternative
 #            form that was not adopted (the note names the reproducer the hunk's retirement
-#            depends on). A `patch=none` reproducer never makes a hunk a retirement candidate.
+#            depends on), or, by a recorded human decision, for one that is FIXED while its hunk is
+#            still needed for another reason (the note names the fix and the new reproducer of
+#            that reason, which names the hunk; e.g. meta-1 and meta-7). A `patch=none`
+#            reproducer never makes a hunk a retirement candidate.
+#            In an upgrade, adding or changing a reproducer that names a hunk needs a
+#            recorded human decision (step 8 of the upgrade procedure).
 #   note     free text, printed in the report
 #   check    `manual` when the symptom is text of the generated Lean rather than an error: a run
 #            where no pattern matches is then MANUAL (check the output by hand), never FIXED

@@ -60,7 +60,7 @@ panic and, under the stated premises, returns exactly what its specification say
   and path lookup of an argument, relative to the opaque text of a float and, in PA01's type
   message, to the opaque `Debug` escapes of a non-ASCII `type` text; not their callers, among them
   `standard_request_headers` and `validate_request_headers`; all ten proved about the copy with
-  translation patch 30; linkage CI pending). Each guarantee is a Lean theorem, indexed in
+  translation patch 30). Each guarantee is a Lean theorem, indexed in
   [`formal/specs/README.md`](formal/specs/README.md) next to the Rust function it is about.
 - **What it found**: bugs in upstream rmcp, recorded in
   [`formal/docs/FINDINGS.md`](formal/docs/FINDINGS.md) (none reported upstream yet).

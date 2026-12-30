@@ -90,5 +90,19 @@ Aeneas issue (they make the synchronous code a target); they stay while `handle_
 
 ## Last run
 
-`scripts/aeneas-issues.sh router-1` (2026-12-12, pinned bundle `nightly-2026.12.08-0a8562f`):
-STILL PRESENT; per hunk: keep patch 24 G1 (no retirement candidate).
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `router-1` STILL PRESENT, the same verdict, with the same
+Charon and Aeneas exit codes, as in a run with `nightly-2026.12.08-0a8562f` the same day. Per hunk:
+no retirement candidate. The hunks that no reproducer names, L1 and L2, were measured on 2026-12-29
+with this toolchain by re-translating without each (record only, human decision of 2026-12-29):
+without either, Charon stops (exit 101), as a `start_from` entry names the helper that the deletion
+removes (`list_tools_result`, `list_prompts_result`); the variants L1k and L2k, the upstream arm
+restored with the helper kept, unused, translate, build and pass the linkage check, but are not
+candidates, as deleting the hunk itself removes the helper and with it a proved target (RT01, RT02),
+and a helper kept unused would no longer be the code the SDK runs; no retirement candidate
+(`../evidence/README.md`, "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas
+nightly-2026.12.24-e70d34e)").
+
+Before 2026-12-29: `scripts/aeneas-issues.sh router-1` (2026-12-12, pinned bundle
+`nightly-2026.12.08-0a8562f`): STILL PRESENT; per hunk: keep patch 24 G1 (no retirement candidate).

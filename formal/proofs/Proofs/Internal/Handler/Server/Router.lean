@@ -60,7 +60,8 @@ Translated configuration (the proofs hold only for it): target `x86_64-unknown-l
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (the feature list
 of plan Section 15, human decision H1), with `overflow-checks=true` and `debug-assertions=true`;
-Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`; the copy with translation patches 01–24.
+Charon 0.1.343, Aeneas `nightly-2026.12.24-e70d34e` (until 2026-12-29 Charon 0.1.338, Aeneas
+`nightly-2026.12.08-0a8562f`); the copy with translation patches 01–24.
 
 Definitions used: none (no `Defs`).
 

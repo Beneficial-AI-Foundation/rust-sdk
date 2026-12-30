@@ -62,11 +62,12 @@ pinned Rust `nightly-2026-11-25`; `url` lines those of `url` 2.5.9.
 `transport-streamable-http-server`, `transport-streamable-http-client`, `auth` and
 `auth-enterprise-managed` (plan Section 15, human decisions H1 and EMD2; the module is compiled only
 with the last, upstream `transport/auth.rs` lines 32–33), with `overflow-checks=true` and
-`debug-assertions=true`; Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`, Rust
-`nightly-2026-11-25`; the copy with translation patches 01–28. Not translated, recorded as not
-covered (EMD1; the list of `formal/trusted/evidence/README.md`, "Enterprise-managed checks", with
-each item named): `EmaClientAuthentication::validate` (a trait object in the variant `JwtAssertion`,
-not translatable), `IdJagResponse::validate`, `ResourceTokenResponse::validate`, `unix_time`,
+`debug-assertions=true`; Charon 0.1.343, Aeneas `nightly-2026.12.24-e70d34e`, Rust
+`nightly-2026-11-25` (until 2026-12-29 Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`); the
+copy with translation patches 01–28. Not translated, recorded as not covered (EMD1; the list of
+`formal/trusted/evidence/README.md`, "Enterprise-managed checks", with each item named):
+`EmaClientAuthentication::validate` (a trait object in the variant `JwtAssertion`, not
+translatable), `IdJagResponse::validate`, `ResourceTokenResponse::validate`, `unix_time`,
 `Resource::deserialize_present`, `EmaSubjectToken::{secret, token_type}`, the constructors and
 builders (`EmaClientAssertion::new`, `EmaAuthorizationServer::{new, with_client_authentication}`,
 `EmaExchangeRequest::{new, new_with_id_token, with_scopes}`), the accessors `EmaIdJag::{assertion,

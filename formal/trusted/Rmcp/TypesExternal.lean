@@ -64,18 +64,18 @@ module declares no axiom.
 
 The `@[rust_type]` names and the source lines in the docstrings are those Aeneas generated.
 Source paths: `/rustc/library/…` is the `rust-src` of the pinned toolchain `nightly-2026-11-25`
-(unchanged by the Aeneas upgrade to `nightly-2026.12.08-0a8562f`, 2026-12-11, which keeps that
-nightly; record in `formal/trusted/evidence/README.md`; Aeneas upgrade to
-`nightly-2026.11.28-b434e6e`, 2026-11-29, human decision AU2: every cited
-`rust-src` range was compared with `nightly-2026-09-17` and renumbered; no change of behaviour:
-`Arc` moved to `alloc/src/rcs/arc.rs` and got a variance attribute, the allocator parameters of
-`Arc`, `HashMap`, its entries, `HashSet` and `BTreeMap` changed their `unstable` attribute, and a
-comment of `IntErrorKind` was removed; record in `formal/trusted/evidence/README.md`. Until then
-`nightly-2026-09-17`; Aeneas upgrade, 2026-11-24: every cited range was compared with
-`nightly-2026-06-01` and renumbered; no change of behaviour, only comments of `ArcInner` and the
-renaming of `i64::from_ascii_radix` to `from_ascii_bytes_radix_impl`);
-`/cargo/registry/…` is the crate at the version in the path. The justification of each model is
-also recorded in `formal/trusted/evidence/README.md`.
+(unchanged by the Aeneas upgrades to `nightly-2026.12.24-e70d34e`, 2026-12-29, and to
+`nightly-2026.12.08-0a8562f`, 2026-12-11, which keep that nightly; record in
+`formal/trusted/evidence/README.md`; Aeneas upgrade to `nightly-2026.11.28-b434e6e`, 2026-11-29,
+human decision AU2: every cited `rust-src` range was compared with `nightly-2026-09-17` and
+renumbered; no change of behaviour: `Arc` moved to `alloc/src/rcs/arc.rs` and got a variance
+attribute, the allocator parameters of `Arc`, `HashMap`, its entries, `HashSet` and `BTreeMap`
+changed their `unstable` attribute, and a comment of `IntErrorKind` was removed; record in
+`formal/trusted/evidence/README.md`. Until then `nightly-2026-09-17`; Aeneas upgrade, 2026-11-24:
+every cited range was compared with `nightly-2026-06-01` and renumbered; no change of behaviour,
+only comments of `ArcInner` and the renaming of `i64::from_ascii_radix` to
+`from_ascii_bytes_radix_impl`); `/cargo/registry/…` is the crate at the version in the path. The
+justification of each model is also recorded in `formal/trusted/evidence/README.md`.
 -/
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error

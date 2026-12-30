@@ -11,6 +11,18 @@ of a hunk) reverted at a time, with the start points of `crates/rmcp/Cargo.toml`
 `scripts/aeneas-issues.sh` runs them; each was run on 2026-12-09 (`transport-3` on 2026-12-10) with
 the result stated.
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `transport-1`, `transport-2` and `transport-3` STILL PRESENT,
+the same verdict, with the same Charon and Aeneas exit codes, as in a run with
+`nightly-2026.12.08-0a8562f` the same day. The workaround is still needed. The hunks of the patch
+that no reproducer names were re-measured on 2026-12-29 with this toolchain by re-translating
+without each (record only, human decision of 2026-12-29), with the results of 2026-12-12: H2, E1,
+S1, S2, Q1, A1 and O2 still needed (Aeneas exit 2 on the `Pattern` trait); without U1, V1, V3, A2,
+A3, O1 or O3 the translation succeeds, but the `lake build` then fails on the externals the hunk
+avoids, so they are kept; no retirement candidate (`../evidence/README.md`, "Hunk-deletion trials of
+2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)").
+
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `transport-1`, `transport-2`, `transport-3` STILL PRESENT,

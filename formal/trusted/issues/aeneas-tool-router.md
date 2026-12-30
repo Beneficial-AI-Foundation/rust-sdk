@@ -457,8 +457,8 @@ translation, and Issue 3 follows from it.
 
 <!-- repro: id=tool-router-9 patch=none crate=repro edition=2024
      note="the opaque entry of ToolRoute in the Charon settings, not a hunk"
-     expect="Coroutine types are not supported yet"
-     expect="Coroutines are not supported" -->
+     expect="Unsupported coroutine drop"
+     expect="Could not translate type decl '[^'\s]*\{async\}" -->
 **Reproducer** (whole-crate translation):
 
 ```rust
@@ -467,15 +467,46 @@ pub async fn call(x: u32) -> u32 {
 }
 ```
 
-Result: Charon exit 0 with the warnings "Coroutine types are not supported yet" (`src/lib.rs`
-1:1) and "Coroutines are not supported" (1:34); Aeneas exit 1 ("Found type error in the output of
-charon") (`scripts/aeneas-issues.sh tool-router-9`: STILL PRESENT). Charon does not translate
-async functions; not an Aeneas issue, and no draft issue text (as for patch 24,
-[`aeneas-router.md`](aeneas-router.md)).
+Result with `nightly-2026.12.24-e70d34e` (Charon 0.1.343): Charon exit 0 with the warnings
+"Coroutines are only supported with `--mir elaborated|optimized`" and "Unsupported coroutine drop"
+(`src/lib.rs` 1:1) and "Item `repro::call::{closure#0}::DestructImpl::BuiltinAssocItemImpl(…)`
+caused errors; ignoring." (1:34; the drop glue of the `async` block), the LLBC flagged with errors;
+Aeneas exit 1 ("unreachable", five "Internal error: please file an issue", "Could not translate type
+decl 'repro::call::{async}"). The marker expects one symptom of each tool, "Unsupported coroutine
+drop" and `Could not translate type decl '[^'\s]*\{async\}` (since 2026-12-29, AU13a;
+`scripts/aeneas-issues.sh tool-router-9`: STILL PRESENT, and ERROR, no pattern matching, with
+`nightly-2026.12.08-0a8562f`). Until 2026-12-29 it expected "Coroutine types are not supported yet"
+and "Coroutines are not supported": with Charon 0.1.338 and earlier, Charon exit 0 with these
+warnings (`src/lib.rs` 1:1 and 1:34) and Aeneas exit 1 ("Found type error in the output of charon").
+Charon does not translate async functions without errors; not an Aeneas issue, and no draft issue
+text (as for patch 24, [`aeneas-router.md`](aeneas-router.md)).
 
 ## Last run
 
-`scripts/aeneas-issues.sh tool-router-1 … tool-router-9` (2026-12-14, pinned bundle
-`nightly-2026.12.08-0a8562f`, exit 0): all nine STILL PRESENT; per hunk: keep patch 25 N1
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `tool-router-1`, `tool-router-2`, `tool-router-3`,
+`tool-router-4`, `tool-router-5`, `tool-router-6`, `tool-router-7` and `tool-router-8` STILL
+PRESENT, the same verdict, with the same Charon and Aeneas exit codes, as in a run with
+`nightly-2026.12.08-0a8562f` the same day. `tool-router-9` (`patch=none`), with the patterns
+recorded until then, ERROR (no pattern matched): Charon 0.1.343 translates the coroutine (Charon PR
+#1602) but still flags the LLBC with errors (`has_errors` true, as with the old bundle), exit 0:
+instead of the two recorded warnings it gives three, "Coroutines are only supported with `--mir
+elaborated|optimized`", "Unsupported coroutine drop" and "Item
+`repro::call::{closure#0}::DestructImpl::BuiltinAssocItemImpl(…)` caused errors; ignoring." (`…`
+stands for `core::marker::Destruct::DropGlueMethodDef`, the drop glue of the `async` block), and
+"The extraction generated 3 warnings"; Aeneas exits 1 as before, now with "unreachable" and five
+"Internal error: please file an issue" on the type of the `async` block (`src/lib.rs` 1:0-3:1;
+"Could not translate type decl 'repro::call::{async}") instead of "Found type error in the output of
+charon" and one "Internal error: please file an issue". The limit behind the `opaque` entry is still
+present (an `async fn` still does not translate); only the recorded symptom changed, so the marker's
+two `expect` patterns no longer matched. The marker now expects the new symptom (AU13a, "Unsupported
+coroutine drop" from Charon and `Could not translate type decl '[^'\s]*\{async\}` from Aeneas); with
+it `tool-router-9` is STILL PRESENT with `nightly-2026.12.24-e70d34e` and ERROR (no pattern matched)
+with `nightly-2026.12.08-0a8562f`, both run 2026-12-29. Per hunk: keep patch 25 N1, N2, A, L and M;
+no retirement candidate.
+
+Before 2026-12-29: `scripts/aeneas-issues.sh tool-router-1 … tool-router-9` (2026-12-14, pinned
+bundle `nightly-2026.12.08-0a8562f`, exit 0): all nine STILL PRESENT; per hunk: keep patch 25 N1
 (`tool-router-1`, `tool-router-8`), N2 (`tool-router-2`), A (`tool-router-3`, `tool-router-8`), L
 (`tool-router-4`, `tool-router-5`) and M (`tool-router-7`); no retirement candidate.

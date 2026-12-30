@@ -72,8 +72,9 @@ HV08 363–366, patched 729–732; HV09 367–373, patched 734–744; HV10 375�
 **Translated configuration** (the statements hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (plan Section 15,
-human decision H1), with `overflow-checks=true` and `debug-assertions=true`; Charon 0.1.338, Aeneas
-`nightly-2026.12.08-0a8562f`; the copy with translation patches 01–27.
+human decision H1), with `overflow-checks=true` and `debug-assertions=true`; Charon 0.1.343, Aeneas
+`nightly-2026.12.24-e70d34e` (until 2026-12-29 Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`);
+the copy with translation patches 01–27.
 
 **What the results are relative to** (each limit is stated in the docstring named): the exact
 `Authority` model (`Proofs.Defs.TowerChecks`; HV03), the opaque authority of the request URI (HV03),

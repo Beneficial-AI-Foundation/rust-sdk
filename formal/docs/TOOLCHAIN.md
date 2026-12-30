@@ -11,7 +11,7 @@ including adding a patch and upgrading Aeneas, is in
 The toolchain pin is the Aeneas release tag in `lakefile.toml` (`rev`); the bundle components
 follow from it. The Lean dependencies are pinned by commit in `lake-manifest.json`, and
 `scripts/lean-guard.sh sources` fails unless the manifest lists exactly the recorded packages at
-the recorded commits: Aeneas at `0a8562fa5bf989a4ecfd7d89af51f6b70509142b` with `url`, `inputRev`
+the recorded commits: Aeneas at `e70d34ee2348bcac07f69e6ae5b0c874781d2965` with `url`, `inputRev`
 and `subDir` equal to the lakefile's `git`, `rev` and `subDir`; Mathlib at
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` (`v4.36.0`); and the eight packages Mathlib brings in
 (`MANIFEST_PACKAGES` in `scripts/lean_guard.py`, updated in the same PR as the Aeneas rev); and
@@ -21,22 +21,27 @@ checked, is an open scope question for the human.
 
 | Component | Version | Source |
 |---|---|---|
-| Aeneas | `nightly-2026.12.08-0a8562f` (commit `0a8562fa`) | `rev` in `lakefile.toml` |
-| Charon | `0.1.338` (commit `3f69bd9f`) | release bundle |
+| Aeneas | `nightly-2026.12.24-e70d34e` (commit `e70d34ee`) | `rev` in `lakefile.toml` |
+| Charon | `0.1.343` (commit `bea3fcc2`) | release bundle |
 | Rust | `nightly-2026-11-25` (`rustc 1.102.0-nightly (739adecd4 2026-11-24)`) | the bundle's `rust-toolchain` |
 | Lean | `v4.36.0` (Mathlib `v4.36.0`) | the bundle's `backends/lean/lean-toolchain`, copied to `lean-toolchain` |
 
-Until 2026-12-11: Aeneas `nightly-2026.11.28-b434e6e` (commit `b434e6e8`), Charon `0.1.329` (commit
-`d8d7ce8d`), the same Rust and Lean; until 2026-11-29 Aeneas `nightly-2026.11.24-fb44cb4` (commit
-`fb44cb40`), Charon `0.1.324` (commit `695be3d6`), Rust `nightly-2026-09-17`, the same Lean; until
-2026-11-24 Aeneas `nightly-2026.08.20-5d08da4`. Commit `0a8562fa` carries four release tags on
-2026-12-11, `nightly-2026.12.08-0a8562f` to `nightly-2026.12.11-0a8562f` (the same sources, rebuilt
-assets with other digests). Lake downloads the Lean-library archive of the tag that `git describe
---tags --exact-match` gives for the checked-out commit (annotated tags first; all four tags here are
-lightweight), `nightly-2026.12.08-0a8562f`, so that tag is pinned (the rule of human decision AU1;
-human decision AU5); with another one, `scripts/lean-guard.sh aeneas-archive` fails because the
-downloaded archive does not have the digest committed for the pinned tag. (On 2026-11-29 the same
-rule chose `nightly-2026.11.28-b434e6e` of the two tags of commit `b434e6e8`.)
+Until 2026-12-29: Aeneas `nightly-2026.12.08-0a8562f` (commit `0a8562fa`), Charon `0.1.338` (commit
+`3f69bd9f`), the same Rust and Lean; until 2026-12-11 Aeneas `nightly-2026.11.28-b434e6e` (commit
+`b434e6e8`), Charon `0.1.329` (commit `d8d7ce8d`), the same Rust and Lean; until 2026-11-29 Aeneas
+`nightly-2026.11.24-fb44cb4` (commit `fb44cb40`), Charon `0.1.324` (commit `695be3d6`), Rust
+`nightly-2026-09-17`, the same Lean; until 2026-11-24 Aeneas `nightly-2026.08.20-5d08da4`. Commit
+`e70d34ee` carries two release tags on 2026-12-29, `nightly-2026.12.24-e70d34e` and
+`nightly-2026.12.25-e70d34e` (the same sources, rebuilt assets: five of the six assets have other
+digests; `lean-build-aeneas-aarch64-unknown-linux-gnu.tar.gz` is identical, sha256 `138de081…`).
+Lake downloads the Lean-library archive of the tag that `git describe --tags --exact-match` gives
+for the checked-out commit (annotated tags first; both tags here are lightweight),
+`nightly-2026.12.24-e70d34e`, so that tag is pinned (the rule of human decision AU1; human decision
+AU11); with the other one, `scripts/lean-guard.sh aeneas-archive` fails on the platforms whose
+Lean-library archive has another digest (macOS arm64 and Linux x86_64, not Linux aarch64), because
+the downloaded archive does not have the digest committed for the pinned tag. (On 2026-12-11 the
+same rule chose `nightly-2026.12.08-0a8562f` of the four tags of commit `0a8562fa`, human decision
+AU5, and on 2026-11-29 `nightly-2026.11.28-b434e6e` of the two tags of commit `b434e6e8`.)
 
 The release assets are checked against the sha256 values in `trusted/aeneas-bundle.sha256` (see
 [`TRUSTED_BASE.md`, "Tools"](TRUSTED_BASE.md#tools)).
@@ -62,14 +67,24 @@ equal the pin; other versions used only by other crates (`oauth2` brings `sha2 0
 never copies it into `.llbc/work/`, so every run resolves the dependencies afresh (this needs the
 crates.io index).
 
-**Toolchain of these results.** Since the Aeneas upgrade of 2026-12-11 (human decisions AU5–AU8; on
-GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)) every result is
-checked with Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25` and
-Lean `v4.36.0` (above). That upgrade kept the Rust nightly, Lean, Mathlib and every package Mathlib
-brings in; the regenerated `Funs.lean` and `Types.lean` are byte-identical, as multisets of blocks,
-to the translation before that upgrade (`nightly-2026.11.28-b434e6e`), only the block order changed;
-the functions template no longer declares `core::error::Error::source` (Charon no longer emits it;
-no generated definition called it), so its model `core.error.Error.source.default` and the lemma
+**Toolchain of these results.** Since the Aeneas upgrade of 2026-12-29 (human decisions AU11–AU14;
+checked locally, not yet on GitHub CI) every result is checked with Aeneas
+`nightly-2026.12.24-e70d34e`, Charon `0.1.343`, Rust `nightly-2026-11-25` and Lean `v4.36.0`
+(above). That upgrade kept the Rust nightly, Lean, Mathlib and every package Mathlib brings in; the
+regenerated `Funs.lean`, `Types.lean` and functions template are byte-identical, as multisets of
+blocks, to the translation before it (`nightly-2026.12.08-0a8562f`), only the block order changed,
+and the types template is byte-identical; no model, proof, statement or `#print axioms` list
+changed; the Aeneas Lean library changed only in the model of `Vec::insert` with its lemma, which
+nothing here reaches, and in the file names its extraction attributes store; the `rust-src`
+citations are those of the same toolchain (record in `trusted/evidence/README.md`, "Aeneas upgrade
+of 2026-12-29"). From 2026-12-11 until 2026-12-29 (human decisions AU5–AU8; on GitHub CI on BAIF
+`main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)) every result was checked with Aeneas
+`nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25` and Lean `v4.36.0`. The
+upgrade of 2026-12-11 kept the Rust nightly, Lean, Mathlib and every package Mathlib brings in; the
+regenerated `Funs.lean` and `Types.lean` are byte-identical, as multisets of blocks, to the
+translation before that upgrade (`nightly-2026.11.28-b434e6e`), only the block order changed; the
+functions template no longer declares `core::error::Error::source` (Charon no longer emits it; no
+generated definition called it), so its model `core.error.Error.source.default` and the lemma
 `core.error.Error.source.default_spec` were dropped (human decision AU6, 2026-12-11; nothing else
 referenced them); no other proof, statement or `#print axioms` list changed, and the `rust-src`
 citations are those of the same toolchain (record in `trusted/evidence/README.md`, "Citation
@@ -150,7 +165,7 @@ literals exceeds it (`mime_type_of` of `handler/server/skill_catalog.rs`, SC05: 
 missing field becomes `null` and fails its check as before. Python reads the file as bytes
 (`json.load` detects the UTF encoding, so the locale does not matter); a file that is not JSON, or
 whose top level or `translated` is not an object, stops the script with an error. Since Charon
-`0.1.324` (pinned: `0.1.338`) the LLBC no longer records Charon's options (lead decision **N1**), so
+`0.1.324` (pinned: `0.1.343`) the LLBC no longer records Charon's options (lead decision **N1**), so
 the script requires the preset `Aeneas` and `runtime_checks.overflow_checks = true` in the LLBC and
 checks `translation.json` against the lists: no item matches an `exclude` pattern; every function
 matching an `opaque` pattern has no body and every local function without a body matches one; every
@@ -554,9 +569,9 @@ construct the kernel does not check, so `scripts/lean-guard.sh` (run by CI; chec
   condition `decide ("…".toByteArray.size ≤ Aeneas.Std.U32.max) = true` for one literal declared in
   `Rmcp.Types` or `Rmcp.Funs`, or a used one is not listed as `<name> <module> sha256:<hash>`, or an
   entry is stale or names another module. The lock is **empty** (lead decision **N5**: the `toStr`
-  of `nightly-2026.11.24-fb44cb4`, of `nightly-2026.11.28-b434e6e` and of the pinned
-  `nightly-2026.12.08-0a8562f` proves the side condition in the kernel); the rule applies to any
-  native-code axiom that appears again;
+  of `nightly-2026.11.24-fb44cb4`, of `nightly-2026.11.28-b434e6e`, of `nightly-2026.12.08-0a8562f`
+  and of the pinned `nightly-2026.12.24-e70d34e` proves the side condition in the kernel); the rule
+  applies to any native-code axiom that appears again;
 - the Aeneas Lean-library archive does not match its committed sha256, the installed Aeneas build
   and the archive differ in any regular file (except `*.hash`, `*.trace`), or the library is built
   without an archive (unless `LEAN_GUARD_AENEAS_FROM_SOURCE=1` marks a build from source).
@@ -657,7 +672,7 @@ subDir = "backends/lean"
 rev = "nightly-YYYY.MM.DD-<hash>"   # must be a GitHub release tag
 ```
 
-This one `rev` (at the time of writing `nightly-2026.12.08-0a8562f`) is the single source of truth
+This one `rev` (at the time of writing `nightly-2026.12.24-e70d34e`) is the single source of truth
 for the Aeneas version. Both scripts read it, so the binaries that translate the code always match
 the Lean library the proofs build against. `scripts/aeneas-install.sh` installs the matching
 Charon, Aeneas, Rust nightly and Lean toolchain; do not install them any other way.

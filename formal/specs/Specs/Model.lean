@@ -70,10 +70,10 @@ Translated configuration (the proofs hold only for it): target `x86_64-unknown-l
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (widened for
 Phase 2, plan Section 15), with `overflow-checks=true` and `debug-assertions=true` (plan
-Section 1). Aeneas `nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`,
-until 2026-11-29 `nightly-2026.11.24-fb44cb4`, until 2026-11-24 `nightly-2026.08.20-5d08da4`). Line
-numbers refer to upstream `7caec76`, unmodified (plan Section 13); the generated `Source:` lines of
-`model.rs` are two higher (patch 01).
+Section 1). Aeneas `nightly-2026.12.24-e70d34e` (until 2026-12-29 `nightly-2026.12.08-0a8562f`,
+until 2026-12-11 `nightly-2026.11.28-b434e6e`, until 2026-11-29 `nightly-2026.11.24-fb44cb4`, until
+2026-11-24 `nightly-2026.08.20-5d08da4`). Line numbers refer to upstream `7caec76`, unmodified (plan
+Section 13); the generated `Source:` lines of `model.rs` are two higher (patch 01).
 
 Definitions used: `Defs.JsonRpc` (`kind`, `MessageKind`, `request`, `response`, `notification`,
 `error`) and `Defs.Bytes` (`Defs.utf8Bytes`).
@@ -87,9 +87,9 @@ line 799). No statement reaches a native-code assumption (`…_native.decide.ax_
 exists since the Aeneas upgrade of 2026-11-24. 13 of the 18 `#print axioms` lists below changed
 in that upgrade (standard axioms added), re-signed by the spec owner in the batch of 2026-11-24.
 
-From the Aeneas library (`Aeneas/Std/Vec.lean`; definitions, not trusted models): M09 uses
-`<[T]>::into_vec` (`alloc.slice.Slice.into_vec`), M11 `Vec::len` (`alloc.vec.Vec.len`) and M12
-`Vec::deref` (`alloc.vec.Vec.deref`).
+From the Aeneas library (`Aeneas/Std/Alloc/Slice.lean` and `Aeneas/Std/Alloc/Vec.lean`; definitions,
+not trusted models): M09 uses `<[T]>::into_vec` (`alloc.slice.Slice.into_vec`), M11 `Vec::len`
+(`alloc.vec.Vec.len`) and M12 `Vec::deref` (`alloc.vec.Vec.deref`).
 
 Statements here, in Rust source order: the 2 `ProtocolVersion` statements of the initialization and
 discovery API (I04 with its failure companion, lines 263–269; section "Initialization and discovery
@@ -528,7 +528,7 @@ translation patch 16)" (drafted in the same cycle, decision ZD1):
 `alloc.string.String.Insts.CoreCmpPartialEqString.eq` (`ok (decide (self = other))`, through
 `<[String]>::contains`; Z03a, Z04) and `Clone` (`ok self`; Z03a, Z05), the `slice::Iter` override
 of `Iterator::all` with `ExtModel.sliceIterAll` (Z04), the `Default` of `Option` (Z01, Z02) and of
-`Vec` (Z10). From the Aeneas library (`nightly-2026.12.08-0a8562f`; definitions, not trusted
+`Vec` (Z10). From the Aeneas library (`nightly-2026.12.24-e70d34e`; definitions, not trusted
 models): `core.option.Option.map`, `core.option.Option.is_some_and`, `core.bool.Bool.then`
 (`Aeneas/Std/Core/CoreOption.lean`), `core.slice.Slice.contains`, `core.slice.Slice.iter`,
 `core.slice.iter.IteratorSliceIter.next`, the `IntoIterator` of `&[T]`

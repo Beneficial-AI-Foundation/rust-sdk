@@ -19,6 +19,21 @@ Charon settings of the crate); each was run on 2026-12-24 with the result stated
 patches 01–28 leave unchanged (patch 02's tests of this cycle lie after line 944), unless a
 variant's own lines are named.
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `skill-catalog-1`, `skill-catalog-2`, `skill-catalog-3` and
+`skill-catalog-4` STILL PRESENT, the same verdict, with the same Charon and Aeneas exit codes, as in
+a run with `nightly-2026.12.08-0a8562f` the same day. Per hunk: keep patch 29 P1, U1 and C1; no
+retirement candidate. The hunks that no reproducer names, T1, M1, I1 and D1, were measured on
+2026-12-29 with this toolchain by re-translating without each (record only, human decision of
+2026-12-29): T1, M1 and D1 still needed, as the header states (Aeneas exit 2 on the `Pattern` trait
+for T1 and M1; for D1, Aeneas exit 1, "Unimplemented" on `map(Into::into)`, the body of
+`directory_child` not translated); without I1 the translation succeeds, but `!=` adds the five `ne`
+and the `lake build` fails (7 errors; the header's reason, the `ne` field in every `PartialEq`
+instance record, is not reached, as the build fails first), so I1 is kept; no retirement candidate
+(`../evidence/README.md`, "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas
+nightly-2026.12.24-e70d34e)").
+
 Measurement (2026-12-24), per hunk of patch 29 (the details are in the patch header, "Why each
 hunk is needed"; the variants of U1 and I1 were run again in translation review round 1 on the
 adopted form of the patch, U1 as `for &byte in path.as_bytes()` and D1 as the closure, with the
