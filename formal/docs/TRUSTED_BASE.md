@@ -1127,14 +1127,14 @@ The list of trust items as the guarantee index summarises it (moved here from
 summary).
 
 > - **Tools:** Charon `0.1.343`, Aeneas `nightly-2026.12.24-e70d34e` and the Lean `v4.36.0` kernel
->   (since the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; checked locally, not yet on
->   GitHub CI; until 2026-12-29 Charon `0.1.338` and Aeneas `nightly-2026.12.08-0a8562f`, since the
->   Aeneas upgrade of 2026-12-11, human decisions AU5–AU8, on GitHub CI on BAIF `main` since the
->   merge of BAIF PR #50 (`6135bab`, 2026-12-12); until 2026-12-11 Charon `0.1.329` and Aeneas
->   `nightly-2026.11.28-b434e6e`, since the Aeneas upgrade of 2026-11-29, human decisions AU1–AU3;
->   the upgrade of 2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by the spec
->   owner 2026-11-24); the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans
->   (not digest-checked).
+>   (since the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14, on GitHub CI on BAIF `main`
+>   since the merge of BAIF PR #65 (`e1a7207`, 2026-12-30); until 2026-12-29 Charon `0.1.338` and
+>   Aeneas `nightly-2026.12.08-0a8562f`, since the Aeneas upgrade of 2026-12-11, human decisions
+>   AU5–AU8, on GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12);
+>   until 2026-12-11 Charon `0.1.329` and Aeneas `nightly-2026.11.28-b434e6e`, since the Aeneas
+>   upgrade of 2026-11-29, human decisions AU1–AU3; the upgrade of 2026-11-24 to
+>   `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by the spec owner 2026-11-24); the
+>   prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`,
 >   `--no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed,skills-fs`
 >   (`auth-enterprise-managed` since human decision EMD2, 2026-12-21, signed off with the

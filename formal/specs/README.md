@@ -183,11 +183,11 @@
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
 `0.1.343`, Aeneas `nightly-2026.12.24-e70d34e`, Lean `v4.36.0`, since 2026-12-29 (human decision
-AU11; checked locally, not yet on GitHub CI); until 2026-12-29 Charon `0.1.338`, Aeneas
-`nightly-2026.12.08-0a8562f`, since 2026-12-11 (human decision AU5; on GitHub CI on BAIF `main`
-since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)); until 2026-12-11 Charon `0.1.329`, Aeneas
-`nightly-2026.11.28-b434e6e`; until 2026-11-29 Charon `0.1.324`, Aeneas
-`nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
+AU11; on GitHub CI on BAIF `main` since the merge of BAIF PR #65 (`e1a7207`, 2026-12-30)); until
+2026-12-29 Charon `0.1.338`, Aeneas `nightly-2026.12.08-0a8562f`, since 2026-12-11 (human decision
+AU5; on GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)); until
+2026-12-11 Charon `0.1.329`, Aeneas `nightly-2026.11.28-b434e6e`; until 2026-11-29 Charon `0.1.324`,
+Aeneas `nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
 `nightly-2026.08.20-5d08da4`, Lean `v4.31.0`). Phase 2 (IDs M, T, A, C) and the skills functions
 K01–K04, K08–K12, K17–K20 are about upstream rmcp commit `7caec76`, **unmodified**. This rests on
 `scripts/check-original-linkage.sh`, which checks that the committed translation, generated from the
@@ -3186,10 +3186,11 @@ statements above.
 > and the trusted base itself in [`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md).
 >
 > - **Tools:** Charon `0.1.343`, Aeneas `nightly-2026.12.24-e70d34e` and the Lean `v4.36.0` kernel
->   (since 2026-12-29, human decision AU11; checked locally, not yet on GitHub CI; until 2026-12-29
->   Charon `0.1.338` and Aeneas `nightly-2026.12.08-0a8562f`, since 2026-12-11, human decision AU5,
->   on GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)); the
->   prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not digest-checked).
+>   (since 2026-12-29, human decision AU11, on GitHub CI on BAIF `main` since the merge of BAIF PR
+>   #65 (`e1a7207`, 2026-12-30); until 2026-12-29 Charon `0.1.338` and Aeneas
+>   `nightly-2026.12.08-0a8562f`, since 2026-12-11, human decision AU5, on GitHub CI on BAIF `main`
+>   since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)); the prebuilt Aeneas Lean library
+>   (archive digest checked) and Mathlib oleans (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1 (with `auth-enterprise-managed` since decision EMD2, 2026-12-21, signed off with the
 >   translation, EMD12; `skills-fs` since decision SCD2, 2026-12-23, signed off with the
