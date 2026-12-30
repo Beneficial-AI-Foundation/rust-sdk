@@ -12,6 +12,21 @@ reproducers are one-file crates (`[package] name = "repro"`, `edition = "2024"`,
 `aeneas -backend lean -split-files`; their sources are below (the scratch directories that held
 them are not kept).
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `elicit-1`, `elicit-2`, `elicit-3`, `elicit-4` and `elicit-5`
+STILL PRESENT, the same verdict, with the same Charon and Aeneas exit codes, as in a run with
+`nightly-2026.12.08-0a8562f` the same day. Issue 6 (no standalone reproducer) was not re-run by the
+script; its hunk E3 and the other hunks of the patch that no reproducer names were re-measured on
+2026-12-29 with this toolchain by re-translating without each (record only, human decision of
+2026-12-29). Issue 6 is still present: without E3, and in its variant E3loop, Aeneas reports
+"Internal error, please file an issue" at `elicitation_schema.rs` 994:8-1017:5, as on 2026-12-12.
+The workaround is still needed. Without E1, E2, E4 or E5 the translation succeeds, as on 2026-12-12,
+but the `lake build` then fails on the externals the hunk avoids (`alloc::fmt::format` for E1, the
+blanket `ToString` with `Display for str` for E2, E4, E5), so they are kept (library gaps); no
+retirement candidate (`../evidence/README.md`, "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas
+nightly-2026.12.24-e70d34e)").
+
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `elicit-1`, `elicit-2`, `elicit-3`, `elicit-4`, `elicit-5`

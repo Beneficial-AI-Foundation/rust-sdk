@@ -13,6 +13,19 @@ dependency unless `deps` says otherwise), translated as `scripts/aeneas-issues.s
 the scratch directories that held them are not kept. Each was run on 2026-12-02 with the result
 stated.
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `initialization-1`, `initialization-2`, `initialization-3`,
+`initialization-4` and `initialization-5` STILL PRESENT, the same verdict, with the same Charon and
+Aeneas exit codes, as in a run with `nightly-2026.12.08-0a8562f` the same day. The workaround is
+still needed. The hunks of the patch that no reproducer names were re-measured on 2026-12-29 with
+this toolchain by re-translating without each (record only, human decision of 2026-12-29), with the
+results of 2026-12-12: D1 still needed (Aeneas exit 2 on the derived `Deserialize` visitors, then
+the fatal "Can't get the list of fields of this adt"); D2 translates without it, but the template
+gains the six externals of the header and the `lake build` fails (8 errors), so it is kept; no
+retirement candidate (`../evidence/README.md`, "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas
+nightly-2026.12.24-e70d34e)").
+
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `initialization-1`, `initialization-2`, `initialization-3`,

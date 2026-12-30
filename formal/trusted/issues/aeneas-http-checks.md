@@ -616,10 +616,27 @@ Result: Charon exit 0, Aeneas exit 1, "Unimplemented" on the `FnOnce` instance o
 
 ## Last run
 
-`scripts/aeneas-issues.sh http-checks-1 .. http-checks-12` (the twelve IDs; 2026-12-19, pinned
-bundle `nightly-2026.12.08-0a8562f`, exit 0; again after translation review round 1, exit 0, the
-same outcomes, `http-checks-7` with Aeneas exit 2): all twelve STILL PRESENT; per hunk: keep patch
-27 D (`http-checks-1`, `http-checks-2`), H1, V1, V2 and W (`http-checks-3`), S1, S2
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `http-checks-1`, `http-checks-2`, `http-checks-3`,
+`http-checks-4`, `http-checks-5`, `http-checks-6`, `http-checks-7`, `http-checks-8`,
+`http-checks-9`, `http-checks-10`, `http-checks-11` and `http-checks-12` STILL PRESENT, the same
+verdict, with the same Charon and Aeneas exit codes, as in a run with `nightly-2026.12.08-0a8562f`
+the same day. Per hunk: no retirement candidate. The hunks that no reproducer names, B1, B2, F, A, N
+and G, were measured on 2026-12-29 with this toolchain by re-translating without each (record only,
+human decision of 2026-12-29): the translation succeeds without each, but the `lake build` then
+fails on the externals the hunk avoids (B1, B2 and N: the functions of the header and the types
+`Context`, `Frame`, `Full`, 7 errors each; F: `alloc::fmt::format` with `Display`, `Borrow` and
+`Join` instances, 24 errors; A: the externals of the header and, from its `!=`, the five `ne`, which
+the header of patch 27 names only under G, 4 errors; G: the five `ne`, 7 errors, while its header's
+reason, the `ne` field in every `PartialEq` instance record, is not reached, as the build fails
+first), so each is kept; no retirement candidate (`../evidence/README.md`, "Hunk-deletion trials of
+2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)").
+
+Before 2026-12-29: `scripts/aeneas-issues.sh http-checks-1 .. http-checks-12` (the twelve IDs;
+2026-12-19, pinned bundle `nightly-2026.12.08-0a8562f`, exit 0; again after translation review round
+1, exit 0, the same outcomes, `http-checks-7` with Aeneas exit 2): all twelve STILL PRESENT; per
+hunk: keep patch 27 D (`http-checks-1`, `http-checks-2`), H1, V1, V2 and W (`http-checks-3`), S1, S2
 (`http-checks-4`), J (`http-checks-5`), T (`http-checks-6`), M (`http-checks-7`), H
 (`http-checks-8`, `http-checks-9`), K (`http-checks-10`, `http-checks-11`), L1 and L2
 (`http-checks-12`); no retirement candidate. B1, B2, F, A and N have no reproducer (a smaller trust

@@ -918,17 +918,17 @@ loop 247–251), `check_annotation` 256–281, PA05 288–292, `entries_have_off
 `transport-streamable-http-server`, `transport-streamable-http-client`, `auth`,
 `auth-enterprise-managed` and `skills-fs` (plan Section 15, human decisions H1, EMD2 and SCD2; PA01,
 PA05–PA07 are compiled only with `client-side-sse`), with `overflow-checks=true` and
-`debug-assertions=true`; Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`, Rust
-`nightly-2026-11-25`; the copy with translation patches 01–30; `serde_json 1.0.157` without
-`preserve_order` (its `Map` is a `BTreeMap`) and without `arbitrary_precision` (which rmcp's
-dev-dependencies enable for the test builds). Not covered (PAD1): `standard_request_headers`,
-`validate_request_headers` and `header_str` (the outcome of PH11 stays the opaque
-`standardHeadersOutcome`, PHD1, PHD2), their callers in `streamable_http_client.rs` and `tower.rs`
-and the `http` types; G01–G04 are the earlier statements about `mcp_headers.rs` (in the first
-section of this file). The three constants `NAME_FROM_NAME`, `NAME_FROM_URI` and `NAME_FROM_TASK_ID`
-(lines 20–31) are not translated: hunk N writes their elements as `matches!` patterns, tied to them
-by the test `pa_extract_name_tables` (patch 02); `nameFromName`, `nameFromUri` and `nameFromTaskId`
-below restate them.
+`debug-assertions=true`; Charon 0.1.343, Aeneas `nightly-2026.12.24-e70d34e`, Rust
+`nightly-2026-11-25` (until 2026-12-29 Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`); the
+copy with translation patches 01–30; `serde_json 1.0.157` without `preserve_order` (its `Map` is a
+`BTreeMap`) and without `arbitrary_precision` (which rmcp's dev-dependencies enable for the test
+builds). Not covered (PAD1): `standard_request_headers`, `validate_request_headers` and `header_str`
+(the outcome of PH11 stays the opaque `standardHeadersOutcome`, PHD1, PHD2), their callers in
+`streamable_http_client.rs` and `tower.rs` and the `http` types; G01–G04 are the earlier statements
+about `mcp_headers.rs` (in the first section of this file). The three constants `NAME_FROM_NAME`,
+`NAME_FROM_URI` and `NAME_FROM_TASK_ID` (lines 20–31) are not translated: hunk N writes their
+elements as `matches!` patterns, tied to them by the test `pa_extract_name_tables` (patch 02);
+`nameFromName`, `nameFromUri` and `nameFromTaskId` below restate them.
 
 **Callers** (none of them a target, PAD1): PA08 by `standard_request_headers` (line 297) and
 `validate_request_headers` (line 343); PA09 by the same two (lines 309 and 367); PA10 by the same

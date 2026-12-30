@@ -76,23 +76,24 @@ their models. `model/skill.rs` and `model/resource.rs` lines are upstream lines 
 `transport-streamable-http-server`, `transport-streamable-http-client`, `auth`,
 `auth-enterprise-managed` and `skills-fs` (plan Section 15, human decisions H1, EMD2 and SCD2; the
 module is compiled only with `skills-fs`, `handler/server.rs` lines 18–19), with
-`overflow-checks=true` and `debug-assertions=true`; Charon 0.1.338, Aeneas
-`nightly-2026.12.08-0a8562f`, Rust `nightly-2026-11-25`; the copy with translation patches 01–29.
-Not translated, recorded as not covered (SCD1; `formal/trusted/evidence/README.md`, "Skill-catalog
-helpers"): every method of `SkillCatalog` (`from_dir`, `reload`, `skills`, `list_skills`,
-`get_skill`, `resources`, `read_resource`, `read_resource_directory`, `current`),
-`Snapshot::{load, from_walk}`, `walk` and `visit`, `read_within_limit`, `read_regular_file`,
-`entry_changed`, `build_skill`, `parse_frontmatter` and the file system itself; the derived impls of
-the file (`Debug` of `SkillCatalog`, `SkillCatalogError`, `Snapshot`, `CatalogFile`, `Kind`, `Entry`
-and `SkillRead`; `Default` of `Snapshot` and `FileCache`; `Clone`, `Copy` and `Eq` of `Kind`;
-`PartialEq` and `Eq` of `SkillRead`) and the `Display` and `std::error::Error` impls of
-`SkillCatalogError` (`thiserror`). Of the types of the file only `CatalogFile`, `Kind` and `Entry`
-(lines 266, 272 and 280) are translated, not `SkillCatalog`, `SkillCatalogError`, `Snapshot`,
-`FileCache` and `SkillRead` (lines 139, 149, 257, 442 and 449). Of its four constants,
-`SKILL_FILE_LIMIT`, `SKILL_BYTE_LIMIT` and `MARKDOWN_MIME_TYPE` (lines 113, 116 and 119) are
-translated; `URI_SCHEME` (line 118) is read only in the body of `prim::uri_scheme` (hunk U1, for
-line 719; patched lines 801–803), which is modelled, not translated. The derived `PartialEq` of
-`Kind` (line 271) is translated, as a callee of SC06, and is not a target.
+`overflow-checks=true` and `debug-assertions=true`; Charon 0.1.343, Aeneas
+`nightly-2026.12.24-e70d34e`, Rust `nightly-2026-11-25` (until 2026-12-29 Charon 0.1.338, Aeneas
+`nightly-2026.12.08-0a8562f`); the copy with translation patches 01–29. Not translated, recorded as
+not covered (SCD1; `formal/trusted/evidence/README.md`, "Skill-catalog helpers"): every method of
+`SkillCatalog` (`from_dir`, `reload`, `skills`, `list_skills`, `get_skill`, `resources`,
+`read_resource`, `read_resource_directory`, `current`), `Snapshot::{load, from_walk}`, `walk` and
+`visit`, `read_within_limit`, `read_regular_file`, `entry_changed`, `build_skill`,
+`parse_frontmatter` and the file system itself; the derived impls of the file (`Debug` of
+`SkillCatalog`, `SkillCatalogError`, `Snapshot`, `CatalogFile`, `Kind`, `Entry` and `SkillRead`;
+`Default` of `Snapshot` and `FileCache`; `Clone`, `Copy` and `Eq` of `Kind`; `PartialEq` and `Eq` of
+`SkillRead`) and the `Display` and `std::error::Error` impls of `SkillCatalogError` (`thiserror`).
+Of the types of the file only `CatalogFile`, `Kind` and `Entry` (lines 266, 272 and 280) are
+translated, not `SkillCatalog`, `SkillCatalogError`, `Snapshot`, `FileCache` and `SkillRead` (lines
+139, 149, 257, 442 and 449). Of its four constants, `SKILL_FILE_LIMIT`, `SKILL_BYTE_LIMIT` and
+`MARKDOWN_MIME_TYPE` (lines 113, 116 and 119) are translated; `URI_SCHEME` (line 118) is read only
+in the body of `prim::uri_scheme` (hunk U1, for line 719; patched lines 801–803), which is modelled,
+not translated. The derived `PartialEq` of `Kind` (line 271) is translated, as a callee of SC06, and
+is not a target.
 
 **Callers** (none translated, SCD1, except where named): SC08 by `Snapshot::from_walk` (line 396);
 SC07 by `Snapshot::from_walk` (line 331); SC06 by `Snapshot::from_walk` (lines 303 and 318); SC01 by

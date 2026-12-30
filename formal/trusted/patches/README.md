@@ -207,7 +207,7 @@ I/O that stays opaque).
 | [`06-auth-metadata.patch`](06-auth-metadata.patch) | `transport/auth.rs` | A04–A10 (`patch-06`; the `check_*` helpers, AD1) | `prim` wrappers + refactor + Aeneas workarounds | per hunk (header): prim, H2, H5, H7 "Unimplemented" on the `Pattern` trait (`trim`, `starts_with`, `strip_prefix`, …), the tracing macros' callsite statics, `format!` and the url setters (no models); H1 constants of type `&[&str]`/`[&str; N]`; H3 local `url` shadowing (as 05 H7); H4 nested borrows of `Host<&str>::clone`, internal errors (a let-else `match`, `addr.into()`), `is_some_and` with a fn item; H5 `or_else` (fn item as closure); H6 `AuthError` has a `Box<dyn Error>` field (mirror enum `IssuerError`), `&self` reads of the opaque `AuthorizationManager`, `.map(str::to_owned)`; H8 nested borrows in a closure; H9 `to_string` (no exact model) and `!(a == b)` to avoid regenerating `PartialEq` (AD3); H10 field access on the opaque `AuthorizationManager`. No issue file | 13 | H3: as 05 H7; H1: such constants translate; prim, H2, H5, H7: `Pattern` and fn items as closures translate (tracing, `format!` and the url setters stay in `prim` while unmodelled); H4: those forms translate; H6: `dyn` trait fields translate; H8: nested borrows translate; H9: `ToString` and `ne` get models. H10 (and the `&self` reads of H6) never retire while `AuthorizationManager` is opaque (human decision H4) |
 | [`07-mcp-headers.patch`](07-mcp-headers.patch) | `transport/common/mcp_headers.rs` | G01–G04 (`patch-07`) | `prim` wrappers + Aeneas workarounds | `Pattern`, `format!`, the Base64 engine; M1 internal error on a `matches!` behind a reference; M2 unsupported `char` switch and unescaped char literals (`'\''`); M4 non-endable abstraction. No issue file | 5 | Aeneas escapes char literals (M2: "remove the workaround"); M1, M4 when those forms translate |
 | [`08-elicitation-schema.patch`](08-elicitation-schema.patch) | `model/elicitation_schema.rs` | X29, X32, X33, X35–X38, X40, X74, X75 (`patch-08`; 65 others `ORIGINAL`) | `prim` wrappers + Aeneas workarounds | [`aeneas-elicitation-schema.md`](../issues/aeneas-elicitation-schema.md): E6, E7 Issue 2 (`keys().cloned().collect()`), Issues 3 and 5 (loop or closure over a `BTreeMap` with `Cow<'static, str>`; early return in a loop); E8 Issue 4 (`Zip`/`Map` instances); E3 Issue 6 (not reduced); E1, E2–E5 library gaps (`format!`, `to_string`) | 7 | the issues of the hunk are FIXED (`scripts/aeneas-issues.sh`) and the rmcp re-translation without the hunk builds; the library gaps need models of `format!`/`Display` |
-| [`09-meta.patch`](09-meta.patch) | `model/meta.rs` | Y02–Y08, Y10–Y23, Y25–Y27 (`patch-09`; Y01, Y09, Y24 `ORIGINAL`) | `prim` wrappers + Aeneas workarounds | [`aeneas-meta.md`](../issues/aeneas-meta.md): M4 Issue 1 (Charon region of a higher-ranked `Deserialize`); M1 Issues 2, 3; M2, M5 Issue 4 (variant of an opaque enum); M6 Issue 5 (nested borrows); M3 Issue 6 (no standalone reproducer); the serde wrappers stay while serde is opaque | 10 | as for 08, hunk by hunk; the serde `prim` wrappers stay while `serde_json`/`serde_core` are opaque |
+| [`09-meta.patch`](09-meta.patch) | `model/meta.rs` | Y02–Y08, Y10–Y23, Y25–Y27 (`patch-09`; Y01, Y09, Y24 `ORIGINAL`) | `prim` wrappers + Aeneas workarounds | [`aeneas-meta.md`](../issues/aeneas-meta.md): M4 Issue 1 (Charon region of a higher-ranked `Deserialize`; fixed in Charon 0.1.343, `meta-1` `patch=none` since 2026-12-29, AU13b) and Issue 7 (a `match` on the opaque `Value` in an impl reached through the generic `T::deserialize`, `meta-7`, translated from `decode_id` with `--start-from`; the same trigger as `reqparams-1`); M1 Issues 2, 3; M2, M5 Issue 4 (variant of an opaque enum); M6 Issue 5 (nested borrows); M3 Issue 6 (no standalone reproducer); the serde wrappers stay while serde is opaque | 10 | as for 08, hunk by hunk; the serde `prim` wrappers stay while `serde_json`/`serde_core` are opaque |
 | [`10-task.patch`](10-task.patch) | `model/task.rs` | Q09 (`patch-10`; 15 others `ORIGINAL`) | `prim` wrapper + Aeneas workaround | [`aeneas-task.md`](../issues/aeneas-task.md): T1 Issue 1 (unescaped `"` in string literals); the closures and `#[allow(clippy::redundant_closure)]` Issue 2 (`FnOnce` name clash of function items) | 7 | Issue 1 FIXED: delete the patch, Q09 becomes `ORIGINAL` (Issue 2 then no longer matters) |
 | [`11-tool.patch`](11-tool.patch) | `model/tool.rs` | L18 (`patch-11`; L01–L17 `ORIGINAL`) | `prim` wrapper + Aeneas workaround | [`aeneas-tool.md`](../issues/aeneas-tool.md): L1 Issue 1 (building a variant of the opaque enum `serde_json::Value`, as `meta-4`) | 3 | Issue 1 (and `meta-4`) FIXED: delete the patch, L18 becomes `ORIGINAL`. Its trailing context is the blank line that patch 02's `tool.rs` hunk adds, so changing that hunk requires regenerating patch 11 (decisions LD1, LD2, 2026-11-30) |
 | [`12-content.patch`](12-content.patch) | `model/content.rs` | B21 (`patch-12`; B01–B20, B22–B30 `ORIGINAL`) | library-gap workaround (no `prim`) | [`aeneas-content.md`](../issues/aeneas-content.md): C1 Issue 1 (`str::to_string` reaches the blanket `ToString` over `Display` of `str`, whose `Formatter` the Aeneas library keeps opaque: no exact model); Issue 2 (Charon cannot name an impl for `()`) needs no hunk, only the `IMPL_MULTI` start point of B30 | 7 | Issue 1 FIXED (the library models `ToString` for `str`): delete the patch, B21 becomes `ORIGINAL`. The hunk lies before patch 02's `content.rs` hunk and applies with or without it (decisions BD1, BD2, 2026-11-30) |
@@ -230,7 +230,50 @@ I/O that stays opaque).
 | [`29-skill-catalog.patch`](29-skill-catalog.patch) | `handler/server/skill_catalog.rs` | signed off on 2026-12-24, SCD9 (SCD1, SCD4, 2026-12-23; SCD5, SCD6, 2026-12-24): SC01 `parent` and SC02 `file_name` (P1), SC03 `uri_of` (U1), SC04 `is_textual` (T1), SC05 `mime_type_of` (M1), SC06 `is_manifest` (I1), SC07 `check_walked` (C1), SC08 `directory_child` (D1), with the new module `prim` in P1, U1, T1, M1 and C1 (`patch-29`; none `ORIGINAL`) | `prim` wrappers (P1, M1, T1: the `str` Pattern API; U1: `String::from(URI_SCHEME)` and `format!`; C1: the iterator chains and the two `format!`) + Aeneas workarounds (U1: the byte loop as `for &byte in path.as_bytes()` with `char::from(byte)`; D1: the function item of `Option::map(Into::into)` as the closure `\|m\| m.into()`, as 13 P1, SCD5) + `!=` written as `!a.eq(b)` (I1, for the linkage check, as 27 G and 28 E1) | [`aeneas-skill-catalog.md`](../issues/aeneas-skill-catalog.md): P1, M1, T1 the `Pattern` trait gap B2 (no new reproducer) and, for the `map_or` form of P1, Issue 1 (non-endable closure abstractions, `skill-catalog-1`); U1 Issue 2 (a `String` built from a constant before the loop, "Joining region abstractions", `skill-catalog-2`) and Issue 3 (`byte as char` in the loop, "Unreachable", `skill-catalog-3`); C1 Issue 4 (`find` over `slice::Iter`, a lifetime constraint, `skill-catalog-4`) and the library gap `subscriptions-2` for `filter`, `count`, `map`, `sum`; D1 the function item `Into::into` (as `subscriptions-5`, no new reproducer); the two `format!` of C1 and the one of U1: no error, but externals without a model (no reproducer); I1: the `ne` field that `!=` adds to every `PartialEq` instance breaks the linkage check (not an Aeneas issue, as 06 H9, 16 S2, 27 G and 28 E1; no reproducer) | 9 (`sc_*`) | P1, M1, T1: with models of the `Pattern` trait (B2; P1's `map_or` form also `skill-catalog-1` FIXED). U1: `skill-catalog-2` and `skill-catalog-3` FIXED, a model of `Iterator::next` of `core::str::iter::Bytes` for the loop `for byte in path.bytes()`, and `format!` with a model of `alloc::fmt::format` and `UpperHex`. C1: `skill-catalog-4` and `subscriptions-2` FIXED with models of `Filter`, `count`, `Map`, `sum`, and `format!` as U1. D1: `subscriptions-5` FIXED. I1 not before the `ne` fields are accepted (as 16 S2). The hunks lie before patch 02's hunk of `skill_catalog.rs` and apply with or without it. **Signed off** on 2026-12-24, SCD9 (human decisions SCD1–SCD4 of 2026-12-23, accepted for review, and SCD5, SCD6 of 2026-12-24); the statements SC01–SC08 and SCC1–SCC5 signed off on 2026-12-25, SCD14, and proved, all eight about the patched copy, which is not proved equal to the unmodified code; header text changed after SCD9, hunks byte-identical (its status and its sentence on patch-induced premises) |
 | [`30-mcp-param-headers.patch`](30-mcp-param-headers.patch) | `transport/common/mcp_headers.rs` | signed off on 2026-12-28, PAD12 (PAD1–PAD7, 2026-12-25; PAD8–PAD10, 2026-12-27; PAD11, 2026-12-28): PA01 `validate_param_header_annotations` (A, G), PA02 `property_annotations` (through PA03), PA03 `collect_property_annotations` (C, G), PA04 `param_header_annotations` (H), PA05 `has_off_chain_annotation`, PA06 `schema_map_has_off_chain_annotation` and PA07 `subschema_has_off_chain_annotation` (O), PA08 `extract_name` (N, G), PA09 `primitive_to_string` (P), PA10 `value_at` (V, G), with nine new functions in the module `prim` of patch 07 (P, A) (`patch-30`; none `ORIGINAL`) | `prim` wrappers (`ToString` of `bool` and `Number`, `[&str]::join`, `str::chars().all`, five `format!`) + Aeneas workarounds (the variants of the opaque `Value` read through its accessors; the method tables as `matches!` patterns; the helper `value_get` for `Value::get`; the loop body in `check_annotation`; the loops and adaptors as recursions over the same iterators, ten `partial_fixpoint` definitions, PAD3) | [`aeneas-param-headers.md`](../issues/aeneas-param-headers.md): P, C, H, A, O Issue 1 (Charon: a `match` on a variant of the opaque `Value`, `param-headers-1`, as `reqparams-1`); N Issues 2 and 3 (a constant of type `&[&str]` and `str::to_owned` as a function value, `param-headers-2`, `param-headers-3`) and the array-literal form, which builds but declares `Aeneas.Std.toStr.congr_simp` (the linkage check; no reproducer); G: no error, but the sealed trait `serde_json::value::Index` without models (no reproducer); C Issue 4 (`param-headers-4`); H Issue 5 (`param-headers-5`) and the loop form (as `transport-3`); V Issues 6 and 7 (`param-headers-6`, and `param-headers-7`, `patch=none`, the loop form); A Issues 8, 9 and 10 (`param-headers-8`, `param-headers-9`, and `param-headers-10`, `patch=none`, the closure form) and `join`, `chars().all`, `format!` (library gaps, no reproducer); O Issue 11 (`param-headers-11`) and the `for`-loop form, which Lean cannot prove monotone (no reproducer) | 13 (`pa_*`) | P, C, H, A, O never by an Aeneas fix alone while `serde_json` is opaque (Issue 1); beyond it N with `param-headers-2` and `param-headers-3` FIXED (or the array-literal form accepted by the linkage check); G with models of `Index` for `str` and `&T`; P with a model of `ToString` through `Display`; C with `param-headers-4` FIXED; H with `param-headers-5` FIXED; V with `param-headers-6` FIXED (or `param-headers-7` and the loop form); A with `param-headers-8` and `param-headers-9` (or `param-headers-10`) FIXED and models of `join`, `chars().all` and `format!`; O with `param-headers-11` FIXED and a model of `any` (or Lean accepting an Aeneas `loop` inside a `partial_fixpoint` group). The hunks lie before patch 02's hunk of `mcp_headers.rs` and apply with or without it. **Signed off** on 2026-12-28, PAD12 (human decisions PAD1–PAD7 of 2026-12-25, accepted for review, PAD8–PAD10 of 2026-12-27 and PAD11 of 2026-12-28); the statements PA01–PA10 and PAC1–PAC5 signed off on 2026-12-28, PAD18, and proved, all ten about the patched copy, which is not proved equal to the unmodified code; header text changed after PAD12, hunks byte-identical (its status and its sentence on patch-induced premises) |
 
-**Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.12.08-0a8562f`
+**Last check of the drafted issues:** `scripts/aeneas-issues.sh` with `nightly-2026.12.24-e70d34e`
+(Charon `0.1.343`, Rust `nightly-2026-11-25`), 2026-12-29, for the Aeneas upgrade of 2026-12-29
+(human decisions AU11–AU14), after the marker changes AU13a and AU13b, exit 0: of the 91 standalone
+reproducers 90 STILL PRESENT and `meta-1` (`patch=none`) FIXED; Issue 6 of
+`aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` SKIPPED (no standalone reproducer);
+the manual checks `content-2` (the same Charon pattern error, exit 101) and `elicit-1` (the
+generated Lean byte-identical) unchanged. A run with `nightly-2026.12.08-0a8562f` the same day: exit
+1, 89 STILL PRESENT, and `prompt-router-3` and `tool-router-9` ERROR (no pattern matched), since
+their markers now record the symptom of the new bundle; every other reproducer but `meta-1` (FIXED
+with the new bundle, STILL PRESENT with the old; Charon and Aeneas exit 0 with both) has the same
+verdict and the same Charon and Aeneas exit codes under both bundles. Per hunk: keep for each of the
+65 hunks of the per-hunk summary (08 E6, E7, E8, 09 M1, M2, M4, M5, M6, 10 T1, 11 L1, 12 C1, 13 P1,
+14 C1, C2, 15 F1, 16 S1, S2, S3, 17 K1, 18 E1, R1, R2, V1, V2, 19 T1, 20 S1, S2, 21 T1, 22 S2, 23
+H1, V2, 24 G1, 25 A, L, M, N1, N2, 26 A, L, 27 D, H, H1, J, K, L1, L2, M, S1, S2, T, V1, V2, W, 28
+E1, S1, 29 C1, P1, U1 and 30 A, C, H, N, O, P, V); no retirement candidate. Before the marker
+changes, the same day (exit 1): `meta-1` FIXED, so 09 M4 was named a retirement candidate, and
+`prompt-router-3` and `tool-router-9` (both `patch=none`) ERROR: Charon 0.1.343 translates the
+coroutine but still flags the LLBC with errors (three warnings instead of the two recorded ones,
+among them the drop glue of the `async` block ignored), exit 0, and Aeneas still fails on the
+`async` block (exit 1); the limit behind the `opaque` entries of `PromptRoute` and `ToolRoute` is
+still present, only its symptom changed (AU13a: the markers now expect the new symptom). The
+in-context trial of M4 (patch 09 with only M4 reverted, the Charon settings unchanged) shows it
+still needed: Charon flags the LLBC with "reading the discriminant of an opaque enum" (`model.rs`
+382, the `Deserialize` of `NumberOrString`, as `reqparams-1`), so the translation stops before
+Aeneas, and Aeneas run on that LLBC fails on the derived `Deserialize` visitors and on
+`serde_core::de::Unexpected` (the other reasons in the header of patch 09); M4 stays while
+`serde_json` and `serde_core` are opaque (AU13b: the new reproducer `meta-7` names M4 for the first
+of these reasons, `meta-1` is `patch=none`). Among the hunks a reproducer names, no retirement
+candidate is confirmed. The deletion trials of step 8 for the 76 hunks that no reproducer names (the
+61 of 2026-12-12 below, the two of patch 03, and 24 L1, L2, 27 B1, B2, F, A, N, G, 29 T1, M1, I1, D1
+and 30 G), run on 2026-12-29 with this toolchain, record only (96 trials, each a hunk, a part or a
+variant alone, as on 2026-12-12): no retirement candidate. Every trial rerun from 2026-12-12 reaches
+the same stage with the same result (05 H3 stops in Charon with other coroutine messages; 04 H9, 06
+H9b and 18 R3 now add five `ne`). Needed (the translation stops without them), besides the hunks the
+paragraph below lists so: 03 1, 2 and 29 T1, M1, D1. Kept, the translation succeeding but the `lake
+build` failing on externals without a model, besides those below: 27 B1, B2, F, A, N, G, 29 I1 and
+30 G. 24 L1 and L2 stop in Charon (their `start_from` entries name the removed helpers); with the
+helpers kept, unused, the translation, the build and the linkage check pass, as the async code they
+restore is translated neither way, and the helpers, targets RT01 and RT02, would then no longer be
+the code the SDK runs (as 05 H6k, whose linkage check now passes too). Records:
+`../evidence/README.md`, "Aeneas upgrade of 2026-12-29" and "Hunk-deletion trials of 2026-12-29
+(step 8, Aeneas nightly-2026.12.24-e70d34e)".
+
+Before 2026-12-29: `scripts/aeneas-issues.sh` with `nightly-2026.12.08-0a8562f`
 (Charon `0.1.338`, Rust `nightly-2026-11-25`), 2026-12-11, for the Aeneas upgrade of 2026-12-11
 (human decisions AU5–AU8): all 47 standalone reproducers STILL PRESENT, Issue 6 of
 `aeneas-elicitation-schema.md` and Issue 6 of `aeneas-meta.md` SKIPPED (no standalone reproducer).
@@ -1000,8 +1043,10 @@ In order, in a scratch clone first and then in the PR:
    reproducer crate, the result and a draft upstream text; mark each standalone reproducer with
    a `<!-- repro: … -->` line (fields in the header of `scripts/aeneas-issues.sh`: `patch` and
    `hunk` for the hunk it justifies, several reproducers may name one hunk; `patch=none` with a
-   `note` for an alternative form not adopted; `check=manual` when the symptom is generated text,
-   not an error) and run the script once.
+   `note` for an alternative form not adopted, for a workaround that is not a hunk, or, by a
+   recorded human decision, for a FIXED reproducer whose hunk is still needed for another reason
+   (step 8 of the upgrade procedure); `check=manual` when the symptom is generated text, not an
+   error) and run the script once.
 5. **Wire the scripts and settings.** `crates/rmcp/Cargo.toml`: the new `start_from` entries
    (an impl method as `{impl Trait for Type}::method`, decision QD2) and the `opaque` entry of
    the `prim` module, each with its reason; remove the `exclude` entries the patch makes
@@ -1073,7 +1118,11 @@ order:
 3. **Lean side.** `lake update aeneas` in `formal/`, and fetch the pinned tag into the package
    clone (`git -C .lake/packages/aeneas fetch --tags`), so that Lake resolves the archive of the
    pinned tag; update `MANIFEST_PACKAGES`, `AENEAS_COMMIT` and `LEAN_TOOLCHAIN` in
-   `scripts/lean_guard.py` and the comments of `scripts/lean-guard.sh`.
+   `scripts/lean_guard.py` and the comments of `scripts/lean-guard.sh`. Then, before the first
+   `lake build`, run `lake build aeneas:release` (as job `check` of `lean-build.yml` does), so that
+   the archive of the pinned tag replaces the previous tag's library in the package's build
+   directory (otherwise the first `lake build` compiles the Aeneas modules from source), and
+   `scripts/lean-guard.sh aeneas-archive` (human decision AU14).
 4. **Rust side.** Update the default channel and `RUSTC_VV_PINNED` in
    `scripts/aeneas-translate.sh` to the bundle's `rust-toolchain`; `RUST_NIGHTLY` in
    `.github/workflows/aeneas-translation.yml` and `RUST_NIGHTLY`/`RUSTUP_TOOLCHAIN` in
@@ -1098,18 +1147,32 @@ order:
    (precedent AU6).
 8. **Retire workarounds.** Run `scripts/aeneas-issues.sh`. Its per-hunk summary names a hunk a
    retirement candidate only when every reproducer naming that patch and hunk is FIXED (08 E7
-   needs `elicit-2`, `elicit-3` and `elicit-5`); a `patch=none` reproducer (an alternative form
-   not adopted, or a workaround that is not a hunk) never makes a candidate, and a MANUAL one is
-   checked by hand. Delete a hunk only when every reproducer naming it is FIXED, then confirm by
-   re-translation (its targets translate), build (`lake build --wfail …`) and linkage
+   needs `elicit-2`, `elicit-3` and `elicit-5`); a `patch=none` reproducer (an alternative form not
+   adopted, a workaround that is not a hunk, or a FIXED reproducer made `patch=none` by the first
+   rule at the end of this step) never makes a candidate, and a MANUAL one is checked by hand.
+   Delete a hunk only when every reproducer naming it is FIXED, then confirm by re-translation (its
+   targets translate), build (`lake build --wfail …`) and linkage
    (`scripts/check-original-linkage.sh`: the affected targets now translate from the unmodified
    source; move them out of `PATCHNN_TARGETS` and the `patchNN` set, and drop the `prim` opaque
-   entry and the models nothing uses any more); a patch with no hunk left is deleted and its
-   targets become `ORIGINAL`. For patches 03–07 (no issue file) and the hunks no reproducer
-   names, try deleting each workaround hunk once. Retiring a hunk is a trust change (linkage,
-   models, statements): the upgrade PR records the candidates, and each patch is retired in a
-   follow-up PR of its own, with review and human sign-off. Record the result line under the
-   [Registry](#registry) and update the "Still present" paragraphs of the issue files.
+   entry and the models nothing uses any more); a patch with no hunk left is deleted and its targets
+   become `ORIGINAL`. For patches 03–07 (no issue file) and the hunks no reproducer names, try
+   deleting each workaround hunk once. Retiring a hunk is a trust change (linkage, models,
+   statements): the upgrade PR records the candidates, and each patch is retired in a follow-up PR
+   of its own, with review and human sign-off. Record the result line under the
+   [Registry](#registry) and update the "Still present" paragraphs of the issue files. A reproducer
+   that is FIXED while an in-context trial shows its hunk still needed becomes `patch=none` (its
+   `note` naming the fix and the reproducer the hunk now depends on) only by a recorded human
+   decision, together with a new reproducer of the remaining reason that names the hunk and expects
+   the first error of that in-context trial (precedent AU13b: `meta-1` and `meta-7`). In an upgrade,
+   adding a reproducer that names a hunk, or changing one (its `rust` source or any field of its
+   marker, `check=manual` included), is a check change: it needs a recorded human decision and a run
+   of the new or changed reproducer with the bundles before and after the upgrade; where the hunk
+   was a retirement candidate before the change, also the in-context trial that shows the hunk still
+   needed; and the result line keeps the per-hunk summary of the run before the change (as the
+   record of 09 M4 does). A new or changed `expect` pattern is specific to the symptom, never a
+   generic "Internal error" alone (as AU13a, a recorded decision and runs with both bundles for two
+   `patch=none` markers whose change turned ERROR into STILL PRESENT). These rules are part of the
+   human decision AU14.
 9. **Build and audit.** `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal`; the
    `lean-guard.sh` checks `sources`, `build-log`, `axioms` (still 0 trusted and 0 native-code
    axioms) and `aeneas-archive`; check that no statement under `formal/specs/` and no

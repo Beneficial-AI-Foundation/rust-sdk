@@ -182,10 +182,12 @@
 
 **What, against what.** Each guarantee below is a Lean theorem about the
 [Aeneas](https://github.com/AeneasVerif/aeneas) translation of the Rust code of `rmcp` (Charon
-`0.1.338`, Aeneas `nightly-2026.12.08-0a8562f`, Lean `v4.36.0`, since 2026-12-11 (human decision
-AU5; on GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)); until
-2026-12-11 Charon `0.1.329`, Aeneas `nightly-2026.11.28-b434e6e`; until 2026-11-29 Charon `0.1.324`,
-Aeneas `nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
+`0.1.343`, Aeneas `nightly-2026.12.24-e70d34e`, Lean `v4.36.0`, since 2026-12-29 (human decision
+AU11; checked locally, not yet on GitHub CI); until 2026-12-29 Charon `0.1.338`, Aeneas
+`nightly-2026.12.08-0a8562f`, since 2026-12-11 (human decision AU5; on GitHub CI on BAIF `main`
+since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)); until 2026-12-11 Charon `0.1.329`, Aeneas
+`nightly-2026.11.28-b434e6e`; until 2026-11-29 Charon `0.1.324`, Aeneas
+`nightly-2026.11.24-fb44cb4`; until 2026-11-24 Charon `0.1.235`, Aeneas
 `nightly-2026.08.20-5d08da4`, Lean `v4.31.0`). Phase 2 (IDs M, T, A, C) and the skills functions
 K01–K04, K08–K12, K17–K20 are about upstream rmcp commit `7caec76`, **unmodified**. This rests on
 `scripts/check-original-linkage.sh`, which checks that the committed translation, generated from the
@@ -3183,10 +3185,11 @@ statements above.
 > [`../docs/TRUSTED_BASE.md`, "Trust items by area"](../docs/TRUSTED_BASE.md#trust-items-by-area)
 > and the trusted base itself in [`../docs/TRUSTED_BASE.md`](../docs/TRUSTED_BASE.md).
 >
-> - **Tools:** Charon `0.1.338`, Aeneas `nightly-2026.12.08-0a8562f` and the Lean `v4.36.0`
->   kernel (since 2026-12-11, human decision AU5; on GitHub CI on BAIF `main` since the merge of
->   BAIF PR #50 (`6135bab`, 2026-12-12)); the prebuilt Aeneas Lean library (archive digest checked)
->   and Mathlib oleans (not digest-checked).
+> - **Tools:** Charon `0.1.343`, Aeneas `nightly-2026.12.24-e70d34e` and the Lean `v4.36.0` kernel
+>   (since 2026-12-29, human decision AU11; checked locally, not yet on GitHub CI; until 2026-12-29
+>   Charon `0.1.338` and Aeneas `nightly-2026.12.08-0a8562f`, since 2026-12-11, human decision AU5,
+>   on GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)); the
+>   prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`, the features of human
 >   decision H1 (with `auth-enterprise-managed` since decision EMD2, 2026-12-21, signed off with the
 >   translation, EMD12; `skills-fs` since decision SCD2, 2026-12-23, signed off with the
@@ -3254,9 +3257,10 @@ statements above.
 >   2026-12-23). The skill-catalog helpers SC01–SC08 (translation patch 29 and the feature
 >   `skills-fs`, their 13 statements, the 9 `sc_*` tests, 8 `patch-29` linkages) ran on GitHub CI on
 >   BAIF `main` at the merge of BAIF PR #62 (`f11f4c8`, 2026-12-25). The x-mcp-header annotation
->   checks PA01–PA10 (translation patch 30 and the linkage-check changes, PAD3, PAD6, 111 controls;
->   their 15 statements, the 13 `pa_*` tests, 10 `patch-30` linkages) have been checked locally
->   only, not yet on GitHub CI.
+>   checks PA01–PA10 (translation patch 30 and the linkage-check changes, PAD3, PAD6; their 15
+>   statements, the 13 `pa_*` tests, 10 `patch-30` linkages) ran on GitHub CI on BAIF `main` at the
+>   merge of BAIF PR #63 (`420b895`, 2026-12-29); the 111 controls of `scripts/linkage/controls.py`,
+>   which no workflow runs, passed locally.
 > - **The models in [`formal/trusted/`](../trusted/):** definitions, structures and 62 `opaque`
 >   constants (two from patch 25, signed off with it, TRRD9; two from patch 26, `PromptRouteCarrier`
 >   and `promptAttr`, signed off with it, PRRD4, PRRD5; three from patch 27, signed off with it,

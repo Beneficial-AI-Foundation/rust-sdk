@@ -211,8 +211,14 @@ Result: Charon exit 0, Aeneas exit 1: "Nested borrows are not supported yet" (`s
 
 ## Last run
 
-`scripts/aeneas-issues.sh enterprise-1 enterprise-2 enterprise-3` (2026-12-21, pinned bundle
-`nightly-2026.12.08-0a8562f`, exit 0): all three STILL PRESENT (Charon exit 0, Aeneas exit 1 each);
-per hunk: keep patch 28 E1 (`enterprise-1`) and S1 (`enterprise-2`); no retirement candidate. The
-`!=` part of E1 has no reproducer (the linkage check, not an error), nor the `split` part of S1 (the
-known `Pattern` gap B2).
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `enterprise-1`, `enterprise-2` and `enterprise-3` STILL
+PRESENT, the same verdict, with the same Charon and Aeneas exit codes, as in a run with
+`nightly-2026.12.08-0a8562f` the same day. Per hunk: no retirement candidate.
+
+Before 2026-12-29: `scripts/aeneas-issues.sh enterprise-1 enterprise-2 enterprise-3` (2026-12-21,
+pinned bundle `nightly-2026.12.08-0a8562f`, exit 0): all three STILL PRESENT (Charon exit 0, Aeneas
+exit 1 each); per hunk: keep patch 28 E1 (`enterprise-1`) and S1 (`enterprise-2`); no retirement
+candidate. The `!=` part of E1 has no reproducer (the linkage check, not an error), nor the `split`
+part of S1 (the known `Pattern` gap B2).

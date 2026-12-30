@@ -13,6 +13,12 @@ one-file crates (`[package] name = "repro"`, `edition = "2024"`, no dependency, 
 `DYLD_FALLBACK_LIBRARY_PATH=/usr/lib`); the scratch directories that held them are not kept. Each
 reproducer was run on 2026-12-01 with `scripts/aeneas-issues.sh` and the result stated.
 
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `capabilities-1` and `capabilities-2` STILL PRESENT, the same
+verdict, with the same Charon and Aeneas exit codes, as in a run with `nightly-2026.12.08-0a8562f`
+the same day. The workaround is still needed.
+
 **Still present with `nightly-2026.12.08-0a8562f`** (`scripts/aeneas-issues.sh`, run 2026-12-11 for
 the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; Charon 0.1.338, Rust
 `nightly-2026-11-25`, Lean `v4.36.0`): `capabilities-1`, `capabilities-2` STILL PRESENT, the same

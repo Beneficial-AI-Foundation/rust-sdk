@@ -1126,13 +1126,15 @@ The list of trust items as the guarantee index summarises it (moved here from
 [`../specs/README.md`](../specs/README.md), "What you must trust", which keeps a short
 summary).
 
-> - **Tools:** Charon `0.1.338`, Aeneas `nightly-2026.12.08-0a8562f` and the Lean `v4.36.0` kernel
->   (since the Aeneas upgrade of 2026-12-11, human decisions AU5–AU8; on GitHub CI on BAIF `main`
->   since the merge of BAIF PR #50 (`6135bab`, 2026-12-12); until 2026-12-11 Charon `0.1.329` and
->   Aeneas `nightly-2026.11.28-b434e6e`, since the Aeneas upgrade of 2026-11-29, human decisions
->   AU1–AU3; the upgrade of 2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by
->   the spec owner 2026-11-24); the prebuilt Aeneas Lean library (archive digest checked) and
->   Mathlib oleans (not digest-checked).
+> - **Tools:** Charon `0.1.343`, Aeneas `nightly-2026.12.24-e70d34e` and the Lean `v4.36.0` kernel
+>   (since the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; checked locally, not yet on
+>   GitHub CI; until 2026-12-29 Charon `0.1.338` and Aeneas `nightly-2026.12.08-0a8562f`, since the
+>   Aeneas upgrade of 2026-12-11, human decisions AU5–AU8, on GitHub CI on BAIF `main` since the
+>   merge of BAIF PR #50 (`6135bab`, 2026-12-12); until 2026-12-11 Charon `0.1.329` and Aeneas
+>   `nightly-2026.11.28-b434e6e`, since the Aeneas upgrade of 2026-11-29, human decisions AU1–AU3;
+>   the upgrade of 2026-11-24 to `nightly-2026.11.24-fb44cb4` was reviewed and re-signed by the spec
+>   owner 2026-11-24); the prebuilt Aeneas Lean library (archive digest checked) and Mathlib oleans
+>   (not digest-checked).
 > - **The translated configuration:** target `x86_64-unknown-linux-gnu`,
 >   `--no-default-features --features request-state,server,client,client-side-sse,transport-streamable-http-server,transport-streamable-http-client,auth,auth-enterprise-managed,skills-fs`
 >   (`auth-enterprise-managed` since human decision EMD2, 2026-12-21, signed off with the
@@ -1201,8 +1203,9 @@ summary).
 >   SC01–SC08 (translation patch 29 and the feature `skills-fs`, their 13 statements, the 9 `sc_*`
 >   tests, 8 `patch-29` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #62
 >   (`f11f4c8`, 2026-12-25). The x-mcp-header annotation checks PA01–PA10 (translation patch 30 and
->   the linkage-check changes, PAD3, PAD6, 111 controls; their 15 statements, the 13 `pa_*` tests,
->   10 `patch-30` linkages) are checked locally only, not yet on GitHub CI.
+>   the linkage-check changes, PAD3, PAD6; their 15 statements, the 13 `pa_*` tests, 10 `patch-30`
+>   linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #63 (`420b895`, 2026-12-29);
+>   the 111 controls of `scripts/linkage/controls.py`, which no workflow runs, passed locally.
 > - **The models in [`formal/trusted/`](../trusted/)** of the external functions (standard library,
 >   `core::net`, integer parsing, HMAC-SHA256, Base64url, standard padded Base64 (an alphabet
 >   renaming of the Base64url model, patch 07), `zeroize`, the `mcp_headers.rs` `prim` wrappers, and
@@ -1312,11 +1315,12 @@ summary).
 >   concludes only that its result is `self` with `last_modified := some (rfc3339 …)`.
 > - **No native-code assumption** since the Aeneas upgrade of 2026-11-24:
 >   [`formal/trusted/native-axioms.lock`](../trusted/native-axioms.lock) is empty, because the
->   `toStr` of `nightly-2026.11.24-fb44cb4` (and of `nightly-2026.11.28-b434e6e` and the pinned
->   `nightly-2026.12.08-0a8562f`) checks the length of a string literal in the kernel. Until then 35
->   were locked: the side conditions of the Aeneas `toStr` of string literals, decided by compiled
->   code (5 for Phase 1, one of which R07, R08 and the R08 corollary also reached; 30 for the method
->   names and `"http"`/`"https"` of T05–T08 and C05).
+>   `toStr` of `nightly-2026.11.24-fb44cb4` (and of `nightly-2026.11.28-b434e6e`,
+>   `nightly-2026.12.08-0a8562f` and the pinned `nightly-2026.12.24-e70d34e`) checks the length of a
+>   string literal in the kernel. Until then 35 were locked: the side conditions of the Aeneas
+>   `toStr` of string literals, decided by compiled code (5 for Phase 1, one of which R07, R08 and
+>   the R08 corollary also reached; 30 for the method names and `"http"`/`"https"` of T05–T08 and
+>   C05).
 > - **The translation pin** [`formal/trusted/translation-pins.txt`](../trusted/translation-pins.txt)
 >   (S21): the sha256 of the generated `Funs.lean` and the lines where `lean-guard.sh sources`
 >   excuses a metaprogramming word (the literal `"initialize"` of T06 and of the `VALUE` of

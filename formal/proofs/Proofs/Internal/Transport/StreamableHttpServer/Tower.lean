@@ -114,8 +114,9 @@ Translated configuration (the proofs hold only for it): target `x86_64-unknown-l
 `transport-streamable-http-server`, `transport-streamable-http-client` and `auth` (widened for
 Phase 2, plan Section 15, human decision H1), with `overflow-checks=true` and
 `debug-assertions=true` (plan Section 1), so arithmetic overflow panics, which Aeneas models as
-failure. Aeneas `nightly-2026.12.08-0a8562f` (until 2026-12-11 `nightly-2026.11.28-b434e6e`, until
-2026-11-29 `nightly-2026.11.24-fb44cb4`, until 2026-11-24 `nightly-2026.08.20-5d08da4`).
+failure. Aeneas `nightly-2026.12.24-e70d34e` (until 2026-12-29 `nightly-2026.12.08-0a8562f`, until
+2026-12-11 `nightly-2026.11.28-b434e6e`, until 2026-11-29 `nightly-2026.11.24-fb44cb4`, until
+2026-11-24 `nightly-2026.08.20-5d08da4`).
 
 Definitions used by T07 and T08: `Defs.Tower`, in module `Proofs.Defs.Tower`
 (`formal/proofs/Proofs/Defs/Tower.lean`; the Lean names are unchanged): `defaultPort`, `http`,
@@ -864,8 +865,8 @@ with translation patches 01–27): HV02 `forbidden_response` (1061–1066; patch
 `7caec76`. Linkage: `patch-27` for all five: the statements are about the copy with translation
 patch 27, not about the unmodified source. Definitions used: `Defs.Tower` of
 `formal/proofs/Proofs/Defs/TowerChecks.lean`, `TowerAllowlist.lean` and `TowerHttp.lean`. The
-translated configuration is that of the module docstring, with Charon 0.1.338 and translation
-patches 01–27.
+translated configuration is that of the module docstring, with Charon 0.1.343 (until 2026-12-29
+Charon 0.1.338) and translation patches 01–27.
 
 Not covered (HVD1): the async `handle`, which calls HV05 first; allocation failure and capacity
 overflow (`formal/docs/TRUSTED_BASE.md`, "Allocation failure"). O1–O13 in the docstrings are the
@@ -1288,8 +1289,8 @@ with translation patches 01–27): PH09 `message_has_per_request_protocol_versio
 `tower.rs` at upstream `7caec76`. Linkage: `patch-27` for all eleven: the statements are about the
 copy with translation patch 27, not about the unmodified source. Definitions used: `Defs.Tower` of
 `formal/proofs/Proofs/Defs/TowerProtocol.lean`, `TowerChecks.lean` and `TowerHttp.lean`. The
-translated configuration is that of the module docstring, with Charon 0.1.338 and translation
-patches 01–27.
+translated configuration is that of the module docstring, with Charon 0.1.343 (until 2026-12-29
+Charon 0.1.338) and translation patches 01–27.
 
 Not covered (PHD1): the async handlers that call these checks, and
 `mcp_headers::validate_request_headers` behind the opaque outcome of PH11; allocation failure and

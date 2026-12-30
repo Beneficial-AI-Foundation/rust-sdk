@@ -89,10 +89,10 @@ REQUIRED_DEFAULTS = {"Defs", "Proofs", "Specs"}
 
 # formal/lake-manifest.json: the commit of every package Lake fetches. The Aeneas entry must
 # match the lakefile (url = git, inputRev = rev) and the commit of the pinned tag
-# (nightly-2026.12.08-0a8562f, formal/docs/TOOLCHAIN.md "Pinned toolchain"); the other
+# (nightly-2026.12.24-e70d34e, formal/docs/TOOLCHAIN.md "Pinned toolchain"); the other
 # packages (Mathlib and its dependencies, inherited from the Aeneas package) must have the
 # commits recorded at S03. Changing the Aeneas rev means updating this table in the same PR.
-AENEAS_COMMIT = "0a8562fa5bf989a4ecfd7d89af51f6b70509142b"
+AENEAS_COMMIT = "e70d34ee2348bcac07f69e6ae5b0c874781d2965"
 # formal/lean-toolchain must be exactly this line (the Lean toolchain of the pinned Aeneas
 # rev, backends/lean/lean-toolchain of the bundle, copied by scripts/aeneas-install.sh).
 # elan runs whatever toolchain that file names, so it is checked before any `lean`/`lake`
@@ -867,8 +867,9 @@ def check_sources(formal):
 
 # Lake replayed four `sorry` warnings of the Aeneas library up to nightly-2026.08.20-5d08da4
 # (Aeneas/Std/Slice.lean, Aeneas/Std/StringIter.lean); nightly-2026.11.24-fb44cb4,
-# nightly-2026.11.28-b434e6e and the pinned nightly-2026.12.08-0a8562f have none, so no warning or
-# error line is allowed (lead decision N10 of the Aeneas upgrade of 2026-11-24).
+# nightly-2026.11.28-b434e6e, nightly-2026.12.08-0a8562f and the pinned nightly-2026.12.24-e70d34e
+# have none, so no warning or error line is allowed (lead decision N10 of the Aeneas upgrade of
+# 2026-11-24).
 ALLOWED_LOG_LINES = set()
 LOG_FLAG = re.compile(r"warning:|error:")
 

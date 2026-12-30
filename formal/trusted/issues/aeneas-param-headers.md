@@ -507,9 +507,22 @@ the measurement above).
 
 ## Last run
 
-`scripts/aeneas-issues.sh param-headers-1 … param-headers-11` (2026-12-25, pinned bundle
-`nightly-2026.12.08-0a8562f`, exit 0): all eleven STILL PRESENT (Charon exit 0 each; Aeneas exit 1,
-exit 2 for `param-headers-6`); per hunk: keep patch 30 A, C, H, N, O, P and V; no retirement
+**Still present with `nightly-2026.12.24-e70d34e`** (`scripts/aeneas-issues.sh`, run 2026-12-29 for
+the Aeneas upgrade of 2026-12-29, human decisions AU11–AU14; Charon 0.1.343, Rust
+`nightly-2026-11-25`, Lean `v4.36.0`): `param-headers-1`, `param-headers-2`, `param-headers-3`,
+`param-headers-4`, `param-headers-5`, `param-headers-6`, `param-headers-7`, `param-headers-8`,
+`param-headers-9`, `param-headers-10` and `param-headers-11` STILL PRESENT, the same verdict, with
+the same Charon and Aeneas exit codes, as in a run with `nightly-2026.12.08-0a8562f` the same day.
+Per hunk: no retirement candidate. The hunk that no reproducer names, G, was measured on 2026-12-29
+with this toolchain by re-translating without it (`value_get` removed and `Value::get` restored at
+its five calls; record only, human decision of 2026-12-29): the translation succeeds, but the
+template gains `Value::get` and the methods of the sealed trait `serde_json::value::Index`, and the
+`lake build` fails (11 errors), so G is kept; no retirement candidate (`../evidence/README.md`,
+"Hunk-deletion trials of 2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)").
+
+Before 2026-12-29: `scripts/aeneas-issues.sh param-headers-1 … param-headers-11` (2026-12-25, pinned
+bundle `nightly-2026.12.08-0a8562f`, exit 0): all eleven STILL PRESENT (Charon exit 0 each; Aeneas
+exit 1, exit 2 for `param-headers-6`); per hunk: keep patch 30 A, C, H, N, O, P and V; no retirement
 candidate. Without a reproducer: hunk G (a missing model, not an error), the array-literal form of
 N (the linkage check, not an error), the `prim` parts of P and A (library gaps: `ToString` through
 `Display`, `join`, `chars().all`, `format!`), the Lean monotonicity failure of the `for`-loop form

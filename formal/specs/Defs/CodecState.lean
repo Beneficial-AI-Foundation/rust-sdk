@@ -282,9 +282,11 @@ RequestStateError` value `result`, as an equation on `result` itself would.
   `InvalidKeyring`, the payloads of `Serialization`/`Deserialization`, request_state.rs lines
   94–138), is passed through unchanged, so two results with different errors (or different
   fields) have different images.
-* `Ok v ↦ .ok v.val` keeps the success bytes: the Aeneas `alloc.vec.Vec U8` is the subtype
-  `{ l : List U8 // l.length ≤ Usize.max }` (`Aeneas/Std/Vec.lean`), so `v.val` determines `v`
-  (`Subtype.ext`).
+* `Ok v ↦ .ok v.val` keeps the success bytes: the Aeneas `alloc.vec.Vec U8` is a structure around
+  a `Slice U8`, whose list has at most `Usize.max` elements (`Aeneas/Std/Alloc/Vec.lean` and
+  `Aeneas/Std/SliceDef.lean`; until the Aeneas upgrade of 2026-11-24 it was the subtype
+  `{ l : List U8 // l.length ≤ Usize.max }` of `Aeneas/Std/Vec.lean`), so `v.val` determines `v`
+  (`alloc.vec.Vec.ext`).
 * An `Ok` and an `Err` have images `.ok _` and `.error _`, which differ.
 
 The only `Except` values that are not images are `.ok l` with `l.length > Usize.max`; the
