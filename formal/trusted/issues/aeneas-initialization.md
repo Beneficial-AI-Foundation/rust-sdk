@@ -199,13 +199,13 @@ Aeneas fails (measurement above). Even if they translated, the generic `serde_js
 opaque module `rmcp::model::prim` (of patch 15), modelled as `ok` of an opaque outcome.
 
 <!-- repro: id=initialization-4 patch=none crate=repro edition=2024
-     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.157"
+     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.158"
      charon="--opaque serde_json --opaque serde_core --exclude serde"
      note="hunks D1 and D2 stay while serde_json and serde_core are opaque (no model of the generic from_value/to_value), as the serde prim wrappers of patch 09; this reproducer shows the Aeneas errors on the derived visitors"
      expect="Inconsistent projection" expect="Unimplemented" -->
 **Reproducer** (whole-crate translation; dependencies `serde = "=1.0.230"`, `serde_derive =
 "=1.0.230"` (the derive macro without the `derive` feature of `serde`, which the `deps` field cannot
-enable) and `serde_json = "=1.0.157"`, the versions of the rmcp translation):
+enable) and `serde_json = "=1.0.158"`, the versions of the rmcp translation):
 
 ```rust
 use serde_derive::Deserialize;
@@ -233,7 +233,16 @@ same messages. `serde`, `serde_core` and `serde_derive` 1.0.229 were then yanked
 with `=1.0.229` Charon exits 1 (cargo: "failed to select a version for the requirement `serde =
 "=1.0.229"`, version 1.0.229 is yanked"); re-run on 2026-12-09 with `serde`/`serde_derive`
 `=1.0.230` (pin bump SP1; the lock resolving `serde`, `serde_core`, `serde_derive` 1.0.230 and
-`serde_json 1.0.157`): STILL PRESENT, Charon exit 0, Aeneas exit 1, the same messages.
+`serde_json 1.0.157`): STILL PRESENT, Charon exit 0, Aeneas exit 1, the same messages. Re-run on
+2026-12-31 with `serde_json = "=1.0.158"` (pin bump SJ2; `scripts/aeneas-issues.sh
+initialization-4`, bundle `nightly-2026.12.24-e70d34e`, the lock resolving `serde_json 1.0.158`, and
+once more with the marker of 1.0.157 as a control): STILL PRESENT, Charon exit 0, Aeneas exit 1, the
+same messages in both runs. The marker change follows the standing rule SJ2a for pin bumps
+(`../../docs/DECISIONS.md`, row SJ2a); `initialization-4` names no hunk (`patch=none`), so it enters
+no per-hunk summary. Re-run in SJ2 fix round 1 (2026-12-31) with the other eight reproducers the
+bump moved (`scripts/aeneas-issues.sh`, once at `ae0162d0` with the marker of 1.0.157 and once at
+`6c0f2ca7` with that of 1.0.158, the locks resolving that version, exit 0 each): STILL PRESENT,
+Charon exit 0, Aeneas exit 1, the same messages in both runs.
 
 **Retire when:** never by an Aeneas fix alone: D1 and D2 stay while `serde_json` and `serde_core`
 are opaque (as the serde wrappers of patch 09).

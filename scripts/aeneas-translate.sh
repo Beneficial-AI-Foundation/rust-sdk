@@ -123,14 +123,14 @@ PINNED_DEPS=(
   "zeroize 1.9.2"
   # chrono 0.4.46 (decision CP1, 2026-12-11): the formatter rounds an offset to at most 23:59.
   "chrono 0.4.46"
-  "serde_json 1.0.157"
+  "serde_json 1.0.158"
   # serde_core 1.0.230 also fixes serde_derive (its cfg(any()) dependency =1.0.230) and, with
-  # serde_json 1.0.157 (cfg(any()) serde ^1.0.220), serde: every serde from 1.0.220 requires
+  # serde_json 1.0.158 (cfg(any()) serde ^1.0.220), serde: every serde from 1.0.220 requires
   # serde_core of its own version; re-check on a bump (decision SP1).
   "serde_core 1.0.230"
   # Tool-call targets D01-D11 (translation patch 19, human decision DD2a): the bound of
   # ExtModel.f64JsonText cites zmij's float formatting (Buffer::format_finite, BUFFER_SIZE 24),
-  # which serde_json 1.0.157 calls for every finite f64.
+  # which serde_json 1.0.158 calls for every finite f64.
   "zmij 1.0.23"
   # Skills targets K01-K20 (translation patch 04): the models of prim::{percent_encode_controls,
   # percent_decode_utf8, nfkc} and of get_general_category cite these crates; the enum

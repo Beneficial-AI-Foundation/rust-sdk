@@ -1,6 +1,6 @@
 //! Evidence probe of the patch-09 and patch-20 external models
 //! (formal/trusted/Rmcp/FunsExternal.lean, sections "`_meta` helpers" and "`model.rs`
-//! request/notification parameter builders") in the translated configuration: serde_json 1.0.157
+//! request/notification parameter builders") in the translated configuration: serde_json 1.0.158
 //! without `arbitrary_precision`, on the patched copy (every patch, 01-21). Expected values are
 //! computed from the upstream source (model.rs, meta.rs, serde_json), not from the Lean models;
 //! the vectors are those of the y09_* tests of 02-phase2-tests.patch, plus the `Number`

@@ -22,10 +22,10 @@ statements; drafted by AI (Claude Code, `claude-opus-5-5`) for the specification
 (internal); the internal-only `knownVersions` and `ProtocolVersionDecodes` are in
 `formal/proofs/Proofs/Defs/Meta.lean` (same namespace, decision XS3). Since sign-off, citations
 only: the `serde_json` version 1.0.157 and the line ranges of `stringOfValue` and `jsonNumberOfI64`
-(pin SJ1, 2026-12-07), the float rule and the stated exceptions cited in
-`formal/docs/TRUSTED_BASE.md` instead of `formal/README.md` (docs restructure, 2026-11-30), and the
-`serde_json` dev-dependency below, cited by its upstream line (owner decision "Fix now, by name" of
-2026-12-11).
+(pin SJ1, 2026-12-07), the `serde_json` version 1.0.158 (pin SJ2, 2026-12-31), the float rule and
+the stated exceptions cited in `formal/docs/TRUSTED_BASE.md` instead of `formal/README.md` (docs
+restructure, 2026-11-30), and the `serde_json` dev-dependency below, cited by its upstream line
+(owner decision "Fix now, by name" of 2026-12-11).
 
 The vocabulary of the statements Y01–Y27 about `MetaObject`, `RequestMetaObject` and
 `NotificationMetaObject` of `crates/rmcp/src/model/meta.rs`: the reserved keys, the lookup of a
@@ -51,7 +51,7 @@ bytes (`Defs.utf8Bytes`, the `val` of a `Str`).
 
 **Serde.** The values the setters store and the getters decode are described here from the
 `serde` impls at `7caec76` (`model.rs` lines 281–298 `ProtocolVersion`, 349–389
-`NumberOrString`, 428–432 `ProgressToken`, 2731–2748 `LoggingLevel`) and `serde_json 1.0.157`
+`NumberOrString`, 428–432 `ProgressToken`, 2731–2748 `LoggingLevel`) and `serde_json 1.0.158`
 (the `&Value` deserializer and the value serializer), independently of the trusted models of
 `meta::prim` in `trusted/Rmcp/FunsExternal.lean`. The derived (de)serializers of
 `Implementation` and `ClientCapabilities` appear only as the unopened opaque outcomes

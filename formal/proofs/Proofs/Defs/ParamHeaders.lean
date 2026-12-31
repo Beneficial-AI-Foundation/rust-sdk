@@ -40,9 +40,10 @@ value of the first entry with a key); from `Defs.Meta` (`specs/Defs/Meta.lean`):
 `Defs.Sampling.MessageFits` (a text of at most `isize::MAX` bytes); `Defs.McpHeaders.isTchar` (G02,
 the RFC 9110 `tchar`); `Defs.MetadataResolver.asciiToLower` (`u8::to_ascii_lowercase`, N11);
 `Defs.Text.textOf` (the Lean `String` of UTF-8 bytes, TRD16). Written from the Rust source, the
-`serde_json 1.0.157` source and the std documentation. Trusted names used (`formal/trusted/Rmcp/`):
-the model types `serde_json.value.Value`, `serde_json.number.Number` (the variant `Value.Number`,
-PA09) and `serde_json.map.Map` (its field `entries`); `ExtModel.jsonNumberText` (PA09, the model of
+`serde_json` source (1.0.157; the cited parts read the same in 1.0.158, pin SJ2) and the std
+documentation. Trusted names used (`formal/trusted/Rmcp/`): the model types
+`serde_json.value.Value`, `serde_json.number.Number` (the variant `Value.Number`, PA09) and
+`serde_json.map.Map` (its field `entries`); `ExtModel.jsonNumberText` (PA09, the model of
 `Display for Number`) and `ExtModel.strDebug` (PA01, the `Debug` text of a `str`, as in the model of
 `prim::type_message`). From the Aeneas library: `alloc.vec.Vec` and its `Slice` (`Value.Array`,
 `ScanStep.item`), `Aeneas.Data.ListN.ListN` (the items of a `Vec`, through `Value.Array`),

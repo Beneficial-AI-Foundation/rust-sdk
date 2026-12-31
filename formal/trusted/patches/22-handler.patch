@@ -131,9 +131,12 @@ formal/trusted/issues/aeneas-handler.md):
      translates but reaches the blanket `ToString for T` and `Display for str` (no exact model;
      patch 12, hunk C1). The `vec![..]` forms translate with no new external and are kept.
  J1  Unmodified, Aeneas stops with "Fatal error: exception Invalid_argument(\"Can't get the list
-     of fields of this adt: ...\")" for `serde_json::value::Value` (serde_json-1.0.157
+     of fields of this adt: ...\")" for `serde_json::value::Value` (serde_json-1.0.158
      src/value/mod.rs line 116, an opaque type of the opaque crate serde_json whose variants the
      `json!` expansion builds; exit 2), as the prim wrappers of patches 09, 11, 17, 19 and 20.
+     Measured with serde_json 1.0.157, the pin then; the type and its line are unchanged in
+     1.0.158, the pin since SJ2, and the reproducer http-checks-9 (Issue 9 of
+     aeneas-http-checks.md) shows the same fatal error on this type with 1.0.158 on 2026-12-31.
  S1  Unmodified, Aeneas reports "Detected groups of mixed mutually recursive definitions" (the
      callsite statics `negotiate_protocol_version::__CALLSITE` of the `tracing` event forms,
      tracing-0.1.44 src/macros.rs lines 885:8-896:10, grouped with the function) and stops with
@@ -187,7 +190,7 @@ Why the behaviour is unchanged:
      are dropped at the end of invalid_chars_message, before the caller pushes the warnings,
      where the original dropped them at the return of validate_tool_name.
  J1  The `json!` is the same expression on the same values: it borrows each value
-     (`$crate::to_value(&$other).unwrap()`, serde_json-1.0.157 src/macros.rs lines 278-280), in
+     (`$crate::to_value(&$other).unwrap()`, serde_json-1.0.158 src/macros.rs lines 278-280), in
      both forms; `requested` is passed by value into the function, `supported` is the same slice;
      the result is the same `Value` (for a `ProtocolVersion`, which serializes as its string,
      `to_value` does not fail, so the `unwrap` of `json!` does not panic in either form). One
