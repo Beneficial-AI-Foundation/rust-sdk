@@ -36,7 +36,7 @@ the call of AN03 cited by function name instead of a line of `Rmcp/Funs.lean` (o
 of 2026-12-11), here and in AN03's theorem docstrings, and the bodies and the `serde_json`
 dev-dependency cited by name instead of lines of `Rmcp/Funs.lean` and of this repository's
 `crates/rmcp/Cargo.toml` (owner decision CP1F-6 of 2026-12-11, which covers these citation-only
-edits).
+edits); then the dependency pin SJ2 (citations, 2026-12-31).
 
 The five targets of `crates/rmcp/src/model/annotated.rs` at upstream `7caec76` (human decisions
 AND1–AND7c of 2026-12-06, `formal/docs/DECISIONS.md`), in Rust source order: AN05 the derived
@@ -173,7 +173,7 @@ new scratch probe (review of CP1; the source of the original probe is not kept).
   passes a computed value unchecked. On the receive side rmcp accepts unchecked any JSON number that
   serde_json reads as a finite `f64` (`json_float::option_f32`, `serde_impl.rs` lines 38–43, no
   range check; ANR2 for numbers too large for `f32`). In the translated configuration (serde_json
-  1.0.157 without its `float_roundtrip` and `arbitrary_precision` features) numbers far beyond `f64`
+  1.0.158 without its `float_roundtrip` and `arbitrary_precision` features) numbers far beyond `f64`
   are rejected by serde_json's parser with `NumberOutOfRange` (`de.rs`: e.g. `1e400` at line 664 and
   `2e308` at line 652, exponents beyond `i32` at line 867; `as_f64` is then total, `number.rs` lines
   163–168, so `to_f64` does not fail). Near `f64::MAX` this parser (`f64_from_parts`, `de.rs` lines
@@ -197,7 +197,7 @@ new scratch probe (review of CP1; the source of the original probe is not kept).
   (which also maps the `±inf` of ANR2 to the bounds; unclamped arithmetic can turn an infinite
   priority into NaN, e.g. `inf - inf`) or ignore it: a server can claim e.g. `2.0` or `-1.0` to push
   its content ahead of (or behind) others. The spec owner classified it as bug H65 (ANS2).
-- **ANR2** a non-finite priority serializes as `"priority": null` (serde_json 1.0.157 `ser.rs` lines
+- **ANR2** a non-finite priority serializes as `"priority": null` (serde_json 1.0.158 `ser.rs` lines
   155–166, `serialize_f32` writes `null` for NaN and `±inf`; `value/from.rs` lines 42–44, the same
   for `Value`; the field is `Some`, so `skip_serializing_if = "Option::is_none"`, `annotated.rs`
   line 23, does not skip it), and `null` deserializes back to `None`: the field's deserializer
@@ -215,7 +215,7 @@ new scratch probe (review of CP1; the source of the original probe is not kept).
   do not round-trip, and a wire number read as an `f64` that large becomes infinite:
   `{"priority": 1e39}` deserializes to `Some(inf)`, which re-serializes as `{"priority":null}` and
   then reads as `None`. An `f64` above `f32::MAX` and below the midpoint narrows to `f32::MAX`.
-  Without `arbitrary_precision`, serde_json 1.0.157 writes `f32::MAX` as `3.4028235e+38`
+  Without `arbitrary_precision`, serde_json 1.0.158 writes `f32::MAX` as `3.4028235e+38`
   (`serialize_f32`, `ser.rs` lines 155–166; `write_f32`, lines 1691–1698, through `zmij`), and a
   `Value` built by `to_value` holds `f32::MAX as f64` (`value/ser.rs` lines 151–153, `value/from.rs`
   lines 42–44, `Number::from_f32` at `number.rs` lines 323–339), which is written

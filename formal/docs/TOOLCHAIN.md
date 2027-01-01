@@ -48,7 +48,7 @@ The release assets are checked against the sha256 values in `trusted/aeneas-bund
 
 Dependency versions the external models rely on are pinned in `scripts/aeneas-translate.sh`
 (`PINNED_DEPS`): `hmac 0.13.0`, `sha2 0.11.3`, `base64 0.23.1`, `digest 0.11.3`, `zeroize 1.9.2`,
-`chrono 0.4.46`, `serde_json 1.0.157`, `serde_core 1.0.230` (traits translated opaque), `zmij
+`chrono 0.4.46`, `serde_json 1.0.158`, `serde_core 1.0.230` (traits translated opaque), `zmij
 1.0.23` (the float formatter of `serde_json`, cited by the 24-byte bound of `ExtModel.f64JsonText`;
 decision DD2a), `percent-encoding 2.3.2`, `unicode-normalization 0.1.26`, `unicode-general-category
 1.1.0` (the skills models), `url 2.5.9` (`url::host::Host` and `url::parser::ParseError` are
@@ -68,25 +68,25 @@ never copies it into `.llbc/work/`, so every run resolves the dependencies afres
 crates.io index).
 
 **Toolchain of these results.** Since the Aeneas upgrade of 2026-12-29 (human decisions AU11–AU14;
-checked locally, not yet on GitHub CI) every result is checked with Aeneas
-`nightly-2026.12.24-e70d34e`, Charon `0.1.343`, Rust `nightly-2026-11-25` and Lean `v4.36.0`
-(above). That upgrade kept the Rust nightly, Lean, Mathlib and every package Mathlib brings in; the
-regenerated `Funs.lean`, `Types.lean` and functions template are byte-identical, as multisets of
-blocks, to the translation before it (`nightly-2026.12.08-0a8562f`), only the block order changed,
-and the types template is byte-identical; no model, proof, statement or `#print axioms` list
-changed; the Aeneas Lean library changed only in the model of `Vec::insert` with its lemma, which
-nothing here reaches, and in the file names its extraction attributes store; the `rust-src`
-citations are those of the same toolchain (record in `trusted/evidence/README.md`, "Aeneas upgrade
-of 2026-12-29"). From 2026-12-11 until 2026-12-29 (human decisions AU5–AU8; on GitHub CI on BAIF
-`main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)) every result was checked with Aeneas
-`nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25` and Lean `v4.36.0`. The
-upgrade of 2026-12-11 kept the Rust nightly, Lean, Mathlib and every package Mathlib brings in; the
-regenerated `Funs.lean` and `Types.lean` are byte-identical, as multisets of blocks, to the
-translation before that upgrade (`nightly-2026.11.28-b434e6e`), only the block order changed; the
-functions template no longer declares `core::error::Error::source` (Charon no longer emits it; no
-generated definition called it), so its model `core.error.Error.source.default` and the lemma
-`core.error.Error.source.default_spec` were dropped (human decision AU6, 2026-12-11; nothing else
-referenced them); no other proof, statement or `#print axioms` list changed, and the `rust-src`
+on GitHub CI on BAIF `main` since the merge of BAIF PR #65 (`e1a7207`, 2026-12-30)) every result is
+checked with Aeneas `nightly-2026.12.24-e70d34e`, Charon `0.1.343`, Rust `nightly-2026-11-25` and
+Lean `v4.36.0` (above). That upgrade kept the Rust nightly, Lean, Mathlib and every package Mathlib
+brings in; the regenerated `Funs.lean`, `Types.lean` and functions template are byte-identical, as
+multisets of blocks, to the translation before it (`nightly-2026.12.08-0a8562f`), only the block
+order changed, and the types template is byte-identical; no model, proof, statement or
+`#print axioms` list changed; the Aeneas Lean library changed only in the model of `Vec::insert`
+with its lemma, which nothing here reaches, and in the file names its extraction attributes store;
+the `rust-src` citations are those of the same toolchain (record in `trusted/evidence/README.md`,
+"Aeneas upgrade of 2026-12-29"). From 2026-12-11 until 2026-12-29 (human decisions AU5–AU8; on
+GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`, 2026-12-12)) every result was
+checked with Aeneas `nightly-2026.12.08-0a8562f`, Charon `0.1.338`, Rust `nightly-2026-11-25` and
+Lean `v4.36.0`. The upgrade of 2026-12-11 kept the Rust nightly, Lean, Mathlib and every package
+Mathlib brings in; the regenerated `Funs.lean` and `Types.lean` are byte-identical, as multisets of
+blocks, to the translation before that upgrade (`nightly-2026.11.28-b434e6e`), only the block order
+changed; the functions template no longer declares `core::error::Error::source` (Charon no longer
+emits it; no generated definition called it), so its model `core.error.Error.source.default` and the
+lemma `core.error.Error.source.default_spec` were dropped (human decision AU6, 2026-12-11; nothing
+else referenced them); no other proof, statement or `#print axioms` list changed, and the `rust-src`
 citations are those of the same toolchain (record in `trusted/evidence/README.md`, "Citation
 re-check of the Aeneas upgrade of 2026-12-11"). Until 2026-12-11 the results were checked with
 Aeneas `nightly-2026.11.28-b434e6e` and Charon `0.1.329` (human decisions AU1–AU3, 2026-11-29). The

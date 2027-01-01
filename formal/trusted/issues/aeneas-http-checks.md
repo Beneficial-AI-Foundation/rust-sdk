@@ -305,7 +305,7 @@ with `skip_serializing_if`; the derived `Serialize` impls do not translate. Work
 `ExtModel.jsonRpcErrorBody` (PHD2).
 
 <!-- repro: id=http-checks-5 patch=27 hunk=J crate=repro edition=2024
-     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.157"
+     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.158"
      expect="Could not match the contexts" -->
 **Reproducer** (whole-crate translation):
 
@@ -336,7 +336,7 @@ that the trust base does not have (the bytes of the body stay opaque under TRD2 
 > **"Could not match the contexts" on a derived `Serialize` with a `Cow<'static, str>` field**
 >
 > `#[derive(Serialize)] struct Error { message: Cow<'static, str>, #[serde(skip_serializing_if =
-> "Option::is_none")] id: Option<u32> }` and `serde_json::to_vec(err)` (serde_json 1.0.157): Aeneas
+> "Option::is_none")] id: Option<u32> }` and `serde_json::to_vec(err)` (serde_json 1.0.158): Aeneas
 > stops with "Could not match the contexts" in the derived `serialize`. Expected: a translation, or
 > a "not supported" error that names the construct.
 
@@ -348,7 +348,7 @@ hunk T: the tail moves into `prim::body_headers_check`, modelled relative to the
 `ExtModel.toolsCallName` and `ExtModel.standardHeadersOutcome` (PHD2).
 
 <!-- repro: id=http-checks-6 patch=27 hunk=T crate=repro edition=2024
-     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.157"
+     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.158"
      charon='--opaque serde_json --opaque serde_core --exclude serde'
      expect="Can't compute Self::Type0"
      expect="Could not lookup type declaration" -->
@@ -465,7 +465,7 @@ constructor of its type. Worked around by hunk H: `prim::header_protocol_version
 with the decoder of patch 09.
 
 <!-- repro: id=http-checks-9 patch=27 hunk=H crate=repro edition=2024
-     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.157"
+     deps="serde==1.0.230,serde_derive==1.0.230,serde_json==1.0.158"
      charon='--opaque serde_json --opaque serde_core --exclude serde'
      expect="Can't get the list of fields of this adt" -->
 **Reproducer** (whole-crate translation, with the `serde` options of the rmcp translation):
@@ -632,6 +632,21 @@ the header of patch 27 names only under G, 4 errors; G: the five `ne`, 7 errors,
 reason, the `ne` field in every `PartialEq` instance record, is not reached, as the build fails
 first), so each is kept; no retirement candidate (`../evidence/README.md`, "Hunk-deletion trials of
 2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)").
+
+Pin bump SJ2 (2026-12-31): the markers of `http-checks-5`, `http-checks-6` and `http-checks-9` move
+from `serde_json==1.0.157` to `serde_json==1.0.158` (as the draft text of Issue 5);
+`scripts/aeneas-issues.sh http-checks-5 http-checks-6 http-checks-9` with
+`nightly-2026.12.24-e70d34e`, once with the markers of 1.0.157 and once with those of 1.0.158 (the
+locks resolving that version): STILL PRESENT in both runs, Charon exit 0 and Aeneas exit 1, 1 and 2,
+the same messages. The marker change follows the standing rule SJ2a for pin bumps
+(`../../docs/DECISIONS.md`, row SJ2a). Re-run in SJ2 fix round 1 (2026-12-31):
+`scripts/aeneas-issues.sh` on the nine reproducers the bump moved (these three, `initialization-4`
+and five of `aeneas-param-headers.md`), once at `ae0162d0` with the markers of 1.0.157 and once at
+`6c0f2ca7` with those of 1.0.158 (the locks resolving that version), exit 0 each: the same verdicts
+(all STILL PRESENT), Charon and Aeneas exit codes and messages (the logs compared with paths,
+version strings, progress output (cargo's status lines included) and timings normalised); per hunk
+in both runs: J and T keep, H
+not decided (`http-checks-8` was not in the run); no retirement candidate.
 
 Before 2026-12-29: `scripts/aeneas-issues.sh http-checks-1 .. http-checks-12` (the twelve IDs;
 2026-12-19, pinned bundle `nightly-2026.12.08-0a8562f`, exit 0; again after translation review round

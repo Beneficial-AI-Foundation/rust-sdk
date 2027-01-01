@@ -1146,8 +1146,8 @@ order:
    nothing else references is dropped in the upgrade PR, or kept by a recorded human decision
    (precedent AU6).
 8. **Retire workarounds.** Run `scripts/aeneas-issues.sh`. Its per-hunk summary names a hunk a
-   retirement candidate only when every reproducer naming that patch and hunk is FIXED (08 E7
-   needs `elicit-2`, `elicit-3` and `elicit-5`); a `patch=none` reproducer (an alternative form not
+   retirement candidate only when every reproducer naming that patch and hunk is FIXED (08 E7 needs
+   `elicit-2`, `elicit-3` and `elicit-5`); a `patch=none` reproducer (an alternative form not
    adopted, a workaround that is not a hunk, or a FIXED reproducer made `patch=none` by the first
    rule at the end of this step) never makes a candidate, and a MANUAL one is checked by hand.
    Delete a hunk only when every reproducer naming it is FIXED, then confirm by re-translation (its
@@ -1172,7 +1172,13 @@ order:
    record of 09 M4 does). A new or changed `expect` pattern is specific to the symptom, never a
    generic "Internal error" alone (as AU13a, a recorded decision and runs with both bundles for two
    `patch=none` markers whose change turned ERROR into STILL PRESENT). These rules are part of the
-   human decision AU14.
+   human decision AU14. In a dependency pin bump, which is not an upgrade, a marker that pins that
+   dependency at the version of the translation follows the pin when runs with both versions give
+   the same outcomes (for each reproducer the same verdict and the same Charon and Aeneas exit
+   codes, the same messages after normalising paths, version strings, progress output (cargo's
+   status lines included) and timings,
+   and the same per-hunk summary; human decision SJ2b), recorded with the per-hunk summary;
+   otherwise these rules apply (human decision SJ2a).
 9. **Build and audit.** `lake build --wfail Defs Proofs Specs Rmcp RmcpExternal`; the
    `lean-guard.sh` checks `sources`, `build-log`, `axioms` (still 0 trusted and 0 native-code
    axioms), `claims` and `aeneas-archive`; check that no statement under `formal/specs/` and no

@@ -644,7 +644,9 @@ merge of BAIF PR #62 (`f11f4c8`, 2026-12-25). The x-mcp-header annotation checks
 (translation patch 30 and the linkage-check changes, PAD3, PAD6; their 15 statements, the 13 `pa_*`,
 10 `patch-30` linkages) ran on GitHub CI on BAIF `main` at the merge of BAIF PR #63 (`420b895`,
 2026-12-29); the 111 controls of `scripts/linkage/controls.py`, which no workflow runs, passed
-locally.
+locally. With the toolchain of 2026-12-29 (Aeneas `nightly-2026.12.24-e70d34e`, human decision AU11)
+the three workflows passed on BAIF `main` at the merge of BAIF PR #65 (`e1a7207`, 2026-12-30), with
+every result then on `main`.
 
 **What `patch-0N` means for the claim.** The `patch-01` results are about upstream plus the
 `request_state_wire` refactor of translation patch 01 (rule **D2**, the "D2 fallback": the refactor
@@ -720,12 +722,13 @@ test. Since patch 18 (hunk R1, `#![feature(register_tool)]`, decision OD1) the p
 only on a nightly toolchain (`nightly-2026-11-25`).
 
 **Toolchain.** Aeneas `nightly-2026.12.24-e70d34e`, Charon `0.1.343`, Rust `nightly-2026-11-25`,
-Lean `v4.36.0` (since 2026-12-29, human decisions AU11–AU14; checked locally, not yet on GitHub CI;
-until 2026-12-29 Aeneas `nightly-2026.12.08-0a8562f` and Charon `0.1.338`, since 2026-12-11, human
-decisions AU5–AU8, on GitHub CI on BAIF `main` since the merge of BAIF PR #50 (`6135bab`,
-2026-12-12); until 2026-12-11 Aeneas `nightly-2026.11.28-b434e6e` and Charon `0.1.329`, human
-decisions AU1–AU3); the history of the toolchain and what the upgrades of 2026-11-29, 2026-12-11 and
-2026-12-29 changed are in [`docs/TOOLCHAIN.md`, "Toolchain"](docs/TOOLCHAIN.md#toolchain).
+Lean `v4.36.0` (since 2026-12-29, human decisions AU11–AU14, on GitHub CI on BAIF `main` since the
+merge of BAIF PR #65 (`e1a7207`, 2026-12-30); until 2026-12-29 Aeneas `nightly-2026.12.08-0a8562f`
+and Charon `0.1.338`, since 2026-12-11, human decisions AU5–AU8, on GitHub CI on BAIF `main` since
+the merge of BAIF PR #50 (`6135bab`, 2026-12-12); until 2026-12-11 Aeneas
+`nightly-2026.11.28-b434e6e` and Charon `0.1.329`, human decisions AU1–AU3); the history of the
+toolchain and what the upgrades of 2026-11-29, 2026-12-11 and 2026-12-29 changed are in
+[`docs/TOOLCHAIN.md`, "Toolchain"](docs/TOOLCHAIN.md#toolchain).
 
 **Axioms.** Every `#print axioms` list is within `[propext, Classical.choice, Quot.sound]` (Lean's
 standard axioms; some lists are shorter). `trusted/axioms.lock` and `trusted/native-axioms.lock`
@@ -1446,16 +1449,18 @@ of `lakefile.toml` by the lead; nothing blocks it.
   the Lean build and guards of their 13 statements, the 9 `sc_*` tests), and BAIF PR #63 (`420b895`,
   2026-12-29; the x-mcp-header annotation checks PA01–PA10: translation patch 30 and the
   linkage-check changes, the Lean build and guards of their 15 statements and 1 law, the 13 `pa_*`
-  tests). Still to do: show each CI check failing once on a throwaway branch, and reproduce the
-  results from a fresh clone.
-- **Follow-ups of the Aeneas upgrade of 2026-12-29** (open): the first run of the three GitHub
-  workflows on the upgraded tree (so far only the local runs of their checks passed). Done on
-  2026-12-29: the human decisions AU11–AU14 (`docs/DECISIONS.md`; record in
-  `trusted/evidence/README.md`, "Aeneas upgrade of 2026-12-29"); the step-8 deletion trials of the
-  76 hunks no reproducer names (as AU7; record only), which found no retirement candidate (AU12;
-  record in `trusted/evidence/README.md`, "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas
-  nightly-2026.12.24-e70d34e)"). Left for the next change of patch 27: its header names the five
-  `ne` externals only under hunk G, though hunk A's `!=` has that reason too (AU12).
+  tests). With `nightly-2026.12.24-e70d34e` (AU11) the three workflows passed on BAIF `main` at the
+  merge of BAIF PR #65 (`e1a7207`, 2026-12-30; every result then on `main`). Still to do: show each
+  CI check failing once on a throwaway branch, and reproduce the results from a fresh clone.
+- **Follow-ups of the Aeneas upgrade of 2026-12-29** (done 2026-12-30): the workflows "Lean build",
+  "Aeneas translation" (with the linkage check) and "Patched tests" passed on the upgraded tree on
+  BAIF `main` at the merge of BAIF PR #65 (`e1a7207`, 2026-12-30). Done on 2026-12-29: the human
+  decisions AU11–AU14 (`docs/DECISIONS.md`; record in `trusted/evidence/README.md`, "Aeneas upgrade
+  of 2026-12-29"); the step-8 deletion trials of the 76 hunks no reproducer names (as AU7; record
+  only), which found no retirement candidate (AU12; record in `trusted/evidence/README.md`,
+  "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)"). Left for the
+  next change of patch 27: its header names the five `ne` externals only under hunk G, though hunk
+  A's `!=` has that reason too (AU12).
 - **Follow-ups of the Aeneas upgrade of 2026-12-11** (done 2026-12-12): the step-8 deletion trials
   of patches 04–07 and of the hunks no reproducer names found no retirement candidate (none retires
   without a new model or dropping proved targets), and confirmed the reason for 07 M1's `.copied()`

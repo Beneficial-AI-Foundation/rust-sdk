@@ -183,7 +183,7 @@ structure alloc.string.FromUtf8Error : Type where
 has an element (`NonemptyType`; a Rust `ErrorImpl` exists). Opaque, adds no axiom. -/
 opaque ExtModel.SerdeJsonErrorImplCarrier : NonemptyType
 
-/-- The content of a `serde_json` error (`serde_json-1.0.157/src/error.rs`, `struct ErrorImpl`
+/-- The content of a `serde_json` error (`serde_json-1.0.158/src/error.rs`, `struct ErrorImpl`
 behind the `Box`). **Abstract**: no translated function and no external model inspects one;
 only the opaque outcome `ExtModel.serdeJsonFromSlice` of the `serde_json::from_slice` model
 (`Rmcp.FunsExternal`) may contain one, which is why the type is known to be nonempty. -/
@@ -194,7 +194,7 @@ instance ExtModel.SerdeJsonErrorImpl.nonempty : Nonempty ExtModel.SerdeJsonError
   ExtModel.SerdeJsonErrorImplCarrier.property
 
 /-- [serde_json::error::Error]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/error.rs', lines 17:0-17:16
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.158/src/error.rs', lines 17:0-17:16
 
 **Model: the one field of the Rust struct** `pub struct Error { err: Box<ErrorImpl> }`
 (`error.rs` lines 17–22), with the boxed content opaque (`ExtModel.SerdeJsonErrorImpl`). It
@@ -437,12 +437,12 @@ structure std.collections.hash.set.HashSet (T : Type) (S : Type) (A : Type) : Ty
   elements : List T
 
 /-- [serde_json::map::Map]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 34:0-34:20
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.158/src/map.rs', lines 34:0-34:20
 
 **Model: the entries of the `BTreeMap` in key order.** The Rust struct is `pub struct Map<K, V>
 { map: MapImpl<K, V> }` (`map.rs` lines 34–36) with `MapImpl = BTreeMap<K, V>` (line 39; the
 `preserve_order` feature, which would select `IndexMap`, is not enabled in the translated
-configuration: `serde_json` 1.0.157 resolves without `indexmap`). `entries` lists the key-value
+configuration: `serde_json` 1.0.158 resolves without `indexmap`). `entries` lists the key-value
 pairs in the order in which the `BTreeMap` iterates them, ascending by key in Rust's `String`
 order (the byte order of the UTF-8 encodings, `ExtModel.bytesLt`), with pairwise distinct keys,
 so that each Rust map has exactly one model value (lead decision 2026-11-25). The node structure
@@ -616,11 +616,11 @@ is a mirror of the Rust enum, so that `Value::as_str`, `Value::String` (wrapped 
 (`ErrorData.data`, the values of `serde_json::Map`); no earlier model or proof inspects one. -/
 
 /-- [serde_json::number::Number]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/number.rs', lines 22:0-22:17
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.158/src/number.rs', lines 22:0-22:17
 
 **Model: the private enum `N`** of `pub struct Number { n: N }` (`number.rs` lines 22–34)
 without the feature `arbitrary_precision`, which the translated configuration does not enable
-(there `serde_json` 1.0.157 has the features `default`, `std` and `alloc` only, by `cargo tree
+(there `serde_json` 1.0.158 has the features `default`, `std` and `alloc` only, by `cargo tree
 -e normal,features -i serde_json`; see the note below):
 `posInt u` is `N::PosInt(u)`, a non-negative integer; `negInt i` is `N::NegInt(i)`, "Always
 less than zero" (line 30); `float f` is `N::Float(f)`, "Always finite" (line 32). These two
@@ -641,7 +641,7 @@ inductive serde_json.number.Number : Type where
   | float (f : F64)
 
 /-- [serde_json::value::Value]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/value/mod.rs', lines 116:0-116:14
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.158/src/value/mod.rs', lines 116:0-116:14
 
 **Model: the Rust enum, constructor for constructor, with the Rust variant names**
 (`pub enum Value { Null, Bool(bool), Number(Number), String(String), Array(Vec<Value>),
@@ -671,7 +671,7 @@ The x-mcp-header annotation checks of `mcp_headers.rs` iterate the entries and t
 `Iterator::next` of `Iter` and `Values` (human decision PAD2 of 2026-12-25, signed off by PAD12). -/
 
 /-- [serde_json::map::Iter]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 1068:0-1068:19
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.158/src/map.rs', lines 1068:0-1068:19
 
 **Model: the entries not yet returned, in key order.** The Rust struct is `pub struct Iter<'a> {
 iter: IterImpl<'a> }` (lines 1068–1070) with `IterImpl<'a> = btree_map::Iter<'a, String, Value>`
@@ -688,7 +688,7 @@ structure serde_json.map.Iter : Type where
   rest : List (String × serde_json.value.Value)
 
 /-- [serde_json::map::Values]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.157/src/map.rs', lines 1150:0-1150:21
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.158/src/map.rs', lines 1150:0-1150:21
 
 **Model: the values not yet returned, in key order.** The Rust struct is `pub struct Values<'a> {
 iter: ValuesImpl<'a> }` (lines 1150–1152) with `ValuesImpl<'a> = btree_map::Values<'a, String,

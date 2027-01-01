@@ -911,7 +911,7 @@ PA08 34–53 (its closure 52), `value_get` 57–62, PA09 65–77, PA02 131–135
 loop 247–251), `check_annotation` 256–281, PA05 288–292, `entries_have_off_chain_annotation`
 297–315, PA06 319–326, `schemas_have_off_chain_annotation` 331–342, PA07 345–355,
 `items_have_off_chain_annotation` 360–368; the `prim` functions of patch 30 at 585–623, the
-`Source:` lines of their models. `serde_json` lines are those of `serde_json 1.0.157`.
+`Source:` lines of their models. `serde_json` lines are those of `serde_json 1.0.158`.
 
 **Translated configuration** (the statements hold only for it): target `x86_64-unknown-linux-gnu`,
 `--no-default-features` with the features `request-state`, `server`, `client`, `client-side-sse`,
@@ -920,7 +920,7 @@ loop 247–251), `check_annotation` 256–281, PA05 288–292, `entries_have_off
 PA05–PA07 are compiled only with `client-side-sse`), with `overflow-checks=true` and
 `debug-assertions=true`; Charon 0.1.343, Aeneas `nightly-2026.12.24-e70d34e`, Rust
 `nightly-2026-11-25` (until 2026-12-29 Charon 0.1.338, Aeneas `nightly-2026.12.08-0a8562f`); the
-copy with translation patches 01–30; `serde_json 1.0.157` without `preserve_order` (its `Map` is a
+copy with translation patches 01–30; `serde_json 1.0.158` without `preserve_order` (its `Map` is a
 `BTreeMap`) and without `arbitrary_precision` (which rmcp's dev-dependencies enable for the test
 builds). Not covered (PAD1): `standard_request_headers`, `validate_request_headers` and `header_str`
 (the outcome of PH11 stays the opaque `standardHeadersOutcome`, PHD1, PHD2), their callers in

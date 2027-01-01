@@ -14,7 +14,8 @@ hunk (or one part of a hunk) reverted or replaced by the form named, with the tr
 (FEATURES of `scripts/aeneas-translate.sh`), the other options of that script and the full
 `start_from` list; a variant that translates is then built (`lake build Rmcp RmcpExternal`). Each
 standalone reproducer is a one-file crate (`[package] name = "repro"`, `edition = "2024"`, an
-empty `[workspace]`; `serde_json = "=1.0.157"` where the marker names it), translated as
+empty `[workspace]`; `serde_json = "=1.0.157"` where the marker named it, `=1.0.158` since the pin
+bump SJ2 of 2026-12-31), translated as
 `scripts/aeneas-issues.sh` runs it (with the `--opaque` options its marker names, standing for the
 Charon settings of the crate); each was run on 2026-12-25 with the result stated. Line numbers of
 `transport/common/mcp_headers.rs` below are those of upstream `7caec76` (blob `9882884`; patch 07
@@ -114,7 +115,7 @@ around by reading the variant through the accessors `Value::as_object`, `as_arra
 annotation checks"; `as_str` an earlier model).
 
 <!-- repro: id=param-headers-1 patch=30 hunk=P,C,H,A,O crate=repro edition=2024
-     deps=serde_json==1.0.157 charon="--opaque serde_json"
+     deps=serde_json==1.0.158 charon="--opaque serde_json"
      expect="reading the discriminant of an opaque enum" -->
 **Reproducer** (whole-crate translation, `serde_json` opaque as in the crate's Charon settings):
 
@@ -319,7 +320,7 @@ value_get(value, key) { Some(next) => value = next, None => return None } } Some
 "Nested borrows are not supported yet" at the loop. Not adopted; hunk V uses the recursion.
 
 <!-- repro: id=param-headers-7 patch=none crate=repro edition=2024
-     deps=serde_json==1.0.157 charon="--opaque serde_json"
+     deps=serde_json==1.0.158 charon="--opaque serde_json"
      note="alternative form of hunk V, not adopted; V depends on param-headers-6"
      expect="Nested borrows are not supported yet" -->
 **Reproducer** (whole-crate translation, `serde_json` opaque):
@@ -361,7 +362,7 @@ happen in some situations involving the 'static lifetime)" at that `match` (exit
 by hunk A: the body in the function `check_annotation`, called once per annotation with `?`.
 
 <!-- repro: id=param-headers-8 patch=30 hunk=A crate=repro edition=2024
-     deps=serde_json==1.0.157 charon="--opaque serde_json"
+     deps=serde_json==1.0.158 charon="--opaque serde_json"
      expect="found a loan and its corresponding borrow in the same region abstraction" -->
 **Reproducer** (whole-crate translation, `serde_json` opaque):
 
@@ -415,7 +416,7 @@ instance of `Value::as_str` (`value/mod.rs` 519:4–519:40) and does not transla
 (exit 1). Worked around by a `match` with the same two arms. The class of Issue 3.
 
 <!-- repro: id=param-headers-9 patch=30 hunk=A crate=repro edition=2024
-     deps=serde_json==1.0.157 charon="--opaque serde_json"
+     deps=serde_json==1.0.158 charon="--opaque serde_json"
      expect="\[Error\] Unimplemented"
      expect="Internal error: please file an issue" -->
 **Reproducer** (whole-crate translation, `serde_json` opaque):
@@ -443,7 +444,7 @@ abstraction .. as it is set as non-endable" at the closure. Not adopted; hunk A 
 The class of `http-checks-8`.
 
 <!-- repro: id=param-headers-10 patch=none crate=repro edition=2024
-     deps=serde_json==1.0.157 charon="--opaque serde_json"
+     deps=serde_json==1.0.158 charon="--opaque serde_json"
      note="alternative form of hunk A, not adopted; A depends on param-headers-9"
      expect="Can't end abstraction [0-9]+ as it is set as non-endable" -->
 **Reproducer** (whole-crate translation, `serde_json` opaque):
@@ -519,6 +520,22 @@ its five calls; record only, human decision of 2026-12-29): the translation succ
 template gains `Value::get` and the methods of the sealed trait `serde_json::value::Index`, and the
 `lake build` fails (11 errors), so G is kept; no retirement candidate (`../evidence/README.md`,
 "Hunk-deletion trials of 2026-12-29 (step 8, Aeneas nightly-2026.12.24-e70d34e)").
+
+Pin bump SJ2 (2026-12-31): the markers of `param-headers-1`, `param-headers-7`, `param-headers-8`,
+`param-headers-9` and `param-headers-10` move from `serde_json==1.0.157` to `serde_json==1.0.158`;
+`scripts/aeneas-issues.sh` on these five with `nightly-2026.12.24-e70d34e`, once with the markers of
+1.0.157 and once with those of 1.0.158 (the locks resolving that version): STILL PRESENT in both
+runs, Charon exit 0 and Aeneas exit 1 each, the same messages. The marker change follows the
+standing rule SJ2a for pin bumps (`../../docs/DECISIONS.md`, row SJ2a). Re-run in SJ2 fix round 1
+(2026-12-31): `scripts/aeneas-issues.sh` on the nine reproducers the bump moved (these five,
+`initialization-4` and three of `aeneas-http-checks.md`), once at `ae0162d0` with the markers of
+1.0.157 and once at `6c0f2ca7` with those of 1.0.158 (the locks resolving that version), exit 0
+each: the same verdicts (all STILL PRESENT), Charon and Aeneas exit codes and messages (the logs
+compared with paths, version strings, progress output (cargo's status lines included) and timings
+normalised); per hunk in both
+runs: A and P keep, C, H and O not decided (`param-headers-4`, `param-headers-5` and
+`param-headers-11` were not in the run; `param-headers-7` and `param-headers-10` are `patch=none`
+and enter no summary); no retirement candidate.
 
 Before 2026-12-29: `scripts/aeneas-issues.sh param-headers-1 … param-headers-11` (2026-12-25, pinned
 bundle `nightly-2026.12.08-0a8562f`, exit 0): all eleven STILL PRESENT (Charon exit 0 each; Aeneas
